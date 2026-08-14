@@ -9,8 +9,11 @@
 | เครื่องมือ (terraform, aws, gh, git) | ✔ ติดตั้งครบ |
 | โค้ด Terraform + workflow ของ CD | ✔ เขียนครบ `terraform validate` ผ่าน |
 | repo บน GitHub | ✔ https://github.com/BoomPasit/My-Learning-Center |
-| AWS credential | ✘ **ยังไม่มี — ตัวบล็อกเดียวที่เหลือ** (ขั้นที่ 2) |
-| `terraform apply` | ✘ ยังไม่เคยรัน |
+| AWS credential | ✔ IAM user `terraform-cli` (ขั้นที่ 2) |
+| Budget กันบิลบานปลาย | ✔ เตือนที่ $0.01 (ขั้นที่ 2.5) |
+| `terraform apply` | ✔ 11 resource บัญชี `010724906998` |
+| CD ผ่าน GitHub Actions | ✔ วิ่งสำเร็จ ไฟล์ .html 13 ตัวอยู่บน S3 |
+| **เว็บ** | ✔ **https://d2np1r69z44okt.cloudfront.net** |
 
 ---
 
@@ -133,7 +136,7 @@ git --version       # 2.55.0
 
 ---
 
-## ขั้นที่ 2 — สร้าง credential ให้ Terraform ← **ค้างอยู่ตรงนี้**
+## ขั้นที่ 2 — สร้าง credential ให้ Terraform
 
 ขั้นนี้ต้องกดใน AWS Console เอง คนอื่นทำแทนไม่ได้
 
@@ -179,8 +182,65 @@ aws sts get-caller-identity
 
 ได้ JSON ที่มี Account กับ Arn = ผ่าน
 
-> **กันบิลบานปลาย:** เข้า Billing → Budgets → สร้าง budget แบบ Zero spend หรือ $1
-> จะได้เมลเตือนถ้ามีอะไรเริ่มกินเงิน เว็บ static ขนาดนี้ควรอยู่ที่ ~0 บาท/เดือน
+---
+
+## ขั้นที่ 2.5 — กันบิลบานปลาย (ทำก่อน apply)
+
+✔ ทำแล้ว — `My Zero-Spend Budget` เตือนที่ $0.01 ส่งเข้า boompasit@gmail.com
+
+Budget **ไม่ได้กันเงินไม่ให้ไหลออก** มันเป็นสัญญาณเตือนควันไฟ ไม่ใช่หัวฉีดดับเพลิง
+AWS ไม่มีปุ่ม "ห้ามเกิน $5 แล้วปิดเลย" ให้กด เพราะการปิดบริการกลางคันจะทำให้ระบบ
+ของคนที่ใช้งานจริงพัง สิ่งที่ได้คือเมลบอกว่า "เริ่มมีค่าใช้จ่ายแล้วนะ" ซึ่งพอสำหรับที่นี่
+เพราะเว็บ static ขนาดนี้ควรอยู่ที่ **0 บาท** ตลอด เห็นเมลเมื่อไหร่แปลว่ามีอะไรผิดปกติ
+
+### ขั้นตอน
+
+ต้องล็อกอินด้วย **root user** (อีเมลที่ใช้สมัคร) — IAM user ธรรมดาเปิดหน้า Billing ไม่ได้
+จนกว่า root จะไปเปิดสวิตช์ **IAM user and role access to billing information** ให้ก่อน
+
+1. คลิกชื่อบัญชีมุมขวาบน → **Billing and Cost Management**
+2. เมนูซ้าย → **Budgets** → **Create budget**
+3. เลือก **Use a template (simplified)** → การ์ด **Zero spend budget**
+4. **Email recipients** ใส่อีเมลตัวเอง → **Create budget**
+5. แถมอีกอย่างตอนอยู่หน้านี้: **Billing preferences** → เปิด **AWS Free Tier alerts**
+
+ทำไมเลือก Zero spend แทน "$1 budget": อยากรู้ตั้งแต่บาทแรก ไม่ใช่ตอนใกล้ถึงเพดาน
+
+### เรื่องที่ทำให้งงตอนไปเปิดดูทีหลัง
+
+**เพดานเขียนว่า $1 แต่เตือนที่ $0.01** — ไม่ได้ตั้งผิด เทมเพลตจงใจทำแบบนี้
+ตัวเลขที่มีผลจริงคือ threshold ของ *notification* ไม่ใช่ตัวเลข budget limit
+และ threshold เป็นชนิด `ABSOLUTE_VALUE` = นับเป็นดอลลาร์ตรง ๆ ไม่ใช่ % ของเพดาน
+(ถ้าเป็น `PERCENTAGE` ที่ 1% วันหลังขยับเพดานเป็น $10 มันจะเงียบจนถึง $0.10 โดยไม่รู้ตัว)
+
+**เตือนช้าได้ถึง 8–12 ชม.** AWS อัปเดตข้อมูลค่าใช้จ่ายวันละ ~3 รอบ ไม่ใช่ real-time
+
+**Free Tier alerts กับ Budget คนละจังหวะกัน** — ตัวแรกเตือน *ก่อน* เริ่มเสียเงิน
+(ใช้โควตาฟรีไปถึง 85%) ตัวหลังเตือน *หลัง* เสียไปแล้ว $0.01 ควรมีทั้งคู่
+
+**2 budget แรกฟรี** หลังจากนั้น $0.02/budget/วัน — อันเดียวพอ
+
+**Region selector ไม่ต้องสนใจ** ข้อมูลบิลอยู่ที่ `us-east-1` เสมอ Console สลับให้เอง
+ไม่เกี่ยวกับที่เราตั้ง default region เป็น `ap-southeast-1`
+
+### ตรวจทีหลังด้วย CLI
+
+```powershell
+aws budgets describe-budgets --account-id <เลขบัญชี>
+```
+
+ดู `CalculatedSpend.ActualSpend` — ถ้ายังเป็น `0.0` แปลว่าที่วิ่งอยู่ยังฟรีจริง
+
+### ทำไมไม่เขียน Budget เป็น Terraform
+
+Terraform มี `aws_budgets_budget` ให้ใช้ แต่ตัวนี้ไม่ควรอยู่ใน state ชุดเดียวกับเว็บ
+ด้วยเหตุผล 2 ข้อ:
+
+- **ของที่เป็นตาข่ายนิรภัย ไม่ควรอยู่ในมือของสิ่งที่มันคอยเฝ้า** — วันที่สั่ง
+  `terraform destroy` มันจะลบตาข่ายทิ้งไปพร้อมกับของที่กำลังเฝ้าอยู่
+- มันต้องมีอยู่ **ก่อน** `apply` ครั้งแรก ซึ่งเป็นไปไม่ได้ถ้ามันเกิดจาก apply เอง
+
+ถ้าอยากได้เป็นโค้ดจริง ๆ ให้แยกเป็น state คนละชุด ไม่ใช่ยัดรวมในโฟลเดอร์นี้
 
 ---
 
@@ -192,7 +252,7 @@ cd C:\Users\Boom\My-Learning-Center\terraform
 terraform init      # ✔ รันไปแล้ว — โหลด aws v6 + random v3 ลง .terraform/
 terraform fmt       # ✔ จัดฟอร์แมตแล้ว
 terraform validate  # ✔ ผ่านแล้ว: "Success! The configuration is valid."
-terraform plan      # ← เริ่มจากตรงนี้ (ต้องมี credential จากขั้นที่ 2 ก่อน)
+terraform plan      # ✔ ต้องมี credential จากขั้นที่ 2 ก่อน
 ```
 
 `plan` ควรขึ้น **Plan: 11 to add, 0 to change, 0 to destroy**
@@ -380,12 +440,39 @@ push branch อื่นก็ assume ไม่ได้ repo อื่นก็
 |---|---|
 | step `Check configuration` พัง | ยังไม่ได้รันคำสั่ง `gh secret/variable set` จากขั้นที่ 4 — ในหน้า Summary บอกว่าขาดตัวไหน |
 | `Not authorized to perform sts:AssumeRoleWithWebIdentity` | อ่านเหมือนปัญหาที่ AWS แต่เกือบทุกครั้งคือฝั่ง GitHub — เช็ก `permissions: id-token: write` ใน workflow ก่อนเป็นอันดับแรก |
-| ยัง assume ไม่ได้ทั้งที่มี `id-token: write` | ค่า `sub` ไม่ตรง — push ผิด branch (role ยอมเฉพาะ `main`) หรือ `github_owner`/`github_repo` ใน `variables.tf` สะกดไม่ตรงกับของจริง เทียบกับ `local.github_sub` ใน `cicd.tf` |
+| ยัง assume ไม่ได้ทั้งที่มี `id-token: write` | ค่า `sub` ไม่ตรง — push ผิด branch (role ยอมเฉพาะ `main`) หรือ `github_owner`/`github_repo` ใน `variables.tf` สะกดไม่ตรงกับของจริง เทียบกับ `local.github_subs` ใน `cicd.tf` **อย่าเดา — ดูวิธีอ่านค่า `sub` จริงข้างล่าง** |
+| `sub` จริงมี `@` กับตัวเลขยาว ๆ ต่อท้ายชื่อ | **เจอจริงในโปรเจกต์นี้** GitHub เริ่มแทรกเลข ID ที่เปลี่ยนไม่ได้ลงใน `sub`: `repo:BoomPasit@150054266/My-Learning-Center@1333757717:ref:refs/heads/main` ตำราเกือบทุกเล่มยังเขียนแบบเก่า — `local.github_subs` ใส่ไว้ทั้งสองรูปแบบแล้ว เลข ID หาด้วย `gh api repos/<owner>/<repo> --jq '{repo: .id, owner: .owner.id}'` |
 | **404 ทุกหน้า** ทั้งที่ apply ผ่าน | ยังไม่ได้ทำขั้นที่ 4 — Terraform ไม่ได้อัปไฟล์ให้อีกแล้ว เช็กด้วย `terraform output -raw list_files_command` แล้วเอาไปรัน ถ้าว่าง = CD ยังไม่เคยวิ่งสำเร็จ |
 | workflow ไม่ยอมวิ่งตอน push | ตัวกรอง `paths` ใน `deploy.yml` ยิงเฉพาะเมื่อ `**.html` เปลี่ยน — แก้แค่ `.tf` จะไม่ทริกเกอร์ (ตั้งใจ) ใช้ `gh workflow run deploy.yml` ถ้าอยากยิงมือ |
 | `AccessDenied` ตอน `aws s3 sync` | `sync` ต้องใช้ `s3:ListBucket` บนตัว bucket ด้วย ไม่ใช่แค่ `PutObject` บน `/*` — ทั้งคู่อยู่ใน `cicd.tf` แล้ว ถ้าเจอแปลว่ากรอก `AWS_S3_BUCKET` ผิด bucket |
 | workflow เขียว แต่เว็บยังเป็นของเก่า | เปิด step Summary ดูว่าไฟล์ขึ้นครบไหม ถ้าครบให้ hard refresh (Ctrl+F5) — cache ของเบราว์เซอร์เองอยู่นอกเหนือการควบคุมของ invalidation |
 | เบราว์เซอร์ **ดาวน์โหลดไฟล์** แทนที่จะแสดงหน้าเว็บ / ภาษาไทยเป็นตัวยึกยือ | `--content-type` ใน step `Sync HTML to S3` ผิดหรือหาย ต้องเป็น `text/html; charset=utf-8` |
+
+### วิธีอ่านว่า IAM ปฏิเสธเพราะอะไร
+
+เวลา IAM ปฏิเสธ มันจะ **ไม่มีวันบอกว่าเงื่อนไขข้อไหนไม่ผ่าน** — เป็นเจตนาด้านความปลอดภัย
+ไม่ใช่ error ห่วย (ถ้าบอก คนที่ยังไม่มีสิทธิ์จะใช้ข้อความ error ไล่เดาโครงสร้าง policy ได้)
+
+แปลว่านั่งเดาไม่มีทางจบ ให้ไปอ่านค่าที่ฝั่งตรงข้ามส่งมาจริงจาก CloudTrail แทน:
+
+```powershell
+aws cloudtrail lookup-events `
+  --lookup-attributes AttributeKey=EventName,AttributeValue=AssumeRoleWithWebIdentity `
+  --max-results 3 --query 'Events[].CloudTrailEvent' --output text
+```
+
+ดูช่อง `userName` = ค่า `sub` จริงที่ GitHub ส่งมา เอาไปเทียบกับ trust policy ตรง ๆ:
+
+```powershell
+aws iam get-role --role-name my-learning-center-github-deploy `
+  --query 'Role.AssumeRolePolicyDocument'
+```
+
+**ทางแก้ที่ห้ามใช้:** พอเห็นว่า `sub` ไม่ตรง เน็ตจะสอนให้เปลี่ยน `StringEquals`
+เป็น `StringLike` แล้วใส่ `repo:BoomPasit*/My-Learning-Center*:*` — มันหายจริง
+แต่ `*` ตัวนั้นเปิดช่องกว้างกว่าที่ตั้งใจมาก ให้แก้ที่ *ค่า* ให้ตรงแทน
+(IAM ตีความหลายค่าใน `values` เป็น "ตรงตัวใดตัวหนึ่งก็พอ" — ใส่หลายค่าได้
+โดยยังเทียบเป๊ะทุกตัว ซึ่งคือวิธีที่ `local.github_subs` ใช้อยู่)
 
 ---
 
@@ -407,8 +494,32 @@ push branch อื่นก็ assume ไม่ได้ repo อื่นก็
 
 ## ต่อยอด
 
-1. **โดเมนของตัวเอง** — ซื้อโดเมน → `aws_acm_certificate` ที่ **us-east-1 เท่านั้น**
-   (CloudFront รับ cert จาก region นี้ที่เดียว) → ใส่ `aliases` ใน distribution
+1. **โดเมนของตัวเอง** — `aws_acm_certificate` ที่ **us-east-1 เท่านั้น**
+   (CloudFront รับ cert จาก region นี้ที่เดียว ต้องประกาศ provider ตัวที่สองแบบ `alias`
+   ทั้งที่ bucket อยู่ `ap-southeast-1`) → ใส่ `aliases` + `viewer_certificate` ใน distribution
+
+   **ข้อนี้เป็นข้อเดียวในเอกสารนี้ที่เสียเงินจริง** แจงให้ชัด:
+
+   | รายการ | ราคา |
+   |---|---|
+   | ตัวโดเมน (`.com` ต่อปี) | **~$14/ปี** ที่ Route 53 · เจ้าอื่นถูกกว่านี้ได้ |
+   | ACM certificate | **ฟรี** (public cert ไม่คิดเงิน ต่ออายุอัตโนมัติ) |
+   | CloudFront ใช้ชื่อโดเมนตัวเอง | **ฟรี** ไม่มีค่า alternate domain name |
+   | Route 53 hosted zone | **$0.50/เดือน** = $6/ปี |
+   | Route 53 query | **ฟรี** ถ้าเป็น alias record ชี้ไป CloudFront |
+
+   รวม ~$20/ปี (≈700 บาท) — **ฝั่ง AWS แทบไม่คิดเงินเลย ที่จ่ายคือค่าโดเมน**
+
+   ตัด $6/ปีออกได้ถ้าใช้ DNS ฟรีของผู้รับจดโดเมนแทน Route 53 แลกกับต้องไปกด
+   ใส่ record เองตอน ACM ขอ validate (Terraform จัดการให้ไม่ได้) และเสียท่า
+   `aws_route53_record` แบบ alias ที่ทำให้ชื่อโดเมนเปล่า ๆ ไม่มี `www` ชี้ไป
+   CloudFront ได้ — DNS ทั่วไปทำไม่ได้เพราะ CNAME ที่ apex ผิดสเปก
+
+   ราคาเปลี่ยนได้ตามเวลาและต่างกันตามนามสกุลโดเมน เช็กก่อนซื้อเสมอ
+
+   > ชื่อ `d2np1r69z44okt.cloudfront.net` ที่ใช้อยู่ **แก้ไม่ได้** AWS สุ่มให้ตอนสร้าง
+   > distribution การ "เปลี่ยนชื่อ" จึงหมายถึงเอาโดเมนของตัวเองมาชี้ทับเท่านั้น
+   > ของเดิมยังใช้งานได้อยู่ตลอดควบคู่กันไป
 2. **ย้าย state ขึ้น S3** — ดูคอมเมนต์ท้าย `versions.tf`
    จำเป็นถ้าวันหลังอยากให้ CI รัน `terraform plan` ด้วย เพราะเครื่องของ GitHub
    ไม่มีไฟล์ `terraform.tfstate` ต้องอ่านจากที่กลาง
