@@ -28,12 +28,29 @@ locals {
   enable_cd = var.github_owner != "" && var.github_repo != ""
 
   # "sub" (subject) คือฟิลด์ใน token ที่บอกว่า token นี้ออกให้ใคร
-  # รูปแบบของ GitHub: repo:<เจ้าของ>/<ชื่อ repo>:ref:refs/heads/<branch>
   #
   # ค่านี้คือหัวใจความปลอดภัยทั้งหมด — ถ้าเขียนหลวมเป็น repo:*/*:*
   # แปลว่า repo ของ "ใครก็ได้บน GitHub" สวมบทบาทนี้และลบเว็บเราได้
   # เป็นช่องโหว่ที่เจอบ่อยมากในตัวอย่างตามอินเทอร์เน็ต
-  github_sub = "repo:${var.github_owner}/${var.github_repo}:ref:refs/heads/${var.github_branch}"
+  #
+  # GitHub มี sub อยู่ 2 รูปแบบ ณ ตอนนี้ (ดูคำอธิบายเลข ID ใน variables.tf):
+  #   เดิม: repo:BoomPasit/My-Learning-Center:ref:refs/heads/main
+  #   ใหม่: repo:BoomPasit@150054266/My-Learning-Center@1333757717:ref:refs/heads/main
+  # เราใส่ทั้งคู่ เพราะ GitHub กำลังทยอยเปลี่ยน — ยอมรับทั้งสองแบบแล้วจะไม่พังไม่ว่า
+  # repo นี้จะอยู่ฝั่งไหนของการเปลี่ยนผ่าน
+  #
+  # ย้ำว่านี่ *ไม่ใช่* การผ่อนความปลอดภัย: StringEquals เทียบแบบตรงตัวเป๊ะทั้งสองค่า
+  # ต่างจากการแก้ปัญหานี้ด้วย StringLike + `*` ซึ่งจะเปิดช่องให้ค่าที่เราไม่ได้ตั้งใจผ่านมาได้
+  github_sub_legacy = "repo:${var.github_owner}/${var.github_repo}:ref:refs/heads/${var.github_branch}"
+
+  github_sub_with_ids = "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repo}@${var.github_repo_id}:ref:refs/heads/${var.github_branch}"
+
+  # ใส่แบบมีเลข ID เฉพาะเมื่อกรอกเลขครบทั้งคู่ ไม่งั้นจะได้ string ที่มี @ ลอย ๆ
+  # ซึ่งไม่มีวันตรงกับ token ใบไหนเลย (เขียนไว้กันตัวเองพลาดตอนลอกโค้ดนี้ไปใช้กับ repo อื่น)
+  github_subs = compact([
+    local.github_sub_legacy,
+    (var.github_owner_id != "" && var.github_repo_id != "") ? local.github_sub_with_ids : "",
+  ])
 }
 
 # ---- 1) บอก AWS ว่า "เชื่อ GitHub เป็นผู้ออกตัวตน" -------------------------
@@ -104,7 +121,9 @@ data "aws_iam_policy_document" "github_assume_role" {
     condition {
       test     = "StringEquals" # ไม่ใช่ StringLike — ไม่เปิดช่องให้ * เล็ดลอด
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [local.github_sub]
+
+      # หลายค่าใน values = "ตรงกับตัวใดตัวหนึ่งก็พอ" (OR) ไม่ใช่ต้องตรงทุกตัว
+      values = local.github_subs
     }
   }
 }
@@ -112,8 +131,13 @@ data "aws_iam_policy_document" "github_assume_role" {
 resource "aws_iam_role" "github_deploy" {
   count = local.enable_cd ? 1 : 0
 
-  name        = "${var.project_name}-github-deploy"
-  description = "GitHub Actions สวมบทบาทนี้เพื่ออัปไฟล์เว็บและล้าง cache"
+  name = "${var.project_name}-github-deploy"
+
+  # description ของ IAM ต้องเป็นภาษาอังกฤษเท่านั้น ห้ามไทย
+  # IAM จำกัดไว้แค่ ASCII + Latin-1 (U+0020..U+00FF บวก tab/newline)
+  # อักษรไทยอยู่ที่ U+0E00 ขึ้นไป จึงหลุดกรอบ แล้ว apply ตายที่ ValidationError
+  # ข้อจำกัดนี้เป็นของ IAM เจ้าเดียว — CloudFront ยอมรับภาษาไทยได้ (ดู cloudfront.tf)
+  description = "GitHub Actions assumes this role to upload site files and invalidate cache"
 
   assume_role_policy = one(data.aws_iam_policy_document.github_assume_role[*].json)
 

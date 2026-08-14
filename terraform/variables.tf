@@ -87,6 +87,30 @@ variable "github_repo" {
   default     = "My-Learning-Center"
 }
 
+# ---- เลข ID ของ GitHub (ไม่ใช่ชื่อ) ---------------------------------------
+# GitHub เริ่มใส่ "เลขประจำตัวที่เปลี่ยนไม่ได้" ลงในช่อง sub ของ OIDC token
+# รูปแบบใหม่:  repo:<เจ้าของ>@<owner_id>/<repo>@<repo_id>:ref:refs/heads/<branch>
+# รูปแบบเดิม:  repo:<เจ้าของ>/<repo>:ref:refs/heads/<branch>
+#
+# ทำไม GitHub ถึงเพิ่ม: ชื่อบัญชีกับชื่อ repo *เปลี่ยนได้และเอาไปใช้ซ้ำได้*
+# ถ้าคุณเปลี่ยนชื่อบัญชีทิ้ง แล้วมีคนมาจดชื่อเดิมของคุณ เขาจะสร้าง repo ชื่อเดียวกัน
+# แล้วออก token ที่ sub ตรงกับ trust policy ของคุณเป๊ะ = ยึด role ไปได้เลย
+# เลข ID ไม่มีวันซ้ำและไม่เปลี่ยนตามการเปลี่ยนชื่อ จึงอุดช่องนั้น
+#
+# หาเลขเองได้ด้วย: gh api repos/<owner>/<repo> --jq '{repo: .id, owner: .owner.id}'
+# เว้นว่างไว้ก็ได้ — trust policy จะเหลือแค่รูปแบบเดิม (ดู local.github_subs ใน cicd.tf)
+variable "github_owner_id" {
+  description = "เลข ID ของบัญชี GitHub เจ้าของ repo (ไม่ใช่ชื่อ)"
+  type        = string
+  default     = "150054266"
+}
+
+variable "github_repo_id" {
+  description = "เลข ID ของ repo บน GitHub"
+  type        = string
+  default     = "1333757717"
+}
+
 variable "github_branch" {
   description = "branch เดียวที่ deploy ได้ — push branch อื่นจะไม่มีสิทธิ์แตะ AWS"
   type        = string
