@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01204332 Operating Systems — บทเรียนแบบอ่านเอง</title>
+<style>
+:root{
+  --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
+  --line:#ddd8cf; --accent:#8f4a1e; --accent-soft:#fdf1e7;
+  --ok:#15803d; --ok-bg:#eefbf1; --warn:#a16207; --warn-bg:#fdf8e7;
+  --info:#1d4ed8; --info-bg:#eef2fe; --code-bg:#f5f2ec;
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#17161a; --bg-soft:#1e1d22; --card:#232227; --fg:#eae7e2; --fg-soft:#a8a29e;
+    --line:#3a383f; --accent:#f0a06a; --accent-soft:#2b2019;
+    --ok:#5ddb8e; --ok-bg:#16261c; --warn:#e8c95f; --warn-bg:#2a2415;
+    --info:#93b4fd; --info-bg:#1a1f2f; --code-bg:#1b1a1f;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Sarabun","Noto Sans Thai","Leelawadee UI","Tahoma",system-ui,-apple-system,sans-serif;
+  font-size:17px; line-height:1.75;
+}
+main{max-width:76ch; margin:0 auto; padding:56px 24px 100px}
+h1{font-size:2rem; line-height:1.25; margin:0 0 8px; letter-spacing:-.01em}
+.sub{color:var(--fg-soft); margin:0 0 4px}
+.src{color:var(--fg-soft); font-size:.86rem; margin:0 0 36px}
+h2{font-size:1.28rem; margin:52px 0 12px}
+p{margin:0 0 16px}
+ul,ol{margin:0 0 16px; padding-left:1.4em}
+li{margin:0 0 7px}
+code{font-family:"Cascadia Mono","Consolas",monospace; font-size:.88em;
+     background:var(--code-bg); padding:1px 5px; border-radius:4px}
+a{color:var(--accent)}
+hr{border:0; border-top:1px solid var(--line); margin:44px 0}
+
+.cards{display:grid; gap:18px; margin:28px 0 8px}
+.card{
+  display:block; text-decoration:none; color:inherit;
+  border:1px solid var(--line); border-radius:12px; background:var(--card);
+  padding:22px 24px; box-shadow:var(--shadow); transition:border-color .15s, transform .15s;
+}
+.card:hover{border-color:var(--accent); transform:translateY(-2px)}
+.card .n{display:inline-block; font-size:.74rem; letter-spacing:.09em; text-transform:uppercase;
+         color:var(--accent); background:var(--accent-soft); border-radius:20px; padding:2px 11px; margin-bottom:9px}
+.card h3{margin:0 0 6px; font-size:1.22rem}
+.card .meta{color:var(--fg-soft); font-size:.85rem; margin:0 0 12px}
+.card ul{margin:0; padding-left:1.2em; font-size:.93rem; color:var(--fg-soft)}
+.card li{margin:0 0 4px}
+
+.box{border-radius:10px; padding:16px 20px; margin:22px 0; border:1px solid var(--line); background:var(--card)}
+.box > :last-child{margin-bottom:0}
+.box .t{font-weight:700; margin:0 0 8px}
+.warn{background:var(--warn-bg); border-color:color-mix(in srgb,var(--warn) 42%,transparent)}
+.warn .t{color:var(--warn)}
+.note{background:var(--bg-soft)}
+.info{background:var(--info-bg); border-color:color-mix(in srgb,var(--info) 30%,transparent)}
+.info .t{color:var(--info)}
+
+.tablewrap{overflow-x:auto; margin:22px 0}
+table{border-collapse:collapse; width:100%; font-size:.92rem; background:var(--card); min-width:460px}
+th,td{border:1px solid var(--line); padding:8px 11px; text-align:center}
+th{background:var(--bg-soft); font-weight:700; font-size:.88rem}
+td.l,th.l{text-align:left}
+td.num{font-variant-numeric:tabular-nums}
+
+.stats{display:flex; flex-wrap:wrap; gap:12px; margin:24px 0}
+.stat{flex:1 1 140px; border:1px solid var(--line); border-radius:10px; background:var(--card); padding:14px 16px}
+.stat b{display:block; font-size:1.6rem; line-height:1.2; color:var(--accent); font-variant-numeric:tabular-nums}
+.stat span{font-size:.84rem; color:var(--fg-soft)}
+
+@media (max-width:640px){
+  main{padding:32px 18px 80px}
+  body{font-size:16px}
+  h1{font-size:1.55rem}
+}
+</style>
+</head>
+<body>
+<main>
+
+<h1>01204332 Operating Systems</h1>
+<p class="sub">บทเรียนแบบ self-study — อ่านเองแล้วเข้าใจได้โดยไม่ต้องฟังผู้สอน</p>
+<p class="src">สร้างจากสไลด์เรียนทั้งหมด 162 สไลด์ · Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018 · และสไลด์เสริมของ Chawanat Nakasan, D.Eng.</p>
+
+<div class="stats">
+  <div class="stat"><b>162</b><span>สไลด์ที่อ่านและดูภาพครบทุกหน้า</span></div>
+  <div class="stat"><b>2</b><span>บทเรียน แยกตามบท</span></div>
+  <div class="stat"><b>20</b><span>ชุด quiz (75 ข้อ) แทรกท้ายทุกหัวข้อ</span></div>
+  <div class="stat"><b>25</b><span>Gantt chart วาดใหม่ตามสเกลจริง</span></div>
+</div>
+
+<div class="cards">
+
+<a class="card" href="lesson-04.html">
+  <span class="n">บทที่ 4</span>
+  <h3>บทที่ 4: Threads &amp; Concurrency</h3>
+  <p class="meta">จากสไลด์ <code>ch4.pdf</code> ทั้ง 63 หน้า · 8 หัวข้อ · 7 ชุด quiz (25 ข้อ)</p>
+  <ul>
+    <li>ทำไมต้องมีเธรด — อะไรแชร์ อะไรไม่แชร์</li>
+    <li>Multicore programming และ Amdahl's Law</li>
+    <li>โมเดลการจับคู่ 4 แบบ (M:1, 1:1, M:M, Two-level)</li>
+    <li>ไลบรารีเธรด: Pthreads, Windows API, Java, Executor</li>
+    <li>Implicit threading 5 วิธี: thread pool, fork-join, OpenMP, GCD, TBB</li>
+    <li>ปัญหาของหลายเธรด: fork/exec, signal, cancellation, TLS, LWP &amp; upcall</li>
+    <li>Windows กับ Linux ทำจริงอย่างไร</li>
+  </ul>
+</a>
+
+<a class="card" href="lesson-05.html">
+  <span class="n">บทที่ 5</span>
+  <h3>บทที่ 5: CPU Scheduling</h3>
+  <p class="meta">จากสไลด์ <code>ch5.pdf</code> ทั้ง 80 หน้า + สไลด์เสริม <code>Extra 5.1</code> ทั้ง 19 สไลด์ · 15 หัวข้อ · 13 ชุด quiz (50 ข้อ)</p>
+  <ul>
+    <li>CPU–I/O burst cycle · Scheduler กับ Dispatcher · preemptive กับ nonpreemptive</li>
+    <li>เกณฑ์ 5 ตัว และการคำนวณ TT / WT / RT จาก Gantt</li>
+    <li><strong>FCFS · SJF · SRTF · RR · Priority · MLQ &amp; MLFQ</strong> พร้อม Gantt และตารางครบทุกตัว</li>
+    <li>Thread scheduling: PCS กับ SCS</li>
+    <li>Multiprocessor: SMP, hyperthreading, load balancing, processor affinity, NUMA</li>
+    <li>Real-time: latency, <strong>Rate Monotonic</strong>, <strong>EDF</strong>, proportional share, POSIX</li>
+    <li>Linux CFS · Windows 32 ระดับ · Solaris 6 คลาส</li>
+    <li>การประเมินอัลกอริทึม 4 วิธี และสูตรของ Little</li>
+  </ul>
+</a>
+
+</div>
+
+<div class="box warn">
+  <p class="t">🚧 บทที่กำลังทยอยทำ</p>
+  <p>ตอนนี้เสร็จแล้ว 2 บท (บทที่ 4 และ 5) ส่วนบทที่เหลือกำลังทยอยสร้างตามลำดับ — เมื่อบทไหนเสร็จจะมีการ์ดลิงก์ขึ้นมาในหน้านี้</p>
+  <div class="tablewrap">
+  <table>
+    <thead><tr><th class="l">บท</th><th class="l">หัวข้อ</th><th>จำนวนหน้า</th><th>สถานะ</th></tr></thead>
+    <tbody>
+      <tr><td class="l">บทที่ 1</td><td class="l">Introduction</td><td class="num">73</td><td>รอทำ</td></tr>
+      <tr><td class="l">บทที่ 2</td><td class="l">Operating-System Structures</td><td class="num">59</td><td>รอทำ</td></tr>
+      <tr><td class="l">บทที่ 3</td><td class="l">Processes</td><td class="num">71</td><td>รอทำ</td></tr>
+      <tr><td class="l"><strong>บทที่ 4</strong></td><td class="l"><strong>Threads &amp; Concurrency</strong></td><td class="num">63</td><td>✅ เสร็จ</td></tr>
+      <tr><td class="l"><strong>บทที่ 5</strong></td><td class="l"><strong>CPU Scheduling</strong> (+ Extra 5.1)</td><td class="num">80 + 19</td><td>✅ เสร็จ</td></tr>
+      <tr><td class="l">บทที่ 6</td><td class="l">Synchronization Tools (+ Extra 6.1)</td><td class="num">59 + 12</td><td>รอทำ</td></tr>
+      <tr><td class="l">บทที่ 7</td><td class="l">Synchronization Examples</td><td class="num">45</td><td>รอทำ</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="box info">
+  <p class="t">📖 บทเรียนนี้ทำอะไรให้บ้าง</p>
+  <ul>
+    <li><strong>ไม่ตัดเนื้อหา</strong> — ทุกสไลด์ถูกครอบคลุม รวมทั้งสไลด์เกริ่น สไลด์รูปล้วน และสไลด์มุกของผู้สอน</li>
+    <li><strong>ขยาย ไม่ใช่ย่อ</strong> — สไลด์คือโครงร่าง บทเรียนนี้เติมสิ่งที่ผู้สอนน่าจะพูดเสริมตอนบรรยาย</li>
+    <li><strong>Gantt chart วาดใหม่ทุกอัน</strong> ตามสเกลเวลาจริง (สไลด์ต้นฉบับบางอันวาดกล่องกว้างเท่ากันทั้งที่กินเวลาต่างกัน) พร้อมคำอธิบายเป็นข้อความใต้กราฟสำหรับผู้ใช้ screen reader</li>
+    <li><strong>ตัวเลขทุกช่องไล่ไทม์ไลน์ตรวจซ้ำเอง</strong> ไม่ได้ลอกจากสไลด์</li>
+    <li><strong>quiz แทรกท้ายทุกหัวข้อย่อย</strong> — เฉลยทันที และบอกด้วยว่า<em>ทำไมตัวเลือกที่คุณเลือกถึงผิด</em> แยกรายตัวเลือก</li>
+    <li>เปิดจากไฟล์ได้เลย ไม่ต้องต่อเน็ต ไม่ต้อง build · รองรับมือถือและ dark mode</li>
+  </ul>
+</div>
+
+<h2>จุดที่พบว่าสไลด์ระบุไม่ตรงกัน</h2>
+
+<p>ระหว่างตรวจตัวเลขทุกช่อง ผมเจอจุดที่สไลด์ขัดแย้งกันเองหรือคลุมเครืออยู่หลายจุด <strong>ผมไม่แก้เงียบ ๆ และไม่เลือกข้างให้</strong> แต่ทำเป็นกล่องเตือนสีเหลืองไว้ในบทเรียนพร้อมแสดงผลของทั้งสองการตีความ เพราะคุณอาจเจอคำถามนี้ในห้องสอบ</p>
+
+<div class="tablewrap">
+<table>
+  <thead><tr><th class="l">จุด</th><th class="l">ขัดแย้งอย่างไร</th><th class="l">อยู่ที่</th></tr></thead>
+  <tbody>
+    <tr>
+      <td class="l"><strong>เวลาเข้าระบบ</strong><br>ในสไลด์เสริม</td>
+      <td class="l">P9 บอก <em>"nearly-simultaneous admittance"</em> และตาราง FCFS/SJF/RR ใช้ admitted <code>0, 0(+), 0(++), 0(+++)</code> แต่ตาราง SRTF (P12) ใช้ <code>0, 1, 2, 3</code> จริงจัง — ผลลัพธ์ต่างกันจริง (FCFS: WT เฉลี่ย 6.25 เทียบกับ 4.75)</td>
+      <td class="l">บทที่ 5 หัวข้อ 3.1 และ 3.3<br>(แสดงตารางทั้งสองแบบเทียบกัน)</td>
+    </tr>
+    <tr>
+      <td class="l"><strong>สูตรความเป็นธรรม<br>ของ RR</strong></td>
+      <td class="l">สไลด์ 5.21 เขียนว่าได้ <em>"1/n of the CPU time in chunks of at most q"</em> แต่สไลด์เสริม P15 เขียนว่าได้ <em>"(1/n)q time"</em> ซึ่งอ่านตรงตัวแล้วไม่เท่ากัน และ P15 ยังขัดกับ Gantt ที่ผู้สอนวาดเองในสไลด์ถัดไป</td>
+      <td class="l">บทที่ 5 หัวข้อ 6.1</td>
+    </tr>
+    <tr>
+      <td class="l"><strong>WT ≠ RT</strong><br>ในตาราง SRTF</td>
+      <td class="l">แถว A มี WT = 5 แต่ RT = 0 ซึ่งต่างจากตารางอื่นที่ WT = RT ทุกแถว — <strong>ถูกต้องตามนิยาม</strong> แต่เป็นจุดที่คนตอบผิดกันมากที่สุด</td>
+      <td class="l">บทที่ 5 หัวข้อ 5.2</td>
+    </tr>
+    <tr>
+      <td class="l"><strong>Gantt ไม่ตรงสเกล</strong></td>
+      <td class="l">สไลด์เสริม P6 วาดกล่อง P2/P1/P2 กว้างเท่ากันหมด ทั้งที่กินเวลา 5, 8 และ 9 หน่วย</td>
+      <td class="l">บทที่ 5 หัวข้อ 2.2<br>(วาดใหม่ตามสเกลจริง)</td>
+    </tr>
+    <tr>
+      <td class="l"><strong>ทิศทางเลข priority</strong></td>
+      <td class="l">Silberschatz/UNIX/Linux ใช้เลขน้อย = สำคัญมาก แต่ Windows และ Solaris ใช้เลขมาก = สำคัญมาก — ต้องอ่านโจทย์ก่อนเสมอ</td>
+      <td class="l">บทที่ 5 หัวข้อ 7.1 และ 13</td>
+    </tr>
+    <tr>
+      <td class="l"><strong>Scheduler กับ Dispatcher</strong></td>
+      <td class="l">สไลด์เสริม P4 แยกสองบทบาทชัดเจน แต่สไลด์ 5.65 บอกว่าใน Windows <em>"Dispatcher is scheduler"</em> — ไม่ขัดกันจริง แต่ต้องรู้ว่าพูดคนละระดับ</td>
+      <td class="l">บทที่ 5 หัวข้อ 13.2</td>
+    </tr>
+    <tr>
+      <td class="l"><strong>คำสะกดผิดในสไลด์</strong></td>
+      <td class="l">สไลด์ 5.74 เขียน <code>FCS</code> (ควรเป็น FCFS) และ <code>SFJ</code> (ควรเป็น SJF) — คงไว้ตามต้นฉบับพร้อมหมายเหตุ</td>
+      <td class="l">บทที่ 5 หัวข้อ 14.1</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<h2>ตารางสรุปเร็ว — อัลกอริทึมจัดตารางซีพียู</h2>
+
+<div class="tablewrap">
+<table>
+  <thead>
+    <tr><th class="l">อัลกอริทึม</th><th>Preemptive</th><th>ต้องรู้<br>burst time</th><th class="l">จุดเด่น</th><th class="l">จุดอ่อน</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="l"><strong>FCFS</strong></td><td>ไม่</td><td>ไม่</td><td class="l">เรียบง่าย overhead ต่ำสุด</td><td class="l">Convoy effect</td></tr>
+    <tr><td class="l"><strong>SJF</strong></td><td>ไม่</td><td><strong>ต้อง</strong></td><td class="l">WT เฉลี่ยต่ำสุด (optimal)</td><td class="l">ไม่รู้ burst จริง · ถามก็โกงได้</td></tr>
+    <tr><td class="l"><strong>SRTF</strong></td><td><strong>ใช่</strong></td><td><strong>ต้อง</strong></td><td class="l">WT/TT/RT ดีกว่า SJF</td><td class="l">Context switch เยอะ · ยังต้องรู้ burst</td></tr>
+    <tr><td class="l"><strong>RR</strong></td><td><strong>ใช่</strong></td><td>ไม่</td><td class="l">เป็นธรรม · RT ดี · รับประกัน (n−1)q</td><td class="l">TT แย่ · ตั้งค่า q ยาก</td></tr>
+    <tr><td class="l"><strong>Priority</strong></td><td>ได้ทั้งสอง</td><td>ไม่</td><td class="l">ยืดหยุ่น เหมาะกับงานหน้า/หลัง</td><td class="l"><strong>Starvation</strong> → ต้องมี aging</td></tr>
+    <tr><td class="l"><strong>MLFQ</strong></td><td><strong>ใช่</strong></td><td>ไม่</td><td class="l"><strong>คัดแยกงานสั้น/ยาวอัตโนมัติ</strong> · ทำ aging ได้</td><td class="l">พารามิเตอร์เยอะ ตั้งค่าซับซ้อน</td></tr>
+    <tr><td class="l"><strong>HRRN</strong></td><td>ไม่</td><td><strong>ต้อง</strong></td><td class="l">มี aging ในตัว (WT+BT)/BT</td><td class="l">ซับซ้อน · เป็น non-preemptive</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2>สูตรที่ใช้บ่อยที่สุด</h2>
+
+<div class="box note">
+  <ul>
+    <li><strong>Turnaround Time</strong> = เวลาที่เสร็จ − เวลาที่เข้าระบบ</li>
+    <li><strong>Waiting Time</strong> = Turnaround Time − burst time</li>
+    <li><strong>Response Time</strong> = เวลาที่ได้แตะซีพียูครั้งแรก − เวลาที่เข้าระบบ</li>
+    <li><strong>ตรวจทาน:</strong> ไม่ถูก preempt → WT = RT · ถูก preempt → WT &gt; RT</li>
+    <li><strong>Exponential averaging:</strong> τ<sub>n+1</sub> = α·t<sub>n</sub> + (1−α)·τ<sub>n</sub> (ทั่วไป α = ½)</li>
+    <li><strong>Amdahl's Law:</strong> speedup ≤ 1 / (S + (1−S)/N) · เพดานสูงสุด = 1/S</li>
+    <li><strong>Little's Formula:</strong> n = λ × W</li>
+    <li><strong>งานเป็นคาบ:</strong> 0 ≤ t ≤ d ≤ p · rate = 1/p</li>
+    <li><strong>RR:</strong> ไม่มีโพรเซสไหนรอเกิน (n−1)q</li>
+  </ul>
+</div>
+
+<div class="box warn">
+  <p class="t">⚠️ อ่านโจทย์ก่อนลงมือคำนวณเสมอ</p>
+  <p>สองอย่างนี้เปลี่ยนคำตอบทั้งข้อ และเป็นสาเหตุที่คนทำข้อสอบผิดบ่อยที่สุด:</p>
+  <ol>
+    <li><strong>คอลัมน์ arrival / admitted time</strong> — ทุกตัวเข้าที่ 0 หรือทยอยเข้า 0, 1, 2, 3? (มีผลมากกับ SJF และเป็นเงื่อนไขจำเป็นของ SRTF)</li>
+    <li><strong>ทิศทางของเลข priority</strong> — เลขน้อยหรือเลขมากคือสำคัญกว่า?</li>
+  </ol>
+</div>
+
+<hr>
+
+<p style="color:var(--fg-soft); font-size:.88rem">
+ไฟล์ทั้งหมดในโฟลเดอร์นี้: <code>index.html</code> (หน้านี้) · <code>lesson-01.html</code> · <code>lesson-02.html</code> · <code>coverage.md</code> (ตารางตรวจสอบว่าครอบคลุมครบทุกสไลด์)<br>
+ทุกไฟล์เปิดจากเครื่องได้เลยโดยไม่ต้องต่ออินเทอร์เน็ต
+</p>
+
+</main>
+</body>
+</html>

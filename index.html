@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Learning Center — บทเรียนแบบอ่านเองทุกวิชา</title>
+<style>
+:root{
+  --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
+  --line:#ddd8cf; --accent:#3a4a5c; --accent-soft:#eaeef2;
+  --ok:#15803d; --ok-bg:#eefbf1; --warn:#a16207; --warn-bg:#fdf8e7;
+  --code-bg:#f5f2ec;
+  --os:#8f4a1e; --os-bg:#fdf1e7;
+  --dc:#1d6fa8; --dc-bg:#e8f2fa;
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#16171a; --bg-soft:#1d1e22; --card:#232428; --fg:#e8e6e2; --fg-soft:#a6a3a0;
+    --line:#3a3b3f; --accent:#a9bdd1; --accent-soft:#20262d;
+    --ok:#5ddb8e; --ok-bg:#16261c; --warn:#e8c95f; --warn-bg:#2a2415;
+    --code-bg:#1b1c20;
+    --os:#f0a06a; --os-bg:#2b2019;
+    --dc:#7ec8f2; --dc-bg:#132635;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
+  }
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:"IBM Plex Sans Thai Looped","Noto Sans Thai","Sarabun","Leelawadee UI","Tahoma",system-ui,-apple-system,sans-serif;
+  font-size:17px; line-height:1.75;
+}
+main{max-width:920px; margin:0 auto; padding:56px 24px 100px}
+h1{font-size:2.1rem; line-height:1.25; margin:0 0 8px; letter-spacing:-.01em}
+.sub{color:var(--fg-soft); margin:0 0 40px; font-size:1.02rem}
+h2{font-size:1.2rem; margin:52px 0 16px; color:var(--fg-soft); font-weight:700;
+   letter-spacing:.03em; text-transform:uppercase; font-size:.86rem}
+p{margin:0 0 16px}
+code{font-family:"Cascadia Mono","Consolas",monospace; font-size:.85em;
+     background:var(--code-bg); padding:1px 5px; border-radius:4px}
+a{color:var(--accent)}
+hr{border:0; border-top:1px solid var(--line); margin:44px 0}
+
+.subjects{display:grid; gap:20px; grid-template-columns:1fr}
+@media (min-width:720px){ .subjects{grid-template-columns:1fr 1fr} }
+
+.subject{
+  display:block; text-decoration:none; color:inherit;
+  border:1px solid var(--line); border-radius:14px; background:var(--card);
+  padding:26px 26px 22px; box-shadow:var(--shadow);
+  transition:border-color .15s, transform .15s;
+  border-top:4px solid var(--tint, var(--accent));
+}
+.subject:hover{transform:translateY(-2px); border-color:var(--tint, var(--accent))}
+.subject.os{--tint:var(--os)}
+.subject.dc{--tint:var(--dc)}
+.subject .tag{display:inline-block; font-size:.72rem; letter-spacing:.08em; text-transform:uppercase;
+     color:var(--tint); background:color-mix(in srgb, var(--tint) 14%, transparent);
+     border-radius:20px; padding:2px 11px; margin-bottom:10px; font-weight:700}
+.subject h3{margin:0 0 6px; font-size:1.35rem}
+.subject .desc{color:var(--fg-soft); font-size:.92rem; margin:0 0 16px}
+.subject .stats{display:flex; gap:14px; flex-wrap:wrap; font-size:.82rem; color:var(--fg-soft); margin:0 0 14px}
+.subject .stats b{color:var(--fg); font-variant-numeric:tabular-nums}
+.subject .progress-wrap{height:6px; border-radius:4px; background:var(--bg-soft); overflow:hidden; margin-bottom:8px}
+.subject .progress-bar{height:100%; background:var(--tint); border-radius:4px}
+.subject .progress-label{font-size:.78rem; color:var(--fg-soft)}
+
+.box{border-radius:10px; padding:16px 20px; margin:0 0 20px; border:1px solid var(--line); background:var(--card)}
+.box.warn{background:var(--warn-bg); border-color:color-mix(in srgb,var(--warn) 42%,transparent)}
+.box .t{font-weight:700; margin:0 0 6px; color:var(--warn)}
+.box > :last-child{margin-bottom:0}
+
+.foot{color:var(--fg-soft); font-size:.85rem; margin-top:8px}
+@media (max-width:640px){
+  main{padding:36px 18px 80px}
+  body{font-size:16px}
+  h1{font-size:1.6rem}
+}
+</style>
+</head>
+<body>
+<main>
+
+<h1>📚 My Learning Center</h1>
+<p class="sub">รวมบทเรียนแบบ self-study ทุกวิชา — เปิดจากไฟล์ได้เลย ไม่ต้องต่อเน็ต ไม่ต้อง build</p>
+
+<h2>วิชาทั้งหมด</h2>
+
+<div class="subjects">
+
+<a class="subject os" href="OS/index.html">
+  <span class="tag">01204332</span>
+  <h3>Operating Systems</h3>
+  <p class="desc">Silberschatz, Galvin &amp; Gagne — Operating System Concepts, 10th Ed.</p>
+  <div class="progress-wrap"><div class="progress-bar" style="width:29%"></div></div>
+  <p class="progress-label">2 / 7 บทเสร็จสมบูรณ์ (บทที่ 4, 5) — บทที่ 1 กำลังเขียนต่อ</p>
+</a>
+
+<a class="subject dc" href="DataCom/index.html">
+  <span class="tag">DataCom &amp; Network</span>
+  <h3>Data Communications &amp; Networking</h3>
+  <p class="desc">7 บท ครบทุกบท พร้อม lab activities และ notebook ประกอบ</p>
+  <div class="progress-wrap"><div class="progress-bar" style="width:100%"></div></div>
+  <p class="progress-label">7 / 7 บทเสร็จสมบูรณ์</p>
+</a>
+
+</div>
+
+<div class="box warn" style="margin-top:32px">
+  <p class="t">🚧 บทที่ 1 ของ OS กำลังเขียนต่อ</p>
+  <p>อ่านและดูภาพครบ 73 หน้าแล้ว เขียนเนื้อหาไปถึงหัวข้อ 12/14 — เหลือหัวข้อสรุปท้ายบทกับแบบฝึกหัด รายละเอียดอยู่ที่ <code>OS/_build/coverage-01.md</code></p>
+</div>
+
+<hr>
+
+<p class="foot">
+โครงสร้างโฟลเดอร์: แต่ละวิชาอยู่ในโฟลเดอร์ของตัวเอง (<code>OS/</code>, <code>DataCom/</code>) มี <code>index.html</code> เป็นสารบัญของวิชานั้น และ <code>source/</code> + <code>_build/</code> เก็บไฟล์ต้นฉบับกับไฟล์เบื้องหลังกระบวนการสร้างแยกไว้ · เทมเพลตกลางที่ใช้สร้างบทเรียนทุกวิชาอยู่ที่ <code>LessonBuilder/</code>
+</p>
+
+</main>
+</body>
+</html>

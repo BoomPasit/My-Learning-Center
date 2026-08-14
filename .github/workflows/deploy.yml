@@ -1,0 +1,202 @@
+# ============================================================
+# deploy.yml — CD: push ขึ้น main แล้วเว็บอัปเดตเอง
+# ============================================================
+#
+# ไฟล์นี้อยู่ใน .github/workflows/ เท่านั้น GitHub ถึงจะเห็น
+# ชื่อไฟล์ตั้งอะไรก็ได้ แต่ path ต้องตรงเป๊ะ
+#
+# ภาพรวมสิ่งที่เกิดขึ้นเมื่อเรา git push:
+#   GitHub เห็น commit ใหม่ -> จองเครื่อง Ubuntu ให้ 1 เครื่อง -> clone repo ลงไป
+#   -> ขอ credential ชั่วคราวจาก AWS ด้วย OIDC (ดู terraform/cicd.tf)
+#   -> aws s3 sync อัปเฉพาะไฟล์ที่ต่าง -> ล้าง cache ของ CloudFront -> ทิ้งเครื่อง
+#
+# ทั้งหมดใช้เวลา ~1 นาที และไม่มี access key เก็บอยู่ที่ไหนเลย
+
+name: Deploy to AWS
+
+on:
+  push:
+    branches: [main]
+
+    # paths = ยิงเฉพาะเมื่อไฟล์ที่ "เกี่ยวข้อง" เปลี่ยน
+    # แก้ terraform/ หรือ README แล้วไม่ต้องเสียเวลา deploy ซ้ำโดยไม่มีอะไรเปลี่ยน
+    # (ยังเปลืองโควตา GitHub Actions ฟรีอยู่ดีถ้าปล่อยให้วิ่งทุก push)
+    paths:
+      - "**.html"
+      - ".github/workflows/deploy.yml" # แก้ไฟล์นี้เองก็ควรได้ทดสอบทันที
+
+  # ปุ่ม "Run workflow" ในหน้า Actions — ใช้ตอนอยาก deploy ซ้ำโดยไม่ต้องแก้อะไร
+  # เช่นตอนสงสัยว่า cache ค้างหรือเปล่า
+  workflow_dispatch:
+
+# ---- สิทธิ์ของ GITHUB_TOKEN ในงานนี้ --------------------------------------
+# ค่าตั้งต้นของ GitHub ให้สิทธิ์กว้างกว่านี้ เราตัดให้เหลือเท่าที่ใช้
+permissions:
+  id-token: write # <- บรรทัดที่ขาดไม่ได้: อนุญาตให้ workflow ขอ OIDC token
+  contents: read #    อ่านโค้ดใน repo (แค่นี้พอ ไม่ต้องเขียน)
+  #
+  # ถ้าลืม id-token: write จะเจอ error ที่อ่านไม่รู้เรื่องเลยว่า
+  # "Could not assume role ... Not authorized to perform sts:AssumeRoleWithWebIdentity"
+  # ทั้งที่ policy ฝั่ง AWS ถูกหมด — สาเหตุจริงคือ GitHub ไม่ยอมออก token ให้ตั้งแต่ต้นทาง
+
+# ---- กัน 2 job วิ่งชนกัน ---------------------------------------------------
+# push รัว ๆ 2 ครั้งติดกัน job เก่ากับใหม่จะ sync ทับกันจนไม่รู้ว่าของไหนขึ้นจริง
+# ตั้งแบบนี้ = คิวละ 1 ตัว ตัวเก่าที่ยังไม่เริ่มถูกยกเลิกทิ้ง
+concurrency:
+  group: deploy-site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      # ---- 0) เช็กว่ากรอกค่าครบหรือยัง -----------------------------------
+      # step นี้ไม่ได้ทำอะไรกับ AWS เลย มีไว้เพื่อ "พังให้อ่านรู้เรื่อง"
+      #
+      # ถ้าไม่มี step นี้ workflow จะไปพังที่ step ถัดไปด้วยข้อความว่า
+      # "Credentials could not be loaded" ซึ่งชี้ไปผิดทาง — คนอ่านจะไปนั่งไล่ดู
+      # IAM policy ทั้งที่สาเหตุจริงคือลืมรัน gh secret set
+      #
+      # หลักที่ใช้ได้ทั่วไป: ตรวจ input ตั้งแต่ต้นทางแล้วบอกวิธีแก้ให้ตรงจุด
+      # ดีกว่าปล่อยให้ error โผล่กลางทางในรูปแบบที่ตีความผิดได้ง่าย
+      - name: Check configuration
+        env:
+          ROLE: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          BUCKET: ${{ vars.AWS_S3_BUCKET }}
+          DIST: ${{ vars.AWS_CLOUDFRONT_ID }}
+          REGION: ${{ vars.AWS_REGION }}
+        run: |
+          MISSING=""
+
+          # เขียนเป็น if...fi เต็มรูป ไม่ใช่ `[ -z "$X" ] && MISSING=...` แบบสั้น
+          # เพราะ GitHub รัน step ด้วย `bash -e` = คำสั่งไหน exit ไม่ใช่ 0 ให้หยุดทันที
+          # พอค่า *มีครบ* เงื่อนไข [ -z ] จะคืน 1 ทั้ง AND-list เลยคืน 1 ตาม
+          # แล้ว set -e เห็นว่า "คำสั่งล้มเหลว" → จบ step ทั้งที่ทุกอย่างปกติดี
+          # เป็นกับดักคลาสสิกของการเขียน one-liner ใน CI
+          if [ -z "$ROLE" ];   then MISSING="$MISSING\n  - secret AWS_DEPLOY_ROLE_ARN"; fi
+          if [ -z "$REGION" ]; then MISSING="$MISSING\n  - variable AWS_REGION"; fi
+          if [ -z "$BUCKET" ]; then MISSING="$MISSING\n  - variable AWS_S3_BUCKET"; fi
+          if [ -z "$DIST" ];   then MISSING="$MISSING\n  - variable AWS_CLOUDFRONT_ID"; fi
+
+          if [ -n "$MISSING" ]; then
+            {
+              echo "### ยังตั้งค่า CD ไม่ครบ"
+              echo ""
+              echo "ขาดค่าเหล่านี้:"
+              printf "%b\n" "$MISSING"
+              echo ""
+              echo "วิธีแก้: รัน \`terraform apply\` ให้เสร็จก่อน แล้วเอาผลจาก"
+              echo "\`terraform output -raw github_setup_commands\` มารัน (README ขั้นที่ 4)"
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "::error::ยังไม่ได้ตั้งค่า secret/variable ของ AWS — ดูรายละเอียดในหน้า Summary"
+            exit 1
+          fi
+
+      # ---- 1) เอาโค้ดลงเครื่อง ------------------------------------------
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # เอา commit ล่าสุดพอ ไม่ต้องโหลดประวัติทั้งหมด (เร็วกว่ามาก)
+          fetch-depth: 1
+
+      # ---- 2) แลก OIDC token เป็น credential ชั่วคราวของ AWS -------------
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          # ARN ของ role มาจาก terraform output github_deploy_role_arn
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+          # ชื่อที่จะไปโผล่ใน CloudTrail — เวลาสืบย้อนว่าใครลบไฟล์
+          # จะเห็นเป็นชื่อ workflow ไม่ใช่ตัวเลขสุ่มที่แปลไม่ออก
+          role-session-name: gh-actions-${{ github.run_id }}
+
+      # ---- 3) อัปไฟล์ขึ้น S3 --------------------------------------------
+      - name: Sync HTML to S3
+        env:
+          BUCKET: ${{ vars.AWS_S3_BUCKET }}
+          # ตัวเลขนี้มีต้นทางเดียวคือ var.html_cache_seconds ใน terraform/variables.tf
+          # ส่งมาถึงที่นี่ผ่าน gh variable set (ดู output github_setup_commands)
+          # ":-300" คือค่าสำรองของ bash เผื่อยังไม่ได้ตั้ง จะได้ไม่ส่ง max-age= เปล่า ๆ ให้ S3
+          MAX_AGE: ${{ vars.AWS_CACHE_SECONDS }}
+        run: |
+          aws s3 sync . "s3://$BUCKET" \
+            --exclude "*" \
+            --include "*.html" \
+            --exclude "terraform/*" \
+            --exclude "*/_build/*" \
+            --delete \
+            --content-type "text/html; charset=utf-8" \
+            --cache-control "public, max-age=${MAX_AGE:-300}" \
+            --no-progress
+
+      # หมายเหตุเรื่องธงข้างบน (เรียงตามที่เขียน — ลำดับมีผลจริง):
+      #
+      # --exclude "*" --include "*.html"
+      #     ตัดทุกอย่างทิ้งก่อน แล้วค่อยดึงกลับมาเฉพาะ .html
+      #     ปลอดภัยกว่าการไล่ exclude ทีละอย่าง เพราะของใหม่ที่เพิ่มเข้ามาวันหลัง
+      #     จะถูกตัดโดยอัตโนมัติ ไม่ใช่หลุดขึ้นเว็บเพราะเราลืมเพิ่มบรรทัด
+      #     กติกาอ่านจากบนลงล่าง อันหลังชนะอันหน้า
+      #
+      # --exclude "terraform/*" --exclude "*/_build/*"
+      #     กันซ้ำอีกชั้น เผื่อวันหลังมี .html โผล่ในโฟลเดอร์พวกนี้
+      #     (source/ กับ _build/ ไม่ได้อยู่ใน repo อยู่แล้ว เพราะติด .gitignore)
+      #
+      # --delete
+      #     ลบไฟล์บน S3 ที่ไม่มีในเครื่องแล้ว — ทำให้เว็บ "ตรงกับ repo เป๊ะ"
+      #     ไม่งั้นบทเรียนที่ลบทิ้งแล้วจะยังเข้าถึงได้ถ้ารู้ URL ตลอดไป
+      #     ข้อควรระวัง: --delete มองผ่านฟิลเตอร์ด้วย จึงลบได้แค่ *.html
+      #
+      # --content-type "text/html; charset=utf-8"
+      #     ถ้าไม่ใส่ aws cli จะเดาให้เป็น "text/html" เฉย ๆ ไม่มี charset
+      #     บทเรียนเราเป็นภาษาไทย — ขาด charset แล้วเบราว์เซอร์บางตัวเดาผิดเป็นภาษาต่างดาว
+      #     ใส่ตรงนี้ได้เพราะกรองไว้แล้วว่ามีแต่ .html ถ้าวันหลังอัปรูปด้วยต้องแยก step
+      #
+      # เกร็ดที่ทำให้งงได้: sync เทียบไฟล์ด้วย "ขนาด + เวลาแก้ไข" ไม่ใช่เนื้อหา
+      # เครื่อง CI clone ใหม่ทุกครั้ง ไฟล์เลยมีเวลาแก้ไข = เวลา clone ซึ่งใหม่กว่าบน S3 เสมอ
+      # ผลคือมันอัปทั้ง 13 ไฟล์ทุกรอบ ไม่ใช่เฉพาะที่แก้
+      #
+      # ไฟล์เล็กแบบนี้ (รวมกัน ~4 MB) ไม่มีผลอะไรทั้งเรื่องเวลาและเรื่องเงิน
+      # แต่ถ้าวันหลังเว็บโตขึ้นมากจนแคร์ ให้เปลี่ยนไปใช้ --size-only (เทียบแค่ขนาด)
+      # หรือ --exact-timestamps ตามสถานการณ์ — อย่าเพิ่งไปแก้ตอนนี้เพราะยังไม่ใช่ปัญหา
+
+      # ---- 4) ล้าง cache ของ CloudFront ----------------------------------
+      - name: Invalidate CloudFront cache
+        env:
+          DIST_ID: ${{ vars.AWS_CLOUDFRONT_ID }}
+        run: |
+          ID=$(aws cloudfront create-invalidation \
+                 --distribution-id "$DIST_ID" \
+                 --paths "/*" \
+                 --query "Invalidation.Id" \
+                 --output text)
+          echo "invalidation: $ID"
+
+          # รอให้ล้างเสร็จจริง ไม่ใช่แค่ "สั่งแล้ว"
+          # ถ้าไม่รอ job จะขึ้นเขียวทั้งที่ผู้ใช้ยังเห็นของเก่า — ซึ่งชวนให้เข้าใจผิด
+          # ว่า deploy ไม่ทำงาน แล้วไปนั่งไล่หาบั๊กผิดจุด
+          aws cloudfront wait invalidation-completed \
+            --distribution-id "$DIST_ID" \
+            --id "$ID"
+
+      # ทำไมต้อง invalidate ทั้งที่ตั้ง max-age ไว้แค่ 5 นาที?
+      # เพราะ 5 นาทีนั้นคือ "รอเฉย ๆ" — ระหว่างนั้นคนที่เปิดเว็บยังเห็นของเก่า
+      # และเราจะไม่รู้เลยว่าที่เห็นของเก่าเพราะ cache หรือเพราะ deploy พัง
+      # invalidation ตัดตัวแปรนั้นทิ้ง: จบ job = ของใหม่แน่นอน
+      #
+      # เรื่องเงิน: AWS ให้ invalidation ฟรี 1,000 path ต่อเดือน
+      # "/*" นับเป็น 1 path ไม่ใช่ 13 — deploy ได้ 1,000 ครั้ง/เดือนโดยไม่เสียเงิน
+
+      # ---- 5) สรุปให้อ่านง่ายในหน้า Actions ------------------------------
+      - name: Summary
+        run: |
+          {
+            echo "### Deploy สำเร็จ"
+            echo ""
+            echo "- commit: \`${GITHUB_SHA:0:7}\`"
+            echo "- bucket: \`${{ vars.AWS_S3_BUCKET }}\`"
+            echo "- ไฟล์บน S3 ตอนนี้:"
+            aws s3 ls "s3://${{ vars.AWS_S3_BUCKET }}" --recursive \
+              | awk '{print "  - " $4}'
+          } >> "$GITHUB_STEP_SUMMARY"

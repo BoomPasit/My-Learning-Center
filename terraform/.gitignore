@@ -1,0 +1,23 @@
+# โฟลเดอร์ปลั๊กอินที่ terraform init ดาวน์โหลดมา — หนักหลายร้อย MB สร้างใหม่ได้เสมอ
+.terraform/
+.terraform.lock.hcl.bak
+
+# ---- สำคัญที่สุด: state ----------------------------------------------------
+# terraform.tfstate คือบัญชีที่ Terraform จดว่ามันสร้างอะไรไว้บ้าง
+# ข้างในมีชื่อ resource, ARN และบางกรณีมี "ความลับแบบ plaintext"
+# (เช่น รหัสผ่าน DB ถ้าโปรเจกต์นั้นสร้าง DB) ห้ามขึ้น public repo เด็ดขาด
+terraform.tfstate
+terraform.tfstate.*
+terraform.tfstate.backup
+
+# ค่าจริงของตัวแปร มักมีชื่อบัญชี/โดเมน/ความลับ
+*.tfvars
+*.tfvars.json
+!example.tfvars
+
+# ไฟล์ plan ที่ save ไว้ — อ่านย้อนกลับเป็นความลับได้
+*.tfplan
+
+# ---- สิ่งที่ควร commit (อย่าเผลอเพิ่มลงในนี้) ------------------------------
+# .terraform.lock.hcl  = ตรึงเวอร์ชัน provider ให้ทุกเครื่องได้ตัวเดียวกัน
+# *.tf                 = โค้ดทั้งหมด
