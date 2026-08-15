@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Computer Systems (ComSys) — Cheat Sheet 2 หน้า A4</title>
+<title>Computer Systems (ComSys) — Cheat Sheet แยกบท</title>
 <style>
 :root{
   --bg:#fbfaf7; --fg:#2a2620; --fg-soft:#6b6558; --line:#ddd8cf;
@@ -14,17 +14,17 @@
 @media print{
   :root{ --bg:#fff; --card:#fff; }
   body{ margin:0; }
-  .page{ break-after:page; }
+  .page{ break-after:page; box-shadow:none; margin:0; }
   .page:last-child{ break-after:auto; }
   .noprint{ display:none !important; }
   a{ color:inherit; text-decoration:none; }
 }
-@page{ size:A4; margin:9mm 8mm; }
+@page{ size:A4; margin:8mm 7mm; }
 *{ box-sizing:border-box; }
 body{
   margin:0; background:var(--bg); color:var(--fg);
   font-family:"Sarabun","Leelawadee UI","Noto Sans Thai","Tahoma",system-ui,-apple-system,sans-serif;
-  font-size:10.2px; line-height:1.36;
+  font-size:9.6px; line-height:1.32;
 }
 .toolbar{
   max-width:900px; margin:0 auto; padding:14px 16px 0;
@@ -35,47 +35,48 @@ body{
   background:var(--accent); color:#fff; cursor:pointer;
 }
 .toolbar a{ font-size:13px; color:var(--fg-soft); }
+.toolbar .hint{ font-size:12px;color:var(--fg-soft); }
 .page{
   width:210mm; min-height:297mm; margin:14px auto; background:var(--card);
-  padding:9mm 8mm; box-shadow:0 1px 8px rgba(0,0,0,.12);
+  padding:8mm 7mm; box-shadow:0 1px 8px rgba(0,0,0,.12);
   display:flex; flex-direction:column; gap:5px;
 }
-h1{ font-size:16.5px; margin:0 0 1px; letter-spacing:-.01em; }
+h1{ font-size:15.5px; margin:0 0 1px; letter-spacing:-.01em; }
 .pagehead{ display:flex; justify-content:space-between; align-items:baseline; border-bottom:2px solid var(--accent); padding-bottom:3px; margin-bottom:4px; }
-.pagehead .sub{ font-size:9.8px; color:var(--fg-soft); }
-.cols{ column-count:2; column-gap:9px; }
-.cols2{ column-count:2; column-gap:9px; }
-section{ break-inside:avoid; margin:0 0 7px; padding:6px 7px; border:1px solid var(--line); border-radius:5px; background:var(--bg); }
+.pagehead .sub{ font-size:9.4px; color:var(--fg-soft); text-align:right; max-width:60%; }
+.cols{ column-count:2; column-gap:8px; }
+.cols3{ column-count:3; column-gap:7px; }
+section{ break-inside:avoid; margin:0 0 6px; padding:5px 6px; border:1px solid var(--line); border-radius:5px; background:var(--bg); }
 section h2{
-  font-size:11px; margin:0 0 3px; color:var(--accent); border-bottom:1px dashed var(--line);
+  font-size:10.4px; margin:0 0 3px; color:var(--accent); border-bottom:1px dashed var(--line);
   padding-bottom:2px; text-transform:uppercase; letter-spacing:.02em;
 }
-section h3{ font-size:10px; margin:4px 0 2px; color:var(--fg); }
+section h3{ font-size:9.6px; margin:4px 0 2px; color:var(--fg); }
 p{ margin:0 0 3px; }
-ul,ol{ margin:0 0 3px; padding-left:13px; }
-li{ margin:0 0 1.5px; }
-code{ font-family:"Consolas","SFMono-Regular",Menlo,monospace; font-size:9.5px; background:var(--accent-soft); color:var(--accent); border-radius:3px; padding:0 2px; }
-table{ width:100%; border-collapse:collapse; margin:2px 0 3px; font-size:9.2px; }
-caption{ caption-side:top; text-align:left; font-size:8.8px; color:var(--fg-soft); margin-bottom:1px; font-style:italic; }
-th,td{ border:1px solid var(--line); padding:1.6px 4px; text-align:center; }
+ul,ol{ margin:0 0 3px; padding-left:12px; }
+li{ margin:0 0 1.6px; }
+code{ font-family:"Consolas","SFMono-Regular",Menlo,monospace; font-size:8.9px; background:var(--accent-soft); color:var(--accent); border-radius:3px; padding:0 2px; }
+table{ width:100%; border-collapse:collapse; margin:2px 0 3px; font-size:8.6px; }
+caption{ caption-side:top; text-align:left; font-size:8.2px; color:var(--fg-soft); margin-bottom:1px; font-style:italic; }
+th,td{ border:1px solid var(--line); padding:1.3px 3px; text-align:center; }
 th{ background:var(--accent-soft); color:var(--accent); font-weight:700; }
 td.l, th.l{ text-align:left; }
-.mono{ font-family:"Consolas","SFMono-Regular",Menlo,monospace; }
 pre{
   background:#1e1b26; color:#e8e3f5; font-family:"Consolas","SFMono-Regular",Menlo,monospace;
-  font-size:8.8px; line-height:1.32; padding:5px 6px; border-radius:4px; margin:2px 0 3px; overflow:hidden;
+  font-size:8.2px; line-height:1.3; padding:4px 5px; border-radius:4px; margin:2px 0 3px; overflow:hidden;
 }
-.pill{ display:inline-block; background:var(--accent); color:#fff; border-radius:3px; padding:0 5px; font-size:9px; font-weight:700; margin-right:3px; }
-.note{ font-size:9px; color:var(--fg-soft); }
-.grid3{ display:grid; grid-template-columns:repeat(3,1fr); gap:3px; }
-.bitrow{ display:flex; font-family:"Consolas",monospace; font-size:9px; text-align:center; }
-.bitrow div{ border:1px solid var(--line); flex:1; padding:3px 0; }
+.pill{ display:inline-block; background:var(--accent); color:#fff; border-radius:3px; padding:0 5px; font-size:8.4px; font-weight:700; margin-right:3px; }
+.note{ font-size:8.4px; color:var(--fg-soft); }
+.warnbox{ border-color:var(--warn); background:var(--warn-bg); }
+.warnbox h2{ color:var(--warn); }
+.bitrow{ display:flex; font-family:"Consolas",monospace; font-size:8.4px; text-align:center; }
+.bitrow div{ border:1px solid var(--line); flex:1; padding:2.5px 0; }
 .bitrow .op{ background:var(--accent-soft); color:var(--accent); font-weight:700; }
 .bitrow .a{ background:var(--ok-bg); color:var(--ok); font-weight:700; }
 .bitrow .c{ background:var(--bad-bg); color:var(--bad); font-weight:700; }
 .bitrow .d{ background:var(--warn-bg); color:var(--warn); font-weight:700; }
 .bitrow .j{ background:var(--info-bg); color:var(--info); font-weight:700; }
-footer{ margin-top:auto; padding-top:4px; border-top:1px solid var(--line); font-size:8.6px; color:var(--fg-soft); display:flex; justify-content:space-between; }
+footer{ margin-top:auto; padding-top:4px; border-top:1px solid var(--line); font-size:8px; color:var(--fg-soft); display:flex; justify-content:space-between; }
 </style>
 </head>
 <body>
@@ -83,67 +84,111 @@ footer{ margin-top:auto; padding-top:4px; border-top:1px solid var(--line); font
 <div class="toolbar noprint">
   <button onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
   <a href="index.html">← กลับสารบัญ ComSys</a>
-  <span style="font-size:12px;color:var(--fg-soft)">ตั้งค่าพิมพ์: กระดาษ A4, ระยะขอบ "ค่าเริ่มต้น/None", ปิด "หัวกระดาษ/ท้ายกระดาษ"</span>
+  <span class="hint">ตั้งค่าพิมพ์: กระดาษ A4, ระยะขอบ "ค่าเริ่มต้น/None", ปิด "หัวกระดาษ/ท้ายกระดาษ" — ทั้งหมด 6 หน้า (1 บท/หน้า)</span>
 </div>
 
-<!-- ============ PAGE 1 ============ -->
+<!-- ============ PAGE 1 — บทที่ 1 ============ -->
 <div class="page">
-
 <div class="pagehead">
-  <h1>ComSys Cheat Sheet — หน้า 1/2: DSL &amp; เกทตรรกะ</h1>
-  <span class="sub">01204xxx Computer Systems · Component Builder (Nand→Gates→ALU) · Chawanat Nakasan</span>
+  <h1>บทที่ 1 — แนะนำเบื้องต้นและเครื่องมือพื้นฐาน</h1>
+  <span class="sub">Component Builder DSL · NAND gate · trace/plot · multi-bit bus · interact</span>
 </div>
-
 <div class="cols">
 
 <section>
-<h2>Component Builder DSL — โครงไวยากรณ์</h2>
+<h2>Component Builder คืออะไร</h2>
+<p>DSL (Domain-Specific Language) แบบ HDL เขียนด้วย Python นิยามวงจรดิจิทัลเป็น <code>class</code> ที่สืบทอด <code>Component</code> โอเพนซอร์สที่ <code>gitlab.com/jittat/component-builder</code></p>
 <pre><code>class Not(Component):
-    IN  = [w.In]      # ขาอินพุต
-    OUT = [w.out]     # ขาเอาต์พุต
+    IN  = [w.In]      # I ใหญ่! (in คือ keyword)
+    OUT = [w.out]
     PARTS = [
         Nand(a=w.In, b=w.In, out=w.out),
     ]</code></pre>
 <ul>
-<li>ทุกอุปกรณ์ = <code>class</code> สืบทอด <code>Component</code></li>
-<li><code>IN</code> ใช้ <code>In</code> (I ใหญ่) เพราะ <code>in</code> เป็น keyword ของ Python</li>
-<li><code>PARTS</code> = รายการอุปกรณ์ย่อย + การเชื่อมสาย (kwarg = ชื่อขา)</li>
-<li>สายที่ไม่อยู่ใน IN/OUT = <b>internal wire</b> (เชื่อมโยงภายในเท่านั้น)</li>
-<li>สายเดียวเชื่อมหลายขาได้ = <b>fan-out</b></li>
+<li><code>IN</code>/<code>OUT</code> ประกาศขาสัญญาณของอุปกรณ์ที่โลกภายนอกมองเห็น</li>
+<li><code>PARTS</code> = อุปกรณ์ย่อยข้างใน + การเชื่อมสาย (kwarg = ชื่อขา)</li>
+<li>สายที่ไม่อยู่ใน IN/OUT = <b>internal wire</b> (เช่น <code>w.c</code>) ใช้เชื่อมโยงภายในเท่านั้น เชื่อมได้หลายอุปกรณ์พร้อมกัน (fan-out)</li>
 </ul>
 </section>
 
 <section>
-<h2>Wire Factory (w) &amp; ค่าคงที่</h2>
+<h2>NAND — universal gate</h2>
+<p>ฐานสร้างเกตทุกตัวในวิชานี้ เอาต์พุตเป็น 0 <b>เฉพาะ</b> เมื่อ a=1 และ b=1 (ตรงข้าม AND ทุกกรณี)</p>
 <ul>
-<li><code>w.ชื่อ</code> = สาย 1 บิต</li>
-<li><code>w(16).ชื่อ</code> = บัส 16 บิต (ระบุความกว้างได้ตามต้องการ)</li>
-<li><code>w.a[0]</code> อินเด็กซ์บิตเดียว, <code>w.a[0:8]</code> เฉือนช่วงบิต</li>
-<li><code>T</code> / <code>F</code> = ค่าคงที่ 1 บิต จริง/เท็จ</li>
-<li><code>w.constant(x)</code> = ค่าคงที่ตามบัสที่กำหนด (เช่น <code>w(16).constant(0)</code>)</li>
-<li><code>init_parts()</code> = สร้าง PARTS แบบไดนามิกด้วยลูป (สำหรับอุปกรณ์ที่มีเกทย่อยซ้ำจำนวนมาก)</li>
+<li><code>Nand().eval(a=..., b=...)</code> → ดูผล ณ จุดเวลาเดียว คืนดิกชันนารีตามชื่อขาออก</li>
+<li><code>T</code>/<code>F</code> = ชื่อแทนค่าลอจิก 1/0 ให้โค้ดอ่านง่าย</li>
+<li>ห้ามมี loop สัญญาณย้อนกลับ (combinational loop) ในวงจร</li>
 </ul>
-<p class="note">ห้ามมี loop สัญญาณย้อนกลับ (combinational loop) ในวงจร — ยกเว้นผ่าน DFF/Register เท่านั้น</p>
 </section>
+
+<section>
+<h2>trace / plot — ตรวจสอบวงจรตามเวลา</h2>
+<ul>
+<li><code>trace(device, inputs_dict, signal_list)</code> — ติดตามหลายจุดเวลา คืนดิกชันนารีของสตริงบิต</li>
+<li><code>plot_trace_inout(in_dict, out_dict)</code> — พล็อตกราฟ แบ่งกลุ่ม Input/Output</li>
+<li><code>trace_and_plot_inout(device, in_dict)</code> — รวมสองขั้นตอนเป็นคำสั่งเดียว</li>
+<li>สัญญาณภายในดูได้ด้วยชื่อแบบ <code>device:signal</code> พร้อม <code>level</code> ให้ลึกพอ</li>
+<li><code>report_parts(device, level=n)</code> — โครงสร้างลำดับชั้น ตั้งชื่ออัตโนมัติแบบ <code>ClassName-N</code> (เช่น <code>Nand-2-1</code>)</li>
+</ul>
+</section>
+
+<section>
+<h2>Wire Factory (w) — บัสหลายบิต</h2>
+<ul>
+<li><code>w.name</code> = สาย 1 บิต · <code>w(n).name</code> = บัส n บิต</li>
+<li><code>w.a[i]</code> อินเด็กซ์บิตเดียว · <code>w.a[start:stop]</code> เฉือนช่วง (bit-slicing)</li>
+<li>เทคนิค bit-slicing สร้างวงจรหลายบิตจากวงจร 1 บิตทำงานขนานกัน</li>
+<li><code>init_parts()</code> ใช้เมื่อต้องสร้าง PARTS จำนวนมากซ้ำ ๆ แบบไดนามิก (ลูป/if/list comprehension — Python ล้วน)</li>
+</ul>
+</section>
+
+<section>
+<h2>ค่าคงที่</h2>
+<ul>
+<li><code>w.T</code> = ค่า 1 ทุกบิต · <code>w.F</code> = ค่า 0 ทุกบิต</li>
+<li><code>w.constant(x)</code> = ค่าคงที่ตามจำนวนเต็ม x (ระบุความกว้างบัสได้ เช่น <code>w(16).constant(0)</code>)</li>
+</ul>
+</section>
+
+<section>
+<h2>interact() &amp; Layout Mixin</h2>
+<ul>
+<li><code>interact(DeviceClass, **options)</code> — จำลองอุปกรณ์แบบโต้ตอบ คลิกขาอินพุตเปลี่ยนค่าได้ (Colab)</li>
+<li>อาร์กิวเมนต์ <code>depth</code> คุมความลึกอุปกรณ์ย่อยที่แสดง (หลักการเดียวกับ <code>level</code> ของ trace)</li>
+<li>สัญญาณหลายบิตแสดง/ป้อนค่าเป็นเลขฐานสิบหก</li>
+<li><code>class X(NotLayoutMixin, Component)</code> — เพิ่มสัญลักษณ์วงจรมาตรฐาน ไม่กระทบตรรกะ ต้องเขียน Mixin <b>ก่อน</b> Component ในรายการคลาสแม่</li>
+<li>เลย์เอาท์มาตรฐานมี 4 แบบ: Not, And, Or, Xor</li>
+</ul>
+</section>
+
+</div>
+<footer><span>My Learning Center — ComSys Cheat Sheet</span><span>หน้า 1/6 · บทที่ 1: แนะนำเบื้องต้นและเครื่องมือพื้นฐาน</span></footer>
+</div>
+
+<!-- ============ PAGE 2 — บทที่ 2 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 2 — เกทพื้นฐานและเกทแบบมัลติบิต/มัลติเวย์</h1>
+  <span class="sub">NOT/AND/OR/XOR จาก NAND · Mux/DMux · เกทหลายบิต · เกทหลายทาง</span>
+</div>
+<div class="cols">
 
 <section>
 <h2>เกทพื้นฐาน — สูตรจาก NAND</h2>
 <table>
 <thead><tr><th class="l">เกท</th><th class="l">สร้างจาก</th></tr></thead>
 <tbody>
-<tr><td class="l"><code>Not(a)</code></td><td class="l">Nand(a,a)</td></tr>
+<tr><td class="l"><code>Not(a)</code></td><td class="l">Nand(a,a) — ป้อนค่าเดียวกันสองขา</td></tr>
 <tr><td class="l"><code>And(a,b)</code></td><td class="l">Not(Nand(a,b))</td></tr>
-<tr><td class="l"><code>Or(a,b)</code></td><td class="l">Nand(Not a, Not b)</td></tr>
+<tr><td class="l"><code>Or(a,b)</code></td><td class="l">Nand(Not(a),Not(b)) — De Morgan</td></tr>
 <tr><td class="l"><code>Xor(a,b)</code></td><td class="l">And(Or(a,b), Nand(a,b))</td></tr>
-<tr><td class="l"><code>Mux(a,b,sel)</code></td><td class="l">Or(And(a,¬sel), And(b,sel))</td></tr>
-<tr><td class="l"><code>DMux(In,sel)</code></td><td class="l">a=And(In,¬sel), b=And(In,sel)</td></tr>
 </tbody>
 </table>
-<p class="note">Nand = ตัวเดียวที่ครบ (functionally complete) — เกทอื่นทุกตัวสร้างได้จาก Nand ล้วนๆ</p>
+<p class="note">ทุกเกตตรวจสอบด้วย <code>eval_single</code> (ค่าคงที่) และ <code>trace</code> (ตามเวลา) ผ่าน unittest</p>
 </section>
 
 <section>
-<h2>ตารางความจริง — เกทพื้นฐาน</h2>
+<h2>ตารางความจริง</h2>
 <table>
 <thead><tr><th>a</th><th>b</th><th>Nand</th><th>And</th><th>Or</th><th>Xor</th></tr></thead>
 <tbody>
@@ -153,110 +198,197 @@ footer{ margin-top:auto; padding-top:4px; border-top:1px solid var(--line); font
 <tr><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
 </tbody>
 </table>
-<table>
-<thead><tr><th>In</th><th>sel</th><th>Mux out</th><th colspan="2">DMux (a,b)</th></tr></thead>
-<tbody>
-<tr><td>—</td><td>0</td><td class="l">= a</td><td>In</td><td>0</td></tr>
-<tr><td>—</td><td>1</td><td class="l">= b</td><td>0</td><td>In</td></tr>
-</tbody>
-</table>
-<p class="note">Mux เลือก a เมื่อ sel=0, b เมื่อ sel=1 · DMux ส่ง In ไปทาง a เมื่อ sel=0, ไปทาง b เมื่อ sel=1</p>
 </section>
 
 <section>
-<h2>เกทหลายบิต / หลายทาง (บทที่ 2)</h2>
+<h2>Mux / DMux</h2>
 <table>
-<thead><tr><th class="l">ชื่อ</th><th class="l">ความหมาย</th></tr></thead>
+<thead><tr><th>sel</th><th class="l">Mux(a,b,sel) out</th><th class="l">DMux(In,sel) → a,b</th></tr></thead>
 <tbody>
-<tr><td class="l"><code>Not16/And16/Or16</code></td><td class="l">ทำงานแบบ bitwise บนบัส 16 บิต</td></tr>
-<tr><td class="l"><code>Mux16</code></td><td class="l">Mux ที่ a,b,out กว้าง 16 บิต</td></tr>
-<tr><td class="l"><code>Or8Way</code></td><td class="l">OR รวมทั้ง 8 บิตของอินพุตเดียวเป็น 1 บิต</td></tr>
-<tr><td class="l"><code>Mux4Way16 / 8Way16</code></td><td class="l">เลือก 1 จาก 4/8 บัส 16 บิตด้วย sel 2/3 บิต</td></tr>
-<tr><td class="l"><code>DMux4Way / 8Way</code></td><td class="l">กระจาย In ไป 1 ใน 4/8 เอาต์พุตตาม sel</td></tr>
+<tr><td>0</td><td class="l">= a</td><td class="l">a=In, b=0</td></tr>
+<tr><td>1</td><td class="l">= b</td><td class="l">a=0, b=In</td></tr>
 </tbody>
 </table>
-<p class="note">หลักคิด: สร้างจากเกทเดี่ยวคูณตามความกว้าง/จำนวนทาง แล้วประกอบเป็นชั้น ๆ (เช่น 8Way = Mux 1 ตัว เลือกผล 2 ก้อนจาก 4Way ตัวละ 4 ทาง)</p>
-</section>
-
-<section>
-<h2>Layout &amp; Interact (บทที่ 1)</h2>
 <ul>
-<li><code>interact(Component)</code> — เปิดวงจรเป็น widget กดสลับ input แล้วดู output แบบสด</li>
-<li><code>class Layout(Mixin)</code> — กำหนดตำแหน่งวาดขาสัญญาณให้อ่านง่ายขึ้น (ไม่กระทบ logic)</li>
-<li><code>trace()</code> / plot สัญญาณ — ใช้ตรวจว่าค่าที่แต่ละจังหวะเวลาตรงกับที่คาดไว้</li>
+<li>Mux: สองสัญญาณเข้า (a,b) ทางเดียวออก (out) — DMux: ทางเดียวเข้า (In) สองทางออก (a,b) — ทิศทางตรงข้ามกัน</li>
+<li>ทั้งคู่สร้างจาก Nand/Not/And ที่มีอยู่แล้ว ผ่านสายภายใน (c1,c2,c3)</li>
+<li>เป็นหน่วยพื้นฐานของ Mux/DMux แบบ 4/8 ทางในหัวข้อถัดไป</li>
 </ul>
 </section>
 
+<section>
+<h2>เกทหลายบิต (16-bit bitwise)</h2>
+<ul>
+<li>แต่ละบิตประมวลผล<b>อิสระ</b>จากกัน ไม่มี carry/ข้อมูลข้ามบิต</li>
+<li>แพตเทิร์น: ประกาศ IN/OUT เป็น <code>w(16).ชื่อขา</code> วนลูป 16 รอบเรียกเกท 1 บิตผูกกับบิต i</li>
+<li><b>ข้อยกเว้นสำคัญ — Mux16:</b> <code>sel</code> ยังเป็น <b>1 บิต</b> (ไม่ใช่บัส) เพราะเลือกทั้งบัสพร้อมกัน ไม่ใช่ทีละบิต</li>
+<li>Not16 เรียก Nand ตรง ๆ ส่วน And16/Or16/Mux16 เรียกเกท 1 บิตซ้ำ — ถูกต้องเท่ากันทั้งสองวิธี</li>
+</ul>
+</section>
+
+<section>
+<h2>เกทหลายทาง (multi-way)</h2>
+<p>สร้างจากเกท 2 ทางต่อกันเป็น<b>ต้นไม้ไบนารี</b> จำนวนชั้น = log₂(จำนวนทาง)</p>
+<table>
+<thead><tr><th class="l">เกท</th><th class="l">โครงสร้าง</th></tr></thead>
+<tbody>
+<tr><td class="l"><code>Or8Way</code></td><td class="l">ต้นไม้ Or 3 ชั้น (4+2+1=7 ตัว) — มีบิตใดเป็น 1 ในกลุ่ม 8 บิต</td></tr>
+<tr><td class="l"><code>Mux4Way16/8Way16</code></td><td class="l">ต้นไม้ Mux 2/3 ชั้น × 16 บิต เลือก 1 ใน 4/8 ด้วย sel 2/3 บิต</td></tr>
+<tr><td class="l"><code>DMux4Way/8Way</code></td><td class="l">ต้นไม้ DMux 2/3 ชั้น กระจาย In สู่ 4/8 ทาง ทิศตรงข้าม Mux</td></tr>
+</tbody>
+</table>
+<p class="note">ทดสอบเป็นชั้น ๆ (layered testing) — วงจรใหญ่ถูกต้องเพราะชิ้นส่วนย่อยถูกต้องแล้ว</p>
+</section>
+
+</div>
+<footer><span>My Learning Center — ComSys Cheat Sheet</span><span>หน้า 2/6 · บทที่ 2: เกทพื้นฐานและเกทมัลติบิต/มัลติเวย์</span></footer>
 </div>
 
-<footer>
-  <span>My Learning Center — ComSys Cheat Sheet</span>
-  <span>หน้า 1/2 · สรุปจากบทที่ 1-2 (DSL, NAND→เกทพื้นฐาน→เกทหลายบิต)</span>
-</footer>
-</div>
-
-<!-- ============ PAGE 2 ============ -->
+<!-- ============ PAGE 3 — บทที่ 3 ============ -->
 <div class="page">
-
 <div class="pagehead">
-  <h1>ComSys Cheat Sheet — หน้า 2/2: ALU, Sequential Logic &amp; Hack ISA</h1>
-  <span class="sub">01204xxx Computer Systems · ALU→Memory→CPU→Machine Language</span>
+  <h1>บทที่ 3 — Arithmetic Logic Unit (ALU)</h1>
+  <span class="sub">HalfAdder/FullAdder · Add16/Inc16 · เลขลบ · บิตควบคุม ALU</span>
 </div>
-
 <div class="cols">
 
 <section>
-<h2>ALU — บิตควบคุม 6 ตัว (บทที่ 3)</h2>
+<h2>HalfAdder / FullAdder</h2>
+<ul>
+<li><code>HalfAdder(a,b)</code>: บวก 2 บิต ไม่มีตัวทดเข้า — <code>sum=a⊕b</code>, <code>carry=a·b</code> (Xor + And)</li>
+<li><code>FullAdder(a,b,c)</code>: บวก 3 บิต (รวมตัวทดเข้า) = HalfAdder สองตัวต่อกัน แล้วรวมตัวทดสองขั้นด้วย <b>Or</b></li>
+<li>carry1 กับ carry2 ไม่มีทางเป็น 1 พร้อมกัน → ใช้ Or ธรรมดารวมได้อย่างปลอดภัย</li>
+</ul>
+</section>
+
+<section>
+<h2>Add16 / Inc16 — ripple-carry</h2>
+<ul>
+<li>HalfAdder จัดการบิต 0, FullAdder ×15 ไล่ต่อกันจัดการบิต 1–15 ผ่านสายตัวทด <code>c0…c14</code></li>
+<li><b>ต้องตั้งชื่อสายตัวทดแยกเป็นบิต</b> (c0,c1,…) ห้ามใช้บัสรวม <code>w(16).c</code> มิฉะนั้นเกิด loop ในวงจร</li>
+<li>ไม่ตรวจ overflow — ตัวทดตัวสุดท้าย (c15) ถูกทิ้งไปเฉย ๆ</li>
+<li><code>Inc16</code> = Add16 โดยกำหนด <code>b = w(16).constant(1)</code></li>
+</ul>
+</section>
+
+<section>
+<h2>เลขลบ &amp; ตรรกะ</h2>
+<ul>
+<li><code>!x</code> ใช้ Not16 ตรง ๆ, <code>x&amp;y</code> ใช้ And16 ตรง ๆ</li>
+<li><code>x|y</code> คำนวณผ่าน <code>!(!x &amp; !y)</code> (De Morgan) — ใช้ซ้ำ Not/And ที่มีอยู่แล้ว แทนที่จะเพิ่ม Or16 แยกใหม่</li>
+<li>เลขลบใช้ two's complement — <code>-x = !x+1</code></li>
+</ul>
+</section>
+
+<section class="warnbox">
+<h2>⚠️ บิตควบคุม ALU — 6 ตัว (จุดออกสอบบ่อย)</h2>
 <ul>
 <li><code>zx</code>: x'=0? (zero x) · <code>nx</code>: x''=¬x' (negate x)</li>
 <li><code>zy</code>: y'=0? (zero y) · <code>ny</code>: y''=¬y' (negate y)</li>
-<li><code>f</code>: 1=x+y (ADD), 0=x&amp;y (AND)</li>
-<li><code>no</code>: negate ผลลัพธ์สุดท้าย (out=¬out')</li>
+<li><code>f</code>: 1=ADD(x+y), 0=AND(x&amp;y)</li>
+<li><code>no</code>: negate ผลสุดท้าย (out=¬out')</li>
 </ul>
-<p class="note">ลำดับเสมอ: zero ก่อน → negate ทีหลัง (ทั้ง x และ y) → f รวมค่า → no กลับบิตท้ายสุด</p>
-<p class="note">เอาต์พุตสถานะ: <code>zr</code>=1 ถ้า out=0, <code>ng</code>=1 ถ้า out&lt;0 (bit สูงสุด=1)</p>
+<p><b>ลำดับขั้นตอนตายตัว:</b> zero ก่อนเสมอ → ค่อย negate (x' คำนวณก่อน x'') → f รวมค่า → no กลับบิตท้ายสุด</p>
+<p><code>zr</code>=1 เมื่อ out=0 พอดี · <code>ng</code>=1 เมื่อบิต 15 (ซ้ายสุด) ของ out เป็น 1</p>
 </section>
 
 <section>
-<h2>ตาราง ALU มาตรฐาน 18 ฟังก์ชัน</h2>
+<h2>ตัวอย่างคำนวณมือ — x=17, y=3</h2>
+<p>บิตควบคุม <code>zx=0,nx=1,zy=0,ny=0,f=1,no=1</code> (ต้องการ x−y):</p>
+<ol>
+<li>zx=0 → x'=x=17</li>
+<li>nx=1 → x''=¬x'=¬17=65518 (กลับบิตทั้งหมด)</li>
+<li>zy=0,ny=0 → y''=y=3 (ไม่แตะ y)</li>
+<li>f=1 → out'=x''+y''=65518+3=65521 (บวกแบบ 16 บิต)</li>
+<li>no=1 → out=¬out'=¬65521=14</li>
+</ol>
+<p class="note">ตรงกับ x−y=17−3=14 พอดี ✓ (สูตร x−y=¬(y+¬x))</p>
+</section>
+
+<section>
+<h2>โครงสร้าง ALU (การประกอบวงจร)</h2>
+<ul>
+<li><b>ALUwoStatus</b> แบ่งเป็นขั้น: zero(zx/zy) → negate(nx/ny) → AND/ADD(f) → negate ผล(no)</li>
+<li>ทุกขั้นใช้ <b>Mux16</b> เลือกระหว่างค่าดั้งเดิมกับค่าที่ประมวลผลแล้ว — คำนวณ<b>ทั้งสองทางไว้ล่วงหน้าเสมอ</b> (ฮาร์ดแวร์ไม่มี if)</li>
+<li>ALU เต็มรูปแบบ = ALUwoStatus (คำนวณ out_temp) + ต่อยอด zr, ng</li>
+<li>ng = out_temp[15] ตรง ๆ · zr = Not(Or8Way(บิตต่ำ) Or Or8Way(บิตสูง))</li>
+<li>เทคนิค "buffer" ที่ไม่เปลี่ยนค่า: <code>And16(x,x)</code>, <code>Or(x,0)</code> — ใช้ผ่านสัญญาณให้ถูกไวยากรณ์ DSL</li>
+</ul>
+</section>
+
+</div>
+<footer><span>My Learning Center — ComSys Cheat Sheet</span><span>หน้า 3/6 · บทที่ 3: Arithmetic Logic Unit (ALU)</span></footer>
+</div>
+
+<!-- ============ PAGE 4 — บทที่ 4 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 4 — Sequential Logic and Memory Devices</h1>
+  <span class="sub">DFF · Counter · Bit/Register · RAM ลำดับชั้น · Program Counter</span>
+</div>
+<div class="cols">
+
+<section>
+<h2>ทำไมต้องมีสัญญาณนาฬิกา</h2>
+<ul>
+<li>Combinational logic ไร้สถานะภายใน — เอาต์พุตขึ้นกับอินพุตปัจจุบันเท่านั้น</li>
+<li>ป้อนเอาต์พุตกลับเข้าอินพุตตรง ๆ โดยไม่มี clk → วงจรแกว่ง/race condition</li>
+<li>clk กำหนดจังหวะเวลาแน่นอนว่าเมื่อไหร่รับค่าใหม่ เมื่อไหร่คงค่าเดิม</li>
+</ul>
+</section>
+
+<section>
+<h2>DFF — หน่วยความจำพื้นฐานสุด</h2>
+<ul>
+<li><code>out(t) = In(t-1)</code> เฉพาะที่ขอบขาขึ้นของ clk เท่านั้น นอกนั้นคงค่าเดิม</li>
+<li>โครงสร้าง master-slave (latch 2 ตัวสลับกันตาม clk) กัน In ไหลทะลุ out ตรง ๆ</li>
+<li>วงจรใดมี DFF อยู่ข้างใน = <b>clocked component</b> ใช้ clk เดียวกันทั้งระบบ (ไลบรารีซ่อนขา clk อัตโนมัติ)</li>
+<li><code>eval()</code> หนึ่งครั้ง = trigger clock หนึ่งครั้ง · ชื่อเต็ม "Delay Flip-Flop" = หน่วงข้อมูล 1 คาบสัญญาณนาฬิกา</li>
+</ul>
+</section>
+
+<section>
+<h2>Counter2 (ตัวอย่าง feedback loop)</h2>
+<ul>
+<li>= DFF×2 (เก็บค่า) + Inc2 (บวก 1 แบบ combinational) ต่อเป็น feedback loop ผ่าน DFF</li>
+<li>DFF ทำให้ loop มีผลเฉพาะขอบขาขึ้น clk → นับทีละ 1 อย่างมีจังหวะ ไม่แกว่ง</li>
+<li>n บิต นับวนทุก 2ⁿ จังหวะ (2 บิต: 0→1→2→3→0 ทุก 4 จังหวะ)</li>
+</ul>
+</section>
+
+<section>
+<h2>Bit / Register</h2>
+<ul>
+<li><code>Bit</code> = Mux (เลือก out เดิม ↔ In ใหม่ ตาม load) + DFF (เก็บผลตามจังหวะ)</li>
+<li>load=1 → รับค่าใหม่ในจังหวะถัดไป · load=0 → คงค่าเดิม</li>
+<li><code>Register</code> = Bit×16 ขนาน — In[i] แยกต่อบิต แต่ <b>load ร่วมกันเส้นเดียว</b> (โหลดพร้อมกันทั้ง 16 บิตเท่านั้น)</li>
+</ul>
+</section>
+
+<section>
+<h2>โครงสร้างลำดับชั้นของ RAM</h2>
 <table>
-<thead><tr><th>zx</th><th>nx</th><th>zy</th><th>ny</th><th>f</th><th>no</th><th class="l">out</th></tr></thead>
+<thead><tr><th class="l">ชื่อ</th><th>เวิร์ด</th><th class="l">ประกอบจาก</th><th class="l">Mux/DMux</th></tr></thead>
 <tbody>
-<tr><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td class="l">0</td></tr>
-<tr><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td class="l">1</td></tr>
-<tr><td>1</td><td>1</td><td>1</td><td>0</td><td>1</td><td>0</td><td class="l">-1</td></tr>
-<tr><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td><td>0</td><td class="l">x</td></tr>
-<tr><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="l">y</td></tr>
-<tr><td>0</td><td>0</td><td>1</td><td>1</td><td>0</td><td>1</td><td class="l">¬x</td></tr>
-<tr><td>1</td><td>1</td><td>0</td><td>0</td><td>0</td><td>1</td><td class="l">¬y</td></tr>
-<tr><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td class="l">-x</td></tr>
-<tr><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td><td>1</td><td class="l">-y</td></tr>
-<tr><td>0</td><td>1</td><td>1</td><td>1</td><td>1</td><td>1</td><td class="l">x+1</td></tr>
-<tr><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>1</td><td class="l">y+1</td></tr>
-<tr><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>0</td><td class="l">x-1</td></tr>
-<tr><td>1</td><td>1</td><td>0</td><td>0</td><td>1</td><td>0</td><td class="l">y-1</td></tr>
-<tr><td>0</td><td>0</td><td>0</td><td>0</td><td>1</td><td>0</td><td class="l">x+y</td></tr>
-<tr><td>0</td><td>1</td><td>0</td><td>0</td><td>1</td><td>1</td><td class="l">x-y</td></tr>
-<tr><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td class="l">y-x</td></tr>
-<tr><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td class="l">x&amp;y</td></tr>
-<tr><td>0</td><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td class="l">x|y</td></tr>
+<tr><td class="l">RAM8</td><td>2³</td><td class="l">Register×8</td><td class="l">8Way (addr 3 บิต)</td></tr>
+<tr><td class="l">RAM64</td><td>2⁶</td><td class="l">RAM8×8</td><td class="l">8Way</td></tr>
+<tr><td class="l">RAM512</td><td>2⁹</td><td class="l">RAM64×8</td><td class="l">8Way</td></tr>
+<tr><td class="l">RAM4K</td><td>2¹²</td><td class="l">RAM512×8</td><td class="l">8Way</td></tr>
+<tr><td class="l">RAM16K</td><td>2¹⁴</td><td class="l">RAM4K×<b>4</b></td><td class="l"><b>4Way</b> (ข้อยกเว้น!)</td></tr>
 </tbody>
 </table>
-<p class="note">อ้างอิงจาก coverage-03/lesson-03: ตรวจซ้ำด้วย x=17,y=3 ครบทุกแถวแล้ว · จำง่าย: comp field ของ Hack C-instruction ต่อสายตรงกับ 6 บิตนี้เป๊ะ (ดูขวา)</p>
-</section>
-
-<section>
-<h2>Sequential — DFF / Bit / Register (บทที่ 4)</h2>
 <ul>
-<li><code>DFF</code>: หน่วยความจำ 1 บิตพื้นฐานสุด — out(t) = In(t-1) (หน่วงเวลา 1 จังหวะเสมอ)</li>
-<li><code>Bit</code>: DFF + Mux ป้อนกลับ — out(t)=In(t-1) ถ้า load(t-1)=1, มิฉะนั้น out(t)=out(t-1) (จำค่าเดิม)</li>
-<li><code>Register</code>: Bit×16 ขนาน = จำค่า 16 บิตพร้อมกัน ด้วย <code>load</code> เดียว</li>
+<li>RAM8/64: DMux8Way (กระจาย load) + ลูก×8 + Mux8Way16 (เลือกเอาต์พุตตาม address) — มีแค่ลูกที่ตรง address ปัจจุบันถูกเขียน/อ่าน</li>
+<li>address 6 บิตของ RAM64 แบ่ง 3 บิตสูง (เลือก RAM8) + 3 บิตต่ำ (address ใน RAM8)</li>
+<li><b>RAM16K เป็นข้อยกเว้นเดียว</b>: ใช้ RAM4K แค่ 4 ตัวกับ DMux4Way/Mux4Way16 เพราะ 4×4096=16384 พอดี (8 ตัวจะเกินสเปกเป็น 2 เท่า)</li>
+<li>FastRAM แทนวงจรจริงด้วยจำลองเร็วเพื่อประสิทธิภาพ พฤติกรรมภายนอกเหมือนเดิม</li>
 </ul>
 </section>
 
 <section>
-<h2>PC — ลำดับความสำคัญสัญญาณ (บทที่ 4)</h2>
-<p><span class="pill">reset</span> &gt; <span class="pill">load</span> &gt; <span class="pill">inc</span> (Mux 3 ชั้น เรียง inc→load→reset, ชั้นท้ายสุดชนะ)</p>
+<h2>Program Counter (PC)</h2>
+<p>= Inc16 + Mux16 <b>3 ชั้น</b> (inc→load→reset) + Register (load=T เสมอ)</p>
+<p><span class="pill">reset</span> &gt; <span class="pill">load</span> &gt; <span class="pill">inc</span> — ลำดับ Mux กำหนดลำดับความสำคัญ ชั้น<b>ท้ายสุด</b>ชนะเสมอ</p>
 <table>
 <thead><tr><th>reset</th><th>load</th><th>inc</th><th class="l">out(t) =</th></tr></thead>
 <tbody>
@@ -266,29 +398,65 @@ footer{ margin-top:auto; padding-top:4px; border-top:1px solid var(--line); font
 <tr><td>0</td><td>0</td><td>0</td><td class="l">out(t-1) (คงเดิม)</td></tr>
 </tbody>
 </table>
+<p class="note">ยืนยันด้วย trace จริงที่ t=29 (reset=load=inc=1 พร้อมกัน) → reset ชนะ (out=0)</p>
 </section>
 
+</div>
+<footer><span>My Learning Center — ComSys Cheat Sheet</span><span>หน้า 4/6 · บทที่ 4: Sequential Logic and Memory Devices</span></footer>
+</div>
+
+<!-- ============ PAGE 5 — บทที่ 5 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 5 — Machine Language</h1>
+  <span class="sub">A/C-instruction · compute/dest/jump field · memory map · โปรแกรมตัวอย่าง</span>
+</div>
+<div class="cols">
+
 <section>
-<h2>โครงสร้าง RAM (บทที่ 4)</h2>
+<h2>สถาปัตยกรรม Hack</h2>
+<ul>
+<li>รีจิสเตอร์ 16 บิต 2 ตัว: <code>A</code>, <code>D</code></li>
+<li>หน่วยความจำ 2 ชุด แยกแอดเดรสเด็ดขาด: ROM (คำสั่ง, 32K) กับ data memory</li>
+<li>คำสั่งแบ่ง 2 กลุ่ม: A-instruction (โหลดค่าเข้า A) / C-instruction (คำนวณ+กระโดด) — แยกด้วย MSB (บิต 15)</li>
+</ul>
 <table>
-<thead><tr><th class="l">ชื่อ</th><th>เวิร์ด</th><th class="l">ประกอบจาก</th><th class="l">Mux/DMux</th></tr></thead>
+<thead><tr><th class="l">แอดเดรส</th><th class="l">ใช้ทำอะไร</th></tr></thead>
 <tbody>
-<tr><td class="l">RAM8</td><td>2³</td><td class="l">Register×8</td><td class="l">8Way (addr 3 บิต)</td></tr>
-<tr><td class="l">RAM64</td><td>2⁶</td><td class="l">RAM8×8</td><td class="l">8Way</td></tr>
-<tr><td class="l">RAM512</td><td>2⁹</td><td class="l">RAM64×8</td><td class="l">8Way</td></tr>
-<tr><td class="l">RAM4K</td><td>2¹²</td><td class="l">RAM512×8</td><td class="l">8Way</td></tr>
-<tr><td class="l">RAM16K</td><td>2¹⁴</td><td class="l">RAM4K×<b>4</b></td><td class="l"><b>4Way</b> (ข้อยกเว้น! 8×4K จะเกินสเปก)</td></tr>
+<tr><td class="l">0–16383</td><td class="l">RAM จริง (R0-R15 = RAM[0-15])</td></tr>
+<tr><td class="l">16384–24575</td><td class="l">SCREEN (memory-mapped)</td></tr>
+<tr><td class="l">24576</td><td class="l">KBD (คีย์บอร์ด, 0=ไม่กดปุ่ม)</td></tr>
 </tbody>
 </table>
 </section>
 
 <section>
-<h2>C-instruction — รูปแบบบิต 16 บิต (บทที่ 5)</h2>
+<h2>A-instruction</h2>
+<div class="bitrow"><div class="a" style="flex:1">0</div><div class="c" style="flex:15">v v v v v v v v v v v v v v v (ค่า 15 บิต, 0-32767)</div></div>
+<ul>
+<li>ไวยากรณ์ <code>@value</code> — value เป็นได้ 3 แบบ: ค่าคงที่ฐานสิบ / symbol ตำแหน่งใน ROM (ต้องมี label) / symbol ตัวแปร-แอดเดรสพิเศษใน RAM</li>
+<li>ตัวแปรที่ไม่เคยประกาศ label → จัดสรร RAM อัตโนมัติเริ่มจาก <b>16</b> ตามลำดับที่พบครั้งแรก</li>
+<li><code>R0</code>-<code>R15</code>=0-15, <code>SCREEN</code>=16384, <code>KBD</code>=24576</li>
+</ul>
+</section>
+
+<section>
+<h2>C-instruction — รูปแบบบิต</h2>
 <div class="bitrow">
 <div class="op">1 1 1</div><div class="a">a</div><div class="c">c c c c c c</div><div class="d">d d d</div><div class="j">j j j</div>
 </div>
-<p class="note">bit15-13=opcode "111" · a+cccccc=<b>compute</b> (a: 0=ใช้ A, 1=ใช้ M) · ddd=<b>dest</b> · jjj=<b>jump</b></p>
-<p class="note"><b>A-instruction:</b> bit15=0, bit14-0=ค่า/แอดเดรส 15 บิต (<code>@value</code>)</p>
+<p class="note">a+cccccc=<b>compute</b> (a: 0=ใช้ A, 1=ใช้ M=RAM[A]) · ddd=<b>dest</b> · jjj=<b>jump</b></p>
+<p>ไวยากรณ์ <code>dest=comp;jump</code> — ละ dest หรือ jump ได้ (comp ต้องมีเสมอ)</p>
+</section>
+
+<section class="warnbox">
+<h2>⚠️ กับดักไวยากรณ์ที่พบบ่อย</h2>
+<ul>
+<li>นีโมนิคต้องตรงตารางเป๊ะ ไม่ใช่นิพจน์คณิตศาสตร์อิสระ — <code>M=M+D</code> ❌ ต้องเขียน <code>M=D+M</code></li>
+<li><code>MA=D</code> ❌ ต้องเขียน <code>AM=D</code> (ลำดับตัวอักษรตามที่นิยามไว้ A,M,D)</li>
+<li>การกระโดดใช้ A อ้างตำแหน่งใน <b>ROM เสมอ</b> (คนละความหมายกับ A อ้าง M ใน RAM) — อย่าใช้ M ร่วมกับ jump ในคำสั่งเดียวกัน</li>
+<li><code>0;JMP</code> = กระโดดไม่มีเงื่อนไข (สำนวนมาตรฐานทำลูปค้างท้ายโปรแกรม)</li>
+</ul>
 </section>
 
 <section>
@@ -304,7 +472,7 @@ footer{ margin-top:auto; padding-top:4px; border-top:1px solid var(--line); font
 <tr><td class="l"><code>M</code></td><td class="l">1 110000</td><td class="l"><code>D+M</code></td><td class="l">1 000010</td></tr>
 </tbody>
 </table>
-<p class="note">คู่ A/M (a=0/1) ใช้ cccccc ชุดเดียวกันเสมอ — a แค่สลับว่าอ่านจาก A หรือ M=RAM[A]</p>
+<p class="note">คู่ A/M (a=0/1) ใช้ cccccc ชุดเดียวกันเสมอ — บิต cccccc ต่อสายตรงกับขาควบคุม ALU (zx,nx,zy,ny,f,no) จากบทที่ 3 พอดี</p>
 </section>
 
 <section>
@@ -322,28 +490,111 @@ footer{ margin-top:auto; padding-top:4px; border-top:1px solid var(--line); font
 <tr><td class="l">AMD</td><td>111</td><td class="l">JMP</td><td>111</td><td class="l">เสมอ</td></tr>
 </tbody>
 </table>
-<p class="note">ddd ลำดับ A,M,D · jump เทียบผล comp กับ 0 · กระโดดไปที่อยู่ในรีจิสเตอร์ A เสมอ (ไม่ใช่ M)</p>
 </section>
 
 <section>
-<h2>Memory Map &amp; CPU (บทที่ 5-6)</h2>
-<table>
-<thead><tr><th class="l">แอดเดรส</th><th class="l">ใช้ทำอะไร</th></tr></thead>
-<tbody>
-<tr><td class="l">0–16383</td><td class="l">RAM จริง (R0-R15 = RAM[0-15])</td></tr>
-<tr><td class="l">16384–24575</td><td class="l">SCREEN (memory-mapped)</td></tr>
-<tr><td class="l">24576</td><td class="l">KBD (คีย์บอร์ด, 0=ไม่กดปุ่ม)</td></tr>
-</tbody>
-</table>
-<p class="note">Computer = CPU + Instruction Memory (ROM) + Data Memory · CPU = ALU + รีจิสเตอร์ A,D + PC + วงจรถอดรหัสคำสั่ง (แยก A/C ด้วย MSB)</p>
+<h2>โปรแกรมตัวอย่างที่ต้องจำได้</h2>
+<ul>
+<li><b>sum_1_to_N:</b> วนบวก i เข้า sum จนกว่า i&gt;N (N ใน R0) — ตัวแปรจัดสรรอัตโนมัติที่ 16,17 ตามลำดับที่ปรากฏ · <code>A=M</code> ยืมรีจิสเตอร์ A เก็บข้อมูล (ไม่ใช่แอดเดรส) ชั่วคราว</li>
+<li><b>ตำแหน่งจอภาพ:</b> เวิร์ดแรกของแถว i = <code>SCREEN + 32*i</code> (512 จุด/แถว ÷ 16 บิต/เวิร์ด = 32 เวิร์ด/แถว)</li>
+<li><b>Mult.asm:</b> ALU ของ Hack ไม่มีวงจรคูณ → จำลองด้วยบวกซ้ำ วนลดตัวนับจนถึง 0 (<code>D;JEQ</code>)</li>
+<li><b>Fill.asm:</b> ลูปนอก (วนตลอด อ่านคีย์บอร์ดใหม่ทุกรอบ) ซ้อนลูปใน (ระบายทีละเวิร์ดจนครบ 8192 เวิร์ด) ใช้ two's complement ของ <b>-1</b> (=ทุกบิตเป็น 1) ระบายสีดำแบบกระชับ</li>
+</ul>
 </section>
 
 </div>
+<footer><span>My Learning Center — ComSys Cheat Sheet</span><span>หน้า 5/6 · บทที่ 5: Machine Language</span></footer>
+</div>
 
-<footer>
-  <span>My Learning Center — ComSys Cheat Sheet</span>
-  <span>หน้า 2/2 · สรุปจากบทที่ 3-6 (ALU, Sequential, Machine Language, CPU) · <a href="index.html">ComSys index</a></span>
-</footer>
+<!-- ============ PAGE 6 — บทที่ 6 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 6 — Computer System</h1>
+  <span class="sub">Harvard architecture · Memory subsystem · CPU · fetch-decode-execute</span>
+</div>
+<div class="cols">
+
+<section>
+<h2>ภาพรวม</h2>
+<ul>
+<li>ประกอบชิ้นส่วนจากบทที่ 1-5 (เกท, ALU, หน่วยความจำ, ภาษาเครื่อง) เป็นคอมพิวเตอร์ Hack ที่รันโปรแกรมได้จริง</li>
+<li><b>Harvard architecture:</b> แยกหน่วยความจำคำสั่ง (ROM) กับข้อมูล (RAM) ออกจากกันคนละก้อน คนละพื้นที่แอดเดรส</li>
+<li>ไลบรารี <code>course_ch05_init</code> เตรียมเกท/ALU/หน่วยความจำจากบทก่อนไว้ครบ ไม่ต้องสร้างใหม่</li>
+</ul>
+</section>
+
+<section>
+<h2>Buffer &amp; ROM/Screen/Keyboard</h2>
+<ul>
+<li><code>gen_buffer_component(n)</code> สร้าง Buffer กว้าง n บิต — แก้ปัญหาความกว้างบัสไม่ตรงพอร์ต โดยไม่เปลี่ยนค่าสัญญาณ (Buffer15/16 ใช้ซ้ำหลายจุดตอนประกอบ CPU)</li>
+<li>Screen/Keyboard มีอินเทอร์เฟซคล้ายหน่วยความจำ (memory-mapped I/O)</li>
+<li><code>gen_fast_rom_component</code> สร้าง ROM อ่านอย่างเดียว บรรจุผลลัพธ์จาก <code>assemble()</code> (บทที่ 5) ได้โดยตรง</li>
+</ul>
+</section>
+
+<section>
+<h2>Data Memory Subsystem</h2>
+<ul>
+<li>รวม RAM16K (0x0000-0x3FFF) + Screen (0x4000-0x5FFF) + Keyboard (0x6000) เป็นพื้นที่แอดเดรส 15 บิตเดียว</li>
+<li>วงจรเลือกอุปกรณ์ใช้แค่บิต <code>address[14]</code> และ <code>address[13]</code> เพราะขอบเขตอุปกรณ์เป็นกำลังของ 2 พอดี</li>
+<li>ทดสอบด้วย randomized testing เทียบกับแบบจำลองซอฟต์แวร์ (พื้นที่สถานะใหญ่เกินทดสอบครบทุกกรณี)</li>
+</ul>
+</section>
+
+<section>
+<h2>สัญญาณของ CPU</h2>
+<table>
+<thead><tr><th class="l">เข้า</th><th class="l">ความหมาย</th></tr></thead>
+<tbody>
+<tr><td class="l"><code>instruction</code></td><td class="l">คำสั่ง 16 บิตจาก ROM (fetch มาแล้ว)</td></tr>
+<tr><td class="l"><code>inM</code></td><td class="l">ค่าที่อ่านจาก M=RAM[A]</td></tr>
+<tr><td class="l"><code>reset</code></td><td class="l">รีเซ็ต PC กลับ 0</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th class="l">ออก</th><th class="l">ความหมาย</th></tr></thead>
+<tbody>
+<tr><td class="l"><code>outM</code></td><td class="l">ค่าที่จะเขียนลง M</td></tr>
+<tr><td class="l"><code>addressM</code></td><td class="l">แอดเดรสที่จะอ่าน/เขียน = รีจิสเตอร์ A เสมอ</td></tr>
+<tr><td class="l"><code>writeM</code></td><td class="l">1=เขียนจริง</td></tr>
+<tr><td class="l"><code>pc</code></td><td class="l">แอดเดรสคำสั่งถัดไปใน ROM</td></tr>
+</tbody>
+</table>
+</section>
+
+<section>
+<h2>โครงสร้างภายใน CPU</h2>
+<ul>
+<li>A-instruction (บิต15=0): เก็บค่าคงที่ 15 บิตเข้า A · C-instruction (บิต15=1): แบ่ง compute/dest/jump</li>
+<li>Mux หลัก 2 ตัวเลือกอินพุตของ Register A และ ALU-y พร้อมสัญญาณควบคุมจาก decoder</li>
+<li><b>แผนพัฒนา 5 ขั้น</b> (ตำราแนะนำ): A-instruction → C-instruction(D อย่างเดียว) → C-instruction(หลายปลายทาง) → เข้าถึงหน่วยความจำ → รองรับกระโดดครบ</li>
+</ul>
+</section>
+
+<section>
+<h2>รายละเอียดขั้นที่ 4-5 (จุดสำคัญที่สุด)</h2>
+<ul>
+<li>ขั้น 1-3 มีตรรกะอยู่ในโครงตั้งต้นแล้ว ทดสอบด้วย unit test ล้วน — ขั้น 4 ขึ้นไปต้องทำงานร่วมกับ Memory จึงเปลี่ยนไป integration test (คลาส Computer)</li>
+<li>ขั้น 4: เพิ่ม Mux เลือกอินพุต y ของ ALU ระหว่าง A กับ inM · เชื่อม outM/addressM/writeM เข้าสัญญาณจริง (ไม่ใช่ค่าคงที่ 0)</li>
+<li><code>addressM</code> ผูกกับรีจิสเตอร์ A เสมอ ไม่ว่าอ่านหรือเขียน</li>
+<li>ขั้น 5: คำนวณ <code>pos</code> จาก zr/ng เทียบกับ jjj ทั้ง 3 บิต รวมเป็นสัญญาณ jump คุมขา load ของ PC</li>
+<li>ขา <b>load ของ PC สำคัญกว่า inc เสมอ</b> — การกระโดดทำงานถูกต้องแม้ inc เป็นจริงตลอดเวลา</li>
+</ul>
+</section>
+
+<section>
+<h2>Computer = CPU + ROM + Memory</h2>
+<ul>
+<li>เชื่อม CPU-ROM ด้วยวงวน pc/instruction (<b>fetch</b>) และ CPU-Memory ด้วยวงวน addressM/outM/writeM/inM (<b>execute</b> ส่วนข้อมูล)</li>
+<li>วงจร fetch-decode-execute ใช้ความรู้ทุกบท: บทที่1(decode) บทที่2(execute) บทที่3(fetch,store) บทที่4(รูปแบบคำสั่ง)</li>
+<li>clk เส้นเดียวทำให้ทุกวงจรเชิงลำดับอัปเดตพร้อมกัน (synchronous digital system)</li>
+<li>ทดสอบด้วย Mult.asm (ครบทั้งลูป/เข้าถึงหน่วยความจำ/คำนวณ) และ Fill.asm (ตอบสนองคีย์บอร์ดระบายจอแบบเรียลไทม์ — สาธิตคอมพิวเตอร์สมบูรณ์)</li>
+<li>การจำลองระดับเกทช้ากว่าซอฟต์แวร์จำลองมาก เพราะคำนวณสัญญาณเกทจริงทุกตัวทุกจังหวะ</li>
+</ul>
+</section>
+
+</div>
+<footer><span>My Learning Center — ComSys Cheat Sheet</span><span>หน้า 6/6 · บทที่ 6: Computer System · <a href="index.html">ComSys index</a></span></footer>
 </div>
 
 </body>
