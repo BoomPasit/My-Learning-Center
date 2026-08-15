@@ -113,44 +113,51 @@ footer{ margin-top:3px; padding-top:3px; border-top:1px solid var(--line); font-
   <div class="pcols">
     <div class="blk">
     <h3>DSL — โครงไวยากรณ์</h3>
-    <pre><code>class Not(Component):
-    IN  = [w.In]     # I ใหญ่ (in=keyword)
-    OUT = [w.out]
-    PARTS = [Nand(a=w.In, b=w.In, out=w.out)]</code></pre>
-    <p>สาย IN/OUT = โลกภายนอกมองเห็น · สายอื่น = <b>internal wire</b> เชื่อมโยงภายใน ใช้ fan-out ได้หลายอุปกรณ์</p>
+    <pre><code>class C1(Component):
+    IN  = [w.x, w.y, w.z]
+    OUT = [w.out1, w.out2]
+    PARTS = [
+        Nand(a=w.x, b=w.y, out=w.c),
+        Not(In=w.c, out=w.out1),
+        Nand(a=w.c, b=w.z, out=w.out2),
+    ]</code></pre>
+    <p>สาย IN/OUT = โลกภายนอกมองเห็น · สายอื่น (<code>w.c</code>) = <b>internal wire</b> เชื่อมโยงภายในเท่านั้น ใช้ fan-out ไปหลายอุปกรณ์พร้อมกันได้</p>
+    <p class="note">อุปกรณ์ย่อยชื่ออัตโนมัติ <code>Nand-1</code>, <code>Not-1</code>, <code>Nand-2</code> ตามลำดับที่ปรากฏใน PARTS</p>
     </div>
     <div class="blk">
     <h3>NAND &amp; ค่าคงที่</h3>
-    <p>NAND = universal gate ฐานของทุกเกท — out=0 เฉพาะ a=1,b=1</p>
+    <p>NAND = universal gate ฐานของทุกเกท — out=0 เฉพาะ a=1,b=1 (ตรงข้าม AND ทุกกรณี)</p>
     <ul>
-      <li><code>.eval(a=..,b=..)</code> ดูผล ณ จุดเวลาเดียว</li>
-      <li><code>T</code>/<code>F</code> = ค่าลอจิก 1/0 · <code>w.constant(x)</code></li>
-      <li>ห้ามมี combinational loop</li>
+      <li><code>Nand().eval(a=1,b=1)</code> → <code>{'out':0}</code> ดูผล ณ จุดเวลาเดียว คืนดิกชันนารีตามชื่อขาออก</li>
+      <li><code>T</code>/<code>F</code> = ค่าลอจิก 1/0 · <code>w.constant(x)</code> ค่าคงที่ตามจำนวนเต็ม x</li>
+      <li>ห้ามมี combinational loop (สายวนกลับโดยไม่ผ่าน DFF)</li>
     </ul>
     </div>
     <div class="blk">
     <h3>trace / plot / report</h3>
     <ul>
-      <li><code>trace(dev,inputs,signals)</code> → บิตตามเวลา</li>
-      <li><code>plot_trace_inout()</code> พล็อตกราฟ In/Out</li>
-      <li>สัญญาณภายใน: <code>device:signal</code> + <code>level</code></li>
-      <li><code>report_parts(dev,level=n)</code> โครงสร้างลำดับชั้น</li>
+      <li><code>trace(dev,inputs_dict,signals)</code> → ดิกชันนารีของสตริงบิตตามเวลา</li>
+      <li><code>plot_trace_inout(in,out)</code> พล็อตกราฟ แบ่งกลุ่ม Input/Output</li>
+      <li><code>trace_and_plot_inout(dev,in)</code> รวมสองขั้นตอนเป็นคำสั่งเดียว</li>
+      <li>สัญญาณภายใน: <code>"Nand-1:out"</code> รูปแบบ <code>device:signal</code> พร้อม <code>level</code> ให้ลึกพอ</li>
+      <li><code>report_parts(dev,level=n)</code> แสดงโครงสร้างลำดับชั้น ซ้อนกันตามความลึก</li>
     </ul>
     </div>
     <div class="blk">
-    <h3>Wire Factory (w)</h3>
+    <h3>Wire Factory (w) — บัสหลายบิต</h3>
     <ul>
-      <li><code>w.name</code>=1บิต · <code>w(n).name</code>=n บิต</li>
-      <li><code>w.a[i]</code> อินเด็กซ์ · <code>w.a[s:e]</code> เฉือน</li>
-      <li><code>init_parts()</code> สร้าง PARTS แบบไดนามิกด้วยลูป</li>
+      <li><code>w.name</code>=สาย 1 บิต · <code>w(16).name</code>=บัส 16 บิต</li>
+      <li><code>w.a[0]</code> อินเด็กซ์บิตเดียว · <code>w.a[0:8]</code> เฉือนช่วงบิต (bit-slicing)</li>
+      <li><code>init_parts()</code> สร้าง PARTS แบบไดนามิกด้วยลูป/if/list comprehension — ใช้เมื่อมีเกทย่อยซ้ำจำนวนมาก (And8, Or8)</li>
     </ul>
     </div>
     <div class="blk">
-    <h3>interact() &amp; Layout</h3>
+    <h3>interact() &amp; Layout Mixin</h3>
     <ul>
-      <li><code>interact(Cls,**opt)</code> คลิกอินพุตแบบโต้ตอบ (Colab)</li>
-      <li><code>depth</code> คุมความลึกที่แสดง</li>
-      <li>Mixin เขียน<b>ก่อน</b> Component เสมอ — ไม่กระทบตรรกะ</li>
+      <li><code>interact(Cls,**opt)</code> คลิกอินพุตแบบโต้ตอบ ดูเอาต์พุตสด (เฉพาะ Colab)</li>
+      <li><code>depth</code> คุมความลึกอุปกรณ์ย่อยที่แสดง (หลักเดียวกับ <code>level</code> ของ trace) — สัญญาณหลายบิตแสดงเป็นเลขฐาน 16</li>
+      <li><code>class X(NotLayoutMixin, Component)</code> — Mixin เขียน<b>ก่อน</b> Component เสมอ เพิ่มสัญลักษณ์วงจรมาตรฐาน ไม่กระทบตรรกะ</li>
+      <li>เลย์เอาท์มาตรฐานมี 4 แบบ: Not, And, Or, Xor</li>
     </ul>
     </div>
   </div>
@@ -164,11 +171,12 @@ footer{ margin-top:3px; padding-top:3px; border-top:1px solid var(--line); font-
     <div class="blk">
     <h3>สูตรจาก NAND</h3>
     <table><tbody>
-    <tr><td class="l"><code>Not(a)</code></td><td class="l">Nand(a,a)</td></tr>
-    <tr><td class="l"><code>And(a,b)</code></td><td class="l">¬Nand(a,b)</td></tr>
-    <tr><td class="l"><code>Or(a,b)</code></td><td class="l">Nand(¬a,¬b)</td></tr>
-    <tr><td class="l"><code>Xor(a,b)</code></td><td class="l">And(Or,Nand)</td></tr>
+    <tr><td class="l"><code>Not(a)</code></td><td class="l">Nand(a,a) — ป้อนค่าเดียวกันสองขา</td></tr>
+    <tr><td class="l"><code>And(a,b)</code></td><td class="l">¬Nand(a,b) — กลับ Nand ด้วย Not</td></tr>
+    <tr><td class="l"><code>Or(a,b)</code></td><td class="l">Nand(¬a,¬b) — ตามกฎ De Morgan</td></tr>
+    <tr><td class="l"><code>Xor(a,b)</code></td><td class="l">And(Or(a,b),Nand(a,b))</td></tr>
     </tbody></table>
+    <p class="note">ทุกเกททดสอบด้วยทั้ง <code>eval_single</code> (ค่าคงที่) และ <code>trace</code> (ตามเวลา)</p>
     </div>
     <div class="blk">
     <h3>ตารางความจริง</h3>
@@ -180,20 +188,28 @@ footer{ margin-top:3px; padding-top:3px; border-top:1px solid var(--line); font-
     <tr><td>1</td><td>0</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
     <tr><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td><td>0</td></tr>
     </tbody></table>
+    <p class="note">Xor ผสานเกทที่มีอยู่ก่อนหน้าทั้งหมด: และ(หรือ, แนนด์)</p>
     </div>
     <div class="blk">
     <h3>Mux / DMux</h3>
-    <p>Mux(a,b,sel): sel=0→a, sel=1→b</p>
-    <p>DMux(In,sel): sel=0→(a=In,b=0), sel=1→(a=0,b=In)</p>
+    <p><code>Mux(a,b,sel)</code>: sel=0→out=a, sel=1→out=b — รับ 2 สัญญาณ ออกทางเดียว</p>
+    <p><code>DMux(In,sel)</code>: sel=0→(a=In,b=0), sel=1→(a=0,b=In) — รับ 1 สัญญาณ กระจาย 2 ทาง (ทิศตรงข้าม Mux)</p>
+    <p class="note">ทั้งคู่สร้างจาก Nand/Not/And ผ่านสายภายใน c1,c2,c3 — เป็นหน่วยพื้นฐานของ 4-way/8-way</p>
     </div>
     <div class="blk">
     <h3>เกทหลายบิต (bitwise)</h3>
-    <p>แต่ละบิตอิสระ ไม่มี carry — วน 16 รอบผูกเกท 1 บิต</p>
-    <p><b>Mux16: sel ยังเป็น 1 บิต</b> (เลือกทั้งบัสพร้อมกัน)</p>
+    <p>แต่ละบิตประมวลผล<b>อิสระ</b>จากกัน ไม่มี carry/ข้อมูลข้ามบิต — แพตเทิร์น: ประกาศ <code>w(16).ชื่อขา</code> วนลูป 16 รอบผูกเกท 1 บิตกับตำแหน่งบิต i</p>
+    <p><b>ข้อยกเว้น Mux16:</b> <code>sel</code> ยังเป็น <b>1 บิต</b> (ไม่ใช่บัส) เพราะเลือกทั้งบัสพร้อมกัน ไม่ใช่ทีละบิต</p>
+    <p class="note">Not16 เรียก Nand ตรง ๆ ส่วน And16/Or16/Mux16 เรียกเกท 1 บิตซ้ำ — ถูกต้องเท่ากันทั้งสองวิธี</p>
     </div>
     <div class="blk">
     <h3>เกทหลายทาง (ต้นไม้ไบนารี)</h3>
-    <p>ชั้น=log₂(ทาง) · Or8Way=3ชั้น(7 Or) · Mux/DMux4Way(2ชั้น)/8Way(3ชั้น)16=×16บิต DMux ทิศตรงข้าม Mux</p>
+    <p>สร้างจากเกท 2 ทางต่อกันเป็นต้นไม้ จำนวนชั้น=log₂(ทาง)</p>
+    <table><tbody>
+    <tr><td class="l"><code>Or8Way</code></td><td class="l">3 ชั้น (4+2+1=7 Or) — มีบิตใด=1 ในกลุ่ม 8 บิตไหม</td></tr>
+    <tr><td class="l"><code>Mux4/8Way16</code></td><td class="l">2/3 ชั้น ×16 บิต เลือก 1 ใน 4/8 ด้วย sel 2/3 บิต</td></tr>
+    <tr><td class="l"><code>DMux4/8Way</code></td><td class="l">2/3 ชั้น กระจาย In สู่ 4/8 ทาง (ทิศตรงข้าม Mux)</td></tr>
+    </tbody></table>
     </div>
   </div>
   </div>
@@ -205,26 +221,29 @@ footer{ margin-top:3px; padding-top:3px; border-top:1px solid var(--line); font-
   <div class="pcols">
     <div class="blk">
     <h3>Half/FullAdder, Add16</h3>
-    <p>HalfAdder: sum=a⊕b, carry=a·b · FullAdder=2×HalfAdder+Or (carry1,carry2 ไม่ชนกัน)</p>
-    <p>Add16=ripple-carry ผ่าน c0…c14 (<b>ตั้งชื่อแยกบิต ห้ามใช้บัสรวม</b> — เกิด loop) · ไม่เช็ค overflow · Inc16=Add16(b=const 1)</p>
+    <p>HalfAdder: sum=a⊕b, carry=a·b (Xor+And) · FullAdder(a,b,c)=2×HalfAdder ต่อกัน รวมตัวทด 2 ขั้นด้วย Or (carry1,carry2 ไม่มีทางเป็น 1 พร้อมกัน)</p>
+    <p>Add16=ripple-carry: HalfAdder จัดการบิต 0, FullAdder×15 จัดการบิต 1–15 ผ่าน c0…c14 (<b>ตั้งชื่อแยกบิต ห้ามใช้บัสรวม</b> — เกิด loop) · ไม่เช็ค overflow (c15 ทิ้งไป) · Inc16=Add16(b=const(1))</p>
     </div>
     <div class="blk">
     <h3>ตรรกะ/เลขลบ</h3>
-    <p>!x=Not16, x&amp;y=And16 ตรงๆ · x|y=¬(¬x&amp;¬y) (De Morgan ใช้ซ้ำเกทเดิม) · -x=¬x+1 (two's complement)</p>
+    <p><code>!x</code>=Not16, <code>x&amp;y</code>=And16 ตรงๆ · <code>x|y</code>=¬(¬x&amp;¬y) (De Morgan ใช้ซ้ำ Not/And ที่มีแล้วแทนสร้าง Or16 ใหม่) · เลขลบใช้ two's complement: <code>-x=¬x+1</code></p>
     </div>
     <div class="blk">
     <h3 style="color:var(--warn)">⚠️ บิตควบคุม ALU (6 ตัว)</h3>
-    <p><code>zx</code>:x'=0 · <code>nx</code>:x''=¬x' · <code>zy/ny</code>: y แบบเดียวกัน · <code>f</code>:1=ADD,0=AND · <code>no</code>: negate ผลท้าย</p>
-    <p><b>ลำดับ:</b> zero→negate→f→no (ตายตัว) · <code>zr</code>=out=0 · <code>ng</code>=บิต15=1</p>
+    <p><code>zx</code>:x'=0? (zero x) · <code>nx</code>:x''=¬x' (negate x) · <code>zy/ny</code>: ทำกับ y แบบเดียวกัน · <code>f</code>:1=ADD(x+y),0=AND(x&amp;y) · <code>no</code>: negate ผลสุดท้าย out=¬out'</p>
+    <p><b>ลำดับตายตัว:</b> zero ก่อนเสมอ → negate → f รวมค่า → no กลับบิตท้ายสุด</p>
+    <p><code>zr</code>=1 เมื่อ out=0 พอดี · <code>ng</code>=1 เมื่อบิต 15 (ซ้ายสุด) เป็น 1</p>
     </div>
     <div class="blk">
-    <h3>ตัวอย่างมือ x=17,y=3 (หา x−y)</h3>
-    <p><code>zx0 nx1 zy0 ny0 f1 no1</code>: x''=¬17=65518 → out'=65518+3=65521 → out=¬out'=14 ✓ (=17−3)</p>
+    <h3>ตัวอย่างมือ x=17,y=3</h3>
+    <p><b>หา x−y</b> (<code>zx0 nx1 zy0 ny0 f1 no1</code>): x'=17→x''=¬17=65518, y''=3(ไม่แตะ) → out'=65518+3=65521 → out=¬out'=14 ✓</p>
+    <p><b>หา -1</b> (<code>zx1 nx1 zy1 ny0 f1 no0</code>): x'=0→x''=¬0=65535, y'=0→y''=0 → out=65535+0=65535=-1 (all bits 1) ✓</p>
     </div>
     <div class="blk">
-    <h3>โครงสร้างวงจร</h3>
-    <p>ALUwoStatus: zero→negate→f→no ทุกขั้นใช้ <b>Mux16</b> (คำนวณสองทางไว้ก่อนเสมอ ฮาร์ดแวร์ไม่มี if)</p>
-    <p>ng=out_temp[15] · zr=¬(Or8Way(low) Or Or8Way(high)) · buffer: And16(x,x), Or(x,0)</p>
+    <h3>โครงสร้างวงจร (การประกอบ)</h3>
+    <p>ALUwoStatus แบ่งเป็นขั้น: zero(zx/zy)→negate(nx/ny)→AND/ADD(f)→negate ผล(no) — ทุกขั้นใช้ <b>Mux16</b> เลือกค่าดั้งเดิม/ค่าที่ประมวลแล้ว (คำนวณ<b>ทั้งสองทางไว้ก่อนเสมอ</b> ฮาร์ดแวร์ไม่มี if)</p>
+    <p>ALU เต็มรูป = ALUwoStatus(out_temp)+ต่อยอด: <code>ng=out_temp[15]</code> ตรงๆ, <code>zr=¬(Or8Way(low)∨Or8Way(high))</code></p>
+    <p class="note">เทคนิค buffer ไม่เปลี่ยนค่า: <code>And16(x,x)</code>, <code>Or(x,0)</code> — ผ่านสัญญาณให้ถูกไวยากรณ์ DSL</p>
     </div>
   </div>
   </div>
@@ -245,34 +264,39 @@ footer{ margin-top:3px; padding-top:3px; border-top:1px solid var(--line); font-
   <div class="pcols">
     <div class="blk">
     <h3>ทำไมต้องมี clk</h3>
-    <p>Combinational ไร้สถานะ — feedback ตรงไม่มี clk จะแกว่ง/race condition clk กำหนดจังหวะรับ/คงค่า</p>
+    <p>Combinational logic ไร้สถานะภายใน — เอาต์พุตขึ้นกับอินพุตปัจจุบันเท่านั้น</p>
+    <p>ป้อนเอาต์พุตกลับเข้าอินพุตตรง ๆ โดยไม่มี clk → วงจรแกว่ง/race condition · clk กำหนดจังหวะเวลาแน่นอนว่าเมื่อไหร่รับค่าใหม่ เมื่อไหร่คงค่าเดิม</p>
     </div>
     <div class="blk">
     <h3>DFF / Bit / Register</h3>
-    <p>DFF: out(t)=In(t-1) เฉพาะขอบขาขึ้น clk (master-slave) · มี DFF ข้างใน = clocked component</p>
-    <p>Bit=Mux+DFF (load เลือกรับค่าใหม่) · Register=Bit×16 (load ร่วมเส้นเดียว ทุกบิตพร้อมกัน)</p>
+    <p>DFF: out(t)=In(t-1) เฉพาะขอบขาขึ้น clk เท่านั้น (โครงสร้าง master-slave กัน In ทะลุ out ตรง ๆ) · มี DFF ข้างใน = <b>clocked component</b> ใช้ clk เดียวกันทั้งระบบ</p>
+    <p>Bit=Mux(เลือก out เดิม↔In ใหม่ตาม load)+DFF(เก็บผลตามจังหวะ) — load=1→รับค่าใหม่จังหวะถัดไป, load=0→คงเดิม</p>
+    <p>Register=Bit×16 ขนาน — In[i] แยกต่อบิต แต่ <b>load ร่วมกันเส้นเดียว</b> (โหลดพร้อมกันทั้ง 16 บิตเท่านั้น)</p>
     </div>
     <div class="blk">
-    <h3>Counter2 (ตัวอย่าง)</h3>
-    <p>DFF×2+Inc2 feedback ผ่าน DFF → นับทีละ 1 ไม่แกว่ง · n บิตวนทุก 2ⁿ จังหวะ</p>
+    <h3>Counter2 (ตัวอย่าง feedback)</h3>
+    <p>=DFF×2(เก็บค่า)+Inc2(บวก1แบบ combinational) ต่อ feedback ผ่าน DFF → นับทีละ 1 มีจังหวะแน่นอน ไม่แกว่ง</p>
+    <p>2 บิต: 0→1→2→3→0 ทุก 4 จังหวะ · n บิตวนทุก 2ⁿ จังหวะ</p>
     </div>
     <div class="blk">
     <h3>โครงสร้าง RAM</h3>
     <table>
-    <thead><tr><th class="l">ชื่อ</th><th>คำ</th><th class="l">จาก</th><th class="l">Way</th></tr></thead>
+    <thead><tr><th class="l">ชื่อ</th><th>คำ</th><th class="l">จาก</th><th class="l">addr</th><th class="l">Way</th></tr></thead>
     <tbody>
-    <tr><td class="l">RAM8</td><td>2³</td><td class="l">Reg×8</td><td class="l">8</td></tr>
-    <tr><td class="l">RAM64</td><td>2⁶</td><td class="l">×8</td><td class="l">8</td></tr>
-    <tr><td class="l">RAM512</td><td>2⁹</td><td class="l">×8</td><td class="l">8</td></tr>
-    <tr><td class="l">RAM4K</td><td>2¹²</td><td class="l">×8</td><td class="l">8</td></tr>
-    <tr><td class="l">RAM16K</td><td>2¹⁴</td><td class="l">RAM4K<b>×4</b></td><td class="l"><b>4</b>!</td></tr>
+    <tr><td class="l">RAM8</td><td>2³</td><td class="l">Reg×8</td><td>3บิต</td><td class="l">8</td></tr>
+    <tr><td class="l">RAM64</td><td>2⁶</td><td class="l">RAM8×8</td><td>6บิต</td><td class="l">8</td></tr>
+    <tr><td class="l">RAM512</td><td>2⁹</td><td class="l">RAM64×8</td><td>9บิต</td><td class="l">8</td></tr>
+    <tr><td class="l">RAM4K</td><td>2¹²</td><td class="l">RAM512×8</td><td>12บิต</td><td class="l">8</td></tr>
+    <tr><td class="l">RAM16K</td><td>2¹⁴</td><td class="l">RAM4K<b>×4</b></td><td>14บิต</td><td class="l"><b>4</b>!</td></tr>
     </tbody></table>
-    <p class="note">16K ข้อยกเว้น: 4×4096=16384 พอดี (8 ตัวเกิน 2 เท่า)</p>
+    <p class="note">RAM64: addr 6 บิต = 3 บิตสูง(เลือก RAM8)+3 บิตต่ำ(addr ใน RAM8) · 16K ข้อยกเว้น: RAM4K×4=16384 พอดี (×8 จะเกินสเปก 2 เท่า) · FastRAM แทนวงจรจริงด้วยจำลองเร็ว พฤติกรรมภายนอกเหมือนเดิม</p>
     </div>
     <div class="blk">
     <h3>Program Counter</h3>
-    <p><span class="pill">reset</span>&gt;<span class="pill">load</span>&gt;<span class="pill">inc</span> (Mux 3 ชั้น ชั้นท้ายชนะ)</p>
-    <p>reset=1→0 · load=1→In(t-1) · inc=1→+1 · ทั้งหมด=0→คงเดิม</p>
+    <p>= Inc16 + Mux16 <b>3 ชั้น</b> (inc→load→reset) + Register(load=T เสมอ)</p>
+    <p><span class="pill">reset</span>&gt;<span class="pill">load</span>&gt;<span class="pill">inc</span> — ลำดับ Mux กำหนดลำดับความสำคัญ ชั้นท้ายสุดชนะเสมอ</p>
+    <p>reset=1→out=0 · load=1(reset=0)→In(t-1) · inc=1(reset=load=0)→out(t-1)+1 · ทั้งหมด=0→คงเดิม</p>
+    <p class="note">ยืนยันด้วย trace จริงที่ reset=load=inc=1 พร้อมกัน → reset ชนะ (out=0)</p>
     </div>
   </div>
   </div>
@@ -284,54 +308,64 @@ footer{ margin-top:3px; padding-top:3px; border-top:1px solid var(--line); font-
   <div class="pcols">
     <div class="blk">
     <h3>สถาปัตยกรรม &amp; Memory Map</h3>
-    <p>รีจิสเตอร์ A,D (16บิต) · ROM(คำสั่ง)/RAM(ข้อมูล) แยกกันเด็ดขาด</p>
+    <p>รีจิสเตอร์ 16 บิต A,D · ROM(คำสั่ง,32K)/RAM(ข้อมูล) แยกแอดเดรสกันเด็ดขาด</p>
     <table><tbody>
-    <tr><td class="l">0–16383</td><td class="l">RAM (R0-R15)</td></tr>
-    <tr><td class="l">16384–24575</td><td class="l">SCREEN</td></tr>
-    <tr><td class="l">24576</td><td class="l">KBD</td></tr>
+    <tr><td class="l">0–16383</td><td class="l">RAM จริง (R0-R15=RAM[0-15])</td></tr>
+    <tr><td class="l">16384–24575</td><td class="l">SCREEN (memory-mapped)</td></tr>
+    <tr><td class="l">24576</td><td class="l">KBD (0=ไม่กดปุ่ม)</td></tr>
     </tbody></table>
     </div>
     <div class="blk">
     <h3>รูปแบบบิต (16 บิต)</h3>
-    <div class="bitrow"><div class="a" style="flex:1">0</div><div class="c" style="flex:5">value 15 บิต</div></div>
-    <p class="note">A-instruction: <code>@value</code> (ค่าคงที่/label/ตัวแปร — ตัวแปรใหม่จัดสรรจาก 16)</p>
+    <div class="bitrow"><div class="a" style="flex:1">0</div><div class="c" style="flex:5">value 15 บิต (0-32767)</div></div>
+    <p class="note">A-instruction: <code>@value</code> — value เป็น 3 แบบ: ค่าคงที่/label ตำแหน่งใน ROM/ตัวแปร (จัดสรร RAM อัตโนมัติเริ่มจาก 16)</p>
     <div class="bitrow">
     <div class="op">111</div><div class="a">a</div><div class="c">cccccc</div><div class="d">ddd</div><div class="j">jjj</div>
     </div>
-    <p class="note">C: <code>dest=comp;jump</code> — a:0=A,1=M</p>
+    <p class="note">C: <code>dest=comp;jump</code> — a:0=ใช้ A, 1=ใช้ M=RAM[A] · dest/jump ละได้ (comp ต้องมีเสมอ)</p>
     </div>
     <div class="blk warn">
-    <h4>⚠️ กับดักไวยากรณ์</h4>
+    <h4>⚠️ กับดักไวยากรณ์ที่พบบ่อย</h4>
     <ul>
-      <li><code>M=M+D</code>❌→<code>M=D+M</code> · <code>MA=D</code>❌→<code>AM=D</code></li>
-      <li>jump ใช้ A อ้าง ROM เสมอ (ไม่ใช่ M)</li>
-      <li><code>0;JMP</code>=กระโดดไม่มีเงื่อนไข</li>
+      <li>นีโมนิคต้องตรงตารางเป๊ะ ไม่ใช่นิพจน์อิสระ — <code>M=M+D</code>❌→<code>M=D+M</code></li>
+      <li><code>MA=D</code>❌→<code>AM=D</code> (ลำดับ A,M,D ตามที่นิยาม)</li>
+      <li>jump ใช้ A อ้าง<b>ตำแหน่งใน ROM เสมอ</b> (คนละความหมายกับ A อ้าง M) — อย่าใช้ M ร่วมกับ jump</li>
+      <li><code>0;JMP</code>=กระโดดไม่มีเงื่อนไข (สำนวนมาตรฐานทำลูปค้างท้ายโปรแกรม)</li>
     </ul>
     </div>
     <div class="blk">
-    <h3>Compute field (ตัวอย่าง)</h3>
+    <h3>Compute field (ตัวอย่างที่พบบ่อย)</h3>
     <table>
     <thead><tr><th class="l">comp</th><th class="l">a cccccc</th></tr></thead>
     <tbody>
-    <tr><td class="l"><code>0</code></td><td class="l">0 101010</td></tr>
-    <tr><td class="l"><code>D+1</code></td><td class="l">0 011111</td></tr>
+    <tr><td class="l"><code>0</code> / <code>1</code> / <code>-1</code></td><td class="l">0 101010 / 0 111111 / 0 111010</td></tr>
+    <tr><td class="l"><code>D</code> / <code>A</code>-<code>M</code></td><td class="l">0 001100 / 0/1 110000</td></tr>
+    <tr><td class="l"><code>D+1</code> / <code>D-1</code></td><td class="l">0 011111 / 0 001110</td></tr>
     <tr><td class="l"><code>D+A</code>/<code>D+M</code></td><td class="l">0/1 000010</td></tr>
+    <tr><td class="l"><code>D-A</code>/<code>D-M</code></td><td class="l">0/1 010011</td></tr>
     <tr><td class="l"><code>D&amp;A</code>/<code>D&amp;M</code></td><td class="l">0/1 000000</td></tr>
     </tbody></table>
+    <p class="note">คู่ A/M (a=0/1) ใช้ cccccc ชุดเดียวกันเสมอ — บิตนี้ต่อสายตรงกับขาควบคุม ALU บทที่ 3</p>
     </div>
     <div class="blk">
-    <h3>Dest &amp; Jump</h3>
+    <h3>Dest &amp; Jump field</h3>
     <table>
-    <thead><tr><th class="l">d</th><th>ddd</th><th class="l">j</th><th>jjj</th></tr></thead>
+    <thead><tr><th class="l">dest</th><th>ddd</th><th class="l">jump</th><th>jjj</th><th class="l">เงื่อนไข</th></tr></thead>
     <tbody>
-    <tr><td class="l">M/D/MD</td><td>1/2/3</td><td class="l">JGT/JEQ/JGE</td><td>1/2/3</td></tr>
-    <tr><td class="l">A/AM/AD/AMD</td><td>4/5/6/7</td><td class="l">JLT/JNE/JLE/JMP</td><td>4/5/6/7</td></tr>
+    <tr><td class="l">M</td><td>001</td><td class="l">JGT</td><td>001</td><td class="l">&gt;0</td></tr>
+    <tr><td class="l">D</td><td>010</td><td class="l">JEQ</td><td>010</td><td class="l">=0</td></tr>
+    <tr><td class="l">MD</td><td>011</td><td class="l">JGE</td><td>011</td><td class="l">≥0</td></tr>
+    <tr><td class="l">A</td><td>100</td><td class="l">JLT</td><td>100</td><td class="l">&lt;0</td></tr>
+    <tr><td class="l">AM/AD/AMD</td><td>101/110/111</td><td class="l">JNE/JLE/JMP</td><td>101/110/111</td><td class="l">≠0/≤0/เสมอ</td></tr>
     </tbody></table>
-    <p class="note">เทียบ comp กับ 0 · dest 000=ไม่เก็บ, jump 000=ไม่กระโดด</p>
+    <p class="note">ddd/null=000=ไม่เก็บ, jjj/null=000=ไม่กระโดด — เทียบผล comp กับ 0</p>
     </div>
     <div class="blk">
     <h3>โปรแกรมตัวอย่างที่ต้องจำ</h3>
-    <p>จอภาพแถว i: <code>SCREEN+32*i</code> · Mult=บวกซ้ำ(ไม่มีวงจรคูณ) · Fill=ลูปนอกอ่านคีย์บอร์ด+ลูปในระบาย ใช้ -1(=all 1) วาดดำ</p>
+    <p><b>sum_1_to_N:</b> วนบวก i เข้า sum จนกว่า i&gt;N(R0) — ตัวแปรจัดสรรอัตโนมัติที่ 16,17 · <code>A=M</code> ยืม A เก็บข้อมูล(ไม่ใช่แอดเดรส)ชั่วคราว</p>
+    <p><b>ตำแหน่งจอภาพ:</b> เวิร์ดแรกแถว i = <code>SCREEN+32*i</code> (512จุด/แถว÷16บิต/เวิร์ด=32)</p>
+    <p><b>Mult.asm:</b> ALU ไม่มีวงจรคูณ → บวกซ้ำ วนลดตัวนับจนถึง 0 (<code>D;JEQ</code>)</p>
+    <p><b>Fill.asm:</b> ลูปนอก(วนตลอด อ่านคีย์บอร์ดใหม่ทุกรอบ) ซ้อนลูปใน(ระบายทีละเวิร์ดจนครบ 8192) ใช้ two's complement ของ <b>-1</b>(all bits 1) วาดดำแบบกระชับ</p>
     </div>
   </div>
   </div>
@@ -342,25 +376,33 @@ footer{ margin-top:3px; padding-top:3px; border-top:1px solid var(--line); font-
   <div class="part-body">
   <div class="pcols">
     <div class="blk">
-    <h3>ภาพรวม &amp; Memory Subsystem</h3>
-    <p>Harvard: ROM/RAM แยกกัน · <code>gen_buffer_component(n)</code> แก้บัสไม่ตรงพอร์ต</p>
-    <p>Data memory: RAM16K+Screen+KBD รวมพื้นที่ 15บิต — เลือกด้วย <code>address[14],[13]</code> เท่านั้น (ขอบเขตเป็นกำลัง 2)</p>
+    <h3>ภาพรวม</h3>
+    <p>ประกอบชิ้นส่วนจากบทที่ 1-5 (เกท, ALU, หน่วยความจำ, ภาษาเครื่อง) เป็นคอมพิวเตอร์ Hack ที่รันโปรแกรมได้จริง</p>
+    <p><b>Harvard architecture:</b> แยกหน่วยความจำคำสั่ง(ROM)กับข้อมูล(RAM)คนละก้อน คนละพื้นที่แอดเดรส</p>
+    <p><code>gen_buffer_component(n)</code> แก้ปัญหาความกว้างบัสไม่ตรงพอร์ต โดยไม่เปลี่ยนค่าสัญญาณ (Buffer15/16 ใช้ซ้ำหลายจุดตอนประกอบ CPU)</p>
     </div>
     <div class="blk">
-    <h3>สัญญาณ CPU</h3>
-    <p>เข้า: <code>instruction, inM, reset</code></p>
-    <p>ออก: <code>outM, addressM(=A เสมอ), writeM, pc</code></p>
+    <h3>Data Memory Subsystem</h3>
+    <p>รวม RAM16K(0x0000-0x3FFF)+Screen(0x4000-0x5FFF)+Keyboard(0x6000) เป็นพื้นที่แอดเดรส 15 บิตเดียว</p>
+    <p>วงจรเลือกอุปกรณ์ใช้แค่บิต <code>address[14]</code>,<code>[13]</code> เพราะขอบเขตอุปกรณ์เป็นกำลังของ 2 พอดี — ทดสอบด้วย randomized testing เทียบแบบจำลองซอฟต์แวร์</p>
+    </div>
+    <div class="blk">
+    <h3>สัญญาณของ CPU</h3>
+    <p><b>เข้า:</b> <code>instruction</code>(คำสั่ง 16 บิตจาก ROM), <code>inM</code>(ค่าที่อ่านจาก M), <code>reset</code></p>
+    <p><b>ออก:</b> <code>outM</code>(ค่าจะเขียนลง M), <code>addressM</code>(=รีจิสเตอร์ A เสมอ), <code>writeM</code>(1=เขียนจริง), <code>pc</code>(แอดเดรสคำสั่งถัดไป)</p>
     </div>
     <div class="blk">
     <h3>แผนสร้าง CPU — 5 ขั้น</h3>
-    <p>A-inst → C-inst(D) → C-inst(หลายปลายทาง) → เข้าถึง Memory → กระโดดครบ</p>
-    <p>ขั้น4: Mux เลือก y ของ ALU (A/inM) เชื่อม outM/addressM/writeM จริง</p>
-    <p>ขั้น5: zr/ng เทียบ jjj → คุม load ของ PC — <b>load สำคัญกว่า inc เสมอ</b></p>
+    <p>A-instruction → C-instruction(D อย่างเดียว) → C-instruction(หลายปลายทาง) → เข้าถึงหน่วยความจำ → รองรับกระโดดครบ</p>
+    <p>ขั้น1-3 มีตรรกะในโครงตั้งต้นแล้ว ทดสอบด้วย unit test — ตั้งแต่ขั้น 4 ต้องทำงานร่วมกับ Memory จึงเปลี่ยนเป็น integration test</p>
+    <p>ขั้น4: เพิ่ม Mux เลือกอินพุต y ของ ALU (A/inM) เชื่อม outM/addressM/writeM เข้าสัญญาณจริง</p>
+    <p>ขั้น5: คำนวณ pos จาก zr/ng เทียบ jjj ทั้ง 3 บิต คุม load ของ PC — <b>load สำคัญกว่า inc เสมอ</b></p>
     </div>
     <div class="blk">
-    <h3>Computer = CPU+ROM+Memory</h3>
-    <p>วงวน pc/instruction=<b>fetch</b> · วงวน addressM/outM/writeM/inM=<b>execute</b></p>
-    <p>clk เส้นเดียวซิงค์ทั้งระบบ · ทดสอบ Mult.asm (ครบทุกความสามารถ) และ Fill.asm (คีย์บอร์ด→จอภาพเรียลไทม์)</p>
+    <h3>Computer = CPU + ROM + Memory</h3>
+    <p>เชื่อม CPU-ROM ด้วยวงวน pc/instruction (<b>fetch</b>) และ CPU-Memory ด้วยวงวน addressM/outM/writeM/inM (<b>execute</b> ส่วนข้อมูล)</p>
+    <p>clk เส้นเดียวทำให้ทุกวงจรเชิงลำดับอัปเดตพร้อมกัน (synchronous system) — วงจร fetch-decode-execute ใช้ความรู้ทุกบท: บท1(decode) บท2(execute) บท3(fetch,store) บท4(รูปแบบคำสั่ง)</p>
+    <p class="note">ทดสอบด้วย Mult.asm (ครบทุกความสามารถ) และ Fill.asm (คีย์บอร์ด→จอภาพเรียลไทม์ สาธิตคอมพิวเตอร์สมบูรณ์)</p>
     </div>
   </div>
   </div>
