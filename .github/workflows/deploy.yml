@@ -23,6 +23,8 @@ on:
     # (ยังเปลืองโควตา GitHub Actions ฟรีอยู่ดีถ้าปล่อยให้วิ่งทุก push)
     paths:
       - "**.html"
+      - "**.css" # _shared/style.css ต่อวิชา (เพิ่มตอน refactor แยก CSS/JS ออกจากไฟล์บทเรียน)
+      - "**.js" # _shared/quiz-engine.js ต่อวิชา
       - ".github/workflows/deploy.yml" # แก้ไฟล์นี้เองก็ควรได้ทดสอบทันที
 
   # ปุ่ม "Run workflow" ในหน้า Actions — ใช้ตอนอยาก deploy ซ้ำโดยไม่ต้องแก้อะไร
@@ -113,12 +115,16 @@ jobs:
           role-session-name: gh-actions-${{ github.run_id }}
 
       # ---- 3) อัปไฟล์ขึ้น S3 --------------------------------------------
+      #
+      # ตั้งแต่ refactor แยก CSS/JS ที่ซ้ำกันทุกไฟล์บทเรียนออกเป็น _shared/style.css
+      # และ _shared/quiz-engine.js ต่อวิชา sync ต้องอัปทั้ง 3 นามสกุลไฟล์แล้ว ไม่ใช่แค่
+      # .html เหมือนเดิม — content-type ต้องแยกคำสั่งต่อประเภท เพราะ aws s3 sync รับ
+      # --content-type ได้แค่ค่าเดียวต่อการรันหนึ่งครั้ง (.css ต้องเป็น text/css,
+      # .js ต้องเป็น text/javascript ไม่งั้นเบราว์เซอร์บางตัวปฏิเสธไม่ยอมใช้/ไม่ยอมรัน
+      # เพราะ MIME type ผิด แม้เนื้อไฟล์จะถูกต้องก็ตาม)
       - name: Sync HTML to S3
         env:
           BUCKET: ${{ vars.AWS_S3_BUCKET }}
-          # ตัวเลขนี้มีต้นทางเดียวคือ var.html_cache_seconds ใน terraform/variables.tf
-          # ส่งมาถึงที่นี่ผ่าน gh variable set (ดู output github_setup_commands)
-          # ":-300" คือค่าสำรองของ bash เผื่อยังไม่ได้ตั้ง จะได้ไม่ส่ง max-age= เปล่า ๆ ให้ S3
           MAX_AGE: ${{ vars.AWS_CACHE_SECONDS }}
         run: |
           aws s3 sync . "s3://$BUCKET" \
@@ -131,35 +137,65 @@ jobs:
             --cache-control "public, max-age=${MAX_AGE:-300}" \
             --no-progress
 
+      - name: Sync CSS to S3
+        env:
+          BUCKET: ${{ vars.AWS_S3_BUCKET }}
+          MAX_AGE: ${{ vars.AWS_CACHE_SECONDS }}
+        run: |
+          aws s3 sync . "s3://$BUCKET" \
+            --exclude "*" \
+            --include "*.css" \
+            --exclude "terraform/*" \
+            --exclude "*/_build/*" \
+            --delete \
+            --content-type "text/css; charset=utf-8" \
+            --cache-control "public, max-age=${MAX_AGE:-300}" \
+            --no-progress
+
+      - name: Sync JS to S3
+        env:
+          BUCKET: ${{ vars.AWS_S3_BUCKET }}
+          MAX_AGE: ${{ vars.AWS_CACHE_SECONDS }}
+        run: |
+          aws s3 sync . "s3://$BUCKET" \
+            --exclude "*" \
+            --include "*.js" \
+            --exclude "terraform/*" \
+            --exclude "*/_build/*" \
+            --delete \
+            --content-type "text/javascript; charset=utf-8" \
+            --cache-control "public, max-age=${MAX_AGE:-300}" \
+            --no-progress
+
       # หมายเหตุเรื่องธงข้างบน (เรียงตามที่เขียน — ลำดับมีผลจริง):
       #
-      # --exclude "*" --include "*.html"
-      #     ตัดทุกอย่างทิ้งก่อน แล้วค่อยดึงกลับมาเฉพาะ .html
+      # --exclude "*" --include "*.html" (หรือ *.css / *.js)
+      #     ตัดทุกอย่างทิ้งก่อน แล้วค่อยดึงกลับมาเฉพาะนามสกุลที่ต้องการ
       #     ปลอดภัยกว่าการไล่ exclude ทีละอย่าง เพราะของใหม่ที่เพิ่มเข้ามาวันหลัง
       #     จะถูกตัดโดยอัตโนมัติ ไม่ใช่หลุดขึ้นเว็บเพราะเราลืมเพิ่มบรรทัด
       #     กติกาอ่านจากบนลงล่าง อันหลังชนะอันหน้า
       #
       # --exclude "terraform/*" --exclude "*/_build/*"
-      #     กันซ้ำอีกชั้น เผื่อวันหลังมี .html โผล่ในโฟลเดอร์พวกนี้
+      #     กันซ้ำอีกชั้น เผื่อวันหลังมี .html/.css/.js โผล่ในโฟลเดอร์พวกนี้
       #     (source/ กับ _build/ ไม่ได้อยู่ใน repo อยู่แล้ว เพราะติด .gitignore)
       #
       # --delete
       #     ลบไฟล์บน S3 ที่ไม่มีในเครื่องแล้ว — ทำให้เว็บ "ตรงกับ repo เป๊ะ"
       #     ไม่งั้นบทเรียนที่ลบทิ้งแล้วจะยังเข้าถึงได้ถ้ารู้ URL ตลอดไป
-      #     ข้อควรระวัง: --delete มองผ่านฟิลเตอร์ด้วย จึงลบได้แค่ *.html
+      #     ข้อควรระวัง: --delete มองผ่านฟิลเตอร์ของคำสั่งนั้นด้วย แต่ละ sync จึงลบได้แค่
+      #     นามสกุลของตัวเอง ไม่กระทบไฟล์นามสกุลอื่นที่ sync ไปแล้วในสเต็ปก่อนหน้า
       #
-      # --content-type "text/html; charset=utf-8"
-      #     ถ้าไม่ใส่ aws cli จะเดาให้เป็น "text/html" เฉย ๆ ไม่มี charset
-      #     บทเรียนเราเป็นภาษาไทย — ขาด charset แล้วเบราว์เซอร์บางตัวเดาผิดเป็นภาษาต่างดาว
-      #     ใส่ตรงนี้ได้เพราะกรองไว้แล้วว่ามีแต่ .html ถ้าวันหลังอัปรูปด้วยต้องแยก step
+      # --content-type ต้องใส่ทุกครั้ง (แยกค่าตามนามสกุล) เพราะ aws cli บางเวอร์ชันเดา
+      # content-type จาก extension ได้ไม่แม่นสำหรับไฟล์ .css/.js บางกรณี และ .html
+      # ถ้าไม่ใส่ charset เบราว์เซอร์บางตัวเดาภาษาไทยผิดเป็นภาษาอื่น
       #
       # เกร็ดที่ทำให้งงได้: sync เทียบไฟล์ด้วย "ขนาด + เวลาแก้ไข" ไม่ใช่เนื้อหา
       # เครื่อง CI clone ใหม่ทุกครั้ง ไฟล์เลยมีเวลาแก้ไข = เวลา clone ซึ่งใหม่กว่าบน S3 เสมอ
-      # ผลคือมันอัปทั้ง 13 ไฟล์ทุกรอบ ไม่ใช่เฉพาะที่แก้
+      # ผลคืออัปทุกไฟล์ทุกรอบ ไม่ใช่เฉพาะที่แก้
       #
-      # ไฟล์เล็กแบบนี้ (รวมกัน ~4 MB) ไม่มีผลอะไรทั้งเรื่องเวลาและเรื่องเงิน
-      # แต่ถ้าวันหลังเว็บโตขึ้นมากจนแคร์ ให้เปลี่ยนไปใช้ --size-only (เทียบแค่ขนาด)
-      # หรือ --exact-timestamps ตามสถานการณ์ — อย่าเพิ่งไปแก้ตอนนี้เพราะยังไม่ใช่ปัญหา
+      # ไฟล์เล็กแบบนี้ไม่มีผลอะไรทั้งเรื่องเวลาและเรื่องเงิน แต่ถ้าวันหลังเว็บโตขึ้นมาก
+      # จนแคร์ ให้เปลี่ยนไปใช้ --size-only (เทียบแค่ขนาด) หรือ --exact-timestamps
+      # ตามสถานการณ์ — อย่าเพิ่งไปแก้ตอนนี้เพราะยังไม่ใช่ปัญหา
 
       # ---- 4) ล้าง cache ของ CloudFront ----------------------------------
       - name: Invalidate CloudFront cache

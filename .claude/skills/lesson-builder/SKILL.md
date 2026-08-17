@@ -126,15 +126,27 @@ soffice ให้ดึงพิกัด shape จาก XML ของ pptx ส
 
 **หนึ่งไฟล์ต่อหนึ่งบท: `lesson-01.html`, `lesson-02.html`, …** + `index.html` เป็นสารบัญรวม
 
-- แต่ละไฟล์ HTML+CSS+JS อยู่ในไฟล์เดียว ไม่มี external CDN ไม่มี build step — ดับเบิลคลิกเปิดในเบราว์เซอร์แล้ว
-  ทำงานได้ทันทีแบบออฟไลน์ (มีแผน refactor แยกเป็น shared component อยู่ที่
-  [`LessonBuilder/refactor-plan-shared-components.md`](../../../LessonBuilder/refactor-plan-shared-components.md)
-  แต่ **ยังไม่ได้ทำจริง** — ตอนนี้ยังต้อง embed ทุกอย่างในไฟล์เดียวต่อไปจนกว่าจะมีคนสั่งให้ refactor)
+- **ไม่ embed CSS/JS ในไฟล์ lesson อีกต่อไป (refactor เสร็จแล้ว 2026-08-17)** — ไม่มี external CDN ไม่มี build
+  step ยัง double-click เปิดออฟไลน์ได้ปกติ แต่ CSS/JS อยู่ในไฟล์ร่วมของวิชานั้นแทน:
+  - `<subject>/_shared/style.css` — วางเนื้อ CSS (ไม่มี `<style>` tag ครอบ) ทุกไฟล์ `lesson-XX.html` ใน
+    วิชานั้น `<link rel="stylesheet" href="_shared/style.css">` ใน `<head>` เหมือนกันหมด
+  - `<subject>/_shared/quiz-engine.js` — วางเนื้อ JS engine (ไม่มี `<script>` tag ครอบ) ทุกไฟล์
+    `<script src="_shared/quiz-engine.js"></script>` ก่อน `</body>` เหมือนกันหมด
+  - **ผลคือไฟล์ `lesson-XX.html` เดี่ยวๆ พกไปเปิดที่อื่นไม่ได้อีกต่อไป** ต้องอยู่ในโฟลเดอร์วิชาเดิมพร้อม
+    `_shared/` ข้างๆ เสมอ — บอกผู้ใช้ตรงๆ ถ้าเขาเคยชินกับการ save/แชร์ไฟล์เดียว
+  - **ต้องเช็ค [`.github/workflows/deploy.yml`](../../../.github/workflows/deploy.yml) ว่ายัง sync
+    `*.css`/`*.js` ขึ้น S3 อยู่** (ไม่ใช่แค่ `*.html`) ก่อน push ทุกครั้งที่แตะไฟล์พวกนี้ — ถ้ามีคนแก้ workflow
+    กลับไปเหลือแค่ `*.html` เว็บจะพังทันทีหลัง deploy (หา CSS/JS ไม่เจอ)
+  - ดูตัวอย่างที่ทำสำเร็จแล้วจริงได้จาก `OS/_shared/`, `DataCom/_shared/`, `ComSys/_shared/`,
+    `AIEmpowered/_shared/` — แผนเดิมอยู่ที่
+    [`LessonBuilder/refactor-plan-shared-components.md`](../../../LessonBuilder/refactor-plan-shared-components.md)
+    (สถานะ: ทำเสร็จแล้ว)
 - ห้ามใช้ `localStorage` / `sessionStorage`
-- ใช้ CSS จาก [`assets/template-style.txt`](assets/template-style.txt) และ JS engine จาก
-  [`assets/template-js.txt`](assets/template-js.txt) แบบ **เกือบ verbatim** (TOC อัตโนมัติ+ไฮไลต์ตามสกอลล์,
-  progress bar, Gantt chart drawer, quiz engine vanilla JS) — เปลี่ยนแค่ตัวแปรสี `--accent`/`--accent-soft`
-  (light+dark) ตาม `{ACCENT_LIGHT}`/`{ACCENT_DARK}` ค่าอื่นคงเดิม
+- ต้นทางของ CSS/JS ที่จะ copy ไปตั้งไฟล์ `_shared/` ใหม่ของวิชาใหม่ ยังอยู่ที่
+  [`assets/template-style.txt`](assets/template-style.txt) และ [`assets/template-js.txt`](assets/template-js.txt)
+  แบบ **เกือบ verbatim** (TOC อัตโนมัติ+ไฮไลต์ตามสกอลล์, progress bar, Gantt chart drawer, quiz engine vanilla
+  JS) — เปลี่ยนแค่ตัวแปรสี `--accent`/`--accent-soft` (light+dark) ตาม `{ACCENT_LIGHT}`/`{ACCENT_DARK}` ค่าอื่น
+  คงเดิม แล้วบันทึกผลเป็น `<subject>/_shared/style.css` โดยตรง (ไม่ต้อง embed ใน `lesson-XX.html` แต่ละไฟล์)
 
 ### โครงสร้างหน้าต่อบท
 - **สารบัญด้านข้าง (sticky)** คลิกกระโดดไปแต่ละหัวข้อได้ + แถบแสดง progress การอ่าน + ลิงก์ `toc-home` กลับ

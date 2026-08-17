@@ -1,7 +1,24 @@
 # แผน Refactor: แยก CSS/JS เป็นไฟล์ร่วม (shared component) + จัดโครงสร้างให้ตรงกันทุกไฟล์
 
-สถานะ: **ยังไม่เริ่มทำ — เป็นแผนที่บันทึกไว้ก่อน** (หยุดตอน token/usage ใกล้ limit ระหว่างคุยกับผู้ใช้)
-วันที่บันทึกแผน: 2026-08-17
+สถานะ: **✅ ทำเสร็จแล้ว** (2026-08-17 — วันเดียวกับที่บันทึกแผน)
+
+## สรุปผลจริงหลังทำเสร็จ
+
+- สร้าง `<subject>/_shared/style.css` + `_shared/quiz-engine.js` ครบทั้ง 4 วิชา (OS, DataCom, ComSys, AIEmpowered)
+- แปลง `lesson-XX.html` ทั้ง 27 ไฟล์ (OS×7, DataCom×7, ComSys×6, AIEmpowered×7) ให้ `<link>`/`<script src>`
+  แทนการ embed — ขนาดไฟล์ลดลงเฉลี่ย ~40-60% ต่อไฟล์ (ตัดฟอนต์ base64 ที่ซ้ำ 27 รอบออกเหลือรอบเดียวต่อวิชา)
+- **พบระหว่างทำจริง:** ไฟล์ DataCom มี CSS drift จริง (7 variant ไม่เหมือนกัน ต่างจาก OS/ComSys/AIEmpowered ที่
+  identical ทุกไฟล์ในวิชาเดียวกัน) — แก้ด้วยการ union รวมทุก selector ที่ต่างกันจากทั้ง 7 ไฟล์เข้าเป็น
+  `_shared/style.css` เดียว (170 unique CSS rule blocks) แทนที่จะเลือกไฟล์ใดไฟล์หนึ่งเป็นต้นแบบเฉยๆ — ป้องกัน
+  ไม่ให้ diagram ที่ใช้ class เฉพาะบทหายไปเงียบๆ ยืนยันด้วยการเปิดจริงในเบราว์เซอร์ทุกวิชา (0 console error,
+  ทุก SVG มี bounding box ที่ถูกต้อง, quiz คลิกตอบได้จริง)
+- แก้ `.github/workflows/deploy.yml` เพิ่ม step "Sync CSS to S3" และ "Sync JS to S3" แยกจาก HTML (คนละ
+  content-type: `text/css`, `text/javascript`) + เพิ่ม `**.css`/`**.js` ใน path trigger — ตรวจ YAML valid
+  ด้วย `pyyaml` ก่อน commit
+- อัปเดต `LessonBuilder/PROMPT.md` และ `.claude/skills/lesson-builder/SKILL.md` ให้สะท้อนสเปกใหม่ (ไม่ embed
+  CSS/JS อีกต่อไป, ต้องเช็ค deploy.yml) สำหรับวิชาใหม่ที่จะสร้างต่อไป
+
+วันที่บันทึกแผนเดิม: 2026-08-17
 
 ## เป้าหมาย (ตามที่ผู้ใช้ยืนยันแล้ว)
 

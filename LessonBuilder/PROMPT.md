@@ -81,11 +81,21 @@ soffice ให้ดึงพิกัด shape จาก XML ของ pptx ส
 **หนึ่งไฟล์ต่อหนึ่งบท: `lesson-01.html`, `lesson-02.html`, …** + `index.html` เป็นสารบัญรวม
 (ดูตัวอย่าง `index.html` และ `lesson-01.html` ใน `DataCom/` เป็นต้นแบบ)
 
-- แต่ละไฟล์ HTML+CSS+JS อยู่ในไฟล์เดียว ไม่มี external CDN ไม่มี build step — ดับเบิลคลิกเปิดในเบราว์เซอร์แล้วทำงานได้ทันทีแบบออฟไลน์
+- **⚠️ อัปเดต 2026-08-17: ไม่ใช่ไฟล์เดี่ยวแบบ standalone อีกต่อไป** — เดิม CSS+JS ฝังในทุกไฟล์ `lesson-XX.html`
+  ตรงๆ ทำให้ไฟล์ซ้ำซ้อนกันมาก (ฟอนต์ base64 ~85KB ซ้ำทุกไฟล์) จึงแยกออกเป็น `<subject>/_shared/style.css` +
+  `<subject>/_shared/quiz-engine.js` ต่อวิชา แล้วให้ `lesson-XX.html` ทุกไฟล์ `<link>`/`<script src>` ไปแทน —
+  **ไฟล์ `lesson-XX.html` เดี่ยวๆ เปิดตรงๆ ไม่ได้อีกต่อไปถ้าแยกจากโฟลเดอร์วิชา** ต้องอยู่ในโฟลเดอร์เดิมพร้อม
+  `_shared/` ข้างๆ เสมอ (ยัง double-click เปิดออฟไลน์ได้ปกติ แค่ต้องอยู่ในที่เดิม) — สร้างบทเรียนวิชาใหม่ต่อไปนี้
+  ให้ทำตามแบบนี้ตั้งแต่ต้น (ดูโครงสร้างจริงที่ทำสำเร็จแล้วใน `OS/_shared/`, `ComSys/_shared/` ฯลฯ) **ไม่ต้อง
+  embed CSS/JS ในไฟล์ lesson อีกต่อไป**
 - ห้ามใช้ `localStorage` / `sessionStorage`
 - ใช้ CSS จาก [`template-style.txt`](template-style.txt) และ JS engine จาก [`template-js.txt`](template-js.txt) ในโฟลเดอร์นี้แบบ **เกือบ verbatim**
   (มัน engine ของ: TOC อัตโนมัติ+ไฮไลต์ตามสกอลล์, progress bar, Gantt chart drawer, quiz engine vanilla JS)
   — เปลี่ยนแค่ตัวแปรสี `--accent`/`--accent-soft` (light+dark) ตาม `{ACCENT_LIGHT}`/`{ACCENT_DARK}` ที่กำหนดไว้ต้นไฟล์นี้ ค่าอื่นคงเดิม
+  **บันทึกไฟล์นี้ไว้ที่ `<subject>/_shared/style.css` และ `<subject>/_shared/quiz-engine.js` โดยตรง** (ตัด
+  `<style>`/`<script>` tag ครอบออก เหลือแต่เนื้อ CSS/JS ล้วน) แล้วให้ทุกไฟล์ `lesson-XX.html` ของวิชานั้นอ้างถึง
+  ไฟล์เดียวกัน — **อย่าลืมแก้ `.github/workflows/deploy.yml` ให้ sync `*.css`/`*.js` ขึ้น S3 ด้วย** (มีอยู่แล้ว
+  ตั้งแต่ refactor เสร็จ แต่ถ้าลืมเช็คตอนวิชาใหม่ๆ อาจมีปัญหาได้ถ้ามีคนแก้ workflow นี้กลับไปแบบเดิม)
 
 ### โครงสร้างหน้าต่อบท
 - **สารบัญด้านข้าง (sticky)** คลิกกระโดดไปแต่ละหัวข้อได้ + แถบแสดง progress การอ่าน + ลิงก์ `toc-home` กลับ `index.html`
