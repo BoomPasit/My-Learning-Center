@@ -334,31 +334,20 @@ footer{ margin-top:3px; padding-top:3px; border-top:1px solid var(--line); font-
     </ul>
     </div>
     <div class="blk">
-    <h3>Compute field (ตัวอย่างที่พบบ่อย)</h3>
-    <table>
-    <thead><tr><th class="l">comp</th><th class="l">a cccccc</th></tr></thead>
-    <tbody>
-    <tr><td class="l"><code>0</code> / <code>1</code> / <code>-1</code></td><td class="l">0 101010 / 0 111111 / 0 111010</td></tr>
-    <tr><td class="l"><code>D</code> / <code>A</code>-<code>M</code></td><td class="l">0 001100 / 0/1 110000</td></tr>
-    <tr><td class="l"><code>D+1</code> / <code>D-1</code></td><td class="l">0 011111 / 0 001110</td></tr>
-    <tr><td class="l"><code>D+A</code>/<code>D+M</code></td><td class="l">0/1 000010</td></tr>
-    <tr><td class="l"><code>D-A</code>/<code>D-M</code></td><td class="l">0/1 010011</td></tr>
-    <tr><td class="l"><code>D&amp;A</code>/<code>D&amp;M</code></td><td class="l">0/1 000000</td></tr>
-    </tbody></table>
-    <p class="note">คู่ A/M (a=0/1) ใช้ cccccc ชุดเดียวกันเสมอ — บิตนี้ต่อสายตรงกับขาควบคุม ALU บทที่ 3</p>
+    <h3 style="color:var(--ok, #2f7a3d)">📎 ตารางเต็มแจกในห้องสอบ — ไม่ต้องท่องจำ</h3>
+    <p><b>เอกสารแนบท้ายข้อสอบ</b> (01204324) ให้ตารางเต็มมาด้วยทุกครั้ง: ตาราง ALU 18 ฟังก์ชัน, บิตเลย์เอาต์ A/C-instruction, ตาราง <b>compute field</b> (comp↔a cccccc ทั้ง a=0/a=1), ตาราง <b>dest field</b> (ddd↔นีโมนิค) และ <b>jump field</b> (jjj↔นีโมนิค) — สิ่งที่ต้องฝึกจริงคือ <b>วิธีใช้ตาราง</b> (ประกอบบิตแต่ละฟิลด์ให้ถูกตำแหน่ง) ไม่ใช่จำตัวเลขในตาราง</p>
+    <p class="note">คู่ A/M (a=0/1) ใช้ cccccc ชุดเดียวกันเสมอ — cccccc ต่อสายตรงกับขาควบคุม ALU บทที่ 3 (zx,nx,zy,ny,f,no)</p>
     </div>
     <div class="blk">
-    <h3>Dest &amp; Jump field</h3>
-    <table>
-    <thead><tr><th class="l">dest</th><th>ddd</th><th class="l">jump</th><th>jjj</th><th class="l">เงื่อนไข</th></tr></thead>
-    <tbody>
-    <tr><td class="l">M</td><td>001</td><td class="l">JGT</td><td>001</td><td class="l">&gt;0</td></tr>
-    <tr><td class="l">D</td><td>010</td><td class="l">JEQ</td><td>010</td><td class="l">=0</td></tr>
-    <tr><td class="l">MD</td><td>011</td><td class="l">JGE</td><td>011</td><td class="l">≥0</td></tr>
-    <tr><td class="l">A</td><td>100</td><td class="l">JLT</td><td>100</td><td class="l">&lt;0</td></tr>
-    <tr><td class="l">AM/AD/AMD</td><td>101/110/111</td><td class="l">JNE/JLE/JMP</td><td>101/110/111</td><td class="l">≠0/≤0/เสมอ</td></tr>
-    </tbody></table>
-    <p class="note">ddd/null=000=ไม่เก็บ, jjj/null=000=ไม่กระโดด — เทียบผล comp กับ 0</p>
+    <h3>ตัวอย่างประกอบบิตด้วยมือ (ใช้ตารางที่แจกให้)</h3>
+    <p>แปล <code>D=D+M;JGT</code> เป็นเลขฐานสอง 16 บิต:</p>
+    <ol>
+      <li>opcode C-instruction = <code>111</code> เสมอ</li>
+      <li>comp <code>D+M</code> → เปิดตาราง compute field คอลัมน์ a=1: <code>a=1, cccccc=000010</code></li>
+      <li>dest <code>D</code> → เปิดตาราง dest field: <code>ddd=010</code></li>
+      <li>jump <code>JGT</code> → เปิดตาราง jump field: <code>jjj=001</code></li>
+    </ol>
+    <p>ต่อกัน: <code>111 1 000010 010 001</code> = <code>1111000010010001</code></p>
     </div>
     <div class="blk">
     <h3>โปรแกรมตัวอย่างที่ต้องจำ</h3>
