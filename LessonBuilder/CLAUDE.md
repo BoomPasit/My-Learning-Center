@@ -17,6 +17,7 @@
 | ไฟล์ | ใช้ทำอะไร |
 |---|---|
 | [`PROMPT.md`](PROMPT.md) | สเปกเต็มของกระบวนการทั้งหมด อ่านนี่เป็นหลัก |
+| [`refactor-plan-shared-components.md`](refactor-plan-shared-components.md) | แผน (ยังไม่ได้ทำ) แยก CSS/JS ที่ซ้ำกันทุกไฟล์ออกเป็น `_shared/` ต่อวิชา + จัดโครงสร้าง HTML ให้ตรงกันทุกไฟล์ — อ่านไฟล์นี้ก่อนถ้าผู้ใช้พูดถึง "refactor" หรือ "แยก component" |
 | [`template-style.txt`](template-style.txt) | CSS ทั้งก้อน (วาง `<style>...</style>` ใน `<head>`) — ต้องเปลี่ยนแค่สี `--accent`/`--accent-soft` ต่อวิชา ฟอนต์ "IBM Plex Sans Thai Looped" ฝังเป็น base64 มาให้แล้ว ไม่ต้องแก้ |
 | [`template-js.txt`](template-js.txt) | JS engine ทั้งก้อน (TOC อัตโนมัติ, progress bar, quiz engine, Gantt drawer) — copy วางก่อน `</body>` แบบ verbatim ไม่ต้องแก้ |
 
