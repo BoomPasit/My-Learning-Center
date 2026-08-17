@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataCom Cheat Sheet — 7 หน้า A4 (1 บท/หน้า)</title>
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#2a2620; --fg-soft:#6b6558; --line:#ddd8cf;
+  --accent:#1d6fa8; --accent-soft:#eaf3fa; --card:#fff;
+  --ok:#2f7a3d; --ok-bg:#eaf6ec; --bad:#b3392c; --bad-bg:#fbeae7;
+  --warn:#9a6a12; --warn-bg:#fdf3e0; --info:#1d6fa8; --info-bg:#e9f3fa;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1b1a17; --fg:#eae6dd; --fg-soft:#a49d8e; --line:#3a3730;
+    --accent:#7ec8f2; --accent-soft:#20344a; --card:#242220;
+    --ok:#7fd18f; --ok-bg:#1c3320; --bad:#f0968a; --bad-bg:#3a201c;
+    --warn:#f0c76a; --warn-bg:#3a2f14; --info:#7ec8f2; --info-bg:#1a2c3d;
+  }
+}
+@media print{
+  :root{ --bg:#fff; --card:#fff; --fg:#000; }
+  body{ margin:0; }
+  .page{ break-after:page; box-shadow:none; margin:0; }
+  .page:last-child{ break-after:auto; }
+  .noprint{ display:none !important; }
+  a{ color:inherit; text-decoration:none; }
+}
+@page{ size:A4; margin:7mm 6mm; }
+*{ box-sizing:border-box; }
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Sarabun","Leelawadee UI","Noto Sans Thai","Tahoma",system-ui,-apple-system,sans-serif;
+  font-size:13.2px; line-height:1.46;
+}
+.toolbar{
+  max-width:900px; margin:0 auto; padding:14px 16px 0;
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+}
+.toolbar button{
+  font:inherit; font-size:14px; padding:8px 16px; border-radius:8px; border:1px solid var(--accent);
+  background:var(--accent); color:#08202f; cursor:pointer; font-weight:700;
+}
+.toolbar a{ font-size:13px; color:var(--fg-soft); }
+.toolbar .hint{ font-size:12px;color:var(--fg-soft); }
+.page{
+  width:210mm; min-height:297mm; margin:14px auto; background:var(--card);
+  padding:7mm 6mm; box-shadow:0 1px 8px rgba(0,0,0,.12);
+  display:flex; flex-direction:column; gap:4px;
+}
+.pagehead{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:5px; flex:0 0 auto; border-bottom:2px solid var(--accent); padding-bottom:4px;}
+.pagehead h1{ font-size:19px; margin:0; letter-spacing:-.01em; color:var(--accent);}
+.pagehead .sub{ font-size:11.5px; color:var(--fg-soft); }
+
+.chbody{ flex:1; }
+.cols{ column-count:2; column-gap:13px; }
+.cols.c2{ column-count:2; }
+
+.blk{ break-inside:avoid; margin:0 0 8px; border:1px solid var(--line); border-radius:6px; padding:6px 9px 7px; background:var(--bg);}
+.blk h3{ font-size:13px; margin:0 0 3.5px; color:var(--accent); border-bottom:1px dashed var(--line); padding-bottom:2px; }
+.blk h4{ font-size:12px; margin:4px 0 2px; color:var(--fg); }
+p{ margin:0 0 3.5px; }
+ul,ol{ margin:0 0 3.5px; padding-left:15px; }
+li{ margin:0 0 2px; }
+code{ font-family:"Consolas","SFMono-Regular",Menlo,monospace; font-size:11.3px; background:var(--accent-soft); color:var(--accent); border-radius:2px; padding:0 3px; }
+table{ width:100%; border-collapse:collapse; margin:3px 0 3.5px; font-size:11px; }
+caption{ caption-side:top; text-align:left; font-size:10.4px; color:var(--fg-soft); margin-bottom:2px; font-style:italic; }
+th,td{ border:1px solid var(--line); padding:2px 4px; text-align:center; }
+th{ background:var(--accent-soft); color:var(--accent); font-weight:700; }
+td.l, th.l{ text-align:left; }
+.formula{
+  background:var(--accent-soft); color:var(--accent); font-weight:700; font-size:12.5px;
+  border-radius:4px; padding:5px 7px; margin:3px 0 4px; text-align:center; font-family:"Consolas",monospace;
+}
+.pill{ display:inline-block; background:var(--accent); color:#08202f; border-radius:2px; padding:0 5px; font-size:10.8px; font-weight:700; margin-right:3px; }
+.note{ font-size:10.8px; color:var(--fg-soft); }
+.warn{ border-left:3px solid var(--warn); background:var(--warn-bg); padding:4px 7px; border-radius:0 4px 4px 0; margin:0 0 8px;}
+.warn h4{ color:var(--warn); margin:0 0 2px;}
+.ex{ border-left:3px solid var(--ok); background:var(--ok-bg); padding:4px 7px; border-radius:0 4px 4px 0; margin:3px 0;}
+.ex h4{ color:var(--ok); margin:0 0 2px;}
+footer{ margin-top:5px; padding-top:4px; border-top:1px solid var(--line); font-size:10.5px; color:var(--fg-soft); display:flex; justify-content:space-between; flex:0 0 auto; }
+</style>
+</head>
+<body>
+
+<div class="toolbar noprint">
+  <button onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+  <a href="index.html">← กลับสารบัญ DataCom</a>
+  <span class="hint">ตั้งค่าพิมพ์: กระดาษ A4, ระยะขอบ "ค่าเริ่มต้น/None", ปิด "หัวกระดาษ/ท้ายกระดาษ" — รวม 7 หน้า 1 บท/หน้า</span>
+</div>
+
+<!-- ============ PAGE 1 — บทที่ 1 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 1: Introduction to Data Communications and Computer Networks</h1>
+  <span class="sub">DataCom Cheat Sheet — หน้า 1/7</span>
+</div>
+<div class="chbody">
+<div class="cols">
+
+<div class="blk">
+<h3>Communications vs Telecom vs Datacom</h3>
+<p><b>Communications</b> = ถ่ายโอนข้อมูลผ่านสื่อกลางใด ๆ (กว้างสุด) ⊃ <b>Telecommunications</b> = สื่อสารระยะไกลด้วยสัญญาณ (เสียง/ภาพ/ข้อมูล) ⊃ <b>Data communications</b> = สับเซตแคบสุด เกี่ยวข้องกับคอมพิวเตอร์/ส่วนประกอบระบบคอมพิวเตอร์โดยเฉพาะ</p>
+</div>
+
+<div class="blk">
+<h3>5 องค์ประกอบของการสื่อสารข้อมูล</h3>
+<ol>
+<li><b>Source system</b> — source device + transmitter</li>
+<li><b>Destination system</b> — receiver + destination device</li>
+<li><b>Communication system</b> — สื่อกลาง/อุปกรณ์ระหว่างทาง</li>
+<li><b>Message</b> — input/output message</li>
+<li><b>Protocol</b> — กติการ่วมกัน (มองไม่เห็นแต่ขาดไม่ได้)</li>
+</ol>
+<p class="note">modem = MOdulator + DEModulator</p>
+</div>
+
+<div class="blk">
+<h3>Protocol = 3 มิติ</h3>
+<p><b>Syntax</b> รูปแบบ/โครงสร้างข้อมูล · <b>Semantics</b> ความหมายแต่ละส่วน · <b>Timing</b> ความเร็ว/ลำดับการส่ง</p>
+<h4>Standard</h4>
+<p><b>De facto</b> = แพร่หลายโดยไม่มีองค์กรรับรอง (เช่น QWERTY) · <b>De jure</b> = รับรองอย่างเป็นทางการ (เช่น IEEE 802.3)</p>
+</div>
+
+<div class="blk">
+<h3>องค์กรมาตรฐาน</h3>
+<table><thead><tr><th class="l">องค์กร</th><th class="l">มาตรฐานเด่น</th></tr></thead>
+<tbody>
+<tr><td class="l">IEEE</td><td class="l">Ethernet, Wi-Fi</td></tr>
+<tr><td class="l">IETF</td><td class="l">TCP/IP, HTTP</td></tr>
+<tr><td class="l">W3C</td><td class="l">HTML, CSS</td></tr>
+<tr><td class="l">ITU-T</td><td class="l">DSL, H.264</td></tr>
+<tr><td class="l">ISO</td><td class="l">OSI model</td></tr>
+</tbody></table>
+<p class="note">อื่นๆ: ANSI (สหรัฐฯ), TIA (สายเคเบิล/โทรคม)</p>
+</div>
+
+<div class="blk">
+<h3>Network / การเชื่อมสาย</h3>
+<p><b>Point-to-Point</b> = 2 อุปกรณ์ ใช้สื่อกลางร่วม ความจุสงวนให้เต็ม · <b>Multipoint</b> = มากกว่า 2 อุปกรณ์ แบ่งใช้สื่อกลางเดียวกัน</p>
+</div>
+
+<div class="blk">
+<h3>ทิศทางการไหลของข้อมูล</h3>
+<p><b>Simplex</b> ทิศทางเดียว (คอมพิวเตอร์→จอภาพ) · <b>Half-duplex</b> สลับกันส่ง (วอล์คกี้ทอล์คกี้) · <b>Full-duplex</b> ส่ง-รับพร้อมกัน (โทรศัพท์)</p>
+</div>
+
+<div class="blk">
+<h3>Parallel vs Serial Transmission</h3>
+<p><b>Parallel</b> = ส่งหลายบิตพร้อมกัน เร็วแต่ต้นทุนสูง+crosstalk เหมาะระยะสั้น (1 ไบต์ = 8 เส้นขั้นต่ำ)</p>
+<p><b>Serial</b> = ส่งทีละบิตต่อเนื่อง ประหยัดสาย ต้องมี P→S / S→P converter (เช่น USB)</p>
+<div class="warn"><h4>⚠️ กับดัก</h4><p>"8 เส้นต่อ 1 ไบต์" คือค่าแนวคิดขั้นต่ำ พอร์ตขนานจริงมักมีสายควบคุม/กราวด์เพิ่มเติมมากกว่า 8 เส้น</p></div>
+</div>
+
+<div class="blk">
+<h3>Topology 4 แบบ</h3>
+<p><b>Bus</b> สายหลักเส้นเดียว · <b>Ring</b> วงแหวนปิด · <b>Star</b> จุดศูนย์กลางร่วม · <b>Mesh</b> เชื่อมตรงทุกคู่</p>
+<h4>Switching</h4>
+<p><b>Circuit switching</b> = สร้างวงจรเฉพาะสงวนตลอดการสื่อสาร (โทรศัพท์ดั้งเดิม) · <b>Packet switching</b> = แบ่งเป็นแพ็กเก็ต+ที่อยู่ ผ่านเราเตอร์ (อินเทอร์เน็ต)</p>
+</div>
+
+<div class="blk">
+<h3>ระยะทาง: LAN/MAN/WAN/BAN-PAN</h3>
+<table><thead><tr><th class="l">ประเภท</th><th class="l">ขอบเขต</th></tr></thead>
+<tbody>
+<tr><td class="l">LAN</td><td class="l">อาคาร/องค์กร บริหารเดียว อัตราสูง</td></tr>
+<tr><td class="l">MAN</td><td class="l">ทั้งเมือง</td></tr>
+<tr><td class="l">WAN</td><td class="l">พื้นที่กว้างมาก ผ่านผู้ให้บริการ</td></tr>
+<tr><td class="l">BAN/PAN</td><td class="l">รอบตัวบุคคล (Bluetooth/ANT+)</td></tr>
+</tbody></table>
+</div>
+
+<div class="blk">
+<h3>Internetworking</h3>
+<p><b>Gateway/Router</b> = เชื่อมเครือข่ายต่างมาตรฐานเข้าด้วยกัน · <b>Internetwork</b> = กลุ่มเครือข่ายที่เชื่อมด้วย routers</p>
+<h4>The Internet</h4>
+<p>Internetwork ใหญ่สุดในโลก ใช้ TCP/IP suite, กำเนิดจาก ARPANET (4 nodes, 1969) · Data communications → Computer networks → Internetworks → The Internet</p>
+</div>
+
+</div>
+</div>
+<footer><span>DataCom · Data Communications and Computer Networks</span><span>บทที่ 1/7</span></footer>
+</div>
+
+<!-- ============ PAGE 2 — บทที่ 2 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 2: Network Models and Protocol Suites</h1>
+  <span class="sub">DataCom Cheat Sheet — หน้า 2/7</span>
+</div>
+<div class="chbody">
+<div class="cols">
+
+<div class="blk">
+<h3>Layered Tasks</h3>
+<p>แบ่งงานสื่อสารเป็นชั้น (layers) เพื่อให้แต่ละส่วนเปลี่ยนแปลงได้อิสระจากกัน — แนวคิดพื้นฐานของทุกแบบจำลองเครือข่าย เปรียบเหมือนจดหมายที่เดินทางผ่านคนกลางหลายขั้น แต่ละขั้นรู้แค่หน้าที่ของตัวเอง</p>
+</div>
+
+<div class="blk">
+<h3>Encapsulation / Decapsulation</h3>
+<p>ฝั่งส่ง: แต่ละชั้นห่อ <b>header</b> เพิ่มเข้าไปทีละชั้นจากบนลงล่าง (Message→Segment→Packet→Frame→Bits) · ฝั่งรับ: แกะ header ออกทีละชั้นจากล่างขึ้นบน (decapsulation) จนเหลือ message เดิม</p>
+</div>
+
+<div class="blk">
+<h3>Internet Model — 5 ชั้น</h3>
+<table>
+<thead><tr><th class="l">ชั้น</th><th class="l">หน้าที่หลัก</th><th>หน่วยข้อมูล</th></tr></thead>
+<tbody>
+<tr><td class="l">Application</td><td class="l">บริการผู้ใช้โดยตรง</td><td>Message</td></tr>
+<tr><td class="l">Transport</td><td class="l">process→process (end-to-end)</td><td>Segment</td></tr>
+<tr><td class="l">Network</td><td class="l">packet ต้นทาง→ปลายทาง (routing)</td><td>Packet</td></tr>
+<tr><td class="l">Data Link</td><td class="l">เฟรม node→node ถัดไป (hop)</td><td>Frame</td></tr>
+<tr><td class="l">Physical</td><td class="l">ส่งบิตผ่านสื่อกลาง</td><td>Bits</td></tr>
+</tbody></table>
+<p class="note">เรียงจากใกล้ผู้ใช้ (ซอฟต์แวร์) → ใกล้สื่อกลาง (ฮาร์ดแวร์) — encapsulation ห่อ header ทีละชั้นตอนส่ง ถอดตอนรับ</p>
+</div>
+
+<div class="blk">
+<h3>ทำไม Router ทำงานแค่ 3 ชั้นล่าง</h3>
+<p>Router ทำเพียง Network, Data Link, Physical เพราะหน้าที่หลักคือหาเส้นทางส่งต่อแพ็กเก็ตเท่านั้น — เครื่องต้นทาง/ปลายทางต้องมี stack ครบ 5 ชั้น เพราะเป็นจุดสร้าง/ส่งมอบข้อมูลให้แอปจริง</p>
+</div>
+
+<div class="blk">
+<h3>Protocol Suite (Internet)</h3>
+<table><thead><tr><th class="l">ชั้น</th><th class="l">ตัวอย่างโปรโตคอล</th></tr></thead>
+<tbody>
+<tr><td class="l">Application</td><td class="l">HTTP, DNS</td></tr>
+<tr><td class="l">Transport</td><td class="l">TCP, UDP</td></tr>
+<tr><td class="l">Network</td><td class="l">IP, ICMP</td></tr>
+<tr><td class="l">Data Link</td><td class="l">Ethernet, Wi-Fi</td></tr>
+<tr><td class="l">Physical</td><td class="l">RS-232, DSL</td></tr>
+</tbody></table>
+</div>
+
+<div class="blk">
+<h3>OSI Model — 7 ชั้น (บนลงล่าง)</h3>
+<p>L7 Application · L6 Presentation · L5 Session · L4 Transport · L3 Network · L2 Data Link · L1 Physical</p>
+<p>พัฒนาโดย ISO เหมือน Internet model ใน 4 ชั้นล่าง แต่แยกชั้นบนเป็น 3 ชั้นย่อย:</p>
+<ul>
+<li><b>Application</b> — โต้ตอบผู้ใช้โดยตรง</li>
+<li><b>Presentation</b> — จัดรูปแบบข้อมูล เข้ารหัส บีบอัด</li>
+<li><b>Session</b> — จัดการการเชื่อมต่อ/รูปแบบโต้ตอบ</li>
+</ul>
+<p class="note">ทั้งสองแบบจำลองไม่ขัดแย้งกัน ต่างแค่ระดับรายละเอียด — OSI ใช้อ้างอิง/สอน, Internet model (TCP/IP) ใช้งานจริง</p>
+</div>
+
+<div class="warn">
+<h4>⚠️ ที่อยู่เชิงตรรกะ vs กายภาพ</h4>
+<p>Logical address (Network layer เช่น IP) <b>ไม่เปลี่ยน</b>ตลอดเส้นทาง ส่วน physical address (Data Link เช่น MAC) <b>เปลี่ยนทุก hop</b> ที่ผ่าน router</p>
+</div>
+
+<div class="warn">
+<h4>⚠️ "5 ชั้น" vs "7 ชั้น" ไม่ใช่ความขัดแย้ง</h4>
+<p>เป็นคนละแบบจำลองคู่ขนานกัน: Internet model (5 ชั้น ใช้จริง) กับ OSI model (7 ชั้น อ้างอิงเชิงทฤษฎี) — OSI แยกชั้นบนสุดเป็น 3 ชั้นย่อยเท่านั้น</p>
+</div>
+
+<div class="blk">
+<h3>Data Movement thru Layers</h3>
+<p>ข้อมูลถูกห่อ (encapsulate) เพิ่ม header ทีละชั้นจากบนลงล่างที่ต้นทาง แล้วถอด (decapsulate) ทีละชั้นจากล่างขึ้นบนที่ปลายทาง — router แกะแค่ถึงชั้น Network เพื่ออ่าน address แล้วห่อ Data Link ใหม่ส่งต่อ</p>
+</div>
+
+</div>
+</div>
+<footer><span>DataCom · Data Communications and Computer Networks</span><span>บทที่ 2/7</span></footer>
+</div>
+
+<!-- ============ PAGE 3 — บทที่ 3 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 3: Data and Signals</h1>
+  <span class="sub">DataCom Cheat Sheet — หน้า 3/7</span>
+</div>
+<div class="chbody">
+<div class="cols">
+
+<div class="blk">
+<h3>ข้อมูล vs สัญญาณ (คนละมิติ)</h3>
+<p>ข้อมูล analog/digital ≠ สัญญาณ analog/digital — ข้อมูล analog ส่งด้วยสัญญาณ digital ได้ (เช่นแปลงเสียงเป็นไฟล์) และข้อมูล digital ส่งด้วยสัญญาณ analog ได้ (โมเด็ม)</p>
+</div>
+
+<div class="blk">
+<h3>คลื่นไซน์</h3>
+<div class="formula">s(t) = A·sin(2πft + φ)</div>
+<p>A = amplitude (สูงสุด) · f = frequency (Hz) · φ = phase · <b>T = 1/f</b> (คาบ)</p>
+</div>
+
+<div class="blk">
+<h3>Fourier: DC/AC/Harmonics</h3>
+<p>สัญญาณคาบใด ๆ = ผลรวมคลื่นไซน์หลายความถี่ (Fourier series) · <b>DC</b> = ความถี่ 0 · <b>Fundamental f0</b> = ความถี่ต่ำสุดไม่ใช่ศูนย์ · <b>Harmonics</b> = 3f0, 5f0, ...</p>
+</div>
+
+<div class="blk">
+<h3>Bandwidth ของสัญญาณ/ช่องสัญญาณ</h3>
+<div class="formula">B = f_highest − f_lowest</div>
+<div class="ex"><h4>ตัวอย่าง</h4><p>x(t)=2+sin(2000πt)+⅓sin(6000πt) → f=0,1000,3000 Hz → B=3000−1000=<b>2000 Hz</b>. ถ้าช่อง 4000–7000Hz: ทุกองค์ประกอบต่ำกว่า 4000Hz → <b>ผ่านไม่ได้</b></p></div>
+<p class="note">Low-pass channel: 0→f1 · Band-pass: f1→f2 · Baseband = ส่งตรงไม่มอดูเลต (ต้องใช้ low-pass) · Broadband = มอดูเลตก่อน (ใช้ band-pass ได้)</p>
+</div>
+
+<div class="blk">
+<h3>Bit Rate vs Baud Rate</h3>
+<p><b>Bit rate</b> = บิต/วินาที · <b>Symbol/Baud rate</b> = สัญลักษณ์/วินาที · เพิ่มระดับสัญญาณ L → ส่ง bit rate สูงขึ้นด้วย baud เท่าเดิม</p>
+</div>
+
+<div class="blk">
+<h3>Nyquist Theorem (ช่องไร้สัญญาณรบกวน)</h3>
+<div class="formula">BitRate = 2·B·log₂(L)</div>
+<div class="ex"><h4>ตัวอย่าง</h4><p>265kbps ผ่าน B=20kHz: log₂L=265000/40000=6.625 → L≈98.7 → ใช้ไม่ได้ ต้องปัดเป็น L=2ⁿ: L=128(2⁷)→280kbps, L=64(2⁶)→240kbps</p></div>
+</div>
+
+<div class="blk">
+<h3>เดซิเบล (dB) และ dBm</h3>
+<div class="formula">dB = 10·log₁₀(P2/P1)</div>
+<p>บวก=ขยาย, ลบ=ลดทอน · บวก/ลบกันตรงๆ ได้ตลอดเส้นทาง (link budget)</p>
+<div class="ex"><h4>ตัวอย่าง dBm</h4><p>-30dBm: -30=10log₁₀(P/1mW) → P=10⁻³mW=<b>1µW</b></p></div>
+<div class="ex"><h4>Cable loss</h4><p>-0.3dB/km × 5km = -1.5dB, ต้นทาง 2mW → P2=2×10^(-0.15)≈<b>1.4mW</b></p></div>
+</div>
+
+<div class="blk">
+<h3>SNR</h3>
+<div class="formula">SNR = P_signal/P_noise&nbsp;&nbsp;·&nbsp;&nbsp;SNR_dB=10log₁₀(SNR)</div>
+<div class="ex"><h4>ตัวอย่าง</h4><p>10mW/1µW=10,000 → SNR_dB=10×log₁₀(10000)=10×4=<b>40dB</b></p></div>
+</div>
+
+<div class="blk">
+<h3>Shannon Capacity (ช่องมีสัญญาณรบกวน)</h3>
+<div class="formula">C = B·log₂(1 + SNR)</div>
+<div class="ex"><h4>สายโทรศัพท์</h4><p>B=3000Hz, SNR=3162: C=3000×log₂(3163)≈<b>34,860 bps</b></p></div>
+<div class="ex"><h4>ผสาน Shannon+Nyquist</h4><p>B=1MHz, SNR=63: C=10⁶log₂(64)=<b>6Mbps</b> → หา L: 6×10⁶=2×10⁶log₂L → L=2³=<b>8 ระดับ</b></p></div>
+<p class="note">Shannon = เพดานสูงสุด, Nyquist = จำนวนระดับสัญญาณที่ต้องใช้ให้ถึงเพดานนั้น</p>
+</div>
+
+<div class="blk">
+<h3>Latency = องค์ประกอบ 4 ส่วน</h3>
+<div class="formula">Total = Propagation + Transmission + Queuing + Processing</div>
+<p><b>Bandwidth</b> (ตามทฤษฎี) ≠ <b>Throughput</b> (จริง มักน้อยกว่าเสมอ) — เคส Winston นกพิราบ: bandwidth สูงไม่ได้แปลว่าประสิทธิภาพรวมดีที่สุด (ข้อมูลใหญ่มาก ระยะไม่ไกล นกพิราบ+การ์ดความจำเร็วกว่าอินเทอร์เน็ตจำกัดแบนด์วิดท์)</p>
+</div>
+
+</div>
+</div>
+<footer><span>DataCom · Data Communications and Computer Networks</span><span>บทที่ 3/7</span></footer>
+</div>
+
+<!-- ============ PAGE 4 — บทที่ 4 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 4: Transmission Media</h1>
+  <span class="sub">DataCom Cheat Sheet — หน้า 4/7</span>
+</div>
+<div class="chbody">
+<div class="cols">
+
+<div class="blk">
+<h3>Guided vs Unguided</h3>
+<p><b>Guided (มีสาย)</b> = twisted-pair, coaxial, fiber-optic (บังคับเส้นทางสัญญาณ) · <b>Unguided (ไร้สาย)</b> = free space, คลื่นแม่เหล็กไฟฟ้าแพร่กระจายอิสระ</p>
+</div>
+
+<div class="blk">
+<h3>Twisted-Pair (UTP/STP)</h3>
+<p>บิดเกลียว 2 เส้นเข้าด้วยกัน → หักล้าง crosstalk/EMI · <b>UTP</b> ไม่มีชีลด์ (ถูก ติดตั้งง่าย) · <b>STP</b> มีชีลด์โลหะเพิ่ม (ทนรบกวนดีกว่า แพงกว่า ต้อง grounding)</p>
+<table><thead><tr><th>Cat</th><th>BW</th><th class="l">การใช้งาน</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>ต่ำมาก</td><td class="l">Telephone (analog)</td></tr>
+<tr><td>3</td><td>16MHz</td><td class="l">Ethernet 10–100Mbps</td></tr>
+<tr><td>5</td><td>100MHz</td><td class="l">Ethernet 100Mbps</td></tr>
+<tr><td>5E</td><td>100MHz</td><td class="l">Ethernet 100–1000Mbps</td></tr>
+<tr><td>6</td><td>250MHz</td><td class="l">Ethernet 1–10Gbps*</td></tr>
+<tr><td>6A</td><td>500MHz</td><td class="l">Ethernet 1–10Gbps (100m)</td></tr>
+<tr><td>7</td><td>600MHz</td><td class="l">10Gbps (ต้อง STP)</td></tr>
+<tr><td>8</td><td>2000MHz</td><td class="l">25–40Gbps ระยะสั้น</td></tr>
+</tbody></table>
+<p class="note">*Cat6: 1Gbps ไกลสุด 100m, 10Gbps ไกลสุด 55m · หัวต่อ RJ-45</p>
+</div>
+
+<div class="blk">
+<h3>Coaxial Cable</h3>
+<p>แกนร่วม (inner conductor + insulator + outer shield) — ทนรบกวนดีกว่า UTP, attenuation ต่ำกว่าที่ความถี่สูง</p>
+<table><thead><tr><th class="l">รหัส</th><th>Impedance</th><th class="l">ใช้งาน</th></tr></thead>
+<tbody>
+<tr><td class="l">RG-59</td><td>75Ω</td><td class="l">Cable TV</td></tr>
+<tr><td class="l">RG-58</td><td>50Ω</td><td class="l">Thin Ethernet (10BASE2)</td></tr>
+<tr><td class="l">RG-11</td><td>50Ω</td><td class="l">Thick Ethernet (10BASE5)</td></tr>
+</tbody></table>
+<p class="note">หัวต่อ BNC (บิดล็อก)</p>
+</div>
+
+<div class="blk">
+<h3>Optical Fiber</h3>
+<p><b>Total internal reflection</b>: มุมตกกระทบ &gt; critical angle → แสงสะท้อนกลับหมดใน core (ไม่หักเหออก) · core (ดัชนีหักเหสูง) ล้อมด้วย cladding (ดัชนีต่ำกว่า)</p>
+<table><thead><tr><th class="l">โหมด</th><th class="l">ลักษณะ</th></tr></thead>
+<tbody>
+<tr><td class="l">Multi-mode step index</td><td class="l">core ใหญ่ ดัชนีคงที่ หลายเส้นทาง dispersion มาก ระยะสั้น</td></tr>
+<tr><td class="l">Multi-mode graded index</td><td class="l">ดัชนีลดหลั่นจากกลาง→ขอบ ลด dispersion</td></tr>
+<tr><td class="l">Single-mode</td><td class="l">core เล็กมาก เส้นทางเดียว dispersion ต่ำสุด ระยะไกล (backbone)</td></tr>
+</tbody></table>
+<p class="note">Low-loss window: 850 / 1310 / 1550 nm (single-mode ใช้ 1550nm) · water peak ~1383nm (fiber สมัยใหม่ลดผลได้มาก) · หัวต่อ SC/ST/MT-RJ</p>
+</div>
+
+<div class="blk">
+<h3>Unguided Media (ไร้สาย)</h3>
+<p>3 กลุ่มความถี่: <b>Radio waves, Microwaves, Infrared</b></p>
+<p><b>Ground wave</b> เดินตามผิวโลก (AM ความถี่ต่ำ) · <b>Sky wave</b> สะท้อนไอโอโนสเฟียร์ (ไกลมาก) · <b>Line-of-sight</b> เส้นตรง ไม่มีสิ่งกีดขวาง (ไมโครเวฟ)</p>
+<p><b>Omnidirectional antenna</b> แผ่รอบทิศทาง (เสาโทรศัพท์มือถือ) · <b>Directional antenna</b> พุ่งทิศทางเดียว (จานดาวเทียม)</p>
+<p><b>Broadcast</b> one-to-many (วิทยุ/ทีวี) · <b>Unicast</b> one-to-one (Wi-Fi, LTE) · <b>Short-range</b> ระยะใกล้ต้องไม่มีสิ่งกีดขวาง (รีโมท IR)</p>
+</div>
+
+<div class="blk">
+<h3>เลือกสื่อกลางตามสถานการณ์</h3>
+<table><thead><tr><th class="l">สถานการณ์</th><th class="l">สื่อกลาง</th></tr></thead>
+<tbody>
+<tr><td class="l">LAN ในอาคาร</td><td class="l">UTP</td></tr>
+<tr><td class="l">Internet backbone</td><td class="l">Optical Fiber</td></tr>
+<tr><td class="l">Wi-Fi ในบ้าน</td><td class="l">Microwave</td></tr>
+<tr><td class="l">รีโมททีวี</td><td class="l">Infrared</td></tr>
+<tr><td class="l">วิทยุ AM/FM</td><td class="l">Radio wave</td></tr>
+</tbody></table>
+</div>
+
+</div>
+</div>
+<footer><span>DataCom · Data Communications and Computer Networks</span><span>บทที่ 4/7</span></footer>
+</div>
+
+<!-- ============ PAGE 5 — บทที่ 5 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 5: Digital Transmission</h1>
+  <span class="sub">DataCom Cheat Sheet — หน้า 5/7</span>
+</div>
+<div class="chbody">
+<div class="cols">
+
+<div class="blk">
+<h3>Line Coding พื้นฐาน</h3>
+<p>Data element (บิต) ≠ Signal element (ระดับสัญญาณคงที่) · <b>r</b> = data element/signal element เช่น NRZ r=1, Manchester r=1/2, 2B1Q r=2</p>
+<div class="formula">baud rate = bit rate × r</div>
+<p class="note">คุณสมบัติ line coding ที่ดี 5 ข้อ: BW น้อย, ไม่มี DC, รองรับ sync, ทนสัญญาณรบกวน, ตรวจ/แก้ error ได้ — ไม่มีวิธีใดครบทุกข้อ</p>
+<p class="note">DC component ทำให้ผ่านหม้อแปลง/AC-coupling ไม่ได้ · Synchronization แก้ด้วย self-synchronizing code (เช่น Manchester) แทนสายนาฬิกาแยก</p>
+</div>
+
+<div class="blk">
+<h3>ตารางเปรียบเทียบ Line Coding</h3>
+<table>
+<thead><tr><th class="l">วิธี</th><th>ระดับ</th><th>r</th><th>ไม่มี DC</th><th>Self-sync</th></tr></thead>
+<tbody>
+<tr><td class="l">Unipolar</td><td>1</td><td>1</td><td>✗</td><td>✗</td></tr>
+<tr><td class="l">NRZ-L/NRZ-I</td><td>2</td><td>1</td><td>✗</td><td>✗*</td></tr>
+<tr><td class="l">RZ</td><td>3</td><td>1/2</td><td>✓</td><td>✓</td></tr>
+<tr><td class="l">Manchester</td><td>2</td><td>1/2</td><td>✓</td><td>✓</td></tr>
+<tr><td class="l">Diff. Manchester</td><td>2</td><td>1/2</td><td>✓</td><td>✓</td></tr>
+<tr><td class="l">Bipolar AMI</td><td>3</td><td>1</td><td>✓</td><td>✗*</td></tr>
+<tr><td class="l">B8ZS</td><td>3</td><td>1</td><td>✓</td><td>✓</td></tr>
+<tr><td class="l">2B1Q</td><td>4</td><td>2</td><td>✗</td><td>✗*</td></tr>
+</tbody></table>
+<p class="note">NRZ-I: ปัญหาเมื่อ 0 ยาว · Bipolar AMI: ปัญหาเมื่อ 0 ยาว (แก้ด้วย B8ZS แทรก violation) · NRZ-I ทนสลับขั้วสายดีกว่า NRZ-L (differential)</p>
+</div>
+
+<div class="blk">
+<h3>กฎการเข้ารหัสสำคัญ</h3>
+<p><b>NRZ-I</b>: 1=กลับขั้ว, 0=คงเดิม · <b>Manchester</b>: transition กลางบิตเสมอ (low→high=1, high→low=0) · <b>Diff.Manchester</b>: 0=มี transition ต้นบิต, 1=ไม่มี (+transition กลางบิตเสมอ) · <b>Bipolar AMI</b>: 0=0V เสมอ, 1=+/− สลับกัน</p>
+<p><b>2B1Q</b>: 00→−3, 01→−1, 10→+3, 11→+1 (4 ระดับ, r=2)</p>
+</div>
+
+<div class="blk">
+<h3>Block Coding: 4B/5B</h3>
+<p>แทนข้อมูล 4 บิต ด้วยรหัส 5 บิต (16 จาก 32 แบบ) ออกแบบให้ไม่มี 0 ติดกันเกิน 3 ตัว → รับประกัน transition สม่ำเสมอเมื่อตามด้วย NRZ-I · overhead 25% แต่ยังประหยัดกว่า Manchester (r=1/2)</p>
+<p class="note">รหัสที่เหลือใช้เป็น control code: Q(Quiet) I(Idle) H(Halt) J/K(start) T(end)</p>
+</div>
+
+<div class="blk">
+<h3>PCM (Analog→Digital)</h3>
+<p><b>PAM</b> (sampling) → <b>Quantization</b> (ปัดค่า) → <b>Binary Encoding</b> → <b>Line Coding</b></p>
+</div>
+
+<div class="blk">
+<h3>Quantization Error / SNR</h3>
+<div class="formula">SNR_dB = 6.02·n_b + 1.76</div>
+<p class="note">"6dB ต่อ 1 บิต" — n_b = บิตต่อตัวอย่าง</p>
+<div class="ex"><h4>ตัวอย่าง</h4><p>ต้องการ SNR&gt;40dB: n_b=(40−1.76)/6.02≈6.35 → ปัด<b>ขึ้น</b>เป็น <b>7 บิต</b> (ปัดลงจะได้ SNR ต่ำกว่าเกณฑ์)</p></div>
+</div>
+
+<div class="blk">
+<h3>Nyquist Sampling Theorem</h3>
+<div class="formula">f_sample &gt; 2 × f_max</div>
+<p><b>Aliasing</b> = สัญญาณความถี่สูงตีความผิดเป็นความถี่ต่ำ เมื่อสุ่มช้าเกินไป</p>
+<div class="ex"><h4>ตัวอย่าง: เสียงพูด 300–3000Hz</h4><p>f_max=3000Hz → sample rate &gt; 6000/s ต้องการ 60 ระดับ → 2⁶=64≥60 → 6 บิต/ตัวอย่าง</p>
+<div class="formula">Bit rate ขั้นต่ำ = sample rate × bits/sample = 6000×6 = <b>36,000 bps</b></div></div>
+</div>
+
+</div>
+</div>
+<footer><span>DataCom · Data Communications and Computer Networks</span><span>บทที่ 5/7</span></footer>
+</div>
+
+<!-- ============ PAGE 6 — บทที่ 6 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 6: Analog Transmission</h1>
+  <span class="sub">DataCom Cheat Sheet — หน้า 6/7</span>
+</div>
+<div class="chbody">
+<div class="cols">
+
+<div class="blk">
+<h3>ทำไมต้องมอดูเลต</h3>
+<p>Band-pass channel ไม่ยอมให้สัญญาณ digital พลังงานกระจุกใกล้ 0Hz ผ่าน → ต้องมอดูเลตย้ายสเปกตรัมไปรอบ carrier frequency f_c · คุณสมบัติคลื่นไซน์ที่เปลี่ยนได้: A (amplitude), f (frequency), φ (phase)</p>
+</div>
+
+<div class="blk">
+<h3>Bit Rate vs Baud Rate</h3>
+<div class="formula">N = S × r&nbsp;&nbsp;,&nbsp;&nbsp;r = log₂L</div>
+<p>N=bit rate, S=baud rate, L=จำนวนระดับสัญญาณ (constellation points) · S ≤ N เสมอ</p>
+</div>
+
+<div class="blk">
+<h3>สูตรแบนด์วิดท์ (สรุปรวม)</h3>
+<table>
+<thead><tr><th class="l">เทคนิค</th><th class="l">สูตร BW</th><th>r</th></tr></thead>
+<tbody>
+<tr><td class="l">ASK/OOK (binary)</td><td class="l">B=(1+d)S</td><td>1</td></tr>
+<tr><td class="l">FSK (binary)</td><td class="l">B=(1+d)S+2Δf</td><td>1</td></tr>
+<tr><td class="l">Multilevel FSK</td><td class="l">B=(1+d)S+2Δf</td><td>log₂L</td></tr>
+<tr><td class="l">PSK (binary)</td><td class="l">B=(1+d)S</td><td>1</td></tr>
+<tr><td class="l">QPSK</td><td class="l">B=(1+d)S</td><td>2</td></tr>
+<tr><td class="l">L-QAM</td><td class="l">B=(1+d)S</td><td>log₂L</td></tr>
+<tr><td class="l">AM</td><td class="l">B=2B_signal</td><td>—</td></tr>
+<tr><td class="l">FM/PM</td><td class="l">B=2(1+β)B_signal</td><td>—</td></tr>
+</tbody></table>
+<p class="note">d = excess bandwidth factor (0&lt;d&lt;1) · FSK ต้องเผื่อ 2Δf เพราะใช้ 2 ก้อนสเปกตรัมแยกกัน</p>
+</div>
+
+<div class="blk">
+<h3>ตัวอย่างคำนวณ: ASK</h3>
+<p>ช่อง 200–300kHz (B=100kHz), 2Hz/baud: f_c=(300+200)/2=<b>250kHz</b> · S=100000/2=<b>50,000 baud</b> · r=1 → N=<b>50 kbps</b></p>
+</div>
+
+<div class="blk">
+<h3>ตัวอย่างคำนวณ: QPSK</h3>
+<p>ส่ง 12 Mbps ด้วย QPSK (r=2), 1Hz/baud: S=12,000,000/2=<b>6 Mbaud</b> → B=1×6,000,000=<b>6 MHz</b> (BPSK จะใช้ถึง 12MHz)</p>
+</div>
+
+<div class="blk">
+<h3>Constellation Diagram</h3>
+<p>แกน X = in-phase, แกน Y = quadrature · ระยะจากจุดกำเนิด = amplitude, มุม = phase · <b>OOK</b>: 2 จุดบนแกน X (0,เต็ม) · <b>BPSK</b>: 2 จุดคนละฝั่ง (180°) · <b>QPSK</b>: 4 จุด (45°,135°,-45°,-135°) · <b>8-PSK</b>: 8 จุดบนวงกลมเดียว ห่างกัน 45° · <b>QAM</b>: ผสม amplitude+phase หลายวง</p>
+</div>
+
+<div class="blk">
+<h3>WiFi และ QAM</h3>
+<table><thead><tr><th class="l">มาตรฐาน</th><th class="l">QAM สูงสุด</th><th>bit/symbol</th></tr></thead>
+<tbody>
+<tr><td class="l">802.11a/g/n</td><td class="l">64-QAM</td><td>6</td></tr>
+<tr><td class="l">802.11ac (Wi-Fi5)</td><td class="l">256-QAM</td><td>8</td></tr>
+<tr><td class="l">802.11ax (Wi-Fi6)</td><td class="l">1024-QAM</td><td>10</td></tr>
+<tr><td class="l">802.11be (Wi-Fi7)</td><td class="l">4096-QAM</td><td>12</td></tr>
+</tbody></table>
+<p class="note">V.32 modem: 9600bps@2400baud→r=4 · V.32bis: 14400bps@2400baud→r=6</p>
+</div>
+
+<div class="blk">
+<h3>Analog-to-Analog: AM/FM/PM</h3>
+<p><b>AM</b> เปลี่ยน amplitude (multiplier), B=2B · <b>FM</b> เปลี่ยน frequency (VCO), B=2(1+β)B · <b>PM</b> เปลี่ยน phase (d/dt แล้วเข้า VCO) สูตรเดียวกับ FM — β=modulation index</p>
+<table><thead><tr><th class="l">วิทยุ</th><th class="l">ย่านความถี่</th><th class="l">ห่างกันสถานี</th></tr></thead>
+<tbody>
+<tr><td class="l">AM</td><td class="l">530–1700 kHz</td><td class="l">10 kHz (=2×5kHz)</td></tr>
+<tr><td class="l">FM</td><td class="l">88–108 MHz</td><td class="l">200 kHz</td></tr>
+</tbody></table>
+</div>
+
+</div>
+</div>
+<footer><span>DataCom · Data Communications and Computer Networks</span><span>บทที่ 6/7</span></footer>
+</div>
+
+<!-- ============ PAGE 7 — บทที่ 7 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>บทที่ 7: Multiplexing</h1>
+  <span class="sub">DataCom Cheat Sheet — หน้า 7/7</span>
+</div>
+<div class="chbody">
+<div class="cols">
+
+<div class="blk">
+<h3>หลักการมัลติเพล็กซ์</h3>
+<p>ใช้เมื่อ BW ของสื่อกลาง &gt; ความต้องการรวมของอุปกรณ์ · MUX รวม n สัญญาณ → 1 ลิงก์ n ช่อง → DEMUX แยกกลับ</p>
+</div>
+
+<div class="blk">
+<h3>FDM — แบ่งตามความถี่</h3>
+<p>มอดูเลตแต่ละสัญญาณด้วย carrier ต่างกัน (f1,f2,f3) แล้วรวม (+) · DEMUX ใช้ band-pass filter แยก แล้ว demodulate</p>
+<div class="formula">B_total = n·B_ch + (n−1)·B_guard</div>
+<div class="ex"><h4>ตัวอย่าง Guard Band</h4><p>5 ช่อง×3kHz + 4 guard×1.5kHz = 15+6=<b>21kHz</b></p></div>
+<div class="ex"><h4>FDM+QAM</h4><p>4 ช่อง×1Mbps ผ่านดาวเทียม 1MHz: ใช้16-QAM(r=4)→baud=1M/4=250kbaud→250kHz/ช่อง×4=<b>1MHz</b> พอดี</p></div>
+<p class="note">Channel จองไว้แม้ไม่มีข้อมูลส่ง · Analog Hierarchy (AT&T): 12ช่อง×4kHz→Group 48kHz→...→Jumbo group 16.984MHz (3600ช่อง) — ตัวเลขจริงมากกว่าคูณตรงๆ เพราะมี guard band สะสม</p>
+</div>
+
+<div class="blk">
+<h3>WDM</h3>
+<p>WDM = FDM สำหรับสัญญาณแสงในไฟเบอร์ ใช้ความยาวคลื่น λ แทนความถี่ f</p>
+<div class="formula">f = c / λ</div>
+</div>
+
+<div class="blk">
+<h3>TDM — แบ่งตามเวลา</h3>
+<p>สอดแทรก (interleave) หลายแหล่งทีละ 1 unit ตามเวลา · <b>Time slot</b> จองตายตัวแม้ไม่มีข้อมูล · <b>Frame</b> = 1 รอบครบทุกแหล่ง</p>
+<div class="ex"><h4>ตัวอย่างเฟรม</h4><p>4 เส้น×1kbps, 1unit=1บิต: คาบ 1บิต=1ms, คาบเฟรม=1ms, 4บิต/เฟรม, คาบ 1 time slot=0.25ms, อัตราลิงก์=4×1kbps=<b>4kbps</b></p></div>
+</div>
+
+<div class="blk">
+<h3>Framing Bit (Synchronization)</h3>
+<p>แทรก framing bit ต่อท้ายทุกเฟรม เรียงเป็นแพทเทิร์นคาดเดาได้ (…1010…) เพื่อให้ DEMUX หาขอบเขตเฟรม</p>
+<p class="note">วิธีแก้โจทย์: ไล่ทุก offset ที่เป็นไปได้ (ทุกบิตที่ N) หาแพทเทิร์นที่สลับ 1-0 ตรงกัน</p>
+</div>
+
+<div class="blk">
+<h3>TDM อัตราต่างกัน / Multi-level</h3>
+<p>แหล่งอัตราสูงกว่าได้หลาย time slot/เฟรม ตามสัดส่วน · <b>ตัวอย่าง</b>: A=4kbps,B=8kbps,C=4kbps → B ได้ 2 slot, A,C ได้ 1 slot → 4 slot/เฟรม → ลิงก์ = 4+8+4=<b>16kbps</b></p>
+</div>
+
+<div class="blk">
+<h3>สาย T-1 (ตัวอย่างจริง)</h3>
+<p>24 ช่องเสียง, PCM: 8000 samples/s × 8 bits = 64kbps/ช่อง</p>
+<div class="formula">193 bits/frame (24×8+1 framing) × 8000 frame/s = 1,544,000 bps = <b>1.544 Mbps</b></div>
+</div>
+
+<div class="blk">
+<h3>OFDM — Orthogonal FDM</h3>
+<p>ซับแคริเออร์ซ้อนทับกันได้โดยไม่รบกวน (orthogonal) — peak ของตัวหนึ่งตรงกับ null ของตัวข้างเคียงพอดี</p>
+<div class="formula">Δf = 1 / T</div>
+<p class="note">T=20ms → Δf=50Hz · implement ด้วย IFFT (ส่ง) / FFT (รับ) · ใช้ใน Wi-Fi, 4G/5G, ADSL, Digital TV</p>
+</div>
+
+<div class="blk">
+<h3>เปรียบเทียบ FDM / TDM / OFDM</h3>
+<table><thead><tr><th class="l">ประเด็น</th><th>FDM</th><th>TDM</th><th>OFDM</th></tr></thead>
+<tbody>
+<tr><td class="l">แบ่งตาม</td><td>ความถี่</td><td>เวลา</td><td>ความถี่ (orthogonal)</td></tr>
+<tr><td class="l">สัญญาณ</td><td>Analog</td><td>Digital</td><td>Digital</td></tr>
+<tr><td class="l">กันชน</td><td>guard band</td><td>framing bit</td><td>แทบไม่ต้อง</td></tr>
+<tr><td class="l">ตัวอย่าง</td><td>วิทยุ, WDM</td><td>T-1/E-1</td><td>Wi-Fi, 4G/5G</td></tr>
+</tbody></table>
+</div>
+
+</div>
+</div>
+<footer><span>DataCom · Data Communications and Computer Networks</span><span>บทที่ 7/7</span></footer>
+</div>
+
+</body>
+</html>

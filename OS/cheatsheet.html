@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Operating Systems (OS) — Cheat Sheet 7 หน้า A4</title>
+<style>
+:root{
+  --bg:#fbfaf7; --fg:#2a2620; --fg-soft:#6b6558; --line:#ddd8cf;
+  --accent:#8f4a1e; --accent-soft:#faeee4; --card:#fff;
+  --ok:#2f7a3d; --ok-bg:#eaf6ec; --bad:#b3392c; --bad-bg:#fbeae7;
+  --warn:#9a6a12; --warn-bg:#fdf3e0; --info:#1d6fa8; --info-bg:#e9f3fa;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1712; --fg:#ece6dc; --fg-soft:#b3a999; --line:#4a4038;
+    --accent:#f0a06a; --accent-soft:#3a2b1c; --card:#241d16;
+    --ok:#7fd68f; --ok-bg:#1e3322; --bad:#e6897a; --bad-bg:#3a201c;
+    --warn:#e0b45c; --warn-bg:#3a2f14; --info:#7ec1eb; --info-bg:#152a38;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1c1712; --fg:#ece6dc; --fg-soft:#b3a999; --line:#4a4038;
+  --accent:#f0a06a; --accent-soft:#3a2b1c; --card:#241d16;
+  --ok:#7fd68f; --ok-bg:#1e3322; --bad:#e6897a; --bad-bg:#3a201c;
+  --warn:#e0b45c; --warn-bg:#3a2f14; --info:#7ec1eb; --info-bg:#152a38;
+}
+@media print{
+  :root{ --bg:#fff; --card:#fff; --fg:#000; }
+  body{ margin:0; background:#fff; }
+  .page{ break-after:page; box-shadow:none; margin:0; }
+  .page:last-child{ break-after:auto; }
+  .noprint{ display:none !important; }
+  a{ color:inherit; text-decoration:none; }
+}
+@page{ size:A4; margin:6mm 5mm; }
+*{ box-sizing:border-box; }
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:"Sarabun","Leelawadee UI","Noto Sans Thai","Tahoma",system-ui,-apple-system,sans-serif;
+  font-size:15.6px; line-height:1.35;
+}
+.toolbar{
+  max-width:900px; margin:0 auto; padding:14px 16px 0;
+  display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+}
+.toolbar button{
+  font:inherit; font-size:14px; padding:8px 16px; border-radius:8px; border:1px solid var(--accent);
+  background:var(--accent); color:#241505; font-weight:700; cursor:pointer;
+}
+.toolbar a{ font-size:13px; color:var(--fg-soft); }
+.toolbar .hint{ font-size:12px;color:var(--fg-soft); }
+.page{
+  width:210mm; min-height:297mm; margin:14px auto; background:var(--card);
+  padding:6mm 5mm; box-shadow:0 1px 8px rgba(0,0,0,.12);
+  display:flex; flex-direction:column; gap:3px;
+}
+.pagehead{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:1px; flex:0 0 auto; }
+.pagehead h1{ font-size:16px; margin:0; letter-spacing:-.01em; }
+.pagehead .sub{ font-size:11px; color:var(--fg-soft); }
+
+.chap{ border:1px solid var(--line); border-radius:6px; overflow:hidden; flex:1; display:flex; flex-direction:column; }
+.chap-head{
+  display:flex; align-items:center; gap:7px; background:var(--accent); color:#241505;
+  padding:4px 9px; flex:0 0 auto;
+}
+.chap-head h2{ font-size:18px; margin:0; font-weight:800; }
+.chap-head .tag{ margin-left:auto; font-size:12.2px; opacity:.85; font-weight:600; }
+.chap-body{ padding:5px 7px 6px; flex:1; }
+.ccols{ column-count:2; column-gap:12px; }
+.ccols.c3{ column-count:3; }
+
+.blk{ break-inside:avoid; margin:0 0 7px; }
+.blk h3{ font-size:14.8px; margin:0 0 2px; color:var(--accent); border-bottom:1px dashed var(--line); padding-bottom:1.5px; }
+.blk h4{ font-size:14px; margin:3px 0 1.5px; color:var(--fg); }
+p{ margin:0 0 3px; }
+ul,ol{ margin:0 0 3px; padding-left:15px; }
+li{ margin:0 0 1.7px; }
+code{ font-family:"Consolas","SFMono-Regular",Menlo,monospace; font-size:13.2px; background:var(--accent-soft); color:var(--accent); border-radius:2px; padding:0 2px; }
+table{ width:100%; border-collapse:collapse; margin:2px 0 3px; font-size:12.5px; }
+caption{ caption-side:top; text-align:left; font-size:12px; color:var(--fg-soft); margin-bottom:1px; font-style:italic; }
+th,td{ border:1px solid var(--line); padding:1.4px 3.6px; text-align:center; }
+th{ background:var(--accent-soft); color:var(--accent); font-weight:700; }
+td.l, th.l{ text-align:left; }
+.note{ font-size:12.1px; color:var(--fg-soft); }
+.warn{ border-left:3px solid var(--warn); background:var(--warn-bg); padding:3px 7px; border-radius:0 3px 3px 0; }
+.warn h4{ color:var(--warn); margin-top:0; }
+.ok{ border-left:3px solid var(--ok); background:var(--ok-bg); padding:3px 7px; border-radius:0 3px 3px 0; }
+.pill{ display:inline-block; background:var(--accent); color:#241505; border-radius:2px; padding:0 4px; font-size:12.1px; font-weight:700; margin-right:2px; }
+footer{ margin-top:2px; padding-top:2px; border-top:1px solid var(--line); font-size:11.9px; color:var(--fg-soft); display:flex; justify-content:space-between; flex:0 0 auto; }
+</style>
+</head>
+<body>
+
+<div class="toolbar noprint">
+  <button onclick="window.print()">🖨️ พิมพ์ / บันทึกเป็น PDF</button>
+  <a href="index.html">← กลับสารบัญ OS</a>
+  <span class="hint">ตั้งค่าพิมพ์: กระดาษ A4, ระยะขอบ "ค่าเริ่มต้น/None", ปิด "หัวกระดาษ/ท้ายกระดาษ" — รวม 7 หน้า บทละ 1 หน้า</span>
+</div>
+
+<!-- ============ PAGE 1 — บทที่ 1 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>OS Cheat Sheet — หน้า 1/7</h1>
+  <span class="sub">01204332 Operating Systems · บทที่ 1: Introduction</span>
+</div>
+<div class="chap">
+  <div class="chap-head"><h2>บทที่ 1 — Introduction</h2><span class="tag">ภาพรวมระบบปฏิบัติการ</span></div>
+  <div class="chap-body">
+  <div class="ccols">
+    <div class="blk">
+    <h3>4 ระดับของคำว่า "OS"</h3>
+    <table><tbody>
+    <tr><td class="l"><b>Kernel</b></td><td class="l">โปรแกรมเดียวที่รันตลอดเวลา</td></tr>
+    <tr><td class="l">System program</td><td class="l">มากับ OS แต่ไม่ใช่ kernel (shell, compiler)</td></tr>
+    <tr><td class="l">Middleware</td><td class="l">เฟรมเวิร์กบริการเพิ่ม (DB, ไลบรารี)</td></tr>
+    <tr><td class="l">Application</td><td class="l">ไม่เกี่ยวกับ OS เลย</td></tr>
+    </tbody></table>
+    <p class="note">เป้าหมาย 3 ข้อของ OS: รันโปรแกรมง่ายขึ้น, สะดวกใช้งาน, ใช้ฮาร์ดแวร์มีประสิทธิภาพ — สองข้อแรกกับข้อท้ายมักขัดกัน</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ Interrupt ≠ Trap/Exception</h4>
+    <p><b>Interrupt</b> (ฮาร์ดแวร์) มาจากอุปกรณ์ภายนอก · <b>Trap/exception</b> (ซอฟต์แวร์) เกิดขณะ CPU รันคำสั่ง เช่น หารด้วยศูนย์ หรือเรียก system call — กลไกเดียวกัน (กระโดดไป service routine) แต่ต้นกำเนิดต่างกัน</p>
+    </div>
+    <div class="blk">
+    <h3>วงจร Interrupt-Driven I/O (7 ขั้น)</h3>
+    <p>initiate → controller ทำงาน → เกิดสัญญาณ → CPU รับ interrupt → handler ประมวลผล → resume → วนซ้ำ</p>
+    <p class="note">2 วิธีจัดการ I/O: รอจนเสร็จ (ทีละ 1 request) กับ ไม่รอ (system call + device-status table ทำหลาย I/O พร้อมกันได้)</p>
+    </div>
+    <div class="blk">
+    <h3>ลำดับชั้น Storage (เร็ว→ช้า)</h3>
+    <table><tbody>
+    <tr><th class="l">ระดับ</th><th>ขนาด</th><th class="l">จัดการโดย</th></tr>
+    <tr><td class="l">registers</td><td>&lt;1KB</td><td class="l">compiler</td></tr>
+    <tr><td class="l">cache</td><td>&lt;16MB</td><td class="l">hardware</td></tr>
+    <tr><td class="l">main memory</td><td>&lt;64GB</td><td class="l">OS</td></tr>
+    <tr><td class="l">SSD</td><td>&lt;1TB</td><td class="l">OS</td></tr>
+    <tr><td class="l">magnetic disk</td><td>&lt;10TB</td><td class="l">OS</td></tr>
+    </tbody></table>
+    <p class="note">access time ต่างกันถึง <b>สิบล้านเท่า</b> ระหว่าง register กับ magnetic disk · main memory = สิ่งเดียวที่ CPU เข้าถึงได้โดยตรง (volatile)</p>
+    </div>
+    <div class="blk">
+    <h3>หน่วยวัดความจุ</h3>
+    <table><tbody>
+    <tr><td class="l">KB</td><td>1,024 B = 2¹⁰</td></tr>
+    <tr><td class="l">MB</td><td>1,024² B = 2²⁰</td></tr>
+    <tr><td class="l">GB</td><td>1,024³ B = 2³⁰</td></tr>
+    <tr><td class="l">TB</td><td>1,024⁴ B = 2⁴⁰</td></tr>
+    </tbody></table>
+    <p class="note">1 byte = 8 bit · เครือข่ายวัดเป็น <b>บิต</b> ไม่ใช่ไบต์ · ผู้ผลิตดิสก์ใช้ฐาน 1000 แต่ OS แสดงฐาน 1024 → "1TB" เหลือ ~931GB</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ Cache Coherency</h4>
+    <p>ปัญหาเฉพาะระบบหลายซีพียู: แต่ละ CPU มี cache ของตัวเอง ถ้า CPU₀ แก้ค่าใน cache ตัวเอง แต่ CPU₁ ยังใช้ค่าเก่า → เห็นค่าไม่ตรงกัน แก้ด้วยโปรโตคอล (เช่น MESI)</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ Multiprogramming vs Multitasking</h4>
+    <p><b>Multiprogramming</b>: สลับงานเมื่อรอ I/O เป้าหมาย = ทำให้ CPU ไม่ว่าง (ไม่สนผู้ใช้) · <b>Multitasking</b> = ต่อยอด เพิ่ม response time &lt;1 วิ (เน้นผู้ใช้ด้วย) — multitasking เป็น "logical extension of" multiprogramming</p>
+    </div>
+    <div class="blk">
+    <h3>Dual-Mode &amp; Timer</h3>
+    <p>User mode / kernel mode คุมด้วย <b>mode bit</b> · เปลี่ยนเป็น kernel ได้ผ่าน system call เท่านั้น · privileged instruction รันได้แค่ kernel mode</p>
+    <p class="note">Timer = ป้องกันลูปไม่รู้จบ/ยึดครองทรัพยากร → รากฐานของ preemptive scheduling</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ Protection ≠ Security</h4>
+    <p><b>Protection</b> = คนในระบบทำอะไรกับทรัพยากรไหนได้บ้าง (เช่น chmod) — ทำงาน "ข้างใน" · <b>Security</b> = กันคนนอกเข้าระบบ (login, firewall) — ทำงานที่ "ขอบ"</p>
+    </div>
+    <div class="blk">
+    <h3>Process/Memory/File/Storage Mgmt</h3>
+    <p>Process: สร้าง/ลบ, sync, communication, deadlock · Memory: ติดตาม/ย้าย/จัดสรร · File-system: นามธรรมฮาร์ดแวร์เป็น "file" + directory + access control · Mass-storage: mount, free-space, scheduling, partition</p>
+    </div>
+    <div class="blk">
+    <h3>Emulation vs Virtualization</h3>
+    <p><b>Emulation</b> = ข้าม CPU architecture ต่างชนิด → ช้าที่สุด (interpret) · <b>Virtualization</b> = native ทั้ง host/guest → เร็วกว่า, VMM ให้บริการ</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ Multiprocessor vs Cluster</h4>
+    <p><b>Multiprocessor</b> = หลาย CPU <b>ในเครื่องเดียว</b> แชร์ memory/bus · <b>Cluster</b> = หลาย<b>เครื่อง</b>แยกกัน เชื่อมผ่านเครือข่าย/SAN · Asymmetric (งานเฉพาะ) vs Symmetric/SMP (ทำได้ทุกอย่าง)</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ SaaS → PaaS → IaaS</h4>
+    <p>จำจาก "ผู้ใช้ต้องจัดการเองแค่ไหน": <b>IaaS</b>=โครงสร้างพื้นฐานดิบ (เช่าที่ดินเปล่า) · <b>PaaS</b>=software stack พร้อมใช้ (เช่าบ้านต่อไฟน้ำแล้ว) · <b>SaaS</b>=แอปสำเร็จรูป (โรงแรมพร้อมทุกอย่าง)</p>
+    </div>
+    <div class="blk">
+    <h3>โครงสร้างข้อมูลในเคอร์เนล</h3>
+    <p>Linked list 3 แบบ: singly/doubly/circular — เพิ่ม/ลบบ่อยไม่ต้องขยับข้อมูล</p>
+    <p><b>BST</b>: O(n) ถ้าไม่สมดุล (เอียงเหมือน linked list) · O(lg n) ถ้าสมดุล (เช่น red-black tree)</p>
+    <p>Hash map = ค้นหาเร็วด้วย key · Bitmap = ประหยัดพื้นที่สถานะ 2 ค่า (1 บิต/รายการ)</p>
+    </div>
+    <div class="blk ok">
+    <h4>✅ เช็กก่อนสอบ</h4>
+    <p>อธิบาย storage hierarchy พร้อมผู้จัดการแต่ละชั้น · แยก protection/security, emulation/virtualization, multiprocessor/cluster/distributed ได้ · เลือกโครงสร้างข้อมูลเคอร์เนลให้เหมาะสถานการณ์ได้</p>
+    </div>
+  </div>
+  </div>
+</div>
+<footer><span>OS Cheat Sheet · อิงเนื้อหาจาก lesson-01.html ทั้งหมด</span><span>บทที่ 1/7</span></footer>
+</div>
+
+<!-- ============ PAGE 2 — บทที่ 2 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>OS Cheat Sheet — หน้า 2/7</h1>
+  <span class="sub">01204332 Operating Systems · บทที่ 2: Operating-System Services</span>
+</div>
+<div class="chap">
+  <div class="chap-head"><h2>บทที่ 2 — Operating-System Services</h2><span class="tag">System Calls · โครงสร้าง OS</span></div>
+  <div class="chap-body">
+  <div class="ccols">
+    <div class="blk">
+    <h3>บริการของ OS (9 อย่าง)</h3>
+    <p><b>ฝั่งผู้ใช้ (6):</b> UI, program execution, I/O operations, file-system manipulation, communications, error detection</p>
+    <p><b>ฝั่งดูแลระบบ (3):</b> resource allocation, logging, protection &amp; security</p>
+    <p class="note">ทุกบริการเข้าถึงผ่านชั้น <b>system calls</b> เพียงชั้นเดียว — ประตูสู่เคอร์เนล</p>
+    </div>
+    <div class="blk">
+    <h3>CLI / GUI / Touch</h3>
+    <p>CLI: ดึงและรันคำสั่ง อาจ built-in ใน shell หรือแยกโปรแกรม — ระบบเดียวมี shell หลายแบบได้</p>
+    <p>GUI: desktop metaphor (Xerox PARC) · Touch: ต้องการ gesture + virtual keyboard แทนเมาส์</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ 3 วิธีส่งพารามิเตอร์ให้ syscall</h4>
+    <p>1) ผ่านรีจิสเตอร์ตรง ๆ — <b>จำกัด</b>จำนวนด้วย register count · 2) ผ่านตาราง/บล็อกหน่วยความจำ · 3) ผ่าน stack — 2 และ 3 ส่งแค่ "แอดเดรส" จึง<b>ไม่จำกัด</b>จำนวน</p>
+    </div>
+    <div class="blk">
+    <h3>6 กลุ่ม System Call</h3>
+    <table><tbody>
+    <tr><td class="l">Process control</td><td class="l">fork/exit/wait</td></tr>
+    <tr><td class="l">File management</td><td class="l">open/read/write/close</td></tr>
+    <tr><td class="l">Device management</td><td class="l">ioctl/read/write</td></tr>
+    <tr><td class="l">Info maintenance</td><td class="l">getpid/alarm/sleep</td></tr>
+    <tr><td class="l">Communications</td><td class="l">pipe/mmap</td></tr>
+    <tr><td class="l">Protection</td><td class="l">chmod/chown</td></tr>
+    </tbody></table>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ System program ≠ System call</h4>
+    <p><b>System call</b> = programming interface ระดับต่ำที่โค้ดเรียก (open(), fork()) · <b>System program</b> = โปรแกรมสำเร็จรูปที่ผู้ใช้เปิดตรง (text editor, ls) — เป็น "ผู้ใช้" ของ system call อีกที</p>
+    </div>
+    <div class="blk">
+    <h3>Policy vs Mechanism &amp; Linker/Loader</h3>
+    <p><b>Policy</b> = อะไรต้องทำ · <b>Mechanism</b> = ทำอย่างไร — แยกกันเพื่อความยืดหยุ่นเมื่อ policy เปลี่ยน</p>
+    <p>Linker รวม object file → executable · Loader โหลดเข้าหน่วยความจำ + relocation · ABI = คู่ API ระดับไบนารี</p>
+    </div>
+    <div class="blk">
+    <h3>โครงสร้างของ Operating System</h3>
+    <table><tbody>
+    <tr><th class="l">แบบ</th><th class="l">ข้อดี/เสีย</th></tr>
+    <tr><td class="l">Monolithic (UNIX/Linux)</td><td class="l">เร็ว แต่บั๊กจุดเดียวล่มทั้งระบบ</td></tr>
+    <tr><td class="l">Layered</td><td class="l">debug ง่าย แต่แบ่งชั้นจริงยาก</td></tr>
+    <tr><td class="l">Microkernel (Mach)</td><td class="l">ปลอดภัย/port ง่าย แต่ overhead สูง</td></tr>
+    <tr><td class="l">Modules (LKM)</td><td class="l">โหลด/ถอดได้ไม่ต้อง compile ใหม่</td></tr>
+    <tr><td class="l">Hybrid</td><td class="l">ระบบจริงส่วนใหญ่ (Linux/Win/macOS)</td></tr>
+    </tbody></table>
+    <p class="note">macOS/iOS = Darwin (Mach+BSD) · Android อิง Linux kernel + ART/Dalvik VM</p>
+    </div>
+    <div class="blk">
+    <h3>Boot Process</h3>
+    <p>เปิดเครื่อง → CPU เริ่มที่ fixed memory location → bootstrap/BIOS(UEFI) หาและโหลด kernel (อาจผ่าน boot block 2 ขั้น) → kernel running → GRUB เลือก option ได้</p>
+    <p class="note">สร้าง OS จากศูนย์ 5 ขั้น: เขียนซอร์ส → configure → compile → install → boot</p>
+    </div>
+    <div class="blk">
+    <h3>Debugging: Log / Core / Crash Dump</h3>
+    <table><tbody>
+    <tr><td class="l">Log file</td><td class="l">ต่อเนื่องเสมอ ไม่ต้อง fail</td></tr>
+    <tr><td class="l">Core dump</td><td class="l">แอปล้มเหลว → memory โพรเซส</td></tr>
+    <tr><td class="l">Crash dump</td><td class="l">OS ล้มเหลว → memory เคอร์เนล</td></tr>
+    </tbody></table>
+    <p class="note">Performance tuning: top/Task Manager · Tracing: strace/gdb/perf/tcpdump · BCC/BPF = tracing สมัยใหม่เห็นทั้ง user+kernel</p>
+    </div>
+    <div class="blk">
+    <h3>7 กลุ่ม System Programs</h3>
+    <p>File manipulation, Status information, File modification, Programming-language support, Program loading/execution, Communications, Background services &amp; application programs</p>
+    </div>
+    <div class="blk ok">
+    <h4>✅ เช็กก่อนสอบ</h4>
+    <p>แยก system call กับ system program ได้ · จำ 5 โครงสร้าง OS พร้อมข้อดี-เสีย · อธิบาย boot process เป็นขั้นตอนได้ · แยกไฟล์ log/core dump/crash dump ได้</p>
+    </div>
+  </div>
+  </div>
+</div>
+<footer><span>OS Cheat Sheet · อิงเนื้อหาจาก lesson-02.html ทั้งหมด</span><span>บทที่ 2/7</span></footer>
+</div>
+
+<!-- ============ PAGE 3 — บทที่ 3 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>OS Cheat Sheet — หน้า 3/7</h1>
+  <span class="sub">01204332 Operating Systems · บทที่ 3: Processes &amp; IPC</span>
+</div>
+<div class="chap">
+  <div class="chap-head"><h2>บทที่ 3 — Processes &amp; IPC</h2><span class="tag">Process State · fork/exec · IPC</span></div>
+  <div class="chap-body">
+  <div class="ccols">
+    <div class="blk">
+    <h3>Process ≠ Program</h3>
+    <p>Program = ไฟล์นิ่งบนดิสก์ · Process = โปรแกรมที่กำลังทำงาน (1 โปรแกรม → หลาย process ได้)</p>
+    <p>5 ส่วนในหน่วยความจำ: <b>text, data, heap, stack, current activity</b> (registers/PC)</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ 5 สถานะ — waiting กลับ ready เท่านั้น</h4>
+    <p>New → Ready ⇄ Running → Terminated, Running ⇄ Waiting</p>
+    <p>I/O เสร็จ <b>ไม่ได้</b>กลับ running ทันที ต้องผ่าน ready ก่อนเสมอ ให้ scheduler เลือกใหม่</p>
+    </div>
+    <div class="blk">
+    <h3>PCB — 7 หมวด</h3>
+    <p>Process state, Program counter, CPU registers, CPU scheduling info, Memory-mgmt info, Accounting info, I/O status info</p>
+    <p class="note">Linux แทนโพรเซสด้วย <code>task_struct</code> + ตัวชี้ parent/children เป็นต้นไม้</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ fork()/exec()/wait()</h4>
+    <p><code>fork()</code> คืนค่า: child=0, parent=pid ลูก, error=ลบ · <code>exec()</code> แทนที่โปรแกรม · <code>wait()</code> ให้ parent รอ child</p>
+    <p>Windows รวมเป็น <code>CreateProcess()</code> ตัวเดียว + <code>WaitForSingleObject()</code></p>
+    </div>
+    <div class="blk">
+    <h3>Zombie vs Orphan</h3>
+    <table><tbody>
+    <tr><th class="l">คำ</th><th class="l">สาเหตุ</th></tr>
+    <tr><td class="l">Zombie</td><td class="l">ลูกจบแล้ว parent ยังไม่ wait()</td></tr>
+    <tr><td class="l">Orphan</td><td class="l">parent ตายก่อนลูกจบ</td></tr>
+    </tbody></table>
+    <p class="note">Cascading termination = ระบบฆ่าลูกหลานทั้งหมดเมื่อ parent ตาย</p>
+    </div>
+    <div class="blk">
+    <h3>Cooperating &amp; IPC 2 โมเดล</h3>
+    <p>เหตุผลร่วมมือ: information sharing, computation speedup, modularity, convenience</p>
+    <p><b>Shared memory</b>: kernel จัดพื้นที่ครั้งเดียว โพรเซสคุมเอง · <b>Message passing</b>: ผ่าน kernel ทุกครั้ง</p>
+    </div>
+    <div class="blk">
+    <h3>Bounded-Buffer &amp; Race Condition</h3>
+    <p>วิธี in/out พื้นฐานใช้ได้แค่ <b>N−1</b> ช่อง (เว้นช่องแยกสถานะเต็ม/ว่าง) · เพิ่ม counter ใช้ครบ N แต่ counter++/-- ไม่ atomic → race condition</p>
+    <p class="note">ตัวอย่าง: counter=5 → interleave ผิดจังหวะ → ได้ 4 (การเขียนหายไป)</p>
+    </div>
+    <div class="blk">
+    <h3>Direct vs Indirect / Block vs Non-block</h3>
+    <table><tbody>
+    <tr><td class="l">Direct</td><td class="l">ระบุชื่อตรง, link คู่เดียว</td></tr>
+    <tr><td class="l">Indirect</td><td class="l">ผ่าน mailbox, link หลายโพรเซส</td></tr>
+    </tbody></table>
+    <p>Blocking=synchronous · Non-blocking=asynchronous · ทั้งคู่ blocking = <b>rendezvous</b></p>
+    </div>
+    <div class="blk">
+    <h3>Buffering 3 แบบ</h3>
+    <table><tbody>
+    <tr><td class="l">Zero</td><td class="l">ไม่เก็บคิว → rendezvous เสมอ</td></tr>
+    <tr><td class="l">Bounded</td><td class="l">n ข้อความ ต้องรอถ้าเต็ม</td></tr>
+    <tr><td class="l">Unbounded</td><td class="l">ไม่จำกัด ผู้ส่งไม่รอเลย</td></tr>
+    </tbody></table>
+    </div>
+    <div class="blk">
+    <h3>Pipes &amp; ระบบจริง</h3>
+    <p>Ordinary pipe: ทางเดียว ต้องมี parent-child · Named pipe: สองทาง ไม่ต้องมี parent-child</p>
+    <p>POSIX: <code>shm_open→ftruncate→mmap→shm_unlink</code> · Mach: ทุกอย่างเป็น message · Windows LPC: เล็กผ่าน port ใหญ่&gt;256B ผ่าน Shared Section</p>
+    </div>
+    <div class="blk">
+    <h3>Sockets &amp; RPC</h3>
+    <p>Socket = IP:port เช่น 161.25.19.8:1625 · port&lt;1024=well known · 127.0.0.1=loopback</p>
+    <p>RPC ใช้ <b>stub</b> ทำ marshalling — ต้องถาม <b>matchmaker</b> หา port ก่อนเสมอ, แก้ปัญหา endian (XDL) และส่งซ้ำ (exactly once)</p>
+    </div>
+    <div class="blk ok">
+    <h4>✅ เช็กก่อนสอบ</h4>
+    <p>5 สถานะ + PCB 7 หมวด · fork คืนค่าอะไรบ้าง · Zombie≠Orphan · shared memory vs message passing · Direct/Indirect, Blocking/Non-blocking, Buffering 3 แบบ</p>
+    </div>
+  </div>
+  </div>
+</div>
+<footer><span>OS Cheat Sheet · อิงเนื้อหาจาก lesson-03.html ทั้งหมด</span><span>บทที่ 3/7</span></footer>
+</div>
+
+<!-- ============ PAGE 4 — บทที่ 4 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>OS Cheat Sheet — หน้า 4/7</h1>
+  <span class="sub">01204332 Operating Systems · บทที่ 4: Threads &amp; Concurrency</span>
+</div>
+<div class="chap">
+  <div class="chap-head"><h2>บทที่ 4 — Threads &amp; Concurrency</h2><span class="tag">Models · Pthreads · Implicit Threading</span></div>
+  <div class="chap-body">
+  <div class="ccols">
+    <div class="blk">
+    <h3>ในโพรเซสเดียว อะไรแชร์/ไม่แชร์</h3>
+    <p><b>แชร์:</b> code, data, files (ทุกเธรด) · <b>ไม่แชร์:</b> registers, stack, PC (แต่ละเธรดมีของตัวเอง)</p>
+    <p>ประโยชน์ 4 ข้อ: Responsiveness, Resource Sharing, Economy, Scalability</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ Concurrency ≠ Parallelism</h4>
+    <p><b>Parallelism</b> = ทำพร้อมกันจริง (ต้องหลายคอร์) · <b>Concurrency</b> = หลายงานคืบหน้าด้วยกัน (คอร์เดียวก็ได้) — parallelism ⊂ concurrency</p>
+    <p class="note">8 เธรดบน 1 คอร์ = concurrency เท่านั้น ไม่ใช่ parallelism</p>
+    </div>
+    <div class="blk">
+    <h3>Amdahl's Law</h3>
+    <p>speedup ≤ 1/(S+(1−S)/N) · เพดานสูงสุด = <b>1/S</b></p>
+    <table><tbody>
+    <tr><th>N</th><th>Speedup (S=0.25)</th></tr>
+    <tr><td>2</td><td>1.60×</td></tr>
+    <tr><td>4</td><td>2.29×</td></tr>
+    <tr><td>∞</td><td>4.00×</td></tr>
+    </tbody></table>
+    <p class="note">Data parallelism = หั่นข้อมูล ทำ op เดียวกัน · Task parallelism = คนละงาน</p>
+    </div>
+    <div class="blk">
+    <h3>โมเดลจับคู่เธรด 4 แบบ</h3>
+    <table><tbody>
+    <tr><th class="l">โมเดล</th><th class="l">ลักษณะ/ตัวอย่าง</th></tr>
+    <tr><td class="l">M:1</td><td class="l">block ค้างหมด, ไม่ขนาน (Green Threads)</td></tr>
+    <tr><td class="l">1:1</td><td class="l">ขนานได้ แต่จำกัดจำนวน (Windows, Linux)</td></tr>
+    <tr><td class="l">M:M</td><td class="l">ดีสุดในทฤษฎี ใช้จริงน้อย</td></tr>
+    <tr><td class="l">Two-level</td><td class="l">M:M + ผูกบางเธรดกับ kernel thread ได้</td></tr>
+    </tbody></table>
+    </div>
+    <div class="blk">
+    <h3>เทียบ API 3 ค่าย</h3>
+    <table><tbody>
+    <tr><th class="l">ทำอะไร</th><th class="l">Pthreads</th><th class="l">Java</th></tr>
+    <tr><td class="l">สร้าง</td><td class="l">pthread_create</td><td class="l">new Thread().start()</td></tr>
+    <tr><td class="l">รอจบ</td><td class="l">pthread_join</td><td class="l">.join()</td></tr>
+    </tbody></table>
+    <p class="note">Pthreads = specification (IEEE 1003.1c) ไม่ใช่ implementation · Windows ต้อง <code>CloseHandle()</code> กัน handle leak</p>
+    </div>
+    <div class="blk">
+    <h3>Implicit Threading — 5 วิธี</h3>
+    <p><b>Thread Pool</b>: จำกัดเพดานเธรดได้ (ข้อดีสำคัญสุด) · <b>Fork-Join</b>: เล็กพอทำเลย ไม่พอแบ่งครึ่ง (RecursiveTask คืนค่า, RecursiveAction ไม่คืน)</p>
+    <p><b>OpenMP</b> (#pragma omp) · <b>GCD</b> (Apple, block/closure) · <b>TBB</b> (C++, parallel_for)</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ Cancellation: deferred คือค่าเริ่มต้น</h4>
+    <p><b>Asynchronous</b> = ฆ่าทันที เสี่ยงล็อกค้าง/ทรัพยากรรั่ว · <b>Deferred</b> (default) = รอถึง cancellation point แล้วเรียก cleanup handler</p>
+    </div>
+    <div class="blk">
+    <h3>TLS vs local vs static</h3>
+    <table><tbody>
+    <tr><th class="l">ชนิด</th><th>ข้ามฟังก์ชัน</th><th>แยกต่อเธรด</th></tr>
+    <tr><td class="l">local</td><td>✗</td><td>✓ (บน stack)</td></tr>
+    <tr><td class="l">static</td><td>✓</td><td>✗</td></tr>
+    <tr><td class="l">TLS</td><td>✓</td><td>✓</td></tr>
+    </tbody></table>
+    </div>
+    <div class="blk">
+    <h3>Linux: clone() flags</h3>
+    <p><code>CLONE_FS</code> แชร์ระบบไฟล์ · <code>CLONE_VM</code> แชร์หน่วยความจำ · <code>CLONE_SIGHAND</code> แชร์ signal handler · <code>CLONE_FILES</code> แชร์ไฟล์เปิด</p>
+    <p class="note">เปิดครบ = "เธรด" · ปิดหมด = "โพรเซส" (=fork()) · Windows: ETHREAD→KTHREAD (kernel), TEB (user)</p>
+    </div>
+    <div class="blk ok">
+    <h4>✅ เช็กก่อนสอบ</h4>
+    <p>แชร์/ไม่แชร์อะไรในโพรเซส · Amdahl คำนวณได้ (S=0.25,N=2→1.6×) · 4 โมเดล + ตัวอย่างระบบ · TLS ต่างจาก local/static · clone() flag 4 ตัว</p>
+    </div>
+  </div>
+  </div>
+</div>
+<footer><span>OS Cheat Sheet · อิงเนื้อหาจาก lesson-04.html ทั้งหมด</span><span>บทที่ 4/7</span></footer>
+</div>
+
+<!-- ============ PAGE 5 — บทที่ 5 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>OS Cheat Sheet — หน้า 5/7</h1>
+  <span class="sub">01204332 Operating Systems · บทที่ 5: CPU Scheduling</span>
+</div>
+<div class="chap">
+  <div class="chap-head"><h2>บทที่ 5 — CPU Scheduling</h2><span class="tag">FCFS/SJF/SRTF/RR/Priority/MLFQ</span></div>
+  <div class="chap-body">
+  <div class="ccols">
+    <div class="blk">
+    <h3>สูตรพื้นฐาน + กฎตรวจทาน</h3>
+    <p><code>TT = finish − arrival</code> · <code>WT = TT − burst</code> · <code>RT</code> = แตะ CPU ครั้งแรก − arrival</p>
+    <p class="note"><b>กฎ:</b> ไม่ถูก preempt → WT=RT · ถูก preempt → WT&gt;RT (ใช้ตรวจคำตอบตัวเอง)</p>
+    </div>
+    <div class="blk">
+    <h3>ขอบเขต Scheduler &amp; จังหวะตัดสินใจ</h3>
+    <p>short-term (เลือกจาก ready queue) / medium-term (suspend) / long-term (รับงานใหม่)</p>
+    <p>4 จังหวะ: 1)running→waiting 2)running→ready 3)waiting→ready 4)terminate — <b>เฉพาะ 2,3 มีทางเลือก</b> · nonpreemptive=ตัดสินใจแค่ 1,4</p>
+    </div>
+    <div class="blk">
+    <h3>เกณฑ์ 5 ตัว</h3>
+    <p>⬆️ยิ่งมากยิ่งดี: CPU utilization, Throughput · ⬇️ยิ่งน้อยยิ่งดี: Turnaround, Waiting, Response time — <b>แลกกันเอง เสมอ ไม่มีอัลกอริทึมชนะทุกด้าน</b></p>
+    </div>
+    <div class="blk">
+    <h3>ชุดงานอ้างอิง A=5,B=3,C=4,D=2 (T=0)</h3>
+    <table><tbody>
+    <tr><th class="l">อัลกอริทึม</th><th class="l">ลำดับ</th><th>WT</th><th>TT</th></tr>
+    <tr><td class="l">FCFS</td><td class="l">A→B→C→D</td><td>6.25</td><td>9.75</td></tr>
+    <tr><td class="l">SJF</td><td class="l">D→B→C→A</td><td>4.00</td><td>7.50</td></tr>
+    <tr><td class="l">RR q=2</td><td class="l">ABCDABCA</td><td>8.00</td><td>11.50</td></tr>
+    </tbody></table>
+    </div>
+    <div class="blk">
+    <h3>FCFS &amp; Convoy Effect</h3>
+    <p>มาก่อนได้ก่อน · nonpreemptive · เรียบง่ายสุด แต่<b>Convoy effect</b>: งานสั้นติดหลังงานยาว — สลับลำดับมาถึงเปลี่ยน WT เฉลี่ยจาก 17→3 ได้</p>
+    </div>
+    <div class="blk">
+    <h3>SJF/SRTF &amp; Exponential Averaging</h3>
+    <p>SJF เลือก CPU burst<b>ถัดไป</b>สั้นสุด (ไม่ใช่ทั้งงาน) · nonpreemptive · optimal เฉพาะ avg WT · SRTF = เวอร์ชัน preemptive</p>
+    <p class="note">ทำนาย: <code>τₙ₊₁ = α tₙ + (1−α) τₙ</code> · α ปกติ=½ · α=0 ไม่สนใหม่เลย, α=1 เชื่อล่าสุด 100%</p>
+    </div>
+    <div class="blk">
+    <h3>Round Robin</h3>
+    <p>ทุกโพรเซสได้ time quantum q แล้วต่อท้ายคิว · preemptive · ไม่มีใครรอเกิน <b>(n−1)q</b> · ไม่ต้องรู้ burst time</p>
+    <p class="note">q ใหญ่เกิน→เหมือน FCFS · q เล็กเกิน→เสีย context switch เยอะ · กฎ: "80% CPU burst ควรสั้นกว่า q"</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ ทิศทางเลข Priority</h4>
+    <p><b>Silberschatz/Linux/UNIX</b>: เลขน้อย=สำคัญมาก · <b>Windows/Solaris</b>: เลขมาก=สำคัญมาก — อ่านโจทย์ก่อนเสมอ! ปัญหา=<b>Starvation</b> แก้ด้วย <b>Aging</b></p>
+    </div>
+    <div class="blk">
+    <h3>MLQ vs MLFQ</h3>
+    <table><tbody>
+    <tr><th class="l">ประเด็น</th><th class="l">MLQ</th><th class="l">MLFQ</th></tr>
+    <tr><td class="l">ย้ายคิวได้ไหม</td><td>ไม่ได้</td><td>ได้</td></tr>
+    <tr><td class="l">พารามิเตอร์</td><td>4 ข้อ</td><td>5 ข้อ</td></tr>
+    <tr><td class="l">แก้ starvation</td><td>ไม่ได้</td><td>ได้ (aging)</td></tr>
+    </tbody></table>
+    </div>
+    <div class="blk">
+    <h3>สรุปอัลกอริทึมทั้งหมด</h3>
+    <p><b>Preemptive:</b> SRTF, RR · <b>Non-preemptive:</b> FCFS, SJF, HRRN · <b>ได้ทั้งคู่:</b> Priority</p>
+    <p class="note">ไม่ต้องรู้ burst: FCFS, RR, Priority, MLFQ · ต้องรู้: SJF, SRTF, HRRN (=(WT+BT)/BT สูงสุด, aging ในตัว)</p>
+    </div>
+    <div class="blk">
+    <h3>Real-Time: RMS vs EDF</h3>
+    <p>งานเป็นคาบ: 0≤t≤d≤p, rate=1/p · <b>RMS</b>: priority ตามส่วนกลับคาบ (คงที่) · <b>EDF</b>: priority ตามเส้นตายใกล้สุด (คำนวณใหม่ตลอด, ยืดหยุ่นกว่า)</p>
+    <p class="note">Soft real-time: priority สูงสุดแต่ไม่รับประกัน · Hard real-time: ต้องเสร็จใน deadline</p>
+    </div>
+    <div class="blk">
+    <h3>Linux CFS / Little's Law</h3>
+    <p>CFS: nice −20..+19 (น้อย=สำคัญ) เลือก <b>vruntime</b> น้อยสุดจาก red-black tree</p>
+    <p class="note">Little's Law: <code>n = λ × W</code> (n=คิวเฉลี่ย, λ=อัตรามาถึง, W=รอเฉลี่ย) ใช้ได้ทุกอัลกอริทึม</p>
+    </div>
+    <div class="blk ok">
+    <h4>✅ เช็กก่อนสอบ</h4>
+    <p>คำนวณ TT/WT/RT จาก Gantt คล่อง · อ่านทิศทาง priority ก่อนเสมอ · อ่าน arrival time ก่อนเสมอ (มีผลกับ SJF/SRTF มาก) · จำตัวเลขอ้างอิง FCFS/SJF/SRTF/RR ข้างบนได้</p>
+    </div>
+  </div>
+  </div>
+</div>
+<footer><span>OS Cheat Sheet · อิงเนื้อหาจาก lesson-05.html ทั้งหมด</span><span>บทที่ 5/7</span></footer>
+</div>
+
+<!-- ============ PAGE 6 — บทที่ 6 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>OS Cheat Sheet — หน้า 6/7</h1>
+  <span class="sub">01204332 Operating Systems · บทที่ 6: Synchronization Tools</span>
+</div>
+<div class="chap">
+  <div class="chap-head"><h2>บทที่ 6 — Synchronization Tools</h2><span class="tag">Critical Section · Mutex · Semaphore · Monitor</span></div>
+  <div class="chap-body">
+  <div class="ccols">
+    <div class="blk">
+    <h3>Race Condition &amp; Critical Section</h3>
+    <p><b>Race condition</b>: ผลลัพธ์ขึ้นกับจังหวะสลับโพรเซส ไม่ใช่ตรรกะอย่างเดียว</p>
+    <p>Critical Section Problem ต้องครบ 3 เงื่อนไข: <b>Mutual Exclusion, Progress, Bounded Waiting</b></p>
+    <p class="note">Disable interrupt แก้ ME ได้บนเครื่องเดียวคอร์เดียว แต่ไม่รับประกัน progress/bounded waiting และไม่ scale กับ multiprocessor</p>
+    </div>
+    <div class="blk">
+    <h3>Software Solution → Peterson's</h3>
+    <table><tbody>
+    <tr><th class="l">คำตอบ</th><th>ME</th><th>Progress</th><th>BW</th></tr>
+    <tr><td class="l">Turn เดียว</td><td>✅</td><td>❌</td><td>❌</td></tr>
+    <tr><td class="l">Peterson (turn+flag[])</td><td>✅</td><td>✅</td><td>✅</td></tr>
+    </tbody></table>
+    <p class="note">Peterson พิสูจน์ถูกบนโมเดลไม่มี reordering — สถาปัตยกรรมสมัยใหม่ที่มี instruction reordering อาจละเมิด ME ได้จริง</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ Memory Barrier ไม่ใช่ Semaphore</h4>
+    <p>Memory barrier บังคับแค่ "ลำดับ" load/store ของตัวเอง <b>ไม่กีดกัน</b> ใคร ต้องผสมกับ spin loop ตรวจตัวแปรร่วมถึงจะ sync ได้จริง</p>
+    <p class="note"><code>while(!flag) memory_barrier(); print x;</code> คู่กับ <code>x=100; memory_barrier(); flag=true;</code></p>
+    </div>
+    <div class="blk">
+    <h3>Test-and-Set / Compare-and-Swap</h3>
+    <p>ทั้งคู่ atomic ให้ ME แต่<b>เพียงลำพังไม่รับประกัน Bounded Waiting</b> — ต้องเติม <code>waiting[]</code> array + ไล่หาโพรเซสถัดไปใน exit section</p>
+    <p class="note">Atomic variable = เครื่องมือระดับสูงกว่าที่สร้างจาก CAS loop</p>
+    </div>
+    <div class="blk">
+    <h3>Mutex Lock</h3>
+    <p>boolean variable + <code>acquire()</code>/<code>release()</code> ที่ atomic — ยังเป็น <b>spinlock (busy waiting)</b> เหมาะกับ CS สั้นที่แย่งกันไม่บ่อย</p>
+    </div>
+    <div class="blk">
+    <h3>Semaphore</h3>
+    <p><code>wait(S)</code> รอจน S&gt;0 แล้วลด · <code>signal(S)</code> เพิ่ม — ทั้งคู่ต้อง atomic</p>
+    <p><b>Binary</b> semaphore = mutex lock · <b>Counting</b> = นับทรัพยากรหลายหน่วย · ใช้ได้ 2 แบบ: ล็อก CS (init=1) หรือบังคับลำดับ (init=0)</p>
+    <p class="note">ข้อผิดพลาดบ่อย: สลับ wait/signal, เรียก wait ซ้ำ, ลืมเรียก signal</p>
+    </div>
+    <div class="blk">
+    <h3>Monitor</h3>
+    <p>abstract data type ที่รับประกัน mutual exclusion อัตโนมัติ — <b>แค่ 1 โพรเซส active</b> ในแต่ละขณะ</p>
+    <p>Implement ได้ด้วย semaphore ล้วน ๆ (mutex+next+next_count) · <code>x.wait(c)</code> จัดลำดับผู้รอตาม priority number c</p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ Condition Variable ≠ Semaphore</h4>
+    <p>Semaphore มี "ค่า" สะสม (จำ signal ค้างได้) แต่ <b>condition variable ไม่มีค่าเก็บ</b> — signal() ตอนไม่มีใครรอ <b>หายไปเลย</b></p>
+    </div>
+    <div class="blk">
+    <h3>Liveness: Deadlock / Starvation / Priority Inversion</h3>
+    <p><b>Deadlock</b>: 2+ โพรเซสรอกันเป็นวงกลม ไม่มีใครปล่อยทรัพยากรที่อีกฝ่ายต้องการ</p>
+    <p><b>Starvation</b>: โพรเซสไม่เคยถูกเลือกเลย (ระบบอื่นทำงานปกติ ต่างจาก deadlock)</p>
+    <p><b>Priority Inversion</b>: โพรเซส priority ต่ำถือ lock ที่ priority สูงต้องการ — แก้ด้วย priority-inheritance protocol</p>
+    </div>
+    <div class="blk ok">
+    <h4>✅ เช็กก่อนสอบ</h4>
+    <p>3 เงื่อนไข CS Problem ท่องได้ · Peterson's แก้ครบ 3 เงื่อนไขบนโมเดลไม่มี reordering · TAS/CAS ต้องเติม waiting array ถึงมี BW · semaphore vs monitor vs condition variable ต่างกันตรงไหน</p>
+    </div>
+  </div>
+  </div>
+</div>
+<footer><span>OS Cheat Sheet · อิงเนื้อหาจาก lesson-06.html ทั้งหมด</span><span>บทที่ 6/7</span></footer>
+</div>
+
+<!-- ============ PAGE 7 — บทที่ 7 ============ -->
+<div class="page">
+<div class="pagehead">
+  <h1>OS Cheat Sheet — หน้า 7/7</h1>
+  <span class="sub">01204332 Operating Systems · บทที่ 7: Synchronization Examples</span>
+</div>
+<div class="chap">
+  <div class="chap-head"><h2>บทที่ 7 — Synchronization Examples</h2><span class="tag">ปัญหาคลาสสิก · POSIX · Java</span></div>
+  <div class="chap-body">
+  <div class="ccols">
+    <div class="blk">
+    <h3>Bounded-Buffer (Producer-Consumer)</h3>
+    <p>3 semaphore: <code>mutex</code>(=1) คุม ME · <code>full</code>(=0) นับของที่มี · <code>empty</code>(=n) นับช่องว่าง</p>
+    <p>Producer: <code>wait(empty)→wait(mutex)→เติม→signal(mutex)→signal(full)</code></p>
+    <p class="note">⚠️ ต้องรอทรัพยากรนับจำนวน (empty/full) <b>ก่อน</b> ขอ mutex เสมอ — สลับลำดับ = deadlock</p>
+    </div>
+    <div class="blk">
+    <h3>Readers-Writers</h3>
+    <p>Readers อ่านอย่างเดียว เข้าพร้อมกันได้หลายคน · Writers ต้องเข้าคนเดียว</p>
+    <p><code>rw_mutex</code> คุมข้อมูลจริง · <code>mutex</code> คุมแค่แก้ <code>read_count</code> — เฉพาะผู้อ่าน<b>คนแรก/คนสุดท้าย</b>เท่านั้นที่แตะ rw_mutex</p>
+    <p class="note">First R-W: writer อาจอดตาย · Second R-W: ห้าม reader ใหม่แทรกถ้ามี writer รอ (แก้ starvation ฝั่ง writer แต่เสี่ยงฝั่ง reader แทน)</p>
+    </div>
+    <div class="blk">
+    <h3>Dining-Philosophers</h3>
+    <p>N คนต้องหยิบตะเกียบ 2 ก้าน (ซ้าย+ขวา) ครบถึงกินได้</p>
+    <p>คำตอบ semaphore ตรงไปตรงมา (หยิบซ้ายก่อนขวาทุกคน) → <b>deadlock</b> ได้ถ้าทุกคนหยิบซ้ายพร้อมกัน</p>
+    <p class="note">คำตอบ Monitor: สถานะ THINKING/HUNGRY/EATING + <code>test()</code> ตัดสินใจแบบ all-or-nothing — ไม่ deadlock แต่ยัง starvation ได้</p>
+    </div>
+    <div class="blk">
+    <h3>Windows &amp; Linux Kernel Sync</h3>
+    <p><b>Windows</b>: interrupt mask (เครื่องเดียว), spinlock (หลายตัวประมวลผล) + dispatcher objects (mutex/semaphore/event/timer) — 2 สถานะ signaled/non-signaled</p>
+    <p><b>Linux</b>: ก่อน 2.6 ปิด interrupt ทำ CS · ตั้งแต่ 2.6 fully preemptive ต้องใช้ semaphore/atomic/spinlock แทน</p>
+    </div>
+    <div class="blk">
+    <h3>POSIX Synchronization</h3>
+    <p>3 เครื่องมือ: mutex locks, semaphores, condition variable</p>
+    <p>Semaphore: <b>named</b> (<code>sem_open</code>, ข้าม unrelated process ได้) vs <b>unnamed</b> (<code>sem_init</code>, เฉพาะ process/thread ที่สัมพันธ์กัน)</p>
+    <p class="note">Condition variable ต้องผูกกับ mutex เสมอ และต้องใช้ <code>while</code> ตรวจเงื่อนไขซ้ำ ไม่ใช่ <code>if</code></p>
+    </div>
+    <div class="blk">
+    <h3>Java Synchronization</h3>
+    <p>ทุก object มีล็อกในตัว — <code>synchronized</code> ต้องได้ล็อกก่อนรัน เธรดรอล็อก→<b>entry set</b>, เรียก <code>wait()</code>→<b>wait set</b></p>
+    <p><code>notify()</code> สุ่มเธรดจาก wait set ไป entry set — ต้องตรวจเงื่อนไขซ้ำด้วย <code>while</code></p>
+    <p class="note">ReentrantLock≈mutex · Semaphore(int)≈semaphore ดั้งเดิม — วาง release ใน finally กันล็อกค้าง · Condition ผูกกับ lock ผ่าน <code>newCondition()</code></p>
+    </div>
+    <div class="blk warn">
+    <h4>⚠️ wait() ของ Java ≠ wait() ของ Semaphore</h4>
+    <p><code>wait(S)</code> บทที่ 6 = ลดค่า semaphore แล้วบล็อกถ้าติดลบ · <code>wait()</code> ของ Java = ปล่อยล็อกแล้วไปนอนใน wait set จนถูก notify() — เทียบเท่า <code>pthread_cond_wait</code> มากกว่า</p>
+    </div>
+    <div class="blk">
+    <h3>ทางเลือกอื่นนอกจาก Lock</h3>
+    <p><b>Transactional memory</b>: <code>atomic{S}</code> แทน acquire/release เอง</p>
+    <p><b>OpenMP</b>: <code>#pragma omp critical</code></p>
+    <p><b>Functional programming</b> (Erlang, Scala): ตัวแปร immutable — ตัดต้นตอ data race ตั้งแต่ออกแบบภาษา</p>
+    </div>
+    <div class="blk ok">
+    <h4>✅ เช็กก่อนสอบ</h4>
+    <p>ลำดับ wait ใน bounded-buffer (empty/full ก่อน mutex) · rw_mutex vs mutex ต่างกันตรงไหน · dining philosophers deadlock กรณีไหน · named vs unnamed semaphore · ทำไมต้องใช้ while ไม่ใช่ if กับ condition variable</p>
+    </div>
+  </div>
+  </div>
+</div>
+<footer><span>OS Cheat Sheet · อิงเนื้อหาจาก lesson-07.html ทั้งหมด</span><span>บทที่ 7/7</span></footer>
+</div>
+
+</body>
+</html>
