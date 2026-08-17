@@ -637,8 +637,8 @@ figcaption{font-size:.86rem; color:var(--fg-soft); margin-top:9px; line-height:1
           "why": "ผิด — สไลด์ระบุชัดว่า 'Unix and Linux have CLI with optional GUI interfaces (CDE, KDE, GNOME)' คือมี GUI ให้เลือกใช้เสริมได้"
         },
         {
-          "t": "Mac OS X ไม่มีทาง CLI ให้ใช้เลย มีแต่ Aqua GUI เท่านั้น",
-          "why": "ผิด — สไลด์บอกว่า Mac OS X เป็น 'Aqua GUI interface with UNIX kernel underneath and shells available' คือมี shell ให้ใช้ได้ด้วย"
+          "t": "Mac OS X ให้ใช้ได้เฉพาะ Aqua GUI ผ่าน Finder เท่านั้น ส่วน Terminal เป็นแค่แอปจำลอง ไม่ใช่ shell จริง",
+          "why": "ผิด — สไลด์บอกว่า Mac OS X เป็น 'Aqua GUI interface with UNIX kernel underneath and shells available' คือ Terminal เชื่อมต่อกับ shell จริงของ UNIX ที่อยู่ข้างใต้ ไม่ใช่แค่แอปจำลอง"
         }
       ],
       "correct": 0
@@ -779,8 +779,8 @@ ssize_t read(int fd, void *buf, size_t count)</code></pre>
           "why": "ผิด — ประเด็นในโจทย์นี้ไม่เกี่ยวกับความปลอดภัยเลย แต่เป็นเรื่องที่โค้ดเดียวกันทำงานได้บนหลายระบบปฏิบัติการ"
         },
         {
-          "t": "ทำให้โปรแกรมรันเร็วขึ้นเสมอ",
-          "why": "ผิด — API ไม่ได้การันตีว่าเร็วกว่าเสมอไป บางครั้งการอ้อมผ่าน API อาจมี overhead เพิ่มขึ้นด้วยซ้ำ ประโยชน์หลักในโจทย์นี้คือการย้ายข้ามระบบได้ ไม่ใช่ความเร็ว"
+          "t": "ทำให้โปรแกรมใช้หน่วยความจำน้อยลงเพราะ API บีบอัดคำสั่งก่อนส่งให้เคอร์เนล",
+          "why": "ผิด — API ไม่ได้ทำหน้าที่บีบอัดหรือลดการใช้หน่วยความจำแต่อย่างใด มันเป็นแค่ชั้นเรียกที่มาตรฐาน ประโยชน์หลักในโจทย์นี้คือการย้ายโค้ดข้ามระบบได้ ไม่ใช่เรื่องประสิทธิภาพหน่วยความจำ"
         },
         {
           "t": "Portability (ความสามารถในการพกพาข้ามระบบ)",
@@ -2039,8 +2039,8 @@ ssize_t read(int fd, void *buf, size_t count)</code></pre>
       "q": "driver ตัวหนึ่งใน microkernel system มีบั๊กร้ายแรงจนทำให้ตัวมันเอง crash เกิดอะไรขึ้นกับส่วนอื่นของระบบ เทียบกับถ้าเหตุการณ์เดียวกันเกิดใน monolithic kernel?",
       "options": [
         {
-          "t": "microkernel ไม่มี driver เลยจึงไม่มีทางเกิดปัญหานี้",
-          "why": "ผิด — microkernel ก็มี driver เช่นกัน เพียงแต่ย้ายไปรันใน user space แทนที่จะอยู่ใน kernel mode เท่านั้น ไม่ได้หมายความว่าไม่มี driver เลย"
+          "t": "microkernel ย้าย driver ทั้งหมดไปไว้ในฮาร์ดแวร์แทน จึงไม่มีซอฟต์แวร์ driver ให้ crash ได้",
+          "why": "ผิด — driver ของ microkernel ยังเป็นซอฟต์แวร์เหมือนเดิม เพียงแต่ย้ายไปรันใน user space แทนที่จะอยู่ใน kernel mode เท่านั้น ไม่ได้ย้ายไปอยู่ในฮาร์ดแวร์แต่อย่างใด"
         },
         {
           "t": "ทั้งสองแบบมีความเสี่ยงเท่ากันทุกประการ ไม่มีความต่าง",
@@ -2051,8 +2051,8 @@ ssize_t read(int fd, void *buf, size_t count)</code></pre>
           "why": "ถูกต้อง — สไลด์ 2.43 ระบุประโยชน์ของ microkernel ว่า 'more reliable (less code is running in kernel mode)' เพราะ driver และบริการอื่น ๆ ถูกย้ายออกไปอยู่ใน user space การ crash ของโมดูลหนึ่งจึงมีโอกาสไม่ลากทั้งระบบล่มไปด้วย ต่างจาก monolithic ที่ทุกอย่างรันร่วมกันใน kernel mode เดียว บั๊กจุดเดียวอาจทำให้ทั้งระบบล่มได้ง่ายกว่า"
         },
         {
-          "t": "ใน monolithic ระบบจะปลอดภัยกว่าเสมอเพราะทุกอย่างถูกควบคุมจากจุดเดียว",
-          "why": "ผิด — ตรงกันข้ามกับที่สไลด์ระบุ การรวมทุกอย่างไว้ที่จุดเดียวใน kernel mode (monolithic) กลับเพิ่มความเสี่ยงที่บั๊กจุดเดียวจะทำให้ทั้งระบบล่ม ไม่ใช่ปลอดภัยกว่า"
+          "t": "ใน monolithic ระบบจะปลอดภัยกว่า เพราะการรวมโค้ดไว้จุดเดียวทำให้ตรวจสอบและแพตช์บั๊กได้ง่ายกว่า",
+          "why": "ผิด — ตรงกันข้ามกับที่สไลด์ระบุ การรวมทุกอย่างไว้ที่จุดเดียวใน kernel mode (monolithic) กลับเพิ่มความเสี่ยงที่บั๊กจุดเดียวจะทำให้ทั้งระบบล่ม ความง่ายในการแพตช์ไม่ได้แปลว่าปลอดภัยกว่าเมื่อเทียบกับความเสี่ยงที่บั๊กหนึ่งจุดลากทั้งระบบลงไปด้วย"
         }
       ],
       "correct": 2
@@ -2125,7 +2125,7 @@ ssize_t read(int fd, void *buf, size_t count)</code></pre>
           "why": "ถูกต้อง — สไลด์ระบุตรง ๆ ว่า 'Below is kernel consisting of Mach microkernel and BSD Unix parts, plus I/O kit and dynamically loadable modules (called kernel extensions)' ตรงกับตัวเลือกนี้ทุกส่วน"
         },
         {
-          "t": "Linux kernel ที่ถูกดัดแปลง",
+          "t": "Linux kernel ที่ถูกดัดแปลงให้รองรับ Aqua UI และ I/O kit ของ Apple",
           "why": "ผิด — Mac OS X ไม่ได้ใช้ Linux kernel เลย แต่ใช้ Mach microkernel ผสมกับ BSD Unix ตามที่สไลด์ระบุ (Android ต่างหากที่ใช้ Linux kernel ดัดแปลง จะกล่าวถึงในหัวข้อ 7.5)"
         },
         {
