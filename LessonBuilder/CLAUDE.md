@@ -32,3 +32,5 @@
 |---|---|---|
 | OS (Operating Systems) | `#8f4a1e` (ส้ม) | `#f0a06a` |
 | DataCom & Network | `#1d6fa8` (ฟ้า) | `#7ec8f2` |
+| ComSys (Computer Systems) | `#5b3a9e` (ม่วง) | `#b79bf0` |
+| AIEmpowered (AI-Empowered Digital Life) | `#0e7c86` (เขียวอมฟ้า/teal) | `#6fd6df` |
