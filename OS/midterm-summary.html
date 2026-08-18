@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extra: Midterm Summary — สรุปก่อนสอบกลางภาค</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — Midterm Summary</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สรุปกระชับจากบทที่ 1–7<br>
+    ทั้งหมด (OS 01204332)<br>
+    สำหรับทบทวนก่อนสอบกลางภาค
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>Extra: Midterm Summary</h1>
+<p class="subtitle">สรุปใจความหลักของบทที่ 1 ถึง 7 ไว้ในหน้าเดียว — อ่านทบทวนก่อนสอบกลางภาคได้เร็ว</p>
+<p class="srcline">รวบรวมจาก <code>lesson-01.html</code> ถึง <code>lesson-07.html</code> ทุกจุดตรวจทานกับเนื้อหาต้นฉบับแล้ว</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> หน้านี้คืออะไร</p>
+  <p>นี่คือ<strong>สรุปกระชับ</strong>สำหรับทบทวนก่อนสอบ <strong>ไม่ใช่บทเรียนเต็ม</strong> — ไม่มี quiz ไม่มีคำอธิบายละเอียดเท่าไฟล์ <code>lesson-XX.html</code> แต่ละหัวข้อมีแค่ bullet ใจความสำคัญ คำขยายสั้น ๆ กล่องเชื่อมโยงกับบทอื่น และตัวอย่างให้เห็นภาพ (บทที่มีสูตรจะมีตัวอย่างคำนวณกำกับ) ถ้าอ่านแล้วยังไม่เข้าใจจุดไหน ให้ตามลิงก์กลับไปอ่านบทเต็มตรงหัวข้อนั้น — ทุก bullet มีลิงก์กำกับให้แล้ว</p>
+</div>
+
+<hr>
+
+<h2 id="ch1"><span class="num">1.</span> บทที่ 1 — Introduction</h2>
+
+<ul>
+  <li><strong>OS คือตัวกลาง (intermediary)</strong> ระหว่างผู้ใช้กับฮาร์ดแวร์ แบ่งเป็น 4 ชั้น: kernel → system program → middleware → application program (<a href="lesson-01.html#s1">lesson-01#s1</a>)</li>
+  <li><strong>Interrupt (ฮาร์ดแวร์) กับ trap/exception (ซอฟต์แวร์)</strong> คือกลไกสื่อสารหลักระหว่าง CPU กับอุปกรณ์ — interrupt vector บอกว่าจะกระโดดไปรัน ISR ตัวไหน (<a href="lesson-01.html#s2">lesson-01#s2</a>)</li>
+  <li><strong>Storage hierarchy</strong>: register → cache → main memory → SSD → magnetic disk เรียงจากเร็ว/เล็ก/แพง ไปหาช้า/ใหญ่/ถูก ต่างกันเป็นล้านเท่า (<a href="lesson-01.html#s3">lesson-01#s3</a>)</li>
+  <li><strong>Dual-mode operation</strong>: user mode/kernel mode คั่นด้วย mode bit + <strong>timer interrupt</strong> ป้องกันโปรแกรมยึด CPU ตลอดกาล (<a href="lesson-01.html#s4">lesson-01#s4</a>)</li>
+  <li>OS จัดการทรัพยากร 6 ชนิด: process, memory, file-system, mass-storage, cache, I/O (<a href="lesson-01.html#s5">lesson-01#s5</a>)</li>
+  <li><strong>Protection</strong> (ควบคุมสิทธิ์คนในระบบ) ≠ <strong>Security</strong> (กันคนนอกเข้าระบบ) (<a href="lesson-01.html#s6">lesson-01#s6</a>)</li>
+  <li><strong>Emulation</strong> (ข้าม architecture, ช้า) ≠ <strong>Virtualization</strong> (native ทั้ง host/guest, เร็วกว่า) — VMM เป็น Type 1 (รันบนฮาร์ดแวร์ตรง) หรือ Type 2 (รันบน host OS) (<a href="lesson-01.html#s7">lesson-01#s7</a>)</li>
+  <li><strong>Multiprocessor</strong> (แชร์ memory/bus) ≠ <strong>Distributed system</strong> (ไม่แชร์ ต่อผ่านเครือข่าย) — SMP, NUMA, cluster คือรูปแบบย่อยของสถาปัตยกรรมหลายหน่วยประมวลผล (<a href="lesson-01.html#s9">lesson-01#s9</a>)</li>
+  <li>Cloud computing: จำไอเดีย SaaS → PaaS → IaaS (ผู้ใช้ควบคุมน้อยไปมาก) (<a href="lesson-01.html#s10">lesson-01#s10</a>)</li>
+  <li><strong>Free software ≠ Open source เสมอไป</strong> — free เน้นเสรีภาพใช้/แก้ไข/แจกจ่าย, open source เน้นแค่เข้าถึง source code ได้ (<a href="lesson-01.html#s11">lesson-01#s11</a>)</li>
+  <li>โครงสร้างข้อมูลในเคอร์เนล: linked list, binary search tree, hash map, bitmap — เลือกใช้ตามลักษณะงาน (<a href="lesson-01.html#s12">lesson-01#s12</a>)</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
+  <p>บทนี้เป็น "แผนที่ใหญ่" ที่ทุกบทถัดไปขยายความ — หัวข้อ 5 (resource management) ขยายเป็นบทที่ 3 (process) และเรื่อง scheduling ในบทที่ 5, dual-mode operation (หัวข้อ 4) เป็นพื้นฐานของกลไก system call ในบทที่ 2</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างจากบทเรียน</p>
+  <p>ทำไมฮาร์ดดิสก์ที่ระบุว่า 1 TB ถึง "เหลือ" น้อยกว่าที่คิด — ผู้ผลิตนับ 1 TB แบบทศนิยม (10<sup>12</sup> ไบต์) แต่ระบบปฏิบัติการรายงานความจุแบบไบนารี (2<sup>40</sup> ไบต์ = 1 TiB) ทำให้ตัวเลขที่เห็นในเครื่องน้อยกว่าฉลากเสมอ นี่คือตัวอย่างรูปธรรมของการเข้าใจหน่วยวัดความจุ (bit/byte/word) ที่กล่าวถึงใน <a href="lesson-01.html#s3-2">lesson-01#s3-2</a></p>
+</div>
+
+<hr>
+
+<h2 id="ch2"><span class="num">2.</span> บทที่ 2 — Operating-System Services</h2>
+
+<ul>
+  <li>บริการฝั่งผู้ใช้ 6 อย่าง (UI, program execution, I/O, file-system, communications, error detection) + บริการฝั่งดูแลระบบ 3 อย่าง (resource allocation, logging, protection/security) (<a href="lesson-02.html#s1">lesson-02#s1</a>)</li>
+  <li>User interface มีได้หลายแบบ: CLI, GUI, touch-screen, voice — ทุกแบบสุดท้ายแปลงเป็น <strong>system call</strong> เหมือนกันหมด (<a href="lesson-02.html#s2">lesson-02#s2</a>)</li>
+  <li><strong>System call</strong> = programming interface สู่บริการ OS โปรแกรมส่วนใหญ่ไม่เรียกตรง ๆ แต่ผ่าน <strong>API</strong> (Win32/POSIX/Java) เพื่อ portability (<a href="lesson-02.html#s3-1">lesson-02#s3-1</a>)</li>
+  <li>ส่งพารามิเตอร์ให้ OS ได้ 3 วิธี: ผ่านรีจิสเตอร์ตรง ๆ (จำกัดจำนวน), ผ่านตาราง/บล็อกในหน่วยความจำ, ผ่าน stack (สองแบบหลังไม่จำกัดจำนวน) (<a href="lesson-02.html#s3-4">lesson-02#s3-4</a>)</li>
+  <li>System call แบ่งได้ 6 กลุ่ม: process control, file management, device management, information maintenance, communications, protection (<a href="lesson-02.html#s3-5">lesson-02#s3-5</a>)</li>
+  <li>โครงสร้างของ OS มี 5 แบบหลัก: <strong>Monolithic</strong> (เร็วแต่เปราะ), <strong>Layered</strong> (debug ง่าย แบ่งชั้นจริงยาก), <strong>Microkernel</strong> (ย้ายบริการไป user space สื่อสารผ่าน message — เชื่อถือได้กว่าแต่ overhead), <strong>Modules</strong> (คล้าย layered แต่ยืดหยุ่นกว่า), <strong>Hybrid</strong> (ระบบจริงส่วนใหญ่ผสมกันหมด) (<a href="lesson-02.html#s7">lesson-02#s7</a>)</li>
+  <li>macOS/iOS ใช้ Darwin (Mach microkernel + BSD Unix), Android อิงจาก Linux kernel ที่ดัดแปลง (<a href="lesson-02.html#s7-5">lesson-02#s7-5</a>)</li>
+  <li>Debugging: log file (บันทึกต่อเนื่อง), core dump (แอปล้ม), crash dump (OS ล้ม) — เครื่องมือ tracing สมัยใหม่อย่าง BCC/BPF มองเห็นทั้ง user-level และ kernel พร้อมกัน (<a href="lesson-02.html#s9">lesson-02#s9</a>)</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
+  <p>บทนี้คือการ "ลงมือทำจริง" ของแนวคิด dual-mode operation ในบทที่ 1 หัวข้อ 4 — system call คือกลไกเดียวที่อนุญาตให้ user mode ข้ามไป kernel mode ได้ชั่วคราว และเป็นรากฐานที่ IPC ในบทที่ 3 (shared memory / message passing) ใช้เรียกบริการของเคอร์เนล</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างจากบทเรียน</p>
+  <p>เรียก <code>read(fd, buf, 100)</code> แต่ไฟล์เหลือให้อ่านอีกแค่ 37 ไบต์ก่อนถึงจุดสิ้นสุดไฟล์ — <code>read()</code> จะคืนค่า <strong>37</strong> ไม่ใช่ 100 เพราะพารามิเตอร์ <code>count</code> เป็นแค่ "เพดานสูงสุด" ไม่ใช่จำนวนที่รับประกันว่าจะได้ครบ (<a href="lesson-02.html#s3-1">lesson-02#s3-1</a>)</p>
+</div>
+
+<hr>
+
+<h2 id="ch3"><span class="num">3.</span> บทที่ 3 — Processes</h2>
+
+<ul>
+  <li><strong>Program ≠ Process</strong> — program คือไฟล์นิ่งบนดิสก์ process คือโปรแกรมที่กำลังทำงาน ประกอบด้วย text, data, heap, stack (<a href="lesson-03.html#s1-1">lesson-03#s1-1</a>)</li>
+  <li><strong>5 สถานะ</strong>: New → Ready ⇄ Running → Terminated, Running ⇄ Waiting — <strong>waiting กลับเข้า ready เท่านั้น ไม่กลับเข้า running ตรง ๆ</strong> (<a href="lesson-03.html#s1-3">lesson-03#s1-3</a>)</li>
+  <li><strong>PCB</strong> เก็บ 7 หมวด: process state, PC, CPU registers, scheduling info, memory info, accounting, I/O status — คือสิ่งที่ต้อง "เซฟ/โหลด" ตอน context switch (<a href="lesson-03.html#s1-4">lesson-03#s1-4</a>)</li>
+  <li>Scheduler ย้ายโพรเซสระหว่าง ready queue กับ wait queue — <strong>context switch คือ overhead ล้วน ๆ</strong> ไม่ได้ทำงานที่เป็นประโยชน์เลย (<a href="lesson-03.html#s2">lesson-03#s2</a>)</li>
+  <li><strong>fork()</strong> สร้างลูก (คืนค่า 0 ให้ลูก, pid ให้พ่อ) → <strong>exec()</strong> แทนที่โปรแกรม → <strong>wait()</strong> รอลูกจบ · <strong>Zombie</strong> (ลูกตายพ่อยังไม่รับ) ≠ <strong>Orphan</strong> (พ่อตายก่อนลูก) (<a href="lesson-03.html#s3">lesson-03#s3</a>)</li>
+  <li>IPC สองโมเดลหลัก: <strong>Shared memory</strong> (เร็ว แต่โพรเซสต้อง synchronize เอง) กับ <strong>Message passing</strong> (ผ่านเคอร์เนลทุกครั้ง ปลอดภัยกว่าแต่ overhead) (<a href="lesson-03.html#s4">lesson-03#s4</a>)</li>
+  <li>Bounded-buffer แบบเทียบ in/out ใช้ได้แค่ <strong>N−1</strong> ช่อง — เพิ่มตัวแปร <code>counter</code> ใช้ครบ N ช่องได้ แต่ <code>counter++</code>/<code>counter--</code> ไม่ atomic จึงเกิด <strong>race condition</strong> (<a href="lesson-03.html#s5">lesson-03#s5</a>)</li>
+  <li>Message passing: direct (ระบุชื่อ) vs indirect (ผ่าน mailbox), blocking vs non-blocking, buffering 3 แบบ (zero/bounded/unbounded) (<a href="lesson-03.html#s6">lesson-03#s6</a>)</li>
+  <li>Socket = IP:port (well-known port &lt;1024) · RPC ใช้ stub ทำ marshalling และต้องถาม matchmaker หา port ก่อนเสมอ (<a href="lesson-03.html#s8">lesson-03#s8</a>)</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
+  <p>บทนี้คือรายละเอียดเต็มของ "Process Management" ที่บทที่ 1 หัวข้อ 5 พูดถึงแบบผ่าน ๆ — และปัญหา race condition ที่เจอครั้งแรกในหัวข้อ 5 (bounded buffer counter) คือปัญหาเดียวกับที่บทที่ 6 จะแก้อย่างเป็นระบบด้วย mutex/semaphore/monitor</p>
+</div>
+
+<p><strong>ตัวอย่างคำนวณ (ตรวจแล้ว ตรงกับที่มาในบทเรียน):</strong> counter เริ่มที่ 5 producer กับ consumer รันสลับกันแบบไม่ atomic</p>
+<div class="tablewrap">
+<table>
+<caption>Race condition trace — ผลลัพธ์สุดท้ายคือ 4 ทั้งที่ควรเป็น 5</caption>
+<thead><tr><th>ขั้น</th><th>ผู้ทำ</th><th>คำสั่ง</th><th>ผล</th></tr></thead>
+<tbody>
+<tr><td>S0</td><td>producer</td><td><code>register1 = counter</code></td><td>register1 = 5</td></tr>
+<tr><td>S1</td><td>producer</td><td><code>register1 = register1 + 1</code></td><td>register1 = 6</td></tr>
+<tr><td>S2</td><td>consumer</td><td><code>register2 = counter</code></td><td>register2 = 5</td></tr>
+<tr><td>S3</td><td>consumer</td><td><code>register2 = register2 - 1</code></td><td>register2 = 4</td></tr>
+<tr><td>S4</td><td>producer</td><td><code>counter = register1</code></td><td>counter = 6</td></tr>
+<tr><td>S5</td><td>consumer</td><td><code>counter = register2</code></td><td>counter = 4 ← เขียนทับ ค่า 6 หายไป</td></tr>
+</tbody>
+</table>
+</div>
+<p>สาเหตุ: consumer อ่านค่า <code>counter</code> ที่ S2 ตอนยังเป็น 5 (ก่อน producer เขียนค่าใหม่) แล้วมาเขียนทับด้วยค่าที่คำนวณจากเลขเก่าที่ S5 — การเขียนของ producer ที่ S4 จึง "หายไป" (lost update) ดูเต็ม ๆ ที่ <a href="lesson-03.html#s5-4">lesson-03#s5-4</a></p>
+
+<hr>
+
+<h2 id="ch4"><span class="num">4.</span> บทที่ 4 — Threads &amp; Concurrency</h2>
+
+<ul>
+  <li><strong>เธรด</strong> แชร์ code, data, files กับพี่น้องในโพรเซสเดียวกัน แต่มี registers, stack, PC เป็นของตัวเอง (<a href="lesson-04.html#s1">lesson-04#s1</a>)</li>
+  <li>ประโยชน์ 4 ข้อของ multithreading: Responsiveness, Resource Sharing, Economy, Scalability (<a href="lesson-04.html#s1-4">lesson-04#s1-4</a>)</li>
+  <li><strong>Concurrency ≠ Parallelism</strong> — parallelism ต้องมีหลายคอร์ทำพร้อมกันจริง, concurrency แค่หลายงานคืบหน้าไปด้วยกัน (คอร์เดียวก็ทำได้ด้วยตัวจัดคิว) → parallelism ⊂ concurrency (<a href="lesson-04.html#s2-2">lesson-04#s2-2</a>)</li>
+  <li><strong>Data parallelism</strong> (หั่นข้อมูล ทุกคอร์ทำการดำเนินการเดียวกัน) ≠ <strong>Task parallelism</strong> (แต่ละคอร์ทำงานคนละชนิด) (<a href="lesson-04.html#s2-3">lesson-04#s2-3</a>)</li>
+  <li><strong>Amdahl's Law</strong>: speedup ≤ 1 / (S + (1−S)/N) — เพดานสูงสุดคือ 1/S แม้จะมีคอร์อนันต์ก็ตาม ส่วน serial ส่งผลกระทบเกินสัดส่วนของมันเองเสมอ (<a href="lesson-04.html#s2-4">lesson-04#s2-4</a>)</li>
+  <li>โมเดลจับคู่เธรด 4 แบบ: M:1 (Green Threads), <strong>1:1 (ใช้จริงใน Windows/Linux)</strong>, M:M, Two-level (<a href="lesson-04.html#s3-2">lesson-04#s3-2</a>)</li>
+  <li>Pthreads = <strong>specification ไม่ใช่ implementation</strong> (IEEE 1003.1c) · Windows API และ Java threads แนวคิดเดียวกัน คนละชื่อ (<a href="lesson-04.html#s4">lesson-04#s4</a>)</li>
+  <li>Implicit threading 5 วิธี: thread pool, fork-join, OpenMP, Grand Central Dispatch, Intel TBB — ย้ายภาระจัดการเธรดไปให้เครื่องมือแทนโปรแกรมเมอร์ (<a href="lesson-04.html#s5">lesson-04#s5</a>)</li>
+  <li>ปัญหาหลายเธรด: fork/exec มีความหมายกำกวมเมื่อมีหลายเธรด, signal มี 4 ทางเลือกส่ง, thread cancellation ค่าเริ่มต้นเป็น <strong>deferred</strong>, TLS ต่างจาก local/static (<a href="lesson-04.html#s6">lesson-04#s6</a>)</li>
+  <li>Linux <strong>ไม่แยกโพรเซสกับเธรดตั้งแต่ระดับเคอร์เนล</strong> ใช้ <code>clone()</code> ตัวเดียวพร้อม flag กำหนดว่าจะแชร์อะไรบ้าง (<a href="lesson-04.html#s7-2">lesson-04#s7-2</a>)</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
+  <p>เธรดในบทนี้คือหน่วยที่ scheduler ในบทที่ 5 จัดตารางจริง (ไม่ใช่โพรเซสทั้งก้อน — ดู PCS/SCS) และการที่เธรดหลายตัวแชร์ข้อมูลกันได้อิสระ (หัวข้อ 1) คือที่มาโดยตรงของปัญหา synchronization ที่บทที่ 6-7 ต้องแก้</p>
+</div>
+
+<p><strong>ตัวอย่างคำนวณ (ตรวจแล้ว ตรงกับสไลด์ต้นฉบับ):</strong> โปรแกรม serial 25% (S = 0.25) ย้ายจาก 1 ไป 2 คอร์ (N = 2)</p>
+<p>ตัวส่วน = S + (1−S)/N = 0.25 + 0.75/2 = 0.25 + 0.375 = 0.625 → speedup = 1 ÷ 0.625 = <strong>1.6 เท่า</strong> ตรงกับที่สไลด์ระบุพอดี (<a href="lesson-04.html#s2-4">lesson-04#s2-4</a>) เพดานสูงสุดของโปรแกรมนี้ (ต่อให้มีคอร์อนันต์) คือ 1/S = 1/0.25 = <strong>4 เท่า</strong> เท่านั้น</p>
+
+<hr>
+
+<h2 id="ch5"><span class="num">5.</span> บทที่ 5 — CPU Scheduling</h2>
+
+<ul>
+  <li>โปรแกรมสลับระหว่าง <strong>CPU burst กับ I/O burst</strong> — CPU burst ส่วนใหญ่สั้น ช่องว่างที่โปรแกรมหนึ่งไปรอ I/O คือโอกาสให้โปรแกรมอื่นทำงาน (<a href="lesson-05.html#s1-1">lesson-05#s1-1</a>)</li>
+  <li>เกณฑ์วัดผล 5 ตัว และสูตรที่ต้องคล่อง: <strong>TT = finish − arrival · WT = TT − burst · RT = แตะซีพียูครั้งแรก − arrival</strong> · กฎตรวจทาน: ไม่ถูก preempt → WT = RT (<a href="lesson-05.html#s2">lesson-05#s2</a>)</li>
+  <li><strong>FCFS</strong>: เรียบง่าย non-preemptive แต่เจอ <strong>convoy effect</strong> (งานสั้นติดรองานยาวหน้าคิว) (<a href="lesson-05.html#s3">lesson-05#s3</a>)</li>
+  <li><strong>SJF</strong>: optimal average waiting time <em>สำหรับชุดงานที่กำหนด</em> แต่ต้องรู้ burst time ล่วงหน้า (ถามโพรเซสไม่ได้เพราะมันโกง) → ประมาณด้วย <strong>exponential averaging</strong>: τ<sub>n+1</sub> = α t<sub>n</sub> + (1−α) τ<sub>n</sub> (<a href="lesson-05.html#s4">lesson-05#s4</a>)</li>
+  <li><strong>SRTF</strong> = SJF แบบ preemptive — ตอบสนองดีขึ้นแต่ยังต้องรู้ burst time (<a href="lesson-05.html#s5">lesson-05#s5</a>)</li>
+  <li><strong>Round Robin</strong>: ไม่ต้องรู้ burst time เลย ไม่มีใครรอเกิน <strong>(n−1)q</strong> แลกกับ turnaround ที่แย่ลง (<a href="lesson-05.html#s6">lesson-05#s6</a>)</li>
+  <li><strong>Priority scheduling</strong>: ยืดหยุ่นแต่เสี่ยง <strong>starvation</strong> แก้ด้วย <strong>aging</strong> — ระวังทิศทางตัวเลข (Silberschatz/Linux เลขน้อย=สำคัญ, Windows เลขมาก=สำคัญ) (<a href="lesson-05.html#s7">lesson-05#s7</a>)</li>
+  <li><strong>MLQ</strong> (หลายคิว ย้ายข้ามคิวไม่ได้) → <strong>MLFQ</strong> (ย้ายข้ามคิวได้ ทำ aging ได้ คัดแยกงานสั้น/ยาวอัตโนมัติโดยไม่ต้องรู้ burst time เลย) (<a href="lesson-05.html#s8">lesson-05#s8</a>)</li>
+  <li>เธรดจริง ๆ ถูกจัดตารางผ่าน <strong>PCS</strong> (contention scope ในโพรเซส) กับ <strong>SCS</strong> (ระดับระบบ) — Linux/macOS รองรับแค่ <code>PTHREAD_SCOPE_SYSTEM</code> (<a href="lesson-05.html#s10">lesson-05#s10</a>)</li>
+  <li>Multiprocessor: <strong>Load balancing</strong> (push/pull) กับ <strong>Processor affinity</strong> (รักษาความอุ่นของแคช) <strong>ขัดกันเอง</strong> · NUMA ทำให้เข้าถึงหน่วยความจำเร็วช้าไม่เท่ากันตามระยะทาง (<a href="lesson-05.html#s11">lesson-05#s11</a>)</li>
+  <li>Real-time: <strong>RMS</strong> ให้ priority ตามส่วนกลับของคาบ (period) · <strong>EDF</strong> ให้ priority ตามเส้นตายที่ใกล้ที่สุด (<a href="lesson-05.html#s12">lesson-05#s12</a>)</li>
+  <li><strong>Little's Law: n = λ × W</strong> ใช้ได้กับทุกอัลกอริทึม (<a href="lesson-05.html#s14">lesson-05#s14</a>)</li>
+  <li>ระบบจริง: Linux CFS ใช้ <code>vruntime</code> กัน starvation โดยโครงสร้าง, Windows boost/lower priority ตามพฤติกรรม, Solaris เขียนกฎ MLFQ เป็นตารางที่แก้ไขได้ (<a href="lesson-05.html#s13">lesson-05#s13</a>)</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
+  <p>บทนี้ตอบคำถามว่า scheduler ในบทที่ 3 (หัวข้อ 2) ตัดสินใจอย่างไรจริง ๆ และหน่วยที่ถูกจัดตารางคือเธรดจากบทที่ 4 ไม่ใช่โพรเซสทั้งก้อน ส่วน race condition ที่เกิดจากการ preempt กลางคัน (หัวข้อ 1.5) คือเหตุผลที่ต้องมีบทที่ 6 ตามมา</p>
+</div>
+
+<p><strong>ตัวอย่างคำนวณ (ตรวจแล้ว ตรงกับที่มาในบทเรียน):</strong> ชุดงาน A=5, B=3, C=4, D=2 หน่วยเวลา เข้าระบบพร้อมกันที่ T=0</p>
+<div class="tablewrap">
+<table>
+<caption>FCFS (ลำดับ A→B→C→D) เทียบ SJF (ลำดับสั้นไปยาว D→B→C→A)</caption>
+<thead><tr><th>อัลกอริทึม</th><th>ลำดับรัน</th><th>Waiting Time แต่ละงาน</th><th>WT เฉลี่ย</th></tr></thead>
+<tbody>
+<tr><td class="l">FCFS</td><td class="l">A→B→C→D</td><td class="l">A=0, B=5, C=8, D=12</td><td class="num">(0+5+8+12)/4 = <strong>6.25</strong></td></tr>
+<tr><td class="l">SJF</td><td class="l">D→B→C→A</td><td class="l">D=0, B=2, C=5, A=9</td><td class="num">(0+2+5+9)/4 = <strong>4.00</strong></td></tr>
+</tbody>
+</table>
+</div>
+<p>สังเกตว่าลำดับรวมทุกงานเสร็จที่ T=14 เสมอไม่ว่าจะใช้อัลกอริทึมไหน (ผลรวม burst = 5+3+4+2 = 14) — สิ่งที่เปลี่ยนคือ<em>ลำดับ</em>และ<em>ค่าเฉลี่ยการรอ</em> ไม่ใช่เวลารวม นี่คือตัวอย่างที่แสดงให้เห็นว่า SJF ให้ WT เฉลี่ยต่ำกว่า FCFS จริงตามที่ทฤษฎีบอกไว้ (SJF = optimal) ดูเต็ม ๆ ที่ <a href="lesson-05.html#s3-3">lesson-05#s3-3</a> และ <a href="lesson-05.html#s4-2">lesson-05#s4-2</a></p>
+
+<hr>
+
+<h2 id="ch6"><span class="num">6.</span> บทที่ 6 — Synchronization Tools</h2>
+
+<ul>
+  <li><strong>Race condition</strong>: ผลลัพธ์ขึ้นกับจังหวะการสลับโพรเซส ไม่ใช่ขึ้นกับตรรกะโปรแกรมอย่างเดียว (<a href="lesson-06.html#s1-1">lesson-06#s1-1</a>)</li>
+  <li>คำตอบของ <strong>Critical Section Problem</strong> ต้องครบ 3 เงื่อนไข: <strong>Mutual Exclusion, Progress, Bounded Waiting</strong> — ท่องให้แม่นเพราะเป็นเกณฑ์ตัดสินทุกอัลกอริทึมในบทนี้ (<a href="lesson-06.html#s1-2">lesson-06#s1-2</a>)</li>
+  <li><strong>Disable interrupt</strong> แก้ ME ได้ในเครื่องคอร์เดียว แต่ไม่รับประกัน progress/bounded waiting และ<strong>ไม่ scale กับ multiprocessor</strong> (<a href="lesson-06.html#s1-3">lesson-06#s1-3</a>)</li>
+  <li><strong>Peterson's Solution</strong> (2 โพรเซส, ซอฟต์แวร์ล้วน, ใช้ <code>turn</code> + <code>flag[]</code>) แก้ครบ 3 เงื่อนไขในทางทฤษฎี แต่พังบน CPU สมัยใหม่ที่มี <strong>instruction reordering</strong> (<a href="lesson-06.html#s2-2">lesson-06#s2-2</a>)</li>
+  <li><strong>Memory barrier</strong> บังคับลำดับการมองเห็นการเขียนหน่วยความจำข้ามคอร์ (<a href="lesson-06.html#s3">lesson-06#s3</a>)</li>
+  <li><strong>test_and_set()</strong>/<strong>compare_and_swap()</strong> ให้ Mutual Exclusion แบบ atomic แต่<strong>เพียงลำพังไม่รับประกัน Bounded Waiting</strong> — ต้องเติม array <code>waiting[]</code> ถึงจะครบ (<a href="lesson-06.html#s4">lesson-06#s4</a>)</li>
+  <li><strong>Mutex lock</strong> = boolean + <code>acquire()</code>/<code>release()</code> ที่ atomic ยังเป็น <strong>spinlock</strong> (busy waiting) อยู่ดี (<a href="lesson-06.html#s5">lesson-06#s5</a>)</li>
+  <li><strong>Semaphore</strong>: เข้าถึงผ่าน <code>wait()</code>/<code>signal()</code> ที่ atomic — <strong>binary semaphore = mutex lock</strong> · ใช้ได้สองแบบ: ล็อก CS (init=1) หรือ<strong>บังคับลำดับ</strong> (init=0) (<a href="lesson-06.html#s6">lesson-06#s6</a>)</li>
+  <li><strong>Monitor</strong> = abstract data type ที่รับประกัน mutual exclusion อัตโนมัติ (ไม่ต้องเขียน wait/signal เอง) + <strong>condition variable</strong> สำหรับรอเงื่อนไขเพิ่มเติม (<a href="lesson-06.html#s7">lesson-06#s7</a>)</li>
+  <li><strong>Liveness failure</strong>: deadlock, starvation, <strong>priority inversion</strong> (โพรเซส priority ต่ำถือ lock ที่ priority สูงต้องการ) แก้ด้วย <strong>priority-inheritance protocol</strong> (<a href="lesson-06.html#s8">lesson-06#s8</a>)</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
+  <p>เครื่องมือทุกตัวในบทนี้คือคำตอบของปัญหา race condition ที่เจอครั้งแรกในบทที่ 3 (bounded buffer counter) และบทที่ 4 (เธรดแชร์ข้อมูล) — semaphore กับ monitor ที่เรียนที่นี่จะถูกนำไปใช้แก้ปัญหาคลาสสิกทั้ง 3 ข้อในบทที่ 7 ทันที</p>
+</div>
+
+<p><strong>ตัวอย่างคำนวณ (ตรวจแล้ว ตรงกับที่มาในบทเรียน):</strong> Semaphore S เริ่มต้นที่ 3 (แทนทรัพยากร 3 หน่วย) มีโพรเซสเรียก <code>wait(S)</code> ติดกัน 5 ครั้งโดยไม่มี signal คั่น</p>
+<p>ตาม implementation แบบไม่ busy-wait (สไลด์ 6.40) ทุกครั้งที่ <code>wait(S)</code> ถูกเรียก ค่า S ลดลง 1 เสมอไม่ว่าจะ block หรือไม่: 3 − 5 = <strong>−2</strong> ค่าติดลบบอกว่ามี 2 โพรเซสกำลังรออยู่ในคิว (ต่างจากเวอร์ชัน busy-wait ที่ S ไม่มีทางติดลบ) ดูเต็ม ๆ ที่ <a href="lesson-06.html#s6-3">lesson-06#s6-3</a></p>
+
+<hr>
+
+<h2 id="ch7"><span class="num">7.</span> บทที่ 7 — Synchronization Examples</h2>
+
+<ul>
+  <li><strong>ปัญหาคลาสสิก</strong>คือชุดโจทย์มาตรฐานที่ใช้ทดสอบว่าเครื่องมือ synchronization ใหม่ ๆ ใช้แก้ปัญหาจริงได้หรือไม่ (<a href="lesson-07.html#s1">lesson-07#s1</a>)</li>
+  <li><strong>Bounded-Buffer</strong>: ใช้ semaphore 3 ตัว — <code>mutex</code>(=1) คุม mutual exclusion, <code>full</code>(=0)/<code>empty</code>(=n) นับทรัพยากร · <strong>ลำดับ wait สำคัญมาก</strong> ต้องรอทรัพยากรนับจำนวนก่อนแล้วค่อยขอ mutex เสมอ สลับลำดับ = deadlock (<a href="lesson-07.html#s2">lesson-07#s2</a>)</li>
+  <li><strong>Readers-Writers</strong>: <code>rw_mutex</code> คุมข้อมูลจริง, <code>mutex</code> คุมแค่ <code>read_count</code> — <strong>เฉพาะผู้อ่านคนแรกกับคนสุดท้าย</strong>เท่านั้นที่แตะ <code>rw_mutex</code> (<a href="lesson-07.html#s3">lesson-07#s3</a>)</li>
+  <li><strong>First</strong> readers-writers (ให้ reader มาก่อนเสมอ) อาจทำให้ <strong>writer อดตาย</strong> · <strong>Second</strong> (ห้าม reader ใหม่แทรกถ้ามี writer รออยู่) แก้ปัญหานั้นแต่ก็ยังเสี่ยง starvation ฝั่ง reader ได้ (<a href="lesson-07.html#s3-4">lesson-07#s3-4</a>)</li>
+  <li><strong>Dining-Philosophers</strong>: คำตอบแบบ semaphore ตรงไปตรงมา (หยิบซ้ายก่อนขวาทุกคน) <strong>เกิด deadlock ได้</strong> ถ้าทุกคนหยิบตะเกียบซ้ายพร้อมกันหมด (<a href="lesson-07.html#s4-2">lesson-07#s4-2</a>)</li>
+  <li>คำตอบแบบ <strong>monitor</strong> (state THINKING/HUNGRY/EATING + <code>test()</code> แบบ all-or-nothing) <strong>ไม่เกิด deadlock แต่ยัง starvation ได้</strong> (<a href="lesson-07.html#s4-3">lesson-07#s4-3</a>)</li>
+  <li>Kernel sync จริง: Windows ใช้ interrupt masks/spinlocks/dispatcher objects, Linux ใช้ semaphores/atomic integers/spinlocks (<a href="lesson-07.html#s5">lesson-07#s5</a>)</li>
+  <li>POSIX sync API ครบชุด: mutex, semaphore (named vs unnamed), condition variable — มาตรฐานเดียวใช้ได้ข้ามระบบ (<a href="lesson-07.html#s6">lesson-07#s6</a>)</li>
+  <li>Java: <code>synchronized</code> (monitor ในตัวภาษา), <code>ReentrantLock</code>, <code>Semaphore</code>, <code>Condition</code> (<a href="lesson-07.html#s7">lesson-07#s7</a>)</li>
+  <li>ทางเลือกอื่นนอกเหนือจาก lock: <strong>Transactional memory</strong> (<code>atomic{S}</code>), <strong>OpenMP</strong> (<code>#pragma omp critical</code>), <strong>Functional programming</strong> (immutable — ไม่มี mutable state จึงไม่มี data race ตั้งแต่การออกแบบภาษา) (<a href="lesson-07.html#s8">lesson-07#s8</a>)</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
+  <p>บทนี้คือ "สนามทดสอบ" ของเครื่องมือจากบทที่ 6 — semaphore กับ monitor ถูกนำมาแก้ปัญหาจริง 3 ข้อที่วงการ OS ใช้เป็นบรรทัดฐานมาตรฐาน และ Bounded-Buffer ในหัวข้อ 2 ก็คือ producer-consumer ตัวเดียวกับที่เจอครั้งแรกในบทที่ 3</p>
+</div>
+
+<p><strong>ตัวอย่างจากบทเรียน:</strong> ทำไมคำตอบ semaphore ของ Dining-Philosophers ถึง deadlock</p>
+<p>นักปรัชญาคนที่ <code>i</code> หยิบ <code>chopstick[i]</code> (ซ้าย) ก่อน แล้วค่อยหยิบ <code>chopstick[(i+1)%5]</code> (ขวา) — ถ้านักปรัชญาทั้ง 5 คนหยิบตะเกียบซ้ายของตัวเอง<strong>พร้อมกันพอดี</strong> ตะเกียบทั้ง 5 ก้านถูกถือครบหมดแล้ว ทุกคนจึงติดรอที่ <code>wait(chopstick[(i+1)%5])</code> เพื่อรอตะเกียบขวา ซึ่งเป็นตะเกียบซ้ายของเพื่อนถัดไปที่ก็กำลังรอตะเกียบขวาของตัวเองเหมือนกัน — เกิด<strong>วงจรการรอ (circular wait)</strong> ที่ไม่มีใครปล่อยคืนเลย เพราะไม่มีใครไปถึง <code>signal()</code> ได้ก่อน ดูเต็ม ๆ ที่ <a href="lesson-07.html#s4-2">lesson-07#s4-2</a></p>
+
+<hr>
+
+<h2 id="map"><span class="num">✦</span> แผนที่ความคิดรวมทั้งวิชา</h2>
+
+<p>เจ็ดบทนี้ไม่ใช่ความรู้แยกส่วน แต่เป็นเส้นเรื่องเดียวที่ขยายจากภาพกว้างไปสู่รายละเอียด แล้ววนกลับมาบรรจบกันที่ปัญหาเดิม:</p>
+
+<ul>
+  <li><strong>บทที่ 1</strong> วางแผนที่ทั้งหมด — บอกว่า OS ต้องจัดการอะไรบ้าง (process, memory, file, I/O) และมีกลไกฮาร์ดแวร์อะไรช่วย (interrupt, dual-mode, timer)</li>
+  <li><strong>บทที่ 2</strong> อธิบายว่าโปรแกรม "คุย" กับ OS ได้อย่างไรจริง ๆ ผ่าน system call — คือประตูเดียวที่ข้ามจาก user mode ไป kernel mode ตามที่บทที่ 1 วางไว้</li>
+  <li><strong>บทที่ 3</strong> ขยาย "process management" จากบทที่ 1 เป็นรายละเอียดเต็ม — และที่นี่เองที่<strong>ปัญหา race condition โผล่ขึ้นมาครั้งแรก</strong> (bounded buffer counter ที่ไม่ atomic)</li>
+  <li><strong>บทที่ 4</strong> ซูมเข้าไปในโพรเซส พบว่าจริง ๆ แล้วหน่วยที่ทำงานคือ<strong>เธรด</strong> ไม่ใช่โพรเซสทั้งก้อน — และเธรดหลายตัวที่แชร์ข้อมูลกันได้อิสระยิ่งทำให้ปัญหา race condition รุนแรงขึ้น</li>
+  <li><strong>บทที่ 5</strong> ตอบคำถามว่าเธรดที่มีอยู่หลายตัวจะได้ใช้ CPU เมื่อไร ตามลำดับไหน — และการสลับ (preempt) กลางคันคือสาเหตุใหญ่ที่ทำให้ race condition เกิดขึ้นบ่อยและคาดเดายาก</li>
+  <li><strong>บทที่ 6</strong> ในที่สุดก็แก้ปัญหา race condition ที่ค้างมาตั้งแต่บทที่ 3 อย่างเป็นระบบ ด้วยเครื่องมือตั้งแต่ระดับซอฟต์แวร์ล้วน (Peterson) ไปจนถึงฮาร์ดแวร์ช่วย (TAS/CAS) และเครื่องมือระดับสูง (mutex, semaphore, monitor)</li>
+  <li><strong>บทที่ 7</strong> นำเครื่องมือจากบทที่ 6 ไปทดสอบกับปัญหาจริง 3 ข้อที่เป็นบรรทัดฐานของวงการ — ปิดเส้นเรื่องด้วยการย้อนกลับไปแก้ปัญหา producer-consumer ตัวเดียวกับที่เริ่มต้นไว้ในบทที่ 3</li>
+</ul>
+
+<p>สรุปเป็นประโยคเดียว: <strong>process (บท 3) → thread (บท 4) → scheduling (บท 5) → synchronization tools (บท 6) → synchronization ในระบบจริง (บท 7)</strong> โดยมีบทที่ 1 เป็นแผนที่ตั้งต้นและบทที่ 2 เป็นกลไกเชื่อมทุกอย่างเข้ากับเคอร์เนล</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> จบ Midterm Summary</p>
+  <p>นี่คือสรุปกระชับที่สุดแล้ว หากยังไม่มั่นใจหัวข้อไหน ให้กลับไปอ่านบทเต็มตรงลิงก์ที่กำกับไว้ในแต่ละ bullet ด้านบน <a href="index.html">กลับไปหน้าสารบัญรวม</a></p>
+</div>
+
+</div>
+<!--CONTENT-->
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+
+</body>
+</html>

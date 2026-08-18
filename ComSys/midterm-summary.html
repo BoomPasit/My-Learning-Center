@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extra: Midterm Summary — สรุปก่อนสอบกลางภาค</title>
+<link rel="stylesheet" href="_shared/style.css">
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">&larr; กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    Extra: Midterm Summary — หน้าสรุปใจความหลักของบทที่ 1–6<br>
+    วิชา Computer Systems (ComSys) — ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์<br>
+    ไม่ใช่บทเรียนเต็ม ใช้สำหรับทบทวนก่อนสอบเท่านั้น
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>Extra: Midterm Summary — สรุปก่อนสอบกลางภาค</h1>
+<p class="subtitle">สรุปใจความหลักของทั้ง 6 บท (gate → ALU → sequential logic/memory → machine language → computer system) แบบกระชับ อ่านจบได้เร็ว เน้นเชื่อมโยงแนวคิดข้ามบท พร้อมตัวอย่างคำนวณให้เห็นภาพ</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">💡</span> หน้านี้คืออะไร</p>
+  <p>นี่คือ<strong>หน้าสรุปกระชับสำหรับทบทวนก่อนสอบกลางภาค</strong> ไม่ใช่บทเรียนเต็มแบบ <code>lesson-01.html</code>–<code>lesson-06.html</code> — เนื้อหาแต่ละบทถูกย่อเหลือเฉพาะใจความสำคัญที่สุด พร้อมกล่องเชื่อมโยงแนวคิดข้ามบทและตัวอย่างคำนวณสั้น ๆ 1 ตัวอย่างต่อบทเป็นอย่างน้อย ถ้าอ่านหัวข้อไหนแล้วยังไม่เข้าใจ ให้ตามลิงก์ <em>"อ่านเต็ม →"</em> กลับไปที่บทเรียนต้นฉบับ ซึ่งมีคำอธิบายละเอียด ไดอะแกรม และ quiz ประกอบ หน้านี้ตั้งใจไม่ทำซ้ำกับ <a href="cheatsheet.html">Cheat Sheet</a> ที่มีตาราง/สูตรอ้างอิงแบบเต็มอยู่แล้ว — ที่นี่เน้น "ทำไม" และ "เชื่อมกันอย่างไร" มากกว่าแจกแจงตาราง</p>
+</div>
+
+<h2 id="ch1">บทที่ 1 — แนะนำเบื้องต้นและเครื่องมือพื้นฐาน (Component Builder)</h2>
+
+<ul>
+  <li><strong>Component Builder คือ DSL แบบ HDL ที่เขียนด้วยไพทอน</strong> — ใช้คลาสที่สืบทอดจาก <code>Component</code> แล้วกำหนด <code>IN</code> (ขาเข้า), <code>OUT</code> (ขาออก), <code>PARTS</code> (อุปกรณ์ย่อยภายในพร้อมการเชื่อมสาย) เหตุผลที่ไม่ใช้ Verilog/VHDL ตั้งแต่แรกคือไวยากรณ์อุตสาหกรรมซับซ้อนเกินไปสำหรับผู้เริ่มต้น <a href="lesson-01.html#sec-intro">อ่านเต็ม →</a></li>
+  <li><strong>NAND คือ universal gate (เกตสากล)</strong> — เกตและวงจรทุกตัวในวิชานี้ (AND, OR, ไปจนถึง ALU และหน่วยความจำ) ถูกประกอบขึ้นจาก NAND ทั้งสิ้น เพราะสามารถสร้างฟังก์ชันตรรกะใด ๆ ได้จาก NAND เพียงอย่างเดียว NAND ให้ out=0 เฉพาะเมื่อ a=b=1 <a href="lesson-01.html#sec-nand">อ่านเต็ม →</a></li>
+  <li><strong>สายสัญญาณหลายบิต (multi-bit bus) ด้วย <code>w(width)</code></strong> — เช่น <code>w(16).a</code> คือสาย 16 บิตชื่อ a เข้าถึงบิตย่อยด้วยการอินเด็กซ์/สไลซ์แบบไพทอน (<code>w.a[0]</code>, <code>w.b[0:8]</code>) และใช้ลูป <code>for</code> ช่วยสร้าง <code>PARTS</code> ซ้ำ ๆ แทนการพิมพ์มือ <a href="lesson-01.html#sec-multibit">อ่านเต็ม →</a></li>
+  <li><strong>Hierarchical design (การออกแบบเป็นลำดับชั้น)</strong> — อุปกรณ์ที่นิยามไว้แล้วนำไปใช้เป็นชิ้นส่วนของอุปกรณ์ที่ซับซ้อนขึ้นได้เรื่อย ๆ (เช่น Not ประกอบจาก Nand, C1 ประกอบจาก Nand+Not) สายสัญญาณภายใน (internal wire) ไม่ต้องประกาศใน IN/OUT และตรวจสอบโครงสร้างซ้อนกันได้ด้วย <code>report_parts(device, level=n)</code> <a href="lesson-01.html#sec-newdevice">อ่านเต็ม →</a></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่าง: ทำไม Nand(x,x) = Not(x)</p>
+  <p>ต่อขา a และ b ของ NAND เข้าสายเดียวกัน (a=b=x) ตาราง NAND เหลือ 2 กรณี: x=0 → NAND(0,0)=NOT(0 AND 0)=1, x=1 → NAND(1,1)=NOT(1 AND 1)=0 ตรงกับนิยาม Not(x) พอดีทั้งสองกรณี</p>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมกับบทอื่น</p>
+  <p>บทนี้วางรากฐานไวยากรณ์ (IN/OUT/PARTS, w(), การประกอบเป็นลำดับชั้น) ที่<strong>ใช้ต่อเนื่องตลอดทั้งวิชา</strong> — บทที่ 2 ใช้หลักการเดียวกันสร้างเกตทุกตัวจาก NAND บทที่ 3–6 ไม่ต้องอธิบายไวยากรณ์ซ้ำอีก เพราะถือว่าคุ้นเคยแล้ว</p>
+</div>
+
+<h2 id="ch2">บทที่ 2 — เกทพื้นฐานและเกทแบบมัลติบิต/มัลติเวย์</h2>
+
+<ul>
+  <li><strong>สร้างเกตพื้นฐานทั้งหมดจาก NAND</strong> — Not: <code>Nand(In,In)</code>; And: <code>Not(Nand(a,b))</code> (กลับค่าอีกครั้งเพราะ Nand ให้ค่ากลับด้านของ And); Or: ใช้กฎ De Morgan <code>a|b = !(!a & !b)</code> คือ Not ทั้ง a,b ก่อนแล้วเข้า Nand; Xor: <code>(a OR b) AND (a NAND b)</code> ผสมเกตที่มีอยู่แล้ว <a href="lesson-02.html#sec-basic">อ่านเต็ม →</a></li>
+  <li><strong>Mux (multiplexer)</strong> — เลือก 1 ใน 2 สัญญาณด้วย <code>sel</code>: sel=0→out=a, sel=1→out=b เปรียบเหมือนสวิตช์รถไฟ <strong>DMux (demultiplexer)</strong> ทำตรงข้าม — กระจายสัญญาณเดียว (In) ไปทางใดทางหนึ่งใน 2 ทาง (a,b) ตาม sel <a href="lesson-02.html#sec-muxdmux">อ่านเต็ม →</a></li>
+  <li><strong>เกทหลายบิต (multi-bit)</strong> — ขยายความกว้างของ<em>สัญญาณ</em> (เช่น Not16, And16, Mux16) แต่ละบิตทำงานอิสระแบบ bitwise ไม่มี carry ข้ามบิต ข้อยกเว้นคือ Mux16 ที่ <code>sel</code> ยังเป็น 1 บิตเพราะต้องเลือกทั้งบัสพร้อมกัน <a href="lesson-02.html#sec-multibit">อ่านเต็ม →</a></li>
+  <li><strong>เกทหลายทาง (multi-way)</strong> — ขยายจำนวน<em>ทางเลือก</em> (เช่น Or8Way, Mux4Way16, DMux8Way) สร้างจากเกท 2 ทางต่อกันเป็น<strong>ต้นไม้ไบนารี (binary tree)</strong> จำนวนชั้น = log₂(จำนวนทาง) — 8 ทางใช้ 3 ชั้น, 4 ทางใช้ 2 ชั้น sel กว้างเท่าจำนวนชั้น <a href="lesson-02.html#sec-multiway">อ่านเต็ม →</a></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่าง: ไล่วงจร Or gate ด้วยมือ</p>
+  <p>a=0, b=1: a1=Not(a)=1, b1=Not(b)=0, out=Nand(a1,b1)=Nand(1,0)=NOT(1 AND 0)=NOT(0)=1 ตรงกับ Or(0,1)=1 ตามนิยาม — ยืนยันว่า De Morgan ใช้ได้จริงในกรณีนี้</p>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมกับบทอื่น</p>
+  <p>Xor คือหัวใจของวงจรบวกเลขในบทที่ 3 (บิตผลบวกไม่มี carry คือ a XOR b พอดี) Mux คือหัวใจของวงจร Bit ในบทที่ 4 (เลือกระหว่างค่าเดิมกับค่าใหม่) และ Mux/DMux หลายทางคือกลไกเลือก/กระจายที่ RAM ในบทที่ 4 ใช้เลือกเวิร์ด</p>
+</div>
+
+<h2 id="ch3">บทที่ 3 — Arithmetic Logic Unit (ALU)</h2>
+
+<ul>
+  <li><strong>HalfAdder</strong> บวก 2 บิตไม่มี carry เข้า: <code>sum = a⊕b</code> (Xor), <code>carry = a·b</code> (And) <strong>FullAdder</strong> บวก 3 บิต (รวม carry เข้า c) ประกอบจาก HalfAdder 2 ตัว + Or 1 ตัว (carry1, carry2 ไม่มีทางเป็น 1 พร้อมกัน จึงใช้ Or รวมได้อย่างปลอดภัย) <a href="lesson-03.html#s2">อ่านเต็ม →</a></li>
+  <li><strong>Two's complement</strong> — แทนเลขลบด้วย <code>-x = 2ⁿ - x</code> (เมื่อ x≠0) ลัดคำนวณด้วยฮาร์ดแวร์ได้จาก <code>-x = !x + 1</code> และการลบทำได้จากวงจรบวกอย่างเดียว: <code>x - y = !(y + !x)</code> — ไม่ต้องมีวงจรลบแยกเลย <a href="lesson-03.html#s4">อ่านเต็ม →</a></li>
+  <li><strong>ALU ควบคุมด้วยบิต 6 ตัว</strong> ทำงานเรียงเป็นขั้น: <code>zx</code>/<code>zy</code> (เซ็ต x,y เป็น 0), <code>nx</code>/<code>ny</code> (กลับบิต x,y — ทำ<strong>หลัง</strong> zx/zy เสมอ), <code>f</code> (0=AND, 1=ADD), <code>no</code> (กลับบิตผลลัพธ์) ได้บิตสถานะ <code>zr</code> (out=0), <code>ng</code> (out ติดลบ คือ out[15]=1) รวมกันคำนวณได้ 18 ฟังก์ชันมาตรฐาน (0, 1, -1, x, y, !x, x+y, x-y, x&amp;y, x|y ฯลฯ) <a href="lesson-03.html#s6">อ่านเต็ม →</a></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างคำนวณ: ALU สำหรับ x-y เมื่อ x=17, y=3</p>
+  <p>บิตควบคุม zx=0, nx=1, zy=0, ny=0, f=1, no=1 (ตรงกับสูตร x-y=!(y+!x)):</p>
+  <ol>
+    <li>zx=0 → x'=x=17 (0000000000010001₂)</li>
+    <li>nx=1 → x''=!x'=65518 (1111111111101110₂)</li>
+    <li>zy=0, ny=0 → y''=y=3</li>
+    <li>f=1 → out'=x''+y''=65518+3=65521 (บวกแบบ 16 บิต ไม่ล้น)</li>
+    <li>no=1 → out=!out'=!65521=14</li>
+  </ol>
+  <p>ได้ out=14 ตรงกับ 17-3=14 พอดี และ zr=0 (out≠0), ng=0 (out ไม่ติดลบ) — คำนวณตรวจซ้ำแล้วตรงกับผลเทสในบทเรียนต้นฉบับ</p>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมกับบทอื่น</p>
+  <p>ALU ที่สร้างในบทนี้จะกลายเป็น "หัวใจ" ของ CPU ในบทที่ 6 โดยตรง — บิตควบคุม 6 ตัว (zx,nx,zy,ny,f,no) ถูกออกแบบให้ตรงกับแพทเทิร์นบิต <code>cccccc</code> ในคำสั่งภาษาเครื่อง (บทที่ 5) พอดี ทำให้ต่อสายตรงเข้ากันได้โดยไม่ต้องมีวงจรถอดรหัสซับซ้อน</p>
+</div>
+
+<h2 id="ch4">บทที่ 4 — Sequential Logic and Memory Devices</h2>
+
+<ul>
+  <li><strong>Combinational logic จำค่าไม่ได้โดยนิยาม</strong> — เอาต์พุตขึ้นกับอินพุตปัจจุบันเท่านั้น การป้อนเอาต์พุตกลับเข้าอินพุตตรง ๆ (ไม่มี clock) ทำให้วงจรแกว่งไม่หยุดหรือเกิด race condition ต้องมี<strong>สัญญาณนาฬิกา (clock)</strong> กำหนดจังหวะที่แน่นอน <a href="lesson-04.html#sec-intro">อ่านเต็ม →</a></li>
+  <li><strong>DFF (D Flip-Flop)</strong> คือหน่วยความจำพื้นฐานที่สุด — <code>out</code> รับค่า <code>In</code> เฉพาะที่ขอบขาขึ้น (rising edge) ของ <code>clk</code> เท่านั้น แล้วคงค่านั้นไว้จนกว่าจะถึงขอบขาขึ้นครั้งถัดไป (ไม่สนใจ In ที่เปลี่ยนระหว่างนั้น) สร้างจากโครงสร้าง master-slave latch ที่ป้องกันไม่ให้ In ไหลทะลุถึง out โดยตรง <a href="lesson-04.html#sec-dff">อ่านเต็ม →</a></li>
+  <li><strong>Bit = Mux + DFF</strong> — Mux เลือกระหว่าง out เดิม (ป้อนกลับ, เมื่อ load=0) กับ In ใหม่ (เมื่อ load=1) แล้วป้อนเข้า DFF <strong>Register</strong> คือ Bit 16 ตัวขนานกัน (บัส 16 บิต, load เดียวกันทุกตัว) <a href="lesson-04.html#sec-bitreg">อ่านเต็ม →</a></li>
+  <li><strong>RAM สร้างจาก Register หลายตัว + วงจรเลือกเวิร์ด</strong> — <code>DMux8Way</code> กระจายสัญญาณ load ไปยัง Register ตัวที่ address ระบุเท่านั้น (ตัวอื่นได้ load=0 คงค่าเดิม) <code>Mux8Way16</code> เลือกเอาต์พุตของ Register ตัวที่ address ชี้ RAM ขนาดใหญ่ (RAM64→RAM16K) ประกอบจาก RAM ขนาดเล็กกว่าซ้อนเป็นชั้น ๆ <a href="lesson-04.html#sec-ram">อ่านเต็ม →</a></li>
+  <li><strong>PC (Program Counter)</strong> — สายโซ่ Mux16 สามชั้น (inc→load→reset) ที่ต่อกัน ทำให้เกิด<strong>ลำดับความสำคัญ <code>reset &gt; load &gt; inc</code></strong> เพราะ Mux ที่อยู่ใกล้ Register ที่สุด (ชั้นสุดท้าย) มีอำนาจทับค่าจากทุกชั้นก่อนหน้าเสมอ <a href="lesson-04.html#sec-pc">อ่านเต็ม →</a></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่าง: PC เมื่อ reset=1, load=1, inc=1 พร้อมกัน</p>
+  <p>ไล่ตามสายโซ่ Mux จากปลาย (ใกล้ Register ที่สุด) ก่อน: ชั้นสุดท้ายคือ reset ซึ่ง=1 จึงเลือกค่าคงที่ 0 ทันที ทับค่าจากชั้น load และ inc ที่คำนวณไว้ก่อนหน้าทั้งหมด ผลคือ <code>out</code> รอบถัดไป = 0 เสมอ ไม่ว่า load หรือ inc จะเป็นอะไรก็ตาม — นี่คือกลไกที่ทำให้ reset มีอำนาจสูงสุด</p>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมกับบทอื่น</p>
+  <p>Register/RAM/PC ที่สร้างในบทนี้คือ "หน่วยความจำ" ทั้งหมดของคอมพิวเตอร์ Hack — รีจิสเตอร์ A/D และ RAM ข้อมูลในบทที่ 5 คือ Register/RAM ตัวเดียวกันนี้ และ PC คือตัวที่กำหนดว่าจะรันคำสั่งไหนต่อไปในวงจร fetch ของบทที่ 6</p>
+</div>
+
+<h2 id="ch5">บทที่ 5 — Machine Language</h2>
+
+<ul>
+  <li><strong>สถาปัตยกรรม Hack แบบ Harvard</strong> — แยกหน่วยความจำโค้ด (ROM 32K) กับหน่วยความจำข้อมูล (data memory 32K) ออกจากกันเด็ดขาด มีรีจิสเตอร์ A, D ขนาด 16 บิต แผนที่แอดเดรสข้อมูล: <code>0–16383</code> = RAM จริง, <code>16384–24575</code> = จอภาพ (<code>SCREEN</code>), <code>24576</code> = คีย์บอร์ด (<code>KBD</code>, memory-mapped I/O) <a href="lesson-05.html#sec-arch">อ่านเต็ม →</a></li>
+  <li><strong>A-instruction (<code>@value</code>)</strong> — โหลดค่าคงที่เข้ารีจิสเตอร์ A เท่านั้น รูปแบบบิต: MSB (บิต 15) = 0 เสมอ + ค่าคงที่ 15 บิต (0–32767) <code>value</code> เขียนได้เป็นเลขฐานสิบ, symbol ตำแหน่ง ROM (label), หรือ symbol ตำแหน่ง RAM/พิเศษ (<code>R0</code>–<code>R15</code>, <code>SCREEN</code>, <code>KBD</code>) <a href="lesson-05.html#sec-ainst">อ่านเต็ม →</a></li>
+  <li><strong>C-instruction (<code>dest=comp;jump</code>)</strong> — MSB สามบิตแรก (15–13) = <code>111</code> เสมอ ตามด้วย <code>a</code>+<code>cccccc</code> (compute field, กำหนดการคำนวณ — a=0 ใช้ A, a=1 ใช้ M=RAM[A]), <code>ddd</code> (destination: A/M/D), <code>jjj</code> (jump: เงื่อนไขเทียบผลคำนวณกับ 0) comp ต้องระบุเสมอ dest/jump ละได้ <a href="lesson-05.html#sec-cinst">อ่านเต็ม →</a></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่าง: แปลง @42 เป็นภาษาเครื่อง</p>
+  <p>42 = 32+8+2 = 101010₂ (6 บิต) A-instruction ต้องมี MSB=0 แล้วตามด้วยค่าคงที่ 15 บิต เติม 0 ข้างหน้าให้ครบ: <code>0 000000000101010</code> รวมเป็น 16 บิต = <code>0000000000101010</code></p>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมกับบทอื่น</p>
+  <p>บิต <code>cccccc</code> ของ compute field ถูกออกแบบให้ต่อสายตรงเข้ากับขาควบคุมของ ALU (บทที่ 3) ได้เลยโดยไม่ต้องถอดรหัสเพิ่ม บิต <code>ddd</code>/<code>jjj</code> จะถูกถอดรหัสด้วยเกทพื้นฐาน (บทที่ 1–2) ในวงจร CPU ของบทที่ 6</p>
+</div>
+
+<h2 id="ch6">บทที่ 6 — Computer System</h2>
+
+<ul>
+  <li><strong>บทนี้คือการ "ประกอบ" ไม่ใช่ "สร้างใหม่"</strong> — นำเกท (บทที่ 1), ALU (บทที่ 3), หน่วยความจำ (บทที่ 4), รูปแบบคำสั่ง (บทที่ 5) มาประกอบเป็น CPU แล้วต่อ CPU เข้ากับ ROM และ Memory จนได้คอมพิวเตอร์ Hack ที่รันโปรแกรมได้จริง <a href="lesson-06.html#sec-intro">อ่านเต็ม →</a></li>
+  <li><strong>Memory subsystem ใช้บิตสูงสุดถอดรหัสอุปกรณ์</strong> — เพราะขอบเขตของ RAM16K/Screen/Keyboard ตรงกับกำลังของ 2 พอดี จึงดูแค่ <code>address[14]</code> และ <code>address[13]</code> ก็เพียงพอ (ไม่ต้องเปรียบเทียบแอดเดรสเต็ม 15 บิต) <a href="lesson-06.html#sec-memory">อ่านเต็ม →</a></li>
+  <li><strong>CPU สร้างเป็นขั้น ๆ</strong> จากโครงเปล่า → รองรับ PC/A-instruction → C-instruction คำนวณอย่างเดียว → เขียนได้หลายปลายทาง → เข้าถึงหน่วยความจำได้ → รองรับการกระโดดครบ เป็นการต่อยอดทีละชั้นแบบเดียวกับที่ทำมาตลอดวิชา <a href="lesson-06.html#sec-cpu-build">อ่านเต็ม →</a></li>
+  <li><strong>Fetch-Decode-Execute cycle</strong> เกิดขึ้น<strong>พร้อมกัน</strong>ทุกจังหวะสัญญาณนาฬิกา (ไม่ใช่ทีละขั้นแบบซอฟต์แวร์): Fetch (PC→ROM→instruction, อาศัยบทที่ 3+4), Decode (แยกฟิลด์ด้วยเกทพื้นฐาน, บทที่ 1+4), Execute (ALU คำนวณ, บทที่ 2), Store/Jump (เขียนผล+ปรับ PC, บทที่ 3) สัญญาณ <code>clk</code> เส้นเดียวทำให้ทุกส่วนซิงโครนัสกัน <a href="lesson-06.html#sub-computer-fde">อ่านเต็ม →</a></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่าง: ทำไมดูแค่ address[14],address[13] พอ</p>
+  <p>RAM16K มี 16384 ตำแหน่ง (0x0000–0x3FFF) พอดีกับ 2¹⁴ ดังนั้นทุกแอดเดรสในช่วงนี้มี <code>address[14]=0</code> เสมอ ไม่ว่าบิตล่างจะเป็นอะไร ส่วน Screen (0x4000–0x5FFF) มี <code>address[14]=1, address[13]=0</code> เสมอ และ Keyboard (0x6000) มี <code>address[14]=1, address[13]=1</code> — บิตสูงสุดสองบิตจึงแยกอุปกรณ์ได้ครบทุกกรณีโดยไม่ต้องเทียบเลขเต็ม</p>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔗</span> เชื่อมกับบทอื่น</p>
+  <p>บทนี้คือจุดบรรจบของทุกบทก่อนหน้า — ดูสรุปภาพรวมทั้งวิชาด้านล่าง</p>
+</div>
+
+<h2 id="mindmap">แผนที่ความคิดรวมทั้งวิชา</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🗺️</span> ภาพรวม: bottom-up จาก gate สู่คอมพิวเตอร์ทั้งเครื่อง</p>
+  <p>วิชานี้ไต่ระดับความซับซ้อนขึ้นทีละชั้นแบบ <strong>bottom-up</strong> — แต่ละบทไม่ได้เป็นหัวข้อแยกกัน แต่เป็นชั้น (layer) ที่วางซ้อนบนบทก่อนหน้าโดยตรง:</p>
+  <ol>
+    <li><strong>บทที่ 1</strong> วางรากฐาน: NAND (universal gate) และไวยากรณ์ IN/OUT/PARTS ที่ใช้ประกอบวงจรทุกระดับตลอดวิชา</li>
+    <li><strong>บทที่ 2</strong> ใช้ NAND สร้างเกทตรรกะพื้นฐาน (Not, And, Or, Xor, Mux, DMux) แล้วขยายเป็นเวอร์ชันหลายบิต/หลายทางด้วยเทคนิคต้นไม้ไบนารี</li>
+    <li><strong>บทที่ 3</strong> ใช้เกทจากบทที่ 2 (โดยเฉพาะ Xor, And, Or) สร้างวงจรบวกเลข (HalfAdder→FullAdder→Add16) แล้วประกอบเป็น <strong>ALU</strong> อเนกประสงค์ที่ควบคุมด้วยบิต 6 ตัว — จุดนี้คือรอยต่อสำคัญจาก "ตรรกะไม่มีเวลา" (combinational) สู่ "วงจรที่คำนวณได้จริง"</li>
+    <li><strong>บทที่ 4</strong> ก้าวข้ามข้อจำกัดของ combinational logic ด้วย DFF (อาศัย clock) แล้วไต่จาก Bit (ใช้ Mux จากบทที่ 2) → Register → RAM (ใช้ DMux8Way/Mux8Way16 จากบทที่ 2 เลือกเวิร์ด) → PC — ได้ <strong>"ความจำ"</strong> ที่ ALU เพียงอย่างเดียวให้ไม่ได้</li>
+    <li><strong>บทที่ 5</strong> นิยาม <strong>ภาษาเครื่อง</strong> ของ Hack: A-instruction (โหลดค่าเข้า A) และ C-instruction ที่ฟิลด์ compute (<code>cccccc</code>) ถูกออกแบบให้ตรงกับบิตควบคุมของ ALU (บทที่ 3) พอดี — เชื่อมโลกของ "บิต 0/1 ในหน่วยความจำ" เข้ากับ "การควบคุมวงจรจริง"</li>
+    <li><strong>บทที่ 6</strong> ประกอบทุกอย่างเข้าด้วยกัน: ALU (บทที่ 3) + Register/RAM/PC (บทที่ 4) + การถอดรหัสคำสั่ง (บทที่ 5, ใช้เกทพื้นฐานจากบทที่ 1–2) รวมเป็น <strong>CPU</strong> แล้วต่อ CPU เข้ากับ ROM และ Memory subsystem จนได้ <strong>คอมพิวเตอร์ Hack ที่สมบูรณ์</strong> รันโปรแกรมจริงได้ผ่านวงจร fetch-decode-execute ที่ทำงานพร้อมกันทุกจังหวะสัญญาณนาฬิกา</li>
+  </ol>
+  <p>สรุปเป็นเส้นทางเดียว: <strong>NAND (บท 1) → เกทตรรกะครบชุด (บท 2) → ALU คำนวณได้ (บท 3) → หน่วยความจำจำค่าได้ (บท 4) → ภาษาเครื่องสั่งงานได้ (บท 5) → คอมพิวเตอร์ทั้งเครื่องรันโปรแกรมได้ (บท 6)</strong> — ทุกก้าวใช้เฉพาะสิ่งที่สร้างไว้แล้วในก้าวก่อนหน้าเท่านั้น ไม่มีการ "โกง" เพิ่มฮาร์ดแวร์ใหม่ที่ไม่ได้มาจาก NAND ตัวแรกเลยตลอดทั้งวิชา</p>
+</div>
+
+</div>
+</main>
+</div>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
