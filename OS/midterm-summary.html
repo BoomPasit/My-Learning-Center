@@ -52,6 +52,49 @@
   <li>โครงสร้างข้อมูลในเคอร์เนล: linked list, binary search tree, hash map, bitmap — เลือกใช้ตามลักษณะงาน (<a href="lesson-01.html#s12">lesson-01#s12</a>)</li>
 </ul>
 
+<figure class="svgbox">
+<svg viewBox="0 0 720 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig-boot-t-sum fig-boot-d-sum">
+  <title id="fig-boot-t-sum">ขั้นตอนการบูตเครื่องตั้งแต่เปิดสวิตช์ถึง RunLevel</title>
+  <desc id="fig-boot-d-sum">หกกล่องเรียงกัน: BIOS(POST), MBR, GRUB, Kernel, INIT, RunLevel มีลูกศรใหญ่พาดด้านบนบอกทิศทาง สามกล่องแรกอยู่ในกลุ่ม OS-Independent สามกล่องหลังอยู่ในกลุ่ม OS-Dependent (ตัวอย่างจาก Linux) มีเส้นแบ่งระหว่าง GRUB กับ Kernel</desc>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <path d="M8 40 H700 L680 20 M700 40 L680 60" fill="none" stroke="var(--line)" stroke-width="18" stroke-linejoin="round"/>
+    <text x="360" y="20" text-anchor="middle" font-size="12" fill="var(--fg-soft)">Boot Loader (MBR + GRUB)</text>
+    <g text-anchor="middle">
+      <g>
+        <rect x="10" y="70" width="100" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="60" y="105" font-weight="700" fill="var(--accent)">BIOS</text>
+        <text x="60" y="120" font-size="11">(POST)</text>
+      </g>
+      <g>
+        <rect x="130" y="70" width="100" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="180" y="105" font-weight="700" fill="var(--accent)">MBR</text>
+      </g>
+      <g>
+        <rect x="250" y="70" width="100" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+        <text x="300" y="105" font-weight="700" fill="var(--accent)">GRUB</text>
+      </g>
+      <line x1="368" y1="60" x2="368" y2="150" stroke="currentColor" stroke-dasharray="4 3" stroke-opacity=".6"/>
+      <g>
+        <rect x="386" y="70" width="100" height="60" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".6"/>
+        <text x="436" y="105" font-weight="700">Kernel</text>
+      </g>
+      <g>
+        <rect x="506" y="70" width="100" height="60" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".6"/>
+        <text x="556" y="105" font-weight="700">INIT</text>
+      </g>
+      <g>
+        <rect x="610" y="70" width="100" height="60" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".6"/>
+        <text x="660" y="105" font-weight="700">RunLevel</text>
+      </g>
+    </g>
+    <text x="184" y="165" text-anchor="middle" font-size="12" fill="var(--accent)" font-weight="700">OS-Independent</text>
+    <text x="558" y="165" text-anchor="middle" font-size="12" fill="var(--fg-soft)">OS-Dependent (ตัวอย่างจาก Linux)</text>
+    <text x="360" y="188" text-anchor="middle" font-size="11" fill="var(--fg-soft)">ชื่อเทคโนโลยีเปลี่ยนได้ (เช่น UEFI แทน BIOS) แต่โครงร่างขั้นตอนเหมือนเดิม</text>
+  </g>
+</svg>
+<figcaption>Boot process 6 ขั้น: BIOS/POST → MBR → GRUB (OS-Independent, แค่หาและโหลดตัวโหลดถัดไป) → Kernel → INIT → RunLevel (OS-Dependent, ตัวอย่างจาก Linux) — รายละเอียดที่ซ่อนอยู่หลังคำว่า "bootstrap program" ในสไลด์หลัก (ภาพเดียวกับ <a href="lesson-01.html#s4-1">lesson-01#s4-1</a>, จากเอกสารเสริม Lecture 0.2)</figcaption>
+</figure>
+
 <figure>
 <svg viewBox="0 0 600 200" role="img" aria-labelledby="fig-mode-sum">
   <title id="fig-mode-sum">แผนภาพการเปลี่ยนผ่านจาก user mode ไป kernel mode</title>
@@ -141,6 +184,28 @@
   <li>Message passing: direct (ระบุชื่อ) vs indirect (ผ่าน mailbox), blocking vs non-blocking, buffering 3 แบบ (zero/bounded/unbounded) (<a href="lesson-03.html#s6">lesson-03#s6</a>)</li>
   <li>Socket = IP:port (well-known port &lt;1024) · RPC ใช้ stub ทำ marshalling และต้องถาม matchmaker หา port ก่อนเสมอ (<a href="lesson-03.html#s8">lesson-03#s8</a>)</li>
 </ul>
+
+<figure>
+<svg viewBox="0 0 420 300" role="img" aria-labelledby="fig-mem1-sum">
+  <title id="fig-mem1-sum">Layout ของโพรเซสในหน่วยความจำ</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="140" y="20" width="140" height="46" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="210" y="48">stack</text>
+    <rect x="140" y="66" width="140" height="100" fill="var(--accent-soft)" stroke="currentColor" stroke-opacity=".3"/>
+    <path d="M210 90 L210 118" stroke="var(--pB)" stroke-width="2" marker-end="url(#ar1sum)"/>
+    <path d="M210 142 L210 114" stroke="var(--pC)" stroke-width="2" marker-end="url(#ar2sum)"/>
+    <rect x="140" y="166" width="140" height="40" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="210" y="190">heap</text>
+    <rect x="140" y="206" width="140" height="40" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="210" y="230">data</text>
+    <rect x="140" y="246" width="140" height="40" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="210" y="270">text</text>
+    <text x="120" y="30" font-size="12" text-anchor="end">max</text>
+    <text x="120" y="284" font-size="12" text-anchor="end">0</text>
+    <defs>
+      <marker id="ar1sum" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--pB)"/></marker>
+      <marker id="ar2sum" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,8 L8,4 L0,0 z" fill="var(--pC)"/></marker>
+    </defs>
+  </g>
+</svg>
+<figcaption>Layout ของโพรเซสในหน่วยความจำ จากที่อยู่ 0 ถึง max: text → data → heap (โตขึ้น) → พื้นที่ว่าง → stack (โตลง) — heap กับ stack ขยายเข้าหากันได้เพราะเว้นช่องว่างไว้ตรงกลาง (ภาพเดียวกับ <a href="lesson-03.html#s1-1">lesson-03#s1-1</a>)</figcaption>
+</figure>
 
 <figure>
 <svg viewBox="0 0 620 260" role="img" aria-labelledby="fig-state-sum">
