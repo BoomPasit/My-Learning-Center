@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Extra: Midterm Summary — สรุปก่อนสอบกลางภาค</title>
 <link rel="stylesheet" href="_shared/style.css">
+</head>
 <body class="summary">
 <div id="progress-wrap"><div id="progress"></div></div>
 <div class="shell">
@@ -58,6 +59,28 @@
   <li><strong>เกทหลายทาง (multi-way)</strong> — ขยายจำนวน<em>ทางเลือก</em> (เช่น Or8Way, Mux4Way16, DMux8Way) สร้างจากเกท 2 ทางต่อกันเป็น<strong>ต้นไม้ไบนารี (binary tree)</strong> จำนวนชั้น = log₂(จำนวนทาง) — 8 ทางใช้ 3 ชั้น, 4 ทางใช้ 2 ชั้น sel กว้างเท่าจำนวนชั้น <a href="lesson-02.html#sec-multiway">อ่านเต็ม →</a></li>
 </ul>
 
+<figure class="svgbox">
+<svg viewBox="0 0 460 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig-and-t-sum fig-and-d-sum">
+  <title id="fig-and-t-sum">วงจร And gate ประกอบจาก Nand ตามด้วย Not</title>
+  <desc id="fig-and-d-sum">สาย a และ b เข้า Nand ได้ผลลัพธ์ internal wire out1 แล้วส่งต่อเข้า Not ได้ผลลัพธ์สุดท้ายเป็น out</desc>
+  <line x1="20" y1="70" x2="90" y2="70" stroke="currentColor" stroke-width="2"/>
+  <text x="10" y="65" font-size="14" fill="currentColor">a</text>
+  <line x1="20" y1="130" x2="90" y2="130" stroke="currentColor" stroke-width="2"/>
+  <text x="10" y="150" font-size="14" fill="currentColor">b</text>
+  <path d="M90,60 L90,140 L145,100 Z" fill="none" stroke="var(--pA)" stroke-width="2.5"/>
+  <circle cx="152" cy="100" r="7" fill="none" stroke="var(--pA)" stroke-width="2.5"/>
+  <text x="95" y="104" font-size="12" fill="var(--pA)" font-weight="700">NAND</text>
+  <line x1="159" y1="100" x2="230" y2="100" stroke="currentColor" stroke-width="2"/>
+  <text x="170" y="90" font-size="11" fill="var(--fg-soft)">out1</text>
+  <path d="M230,80 L230,120 L270,100 Z" fill="none" stroke="var(--pB)" stroke-width="2.5"/>
+  <circle cx="277" cy="100" r="6" fill="none" stroke="var(--pB)" stroke-width="2.5"/>
+  <text x="232" y="66" font-size="12" fill="var(--pB)" font-weight="700">NOT</text>
+  <line x1="283" y1="100" x2="360" y2="100" stroke="currentColor" stroke-width="2"/>
+  <text x="365" y="105" font-size="14" fill="currentColor">out</text>
+</svg>
+<figcaption>วงจร And: Nand(a,b) ให้ค่ากลับด้าน (out1) แล้ว Not(out1) กลับค่าอีกครั้ง ได้ผลลัพธ์ตรงกับ And(a,b) พอดี — ทุกเกทในบทนี้ประกอบขึ้นด้วยหลักการเดียวกัน (ภาพเดียวกับ <a href="lesson-02.html#sec-basic">lesson-02#sec-basic</a>)</figcaption>
+</figure>
+
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> ตัวอย่าง: ไล่วงจร Or gate ด้วยมือ</p>
   <p>a=0, b=1: a1=Not(a)=1, b1=Not(b)=0, out=Nand(a1,b1)=Nand(1,0)=NOT(1 AND 0)=NOT(0)=1 ตรงกับ Or(0,1)=1 ตามนิยาม — ยืนยันว่า De Morgan ใช้ได้จริงในกรณีนี้</p>
@@ -75,6 +98,60 @@
   <li><strong>Two's complement</strong> — แทนเลขลบด้วย <code>-x = 2ⁿ - x</code> (เมื่อ x≠0) ลัดคำนวณด้วยฮาร์ดแวร์ได้จาก <code>-x = !x + 1</code> และการลบทำได้จากวงจรบวกอย่างเดียว: <code>x - y = !(y + !x)</code> — ไม่ต้องมีวงจรลบแยกเลย <a href="lesson-03.html#s4">อ่านเต็ม →</a></li>
   <li><strong>ALU ควบคุมด้วยบิต 6 ตัว</strong> ทำงานเรียงเป็นขั้น: <code>zx</code>/<code>zy</code> (เซ็ต x,y เป็น 0), <code>nx</code>/<code>ny</code> (กลับบิต x,y — ทำ<strong>หลัง</strong> zx/zy เสมอ), <code>f</code> (0=AND, 1=ADD), <code>no</code> (กลับบิตผลลัพธ์) ได้บิตสถานะ <code>zr</code> (out=0), <code>ng</code> (out ติดลบ คือ out[15]=1) รวมกันคำนวณได้ 18 ฟังก์ชันมาตรฐาน (0, 1, -1, x, y, !x, x+y, x-y, x&amp;y, x|y ฯลฯ) <a href="lesson-03.html#s6">อ่านเต็ม →</a></li>
 </ul>
+
+<figure>
+<svg viewBox="0 0 640 380" role="img" aria-labelledby="fig-alu-block-sum">
+  <title id="fig-alu-block-sum">แผนภาพขั้นตอนภายในของ ALU ตามบิตควบคุม</title>
+  <defs>
+    <marker id="arC-sum" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="12.5" fill="currentColor">
+    <text x="20" y="55" font-weight="700">x (16 บิต)</text>
+    <line x1="90" y1="48" x2="150" y2="48" stroke="currentColor" stroke-width="1.6" marker-end="url(#arC-sum)"/>
+    <rect x="150" y="24" width="120" height="48" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="210" y="52" text-anchor="middle" fill="var(--accent)" font-weight="700">zx: x'=0?</text>
+    <line x1="270" y1="48" x2="330" y2="48" stroke="currentColor" stroke-width="1.6" marker-end="url(#arC-sum)"/>
+    <rect x="330" y="24" width="120" height="48" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="390" y="52" text-anchor="middle" fill="var(--accent)" font-weight="700">nx: x''=!x'?</text>
+
+    <text x="20" y="145" font-weight="700">y (16 บิต)</text>
+    <line x1="90" y1="138" x2="150" y2="138" stroke="currentColor" stroke-width="1.6" marker-end="url(#arC-sum)"/>
+    <rect x="150" y="114" width="120" height="48" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="210" y="142" text-anchor="middle" font-weight="700">zy: y'=0?</text>
+    <line x1="270" y1="138" x2="330" y2="138" stroke="currentColor" stroke-width="1.6" marker-end="url(#arC-sum)"/>
+    <rect x="330" y="114" width="120" height="48" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="390" y="142" text-anchor="middle" font-weight="700">ny: y''=!y'?</text>
+
+    <line x1="450" y1="48" x2="500" y2="48" stroke="currentColor" stroke-width="1.6"/>
+    <line x1="450" y1="138" x2="500" y2="138" stroke="currentColor" stroke-width="1.6"/>
+    <line x1="500" y1="48" x2="500" y2="93" stroke="currentColor" stroke-width="1.6"/>
+    <line x1="500" y1="138" x2="500" y2="93" stroke="currentColor" stroke-width="1.6"/>
+    <line x1="500" y1="93" x2="530" y2="93" stroke="currentColor" stroke-width="1.6" marker-end="url(#arC-sum)"/>
+
+    <rect x="530" y="65" width="90" height="56" rx="6" fill="var(--accent)" stroke="var(--accent)"/>
+    <text x="575" y="88" text-anchor="middle" fill="#fff" font-weight="700">f: AND/</text>
+    <text x="575" y="104" text-anchor="middle" fill="#fff" font-weight="700">ADD</text>
+
+    <line x1="575" y1="121" x2="575" y2="180" stroke="currentColor" stroke-width="1.6" marker-end="url(#arC-sum)"/>
+    <rect x="500" y="180" width="150" height="48" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="575" y="209" text-anchor="middle" font-weight="700">no: out=!out'?</text>
+
+    <line x1="575" y1="228" x2="575" y2="270" stroke="currentColor" stroke-width="1.6" marker-end="url(#arC-sum)"/>
+    <text x="575" y="290" text-anchor="middle" font-weight="700" fill="var(--accent)">out (16 บิต)</text>
+
+    <line x1="575" y1="300" x2="575" y2="320" stroke="currentColor" stroke-width="1.6"/>
+    <rect x="440" y="320" width="90" height="40" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="485" y="345" text-anchor="middle" font-size="11" font-weight="700">zr: out==0?</text>
+    <rect x="620" y="320" width="90" height="40" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="655" y="345" text-anchor="middle" font-size="11" font-weight="700">ng: out[15]?</text>
+    <line x1="575" y1="320" x2="485" y2="320" stroke="currentColor" stroke-width="1.4" marker-end="url(#arC-sum)"/>
+    <line x1="575" y1="320" x2="655" y2="320" stroke="currentColor" stroke-width="1.4" marker-end="url(#arC-sum)"/>
+  </g>
+</svg>
+<figcaption>ขั้นตอนภายในของ ALU: x, y ผ่านขั้น zero (zx/zy) → negate (nx/ny) → AND-หรือ-ADD (เลือกด้วย f) → negate ผลลัพธ์ (no) ได้ out สุดท้าย ซึ่งใช้คำนวณบิตสถานะ zr และ ng ต่อ (ภาพเดียวกับ <a href="lesson-03.html#s6">lesson-03#s6</a>)</figcaption>
+</figure>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> ตัวอย่างคำนวณ: ALU สำหรับ x-y เมื่อ x=17, y=3</p>
@@ -140,6 +217,41 @@
   <li><strong>CPU สร้างเป็นขั้น ๆ</strong> จากโครงเปล่า → รองรับ PC/A-instruction → C-instruction คำนวณอย่างเดียว → เขียนได้หลายปลายทาง → เข้าถึงหน่วยความจำได้ → รองรับการกระโดดครบ เป็นการต่อยอดทีละชั้นแบบเดียวกับที่ทำมาตลอดวิชา <a href="lesson-06.html#sec-cpu-build">อ่านเต็ม →</a></li>
   <li><strong>Fetch-Decode-Execute cycle</strong> เกิดขึ้น<strong>พร้อมกัน</strong>ทุกจังหวะสัญญาณนาฬิกา (ไม่ใช่ทีละขั้นแบบซอฟต์แวร์): Fetch (PC→ROM→instruction, อาศัยบทที่ 3+4), Decode (แยกฟิลด์ด้วยเกทพื้นฐาน, บทที่ 1+4), Execute (ALU คำนวณ, บทที่ 2), Store/Jump (เขียนผล+ปรับ PC, บทที่ 3) สัญญาณ <code>clk</code> เส้นเดียวทำให้ทุกส่วนซิงโครนัสกัน <a href="lesson-06.html#sub-computer-fde">อ่านเต็ม →</a></li>
 </ul>
+
+<figure class="svgbox">
+<svg viewBox="0 0 680 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fig-computer-t-sum fig-computer-d-sum">
+  <title id="fig-computer-t-sum">แผนภาพการเชื่อมสาย CPU ROM และ Memory เป็นคอมพิวเตอร์</title>
+  <desc id="fig-computer-d-sum">สามกล่องเรียงกัน ROM ทางซ้าย CPU ตรงกลาง Memory ทางขวา มีลูกศรจาก CPU ออกทาง pc ไปยัง ROM แล้ววนกลับเข้า CPU เป็น instruction และมีลูกศรจาก CPU ออกทาง addressM outM writeM ไปยัง Memory แล้ววนกลับเข้า CPU เป็น inM</desc>
+  <rect x="20" y="110" width="140" height="90" rx="8" fill="none" stroke="var(--pB)" stroke-width="2.2"/>
+  <text x="90" y="150" text-anchor="middle" font-size="15" font-weight="700" fill="var(--pB)">ROM</text>
+  <text x="90" y="170" text-anchor="middle" font-size="11" fill="var(--fg-soft)">หน่วยความจำคำสั่ง</text>
+
+  <rect x="270" y="80" width="150" height="150" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+  <text x="345" y="160" text-anchor="middle" font-size="18" font-weight="700" fill="var(--accent)">CPU</text>
+
+  <rect x="520" y="110" width="140" height="90" rx="8" fill="none" stroke="var(--pA)" stroke-width="2.2"/>
+  <text x="590" y="150" text-anchor="middle" font-size="15" font-weight="700" fill="var(--pA)">Memory</text>
+  <text x="590" y="170" text-anchor="middle" font-size="11" fill="var(--fg-soft)">RAM+Screen+Keyboard</text>
+
+  <path d="M270 125 L160 125" stroke="var(--pB)" stroke-width="1.6" marker-end="url(#arr1-sum)"/>
+  <text x="165" y="118" font-size="11" fill="var(--pB)">pc[15] →</text>
+  <path d="M160 175 L270 175" stroke="var(--pB)" stroke-width="1.6" marker-end="url(#arr1-sum)"/>
+  <text x="165" y="192" font-size="11" fill="var(--pB)">← instruction[16]</text>
+
+  <path d="M420 120 L520 120" stroke="var(--pA)" stroke-width="1.6" marker-end="url(#arr2-sum)"/>
+  <text x="425" y="113" font-size="10.5" fill="var(--pA)">addressM, outM, writeM →</text>
+  <path d="M520 185 L420 185" stroke="var(--pA)" stroke-width="1.6" marker-end="url(#arr2-sum)"/>
+  <text x="425" y="203" font-size="11" fill="var(--pA)">← inM[16]</text>
+
+  <defs>
+    <marker id="arr1-sum" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--pB)"/></marker>
+    <marker id="arr2-sum" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--pA)"/></marker>
+  </defs>
+
+  <text x="345" y="260" text-anchor="middle" font-size="12" fill="var(--fg-soft)">reset (จากผู้ใช้) เข้า CPU โดยตรง</text>
+</svg>
+<figcaption>การเชื่อมสาย CPU-ROM-Memory เป็นคอมพิวเตอร์ Hack ที่สมบูรณ์ — สองวงวนสัญญาณ (คำสั่งและข้อมูล) ทำงานพร้อมกันทุกจังหวะสัญญาณนาฬิกา (ภาพเดียวกับ <a href="lesson-06.html#sec-cpu-build">lesson-06#sec-cpu-build</a>)</figcaption>
+</figure>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> ตัวอย่าง: ทำไมดูแค่ address[14],address[13] พอ</p>

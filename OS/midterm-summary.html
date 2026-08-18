@@ -52,6 +52,45 @@
   <li>โครงสร้างข้อมูลในเคอร์เนล: linked list, binary search tree, hash map, bitmap — เลือกใช้ตามลักษณะงาน (<a href="lesson-01.html#s12">lesson-01#s12</a>)</li>
 </ul>
 
+<figure>
+<svg viewBox="0 0 600 200" role="img" aria-labelledby="fig-mode-sum">
+  <title id="fig-mode-sum">แผนภาพการเปลี่ยนผ่านจาก user mode ไป kernel mode</title>
+  <defs>
+    <marker id="arM2sum" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="12.5" fill="currentColor" text-anchor="middle">
+    <rect x="20" y="14" width="560" height="76" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="45" y="32" text-anchor="start" font-size="11.5">user process</text>
+    <rect x="40" y="42" width="150" height="34" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="115" y="63" font-size="11.5">user process executing</text>
+    <rect x="230" y="42" width="140" height="34" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="300" y="63" font-size="11.5">calls system call</text>
+    <rect x="440" y="42" width="140" height="34" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="510" y="63" font-size="11.5">return from system call</text>
+    <line x1="190" y1="59" x2="226" y2="59" stroke="currentColor" stroke-width="1.4" marker-end="url(#arM2sum)"/>
+    <text x="560" y="30" font-size="11" text-anchor="end">user mode (mode bit = 1)</text>
+
+    <line x1="20" y1="98" x2="580" y2="98" stroke="currentColor" stroke-opacity=".4"/>
+
+    <rect x="20" y="102" width="560" height="76" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".55"/>
+    <text x="45" y="120" text-anchor="start" font-size="11.5">kernel</text>
+    <text x="300" y="120" font-size="11">trap</text>
+    <text x="300" y="133" font-size="11">mode bit = 0</text>
+    <line x1="300" y1="76" x2="300" y2="150" stroke="currentColor" stroke-width="1.4" marker-end="url(#arM2sum)"/>
+    <rect x="360" y="140" width="150" height="32" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="435" y="160" font-size="11.5">execute system call</text>
+    <path d="M300 150 L 435 150 L 435 140" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#arM2sum)"/>
+    <text x="510" y="120" font-size="11">return</text>
+    <text x="510" y="133" font-size="11">mode bit = 1</text>
+    <line x1="510" y1="76" x2="510" y2="115" stroke="currentColor" stroke-width="1.4"/>
+    <text x="560" y="165" font-size="11" text-anchor="end">kernel mode (mode bit = 0)</text>
+  </g>
+</svg>
+<figcaption>Dual-mode operation: trap พาโปรแกรมจาก user mode ข้ามเข้าสู่ kernel mode ผ่าน system call แล้ว return พากลับ (ภาพเดียวกับ <a href="lesson-01.html#s4">lesson-01#s4</a>)</figcaption>
+</figure>
+
 <div class="box note">
   <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
   <p>บทนี้เป็น "แผนที่ใหญ่" ที่ทุกบทถัดไปขยายความ — หัวข้อ 5 (resource management) ขยายเป็นบทที่ 3 (process) และเรื่อง scheduling ในบทที่ 5, dual-mode operation (หัวข้อ 4) เป็นพื้นฐานของกลไก system call ในบทที่ 2</p>
@@ -102,6 +141,28 @@
   <li>Message passing: direct (ระบุชื่อ) vs indirect (ผ่าน mailbox), blocking vs non-blocking, buffering 3 แบบ (zero/bounded/unbounded) (<a href="lesson-03.html#s6">lesson-03#s6</a>)</li>
   <li>Socket = IP:port (well-known port &lt;1024) · RPC ใช้ stub ทำ marshalling และต้องถาม matchmaker หา port ก่อนเสมอ (<a href="lesson-03.html#s8">lesson-03#s8</a>)</li>
 </ul>
+
+<figure>
+<svg viewBox="0 0 620 260" role="img" aria-labelledby="fig-state-sum">
+  <title id="fig-state-sum">Diagram of Process State</title>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <defs><marker id="ar3sum" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+    <ellipse cx="60" cy="70" rx="45" ry="26" fill="var(--bg-soft)" stroke="currentColor"/><text x="60" y="75" text-anchor="middle">new</text>
+    <ellipse cx="220" cy="130" rx="45" ry="26" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="220" y="135" text-anchor="middle">ready</text>
+    <ellipse cx="400" cy="130" rx="50" ry="26" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="400" y="135" text-anchor="middle">running</text>
+    <ellipse cx="580" cy="70" rx="55" ry="26" fill="var(--bg-soft)" stroke="currentColor"/><text x="580" y="75" text-anchor="middle">terminated</text>
+    <ellipse cx="310" cy="220" rx="55" ry="26" fill="var(--bg-soft)" stroke="currentColor"/><text x="310" y="225" text-anchor="middle">waiting</text>
+
+    <path d="M95 85 L185 118" stroke="currentColor" fill="none" marker-end="url(#ar3sum)"/><text x="120" y="90" font-size="11">admitted</text>
+    <path d="M265 130 L350 130" stroke="currentColor" fill="none" marker-end="url(#ar3sum)"/><text x="275" y="122" font-size="11">scheduler dispatch</text>
+    <path d="M350 145 L265 145" stroke="currentColor" fill="none" marker-end="url(#ar3sum)"/><text x="285" y="160" font-size="11">interrupt</text>
+    <path d="M450 115 L535 82" stroke="currentColor" fill="none" marker-end="url(#ar3sum)"/><text x="470" y="90" font-size="11">exit</text>
+    <path d="M370 154 L330 197" stroke="currentColor" fill="none" marker-end="url(#ar3sum)"/><text x="400" y="185" font-size="11">I/O or event wait</text>
+    <path d="M285 200 L245 156" stroke="currentColor" fill="none" marker-end="url(#ar3sum)"/><text x="150" y="185" font-size="11">I/O or event completion</text>
+  </g>
+</svg>
+<figcaption>5 สถานะของโพรเซส — สังเกตว่า waiting กลับเข้า ready เท่านั้น ไม่กลับเข้า running ตรง ๆ (ภาพเดียวกับ <a href="lesson-03.html#s1-3">lesson-03#s1-3</a>)</figcaption>
+</figure>
 
 <div class="box note">
   <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
@@ -234,6 +295,39 @@
   <p class="box-t"><span class="ico">🔗</span> เชื่อมโยง</p>
   <p>บทนี้คือ "สนามทดสอบ" ของเครื่องมือจากบทที่ 6 — semaphore กับ monitor ถูกนำมาแก้ปัญหาจริง 3 ข้อที่วงการ OS ใช้เป็นบรรทัดฐานมาตรฐาน และ Bounded-Buffer ในหัวข้อ 2 ก็คือ producer-consumer ตัวเดียวกับที่เจอครั้งแรกในบทที่ 3</p>
 </div>
+
+<figure>
+<svg viewBox="0 0 420 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="diningTitleSum diningDescSum">
+  <title id="diningTitleSum">โต๊ะกลมของนักปรัชญา 5 คน</title>
+  <desc id="diningDescSum">โต๊ะกลมมีชามข้าวอยู่ตรงกลาง มีตะเกียบ 5 คู่วางสลับกับนักปรัชญา 5 คนรอบโต๊ะ แต่ละคนต้องหยิบตะเกียบทั้งสองข้างของตนเองจึงจะกินได้</desc>
+  <circle cx="210" cy="190" r="150" fill="none" stroke="currentColor" stroke-width="2" opacity=".5"/>
+  <circle cx="210" cy="190" r="46" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+  <text x="210" y="184" text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent)">ชามข้าว</text>
+  <text x="210" y="202" text-anchor="middle" font-size="12" fill="var(--fg-soft)">(RICE)</text>
+  <g font-size="13" font-weight="700" fill="var(--fg)">
+    <circle cx="210" cy="40" r="26" fill="var(--pA)"/><text x="210" y="45" text-anchor="middle" fill="#fff">P0</text>
+    <circle cx="353" cy="133" r="26" fill="var(--pB)"/><text x="353" y="138" text-anchor="middle" fill="#fff">P1</text>
+    <circle cx="296" cy="308" r="26" fill="var(--pC)"/><text x="296" y="313" text-anchor="middle" fill="#fff">P2</text>
+    <circle cx="124" cy="308" r="26" fill="var(--pD)"/><text x="124" y="313" text-anchor="middle" fill="#fff">P3</text>
+    <circle cx="67" cy="133" r="26" fill="var(--pE)"/><text x="67" y="138" text-anchor="middle" fill="#fff">P4</text>
+  </g>
+  <g stroke="currentColor" stroke-width="4" stroke-linecap="round">
+    <line x1="278" y1="72" x2="298" y2="105"/>
+    <line x1="333" y1="220" x2="315" y2="255"/>
+    <line x1="210" y1="330" x2="210" y2="295"/>
+    <line x1="105" y1="255" x2="87" y2="220"/>
+    <line x1="122" y1="105" x2="142" y2="72"/>
+  </g>
+  <g font-size="11" fill="var(--fg-soft)">
+    <text x="303" y="98" text-anchor="middle">chop[0]</text>
+    <text x="345" y="245" text-anchor="middle">chop[1]</text>
+    <text x="235" y="322" text-anchor="middle">chop[2]</text>
+    <text x="75" y="245" text-anchor="middle">chop[3]</text>
+    <text x="117" y="98" text-anchor="middle">chop[4]</text>
+  </g>
+</svg>
+<figcaption>นักปรัชญา 5 คน (P0..P4) นั่งรอบโต๊ะ ตะเกียบ 5 ก้านคั่นระหว่างแต่ละคู่ — คนที่ i ต้องใช้ chop[i] และ chop[(i+1)%5] พร้อมกันถึงจะกินได้ (ภาพเดียวกับ <a href="lesson-07.html#s4-1">lesson-07#s4-1</a>)</figcaption>
+</figure>
 
 <p><strong>ตัวอย่างจากบทเรียน:</strong> ทำไมคำตอบ semaphore ของ Dining-Philosophers ถึง deadlock</p>
 <p>นักปรัชญาคนที่ <code>i</code> หยิบ <code>chopstick[i]</code> (ซ้าย) ก่อน แล้วค่อยหยิบ <code>chopstick[(i+1)%5]</code> (ขวา) — ถ้านักปรัชญาทั้ง 5 คนหยิบตะเกียบซ้ายของตัวเอง<strong>พร้อมกันพอดี</strong> ตะเกียบทั้ง 5 ก้านถูกถือครบหมดแล้ว ทุกคนจึงติดรอที่ <code>wait(chopstick[(i+1)%5])</code> เพื่อรอตะเกียบขวา ซึ่งเป็นตะเกียบซ้ายของเพื่อนถัดไปที่ก็กำลังรอตะเกียบขวาของตัวเองเหมือนกัน — เกิด<strong>วงจรการรอ (circular wait)</strong> ที่ไม่มีใครปล่อยคืนเลย เพราะไม่มีใครไปถึง <code>signal()</code> ได้ก่อน ดูเต็ม ๆ ที่ <a href="lesson-07.html#s4-2">lesson-07#s4-2</a></p>
