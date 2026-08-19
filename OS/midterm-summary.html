@@ -415,6 +415,69 @@
 
 <p>สรุปเป็นประโยคเดียว: <strong>process (บท 3) → thread (บท 4) → scheduling (บท 5) → synchronization tools (บท 6) → synchronization ในระบบจริง (บท 7)</strong> โดยมีบทที่ 1 เป็นแผนที่ตั้งต้นและบทที่ 2 เป็นกลไกเชื่อมทุกอย่างเข้ากับเคอร์เนล</p>
 
+<hr>
+
+<h2 id="examguide"><span class="num">✦</span> Exam Guide — คำใบ้ข้อสอบ Midterm 2026 และวิธีอ่าน</h2>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🎯</span> ที่มาของคำใบ้</p>
+  <p>สรุปส่วนนี้อ้างอิงคำใบ้จากฟอร์ม <strong>"OS Feedback Form 2026 (Midterm)"</strong> ของอาจารย์ (01204332) ข้อสอบมี 5 ข้อ รวม 100 คะแนน <strong>เป็นข้อเขียนทั้งหมด ไม่มีตัวเลือก</strong> ธีมรวมของข้อสอบชุดนี้คือ <strong>เอาหลักการไปประยุกต์กับสถานการณ์ใหม่ที่ไม่เคยเห็นมาก่อน มากกว่าท่องจำนิยาม/ชื่อ</strong> — quiz แบบเลือกตอบช่วยได้แค่เช็คความจำ ฝึกจริงต้องฝึก "เขียนอธิบาย" เอง</p>
+</div>
+
+<div class="tablewrap">
+<table>
+<caption>โครงสร้างข้อสอบ 5 ข้อ ตามคำใบ้</caption>
+<thead><tr><th>ข้อ</th><th>คะแนน</th><th>โจทย์บอกว่าอะไร</th><th>บทที่เกี่ยวข้อง</th></tr></thead>
+<tbody>
+<tr><td>Q1</td><td class="num">20</td><td class="l">ตอบคำถาม + เสนอแนะเกี่ยวกับ hypothetical OS (มีพูดถึง API/system call)</td><td class="l">บท 1–2</td></tr>
+<tr><td>Q2</td><td class="num">20</td><td class="l">Scheduling — อธิบายข้อจำกัดได้ แม้เป็นอัลกอริทึมใหม่ที่ไม่เคยเห็น</td><td class="l">บท 5 (+3)</td></tr>
+<tr><td>Q3</td><td class="num">20</td><td class="l">ไม่ระบุหัวข้อ — <strong>ต่อเนื่องกับ Q4</strong></td><td class="l">คาดว่าบท 2–4</td></tr>
+<tr><td>Q4</td><td class="num">10</td><td class="l">ไม่ระบุหัวข้อ — <strong>ต่อเนื่องกับ Q3</strong></td><td class="l">คาดว่าบท 2–4</td></tr>
+<tr><td>Q5</td><td class="num">30</td><td class="l">"จงออกแบบระบบหรือวิธีการ" ด้วย semaphore</td><td class="l">บท 6–7</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">①</span> Q1 (20 คะแนน) — hypothetical OS</p>
+  <p><strong>ไม่ต้องท่องชื่อ system call</strong> อาจารย์บอกชัดว่าไม่ขอให้จำชื่อ syscall แต่ต้อง<strong>เข้าใจว่า API/system call ทำหน้าที่อะไร</strong>ในการออกแบบ OS — อ่านให้แม่น: dual-mode operation + trap (<a href="lesson-01.html#s4">lesson-01#s4</a>), บริการ 6+3 อย่างที่ OS ต้องมี (<a href="lesson-02.html#s1">lesson-02#s1</a>), ทำไมต้องมี API คั่นกลาง system call เพื่อ portability (<a href="lesson-02.html#s3-1">lesson-02#s3-1</a>) แล้วฝึกเขียนตอบแบบ "ถ้า OS สมมตินี้ไม่มี X จะเกิดปัญหาอะไร" — นี่คือรูปแบบคำถามที่วัดว่าเข้าใจจริงหรือแค่ท่องนิยาม</p>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">②</span> Q2 (20 คะแนน) — Scheduling</p>
+  <p>โจทย์วัดว่าอธิบาย<strong>ข้อจำกัด</strong>ของแต่ละอัลกอริทึมได้ไหม รวมถึงอัลกอริทึมสมมติที่ไม่เคยเห็น — จำสูตร (TT/WT/RT) อย่างเดียวไม่พอ ต้องอธิบาย<strong>เหตุผล</strong>เบื้องหลังข้อจำกัดแต่ละตัวได้ด้วย: ทำไม FCFS เจอ convoy effect (<a href="lesson-05.html#s3">lesson-05#s3</a>), ทำไม SJF ต้องเดา burst time (<a href="lesson-05.html#s4">lesson-05#s4</a>), ทำไม RR แลก turnaround กับ fairness (<a href="lesson-05.html#s6">lesson-05#s6</a>), ทำไม Priority เสี่ยง starvation (<a href="lesson-05.html#s7">lesson-05#s7</a>) — ฝึกแบบ: เจออัลกอริทึมใหม่ที่ไม่เคยเห็น ให้ถามตัวเองว่า "รู้ burst time ล่วงหน้าไหม / preemptive ไหม / fair กับงานสั้น-ยาวแค่ไหน" แล้วเดาข้อจำกัดจากนั้น</p>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">③④</span> Q3+Q4 (20+10=30 คะแนน) — ต่อเนื่องกัน หัวข้อไม่ระบุ</p>
+  <p>นี่คือจุดเสี่ยงที่สุดเพราะไม่มี hint ตรง ๆ เลย จาก 7 บท มีแค่บท 1, 5, 6, 7 ที่ hint ชี้ชัดแล้ว เหลือ<strong>บท 2 (OS Services), บท 3 (Process &amp; IPC), บท 4 (Threads &amp; Concurrency)</strong> ที่ยังไม่มี hint คุม — เพราะ Q3/Q4 "ต่อเนื่องกัน" ให้อ่านทั้งสามบทนี้แบบ<strong>อ่านครบ ไม่ข้าม</strong> โดยเฉพาะจุดที่เป็น "ต้นเรื่อง" ของบทหลัง: process states + PCB (<a href="lesson-03.html#s1-3">lesson-03#s1-3</a>), fork/exec/wait (<a href="lesson-03.html#s3">lesson-03#s3</a>), IPC สองโมเดล shared memory vs message passing (<a href="lesson-03.html#s4">lesson-03#s4</a>), เธรดกับ concurrency/parallelism (<a href="lesson-04.html#s2-2">lesson-04#s2-2</a>) — ลักษณะ "ต่อเนื่อง" บ่งชี้ว่าอาจเป็นโจทย์ scenario เดียวที่ Q3 ให้ออกแบบ/อธิบาย process หรือ IPC ก่อน แล้ว Q4 ต่อยอดเป็นผลกระทบด้าน thread/concurrency</p>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⑤</span> Q5 (30 คะแนน) — semaphore, "จงออกแบบ"</p>
+  <p>คะแนนเยอะที่สุดในข้อสอบ และคำว่า "จงออกแบบระบบหรือวิธีการ" คือคำเตือนว่า<strong>ไม่ใช่แค่ท่อง solution ปัญหาคลาสสิก</strong> (bounded-buffer/readers-writers/dining-philosophers) มาเขียนซ้ำ แต่ต้อง<strong>ออกแบบเองได้</strong>กับสถานการณ์ที่อาจไม่เคยเจอ — สิ่งที่ต้องฝึกจริงคือกระบวนการคิด ไม่ใช่ท่อง pseudocode: (1) ระบุว่าอะไรคือ shared resource (2) ต้องการ mutual exclusion อย่างเดียวหรือ "บังคับลำดับ" ด้วย (init=1 vs init=0, <a href="lesson-06.html#s6">lesson-06#s6</a>) (3) ตรวจว่า wait() เรียงลำดับถูกไหมเพื่อไม่ให้เกิด deadlock แบบ Dining-Philosophers (<a href="lesson-07.html#s4-2">lesson-07#s4-2</a>) — ลองฝึกออกแบบปัญหาสมมติเอง 2-3 ข้อจากสถานการณ์ที่ไม่ใช่ 3 ปัญหาคลาสสิกเป๊ะ ๆ</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✂️</span> ตัดออกได้ — ไม่ถูกถามเจาะจง</p>
+  <p>อาจารย์ระบุชัดว่าหัวข้อเหล่านี้<strong>ไม่ได้ถูกถามโดยเจาะจง</strong> (แต่ใช้ตอบได้ตามปกติถ้าเกี่ยวข้อง): <strong>Linux, pthread, gcc (compiler), static/dynamic linking, Java, monitor</strong> — แปลว่าไม่ต้องนั่งท่อง syntax pthread หรือรายละเอียด linking ให้แม่น และ Q5 ไม่น่าจะบังคับให้เขียนคำตอบด้วย monitor (เขียนด้วย semaphore เป็นหลักได้เลย) เอาเวลาไปฝึกข้อ Q1-Q5 ด้านบนแทนจะคุ้มกว่า</p>
+</div>
+
+<div class="tablewrap">
+<table>
+<caption>สรุประดับความเข้มในการอ่าน แบ่งตามความชัดของ hint</caption>
+<thead><tr><th>ระดับ</th><th>บท/หัวข้อ</th><th>ควรทำอย่างไร</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>เข้มสุด — ต้องเขียนตอบได้เอง</strong></td><td class="l">บท 5 (Scheduling), บท 6–7 (Synchronization/semaphore)</td><td class="l">อ่านซ้ำจนอธิบายเหตุผล/ข้อจำกัดได้ด้วยคำพูดตัวเอง ฝึกออกแบบสถานการณ์ใหม่ ไม่ใช่แค่จำสูตร/pseudocode</td></tr>
+<tr><td class="l"><strong>เข้ม — อ่านครบไม่ข้าม</strong></td><td class="l">บท 2 (OS Services), บท 3 (Process &amp; IPC), บท 4 (Threads)</td><td class="l">ไม่มี hint ตรง แปลว่าเสี่ยงสุด อ่านทุกหัวข้อ เน้นความเข้าใจ concept มากกว่าจำรายละเอียดยิบย่อย</td></tr>
+<tr><td class="l"><strong>พื้นฐาน — เข้าใจภาพรวมพอ</strong></td><td class="l">บท 1 (Introduction)</td><td class="l">เป็นฐานของ Q1 แต่ไม่ต้องท่องชื่อ syscall — เข้าใจ dual-mode/services/resource management พอนำไปต่อยอด Q1 ได้</td></tr>
+<tr><td class="l"><strong>ผ่าน ๆ พอ — ไม่ถูกถามเจาะจง</strong></td><td class="l">Linux, pthread, gcc, static/dynamic linking, Java, monitor</td><td class="l">อ่านผ่านให้พอเข้าใจไอเดีย ใช้อ้างอิงในคำตอบได้ถ้าเกี่ยวข้อง แต่ไม่ต้องท่อง syntax/รายละเอียด</td></tr>
+</tbody>
+</table>
+</div>
+
+<hr>
+
 <div class="box note">
   <p class="box-t"><span class="ico">📖</span> จบ Midterm Summary</p>
   <p>นี่คือสรุปกระชับที่สุดแล้ว หากยังไม่มั่นใจหัวข้อไหน ให้กลับไปอ่านบทเต็มตรงลิงก์ที่กำกับไว้ในแต่ละ bullet ด้านบน <a href="index.html">กลับไปหน้าสารบัญรวม</a></p>
