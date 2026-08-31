@@ -8,6 +8,7 @@
 | DataCom & Network | `#1d6fa8` (ฟ้า) | `#7ec8f2` |
 | ComSys (Computer Systems) | `#5b3a9e` (ม่วง) | `#b79bf0` |
 | AIEmpowered (AI-Empowered Digital Life) | `#0e7c86` (เขียวอมฟ้า/teal) | `#6fd6df` |
+| TOEIC (TOEIC Tips and Tricks) | `#a8324a` (แดงอมชมพู/crimson) | `#f2879c` |
 
 **เมื่อทำวิชาใหม่เสร็จ ให้เพิ่มแถวใหม่ลงตารางนี้ทันที** (อย่าลืม — ไฟล์นี้คือความจำระยะยาวของ agent ตัวถัดไป)
 
