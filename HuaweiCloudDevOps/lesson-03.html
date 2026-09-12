@@ -1,0 +1,2076 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 3: Cloud Native Infrastructure — Kubernetes — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 3</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ <code>03 Chapter 3 Cloud Native Infrastructure - Kubernetes (updated).pdf</code> 63 หน้า<br>
+    หลักสูตร Huawei HCCDA – Cloud Native<br>
+    น้ำหนักข้อสอบ 19% (สูงสุดร่วมกับบทที่ 5)
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 3: Cloud Native Infrastructure — Kubernetes</h1>
+<p class="subtitle">สมองและกล้ามเนื้อของ cloud native — ระบบที่คอยดูแลให้ container จำนวนมหาศาลทำงานตามที่เราสั่งไว้ตลอดเวลา</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>03 Chapter 3 Cloud Native Infrastructure - Kubernetes (updated).pdf</code> ทั้ง 63 หน้า · หลักสูตร Huawei HCCDA – Cloud Native · น้ำหนักข้อสอบ theory 19%</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p>
+  <p>สไลด์ต้นฉบับเป็น<em>โครงร่าง</em>หัวข้อและตัวอย่างสั้นๆ บทเรียนนี้ขยายทุกหัวข้อบนสไลด์ให้เป็นคำอธิบายเต็มด้วยภาษาของผู้เขียนเอง (ไม่ใช่การคัดลอกสไลด์หรือ transcript ของคอร์ส) พร้อมไดอะแกรมที่วาดขึ้นใหม่ทั้งหมดและตัวอย่างเพิ่มเติม อ่านเรียงจากบนลงล่างได้เลย</p>
+  <p>ศัพท์เทคนิคจะคงเป็นภาษาอังกฤษเสมอ (Pod, Deployment, kubelet, ...) เพราะข้อสอบจริงเป็นภาษาอังกฤษ — วงเล็บคำแปลไทยไว้ให้ครั้งแรกที่ศัพท์แต่ละตัวปรากฏ</p>
+  <p>ท้ายทุกหัวข้อย่อยมีชุดคำถามให้ลองตอบ <strong>กดตอบแล้วเฉลยทันที</strong> พร้อมอธิบายว่าทำไมตัวเลือกที่คุณเลือกถึงผิด ถ้าตอบผิดเยอะให้กลับไปอ่านหัวข้อนั้นใหม่แล้วกด "ลองใหม่" ท้ายบทมีแบบฝึกหัดรวมอีกชุดใหญ่ 6 ข้อ</p>
+  <p>กล่องสีต่างๆ มีความหมายต่างกัน: <span style="color:var(--info)"><strong>ฟ้า</strong></span> = เป้าหมายการเรียนรู้, <span style="color:var(--ok)"><strong>เขียว</strong></span> = สรุปประเด็นสำคัญ, <span style="color:var(--warn)"><strong>เหลือง</strong></span> = จุดที่สไลด์คลุมเครือ/ขัดแย้ง/พิมพ์ตก, <span style="color:var(--extra)"><strong>ม่วง</strong></span> = ความรู้เสริมที่<strong>ไม่มีอยู่บนสไลด์</strong> (ผู้เขียนเติมให้เพื่อความเข้าใจ เพราะบางหัวข้อที่โจทย์ข้อสอบกำหนดไว้ สไลด์พูดถึงแค่ผ่านๆ)</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า container orchestration แก้ปัญหาอะไร และทำไม Kubernetes ถึงกลายเป็นมาตรฐานของอุตสาหกรรม</li>
+    <li>วาดและอธิบายสถาปัตยกรรม Kubernetes ได้ทั้งฝั่ง control plane (api-server, etcd, scheduler, controller-manager) และฝั่ง node (kubelet, kube-proxy, container runtime)</li>
+    <li>ไล่ลำดับเหตุการณ์ตั้งแต่พิมพ์ <code>kubectl apply</code> จนเกิด Pod จริงบน node ได้ทีละขั้น</li>
+    <li>เลือกชนิด workload ให้ตรงกับสถานการณ์ได้ — Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, CronJob</li>
+    <li>เปรียบเทียบ Service ทั้ง 4 แบบ (ClusterIP, NodePort, LoadBalancer, Headless) กับ Ingress และบอกได้ว่าเมื่อไรควรใช้ตัวไหน</li>
+    <li>แยกความแตกต่างของ ConfigMap กับ Secret และเลือก volume/PV/PVC/StorageClass ให้เหมาะกับงาน</li>
+    <li>อธิบายกลไกของ Horizontal Pod Autoscaler (HPA) และเข้าใจ label/selector ทั้งแบบ equality-based และ set-based</li>
+  </ul>
+</div>
+
+<h4>โครงเรื่องของบท</h4>
+<p>สไลด์ต้นฉบับวางโครงไว้ 5 หัวข้อใหญ่ (Container Cluster Management, Architecture &amp; Core Concepts, Application Orchestration &amp; Management, Service Release, Storage Management) บทเรียนนี้จัดกลุ่มใหม่เป็น 7 ส่วนให้อ่านลื่นขึ้น แต่เนื้อหาครบทุกหัวข้อบนสไลด์เหมือนเดิม: <strong>(1) ภาพรวมและที่มา</strong> → <strong>(2) สถาปัตยกรรม control plane/node</strong> → <strong>(3) Pod, Label, Namespace</strong> → <strong>(4) Workload ทั้ง 6 ชนิด</strong> → <strong>(5) Service และ Ingress</strong> → <strong>(6) Configuration และ Storage</strong> → <strong>(7) Horizontal Pod Autoscaler</strong></p>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> ทำไมต้องมี Kubernetes</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไม container เดี่ยวๆ (docker run ทีละตัว) ถึงไม่พอสำหรับ production ขนาดใหญ่</li>
+    <li>บอกประโยชน์หลักของ container orchestration ได้อย่างน้อย 4 ข้อ</li>
+    <li>เล่าประวัติคร่าวๆ ของ Kubernetes ได้ว่ามาจากไหน ใครสร้าง และอยู่ภายใต้องค์กรอะไร</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 ปัญหาที่ container เดี่ยวๆ แก้ไม่ได้</h3>
+
+<p>บทที่ 2 พาไปรู้จัก container (คอนเทนเนอร์) ว่าเป็นวิธี package แอปพลิเคชันพร้อม dependency ให้รันได้เหมือนกันทุกที่ ปัญหาคือถ้าคุณมีแค่ container เดียวบนเครื่องเดียว การจัดการยังทำมือได้ไม่ยาก แต่พอระบบจริงในองค์กรโตขึ้น สถานการณ์จะเปลี่ยนไปทันที ลองนึกภาพระบบที่ต้องรัน container เป็นร้อยตัวกระจายอยู่บนเครื่องหลายสิบเครื่อง คำถามที่ตามมาคือ: ถ้าเครื่องหนึ่งเสีย ใครจะย้าย container ไปเครื่องอื่นให้อัตโนมัติ? ถ้าต้องเพิ่มจำนวน container จาก 3 เป็น 10 ตัวตอนมีคนใช้งานเยอะ ใครจะกระจายงานไปยังเครื่องที่ว่างที่สุด? ถ้า container ตัวใหม่มี IP เปลี่ยนไปทุกครั้งที่สร้างใหม่ ตัวอื่นจะรู้ได้อย่างไรว่าจะติดต่อไปที่ไหน?</p>
+
+<p>นี่คือช่องว่างที่ <strong>container orchestration (การจัดการวงออร์เคสตราของคอนเทนเนอร์)</strong> เข้ามาเติมเต็ม คำว่า "orchestration" สื่อถึงวาทยกรที่ควบคุมวงดนตรีให้เล่นประสานกัน — ระบบ orchestration ทำหน้าที่คล้ายกัน คือคอยสั่งว่า container ตัวไหนควรรันบนเครื่องไหน กี่ตัว เชื่อมต่อกันอย่างไร และถ้ามีปัญหาให้แก้ไขอัตโนมัติโดยไม่ต้องรอคนมานั่งเฝ้า</p>
+
+<p>ประโยชน์หลักที่ container orchestration มอบให้มี 4 กลุ่มใหญ่ ได้แก่ <strong>(1) การจัดสรรทรัพยากรและ scheduling อย่างยืดหยุ่น</strong> — ระบบเลือกเองว่า container ควรไปลงเครื่องไหนตามทรัพยากรที่ว่าง <strong>(2) การ deploy และค้นพบบริการอัตโนมัติ (automatic deployment and service discovery)</strong> — สร้าง container ใหม่และให้ตัวอื่นหาเจอได้เองแม้ IP จะเปลี่ยน <strong>(3) การมอนิเตอร์และงานดูแลระบบอย่างมีประสิทธิภาพ (efficient monitoring and O&amp;M)</strong> — ตรวจสุขภาพ container ตลอดเวลาและรายงานหรือแก้ไขทันทีที่ผิดปกติ และ <strong>(4) ความสามารถขยายตัวและความพร้อมใช้งานสูง (scalability and high availability)</strong> — เพิ่ม/ลดจำนวน container ตามโหลด และให้ระบบยังทำงานต่อได้แม้บางส่วนล่ม</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
+  <p>ถ้าเปรียบเทียบกับ Docker Compose ที่หลายคนคุ้นเคยตอนเริ่มเรียน container — Compose เหมาะกับเครื่องเดียว ไม่มีกลไก self-healing (การซ่อมตัวเองอัตโนมัติ) ข้ามเครื่อง และไม่รองรับการ scale ข้าม node ส่วน Kubernetes ถูกออกแบบมาตั้งแต่ต้นให้ทำงานข้ามคลัสเตอร์หลายเครื่อง นี่คือเส้นแบ่งสำคัญระหว่าง "เครื่องมือรันคอนเทนเนอร์" กับ "เครื่องมือ orchestration ระดับคลัสเตอร์" ที่ข้อสอบชอบถามแยกความแตกต่าง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.1 — ทำไมต้องมี orchestration",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมของคุณมี container 40 ตัวกระจายอยู่บน 8 เครื่อง อยู่มาวันหนึ่งเครื่องหนึ่งไฟดับกะทันหัน ระบบ orchestration ที่ดีควรทำอะไรเป็นอันดับแรก",
+      "options": [
+        {
+          "t": "ตรวจพบว่า container บนเครื่องที่ล่มหายไป แล้วสร้าง container ทดแทนบนเครื่องอื่นที่ยังมีทรัพยากรว่างโดยอัตโนมัติ",
+          "why": "ถูกต้อง — นี่คือประโยชน์ข้อ scalability and high availability ของ orchestration โดยตรง ระบบต้องตรวจจับความผิดปกติและ schedule container ใหม่ไปยังเครื่องที่ยังพร้อมใช้งานโดยไม่ต้องรอคนสั่ง"
+        },
+        {
+          "t": "หยุดทุก container บนเครื่องอื่นเพื่อป้องกันปัญหาลุกลาม",
+          "why": "ผิด เพราะการหยุดบริการอื่นที่ยังทำงานปกติจะทำให้ระบบพร้อมใช้งานแย่ลงไปอีก ขัดกับเป้าหมาย high availability ที่ orchestration ต้องการรักษาไว้"
+        },
+        {
+          "t": "ส่งอีเมลแจ้งทีมแล้วรอให้วิศวกร SSH เข้าไปสร้าง container ใหม่ด้วยมือ",
+          "why": "ผิด เพราะนี่คือวิธีทำงานแบบไม่มี orchestration เลย ซึ่งเป็นปัญหาที่บทเรียนข้อ 1.1 ยกตัวอย่างไว้ตรงๆ ว่า container เดี่ยวๆ แก้ปัญหานี้ไม่ได้ในสเกลใหญ่ การพึ่งคนตอบสนองช้ากว่าระบบอัตโนมัติมาก"
+        },
+        {
+          "t": "ลบข้อมูลการตั้งค่าของเครื่องที่ล่มทิ้งทั้งหมดเพื่อเริ่มใหม่",
+          "why": "ผิด เพราะการลบการตั้งค่าไม่เกี่ยวกับการกู้คืนบริการเลย และเป็นการกระทำที่เสี่ยงทำให้ข้อมูลหายโดยไม่จำเป็น"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Docker Compose มีกลไก schedule container ข้ามหลายเครื่อง (multi-node) ในตัวเทียบเท่ากับ Kubernetes",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Docker Compose ถูกออกแบบมาให้จัดการ container บนเครื่องเดียวเป็นหลัก ไม่มีกลไก orchestration ข้ามคลัสเตอร์แบบที่ Kubernetes มี"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — Compose ไม่มีความสามารถกระจายงานข้าม node หรือ self-healing ข้ามเครื่องแบบ Kubernetes นี่คือเหตุผลที่องค์กรขนาดใหญ่เปลี่ยนมาใช้ Kubernetes เมื่อระบบโตเกินเครื่องเดียว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 จาก Borg สู่ Kubernetes</h3>
+
+<p>Kubernetes ไม่ได้เกิดขึ้นจากศูนย์ แต่มีรากฐานมาจากระบบภายในของ Google ที่ชื่อ <strong>Borg</strong> ซึ่ง Google ใช้บริหารจัดการ container นับพันล้านตัวทั่วศูนย์ข้อมูลของตัวเองมานานหลายปีก่อนที่โลกภายนอกจะรู้จัก container ด้วยซ้ำ Google นำประสบการณ์และแนวคิดจาก Borg มาออกแบบใหม่เป็นซอฟต์แวร์โอเพนซอร์สที่ใครก็ใช้ได้ ชื่อว่า Kubernetes (มาจากภาษากรีกแปลว่า "นายท้ายเรือ" หรือ "ผู้บังคับเรือ" สื่อถึงหน้าที่ควบคุมกองเรือ container) เขียนด้วยภาษา Go ทั้งหมด</p>
+
+<p>Kubernetes เวอร์ชัน 1.0 เปิดตัวอย่างเป็นทางการเมื่อ <strong>22 กรกฎาคม 2015</strong> ในฐานะเครื่องมือจัดการ container cluster ในช่วงเวลาเดียวกันนั้น Google ร่วมกับ Linux Foundation และพันธมิตรอื่นก่อตั้ง <strong>Cloud Native Computing Foundation (CNCF)</strong> ขึ้นมา เพื่อผลักดันระบบนิเวศของเทคโนโลยี container ให้เติบโต และมอบ Kubernetes ให้เป็นโครงการโอเพนซอร์สโครงการแรกที่อยู่ภายใต้การดูแลของ CNCF การที่ Kubernetes อยู่ใต้ CNCF ซึ่งเป็นองค์กรกลางไม่ขึ้นกับบริษัทใดบริษัทหนึ่ง ก็เป็นปัจจัยสำคัญที่ทำให้หลายบริษัท (รวมถึง Huawei, AWS, Microsoft) กล้าเข้าร่วมพัฒนาและใช้งานร่วมกัน จนกลายเป็นมาตรฐานโดยพฤตินัย (de facto standard) ของวงการ container orchestration</p>
+
+<p>ก่อนหน้าที่ Kubernetes จะกลายเป็นมาตรฐาน วงการเครื่องมือจัดการ container ยังกระจัดกระจาย (diverse frameworks) มีหลายเจ้าแข่งกันอยู่ จุดเปลี่ยนสำคัญคือวันที่ <strong>17 ตุลาคม 2017</strong> เมื่อ Docker Inc. เองประกาศรองรับ Kubernetes อย่างเป็นทางการ (แม้ Docker จะเคยมีเครื่องมือ orchestration ของตัวเองชื่อ Docker Swarm) เหตุการณ์นี้ถือเป็นสัญญาณว่าตลาดยอมรับ Kubernetes เป็นผู้ชนะ และตั้งแต่นั้นมา Kubernetes ก็กลายเป็น unified framework (กรอบงานรวมศูนย์) ที่แทบทุกค่ายคลาวด์ใหญ่รองรับ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.2 — ประวัติ Kubernetes",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายความสัมพันธ์ระหว่าง Borg กับ Kubernetes ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "ทั้งสองระบบไม่มีความเกี่ยวข้องกัน เป็นเพียงความบังเอิญที่ใช้แนวคิดคล้ายกัน",
+          "why": "ผิด — สไลด์ระบุความเชื่อมโยงตรงๆ ว่า Kubernetes เกิดจากประสบการณ์ของ Borg ไม่ใช่ความบังเอิญ"
+        },
+        {
+          "t": "Kubernetes นำแนวคิดและประสบการณ์จากระบบ Borg ภายในของ Google มาออกแบบใหม่เป็นซอฟต์แวร์โอเพนซอร์ส",
+          "why": "ถูกต้อง — สไลด์ระบุตรงว่า Kubernetes was born out of Google's internal Borg project นี่คือที่มาของสถาปัตยกรรมหลายอย่างใน Kubernetes ที่คล้ายกับแนวคิดของ Borg"
+        },
+        {
+          "t": "Borg เป็นโครงการที่ CNCF สร้างขึ้นแทนที่ Kubernetes",
+          "why": "ผิด — CNCF ก่อตั้งขึ้นพร้อมกับการที่ Kubernetes กลายเป็นโครงการโอเพนซอร์สแรกของ CNCF ไม่ได้สร้าง Borg ขึ้นมาแทนที่อะไร และ Borg ก็ไม่เคยเป็นโครงการโอเพนซอร์ส"
+        },
+        {
+          "t": "Borg คือชื่อรุ่นทดสอบ (beta) ของ Kubernetes ก่อนเปิดตัวจริง",
+          "why": "ผิด — Borg เป็นระบบคนละตัวที่ Google ใช้ภายในองค์กรมานานก่อน Kubernetes จะถือกำเนิด ไม่ใช่รุ่นทดสอบของ Kubernetes"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Kubernetes เป็นโครงการโอเพนซอร์สแรกที่เข้าอยู่ภายใต้การดูแลของ Cloud Native Computing Foundation (CNCF)",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความนี้ตรงกับสไลด์จริงๆ Kubernetes ถูกระบุชัดว่าเป็น first open-source project ของ CNCF"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุว่า Google ร่วมก่อตั้ง CNCF แล้วนำ Kubernetes เข้าเป็นโครงการโอเพนซอร์สแรกของ CNCF ทันที"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "Kubernetes v1.0 เปิดตัวอย่างเป็นทางการในปี ค.ศ. ใด (ตอบเป็นเลขปี)",
+      "answer": 2015,
+      "tol": 0,
+      "unit": "ปี",
+      "explain": "สไลด์ระบุวันที่ชัดเจนว่า Kubernetes v1.0 was officially released on July 22, 2015",
+      "wrongHint": "ถ้าตอบ 2017 แสดงว่าสับสนกับปีที่ Docker ประกาศรองรับ Kubernetes อย่างเป็นทางการ ซึ่งเป็นคนละเหตุการณ์กัน"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>Container orchestration แก้ปัญหาที่ container เดี่ยวๆ ทำไม่ได้: การจัดสรรทรัพยากร, service discovery, มอนิเตอร์/O&amp;M, scalability &amp; high availability</li>
+    <li>Kubernetes มาจากประสบการณ์ Borg ของ Google เขียนด้วย Go เปิดตัว v1.0 วันที่ 22 กรกฎาคม 2015 และเป็นโครงการแรกของ CNCF</li>
+    <li>17 ตุลาคม 2017 คือจุดเปลี่ยนสำคัญที่ Docker ประกาศรองรับ Kubernetes ทำให้ตลาดรวมศูนย์เป็นมาตรฐานเดียว</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s2"><span class="num">2.</span> สถาปัตยกรรม Kubernetes: Control Plane และ Node</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>วาดสถาปัตยกรรม Kubernetes cluster ได้ ระบุได้ว่าอะไรอยู่ฝั่ง control plane อะไรอยู่ฝั่ง node</li>
+    <li>บอกหน้าที่ของ api-server, etcd, kube-scheduler, kube-controller-manager ได้ครบ</li>
+    <li>บอกหน้าที่ของ kubelet, kube-proxy, container runtime, add-on บน node ได้ครบ</li>
+    <li>อธิบายบทบาทของ CRI, CNI, CSI ว่าเป็นจุดเชื่อมต่อกับระบบภายนอกแบบใด</li>
+    <li>ไล่ลำดับเหตุการณ์ตั้งแต่ <code>kubectl apply</code> จนเกิด Pod จริงบน node ได้ทีละขั้น</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 Control Plane: สมองของคลัสเตอร์</h3>
+
+<p>Kubernetes cluster (คลัสเตอร์) หนึ่งชุดประกอบด้วยเครื่องอย่างน้อยสองประเภท: <strong>master node</strong> (บางเอกสารรุ่นใหม่เรียกว่า control plane node) และ <strong>worker node</strong> โดยแต่ละเครื่องจะเป็น physical machine (PM, เครื่องจริง) หรือ virtual machine (VM, เครื่องเสมือน) ก็ได้ ไม่จำกัด</p>
+
+<p>Master node ทำหน้าที่เป็น "สมอง" ของคลัสเตอร์ คอยตัดสินใจเรื่องภาพรวมทั้งหมด เช่นว่า Pod ตัวไหนควรไปรันที่ node ไหน ปกติแล้ว master node จะ<strong>ไม่</strong>รัน container ของผู้ใช้เอง (คือไม่ใช่ที่ที่แอปพลิเคชันจริงทำงาน) และเพื่อความทนทานต่อความเสียหาย (high availability) คลัสเตอร์จริงในโปรดักชันมักตั้ง master หลายตัวพร้อมกัน ไม่ใช่ตัวเดียวโดดๆ ที่ถ้าตายแล้วทั้งคลัสเตอร์เป็นอัมพาต</p>
+
+<p>ภายใน master node มีองค์ประกอบ (component) หลัก 4 ตัวที่รวมกันเรียกว่า <strong>control plane</strong>:</p>
+
+<ul>
+  <li><strong>kube-apiserver</strong> — เป็นประตูหน้าบ้าน (front-end) ของทั้ง control plane ทุกคำสั่งไม่ว่าจะมาจาก <code>kubectl</code>, dashboard, หรือโปรแกรมอื่นใด ต้องผ่าน api-server เท่านั้น มันเปิด Kubernetes API ให้เรียกใช้ผ่าน REST และถูกออกแบบให้ scale horizontally ได้ (คือเพิ่มจำนวน instance ของ api-server ขนานกันได้เมื่อโหลดสูง)</li>
+  <li><strong>etcd</strong> — ฐานข้อมูล key-value ที่เก็บสถานะทั้งหมดของคลัสเตอร์ ทั้งการตั้งค่าและสถานะปัจจุบันของทุกออบเจกต์ (object) ถือเป็น "ความจำ" เพียงที่เดียวของทั้งคลัสเตอร์ — ถ้า etcd ข้อมูลหาย คลัสเตอร์ก็ลืมว่าเคยมีอะไรอยู่บ้าง</li>
+  <li><strong>kube-scheduler</strong> — คอยเฝ้าดู Pod ที่เพิ่งถูกสร้างแต่ยังไม่ได้ถูกกำหนดว่าจะไปลง node ไหน (unassigned) แล้วเลือก node ที่เหมาะสมที่สุดให้ โดยพิจารณาจากทรัพยากรที่ node แต่ละตัวมีเหลือ, ข้อจำกัดที่ผู้ใช้กำหนด (เช่น affinity/taint) และปัจจัยอื่นๆ</li>
+  <li><strong>kube-controller-manager</strong> — เป็นตัวควบคุมนโยบาย (policy control) รันชุด controller ย่อยหลายตัวพร้อมกัน (เช่น replication controller, node controller, service controller) แต่ละตัวคอยเฝ้าดูว่าสถานะปัจจุบันตรงกับสถานะที่ต้องการหรือยัง ถ้าไม่ตรงก็ลงมือแก้ไขให้ตรง — หลักการนี้เรียกว่า <strong>reconciliation loop</strong> (ลูปการปรับสถานะให้ตรงเป้า) ซึ่งเป็นหัวใจของการทำงานแบบ declarative ทั้งหมดใน Kubernetes</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 380" role="img" aria-labelledby="fig-arch">
+  <title id="fig-arch">สถาปัตยกรรม Kubernetes: control plane และ node</title>
+  <defs>
+    <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="12.5" fill="currentColor">
+    <rect x="10" y="10" width="700" height="360" rx="10" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 3"/>
+    <text x="20" y="30" font-weight="700">Cluster</text>
+
+    <rect x="30" y="45" width="300" height="150" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".55"/>
+    <text x="45" y="65" font-weight="700" fill="var(--info)">Master node (control plane)</text>
+    <rect x="45" y="78" width="120" height="34" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="105" y="99" text-anchor="middle">kube-apiserver</text>
+    <rect x="175" y="78" width="115" height="34" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="232" y="99" text-anchor="middle">etcd</text>
+    <rect x="45" y="122" width="120" height="34" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="105" y="143" text-anchor="middle" font-size="11.5">kube-scheduler</text>
+    <rect x="175" y="122" width="115" height="34" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="232" y="139" text-anchor="middle" font-size="11">kube-controller-</text><text x="232" y="151" text-anchor="middle" font-size="11">manager</text>
+    <text x="45" y="182" font-size="11" fill="var(--fg-soft)">ปกติไม่รัน container ของผู้ใช้</text>
+
+    <rect x="390" y="45" width="300" height="150" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".55"/>
+    <text x="405" y="65" font-weight="700" fill="var(--accent)">Worker node</text>
+    <rect x="405" y="78" width="120" height="30" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="465" y="98" text-anchor="middle">kubelet</text>
+    <rect x="535" y="78" width="140" height="30" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="605" y="98" text-anchor="middle">kube-proxy</text>
+    <rect x="405" y="114" width="120" height="30" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="465" y="134" text-anchor="middle" font-size="11">container runtime</text>
+    <rect x="535" y="114" width="140" height="30" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="605" y="134" text-anchor="middle">add-on</text>
+    <rect x="405" y="152" width="270" height="34" rx="5" fill="var(--card)" stroke="var(--accent)" stroke-dasharray="3 2"/>
+    <text x="540" y="173" text-anchor="middle" font-size="11.5">Pod (container 1..N)</text>
+
+    <line x1="330" y1="120" x2="386" y2="120" stroke="currentColor" stroke-width="1.6" marker-end="url(#a1)"/>
+    <text x="358" y="112" text-anchor="middle" font-size="10.5">สั่งงานผ่าน API</text>
+
+    <rect x="290" y="240" width="140" height="34" rx="6" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="360" y="261" text-anchor="middle">kubectl (ผู้ใช้)</text>
+    <line x1="360" y1="238" x2="200" y2="120" stroke="currentColor" stroke-width="1.4" marker-end="url(#a1)"/>
+    <text x="230" y="220" font-size="10.5">คำสั่ง / YAML</text>
+
+    <text x="30" y="290" font-size="11.5" fill="var(--fg-soft)">CRI (Container Runtime Interface) · CNI (Container Network Interface) · CSI (Container Storage Interface)</text>
+    <text x="30" y="310" font-size="11.5" fill="var(--fg-soft)">คือประตูเชื่อมระหว่าง kubelet/kube-proxy กับ backend ภายนอก (runtime จริง, ปลั๊กอินเครือข่าย, ระบบ storage)</text>
+    <rect x="30" y="325" width="660" height="34" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".25"/>
+    <text x="360" y="346" text-anchor="middle" font-size="11.5">Worker node ตัวอื่นๆ ในคลัสเตอร์เดียวกัน มีโครงสร้างซ้ำแบบเดียวกันนี้ได้หลายสิบ-หลายร้อยตัว</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 10-13 — ฝั่งซ้าย (ฟ้า) คือ control plane ที่ตัดสินใจ ฝั่งขวา (เขียว) คือ node ที่งานจริงเกิดขึ้น ลูกศรกลางแสดงว่าการสั่งงานทั้งหมดต้องผ่าน kube-apiserver เป็นประตูเดียว</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
+  <p>จุดที่ข้อสอบชอบเล่นคือ "master ตัวไหนทำอะไร" ให้จำง่ายๆ ว่า <strong>api-server = ประตู</strong>, <strong>etcd = ความจำ</strong>, <strong>scheduler = คนจัดที่นั่ง</strong>, <strong>controller-manager = คนคอยตรวจสอบและแก้ไขให้ตรงเป้า</strong> ทั้ง 4 ตัวนี้ทำงานแยกกันเป็นอิสระ (loosely coupled) สื่อสารกันผ่าน api-server เท่านั้น ไม่มีตัวไหนคุยตรงกับ etcd โดยไม่ผ่าน api-server เลย ยกเว้น api-server เองที่เชื่อมตรงกับ etcd</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.1 — Control Plane",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมของคุณรัน <code>kubectl scale deployment web --replicas=5</code> ส่วนประกอบใดของ control plane เป็นจุดแรกที่รับคำสั่งนี้เข้ามา",
+      "options": [
+        {
+          "t": "kube-scheduler เพราะเป็นตัวที่ตัดสินใจเรื่องจำนวน replica",
+          "why": "ผิด — scheduler มีหน้าที่เลือก node ให้ Pod ที่ยังไม่มี node เท่านั้น ไม่ได้จัดการเรื่องจำนวน replica ซึ่งเป็นหน้าที่ของ controller (ReplicaSet controller ภายใน kube-controller-manager)"
+        },
+        {
+          "t": "kubelet บน worker node เพราะเป็นตัวที่สร้าง Pod จริง",
+          "why": "ผิด — kubelet อยู่บน worker node ไม่ใช่ control plane และจะไม่รู้เรื่องคำสั่งนี้จนกว่า api-server จะบันทึกลง etcd แล้ว scheduler กำหนด node เรียบร้อยก่อน"
+        },
+        {
+          "t": "kube-apiserver เพราะเป็น front-end เดียวของ control plane ที่เปิด REST API ให้ kubectl เรียกใช้",
+          "why": "ถูกต้อง — kubectl ทุกคำสั่งจะยิง HTTP request ไปที่ kube-apiserver เสมอ ไม่มีทางลัดไปคุยกับ etcd หรือ scheduler ตรงๆ ได้เลย"
+        },
+        {
+          "t": "etcd เพราะเป็นที่เก็บข้อมูลสถานะทั้งหมดของคลัสเตอร์",
+          "why": "ผิด — etcd เป็นแค่ฐานข้อมูลเก็บสถานะ ไม่มีการเปิด API ให้ kubectl เรียกโดยตรง มันถูกเข้าถึงผ่าน kube-apiserver เท่านั้น"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "Node ตัวหนึ่งมีทรัพยากร CPU ว่างเยอะที่สุดในคลัสเตอร์ แต่ Pod ใหม่กลับไม่ถูกส่งไปลงที่ node นั้น ส่วนประกอบใดที่ควรตรวจสอบเป็นอันดับแรก",
+      "options": [
+        {
+          "t": "kube-apiserver เพราะอาจปฏิเสธคำขอสร้าง Pod",
+          "why": "ผิด — ถ้า api-server ปฏิเสธคำขอ Pod จะไม่ถูกสร้างเลยตั้งแต่แรก แต่โจทย์บอกว่า Pod ถูกสร้างแล้วเพียงแค่ไม่ได้ไปลงที่ node ที่คาดไว้ ซึ่งชี้ไปที่ scheduler ไม่ใช่ api-server"
+        },
+        {
+          "t": "add-on บน worker node เพราะอาจขวางการติดตั้ง Pod",
+          "why": "ผิด — add-on มีหน้าที่เสริมความสามารถของคลัสเตอร์ (เช่น DNS, dashboard) ไม่ได้เกี่ยวข้องกับการตัดสินใจว่า Pod จะไปลง node ไหน"
+        },
+        {
+          "t": "etcd เพราะข้อมูลทรัพยากรของ node น่าจะถูกบันทึกผิด",
+          "why": "ผิด — etcd แค่เก็บข้อมูลตามที่ node รายงานเข้ามา ไม่ได้มีหน้าที่ตัดสินใจเลือก node ปัญหานี้เกี่ยวกับ logic การเลือก node ซึ่งเป็นหน้าที่ของ scheduler โดยตรง"
+        },
+        {
+          "t": "kube-scheduler และเงื่อนไขการเลือก node (เช่น taint, affinity, resource request) ที่อาจกันไม่ให้ Pod นี้ไปลงที่ node นั้น",
+          "why": "ถูกต้อง — kube-scheduler เป็นตัวตัดสินใจเลือก node ให้ Pod เสมอ ถ้าผลลัพธ์ไม่ตรงกับที่คาดหวัง ต้นเหตุมักอยู่ที่เงื่อนไขการ schedule เช่น taint/toleration หรือ resource request ที่ตั้งไว้ ไม่ใช่ที่ตัว node เอง"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 Node: ที่ที่งานจริงเกิดขึ้น</h3>
+
+<p>ถ้า master node คือสมอง worker node ก็คือ "กล้ามเนื้อ" ที่รัน container จริงตามคำสั่ง แต่ละ worker node มีองค์ประกอบหลัก 4 อย่าง:</p>
+
+<ul>
+  <li><strong>kubelet</strong> — เป็น agent (ตัวแทน) ที่รันอยู่บนทุก node ในคลัสเตอร์ คอยตรวจสอบให้แน่ใจว่า container ที่ควรรันอยู่ใน Pod นั้นกำลังรันอยู่จริงตามที่ master สั่งไว้ และรับคำสั่งใหม่จาก master ได้ตลอดเวลา พูดง่ายๆ kubelet คือมือไม้ของ control plane ที่ยืนประจำอยู่ทุก node</li>
+  <li><strong>kube-proxy</strong> — รับผิดชอบเรื่อง load balancing (การกระจายโหลด) ระหว่าง Pod หรือ Service หลายตัว และเป็นทางเข้าออกสำหรับจัดการ service ทั้งการเข้าถึงจาก Pod สู่ Service ภายในคลัสเตอร์เอง และจากภายนอกเข้ามา</li>
+  <li><strong>Add-on</strong> — ส่วนเสริมที่ใช้ขยายความสามารถของ Kubernetes เช่น DNS ภายในคลัสเตอร์, dashboard, หรือปลั๊กอินตรวจสอบ (monitoring)</li>
+  <li><strong>Container runtime</strong> — ตัวรันจริงของ container โดยทั่วไปใช้ Docker แต่ก็มีทางเลือกอื่นได้ เช่น rkt หรือ containerd/CRI-O ในปัจจุบัน</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
+  <p>สไลด์เขียนไว้ว่า "Generally, Docker is used to run containers. rkt can also be used" ซึ่งเป็นข้อมูลค่อนข้างเก่า ปัจจุบัน Kubernetes เวอร์ชันใหม่ (ตั้งแต่ 1.24 เป็นต้นไป) ตัด dockershim (ตัวแปลงให้ Docker คุยกับ CRI ได้) ออกไปแล้ว และหันไปใช้ <strong>containerd</strong> หรือ <strong>CRI-O</strong> เป็น container runtime หลักแทน เพราะทั้งสองตัวคุยผ่าน CRI (Container Runtime Interface) ได้โดยตรงโดยไม่ต้องมีชั้นแปลภาษาเพิ่ม — จุดนี้อาจไม่ได้ออกสอบตรงๆ แต่ถ้าเจอโจทย์เกี่ยวกับ "Docker deprecated" ให้นึกถึงประเด็นนี้</p>
+</div>
+
+<h3 id="s2-3">2.3 CRI, CNI, CSI: ประตูเชื่อมต่อแบบ pluggable</h3>
+
+<p>Kubernetes ถูกออกแบบให้ทำหน้าที่เหมือน "ระบบปฏิบัติการของโลก cloud native" คือเป็นแพลตฟอร์มกลางที่ไม่ผูกติดกับผู้ให้บริการรายใดรายหนึ่ง เพื่อให้ระบบขยายตัวและเปลี่ยน backend ได้ง่าย Kubernetes จึงกำหนดอินเทอร์เฟซมาตรฐาน 3 ตัว:</p>
+
+<ul>
+  <li><strong>CRI (Container Runtime Interface)</strong> — กำหนดสัญญากลางระหว่าง kubelet กับ container runtime ทำให้สลับ backend ได้ เช่น Docker, rkt, kata-containers โดยไม่ต้องแก้โค้ด Kubernetes เอง</li>
+  <li><strong>CNI (Container Network Interface)</strong> — กำหนดสเปกและไลบรารีสำหรับตั้งค่า network interface ของ container บน Linux รวมถึงปลั๊กอินเสริมต่างๆ CNI สนใจแค่เรื่อง connectivity (การเชื่อมต่อเครือข่าย) ของ container และการล้างทรัพยากรที่จองไว้เมื่อ container ถูกลบ</li>
+  <li><strong>CSI (Container Storage Interface)</strong> — กำหนดสัญญากลางเพื่อให้ Kubernetes เชื่อมกับระบบ storage แบบไหนก็ได้ (SAN, cloud disk, distributed storage) โดยไม่ต้องผูกกับผู้ผลิตรายใดรายหนึ่ง</li>
+</ul>
+
+<p>สามอินเทอร์เฟซนี้คือเหตุผลที่ Kubernetes ใช้งานได้บนแทบทุกคลาวด์และทุกฮาร์ดแวร์ — ผู้ผลิต network หรือ storage แค่เขียนปลั๊กอินให้ตรงสเปก CNI/CSI ก็เสียบเข้ากับ Kubernetes cluster ไหนก็ได้ทันที ไม่ต้องรอ Kubernetes core อัปเดตให้รองรับเฉพาะเจาะจง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.2-2.3 — Node components และ Interface",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมของคุณต้องการเปลี่ยนระบบ storage backend ของคลัสเตอร์จาก vendor A ไปเป็น vendor B โดยไม่แก้โค้ด Kubernetes เอง อินเทอร์เฟซใดที่ทำให้ทำได้",
+      "options": [
+        {
+          "t": "CSI (Container Storage Interface) เพราะเป็นสัญญากลางที่ทำให้ผู้ผลิต storage เขียนปลั๊กอินมาเสียบกับ Kubernetes ได้โดยไม่ต้องแก้ core",
+          "why": "ถูกต้อง — CSI ถูกออกแบบมาเพื่อจุดประสงค์นี้โดยตรง ตราบใดที่ vendor B มีปลั๊กอิน CSI ให้ ก็เปลี่ยน StorageClass ไปชี้ที่ vendor ใหม่ได้โดยไม่ต้องแตะโค้ด Kubernetes"
+        },
+        {
+          "t": "CNI (Container Network Interface) เพราะจัดการการเชื่อมต่อทั้งหมดของคลัสเตอร์",
+          "why": "ผิด — CNI สนใจเฉพาะการเชื่อมต่อเครือข่าย (network connectivity) ของ container ไม่เกี่ยวกับการเก็บข้อมูลถาวรบน storage"
+        },
+        {
+          "t": "CRI (Container Runtime Interface) เพราะควบคุมการรัน container ทั้งหมด",
+          "why": "ผิด — CRI เกี่ยวกับ container runtime (เช่น Docker/containerd) ไม่ได้เกี่ยวกับ storage backend เลย"
+        },
+        {
+          "t": "kube-apiserver เพราะเป็นจุดเชื่อมต่อทุกอย่างของคลัสเตอร์",
+          "why": "ผิด — api-server เป็นประตูรับคำสั่งของคลัสเตอร์ แต่ไม่ใช่อินเทอร์เฟซที่ออกแบบมาสำหรับเชื่อม storage backend ภายนอกโดยเฉพาะ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "kube-proxy รันอยู่บน master node เพื่อควบคุมการกระจายคำสั่งไปยัง worker node ทั้งหมด",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — kube-proxy รันอยู่บน worker node (ไม่ใช่ master) และหน้าที่ของมันคือ load balancing ระหว่าง Pod/Service ไม่ใช่การกระจายคำสั่งควบคุมคลัสเตอร์"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — kube-proxy เป็นส่วนประกอบของ worker node ตามที่สไลด์ระบุไว้ชัดเจนในหัวข้อ Worker Node Components ไม่ใช่ส่วนของ master node"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-4">2.4 ลำดับเหตุการณ์ตอน <code>kubectl apply</code> จนเกิด Pod จริง</h3>
+
+<p>เข้าใจสถาปัตยกรรมแล้ว คำถามต่อไปคือ เวลาเราพิมพ์คำสั่งสร้าง Deployment สักตัว มันเกิดอะไรขึ้นข้างในบ้างกว่าจะได้ container วิ่งอยู่จริง? นี่คือคำถามที่ข้อสอบชอบถามในรูปแบบ "เรียงลำดับขั้นตอน" เพราะวัดได้ว่าเข้าใจภาพรวมจริงหรือแค่ท่องชื่อ component ไปงั้นๆ</p>
+
+<ol>
+  <li><strong>ผู้ใช้รันคำสั่ง</strong> — พิมพ์ <code>kubectl apply -f deployment.yaml</code> ที่เครื่อง client เครื่องมือ <code>kubectl</code> อ่านไฟล์ YAML แล้วแปลงเป็น HTTP request ยิงไปที่ kube-apiserver</li>
+  <li><strong>kube-apiserver ตรวจสอบสิทธิ์และรูปแบบ</strong> — ทำ authentication (ยืนยันตัวตนว่าใครส่งคำขอมา) และ authorization (ตรวจสิทธิ์ว่าทำสิ่งนี้ได้ไหม) แล้วตรวจ schema ของ YAML ว่าถูกต้องตามสเปกหรือไม่</li>
+  <li><strong>บันทึกลง etcd</strong> — ถ้าผ่านการตรวจสอบ api-server จะเขียนสถานะที่ต้องการ (desired state) ของออบเจกต์นี้ลง etcd ทันที ตอนนี้ยังไม่มี Pod จริงเกิดขึ้น มีแค่ "ความตั้งใจ" ถูกบันทึกไว้เท่านั้น</li>
+  <li><strong>controller เห็นความเปลี่ยนแปลง แล้วสร้าง Pod spec</strong> — kube-controller-manager (เช่น ReplicaSet controller ถ้าเป็น Deployment) คอยเฝ้าดู api-server อยู่ตลอด เมื่อเห็นว่ามี Deployment ใหม่ที่ยังไม่มี Pod ตามจำนวนที่ต้องการ ก็จะสร้างออบเจกต์ Pod ใหม่ (ยังไม่ระบุ node) แล้วส่งกลับไปให้ api-server บันทึกอีกที</li>
+  <li><strong>kube-scheduler จับคู่ Pod กับ node</strong> — scheduler คอยเฝ้าดู Pod ที่ยังไม่มี node กำหนด (unscheduled) เมื่อเจอ Pod ใหม่จากขั้นก่อนหน้า จะประเมิน node ทุกตัวในคลัสเตอร์ตามทรัพยากรว่างและเงื่อนไขต่างๆ แล้วเลือก node ที่เหมาะสมที่สุด จากนั้นเขียนกลับไปที่ api-server ว่า "Pod นี้ให้ไปลงที่ node X"</li>
+  <li><strong>kubelet บน node ที่ถูกเลือกรับคำสั่ง</strong> — kubelet ของ node X คอยเฝ้าดู api-server อยู่เช่นกัน เมื่อเห็นว่ามี Pod ใหม่ถูก assign มาที่ node ของตัวเอง ก็เริ่มลงมือทำงานจริง</li>
+  <li><strong>kubelet เรียก container runtime ผ่าน CRI</strong> — kubelet สั่งให้ container runtime (เช่น containerd) ดึง image และสร้าง container ขึ้นจริงตามสเปกใน Pod ผ่านอินเทอร์เฟซ CRI ถ้า Pod ต้องการเครือข่ายหรือ volume ก็จะมีการเรียก CNI/CSI ประกอบด้วยในขั้นนี้</li>
+  <li><strong>รายงานสถานะกลับ</strong> — เมื่อ container รันสำเร็จ kubelet รายงานสถานะล่าสุดกลับไปที่ api-server (แล้วบันทึกลง etcd อีกครั้ง) ตอนนี้ถ้าใครรัน <code>kubectl get pods</code> ก็จะเห็นสถานะ Running แล้ว</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-flow">
+  <title id="fig-flow">ลำดับเหตุการณ์ตั้งแต่ kubectl apply จนเกิด Pod จริง</title>
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="30" width="110" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="65" y="58">① kubectl apply</text>
+
+    <rect x="150" y="30" width="120" height="46" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="210" y="52">② api-server</text><text x="210" y="67" font-size="10.5">auth + validate</text>
+
+    <rect x="300" y="30" width="100" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="350" y="58">③ etcd บันทึก</text>
+
+    <rect x="430" y="30" width="130" height="46" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="495" y="52">④ controller-manager</text><text x="495" y="67" font-size="10.5">สร้าง Pod spec</text>
+
+    <rect x="590" y="30" width="120" height="46" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="650" y="52">⑤ kube-scheduler</text><text x="650" y="67" font-size="10.5">เลือก node</text>
+
+    <line x1="120" y1="53" x2="146" y2="53" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+    <line x1="270" y1="53" x2="296" y2="53" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+    <line x1="400" y1="53" x2="426" y2="53" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+    <line x1="560" y1="53" x2="586" y2="53" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+
+    <path d="M650 76 v40 h-380 v40" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+
+    <rect x="90" y="170" width="120" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="150" y="192">⑥ kubelet</text><text x="150" y="207" font-size="10.5">บน node ที่ถูกเลือก</text>
+
+    <rect x="250" y="170" width="150" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="325" y="192">⑦ container runtime</text><text x="325" y="207" font-size="10.5">ผ่าน CRI/CNI/CSI</text>
+
+    <rect x="440" y="170" width="100" height="46" rx="6" fill="var(--ok-bg)" stroke="var(--ok)" stroke-opacity=".6"/>
+    <text x="490" y="198" fill="var(--ok)" font-weight="700">Pod Running</text>
+
+    <line x1="210" y1="193" x2="246" y2="193" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+    <line x1="400" y1="193" x2="436" y2="193" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+
+    <path d="M490 216 v20 q 0 20 -20 20 h -270 q -20 0 -20 -20 v -30" fill="none" stroke="currentColor" stroke-width="1.3" stroke-dasharray="3 3" marker-end="url(#a2)"/>
+    <text x="330" y="280" font-size="10.5" fill="var(--fg-soft)">⑧ kubelet รายงานสถานะกลับผ่าน api-server → etcd</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 14 (Kubernetes Workflow) โดยเน้นลำดับเวลาเป็นเส้นตรง ①→⑧ แทนที่จะเป็นแผนผังสถาปัตยกรรมล้วน เพื่อให้เห็นว่าใครทำงานก่อน-หลังใคร</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด</p>
+  <p>หลายคนเข้าใจผิดว่า "kube-scheduler เป็นคนสร้าง Pod" แต่จริงๆ แล้ว scheduler แค่<strong>เลือก node</strong>ให้ Pod ที่มีอยู่แล้ว (ในสถานะยังไม่ assign node) ตัวที่<strong>สร้าง</strong> Pod object ขึ้นมาคือ controller (เช่น ReplicaSet controller) ส่วนตัวที่ทำให้ Pod<strong>มีชีวิตจริง</strong>บนเครื่อง (ดึง image, รัน container) คือ kubelet ร่วมกับ container runtime — สามหน้าที่นี้แยกกันชัดเจนและเป็นจุดที่ข้อสอบชอบเอามาสลับกันถามเพื่อลวง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.4 — เส้นทางของ kubectl apply",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เรียงลำดับให้ถูกต้องว่าเหตุการณ์ใดเกิดขึ้น <b>ก่อน</b> การที่ kube-scheduler จะเลือก node ให้ Pod",
+      "options": [
+        {
+          "t": "kubelet ดึง image และรัน container สำเร็จก่อน แล้ว scheduler จึงเลือก node ย้อนหลังให้ตรงกับที่ kubelet รันไปแล้ว",
+          "why": "ผิด — kubelet ทำงานได้ก็ต่อเมื่อรู้แล้วว่า Pod ถูก assign มาที่ node ของตัวเอง ซึ่งเป็นผลจากการที่ scheduler เลือก node ให้ก่อนแล้วเท่านั้น ลำดับนี้สลับกันไม่ได้"
+        },
+        {
+          "t": "api-server ตรวจสอบสิทธิ์คำขอแล้วบันทึกความตั้งใจ (desired state) ของ Deployment ลง etcd ก่อน จากนั้น controller จึงสร้าง Pod object ที่ยังไม่มี node",
+          "why": "ถูกต้อง — ลำดับคือ apiserver ตรวจสอบและบันทึกลง etcd ก่อน แล้ว controller-manager จึงสร้าง Pod spec ขึ้นมา ซึ่งเป็น Pod ที่ยังไม่ถูก assign node นี่คือ Pod ที่ scheduler จะมาเลือก node ให้ในขั้นถัดไป"
+        },
+        {
+          "t": "ผู้ใช้ต้องระบุชื่อ node ที่ต้องการเองในคำสั่ง kubectl apply เสมอ ก่อนที่ scheduler จะยืนยันอีกครั้ง",
+          "why": "ผิด — ผู้ใช้ทั่วไปไม่จำเป็นต้องระบุ node เอง (ยกเว้นกรณีพิเศษเช่น nodeSelector) หน้าที่หลักในการเลือก node เป็นของ kube-scheduler โดยอัตโนมัติ"
+        },
+        {
+          "t": "controller-manager เลือก node ให้ Pod โดยตรงโดยไม่ต้องผ่าน scheduler",
+          "why": "ผิด — controller-manager มีหน้าที่สร้างและดูแลออบเจกต์ให้ตรงตามจำนวนที่ต้องการเท่านั้น การเลือก node เป็นหน้าที่เฉพาะของ kube-scheduler แยกกันชัดเจน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "kube-scheduler เป็นผู้ลงมือดึง container image และสั่งรัน container จริงบน node",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — scheduler ไม่มีหน้าที่รัน container ใดๆ ทั้งสิ้น หน้าที่ของมันจบแค่การตัดสินใจว่า Pod ควรไปอยู่ node ไหน หลังจากนั้นเป็นหน้าที่ของ kubelet และ container runtime"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — การดึง image และรัน container จริงเป็นหน้าที่ของ kubelet ร่วมกับ container runtime ผ่าน CRI บน node ที่ถูกเลือก ไม่ใช่หน้าที่ของ scheduler ซึ่งทำแค่การเลือก node เท่านั้น"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ถ้า etcd ล่มกะทันหันขณะที่ Pod ทุกตัวยังรันอยู่ปกติ อะไรจะเกิดขึ้นกับ container ที่กำลังทำงานอยู่บน worker node ในทันที",
+      "options": [
+        {
+          "t": "kube-scheduler จะเข้ามาแทนที่ etcd ชั่วคราวเพื่อเก็บสถานะแทน",
+          "why": "ผิด — scheduler ไม่มีความสามารถหรือหน้าที่เก็บสถานะแทน etcd เลย นี่ไม่ใช่กลไกที่มีอยู่จริงใน Kubernetes"
+        },
+        {
+          "t": "worker node ทุกตัวจะรีสตาร์ทตัวเองอัตโนมัติเพื่อล้างสถานะ",
+          "why": "ผิด — ไม่มีกลไกใดที่ทำให้ worker node รีสตาร์ทตัวเองเพียงเพราะ etcd ล่ม การล่มของ etcd กระทบแค่ความสามารถในการเปลี่ยนแปลงสถานะใหม่ผ่าน control plane เท่านั้น"
+        },
+        {
+          "t": "container ที่รันอยู่แล้วยังคงทำงานต่อไปตามปกติ แต่คลัสเตอร์จะไม่สามารถรับคำสั่งเปลี่ยนแปลงสถานะใหม่ (เช่น scale, deploy ใหม่) ได้จนกว่า etcd จะกลับมา",
+          "why": "ถูกต้อง — container ที่รันอยู่บน node ถูกดูแลโดย container runtime/kubelet ในเครื่องนั้นแล้ว ไม่ได้ต้องพึ่ง etcd ตลอดเวลาเพื่อให้ยังรันอยู่ แต่การเปลี่ยนแปลงสถานะใหม่ผ่าน api-server ต้องพึ่ง etcd เป็นที่บันทึก ถ้า etcd ล่ม คำสั่งใหม่จะทำไม่ได้"
+        },
+        {
+          "t": "container ทุกตัวในคลัสเตอร์จะถูกหยุดทันทีเพราะไม่มีฐานข้อมูลรองรับ",
+          "why": "ผิด — container ที่รันอยู่แล้วไม่ได้ถูกควบคุมแบบเรียลไทม์จาก etcd โดยตรง kubelet ยังคงดูแล container ต่อไปได้แม้ etcd จะล่มชั่วคราว"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>Control plane มี 4 องค์ประกอบ: kube-apiserver (ประตู), etcd (ความจำ), kube-scheduler (คนจัดที่นั่ง), kube-controller-manager (คนตรวจสอบและแก้ไขให้ตรงเป้า)</li>
+    <li>Worker node มี kubelet (agent สั่งงาน container), kube-proxy (load balancing), add-on, container runtime</li>
+    <li>CRI/CNI/CSI คืออินเทอร์เฟซมาตรฐานที่ทำให้ Kubernetes เชื่อมกับ runtime/เครือข่าย/storage แบบไหนก็ได้โดยไม่ต้องแก้ core</li>
+    <li>ลำดับ kubectl apply → Pod จริง: apiserver ตรวจสอบ → บันทึก etcd → controller สร้าง Pod spec → scheduler เลือก node → kubelet + container runtime ลงมือรันจริง → รายงานสถานะกลับ</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s3"><span class="num">3.</span> Pod, Label/Selector และ Namespace</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า Pod คืออะไร ทำไมต้องมี Pod แทนที่จะรัน container ตรงๆ</li>
+    <li>เขียนและอ่าน label selector ได้ทั้งแบบ equality-based และ set-based</li>
+    <li>อธิบายจุดประสงค์ของ namespace และบอกชื่อ namespace เริ่มต้น 4 ตัวได้</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 Pod: หน่วยที่เล็กที่สุดที่ deploy ได้</h3>
+
+<p><strong>Pod</strong> คือแนวคิดพื้นฐานที่สุดและสำคัญที่สุดใน Kubernetes เป็นหน่วยที่เล็กที่สุดที่สามารถ deploy (นำไปใช้งาน) ได้ ข้อสังเกตสำคัญคือ Pod <strong>ไม่ใช่</strong> container — Pod เป็นกล่องห่อหุ้ม (wrapper) ที่บรรจุ container ตั้งแต่ 1 ตัวขึ้นไป และ Kubernetes จะ schedule container ทั้งหมดในกล่องเดียวกันนี้ไปด้วยกันเสมอ ไม่แยกกันไปคนละ node</p>
+
+<p>เหตุผลที่ Kubernetes ออกแบบให้มี Pod เป็นชั้นกลาง (แทนที่จะจัดการ container โดยตรง) มีอยู่ 2 ข้อหลัก:</p>
+
+<ul>
+  <li><strong>ห่อ container ที่สัมพันธ์กันแน่นไว้ด้วยกัน</strong> เพื่อให้ schedule, ขยาย (scale), และจัดการร่วมกันได้สะดวก เช่น แอปหลักกับ sidecar container (คอนเทนเนอร์ข้างเคียง) ที่ทำหน้าที่เสริม เช่น ส่ง log หรือ proxy เครือข่าย</li>
+  <li><strong>container ทุกตัวในกล่องเดียวกันใช้ network namespace และพื้นที่ storage ร่วมกัน</strong> — พูดให้ชัดคือ container เหล่านี้ใช้ IP address และช่วง port เดียวกัน ติดต่อกันเองผ่าน <code>localhost</code> ได้เลยโดยไม่ต้องผ่านเครือข่ายภายนอก และถ้า mount volume ให้ Pod volume นั้นจะถูก mount เข้าไปในทุก container ภายใน Pod เดียวกันด้วย</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
+  <p>รูปแบบที่นิยมมากคือ <strong>sidecar pattern</strong> — Pod หนึ่งมี container หลัก (main container) กับ container เสริมอีก 1-2 ตัวที่ไม่ได้ทำหน้าที่หลักของแอป แต่ช่วยงานเสริม เช่น container ที่คอย sync ไฟล์ log ไปเก็บที่อื่น หรือ container ที่ทำหน้าที่เป็น service mesh proxy (เช่นที่จะเจอในบท Istio ถัดๆ ไป) เพราะ container ในกล่องเดียวกันคุยกันผ่าน localhost ได้ทันที การเขียน sidecar จึงง่ายกว่าการแยกเป็นคนละ Pod มาก</p>
+</div>
+
+<h3 id="s3-2">3.2 Label และ Selector: ระบบจัดกลุ่มของ Kubernetes</h3>
+
+<p>เมื่อทรัพยากรในคลัสเตอร์เพิ่มขึ้นเรื่อยๆ (Pod เป็นร้อยเป็นพันตัว) การจะจัดกลุ่มและค้นหาทรัพยากรให้มีประสิทธิภาพจึงกลายเป็นเรื่องสำคัญ Kubernetes แก้ปัญหานี้ด้วย <strong>label (ป้ายกำกับ)</strong> ซึ่งเป็นคู่ key-value ธรรมดาๆ (เช่น <code>app: nginx</code>, <code>env: production</code>) ที่แทบทุกออบเจกต์ใน Kubernetes ติดไว้ได้ ตั้งค่าได้ตั้งแต่ตอนสร้างหรือมาแก้ไขทีหลังก็ได้ และ resource หนึ่งชิ้นมีได้หลาย label พร้อมกัน</p>
+
+<p>Label เองมีประโยชน์แค่ครึ่งเดียว — อีกครึ่งที่ทำให้ label ทรงพลังคือ <strong>selector (ตัวเลือก)</strong> ซึ่งเป็นเงื่อนไขที่ใช้ "กรอง" หา resource ที่มี label ตรงตามที่ต้องการ เช่น Service หนึ่งอาจกำหนด selector ว่า "ส่ง traffic ไปยัง Pod ทุกตัวที่มี label <code>app: nginx</code>" โดยไม่สนว่า Pod เหล่านั้นชื่ออะไรหรือมี IP เท่าไร</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์ — สไลด์กล่าวถึง label แบบกว้างๆ เท่านั้น ไม่ได้ลงรายละเอียด operator ของ selector)</p>
+  <p>Kubernetes รองรับ label selector 2 รูปแบบ ซึ่งเป็นความรู้พื้นฐานที่ข้อสอบ Kubernetes ทั่วไปมักถามแยกกันชัดเจน:</p>
+  <ul>
+    <li><strong>Equality-based selector</strong> — ใช้ operator <code>=</code>, <code>==</code> (เท่ากับ) และ <code>!=</code> (ไม่เท่ากับ) เช่น <code>env=production</code> หรือ <code>tier!=frontend</code> เปรียบเทียบค่าตรงๆ ทีละคู่ key-value</li>
+    <li><strong>Set-based selector</strong> — ใช้ operator <code>in</code>, <code>notin</code>, และ <code>exists</code> เช่น <code>env in (production, staging)</code> (เลือกทุก resource ที่ <code>env</code> เป็นค่าใดค่าหนึ่งในเซตนี้) หรือ <code>tier notin (frontend)</code> หรือแค่ <code>tier</code> เฉยๆ (แปลว่า resource ต้องมี key นี้อยู่ ไม่สนใจค่า) รูปแบบนี้ยืดหยุ่นกว่าเพราะเทียบกับ "เซตของค่า" แทนที่จะเทียบทีละค่า</li>
+  </ul>
+  <p>ตัวอย่างการใช้งานจริงที่จะเจอตลอดทั้งบทเรียนนี้คือฟิลด์ <code>selector.matchLabels</code> ใน YAML ของ Deployment/Service ซึ่งเป็นรูปแบบ equality-based ที่พบบ่อยที่สุดในการสอบและการใช้งานจริง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.1-3.2 — Pod และ Label/Selector",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Pod หนึ่งมี container หลักสำหรับรันเว็บแอป และ container เสริมสำหรับส่ง log ไปเก็บที่ระบบภายนอก (sidecar) ทั้งสอง container นี้ติดต่อกันเองได้อย่างไร",
+      "options": [
+        {
+          "t": "ต้องตั้งค่า DNS ภายในคลัสเตอร์ให้แต่ละ container มีชื่อโดเมนของตัวเอง",
+          "why": "ผิด — DNS ภายในคลัสเตอร์ (CoreDNS) มีไว้แปลชื่อ Service เป็น IP ข้าม Pod ไม่ได้เกี่ยวข้องกับการสื่อสารระหว่าง container ในกล่องเดียวกันซึ่งใช้ localhost ได้เลย"
+        },
+        {
+          "t": "ทำไม่ได้เลย เพราะ Kubernetes ห้าม container สองตัวในคลัสเตอร์เดียวกันคุยกันโดยตรง",
+          "why": "ผิด — Kubernetes ไม่มีข้อจำกัดแบบนี้ และการที่ container ในกล่องเดียวกันคุยกันผ่าน localhost ได้คือประโยชน์หลักข้อหนึ่งของการออกแบบ Pod"
+        },
+        {
+          "t": "ต้องผ่าน Service object เท่านั้น เหมือนการติดต่อข้าม Pod ปกติ",
+          "why": "ผิด — Service มีไว้เชื่อมต่อระหว่าง Pod คนละตัว (คนละ IP) แต่ container ภายใน Pod เดียวกันไม่จำเป็นต้องผ่าน Service เลย เพราะใช้เครือข่ายร่วมกันอยู่แล้ว"
+        },
+        {
+          "t": "ติดต่อกันผ่าน localhost ได้โดยตรง เพราะ container ทุกตัวใน Pod เดียวกันใช้ network namespace เดียวกัน",
+          "why": "ถูกต้อง — นี่คือคุณสมบัติสำคัญที่สุดข้อหนึ่งของ Pod: container ภายใน Pod เดียวกันใช้ IP address และช่วง port ร่วมกัน จึงคุยกันผ่าน localhost ได้เลยโดยไม่ต้องผ่านเครือข่ายภายนอก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "คุณต้องการเลือก Pod ทุกตัวที่มี label <code>env</code> เป็นค่า <code>production</code> หรือ <code>staging</code> อย่างใดอย่างหนึ่ง ควรใช้ selector รูปแบบใด",
+      "options": [
+        {
+          "t": "Set-based selector เช่น <code>env in (production, staging)</code> เพราะเปรียบเทียบกับเซตของค่าได้มากกว่าหนึ่งค่า",
+          "why": "ถูกต้อง — set-based selector ใช้ operator <code>in</code>/<code>notin</code>/<code>exists</code> ออกแบบมาเพื่อจับคู่กับ<em>เซตของค่า</em>โดยเฉพาะ เหมาะกับกรณีที่ต้องการเลือกมากกว่าหนึ่งค่าในเงื่อนไขเดียว"
+        },
+        {
+          "t": "ต้องสร้าง namespace แยกสำหรับ production และ staging แทนการใช้ selector",
+          "why": "ผิด — namespace มีไว้แบ่งพื้นที่ทรัพยากรในคลัสเตอร์ ไม่ใช่เครื่องมือสำหรับกรอง Pod ตามเงื่อนไขค่า label การใช้ selector ยังคงเป็นวิธีที่ถูกต้องสำหรับโจทย์นี้"
+        },
+        {
+          "t": "ใช้ selector <code>env!=production</code> ร่วมกับ <code>env!=staging</code>",
+          "why": "ผิด — เงื่อนไขนี้จะเลือก Pod ที่<em>ไม่ใช่</em>ทั้ง production และ staging ซึ่งตรงข้ามกับสิ่งที่โจทย์ต้องการ (ต้องการ Pod ที่<em>เป็น</em>หนึ่งในสองค่านี้)"
+        },
+        {
+          "t": "Equality-based selector เช่น <code>env=production</code> เพียงอย่างเดียวก็เพียงพอ",
+          "why": "ผิด — equality-based selector เทียบได้ทีละค่าเท่านั้น (<code>=</code>, <code>==</code>, <code>!=</code>) การจะเลือกสองค่าพร้อมกันด้วย equality-based ต้องเขียนเป็นสอง selector แยกกันซึ่งมีความหมายเป็น \"และ\" (AND) ไม่ใช่ \"หรือ\" (OR) ตามที่โจทย์ต้องการ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "resource หนึ่งชิ้นใน Kubernetes มีได้แค่ label เดียวเท่านั้น",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — resource หนึ่งชิ้นติด label ได้หลายคู่ key-value พร้อมกัน เช่น Pod ตัวหนึ่งอาจมีทั้ง <code>app: nginx</code>, <code>env: production</code>, และ <code>version: v2</code> พร้อมกันได้"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — ไม่มีข้อจำกัดว่า resource ต้องมี label เดียว ในทางปฏิบัติ resource มักติด label หลายตัวเพื่อให้กรองได้หลายมิติพร้อมกัน"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 Namespace: แบ่งพื้นที่ในคลัสเตอร์เดียว</h3>
+
+<p><strong>Namespace</strong> คือกลไกแบ่งทรัพยากรและออบเจกต์ในคลัสเตอร์เดียวออกเป็นหลายพื้นที่ที่แยกจากกัน (isolated) คลัสเตอร์หนึ่งสร้างได้หลาย namespace พร้อมกัน และข้อมูลใน namespace ที่ต่างกันจะไม่กระทบกัน ทำให้ทีมหรือแอปพลิเคชันหลายชุดใช้ทรัพยากรของคลัสเตอร์เดียวกันร่วมกันได้โดยไม่ชนกัน (เช่น สองทีมตั้งชื่อ Deployment ว่า "web" เหมือนกันได้ ถ้าอยู่คนละ namespace)</p>
+
+<p>คลัสเตอร์ใหม่ที่เพิ่งสร้างจะมี namespace เริ่มต้นให้ 4 ตัว:</p>
+
+<ul>
+  <li><strong>default</strong> — namespace ที่ออบเจกต์ทั้งหมดที่ไม่ได้ระบุ namespace ไว้จะถูกจัดไปอยู่ที่นี่โดยอัตโนมัติ</li>
+  <li><strong>kube-public</strong> — ทรัพยากรใน namespace นี้เข้าถึงได้โดยผู้ใช้ทุกคน รวมถึงผู้ใช้ที่ยังไม่ได้ยืนยันตัวตน (unauthenticated) เช่น add-on สาธารณะหรือ container chart ที่เผยแพร่ให้ทุกคนดูได้</li>
+  <li><strong>kube-system</strong> — เก็บทรัพยากรทั้งหมดที่ Kubernetes เองสร้างขึ้นมา (เช่น component ของระบบ, add-on หลัก)</li>
+  <li><strong>kube-node-lease</strong> — แต่ละ node จะมีออบเจกต์ Lease ของตัวเองอยู่ใน namespace นี้ ใช้บันทึก heartbeat (สัญญาณชีพ) ของ node เพื่อให้ control plane รู้ว่า node นั้นยังทำงานปกติอยู่หรือไม่</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.3 — Namespace",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม A และทีม B ต้องการ deploy Deployment ชื่อ <code>web</code> เหมือนกันในคลัสเตอร์เดียวกันโดยไม่ให้ชนกัน วิธีใดแก้ปัญหานี้ได้ตรงจุดที่สุด",
+      "options": [
+        {
+          "t": "สร้างคลัสเตอร์ใหม่แยกต่างหากให้แต่ละทีม",
+          "why": "ผิด — วิธีนี้แก้ปัญหาได้จริงแต่สิ้นเปลืองทรัพยากรและซับซ้อนเกินความจำเป็น namespace ออกแบบมาเพื่อแก้ปัญหานี้ภายในคลัสเตอร์เดียวกันอยู่แล้วโดยไม่ต้องสร้างคลัสเตอร์ใหม่"
+        },
+        {
+          "t": "แยก namespace ให้แต่ละทีม เช่น ทีม A ใช้ namespace <code>team-a</code> ทีม B ใช้ <code>team-b</code>",
+          "why": "ถูกต้อง — namespace ถูกออกแบบมาเพื่อแบ่งพื้นที่ในคลัสเตอร์เดียวกันให้แยกจากกัน ชื่อออบเจกต์ต้องไม่ซ้ำกันแค่ภายใน namespace เดียวกันเท่านั้น คนละ namespace ตั้งชื่อซ้ำกันได้"
+        },
+        {
+          "t": "ตั้ง label ให้ Deployment ของแต่ละทีมต่างกัน",
+          "why": "ผิด — label ใช้จัดกลุ่มและกรองทรัพยากร ไม่ได้แก้ปัญหาชื่อออบเจกต์ชนกัน ชื่อ (name) ยังคงต้องไม่ซ้ำกันภายใน namespace เดียวกันไม่ว่าจะติด label อะไรก็ตาม"
+        },
+        {
+          "t": "ใช้ selector เพื่อแยกทั้งสอง Deployment ออกจากกัน",
+          "why": "ผิด — selector ใช้เลือกกลุ่ม Pod ตาม label ไม่ได้แก้ปัญหาชื่อออบเจกต์ซ้ำกันในคลัสเตอร์เดียวกันเลย"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "namespace ชื่อ <code>kube-system</code> เก็บทรัพยากรที่ผู้ใช้ทั่วไปสร้างขึ้นเพื่อใช้งานแอปพลิเคชันของตัวเอง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — kube-system สงวนไว้สำหรับทรัพยากรของระบบ Kubernetes เอง ไม่ใช่พื้นที่สำหรับแอปพลิเคชันของผู้ใช้ทั่วไป"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — kube-system เก็บทรัพยากรที่ Kubernetes เองสร้างขึ้นสำหรับการทำงานของระบบ ส่วนออบเจกต์ที่ผู้ใช้สร้างเองโดยไม่ระบุ namespace จะไปอยู่ที่ namespace default แทน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>Pod คือหน่วยที่เล็กที่สุดที่ deploy ได้ ห่อ container ตั้งแต่ 1 ตัวขึ้นไปที่ใช้ network namespace และ storage ร่วมกัน</li>
+    <li>Label คือคู่ key-value ติดกับ resource ได้หลายคู่ ส่วน selector คือเงื่อนไขกรอง มีทั้งแบบ equality-based (=, ==, !=) และ set-based (in, notin, exists)</li>
+    <li>Namespace แบ่งพื้นที่ในคลัสเตอร์เดียวกัน มี 4 ตัวเริ่มต้น: default, kube-public, kube-system, kube-node-lease</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s4"><span class="num">4.</span> Workload: เลือกตัวควบคุมให้ตรงงาน</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายว่า controller คืออะไร และทำไม Kubernetes ถึงไม่ให้ผู้ใช้จัดการ Pod เปล่าๆ โดยตรง</li>
+    <li>เลือกใช้ Deployment, ReplicaSet, StatefulSet, DaemonSet, Job, หรือ CronJob ให้ตรงกับสถานการณ์ได้</li>
+    <li>เขียนคำสั่ง kubectl และโครง YAML พื้นฐานสำหรับสร้าง workload แต่ละชนิดได้</li>
+    <li>อธิบายกลไก rolling update และ rollback ได้</li>
+  </ul>
+</div>
+
+<p>ก่อน Pod จะถูกสร้างขึ้นมาได้จริง มันต้องมี "ตัวควบคุม" (controller) ที่คอยสั่งว่าต้องการ Pod แบบไหนกี่ตัว และคอยเฝ้าดูว่าจำนวน Pod ที่รันอยู่จริงตรงกับที่ต้องการเสมอ แนวคิดนี้เรียกว่า <strong>workload</strong> — คือการนำ Pod มาห่อหุ้มอีกชั้นด้วย controller เพื่อให้ได้ความสามารถขั้นสูง เช่น การย้าย Pod อัตโนมัติเมื่อ node เสีย, การขยายจำนวน replica ในแนวนอน (horizontal expansion), และการอัปเกรดแอปแบบ rolling โดยที่ผู้ใช้ปกติแทบไม่เคยสร้าง Pod เปล่าๆ ตรงๆ เลยในการใช้งานจริง</p>
+
+<p>Kubernetes แบ่ง workload ตามลักษณะงานออกเป็น 4 กลุ่มหลัก ได้แก่ <strong>Deployment และ ReplicaSet</strong> (สำหรับแอปที่ไม่ต้องจำสถานะ), <strong>StatefulSet</strong> (สำหรับแอปที่ต้องจำสถานะ), <strong>DaemonSet</strong> (สำหรับงานที่ต้องมีสำเนาอยู่ทุก node), และ <strong>Job/CronJob</strong> (สำหรับงานที่ทำแล้วจบ)</p>
+
+<h3 id="s4-1">4.1 Deployment และ ReplicaSet: แอปไร้สถานะ (stateless)</h3>
+
+<p><strong>Deployment</strong> คือ workload ที่ใช้บ่อยที่สุดใน Kubernetes จัดการชุด Pod ที่<strong>สามารถใช้แทนกันได้ (interchangeable)</strong> — พูดง่ายๆ คือ Pod A กับ Pod B ในกลุ่มเดียวกันไม่ต่างกันเลย ถ้า Pod ไหนตายไป สร้าง Pod ใหม่มาแทนก็ไม่กระทบระบบ (เหมาะกับเว็บเซิร์ฟเวอร์ที่ไม่เก็บสถานะอะไรไว้ในตัวเอง) Deployment มอบความสามารถหลัก 3 อย่าง:</p>
+
+<ul>
+  <li>รักษาจำนวน Pod ที่รันอยู่ในคลัสเตอร์ให้ตรงกับที่ต้องการเสมอ (desired number of pods)</li>
+  <li>รองรับ upgrade policy หลายแบบและการ rollback แบบกดปุ่มเดียว (one-click rollback)</li>
+  <li>รองรับการหยุดชั่วคราว (suspension) และกลับมาทำงานต่อ (resumption)</li>
+</ul>
+
+<p>เบื้องหลัง Deployment จริงๆ แล้วไม่ได้จัดการ Pod โดยตรง แต่สร้าง <strong>ReplicaSet</strong> ขึ้นมาอีกชั้นหนึ่งเป็นคนคุม Pod อีกที ReplicaSet มีหน้าที่ง่ายๆ คือรักษาจำนวน replica ของ Pod ให้ตรงตามที่กำหนด เมื่อคุณสั่งอัปเดต image ของ Deployment ระบบจะสร้าง ReplicaSet ชุดใหม่ขึ้นมา แล้วค่อยๆ ลดจำนวน Pod ใน ReplicaSet เก่าพร้อมเพิ่ม Pod ใน ReplicaSet ใหม่ (นี่คือกลไกเบื้องหลัง rolling update ที่จะอธิบายในหัวข้อ 4.6)</p>
+
+<figure>
+<svg viewBox="0 0 620 200" role="img" aria-labelledby="fig-deploy">
+  <title id="fig-deploy">ความสัมพันธ์ Deployment - ReplicaSet - Pod</title>
+  <g font-family="inherit" font-size="12.5" fill="currentColor" text-anchor="middle">
+    <rect x="20" y="80" width="140" height="42" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="90" y="105" fill="var(--info)" font-weight="700">Deployment</text>
+
+    <rect x="220" y="20" width="150" height="42" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="295" y="38">Old ReplicaSet</text><text x="295" y="53" font-size="11">(replicas=0)</text>
+
+    <rect x="220" y="140" width="150" height="42" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="295" y="158" fill="var(--accent)" font-weight="700">New ReplicaSet</text><text x="295" y="173" font-size="11">(replicas=3)</text>
+
+    <line x1="160" y1="90" x2="216" y2="42" stroke="currentColor" stroke-width="1.4"/>
+    <line x1="160" y1="105" x2="216" y2="158" stroke="currentColor" stroke-width="1.4"/>
+
+    <rect x="440" y="140" width="60" height="34" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="470" y="162">Pod</text>
+    <rect x="510" y="140" width="60" height="34" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="540" y="162">Pod</text>
+    <rect x="440" y="90" width="60" height="34" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="470" y="112">Pod</text>
+    <line x1="370" y1="158" x2="436" y2="158" stroke="currentColor" stroke-width="1.3"/>
+    <line x1="370" y1="150" x2="436" y2="107" stroke="currentColor" stroke-width="1.3"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 27 — Deployment ไม่คุม Pod ตรงๆ แต่สร้าง ReplicaSet มาคุมอีกที ตอนอัปเดต Deployment จะค่อยๆ ลด replica ของ ReplicaSet เก่าลงเป็น 0 พร้อมเพิ่ม replica ของ ReplicaSet ใหม่ขึ้นแทน</figcaption>
+</figure>
+
+<p>สถานการณ์ที่เหมาะกับ Deployment คือ<strong>แอปพลิเคชันไร้สถานะ (stateless)</strong> เช่น web server, API server ที่ไม่เก็บข้อมูลถาวรไว้ในตัวเอง เพราะ Pod ตัวไหนตายแล้วสร้างใหม่แทนก็ไม่มีผลกระทบต่อข้อมูล</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.1 — Deployment และ ReplicaSet",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมของคุณรัน web server แบบไร้สถานะ (ไม่เก็บข้อมูลอะไรไว้ในเครื่องเอง) และต้องการให้ยังคงมี 3 instance ทำงานอยู่เสมอแม้บาง instance จะล่ม ควรใช้ workload ชนิดใด",
+      "options": [
+        {
+          "t": "StatefulSet เพราะต้องการให้แต่ละ instance คงตัวตนของตัวเองไว้",
+          "why": "ผิด — StatefulSet เหมาะกับแอปที่ต้องจำสถานะเฉพาะตัว (เช่นฐานข้อมูล) โจทย์นี้ระบุชัดว่าเป็นแอปไร้สถานะที่ instance ใช้แทนกันได้ ซึ่งไม่จำเป็นต้องใช้ความสามารถซับซ้อนของ StatefulSet"
+        },
+        {
+          "t": "DaemonSet เพราะต้องการให้มี Pod ครบทุก node ในคลัสเตอร์",
+          "why": "ผิด — โจทย์ต้องการแค่ 3 instance ไม่ได้ต้องการให้มี Pod อยู่ทุก node ซึ่งเป็นจุดประสงค์ของ DaemonSet คนละแบบกัน"
+        },
+        {
+          "t": "Deployment เพราะจัดการ Pod ที่ใช้แทนกันได้และรักษาจำนวน replica ตามที่ต้องการโดยอัตโนมัติ",
+          "why": "ถูกต้อง — web server แบบ stateless คือกรณีการใช้งานตรงเป้าของ Deployment ตามสไลด์ระบุไว้ตรงว่า application scenarios ของ Deployment คือ stateless applications such as web servers"
+        },
+        {
+          "t": "Job เพราะต้องการให้งานทำงานเสร็จแล้วหยุด",
+          "why": "ผิด — Job ออกแบบมาสำหรับงานที่ทำครั้งเดียวแล้วจบ ไม่เหมาะกับ web server ที่ต้องรันต่อเนื่องตลอดเวลา"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Deployment สร้างและควบคุม Pod โดยตรง ไม่ได้ผ่านชั้น ReplicaSet",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — เบื้องหลัง Deployment จะสร้าง ReplicaSet ขึ้นมาอีกชั้นหนึ่งเพื่อควบคุมจำนวน Pod อีกที ไม่ได้จัดการ Pod โดยตรง การอัปเดต Deployment คือการสร้าง ReplicaSet ใหม่แล้วสลับสัดส่วน replica ระหว่างของเก่ากับของใหม่"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — Deployment มี ReplicaSet เป็นชั้นกลางเสมอ ไม่ได้ควบคุม Pod ตรงๆ นี่คือกลไกที่ทำให้ rolling update และ rollback ทำงานได้ (สลับกลับไปใช้ ReplicaSet เก่าได้ทันที)"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 StatefulSet: แอปที่ต้องจำตัวตน (stateful)</h3>
+
+<p>บางสถานการณ์ Deployment ก็ตอบโจทย์ไม่ได้ เช่น distributed database (ฐานข้อมูลแบบกระจาย) ที่แต่ละ instance ต้องมีสถานะเฉพาะของตัวเอง (เช่น node หนึ่งเป็น primary อีก node เป็น replica และแต่ละตัวต้องรู้ว่าตัวเองคือใคร) กรณีแบบนี้ Deployment ที่มองทุก Pod เหมือนกันหมดจึงใช้ไม่ได้ ต้องใช้ <strong>StatefulSet</strong> แทน</p>
+
+<p>StatefulSet มีคุณสมบัติเด่น 2 ข้อที่ Deployment ไม่มี:</p>
+
+<ul>
+  <li><strong>Pod มี network identity ที่คงที่ (stable network identifiers)</strong> — แม้ Pod จะถูก re-schedule (ย้ายไปรันใหม่) ชื่อ PodName และ HostName ของมันจะยังคงเดิม ไม่เปลี่ยนไปมา ต่างจาก Deployment ที่ Pod ใหม่จะได้ชื่อสุ่มใหม่เสมอ</li>
+  <li><strong>แต่ละ Pod มี storage เป็นของตัวเอง (independent storage)</strong> — ทำให้ข้อมูลเดิมยังกลับมาใช้ได้แม้ Pod จะถูกสร้างใหม่บนเครื่องอื่น</li>
+</ul>
+
+<p>การสร้าง StatefulSet ต้องมีองค์ประกอบเพิ่มเติมจาก Deployment 2 อย่าง: <strong>Headless Service</strong> ซึ่งเป็น Service ที่ไม่มี cluster IP ตายตัว แต่ส่งคำขอตรงไปยัง Pod ผ่าน DNS ได้เลย (จะอธิบายรายละเอียดในหัวข้อ 5.2) และ <strong>PersistentVolumeClaim (PVC)</strong> ที่ให้ storage ที่มั่นคงและถาวรแก่แต่ละ Pod — ถ้า backend storage รองรับโหมด dynamic provisioning ก็ไม่ต้องสร้าง PersistentVolume (PV) ล่วงหน้าเอง ระบบจะสร้างให้อัตโนมัติเมื่อมี PVC มาขอ</p>
+
+<figure>
+<svg viewBox="0 0 620 210" role="img" aria-labelledby="fig-sts">
+  <title id="fig-sts">StatefulSet กับ PVC เฉพาะตัวของแต่ละ Pod</title>
+  <g font-family="inherit" font-size="12.5" fill="currentColor">
+    <rect x="20" y="10" width="200" height="190" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".5"/>
+    <text x="120" y="30" text-anchor="middle" font-weight="700" fill="var(--info)">StatefulSet: web</text>
+    <rect x="40" y="45" width="80" height="30" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="80" y="65" text-anchor="middle" font-size="11.5">web-0</text>
+    <rect x="40" y="85" width="80" height="30" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="80" y="105" text-anchor="middle" font-size="11.5">web-1</text>
+    <rect x="40" y="125" width="80" height="30" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="80" y="145" text-anchor="middle" font-size="11.5">web-2</text>
+    <text x="120" y="180" text-anchor="middle" font-size="11" fill="var(--fg-soft)">ชื่อคงที่ เรียงลำดับ</text>
+
+    <rect x="260" y="45" width="90" height="30" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="305" y="65" text-anchor="middle" font-size="11.5">PVC-0</text>
+    <rect x="260" y="85" width="90" height="30" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="305" y="105" text-anchor="middle" font-size="11.5">PVC-1</text>
+    <rect x="260" y="125" width="90" height="30" rx="5" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="305" y="145" text-anchor="middle" font-size="11.5">PVC-2</text>
+    <line x1="120" y1="60" x2="256" y2="60" stroke="currentColor" stroke-width="1.3"/>
+    <line x1="120" y1="100" x2="256" y2="100" stroke="currentColor" stroke-width="1.3"/>
+    <line x1="120" y1="140" x2="256" y2="140" stroke="currentColor" stroke-width="1.3"/>
+
+    <rect x="420" y="10" width="180" height="80" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".35"/>
+    <text x="510" y="30" text-anchor="middle" font-size="11.5">Headless Service</text>
+    <text x="510" y="48" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">ไม่มี cluster IP</text>
+    <text x="510" y="63" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">ชี้ตรงไปที่ Pod</text>
+    <text x="510" y="78" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">ผ่าน DNS record</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 31-32 — แต่ละ Pod ใน StatefulSet มีชื่อคงที่ (web-0, web-1, web-2) และมี PVC เฉพาะของตัวเอง (PVC-0, PVC-1, PVC-2) ผูก 1 ต่อ 1</figcaption>
+</figure>
+
+<p>ตัวอย่างเช่นถ้า deploy StatefulSet ชื่อ <code>web</code> ที่มี <code>replicas: 3</code> Pod ที่ได้จะถูกตั้งชื่อเรียงลำดับเป็น <code>web-0</code>, <code>web-1</code>, <code>web-2</code> เสมอ และถ้าเรียก DNS ของแต่ละ Pod จะได้ชื่อในรูปแบบ <code>web-N.&lt;service-name&gt;.&lt;namespace&gt;.svc.cluster.local</code> ที่ชี้ตรงไปยัง Pod นั้นๆ โดยเฉพาะ ไม่ใช่ IP กลางที่กระจายโหลดแบบสุ่มเหมือน Service ปกติ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.2 — StatefulSet",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมของคุณกำลัง deploy ฐานข้อมูลแบบ cluster ที่แต่ละ node ต้องรู้ว่าตัวเองเป็น primary หรือ replica และต้องเก็บข้อมูลของตัวเองแยกจากกันแม้จะถูกย้ายไปรันบนเครื่องอื่น ควรใช้ workload ใด",
+      "options": [
+        {
+          "t": "Job เพราะฐานข้อมูลต้องเริ่มทำงานแล้วจบ",
+          "why": "ผิด — ฐานข้อมูลเป็นบริการที่ต้องรันต่อเนื่องตลอดเวลา ไม่ใช่งานที่ทำเสร็จแล้วหยุดแบบ Job"
+        },
+        {
+          "t": "DaemonSet เพราะฐานข้อมูลต้องรันอยู่ทุก node",
+          "why": "ผิด — โจทย์ไม่ได้บอกว่าต้องรันบนทุก node ในคลัสเตอร์ DaemonSet มีไว้สำหรับงานที่ต้องมีสำเนาอยู่ทุก node เช่น log collector ไม่ใช่จุดประสงค์ของฐานข้อมูล cluster"
+        },
+        {
+          "t": "Deployment เพราะเป็น workload ที่ใช้บ่อยที่สุดและตั้งค่าง่ายกว่า",
+          "why": "ผิด — Deployment มองทุก Pod เหมือนกันหมดและไม่รับประกัน storage แยกต่อ Pod ซึ่งไม่ตอบโจทย์ฐานข้อมูลแบบ cluster ที่ต้องแยกแยะตัวตนของแต่ละ node ชัดเจน"
+        },
+        {
+          "t": "StatefulSet เพราะให้ network identity คงที่และ storage เฉพาะตัวแก่แต่ละ Pod",
+          "why": "ถูกต้อง — สไลด์ระบุตรงว่า distributed database เป็นสถานการณ์ที่ Deployment ไม่พอ ต้องใช้ StatefulSet เพราะให้ทั้งชื่อ Pod ที่คงที่และ storage ที่แยกกันของแต่ละตัว"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ถ้า Pod ชื่อ <code>web-1</code> ใน StatefulSet ถูกย้ายไปรันใหม่บนเครื่องอื่นเพราะ node เดิมเสีย ชื่อของมันจะเปลี่ยนเป็นชื่อสุ่มใหม่",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — นี่คือพฤติกรรมของ Deployment ที่ Pod ใหม่จะได้ชื่อสุ่มเสมอ แต่ StatefulSet ถูกออกแบบมาให้ชื่อคงที่ตามลำดับแม้จะถูกย้ายไปรันใหม่ก็ตาม"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — คุณสมบัติเด่นของ StatefulSet คือ stable network identifiers เมื่อ Pod ถูก re-schedule ชื่อ PodName และ HostName จะยังคงเดิมคือ web-1 เหมือนเดิม"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 DaemonSet: หนึ่ง Pod ต่อหนึ่ง Node เสมอ</h3>
+
+<p><strong>DaemonSet</strong> มีจุดประสงค์เฉพาะเจาะจงมาก คือกระจาย Pod หนึ่งชุดให้ไปรันอยู่ครบทุก node (หรือ node กลุ่มที่กำหนดผ่าน node selector) DaemonSet ทำสิ่งเหล่านี้อัตโนมัติ:</p>
+
+<ul>
+  <li>รับประกันว่า Pod จะรันอยู่บนทุก node หรือ node เฉพาะกลุ่มที่เลือกไว้ด้วย node selector</li>
+  <li><strong>deploy Pod ให้อัตโนมัติเมื่อมี node ใหม่เพิ่มเข้าคลัสเตอร์</strong> — ไม่ต้องสั่งซ้ำเอง</li>
+  <li><strong>ลบ Pod อัตโนมัติเมื่อ node ถูกถอดออกจากคลัสเตอร์</strong></li>
+</ul>
+
+<p>สถานการณ์ทั่วไปที่ใช้ DaemonSet ได้แก่: <strong>storage daemon</strong> เช่น glusterd หรือ ceph ที่ต้องรันอยู่ทุกเครื่องเพื่อให้บริการ storage แบบกระจาย, <strong>log collection daemon</strong> เช่น fluentd หรือ logstash ที่ต้องเก็บ log จากทุกเครื่อง, และ <strong>monitoring daemon</strong> เช่น Prometheus Node Exporter ที่ต้องวัดสถานะฮาร์ดแวร์ของทุกเครื่อง</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่สไลด์เตือนไว้ตรงๆ</p>
+  <p>สไลด์ต้นฉบับ (หน้า 36) ใช้ nginx เป็นตัวอย่าง YAML ของ DaemonSet แต่มีหมายเหตุกำกับไว้ชัดเจนว่า <em>"Generally, Nginx is not created using daemonset. This YAML is an example only."</em> — แปลว่า nginx ปกติไม่ใช่ตัวอย่างที่เหมาะกับ DaemonSet ในโลกจริง (เพราะ nginx เป็น web server แบบ stateless ที่ควรใช้ Deployment) สไลด์ใช้ nginx แค่เพื่อความง่ายในการสาธิตโครง YAML เท่านั้น ถ้าเจอโจทย์ถามหา "สถานการณ์จริง" ของ DaemonSet ให้ตอบเป็น log/storage/monitoring daemon แทน อย่าเผลอตอบ nginx</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.3 — DaemonSet",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม infra ต้องการติดตั้ง log collector (เช่น fluentd) ให้เก็บ log จากทุกเครื่องในคลัสเตอร์ รวมถึงเครื่องใหม่ที่จะเพิ่มเข้ามาในอนาคตโดยไม่ต้องตั้งค่าเพิ่มเอง ควรใช้ workload ใด",
+      "options": [
+        {
+          "t": "DaemonSet เพราะรับประกันว่ามี Pod อยู่ทุก node เสมอ และ deploy อัตโนมัติเมื่อมี node ใหม่เพิ่มเข้ามา",
+          "why": "ถูกต้อง — สไลด์ระบุ log collection daemon เช่น fluentd/logstash เป็นสถานการณ์ตรงเป้าของ DaemonSet และคุณสมบัติ deploy อัตโนมัติเมื่อมี node ใหม่คือสิ่งที่ตอบโจทย์ \"ไม่ต้องตั้งค่าเพิ่มเอง\" พอดี"
+        },
+        {
+          "t": "Deployment ที่ตั้ง replicas ให้เท่ากับจำนวน node ปัจจุบัน",
+          "why": "ผิด — Deployment กระจาย Pod ไปตามที่ scheduler เห็นสมควร ไม่รับประกันว่าจะมีครบทุก node พอดี และถ้ามี node ใหม่เพิ่มเข้ามาก็ต้องมาปรับค่า replicas เองด้วยมือ ซึ่งขัดกับโจทย์ที่ต้องการความอัตโนมัติ"
+        },
+        {
+          "t": "StatefulSet เพราะต้องการให้แต่ละ log collector มีชื่อคงที่",
+          "why": "ผิด — โจทย์นี้ไม่ได้ต้องการ network identity คงที่หรือ storage แยกต่อตัว สิ่งที่ต้องการคือการกระจายให้ครบทุก node ซึ่งเป็นจุดเด่นเฉพาะของ DaemonSet"
+        },
+        {
+          "t": "CronJob ที่รันทุกชั่วโมงเพื่อเก็บ log",
+          "why": "ผิด — CronJob เหมาะกับงานที่ทำเป็นรอบแล้วจบ ไม่เหมาะกับ log collector ที่ต้องรันต่อเนื่องตลอดเวลาเพื่อรับ log แบบเรียลไทม์"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "เมื่อสร้าง DaemonSet ต้องระบุค่า <code>replicas</code> ในไฟล์ YAML เหมือนกับ Deployment เพื่อกำหนดจำนวน Pod",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — DaemonSet ไม่ต้องระบุ replicas เพราะจำนวน Pod ถูกกำหนดโดยจำนวน node ในคลัสเตอร์ (หรือ node ที่ตรงเงื่อนไข node selector) โดยอัตโนมัติ ไม่ใช่ตัวเลขคงที่ที่ผู้ใช้กำหนดเอง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — นี่คือความแตกต่างสำคัญข้อหนึ่งระหว่าง DaemonSet กับ Deployment สไลด์ระบุตรงว่า \"replicas does not need to be specified\" สำหรับ DaemonSet"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 Job และ CronJob: งานที่ทำแล้วจบ</h3>
+
+<p>Deployment, StatefulSet, DaemonSet ทั้งหมดที่ผ่านมาออกแบบมาสำหรับบริการที่ต้อง<strong>รันต่อเนื่องตลอดเวลา</strong> แต่ในโลกจริงมีงานอีกแบบที่ต้องการแค่ "ทำให้เสร็จแล้วจบ" เช่น การประมวลผลข้อมูลแบบ batch หรือการเทรน AI โมเดล งานแบบนี้ใช้ <strong>Job</strong> และ <strong>CronJob</strong></p>
+
+<p><strong>Job</strong> ประมวลผลงานที่ทำครั้งเดียวแบบชั่วคราว (temporary one-time tasks) ความสามารถหลักคือ:</p>
+<ul>
+  <li>รับประกันว่า Pod จำนวนที่กำหนดไว้จะรันจนสำเร็จ (specified number of pods successfully executed)</li>
+  <li>รองรับการสลับทำงานแบบขนาน (concurrent switchovers)</li>
+  <li>ลองใหม่อัตโนมัติเมื่อเกิดข้อผิดพลาด (automatic retry upon errors)</li>
+  <li>หยุดชั่วคราวหรือกลับมาทำงานต่อได้ (suspended or resume jobs)</li>
+</ul>
+<p>สถานการณ์การใช้งานที่สไลด์ยกตัวอย่างคือ compute และ training task เช่น batch computing และ AI training — งานที่กินเวลานานแต่มีจุดจบชัดเจน ไม่ใช่บริการที่ต้องรันตลอดไป</p>
+
+<p><strong>CronJob</strong> คือ Job พิเศษที่เพิ่มความสามารถด้าน<strong>เวลา</strong>เข้าไป จัดตารางงานตามรูปแบบ Crontab format ซึ่งเป็นมาตรฐานเดียวกับที่ใช้ใน Linux cron สามารถ:</p>
+<ul>
+  <li>ตั้งให้รันครั้งเดียวในเวลาที่กำหนด หรือรันซ้ำตามตารางเวลา (schedule a job to run once, or repeatedly on a schedule)</li>
+  <li>หยุดหรือกลับมาทำงานต่อได้เหมือน Job ปกติ</li>
+</ul>
+<p>สถานการณ์การใช้งาน ได้แก่ การวิเคราะห์ข้อมูลตามรอบเวลา (periodic data analysis) และการเคลียร์ทรัพยากรตามรอบเวลา (periodical resource reclaim) เช่น ลบไฟล์ log เก่าทุกเที่ยงคืน หรือสร้างรายงานสรุปทุกเช้า</p>
+
+<p>รูปแบบ cron syntax มี 5 ช่องตามลำดับ: <strong>นาที (0-59)</strong>, <strong>ชั่วโมง (0-23)</strong>, <strong>วันที่ (1-31)</strong>, <strong>เดือน (1-12)</strong>, และ <strong>วันในสัปดาห์ (0-6, 0=อาทิตย์ และในบางระบบ 7 ก็หมายถึงอาทิตย์ได้เช่นกัน)</strong> เช่น <code>0 0 * * *</code> หมายถึง "รันทุกวันเวลาเที่ยงคืนพอดี" (นาทีที่ 0 ชั่วโมงที่ 0 ทุกวัน ทุกเดือน ทุกวันในสัปดาห์)</p>
+
+<figure>
+<svg viewBox="0 0 620 190" role="img" aria-labelledby="fig-job">
+  <title id="fig-job">Job และ CronJob: งานที่ทำแล้วจบ</title>
+  <g font-family="inherit" font-size="12.5" fill="currentColor" text-anchor="middle">
+    <rect x="30" y="30" width="140" height="42" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="100" y="55" fill="var(--info)" font-weight="700">Job</text>
+    <rect x="230" y="15" width="70" height="30" rx="5" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="265" y="35" font-size="11">Pod ✓</text>
+    <rect x="230" y="55" width="70" height="30" rx="5" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="265" y="75" font-size="11">Pod ✓</text>
+    <rect x="230" y="95" width="70" height="30" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="265" y="115" font-size="11">Pod ⏳</text>
+    <line x1="170" y1="51" x2="226" y2="30" stroke="currentColor" stroke-width="1.2"/>
+    <line x1="170" y1="51" x2="226" y2="70" stroke="currentColor" stroke-width="1.2"/>
+    <line x1="170" y1="51" x2="226" y2="110" stroke="currentColor" stroke-width="1.2"/>
+    <text x="100" y="150" font-size="11" fill="var(--fg-soft)">ทำจนครบ completions แล้วหยุด</text>
+
+    <rect x="400" y="30" width="150" height="42" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="475" y="50" fill="var(--accent)" font-weight="700" font-size="12">CronJob</text>
+    <text x="475" y="65" font-size="10.5">"0 0 * * *"</text>
+    <line x1="475" y1="72" x2="475" y2="95" stroke="currentColor" stroke-width="1.2" marker-end="url(#a1)"/>
+    <text x="475" y="115" font-size="11">สร้าง Job ใหม่</text>
+    <text x="475" y="132" font-size="11">ตามตารางเวลาซ้ำๆ</text>
+  </g>
+</svg>
+<figcaption>Job ทำงานครั้งเดียวจนครบจำนวนที่กำหนดแล้วหยุด ส่วน CronJob คือกลไกที่คอยสร้าง Job ใหม่ขึ้นมาซ้ำๆ ตามตารางเวลาที่ตั้งไว้ในรูปแบบ crontab</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่สไลด์พิมพ์คลาดเคลื่อน — apiVersion ของ CronJob</p>
+  <p>สไลด์ต้นฉบับหน้า 39-40 พิมพ์หัวข้อว่า "<strong>CronoJob</strong>" (ตกตัว b ไป น่าจะพิมพ์ผิด ที่ถูกคือ CronJob) และตัวอย่าง YAML ใช้ <code>apiVersion: batch/v1beta1</code> ซึ่งเป็นเวอร์ชัน API ที่<strong>เก่าและถูกถอดออกไปแล้ว</strong> จาก Kubernetes ตั้งแต่เวอร์ชัน 1.25 เป็นต้นไป ปัจจุบัน (Kubernetes 1.21+) CronJob ใช้ <code>apiVersion: batch/v1</code> เหมือนกับ Job ธรรมดา ถ้าข้อสอบถามหา apiVersion ที่ถูกต้องของ CronJob ในระบบปัจจุบัน คำตอบที่ควรเลือกคือ <code>batch/v1</code> ไม่ใช่ <code>batch/v1beta1</code> ตามที่ปรากฏในสไลด์ตรงๆ — เป็นจุดที่ต้องระวังเวลาอ้างอิงสไลด์เก่ากับสถานการณ์ปัจจุบัน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.4 — Job และ CronJob",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทต้องการรันงานสรุปยอดขายประจำวันทุกเที่ยงคืน โดยงานนี้ใช้เวลาไม่กี่นาทีแล้วจบ ควรใช้ workload ชนิดใด",
+      "options": [
+        {
+          "t": "Deployment ที่ตั้งให้รันโปรแกรมวนลูปตรวจเวลาเอง",
+          "why": "ผิด — Deployment ออกแบบมาสำหรับบริการที่รันต่อเนื่องตลอดเวลา ไม่ใช่งานที่ควรทำแล้วจบเป็นรอบๆ การเขียนโค้ดวนลูปตรวจเวลาเองยังเสี่ยงต่อ Pod ค้างใช้ทรัพยากรตลอดเวลาโดยไม่จำเป็น"
+        },
+        {
+          "t": "CronJob เพราะรองรับการตั้งตารางเวลาแบบ crontab ให้สร้างงานซ้ำตามรอบเวลาที่กำหนด",
+          "why": "ถูกต้อง — CronJob ถูกออกแบบมาสำหรับงานที่ต้องทำซ้ำตามตารางเวลาแน่นอน เช่น periodic data analysis ตามที่สไลด์ระบุไว้ตรง การสรุปยอดขายทุกเที่ยงคืนคืองานประเภทนี้พอดี"
+        },
+        {
+          "t": "DaemonSet ที่รันอยู่ทุก node ตลอดเวลาแล้วเช็คเวลาเอง",
+          "why": "ผิด — DaemonSet มีไว้สำหรับงานที่ต้องมีสำเนาอยู่ทุก node ไม่เกี่ยวกับการตั้งเวลาทำงานเป็นรอบ และเป็นการสิ้นเปลืองทรัพยากรมากถ้าให้รันอยู่ทุกเครื่องตลอดเวลาเพียงเพื่อรอเช็คเวลา"
+        },
+        {
+          "t": "Job ธรรมดาที่รันครั้งเดียวแล้วให้คนสั่งรันใหม่ทุกเที่ยงคืนด้วยมือ",
+          "why": "ผิด — Job ทำได้แค่รันครั้งเดียวจบ ไม่มีกลไกตั้งเวลาให้รันซ้ำอัตโนมัติ การให้คนมาสั่งรันเองทุกวันขัดกับเป้าหมายของระบบอัตโนมัติ และ CronJob มีความสามารถนี้อยู่แล้วในตัว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "cron syntax รูปแบบ <code>0 0 * * *</code> หมายถึง \"รันทุกวันเวลาเที่ยงคืน\"",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตามลำดับ 5 ช่องของ crontab (นาที ชั่วโมง วันที่ เดือน วันในสัปดาห์) ค่า 0 0 * * * แปลว่านาทีที่ 0 ชั่วโมงที่ 0 ของทุกวัน ซึ่งตรงกับเที่ยงคืนพอดีจริงๆ"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — อ่านตามลำดับช่อง นาที=0, ชั่วโมง=0, วันที่=* (ทุกวันที่), เดือน=* (ทุกเดือน), วันในสัปดาห์=* (ทุกวัน) รวมกันคือทุกวันเวลา 00:00 น. พอดี"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "Job หนึ่งกำหนด <code>completions: 10</code> และ <code>parallelism: 5</code> ข้อใดอธิบายพฤติกรรมของ Job นี้ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "ต้องรัน Pod พร้อมกันทั้งหมด 10 ตัว โดยแต่ละตัวรันซ้ำได้ 5 รอบ",
+          "why": "ผิด — สลับความหมายของสองฟิลด์ผิด completions คือจำนวนครั้งที่ต้องสำเร็จรวม ไม่ใช่จำนวน Pod พร้อมกัน ส่วน parallelism คือเพดานจำนวนพร้อมกัน ไม่ใช่จำนวนรอบต่อ Pod"
+        },
+        {
+          "t": "รันแค่ 5 ครั้งเท่านั้น เพราะ parallelism มีค่าน้อยกว่า completions",
+          "why": "ผิด — parallelism ไม่ได้จำกัดจำนวนครั้งทั้งหมด แค่จำกัดว่า ณ เวลาหนึ่งรันพร้อมกันได้กี่ Pod งานจะทยอยรันต่อไปจนครบ 10 ครั้งตามที่ completions กำหนด"
+        },
+        {
+          "t": "ต้องรัน Pod ให้สำเร็จรวมทั้งหมด 10 ครั้ง โดยรันพร้อมกันได้สูงสุดครั้งละ 5 Pod",
+          "why": "ถูกต้อง — completions คือจำนวนครั้งทั้งหมดที่ต้องทำสำเร็จ ส่วน parallelism คือเพดานจำนวน Pod ที่รันพร้อมกันได้ ณ ขณะหนึ่ง Job นี้จะทยอยรันครั้งละไม่เกิน 5 Pod จนกว่าจะครบ 10 ครั้งที่สำเร็จ"
+        },
+        {
+          "t": "รันจนกว่าจะครบ 50 ครั้ง เพราะคูณ completions กับ parallelism เข้าด้วยกัน",
+          "why": "ผิด — completions และ parallelism ไม่ได้คูณกัน completions กำหนดจำนวนครั้งทั้งหมดที่ต้องสำเร็จตรงๆ (10 ครั้ง) โดยไม่เกี่ยวกับค่า parallelism เลย"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-5">4.5 เครื่องมือจัดการ: kubectl, YAML และตารางเปรียบเทียบ workload</h3>
+
+<p>ทุก workload ที่ผ่านมาถูกสร้างและจัดการผ่านเครื่องมือเดียวคือ <strong>kubectl</strong> ซึ่งใช้ได้ 2 โหมด:</p>
+
+<ul>
+  <li><strong>Imperative mode (โหมดสั่งตรง)</strong> — ใช้คำสั่งสำเร็จรูปของ kubectl โดยตรง เช่น <code>kubectl create/scale/delete</code> ร่วมกับ parameter เหมาะกับงานด่วนหรือทดสอบเร็วๆ</li>
+  <li><strong>Declarative mode (โหมดประกาศเจตนา)</strong> — เขียนสถานะที่ต้องการไว้ในไฟล์ (ปกติเป็น YAML) แล้วรัน <code>kubectl apply -f</code> เพื่อสร้างทุกออบเจกต์ที่นิยามไว้ในไดเรกทอรีที่ระบุ วิธีนี้เหมาะกับ production เพราะเก็บเป็นไฟล์ตรวจสอบย้อนหลังได้ (เก็บใน git ได้) และทำซ้ำได้แน่นอน</li>
+</ul>
+
+<p>รูปแบบคำสั่ง kubectl ทั่วไปคือ <code>kubectl [command] [TYPE] [NAME] [flags]</code> โดย <code>command</code> คือการกระทำ (create, get, describe, delete ฯลฯ), <code>TYPE</code> คือชนิดออบเจกต์ (Deployment, Pod, Service ฯลฯ), <code>NAME</code> คือชื่อออบเจกต์ที่ระบุ และ <code>flags</code> คือตัวเลือกเสริม</p>
+
+<p>ไม่ว่าจะสร้างออบเจกต์ชนิดไหน ไฟล์ YAML จะต้องมีฟิลด์หลัก 4 กลุ่มเสมอ:</p>
+<ul>
+  <li><code>apiVersion</code> — Kubernetes API เวอร์ชันที่ใช้สร้างออบเจกต์นี้ (เช่น <code>apps/v1</code> สำหรับ Deployment/StatefulSet/DaemonSet, <code>batch/v1</code> สำหรับ Job/CronJob, <code>v1</code> สำหรับ Pod/Service)</li>
+  <li><code>kind</code> — ชนิดของออบเจกต์ที่ต้องการสร้าง เช่น Pod, Deployment, Service</li>
+  <li><code>metadata</code> — ข้อมูลระบุตัวตนของออบเจกต์ เช่น name, namespace, labels</li>
+  <li><code>spec</code> — สถานะที่ต้องการ (desired state) ของออบเจกต์ เช่น จำนวน replicas, template ของ Pod ที่จะสร้าง</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">💻</span> ตัวอย่าง YAML ของ Deployment</p>
+  <pre style="white-space:pre-wrap; font-size:.85em; overflow-x:auto"><code>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-deployment
+  labels:
+    app: nginx
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: nginx
+  template:
+    metadata:
+      labels:
+        app: nginx
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:1.14.2
+        ports:
+        - containerPort: 80</code></pre>
+  <p>สังเกตว่า <code>spec.selector.matchLabels</code> ต้องตรงกับ <code>spec.template.metadata.labels</code> เสมอ — นี่คือตัวอย่าง equality-based selector จากหัวข้อ 3.2 ที่ Deployment ใช้จับคู่ตัวเองกับ Pod ที่มันสร้างขึ้น ถ้าสอง label ชุดนี้ไม่ตรงกัน Deployment จะสร้างไม่สำเร็จหรือควบคุม Pod ผิดกลุ่ม</p>
+</div>
+
+<div class="tablewrap">
+<table>
+<caption>ตารางเปรียบเทียบ Workload ทั้ง 5 ชนิด</caption>
+<thead>
+<tr><th>Workload</th><th>Pod ใช้แทนกันได้ไหม</th><th>Storage เฉพาะตัว</th><th>ใช้เมื่อไร</th><th>ตัวอย่างการใช้งาน</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Deployment</strong> (+ReplicaSet)</td><td>ใช้แทนกันได้ทั้งหมด</td><td>ไม่มี (ใช้ volume ร่วมได้แต่ไม่ผูกต่อ Pod)</td><td>แอปไร้สถานะ (stateless) ต้องการหลาย replica</td><td>Web server, REST API</td></tr>
+<tr><td><strong>StatefulSet</strong></td><td>ไม่ได้ แต่ละตัวมีตัวตนเฉพาะ</td><td>มี — 1 PVC ต่อ 1 Pod</td><td>แอปมีสถานะ (stateful) ต้องจำตัวตน</td><td>ฐานข้อมูล cluster, message queue แบบมีลำดับ</td></tr>
+<tr><td><strong>DaemonSet</strong></td><td>ไม่เกี่ยว — ต้องมีครบทุก node</td><td>ไม่จำเป็น</td><td>งานที่ต้องมีสำเนาอยู่ทุกเครื่อง</td><td>Log collector, monitoring agent, storage daemon</td></tr>
+<tr><td><strong>Job</strong></td><td>ไม่เกี่ยว — ทำงานจนสำเร็จแล้วจบ</td><td>ไม่จำเป็น</td><td>งานครั้งเดียว มีจุดจบชัดเจน</td><td>Batch computing, AI training</td></tr>
+<tr><td><strong>CronJob</strong></td><td>ไม่เกี่ยว — สร้าง Job ใหม่ตามรอบ</td><td>ไม่จำเป็น</td><td>งานที่ต้องทำซ้ำตามตารางเวลา</td><td>สรุปรายงานประจำวัน, เคลียร์ทรัพยากรตามรอบ</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.5 — kubectl, YAML และการเลือก workload",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม DevOps ต้องการเก็บประวัติการเปลี่ยนแปลงการตั้งค่าคลัสเตอร์ไว้ใน git และให้ทุกการ deploy ทำซ้ำได้ผลลัพธ์เดิมเป๊ะทุกครั้ง ควรใช้ kubectl โหมดใดเป็นหลัก",
+      "options": [
+        {
+          "t": "Imperative mode ด้วยคำสั่ง <code>kubectl create/scale/delete</code> พิมพ์สดหน้าจอทุกครั้ง",
+          "why": "ผิด — imperative mode เหมาะกับงานด่วนหรือทดสอบ แต่ไม่เก็บร่องรอยเป็นไฟล์ที่ตรวจสอบย้อนหลังได้ ทำให้ยากต่อการ reproduce ผลลัพธ์เดิมและไม่เหมาะกับการเก็บใน git"
+        },
+        {
+          "t": "ต้องเขียนโปรแกรมเรียก Kubernetes API เองแทนการใช้ kubectl ทั้งสองโหมด",
+          "why": "ผิด — kubectl declarative mode ทำสิ่งที่โจทย์ต้องการได้อยู่แล้วโดยไม่ต้องเขียนโปรแกรมเรียก API เอง ซึ่งซับซ้อนเกินความจำเป็น"
+        },
+        {
+          "t": "ทั้งสองโหมดให้ผลลัพธ์เหมือนกันทุกประการ เลือกใช้แบบไหนก็ได้",
+          "why": "ผิด — แม้ปลายทางจะสร้างออบเจกต์แบบเดียวกันได้ แต่ imperative mode ไม่ทิ้งไฟล์ไว้ให้ตรวจสอบหรือเก็บเวอร์ชันเหมือน declarative mode ซึ่งขัดกับความต้องการของโจทย์โดยตรง"
+        },
+        {
+          "t": "Declarative mode ด้วย <code>kubectl apply -f</code> จากไฟล์ YAML ที่เก็บไว้ใน git",
+          "why": "ถูกต้อง — declarative mode เขียนสถานะที่ต้องการไว้เป็นไฟล์ ทำให้ตรวจสอบย้อนหลังได้และเก็บใน version control ได้ ตรงตามที่โจทย์ต้องการเรื่องประวัติการเปลี่ยนแปลงและความสม่ำเสมอของผลลัพธ์"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "จากตารางเปรียบเทียบ workload สถานการณ์ \"ต้องรัน monitoring agent ให้ครบทุกเครื่องในคลัสเตอร์รวมถึงเครื่องใหม่ที่จะเพิ่มมาในอนาคต\" ตรงกับ workload ชนิดใดมากที่สุด",
+      "options": [
+        {
+          "t": "DaemonSet",
+          "why": "ถูกต้อง — จุดเด่นเฉพาะของ DaemonSet คือรับประกันว่ามี Pod อยู่ครบทุก node และ deploy อัตโนมัติเมื่อมี node ใหม่ ตรงกับความต้องการของ monitoring agent พอดี"
+        },
+        {
+          "t": "Job",
+          "why": "ผิด — Job ทำงานจนสำเร็จแล้วหยุด ไม่เหมาะกับ agent ที่ต้องรันตลอดเวลาเพื่อเฝ้าดูระบบต่อเนื่อง"
+        },
+        {
+          "t": "Deployment",
+          "why": "ผิด — Deployment ไม่รับประกันว่า Pod จะกระจายครบทุก node การเพิ่ม node ใหม่ก็ไม่ทำให้มี Pod ไปลงอัตโนมัติ ต้องมาปรับ replicas เอง"
+        },
+        {
+          "t": "StatefulSet",
+          "why": "ผิด — StatefulSet เน้นเรื่องตัวตนคงที่และ storage เฉพาะตัวของแต่ละ Pod ไม่ได้รับประกันว่าจะมีครบทุก node ซึ่งเป็นคนละจุดประสงค์กับที่โจทย์ต้องการ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-6">4.6 Rolling Update และ Rollback</h3>
+
+<p>ผู้ใช้ต้องการให้แอปพลิเคชันพร้อมใช้งานตลอดเวลา ในขณะเดียวกันทีมพัฒนาก็ต้องการอัปเดตโค้ดหลายครั้งต่อวัน สองความต้องการนี้ดูขัดแย้งกัน — Kubernetes แก้ปัญหาด้วย <strong>rolling update (การอัปเดตแบบทยอย)</strong> ซึ่งอัปเดต workload โดยไม่มี downtime (เวลาที่ระบบหยุดทำงาน) เลย ด้วยการค่อยๆ แทนที่ Pod เดิมด้วย Pod ใหม่ทีละส่วน ไม่ใช่ปิดทั้งหมดพร้อมกันแล้วเปิดใหม่</p>
+
+<p>เมื่อ Pod ใหม่ถูกสร้างขึ้นในระหว่าง rolling update ระบบจะพยายาม schedule ไปยัง node ที่ยังมีทรัพยากรว่างเพียงพอเสมอ ความสามารถของ rolling update สรุปได้ 3 ข้อ:</p>
+<ul>
+  <li>อัปเดตแอปพลิเคชันจากสภาพแวดล้อมหนึ่งไปอีกสภาพแวดล้อมหนึ่งผ่าน container image ใหม่</li>
+  <li>ย้อนกลับไปเวอร์ชันก่อนหน้าได้ (roll back to the previous version) หากพบปัญหา</li>
+  <li>ทำ continuous integration และ delivery ได้โดยไม่มี downtime</li>
+</ul>
+
+<p>ย้อนกลับไปที่หัวข้อ 4.1 กลไกเบื้องหลัง rolling update คือการที่ Deployment สร้าง ReplicaSet ใหม่ขึ้นมา แล้วค่อยๆ เพิ่มจำนวน replica ของ ReplicaSet ใหม่พร้อมลดจำนวน replica ของ ReplicaSet เก่าลงพร้อมกัน จนกระทั่ง ReplicaSet เก่าเหลือ 0 และ ReplicaSet ใหม่มีครบตามจำนวนที่ต้องการ ข้อดีของวิธีนี้คือถ้าพบว่าเวอร์ชันใหม่มีบั๊ก การ rollback ก็แค่สลับกลับไปเพิ่ม replica ของ ReplicaSet เก่า (ที่ยังไม่ถูกลบทิ้ง) และลด replica ของ ReplicaSet ใหม่ลง — เป็นเหตุผลที่ทำได้แบบ "กดปุ่มเดียว" อย่างที่กล่าวไว้ในหัวข้อ Deployment</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.6 — Rolling Update และ Rollback",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "หลังจากอัปเดต Deployment ไปเวอร์ชันใหม่ ทีมพบว่าเวอร์ชันใหม่มีบั๊กร้ายแรง สิ่งใดที่ทำให้ rollback แบบ \"กดปุ่มเดียว\" ทำได้เร็ว",
+      "options": [
+        {
+          "t": "etcd ทำการ rollback ข้อมูลย้อนเวลาไปเองอัตโนมัติเมื่อพบข้อผิดพลาด",
+          "why": "ผิด — etcd เป็นแค่ที่เก็บสถานะ ไม่มีความสามารถตรวจจับข้อผิดพลาดแล้ว rollback ให้เองอัตโนมัติ การ rollback ต้องถูกสั่งผ่าน Deployment controller"
+        },
+        {
+          "t": "ReplicaSet เก่ายังไม่ถูกลบทิ้งไปไหน เพียงแค่ลด replica ลงเหลือ 0 ระบบจึงแค่เพิ่ม replica ของมันกลับขึ้นมาและลด replica ของ ReplicaSet ใหม่ลง",
+          "why": "ถูกต้อง — กลไกเบื้องหลัง rolling update คือสลับสัดส่วน replica ระหว่าง ReplicaSet เก่ากับใหม่ ReplicaSet เก่ายังคงอยู่ (แค่ scale เป็น 0) การ rollback จึงทำได้เร็วเพียงแค่สลับสัดส่วนกลับ ไม่ต้องสร้างอะไรใหม่จากศูนย์"
+        },
+        {
+          "t": "Kubernetes เก็บ backup ของ container image เวอร์ชันเก่าไว้ในเครื่อง client โดยอัตโนมัติ",
+          "why": "ผิด — กลไก rollback ไม่ได้เกี่ยวกับการเก็บ backup image ที่เครื่อง client เลย แต่อยู่ที่การที่ ReplicaSet เก่ายังอยู่ในคลัสเตอร์และสลับสัดส่วน replica กลับได้ทันที"
+        },
+        {
+          "t": "ทีมต้องเขียนสคริปต์ลบ Pod ใหม่ทั้งหมดด้วยมือแล้วสร้าง Pod เก่าขึ้นมาใหม่จากศูนย์",
+          "why": "ผิด — นี่ไม่ใช่กลไกอัตโนมัติของ Kubernetes เลย Deployment จัดการเรื่องนี้ให้อัตโนมัติผ่านคำสั่ง rollback โดยไม่ต้องเขียนสคริปต์ลบสร้างเองด้วยมือ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Rolling update ทำให้แอปพลิเคชันมี downtime ช่วงสั้นๆ เสมอ เพราะต้องปิด Pod เก่าทั้งหมดก่อนเปิด Pod ใหม่",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — จุดประสงค์หลักของ rolling update คือทำให้อัปเดตได้โดยไม่มี downtime เลย ด้วยการค่อยๆ ทยอยแทนที่ Pod เก่าด้วย Pod ใหม่ทีละส่วน ไม่ใช่ปิดทั้งหมดพร้อมกันก่อนเปิดใหม่"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุตรงว่า rolling update ช่วยให้อัปเดตได้แบบ zero downtime การทยอยสลับ Pod ทีละส่วนทำให้ยังมี Pod บางส่วนพร้อมให้บริการอยู่เสมอระหว่างการอัปเดต"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>Deployment + ReplicaSet: แอป stateless ที่ Pod ใช้แทนกันได้ทั้งหมด</li>
+    <li>StatefulSet: แอป stateful ที่ต้องการ network identity คงที่และ storage เฉพาะตัวต่อ Pod (ต้องมี Headless Service คู่กัน)</li>
+    <li>DaemonSet: ต้องมี Pod ครบทุก node ไม่ต้องระบุ replicas เอง</li>
+    <li>Job: งานครั้งเดียวจบ ควบคุมด้วย completions/parallelism · CronJob: Job ที่รันซ้ำตามตาราง crontab (ปัจจุบันใช้ apiVersion batch/v1)</li>
+    <li>kubectl มี 2 โหมด: imperative (คำสั่งตรง) กับ declarative (YAML + apply) — YAML ทุกไฟล์ต้องมี apiVersion, kind, metadata, spec</li>
+    <li>Rolling update ทำงานผ่านการสลับสัดส่วน replica ระหว่าง ReplicaSet เก่า/ใหม่ ทำให้ไม่มี downtime และ rollback ได้เร็ว</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s5"><span class="num">5.</span> Service และ Ingress: ทำให้ Pod ที่ IP เปลี่ยนตลอดเวลาเข้าถึงได้</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไม Pod เพียงอย่างเดียวไม่พอสำหรับให้บริการที่เสถียร</li>
+    <li>เปรียบเทียบ Service ทั้ง 4 แบบได้: ClusterIP, NodePort, LoadBalancer, Headless</li>
+    <li>อธิบาย Ingress และบอกได้ว่าทำไมต้องใช้ layer-7 load balancing เพิ่มจาก Service ธรรมดา</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 ทำไมต้องมี Service</h3>
+
+<p>ย้อนกลับไปหัวข้อ 4.1 Deployment มองว่า Pod ใช้แทนกันได้ ผลที่ตามมาคือ Pod ถูกสร้างใหม่/ทำลายตลอดเวลา — เมื่อ Pod ถูกย้าย (migrate) หรือมีการขยายจำนวน (scale) IP address ของมันก็เปลี่ยนไปด้วยทุกครั้ง คำถามคือ ถ้า frontend ต้องคุยกับ backend ที่เป็นกลุ่ม Pod ที่ IP เปลี่ยนไปมาตลอดเวลาแบบนี้ frontend จะรู้ได้อย่างไรว่าต้องส่ง request ไปที่ไหน?</p>
+
+<p><strong>Kubernetes Service</strong> คือคำตอบของปัญหานี้ — เป็นแนวคิดเชิงนามธรรม (abstract concept) ที่นิยามกลุ่ม Pod เชิงตรรกะ (logical set of pods) พร้อมกับนโยบายการเข้าถึงกลุ่มนั้น รูปแบบการใช้งานนี้มักถูกเรียกว่า microservice pattern กลุ่ม Pod ที่ Service เล็งเป้าไปหาถูกกำหนดด้วย label selector (ตามที่อธิบายในหัวข้อ 3.2) ไม่ใช่การระบุ IP ตรงๆ Service แต่ละตัวมี IP address และ port เป็นของตัวเองที่<strong>คงที่ตลอดอายุของ Service</strong> (ต่างจาก Pod ที่ IP เปลี่ยนได้ตลอด) และยังทำหน้าที่กระจายโหลด (load balancing) ให้กับ Pod ที่อยู่เบื้องหลังโดยอัตโนมัติด้วย</p>
+
+<p>พูดให้ชัดคือ Service ทำหน้าที่เป็น "หน้ากาก" ที่คงที่ ปิดบังความผันผวนของ Pod ด้านหลังไว้ ไม่ว่า Pod จะถูกสร้างใหม่กี่ครั้ง ตราบใดที่ label ยังตรงกับ selector ของ Service ผู้ใช้ที่เรียก Service ก็ไม่ต้องรับรู้หรือสนใจความเปลี่ยนแปลงนั้นเลย</p>
+
+<h3 id="s5-2">5.2 ClusterIP, NodePort, LoadBalancer, Headless Service</h3>
+
+<p>Kubernetes รองรับ Service หลายรูปแบบ แต่ละแบบตอบโจทย์ "ใครเข้าถึงได้บ้าง" ต่างกัน:</p>
+
+<p><strong>ClusterIP</strong> คือโหมดเริ่มต้น (default mode) ให้ IP address ภายในคลัสเตอร์เท่านั้น (internal virtual IP) เข้าถึงได้จากภายในคลัสเตอร์เดียวกันเท่านั้น เหมาะกับการสื่อสารระหว่าง microservice ภายในระบบเดียวกัน เช่น frontend เรียก backend ที่ไม่จำเป็นต้องเปิดให้โลกภายนอกเห็น</p>
+
+<p><strong>NodePort</strong> เปิดพอร์ตคงที่บน IP address ของทุก node ในคลัสเตอร์ ใช้พอร์ตนั้นให้บริการจากภายนอกได้ และส่งต่อ request ที่เข้ามาไปยัง cluster IP ภายใน ผู้ใช้ภายนอกเข้าถึงบริการผ่าน <code>NodeIPaddress:Port</code> ได้เลย โดยพอร์ตจะถูกกำหนดเองผ่านฟิลด์ <code>nodePort</code> หรือถ้าไม่ระบุ ระบบจะสุ่มพอร์ตที่ว่างให้อัตโนมัติ</p>
+
+<p><strong>LoadBalancer</strong> ให้เข้าถึงจากเครือข่ายสาธารณะผ่าน load balancer ภายนอก ซึ่งน่าเชื่อถือกว่าการเปิด node port กับ public IP ตรงๆ เพราะ LoadBalancer จัดหาโดยผู้ให้บริการภายนอก (external load balancer provider เช่นผู้ให้บริการคลาวด์) ที่คอยกระจาย traffic จาก Internet เข้ามาที่ subnet gateway แล้วส่งต่อไปยัง node port ของแต่ละ node ก่อนจะถึง Service และ container จริง — เห็นได้ว่า LoadBalancer เป็นการ "ห่อ" NodePort อีกชั้นด้วยตัวกระจายโหลดภายนอกที่จัดการ public IP ให้แทน</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์ — Headless Service ถูกกล่าวถึงเชิงการใช้งานคู่กับ StatefulSet ในหัวข้อ 4.2 เท่านั้น ไม่ได้อยู่ในรายชื่อ Service 3 แบบของสไลด์หน้า 43 โดยตรง)</p>
+  <p><strong>Headless Service</strong> คือ Service พิเศษที่<strong>ไม่มี</strong> cluster IP เลย (ตั้งค่า <code>clusterIP: None</code>) เมื่อ client resolve DNS ของ Headless Service จะไม่ได้ IP กลางตัวเดียวที่กระจายโหลดแบบสุ่มเหมือน ClusterIP ปกติ แต่จะได้รายการ IP ของ Pod ทุกตัวที่ตรง selector กลับมาโดยตรง หรือถ้าคู่กับ StatefulSet จะได้ DNS record เฉพาะของแต่ละ Pod (เช่น <code>web-0.nginx.default.svc.cluster.local</code>) ทำให้ client เชื่อมต่อไปยัง Pod ตัวใดตัวหนึ่งได้ตรงๆ โดยไม่ผ่านการกระจายโหลด นี่คือเหตุผลที่ StatefulSet ต้องใช้ Headless Service เสมอ เพราะแอปแบบ stateful มักต้องการคุยกับ Pod ตัวใดตัวหนึ่งเจาะจง ไม่ใช่ Pod ตัวไหนก็ได้แบบสุ่ม</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 660 230" role="img" aria-labelledby="fig-svc">
+  <title id="fig-svc">Service ทั้ง 4 แบบ เทียบกันตามระดับการเข้าถึง</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="10" width="640" height="60" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".3"/>
+    <text x="30" y="45" text-anchor="start" font-weight="700">Internet (ภายนอก)</text>
+
+    <rect x="10" y="90" width="640" height="60" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".4"/>
+    <text x="30" y="125" text-anchor="start" font-weight="700" fill="var(--info)">Node ทุกตัวในคลัสเตอร์ (external network)</text>
+
+    <rect x="10" y="170" width="640" height="55" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".5"/>
+    <text x="30" y="202" text-anchor="start" font-weight="700" fill="var(--accent)">ภายในคลัสเตอร์เท่านั้น (internal)</text>
+
+    <rect x="440" y="15" width="90" height="30" rx="5" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/><text x="485" y="35">LoadBalancer</text>
+    <rect x="440" y="95" width="90" height="30" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="485" y="115">NodePort</text>
+    <rect x="440" y="175" width="90" height="24" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="485" y="192" font-size="11">ClusterIP</text>
+
+    <rect x="560" y="175" width="80" height="24" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="600" y="192" font-size="10.5">Headless</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่เพื่อสรุประดับการเข้าถึง — LoadBalancer เข้าถึงได้จาก Internet, NodePort เข้าถึงได้จากภายนอกผ่าน IP ของ node ทุกตัว, ส่วน ClusterIP และ Headless เข้าถึงได้เฉพาะจากภายในคลัสเตอร์เท่านั้น (ต่างกันตรงที่ Headless ไม่มี IP กลาง ส่งตรงไปที่ Pod แต่ละตัวแทน)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.1-5.2 — Service",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมของคุณมี backend API ที่ให้เฉพาะ frontend ภายในคลัสเตอร์เดียวกันเรียกใช้ ไม่ต้องการให้ใครจากภายนอกอินเทอร์เน็ตเข้าถึงได้เลย ควรใช้ Service ชนิดใด",
+      "options": [
+        {
+          "t": "Headless Service เพราะไม่มี cluster IP จึงปลอดภัยกว่า",
+          "why": "ผิด — Headless Service ไม่มี cluster IP ก็จริง แต่จุดประสงค์ของมันคือให้ client เชื่อมต่อ Pod ตรงๆ ทีละตัว (เหมาะกับ StatefulSet) ไม่ใช่เพื่อความปลอดภัย และไม่ได้ตอบโจทย์เรื่องจำกัดขอบเขตการเข้าถึงของโจทย์นี้"
+        },
+        {
+          "t": "LoadBalancer เพราะให้ความน่าเชื่อถือสูงสุด",
+          "why": "ผิด — LoadBalancer ออกแบบมาเพื่อเปิดให้เข้าถึงจากเครือข่ายสาธารณะโดยเฉพาะ ซึ่งตรงข้ามกับสิ่งที่โจทย์ต้องการอย่างสิ้นเชิง"
+        },
+        {
+          "t": "ClusterIP เพราะให้ IP ภายในคลัสเตอร์เท่านั้น เข้าถึงได้จากภายในคลัสเตอร์เดียวกันเท่านั้น",
+          "why": "ถูกต้อง — ClusterIP เป็นโหมดเริ่มต้นที่ไม่เปิดช่องทางให้ภายนอกเข้าถึงเลย ตรงตามความต้องการของโจทย์ที่ต้องการจำกัดการเข้าถึงเฉพาะภายในคลัสเตอร์"
+        },
+        {
+          "t": "NodePort เพราะสะดวกและตั้งค่าง่ายที่สุด",
+          "why": "ผิด — NodePort เปิดพอร์ตบน IP ของทุก node ให้เข้าถึงได้จากภายนอกคลัสเตอร์ ซึ่งขัดกับความต้องการของโจทย์ที่ไม่ต้องการให้ภายนอกเข้าถึงได้เลย"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "เว็บไซต์อีคอมเมิร์ซต้องการให้ลูกค้าทั่วโลกเข้าถึงหน้าเว็บผ่านอินเทอร์เน็ตได้อย่างน่าเชื่อถือ โดยไม่ต้องจัดการเรื่อง public IP ของแต่ละ node เอง ควรใช้ Service ชนิดใด",
+      "options": [
+        {
+          "t": "Headless Service เพราะให้ client เชื่อมต่อ Pod ได้โดยตรงเร็วกว่า",
+          "why": "ผิด — Headless Service ไม่มี cluster IP และไม่ได้ออกแบบมาสำหรับเปิดให้อินเทอร์เน็ตภายนอกเข้าถึง เหมาะกับการเชื่อมต่อ Pod เฉพาะเจาะจงภายในคลัสเตอร์มากกว่า"
+        },
+        {
+          "t": "NodePort เพียงอย่างเดียว เพราะเปิดพอร์ตให้เข้าถึงจากภายนอกได้อยู่แล้ว",
+          "why": "ผิด — NodePort เข้าถึงได้จากภายนอกจริง แต่ผู้ใช้ต้องรู้ IP ของ node ตรงๆ และไม่มีกลไกกระจายโหลดข้ามหลาย node หรือจัดการ public IP ให้อัตโนมัติเหมือน LoadBalancer ซึ่งเป็นสิ่งที่โจทย์ต้องการ (ไม่ต้องจัดการ public IP เอง)"
+        },
+        {
+          "t": "ClusterIP เพราะเป็นโหมดเริ่มต้นที่ปลอดภัยที่สุด",
+          "why": "ผิด — ClusterIP เข้าถึงได้เฉพาะจากภายในคลัสเตอร์เท่านั้น ลูกค้าจากอินเทอร์เน็ตภายนอกจะเข้าไม่ถึงเลย ไม่ตอบโจทย์"
+        },
+        {
+          "t": "LoadBalancer เพราะให้ external load balancer provider จัดการ public IP และกระจายโหลดจากอินเทอร์เน็ตให้แทน",
+          "why": "ถูกต้อง — สไลด์ระบุตรงว่า LoadBalancer เชื่อถือได้มากกว่าการใช้ node port กับ public IP ตรงๆ เพราะมีผู้ให้บริการภายนอกจัดการเรื่อง public IP และการกระจายโหลดให้"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Headless Service ไม่มี cluster IP ของตัวเอง และเมื่อ resolve DNS จะได้รายการ IP ของ Pod แต่ละตัวโดยตรงแทน",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — Headless Service ถูกออกแบบมาให้ไม่มี cluster IP โดยเจตนา เพื่อให้ DNS resolve ไปที่ Pod แต่ละตัวโดยตรงแทนการกระจายโหลดผ่าน IP กลางตัวเดียว"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — นี่คือคุณสมบัติเฉพาะของ Headless Service (ตั้งค่า clusterIP: None) ทำให้เหมาะกับ StatefulSet ที่ client ต้องการเชื่อมต่อ Pod ตัวใดตัวหนึ่งเจาะจง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 Ingress: load balancing ระดับ layer 7</h3>
+
+<p>Service ทั้งหมดที่ผ่านมาทำงานที่ <strong>layer 4</strong> ของโมเดลเครือข่าย (transport layer, กระจายโหลดตาม TCP/UDP protocol) ซึ่งมองแค่ IP และ port ไม่รู้จัก HTTP path หรือ domain name ปัญหาคือ layer-4 Service ไม่สามารถให้บริการ HTTP/HTTPS request จำนวนมากในระดับ application layer ได้อย่างมีประสิทธิภาพ (เช่น จะแยก traffic ตาม path <code>/api</code> กับ <code>/admin</code> ไปคนละ Service ไม่ได้ด้วย Service ธรรมดา)</p>
+
+<p><strong>Ingress</strong> คือคำตอบที่ทำงานที่ <strong>layer 7</strong> (application layer) เป็นออบเจกต์อิสระในคลัสเตอร์ที่เปิดเส้นทาง HTTP/HTTPS จากภายนอกเข้าสู่ Service ต่างๆ ภายในคลัสเตอร์ กฎการจัดเส้นทาง (traffic routing) ถูกกำหนดไว้บน Ingress เอง และปรับแต่งได้ตามชื่อโดเมนและ path เช่น กำหนดว่า <code>www.example.com/foo</code> ให้ไปที่ Service A ในขณะที่ <code>www.example.com/bar</code> ไปที่ Service B และ <code>foo.example.com</code> ไปที่ Service C ทั้งหมดนี้ใช้ IP ขาเข้าจุดเดียวแต่แยกปลายทางตามกฎที่ตั้งไว้ องค์ประกอบที่ทำหน้าที่กระจาย traffic ตามกฎจริงๆ เรียกว่า <strong>Ingress Controller</strong> ซึ่งอ่านกฎที่นิยามไว้ในออบเจกต์ Ingress แล้วจัดการ routing ให้</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.3 — Ingress",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทต้องการให้ path <code>/shop</code> ไปที่ Service ร้านค้า และ path <code>/blog</code> ไปที่ Service บล็อก โดยใช้โดเมนเดียวกันและ IP ขาเข้าจุดเดียว วิธีใดตอบโจทย์นี้ได้ตรงที่สุด",
+      "options": [
+        {
+          "t": "สร้าง Ingress ที่กำหนดกฎ routing ตาม path แล้วให้ Ingress Controller กระจาย traffic ไปยัง Service ที่ถูกต้อง",
+          "why": "ถูกต้อง — Ingress ทำงานที่ layer 7 และรองรับการปรับแต่งกฎตามโดเมนและ path โดยเฉพาะ ตรงตามความต้องการแยก path /shop กับ /blog ไปคนละ Service ผ่าน IP ขาเข้าเดียวกัน"
+        },
+        {
+          "t": "สร้าง Service แบบ ClusterIP สองตัวแยกกันสำหรับแต่ละ path",
+          "why": "ผิด — ClusterIP ทำงานที่ layer 4 มองแค่ IP/port ไม่รู้จัก HTTP path จึงไม่สามารถแยก traffic ตาม path ได้เองโดยไม่มี Ingress มาช่วย"
+        },
+        {
+          "t": "ใช้ Headless Service เพื่อให้ client เชื่อมต่อ Pod ที่ถูก path ได้โดยตรง",
+          "why": "ผิด — Headless Service ไม่มีกลไกแยก traffic ตาม HTTP path เลย มันแค่ให้ DNS ชี้ไปที่ Pod แต่ละตัวตรงๆ ซึ่งเป็นคนละกลไกกับการทำ layer-7 routing"
+        },
+        {
+          "t": "สร้าง NodePort สองตัวแล้วให้ผู้ใช้เลือกพอร์ตเองตามที่ต้องการเข้าถึง",
+          "why": "ผิด — วิธีนี้ทำให้ผู้ใช้ต้องรู้และเลือกพอร์ตต่างกันเอง ไม่ใช่การใช้ IP ขาเข้าจุดเดียวและแยกตาม path แบบที่โจทย์ต้องการ ซึ่งเป็นจุดประสงค์เฉพาะของ Ingress"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Ingress ทำงานที่ layer 4 (transport layer) เช่นเดียวกับ Service ทั่วไป",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Ingress ทำงานที่ layer 7 (application layer) ซึ่งต่างจาก Service ทั่วไปที่ทำงานที่ layer 4 นี่คือเหตุผลที่ Ingress รู้จัก HTTP path และ domain name ในขณะที่ Service ธรรมดาไม่รู้จัก"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุตรงว่า Service ทำงานที่ layer 4 แต่ layer-4 Service ไม่พอสำหรับ HTTP/HTTPS request จำนวนมาก จึงต้องมี Ingress (layer 7) มาเสริม"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 ตารางเปรียบเทียบ Service และ Ingress</h3>
+
+<div class="tablewrap">
+<table>
+<caption>ตารางเปรียบเทียบ Service ทั้ง 4 แบบ กับ Ingress</caption>
+<thead>
+<tr><th></th><th>ClusterIP</th><th>NodePort</th><th>LoadBalancer</th><th>Headless</th><th>Ingress</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Layer</strong></td><td>4</td><td>4</td><td>4</td><td>4</td><td>7</td></tr>
+<tr><td><strong>เข้าถึงจากไหนได้</strong></td><td>ภายในคลัสเตอร์เท่านั้น</td><td>ภายนอกผ่าน IP ของ node</td><td>อินเทอร์เน็ตสาธารณะ</td><td>ภายในคลัสเตอร์เท่านั้น</td><td>อินเทอร์เน็ตสาธารณะ (ผ่าน controller)</td></tr>
+<tr><td><strong>มี cluster IP ไหม</strong></td><td>มี</td><td>มี (+เปิด node port)</td><td>มี (+ external IP)</td><td>ไม่มี (None)</td><td>ไม่เกี่ยว (อยู่หน้า Service อีกที)</td></tr>
+<tr><td><strong>รู้จัก HTTP path/domain</strong></td><td>ไม่รู้จัก</td><td>ไม่รู้จัก</td><td>ไม่รู้จัก</td><td>ไม่รู้จัก</td><td>รู้จัก — กำหนดกฎได้</td></tr>
+<tr><td><strong>ใช้เมื่อไร</strong></td><td>สื่อสารภายในระหว่าง microservice</td><td>เปิดให้เข้าถึงจากภายนอกแบบง่าย/ทดสอบ</td><td>บริการ production ที่ต้องเปิดสู่อินเทอร์เน็ต</td><td>คู่กับ StatefulSet ให้เชื่อมต่อ Pod เจาะจงตัว</td><td>ต้องแยกเส้นทางตาม path/domain หลาย Service</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>Service แก้ปัญหา IP ของ Pod ที่เปลี่ยนตลอดเวลา โดยให้ IP/port คงที่และกระจายโหลดผ่าน label selector</li>
+    <li>ClusterIP = ภายในคลัสเตอร์เท่านั้น (default) · NodePort = เปิดพอร์ตบนทุก node · LoadBalancer = ผ่านตัวกระจายโหลดภายนอกจากอินเทอร์เน็ต · Headless = ไม่มี cluster IP ชี้ตรงไปที่ Pod (คู่กับ StatefulSet)</li>
+    <li>Ingress ทำงานที่ layer 7 แยกเส้นทางตาม domain/path ได้ ต่างจาก Service ที่ทำงานแค่ layer 4</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s6"><span class="num">6.</span> การจัดการ Configuration และ Storage</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>แยกความแตกต่างระหว่าง ConfigMap กับ Secret ได้ และรู้ว่าเมื่อไรควรใช้อันไหน</li>
+    <li>บอกความแตกต่างของ volume แต่ละชนิดได้ (emptyDir, hostPath, ConfigMap/Secret เป็น volume, PVC)</li>
+    <li>อธิบายความสัมพันธ์ระหว่าง PV, PVC, และ StorageClass ได้</li>
+  </ul>
+</div>
+
+<h3 id="s6-1">6.1 ConfigMap และ Secret: แยกการตั้งค่าออกจาก image</h3>
+
+<p>แนวปฏิบัติที่ดีของแอปพลิเคชันคือไม่ควร "ฝัง" ค่าคอนฟิกหรือรหัสผ่านไว้ในตัว container image โดยตรง เพราะทุกครั้งที่ค่าคอนฟิกเปลี่ยน (เช่น เปลี่ยนจาก environment ทดสอบไปเป็น production) จะต้อง build image ใหม่ทั้งก้อน Kubernetes จึงมีออบเจกต์ 2 ตัวสำหรับแยกค่าคอนฟิกออกจาก image: <strong>ConfigMap</strong> และ <strong>Secret</strong></p>
+
+<p><strong>ConfigMap</strong> ใช้จัดการไฟล์คอนฟิกของ container ต้องถูกสร้าง (define) แยกไว้ต่างหากก่อนที่ Pod จะอ้างอิงถึง ลักษณะการทำงานคล้ายกับไดเรกทอรีที่เก็บไฟล์คอนฟิกหลายไฟล์ (multiple properties files) โดยทั่วไป ConfigMap ถูกอ้างอิงผ่าน environment variable หรือผ่าน volume เพื่อแยก image ออกจากไฟล์คอนฟิก, พารามิเตอร์บรรทัดคำสั่ง, และตัวแปรสภาพแวดล้อม — image เดียวกันจึงนำไปใช้กับหลาย environment ได้ (dev, test, production) แค่เปลี่ยน ConfigMap ที่ผูกไว้ให้ต่างกัน</p>
+
+<p><strong>Secret</strong> คือออบเจกต์ที่บรรจุข้อมูลอ่อนไหว (sensitive information) จำนวนน้อย เช่น รหัสผ่าน, token, หรือ key มีคุณสมบัติพิเศษที่ ConfigMap ไม่มี:</p>
+<ul>
+  <li>ให้ความปลอดภัยที่ดีกว่าในการสร้าง ดู และแก้ไข Pod ที่เกี่ยวข้อง</li>
+  <li>ระบบมีมาตรการป้องกันพิเศษสำหรับ secret เช่น พยายามไม่เขียนข้อมูลลงดิสก์โดยไม่จำเป็น</li>
+  <li>เฉพาะ Pod ที่ร้องขอ secret เท่านั้นที่มองเห็นได้ใน container ของตัวเอง Pod หนึ่งเข้าถึง secret ของอีก Pod หนึ่งไม่ได้</li>
+</ul>
+<p>ในแง่โครงสร้างข้อมูล Secret เก็บข้อมูลเป็นคู่ key-value เหมือน ConfigMap ทุกประการ ความแตกต่างเดียวที่สไลด์ระบุไว้ตรงคือ <strong>Secret ถูกเข้ารหัส (encrypted)</strong> ในขณะที่ ConfigMap เก็บเป็นข้อความธรรมดา</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ข้อควรระวังที่สไลด์ไม่ได้เตือนไว้</p>
+  <p>คำว่า "encrypted" ในสไลด์อาจทำให้เข้าใจผิดว่า Secret ปลอดภัย 100% โดยอัตโนมัติ ในความเป็นจริง ค่าเริ่มต้นของ Kubernetes เก็บ Secret ด้วยการเข้ารหัสแบบ <strong>base64</strong> เท่านั้น ซึ่งเป็นการ<em>เข้ารหัสฐาน (encoding)</em> ที่ถอดกลับเป็นข้อความปกติได้ง่ายมาก <strong>ไม่ใช่การเข้ารหัสเชิงความปลอดภัย (encryption)</strong> — การเข้ารหัสจริงจัง (encryption at rest) ต้องเปิดใช้งานเพิ่มเติมที่ระดับ etcd เอง ข้อสอบอาจเล่นจุดนี้โดยถามว่า "Secret ปลอดภัยกว่า ConfigMap เพราะเข้ารหัสเสมอ" ซึ่งควรตอบอย่างระมัดระวังว่าปลอดภัยกว่าในแง่การควบคุมการเข้าถึงและ default behavior แต่ base64 เพียงอย่างเดียวไม่ใช่การเข้ารหัสที่ปลอดภัยจริงจัง</p>
+</div>
+
+<div class="tablewrap">
+<table>
+<caption>ตารางเปรียบเทียบ ConfigMap กับ Secret</caption>
+<thead>
+<tr><th></th><th>ConfigMap</th><th>Secret</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>เก็บข้อมูลประเภทไหน</strong></td><td>ค่าคอนฟิกทั่วไป ไม่อ่อนไหว</td><td>ข้อมูลอ่อนไหว เช่น รหัสผ่าน, token, key</td></tr>
+<tr><td><strong>รูปแบบข้อมูล</strong></td><td>ข้อความธรรมดา (plain text)</td><td>เข้ารหัสฐาน base64 (ไม่ใช่ encryption ที่ปลอดภัยจริงจังโดยไม่ตั้งค่าเพิ่ม)</td></tr>
+<tr><td><strong>การมองเห็นข้าม Pod</strong></td><td>ไม่ระบุพิเศษ</td><td>เฉพาะ Pod ที่ร้องขอเท่านั้นมองเห็นได้ Pod อื่นเข้าไม่ถึง</td></tr>
+<tr><td><strong>วิธีอ้างอิงใน Pod</strong></td><td>environment variable หรือ volume</td><td>environment variable หรือ volume</td></tr>
+<tr><td><strong>ตัวอย่างการใช้งาน</strong></td><td>URL ของ backend, feature flag, ไฟล์ตั้งค่าแอป</td><td>รหัสผ่านฐานข้อมูล, API key, TLS certificate</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.1 — ConfigMap และ Secret",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมของคุณต้อง deploy แอปเดียวกันไปยัง 3 environment (dev, test, production) ที่แต่ละที่ต่อฐานข้อมูลคนละตัวและมี URL คนละอัน โดยไม่ต้อง build image ใหม่ทุกครั้งที่ค่าคอนฟิกเปลี่ยน ควรใช้กลไกใด",
+      "options": [
+        {
+          "t": "สร้าง Deployment แยกกัน 3 ชุดที่มีโค้ดต่างกันสำหรับแต่ละ environment",
+          "why": "ผิด — การแยกโค้ดต่างกันทำให้ดูแลรักษายากขึ้นมากและเสี่ยงต่อความไม่สอดคล้องกันระหว่าง environment ทั้งที่ ConfigMap แก้ปัญหานี้ได้โดยใช้ image เดียวกันอยู่แล้ว"
+        },
+        {
+          "t": "แยก URL/ค่าคอนฟิกออกมาเป็น ConfigMap แต่ละ environment แล้วให้ Pod อ้างอิงผ่าน environment variable หรือ volume",
+          "why": "ถูกต้อง — นี่คือจุดประสงค์หลักของ ConfigMap โดยตรง คือแยกค่าคอนฟิกออกจาก image เพื่อให้ image เดียวกันใช้ได้กับหลาย environment เพียงแค่เปลี่ยน ConfigMap ที่ผูกไว้"
+        },
+        {
+          "t": "เก็บ URL ทั้งหมดไว้ใน Secret เพราะปลอดภัยกว่า",
+          "why": "ผิด — URL ของฐานข้อมูล (ที่ไม่ใช่ข้อมูลอ่อนไหวอย่างรหัสผ่าน) เหมาะกับ ConfigMap มากกว่า Secret ควรสงวนไว้สำหรับข้อมูลที่ต้องปกปิดจริงๆ เช่น รหัสผ่านหรือ token"
+        },
+        {
+          "t": "ฝัง URL ของแต่ละ environment ไว้ในโค้ดแล้ว build image แยกกัน 3 เวอร์ชัน",
+          "why": "ผิด — วิธีนี้คือสิ่งที่ ConfigMap ถูกออกแบบมาเพื่อหลีกเลี่ยงโดยเฉพาะ การฝังค่าคอนฟิกในโค้ดทำให้ต้อง build image ใหม่ทุกครั้งที่ค่าคอนฟิกเปลี่ยน ซึ่งไม่มีประสิทธิภาพ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "การเก็บรหัสผ่านฐานข้อมูลไว้ใน Secret ด้วยการเข้ารหัสฐาน base64 เพียงอย่างเดียว ถือว่าปลอดภัยเทียบเท่าการเข้ารหัสเชิงความปลอดภัย (encryption) เต็มรูปแบบแล้ว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — นี่เป็นความเข้าใจผิดที่พบบ่อย base64 ถอดรหัสกลับเป็นข้อความเดิมได้ง่ายมากด้วยเครื่องมือทั่วไป ไม่ควรเข้าใจว่าเทียบเท่าการเข้ารหัสที่ปลอดภัยจริงจัง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — base64 เป็นแค่การเข้ารหัสฐาน (encoding) ที่ถอดกลับเป็นข้อความปกติได้ง่าย ไม่ใช่การเข้ารหัสเชิงความปลอดภัย (encryption) การเข้ารหัสจริงจังต้องเปิดใช้งาน encryption at rest เพิ่มเติมที่ etcd"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 Volume ชนิดต่างๆ</h3>
+
+<p>โดยพื้นฐานแล้ว <strong>volume</strong> คือไดเรกทอรี (อาจมีข้อมูลอยู่แล้วหรือว่างเปล่า) ที่ container ใน Pod เข้าถึงได้ คำถามว่าไดเรกทอรีนี้เกิดขึ้นมาได้อย่างไร ข้อมูลถูกเก็บที่สื่อชนิดไหน และเนื้อหาข้างในเป็นอะไร ขึ้นอยู่กับ<strong>ชนิดของ volume</strong>ที่เลือกใช้ ข้อสังเกตสำคัญคือ volume <strong>ไม่ใช่ออบเจกต์อิสระ</strong> — มันเป็นส่วนหนึ่งของ Pod เสมอ ไม่สามารถสร้างแยกต่างหากได้ ต้องนิยามอยู่ภายใน spec ของ Pod เท่านั้น</p>
+
+<p>เรื่อง<strong>อายุขัย</strong>ของ volume ก็สำคัญมาก: ถ้า Pod ที่ volume ถูก mount อยู่หายไป volume ก็จะหายไปด้วย แต่ไฟล์ที่อยู่<em>ข้างใน</em> volume อาจอยู่ต่อไปได้นานกว่านั้น ขึ้นอยู่กับชนิดของ volume — Kubernetes จะทำลาย temporary volume (volume ชั่วคราว) เมื่อ Pod หายไป แต่จะ<strong>ไม่</strong>ทำลาย persistent volume (volume แบบถาวร)</p>
+
+<p>Kubernetes รองรับ volume หลายชนิด ที่สไลด์กล่าวถึงมี 5 แบบ:</p>
+<ul>
+  <li><strong>emptyDir</strong> — volume ว่างเปล่าสำหรับเก็บข้อมูลชั่วคราว</li>
+  <li><strong>hostPath</strong> — ไดเรกทอรีของ node (host) ที่ mount เข้ามาใน container ทำให้ host อ่านข้อมูลจากมันได้</li>
+  <li><strong>ConfigMap</strong> — อ้างอิงข้อมูลที่เก็บใน ConfigMap มาใช้เป็น volume</li>
+  <li><strong>Secret</strong> — อ้างอิงข้อมูลที่เก็บใน Secret มาใช้เป็น volume</li>
+  <li><strong>PersistentVolumeClaim (PVC)</strong> — ใช้ mount persistent volume (PV) เพื่อให้บริการ storage แบบถาวร</li>
+</ul>
+
+<p><strong>EmptyDir</strong> ถูกสร้างขึ้นครั้งแรกเมื่อ Pod ถูก assign ไปยัง node และจะมีอยู่ตราบเท่าที่ Pod ยังรันอยู่บน node นั้น เริ่มต้นว่างเปล่าเสมอ container ทุกตัวใน Pod อ่าน/เขียนไฟล์เดียวกันใน emptyDir volume ได้ แม้จะ mount ที่ path ต่างกันในแต่ละ container ก็ตาม เมื่อ Pod ถูกลบออกจาก node ไม่ว่าด้วยเหตุผลใด ข้อมูลใน emptyDir จะถูก<strong>ลบถาวร</strong> จุดสำคัญอีกข้อคือถ้า container ตัวใดตัวหนึ่งใน Pod ล่ม (crash) ข้อมูลใน emptyDir จะ<strong>ไม่</strong>ได้รับผลกระทบ เพราะ volume อยู่ระดับ Pod ไม่ใช่ระดับ container สถานการณ์การใช้งานทั่วไปคือการแชร์ไฟล์ระหว่าง container (เช่น ไฟล์ log ที่ต้องส่งต่อให้ container อื่นประมวลผล)</p>
+
+<p><strong>HostPath</strong> คือไฟล์หรือไดเรกทอรีบน node ที่ mount เข้าไปใน Pod โดยตรง สถานการณ์การใช้งาน ได้แก่ การรัน container ที่ต้องเข้าถึงข้อมูลภายในของ Docker เอง โดยใช้ hostPath ที่ <code>/var/lib/docker</code> หรือการรัน cAdvisor (เครื่องมือมอนิเตอร์ container) ที่ต้องเข้าถึง <code>/sys/fs/cgroup</code> ของ host</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.2 — Volume ชนิดต่างๆ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Pod หนึ่งมี container A ที่สร้างไฟล์ log และ container B ที่คอยอ่านไฟล์ log นั้นไปประมวลผลต่อ (sidecar pattern) ทั้งสอง container ต้องแชร์ไฟล์ระหว่างกันชั่วคราวระหว่างที่ Pod ยังรันอยู่ ควรใช้ volume ชนิดใด",
+      "options": [
+        {
+          "t": "PersistentVolumeClaim เพราะข้อมูล log ควรถูกเก็บถาวรเสมอ",
+          "why": "ผิด — โจทย์ระบุว่าต้องการแชร์ไฟล์<em>ชั่วคราว</em>ระหว่างที่ Pod ยังรันอยู่ ไม่ได้ต้องการเก็บถาวรข้ามการสร้าง Pod ใหม่ PVC เหมาะกับข้อมูลที่ต้องคงอยู่แม้ Pod จะถูกลบไปแล้ว ซึ่งเกินความจำเป็นของโจทย์นี้"
+        },
+        {
+          "t": "hostPath เพราะสามารถแชร์ข้อมูลระหว่าง container ได้เหมือนกัน",
+          "why": "ผิด — hostPath ผูกกับไดเรกทอรีเฉพาะของ node จริง เหมาะกับกรณีที่ต้องเข้าถึงข้อมูลระดับ host เช่น Docker internals ไม่ใช่การแชร์ไฟล์ชั่วคราวระหว่าง container ในกล่องเดียวกัน ซึ่งมีความเสี่ยงด้านความปลอดภัยมากกว่าถ้าใช้ผิดวัตถุประสงค์"
+        },
+        {
+          "t": "emptyDir เพราะ container ทุกตัวใน Pod อ่าน/เขียนไฟล์เดียวกันได้ และเหมาะกับข้อมูลชั่วคราวระหว่างที่ Pod ยังรันอยู่",
+          "why": "ถูกต้อง — สไลด์ระบุตรงว่า application scenario ของ emptyDir คือ file sharing between containers เช่น log collection files ซึ่งตรงกับสถานการณ์นี้พอดี"
+        },
+        {
+          "t": "ConfigMap เพราะใช้เก็บข้อมูลที่ container หลายตัวต้องอ่านร่วมกัน",
+          "why": "ผิด — ConfigMap เหมาะกับข้อมูลคอนฟิกที่กำหนดไว้ล่วงหน้า ไม่ใช่สำหรับให้ container เขียนไฟล์ log ใหม่ระหว่างการทำงานจริง ซึ่งเป็นข้อมูลที่เกิดขึ้นแบบไดนามิก"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "volume เป็นออบเจกต์อิสระใน Kubernetes ที่สร้างแยกต่างหากจาก Pod ได้ เหมือนกับ Deployment หรือ Service",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุตรงว่า volume ไม่ใช่ออบเจกต์อิสระ (not an independent object) มันเป็นส่วนหนึ่งของ Pod เท่านั้น ไม่สามารถสร้างแยกต่างหากได้ ต้องนิยามอยู่ในสเปกของ Pod เสมอ"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — volume ผูกติดกับ Pod เสมอ ไม่ใช่ออบเจกต์ที่สร้างแยกได้แบบ Deployment หรือ Service ถ้า Pod ถูกลบ volume (ที่ไม่ใช่ persistent) ก็หายไปด้วย"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ถ้า container หนึ่งใน Pod ล่ม (crash) แล้วถูกรีสตาร์ทใหม่โดย kubelet ข้อมูลใน emptyDir volume ของ Pod นั้นจะหายไปด้วย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — emptyDir ผูกกับอายุของ Pod ทั้งกล่อง ไม่ใช่อายุของ container แต่ละตัว container ที่ล่มแล้วรีสตาร์ทใหม่ยังเห็นข้อมูลเดิมใน emptyDir ได้ปกติ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — emptyDir อยู่ที่ระดับ Pod ไม่ใช่ระดับ container การที่ container ตัวหนึ่งล่มแล้วรีสตาร์ทใหม่ไม่กระทบข้อมูลใน emptyDir เลย ข้อมูลจะหายก็ต่อเมื่อ Pod ทั้งกล่องถูกลบออกจาก node เท่านั้น"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 PV, PVC, และ StorageClass</h3>
+
+<p>Volume ชนิด emptyDir/hostPath ที่ผ่านมามีข้อจำกัดคือผูกอยู่กับ node หรือ Pod เฉพาะจุด ไม่เหมาะกับข้อมูลที่ต้องอยู่ถาวรและใช้ข้าม Pod/node ได้ Kubernetes จึงมีระบบ storage อีกชุดที่ออกแบบมาสำหรับเรื่องนี้โดยเฉพาะ ประกอบด้วย 3 ส่วน:</p>
+
+<ul>
+  <li><strong>PersistentVolume (PV)</strong> — ก้อนพื้นที่จัดเก็บข้อมูลจริงในคลัสเตอร์ ที่ถูกจัดเตรียมไว้แล้วโดยผู้ดูแลระบบ (provisioned by an administrator) หรือถูกสร้างขึ้นแบบไดนามิกผ่าน StorageClass</li>
+  <li><strong>PersistentVolumeClaim (PVC)</strong> — คำขอ (request) ของผู้ใช้ในการขอใช้ PV สักก้อนหนึ่งภายใน namespace ของตน ผู้ใช้ไม่ต้องรู้รายละเอียดว่า PV จริงๆ อยู่ที่ไหนหรือเป็น storage ยี่ห้อไหน แค่บอกความต้องการ (เช่น ขนาด 1Gi, access mode แบบไหน) ผ่าน PVC</li>
+  <li><strong>StorageClass (SC)</strong> — เป็นวิธีที่ผู้ดูแลระบบใช้อธิบาย "ชั้น" (class) ของ storage ที่มีให้เลือก ถูกนำไปใช้งานจริงผ่าน Container Storage Interface (CSI) และมีหน้าที่จัดเตรียม PV แบบไดนามิกให้ตรงกับคุณสมบัติที่ PVC ร้องขอ</li>
+</ul>
+
+<p>ความสัมพันธ์ของทั้งสามตัวนี้เปรียบเทียบได้กับกระบวนการสั่งซื้อสินค้า: ผู้ใช้มี "ความต้องการ" (เช่น อยากได้หลอดไฟสีขาว 30 วัตต์ วัสดุ LED) แล้วยื่น "ใบสั่งซื้อ" ผ่าน PVC ระบบ StorageClass ทำหน้าที่เหมือน "ตัวแทนจัดซื้อ" ที่รู้ว่าควรติดต่อ "ซัพพลายเออร์" (driver ของ CSI) รายไหนให้ตรงกับสเปกที่ขอ แล้ว "โรงงาน" (ระบบ storage จริง) ก็ผลิต "สินค้า" ออกมาเป็น PV ที่ตรงกับคุณสมบัติที่ขอไว้ ผู้ใช้ปลายทางไม่ต้องรู้เลยว่าเบื้องหลังไปคุยกับ storage ยี่ห้อไหนหรือ backend ประเภทใด</p>
+
+<figure>
+<svg viewBox="0 0 640 130" role="img" aria-labelledby="fig-pvc">
+  <title id="fig-pvc">ความสัมพันธ์ PVC, StorageClass, PV</title>
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="40" width="120" height="46" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="70" y="58">ผู้ใช้สร้าง</text><text x="70" y="74">PVC (คำขอ)</text>
+
+    <rect x="190" y="40" width="140" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="260" y="58">StorageClass</text><text x="260" y="74" font-size="10.5">(ผ่าน CSI driver)</text>
+
+    <rect x="390" y="40" width="120" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="450" y="58" fill="var(--accent)" font-weight="700">PV</text><text x="450" y="74" font-size="10.5">(storage จริง)</text>
+
+    <rect x="540" y="40" width="90" height="46" rx="6" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="585" y="58" font-size="11">ผูกกลับเข้า</text><text x="585" y="74" font-size="11">Pod ผ่าน PVC</text>
+
+    <line x1="130" y1="63" x2="186" y2="63" stroke="currentColor" stroke-width="1.4" marker-end="url(#a3)"/>
+    <line x1="330" y1="63" x2="386" y2="63" stroke="currentColor" stroke-width="1.4" marker-end="url(#a3)"/>
+    <line x1="510" y1="63" x2="536" y2="63" stroke="currentColor" stroke-width="1.4" marker-end="url(#a3)"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 59 — PVC คือคำขอของผู้ใช้ StorageClass เป็นตัวกลางที่รู้วิธีจัดเตรียม PV ให้ตรงสเปกผ่าน CSI driver แล้วผลลัพธ์ (PV) จะถูกผูกกลับมาให้ Pod ใช้งานผ่าน PVC เดิมที่ขอไว้</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.3 — PV, PVC, StorageClass",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "นักพัฒนาต้องการพื้นที่เก็บข้อมูลถาวรขนาด 5Gi ให้ StatefulSet ของตัวเอง โดยไม่อยากรู้ว่าเบื้องหลังใช้ storage ยี่ห้อไหนหรือ backend แบบใด ควรใช้ออบเจกต์ใดเป็นจุดเริ่มต้น",
+      "options": [
+        {
+          "t": "สร้าง ConfigMap ที่ระบุขนาดพื้นที่จัดเก็บที่ต้องการ",
+          "why": "ผิด — ConfigMap ใช้เก็บค่าคอนฟิกทั่วไป ไม่ใช่กลไกสำหรับขอจัดสรรพื้นที่จัดเก็บข้อมูลถาวรเลย"
+        },
+        {
+          "t": "สร้าง PersistentVolume (PV) เองโดยตรงพร้อมระบุยี่ห้อ storage ที่ต้องการใช้",
+          "why": "ผิด — การสร้าง PV เองโดยตรงต้องรู้รายละเอียดของ storage backend ซึ่งขัดกับความต้องการของโจทย์ที่ไม่อยากรู้รายละเอียดเบื้องหลัง วิธีที่เหมาะสมกว่าคือให้ StorageClass จัดการให้ผ่าน PVC"
+        },
+        {
+          "t": "ใช้ hostPath volume ระบุ path ของ storage ที่ต้องการ",
+          "why": "ผิด — hostPath ผูกกับไดเรกทอรีเฉพาะของ node หนึ่งเครื่อง ไม่ใช่ระบบ storage แบบถาวรที่ย้ายข้าม node ได้ตามที่ PV/PVC ออกแบบมาให้"
+        },
+        {
+          "t": "สร้าง PersistentVolumeClaim (PVC) ระบุขนาดและคุณสมบัติที่ต้องการ แล้วปล่อยให้ StorageClass จัดเตรียม PV ให้อัตโนมัติ",
+          "why": "ถูกต้อง — PVC คือคำขอของผู้ใช้ที่ไม่ต้องรู้รายละเอียดของ storage จริงเบื้องหลัง ระบบ StorageClass จะจัดเตรียม PV ให้ตรงตามคุณสมบัติที่ PVC ร้องขอผ่าน CSI driver โดยอัตโนมัติ"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "StorageClass มีหน้าที่จัดเตรียม PersistentVolume (PV) แบบไดนามิกให้ตรงกับคุณสมบัติที่ PVC ร้องขอ โดยใช้ Container Storage Interface (CSI)",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุตรงว่า StorageClass ถูกนำไปใช้งานผ่าน CSI และจัดเตรียม PV แบบไดนามิกตามคุณสมบัติที่ PVC ผู้ใช้เสนอมา"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — นี่คือหน้าที่หลักของ StorageClass ตามที่สไลด์ระบุไว้ตรงๆ การเชื่อมกับ CSI ทำให้ StorageClass รองรับ storage backend ได้หลากหลายโดยไม่ต้องแก้โค้ด Kubernetes"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>ConfigMap เก็บค่าคอนฟิกทั่วไปเป็น plain text · Secret เก็บข้อมูลอ่อนไหวเป็น base64 (ต้องเปิด encryption at rest เพิ่มเองถ้าต้องการปลอดภัยจริงจัง)</li>
+    <li>Volume ผูกกับ Pod เสมอ ไม่ใช่ออบเจกต์อิสระ — emptyDir (ชั่วคราว), hostPath (ผูกกับ node), ConfigMap/Secret เป็น volume, PVC (ถาวร)</li>
+    <li>PV = พื้นที่ storage จริง · PVC = คำขอของผู้ใช้ · StorageClass = ตัวกลางที่จัดเตรียม PV แบบไดนามิกผ่าน CSI ให้ตรงกับ PVC</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s7"><span class="num">7.</span> Horizontal Pod Autoscaler (HPA)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายกลไกการทำงานของ HPA ได้ตั้งแต่การวัด metric จนถึงการปรับจำนวน replica</li>
+    <li>บอกได้ว่า HPA ต่างจากการ scale ด้วยมือ (manual scale) อย่างไร และมีข้อจำกัดอะไรบ้าง</li>
+  </ul>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริมทั้งหัวข้อ (นอกสไลด์)</p>
+  <p>สไลด์ต้นฉบับกล่าวถึง Horizontal Pod AutoScaler แค่เป็นชื่อกล่องหนึ่งในแผนผังรวม "Kubernetes Management - Object Types" (หน้า 22) เท่านั้น ไม่มีคำอธิบายกลไกการทำงานเลยแม้แต่บรรทัดเดียว เนื้อหาทั้งหมดในหัวข้อนี้จึงเป็นการอธิบายเพิ่มเติมจากความรู้ทั่วไปเรื่อง Kubernetes เพื่อให้ครอบคลุมหัวข้อที่กำหนดไว้ในขอบเขตของบทเรียนนี้ ไม่ใช่คำอธิบายที่ปรากฏบนสไลด์</p>
+</div>
+
+<p><strong>Horizontal Pod Autoscaler (HPA)</strong> คือกลไกที่ปรับจำนวน replica ของ workload (ปกติคือ Deployment หรือ ReplicaSet) ขึ้นหรือลงโดยอัตโนมัติ ตามภาระงานที่วัดได้จริง คำว่า "horizontal" (แนวนอน) หมายถึงการเพิ่ม/ลด<strong>จำนวน</strong> Pod ไม่ใช่การเพิ่มทรัพยากร (CPU/memory) ให้ Pod แต่ละตัวใหญ่ขึ้น (ซึ่งเรียกว่า vertical scaling และเป็นหน้าที่ของ Vertical Pod Autoscaler ซึ่งเป็นออบเจกต์คนละตัวกัน)</p>
+
+<p>กลไกการทำงานของ HPA มีลำดับคร่าวๆ ดังนี้:</p>
+<ol>
+  <li><strong>เก็บ metric</strong> — component ชื่อ <strong>metrics-server</strong> (หรือระบบ custom metrics อื่น) คอยเก็บค่าการใช้ทรัพยากรของแต่ละ Pod อย่างต่อเนื่อง เช่น เปอร์เซ็นต์การใช้ CPU หรือ memory</li>
+  <li><strong>เปรียบเทียบกับเป้าหมาย</strong> — HPA controller (ซึ่งเป็นหนึ่งใน controller loop ที่ทำงานอยู่ภายใต้ kube-controller-manager ตามหลักการ reconciliation loop ที่อธิบายไว้ในหัวข้อ 2.1) จะเทียบค่าเฉลี่ยที่วัดได้กับ<strong>เป้าหมาย (target)</strong> ที่ผู้ใช้กำหนดไว้ เช่น "CPU เฉลี่ยของทุก Pod ไม่ควรเกิน 50%"</li>
+  <li><strong>คำนวณจำนวน replica ใหม่</strong> — ถ้าค่าที่วัดได้สูงกว่าเป้าหมาย HPA จะคำนวณว่าต้องเพิ่มกี่ replica จึงจะทำให้ค่าเฉลี่ยกลับมาอยู่ที่เป้าหมาย แล้วสั่งปรับค่า <code>replicas</code> ของ Deployment ให้เพิ่มขึ้น ในทางกลับกัน ถ้าภาระงานลดลงต่ำกว่าที่ควร ก็จะค่อยๆ ลดจำนวน replica ลงเพื่อประหยัดทรัพยากร</li>
+  <li><strong>ส่งต่อให้ controller อื่นทำงานต่อ</strong> — เมื่อ HPA ปรับค่า <code>replicas</code> ของ Deployment แล้ว ที่เหลือเป็นกลไกเดิมที่อธิบายไว้ในหัวข้อ 2.4 ทั้งหมด: ReplicaSet controller สร้าง Pod เพิ่ม, kube-scheduler เลือก node, kubelet สั่งรัน container จริง</li>
+</ol>
+
+<p>จุดสำคัญที่ต้องเข้าใจคือ HPA <strong>ไม่ได้แทนที่</strong> Deployment แต่ทำงาน<strong>ควบคู่กัน</strong> — HPA แค่คอยปรับค่า <code>replicas</code> ของ Deployment ให้เหมาะสมกับโหลดจริงแบบอัตโนมัติ แทนที่จะให้คนมานั่งเฝ้าแล้วรัน <code>kubectl scale</code> เองตลอดเวลา ซึ่งตอบโจทย์ประโยชน์ของ container orchestration ข้อ "scalability and high availability" ที่กล่าวไว้ตั้งแต่หัวข้อ 1.1 ได้ตรงเป้าที่สุด</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ข้อจำกัดที่มักถูกมองข้าม</p>
+  <p>HPA ทำงานได้ดีกับแอปพลิเคชันแบบ <strong>stateless</strong> ที่ Pod ใช้แทนกันได้ (จึงมักใช้คู่กับ Deployment) แต่ต้องระวังว่า HPA ปรับ<strong>จำนวน</strong> Pod เท่านั้น ไม่ได้แก้ปัญหาคอขวดที่อยู่นอกเหนือ Pod เช่น ถ้า backend ทุก Pod ต้องต่อฐานข้อมูลตัวเดียวกัน การเพิ่มจำนวน Pod มากขึ้นเรื่อยๆ อาจทำให้ฐานข้อมูลรับ connection ไม่ไหวแทน กลายเป็นคอขวดใหม่ที่ HPA แก้ไม่ได้ ต้องแก้ที่ชั้นฐานข้อมูลแยกต่างหาก (เช่น connection pooling หรือ read replica)</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 7.1 — Horizontal Pod Autoscaler",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เว็บแอปพลิเคชันหนึ่งตั้ง HPA ไว้ที่เป้าหมาย CPU เฉลี่ย 50% ช่วงเทศกาลมีคนเข้าใช้งานเยอะขึ้นทำให้ CPU เฉลี่ยพุ่งไปที่ 90% จะเกิดอะไรขึ้นโดยอัตโนมัติ",
+      "options": [
+        {
+          "t": "HPA คำนวณและเพิ่มจำนวน replica ของ Deployment ให้มากขึ้น เพื่อดึงค่า CPU เฉลี่ยกลับลงมาใกล้เป้าหมาย 50%",
+          "why": "ถูกต้อง — นี่คือกลไกหลักของ HPA คือคอยเทียบค่าที่วัดได้จริงกับเป้าหมายที่ตั้งไว้ แล้วปรับจำนวน replica ให้เหมาะสมโดยอัตโนมัติ เมื่อโหลดสูงกว่าที่ตั้งไว้ก็จะเพิ่มจำนวน Pod"
+        },
+        {
+          "t": "HPA จะเพิ่มทรัพยากร CPU ให้กับ Pod แต่ละตัวที่มีอยู่แทนการเพิ่มจำนวน Pod",
+          "why": "ผิด — การเพิ่มทรัพยากรให้ Pod แต่ละตัว (vertical scaling) เป็นหน้าที่ของ Vertical Pod Autoscaler ซึ่งเป็นคนละกลไกกัน HPA ทำงานแนวนอน (horizontal) คือปรับจำนวน Pod ไม่ใช่ขนาดของแต่ละ Pod"
+        },
+        {
+          "t": "คลัสเตอร์จะหยุดรับ request ใหม่ทันทีเพื่อป้องกันความเสียหาย",
+          "why": "ผิด — HPA ไม่มีกลไกหยุดรับ request การตอบสนองต่อโหลดสูงคือการเพิ่ม replica ให้รองรับโหลดได้มากขึ้น ไม่ใช่การปฏิเสธ request"
+        },
+        {
+          "t": "kube-scheduler จะสร้าง node ใหม่เพิ่มเข้าคลัสเตอร์เองโดยอัตโนมัติ",
+          "why": "ผิด — kube-scheduler มีหน้าที่แค่เลือก node ที่มีอยู่แล้วให้ Pod ไม่ได้มีความสามารถสร้าง node ใหม่ (การเพิ่ม node เป็นหน้าที่ของกลไกอื่น เช่น cluster autoscaler ซึ่งเป็นคนละระบบกับ HPA)"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "HPA ทำงานแทนที่ Deployment โดยไม่ต้องมี Deployment อยู่ในคลัสเตอร์เลย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — HPA ไม่ใช่ workload ที่สร้าง Pod เอง มันเป็นกลไกเสริมที่ต้องผูกกับ Deployment/ReplicaSet ที่มีอยู่แล้วเสมอ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — HPA ทำงานควบคู่กับ Deployment (หรือ workload ที่คล้ายกัน) เสมอ มันแค่ปรับค่า replicas ของ Deployment ที่มีอยู่แล้วให้เหมาะกับโหลด ไม่ได้แทนที่หรือทำงานได้เองโดยไม่มี Deployment"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีมหนึ่งใช้ HPA เพิ่มจำนวน Pod ของ backend ไปเรื่อยๆ ตามโหลด แต่พบว่าถึงจุดหนึ่งประสิทธิภาพโดยรวมกลับไม่ดีขึ้นอีก เพราะฐานข้อมูลตัวเดียวที่ backend ทุกตัวต่ออยู่รับ connection ไม่ไหว ข้อใดสรุปสถานการณ์นี้ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "ทีมควรตั้งเป้าหมาย CPU ของ HPA ให้สูงขึ้นเพื่อแก้ปัญหานี้",
+          "why": "ผิด — การปรับเป้าหมาย CPU ไม่เกี่ยวข้องกับปัญหาที่ฐานข้อมูลรับ connection ไม่ไหวเลย ปัญหานี้อยู่นอกเหนือขอบเขตที่ HPA ควบคุมได้ทั้งหมด"
+        },
+        {
+          "t": "HPA แก้ปัญหาคอขวดที่จำนวน Pod ของ backend ได้ แต่ไม่สามารถแก้คอขวดที่อยู่นอกเหนือ Pod เช่นข้อจำกัดของฐานข้อมูลได้ ต้องแก้ที่ชั้นฐานข้อมูลแยกต่างหาก",
+          "why": "ถูกต้อง — นี่คือข้อจำกัดสำคัญของ HPA ที่ต้องเข้าใจ มันปรับได้แค่จำนวน Pod ของ workload ที่ผูกไว้ ไม่ได้แก้ปัญหาคอขวดที่ทรัพยากรภายนอกอย่างฐานข้อมูล ซึ่งต้องแก้ด้วยวิธีอื่น เช่น connection pooling หรือ read replica"
+        },
+        {
+          "t": "HPA ควรจะตรวจจับปัญหานี้และหยุดสร้าง Pod ใหม่เองโดยอัตโนมัติเสมอ",
+          "why": "ผิด — HPA ไม่มีความสามารถตรวจจับปัญหาที่ทรัพยากรภายนอกอย่างฐานข้อมูล มันมองเห็นแค่ metric ของ Pod ที่ถูกกำหนดไว้ (เช่น CPU/memory) เท่านั้น ไม่รู้จักสถานะของฐานข้อมูลเลย"
+        },
+        {
+          "t": "นี่แปลว่า HPA ตั้งค่าผิดตั้งแต่ต้น ควรเปลี่ยนไปใช้ Vertical Pod Autoscaler แทน",
+          "why": "ผิด — ปัญหานี้ไม่เกี่ยวกับว่าใช้ scaling แนวนอนหรือแนวตั้ง ไม่ว่าจะปรับขนาด Pod หรือจำนวน Pod ก็ไม่ได้แก้ข้อจำกัดของฐานข้อมูลที่รับ connection ไม่ไหวอยู่ดี"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>HPA ปรับ<strong>จำนวน</strong> replica ของ workload อัตโนมัติตาม metric ที่วัดได้ (เช่น CPU/memory) เทียบกับเป้าหมายที่ตั้งไว้</li>
+    <li>HPA ทำงานควบคู่กับ Deployment เสมอ ไม่ใช่ตัวแทนที่ และเป็นคนละกลไกกับ Vertical Pod Autoscaler ที่ปรับขนาดทรัพยากรต่อ Pod</li>
+    <li>HPA แก้คอขวดที่จำนวน Pod ได้ แต่ไม่แก้คอขวดที่ทรัพยากรภายนอก เช่น ฐานข้อมูลที่ backend ทุกตัวใช้ร่วมกัน</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s8"><span class="num">8.</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ชุดคำถามรวมนี้ผสมทุกหัวข้อของบทที่ 3 เข้าด้วยกัน เน้นสถานการณ์ใช้งานจริงและการเชื่อมโยงความรู้ข้ามหัวข้อ ลองทำให้ครบก่อนไปสอบจริง ถ้าข้อไหนตอบผิดให้ย้อนกลับไปอ่านหัวข้อที่เกี่ยวข้องอีกครั้ง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท — บทที่ 3 Kubernetes",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมของคุณสั่ง <code>kubectl apply -f app.yaml</code> เพื่อสร้าง Deployment ใหม่ ลำดับเหตุการณ์ใดถูกต้องที่สุดนับจากตรงนี้",
+      "options": [
+        {
+          "t": "scheduler สร้าง Pod object ขึ้นมาเองโดยตรงแล้วจึงส่งให้ controller-manager เลือก node",
+          "why": "ผิด — สลับหน้าที่กัน scheduler ไม่ได้สร้าง Pod object (เป็นหน้าที่ของ controller) และ controller-manager ก็ไม่ได้เลือก node (เป็นหน้าที่ของ scheduler) ทั้งสองมีหน้าที่แยกกันชัดเจน"
+        },
+        {
+          "t": "kubelet สร้าง container ทันทีที่ได้รับคำสั่งจาก kubectl โดยตรง แล้วค่อยแจ้ง api-server ทีหลัง",
+          "why": "ผิด — kubectl ไม่เคยคุยกับ kubelet โดยตรง ทุกคำสั่งต้องผ่าน api-server ก่อนเสมอ และ kubelet จะไม่รู้เรื่องอะไรเลยจนกว่า scheduler จะเลือก node ให้ Pod นั้นก่อน"
+        },
+        {
+          "t": "api-server ตรวจสอบสิทธิ์และบันทึกลง etcd → controller สร้าง Pod spec → scheduler เลือก node → kubelet สั่ง container runtime รันจริง",
+          "why": "ถูกต้อง — นี่คือลำดับที่อธิบายไว้ในหัวข้อ 2.4 ครบทุกขั้นตอน: การตรวจสอบและบันทึกสถานะเกิดก่อนเสมอ ตามด้วยการสร้างออบเจกต์ Pod, การเลือก node, และสุดท้ายคือการรันจริงบนเครื่อง"
+        },
+        {
+          "t": "etcd ประมวลผลคำสั่ง YAML แล้วส่งตรงไปที่ container runtime โดยไม่ผ่าน controller หรือ scheduler",
+          "why": "ผิด — etcd เป็นแค่ที่เก็บสถานะ ไม่มีความสามารถประมวลผลหรือสั่งงาน container runtime เอง ต้องผ่านลำดับ controller และ scheduler ก่อนเสมอ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "บริษัทกำลังย้ายฐานข้อมูล MongoDB แบบ replica set (3 node ที่แต่ละ node ต้องมี identity และ storage ของตัวเอง) เข้า Kubernetes ควรเลือก workload และ Service ชนิดใดร่วมกัน",
+      "options": [
+        {
+          "t": "DaemonSet คู่กับ NodePort Service เพราะต้องการให้ฐานข้อมูลรันอยู่ทุก node",
+          "why": "ผิด — โจทย์ระบุจำนวนคงที่ 3 node ไม่ได้ต้องการให้รันอยู่ทุก node ในคลัสเตอร์ DaemonSet ไม่ตอบโจทย์นี้ และ NodePort ก็ไม่เกี่ยวกับการจัดการ identity ของฐานข้อมูล"
+        },
+        {
+          "t": "Deployment คู่กับ LoadBalancer Service เพราะง่ายต่อการตั้งค่าและเปิดให้เข้าถึงจากอินเทอร์เน็ต",
+          "why": "ผิด — Deployment มองทุก Pod เหมือนกันหมดและไม่รับประกัน storage แยกต่อ Pod ซึ่งไม่ตอบโจทย์ฐานข้อมูลที่ต้องการ identity เฉพาะตัว การเปิดสู่อินเทอร์เน็ตก็ไม่ใช่สิ่งที่ควรทำกับฐานข้อมูลภายในด้วย"
+        },
+        {
+          "t": "Job คู่กับ ClusterIP Service เพราะฐานข้อมูลควรทำงานแล้วหยุดเพื่อประหยัดทรัพยากร",
+          "why": "ผิด — ฐานข้อมูลเป็นบริการที่ต้องรันต่อเนื่องตลอดเวลา ไม่ใช่งานที่ทำเสร็จแล้วหยุดแบบ Job ซึ่งขัดกับธรรมชาติของบริการฐานข้อมูลโดยสิ้นเชิง"
+        },
+        {
+          "t": "StatefulSet คู่กับ Headless Service เพราะให้ network identity คงที่ storage แยกต่อ Pod และ DNS ที่ชี้ตรงไปยัง Pod แต่ละตัว",
+          "why": "ถูกต้อง — สถานการณ์นี้คือกรณีคลาสสิกของ StatefulSet ที่ต้องคู่กับ Headless Service เสมอ ตามที่อธิบายในหัวข้อ 4.2 เพราะฐานข้อมูลแบบ replica set ต้องรู้ว่าใครเป็นใครและมี storage แยกกัน"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ทีม frontend ต้องการเรียก backend API ที่อยู่ในคลัสเตอร์เดียวกันโดยไม่สนใจว่า Pod ของ backend จะถูกสร้างใหม่กี่ครั้ง ควรใช้ label selector รูปแบบใดใน Service เพื่อเลือก Pod backend ที่มี label <code>app=payment</code> และ <code>tier=backend</code> พร้อมกันทั้งสองเงื่อนไข",
+      "options": [
+        {
+          "t": "equality-based selector สองเงื่อนไขพร้อมกัน คือ <code>app=payment</code> และ <code>tier=backend</code> ซึ่งมีความหมายเป็น AND ต้องตรงทั้งคู่",
+          "why": "ถูกต้อง — equality-based selector หลายเงื่อนไขรวมกันจะทำงานแบบ AND (ต้องตรงทุกเงื่อนไข) ตรงตามที่โจทย์ต้องการคือ Pod ต้องมีทั้งสอง label พร้อมกัน ซึ่งเป็นรูปแบบที่ใช้บ่อยที่สุดในไฟล์ YAML ของ Service/Deployment จริง"
+        },
+        {
+          "t": "ต้องสร้าง namespace แยกสำหรับ payment backend แทนการใช้ selector",
+          "why": "ผิด — namespace แก้ปัญหาการแบ่งพื้นที่ ไม่ใช่เครื่องมือกรอง Pod ตามเงื่อนไข label หลายตัวพร้อมกัน selector ยังคงเป็นเครื่องมือที่ถูกต้องสำหรับโจทย์นี้"
+        },
+        {
+          "t": "ใช้ label เดียวคือ <code>app=payment</code> ก็เพียงพอแล้วไม่ต้องระบุ tier",
+          "why": "ผิด — ถ้ามี Pod อื่นที่บังเอิญมี label app=payment แต่ tier เป็นค่าอื่น (เช่นเป็น frontend) การใช้ label เดียวจะทำให้ Service เลือก Pod ผิดกลุ่มเข้ามาด้วย ซึ่งไม่ตรงกับความต้องการที่ระบุไว้ชัดว่าต้องตรงทั้งสองเงื่อนไข"
+        },
+        {
+          "t": "set-based selector แบบ <code>app in (payment)</code> เพียงอย่างเดียวโดยไม่ต้องระบุ tier",
+          "why": "ผิด — วิธีนี้ไม่ได้ตรวจสอบเงื่อนไข tier=backend เลย อาจได้ Pod ที่มี app=payment แต่ tier เป็นค่าอื่นติดมาด้วย ซึ่งไม่ตรงตามที่โจทย์ต้องการที่ต้องตรงทั้งสองเงื่อนไข"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "kube-proxy เป็นส่วนประกอบของ control plane บน master node เช่นเดียวกับ kube-scheduler",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — kube-proxy เป็นส่วนประกอบของ worker node ไม่ใช่ control plane บน master node ตามที่อธิบายไว้ในหัวข้อ 2.2 ส่วน kube-scheduler ต่างหากที่อยู่บน master node"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สลับตำแหน่งกัน kube-proxy อยู่บน worker node ทำหน้าที่ load balancing ระหว่าง Pod/Service ในขณะที่ kube-scheduler อยู่บน master node ทำหน้าที่เลือก node ให้ Pod"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "Job หนึ่งกำหนด <code>completions: 20</code> และ <code>parallelism: 4</code> ถ้าแต่ละ Pod ใช้เวลาทำงานเท่ากันคือ 3 นาทีต่อครั้งเสมอ (ไม่มีการ retry ใดๆ) จะใช้เวลารวมขั้นต่ำกี่นาทีจนกว่า Job นี้จะเสร็จสมบูรณ์ทั้งหมด (สมมติว่า Pod ใหม่เริ่มทำงานทันทีที่มีช่องว่าง)",
+      "answer": 15,
+      "tol": 0,
+      "unit": "นาที",
+      "explain": "ต้องทำให้ครบ 20 ครั้ง โดยรันพร้อมกันได้สูงสุด 4 ครั้งต่อรอบ (parallelism=4) ดังนั้นจำนวนรอบทั้งหมด = 20 ÷ 4 = 5 รอบ แต่ละรอบใช้เวลา 3 นาที รวมเวลาทั้งหมด = 5 × 3 = <b>15 นาที</b>",
+      "wrongHint": "ถ้าตอบ 60 แสดงว่าคำนวณ 20×3 โดยลืมว่า parallelism ทำให้รันพร้อมกันได้ 4 ครั้งต่อรอบ ไม่ใช่ทีละครั้ง; ถ้าตอบ 3 แสดงว่าลืมว่าต้องทำครบ 20 ครั้งไม่ใช่แค่รอบเดียว; ถ้าตอบ 12 อาจคำนวณ (20÷4-1)×3 ผิดพลาดในการปัดเศษจำนวนรอบ"
+    },
+    {
+      "type": "mc",
+      "q": "ระบบ e-commerce ใช้ HPA ปรับจำนวน Pod ของ backend ตาม CPU และใช้ Ingress แยก path <code>/api</code> กับ <code>/admin</code> ไปคนละ Service ถ้าลูกค้าเข้าใช้งานเยอะขึ้นจนต้องเพิ่ม Pod backend อัตโนมัติ Ingress ต้องถูกแก้ไขคอนฟิกใหม่ทุกครั้งที่จำนวน Pod เปลี่ยนหรือไม่",
+      "options": [
+        {
+          "t": "ไม่ต้อง เพราะ Ingress Controller จะปิดใช้งานอัตโนมัติทุกครั้งที่ HPA ทำงาน",
+          "why": "ผิด — Ingress Controller ไม่มีพฤติกรรมปิดตัวเองเมื่อ HPA ทำงาน ทั้งสองระบบทำงานเป็นอิสระต่อกัน คำตอบที่ถูกต้องคือ Ingress ไม่ต้องแก้ไขเพราะ Service เป็นตัวกลางจัดการ Pod ที่เปลี่ยนแปลงให้อยู่แล้ว"
+        },
+        {
+          "t": "ไม่ต้อง เพราะ Ingress ชี้ไปที่ Service ซึ่งใช้ label selector เลือก Pod อัตโนมัติอยู่แล้ว ไม่ว่าจำนวน Pod จะเปลี่ยนไปเท่าไรก็ไม่กระทบกฎการ routing ของ Ingress",
+          "why": "ถูกต้อง — Ingress ชี้ไปที่ Service (ไม่ใช่ Pod โดยตรง) และ Service ใช้ label selector เลือกกลุ่ม Pod อัตโนมัติ (หัวข้อ 3.2 และ 5.1) เมื่อ HPA เพิ่ม/ลด Pod, Service ก็จะรวม Pod ใหม่เข้ามาในกลุ่มเป้าหมายเองโดยไม่ต้องแก้ Ingress เลย"
+        },
+        {
+          "t": "ต้องแก้ไข เพราะ Ingress ต้องระบุ IP ของแต่ละ Pod ไว้ตรงๆ ในกฎ routing",
+          "why": "ผิด — Ingress ไม่เคยระบุ IP ของ Pod ตรงๆ เลย มันชี้ไปที่ระดับ Service เท่านั้น ซึ่ง Service เป็นผู้จัดการเรื่องกลุ่ม Pod ที่เปลี่ยนแปลงตลอดเวลาให้อยู่แล้วผ่าน label selector"
+        },
+        {
+          "t": "ต้องแก้ไข เพราะ HPA กับ Ingress ทำงานคนละ layer และไม่สามารถทำงานร่วมกันได้โดยอัตโนมัติ",
+          "why": "ผิด — แม้ HPA จะทำงานที่ layer การปรับจำนวน Pod และ Ingress จะทำงานที่ layer 7 แต่ทั้งสองเชื่อมกันได้อัตโนมัติผ่านชั้นกลางคือ Service ซึ่งเป็นการออกแบบที่ตั้งใจให้ทำงานร่วมกันได้โดยไม่ต้องแก้คอนฟิกซ้ำ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📎</span> ที่มา</p>
+  <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>03 Chapter 3 Cloud Native Infrastructure - Kubernetes (updated).pdf</code> ครบทั้ง 63 หน้า หลักสูตร Huawei HCCDA – Cloud Native ด้วยคำอธิบายของผู้เขียนเอง ไม่ใช่การคัดลอกสไลด์หรือ transcript ของคอร์สโดยตรง ไดอะแกรมทุกภาพวาดขึ้นใหม่เป็น SVG ทั้งหมด ไม่ได้แปะภาพจากสไลด์ · คำถามในแบบฝึกหัดทั้งหมดแต่งขึ้นใหม่เอง ไม่ได้นำข้อสอบเก่าหรือ exam dump มาใช้ · ส่วนที่ทำเครื่องหมาย "เสริม (นอกสไลด์)" คือหัวข้อที่สไลด์กล่าวถึงน้อยหรือไม่ได้กล่าวถึงเลย (เช่น label selector แบบ set-based และกลไกของ HPA) แต่ผู้เขียนเติมให้ครบตามขอบเขตที่กำหนด โดยอ้างอิงความรู้ทั่วไปเรื่อง Kubernetes ไม่ใช่คำพูดของผู้สอน</p>
+  <p><a href="index.html">กลับสารบัญรวม</a></p>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>

@@ -1,0 +1,1888 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 2: Cloud Native Infrastructure — Containers — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 2</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ <code>02 Chapter 2 Cloud Native Infrastructure – Containers (updated).pdf</code> 57 หน้า<br>
+    หลักสูตร Huawei HCCDA – Cloud Native<br>
+    น้ำหนักข้อสอบ 15% (เท่ากับบทที่ 7)
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 2: Cloud Native Infrastructure — Containers</h1>
+<p class="subtitle">รู้จักหน่วยพื้นฐานที่สุดของโลก cloud native ก่อนไปเจอ Kubernetes ในบทถัดไป — container คืออะไร ทำงานยังไงในระดับ kernel และสร้าง/จัดการมันยังไง</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>02 Chapter 2 Cloud Native Infrastructure – Containers (updated).pdf</code> ทั้ง 57 หน้า · หลักสูตร Huawei HCCDA – Cloud Native · น้ำหนักข้อสอบ theory 15%</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p>
+  <p>สไลด์ต้นฉบับเป็น<em>โครงร่าง</em>หัวข้อและตัวอย่างคำสั่งสั้นๆ บทเรียนนี้ขยายทุกหัวข้อบนสไลด์ให้เป็นคำอธิบายเต็มด้วยภาษาของผู้เขียนเอง (ไม่ใช่การคัดลอกสไลด์หรือ transcript ของคอร์ส) พร้อมไดอะแกรมที่วาดขึ้นใหม่ทั้งหมด อ่านเรียงจากบนลงล่างได้เลย</p>
+  <p>ศัพท์เทคนิคจะคงเป็นภาษาอังกฤษเสมอ (namespace, cgroups, Dockerfile, ...) เพราะข้อสอบจริงเป็นภาษาอังกฤษ — วงเล็บคำแปลไทยไว้ให้ครั้งแรกที่ศัพท์แต่ละตัวปรากฏ</p>
+  <p>ท้ายทุกหัวข้อย่อยมีชุดคำถามให้ลองตอบ <strong>กดตอบแล้วเฉลยทันที</strong> พร้อมอธิบายว่าทำไมตัวเลือกที่คุณเลือกถึงผิด ถ้าตอบผิดเยอะให้กลับไปอ่านหัวข้อนั้นใหม่แล้วกด "ลองใหม่" ท้ายบทมีแบบฝึกหัดรวมอีกชุดใหญ่ 6 ข้อ</p>
+  <p>กล่องสีต่างๆ มีความหมายต่างกัน: <span style="color:var(--info)"><strong>ฟ้า</strong></span> = เป้าหมายการเรียนรู้, <span style="color:var(--ok)"><strong>เขียว</strong></span> = สรุปประเด็นสำคัญ, <span style="color:var(--warn)"><strong>เหลือง</strong></span> = จุดที่สไลด์คลุมเครือ/ขัดแย้ง/พิมพ์ตก, <span style="color:var(--extra)"><strong>ม่วง</strong></span> = ความรู้เสริมที่<strong>ไม่มีอยู่บนสไลด์</strong> (ผู้เขียนเติมให้เพราะเป็นหัวข้อที่ข้อสอบ HCCDA มักถามแต่สไลด์พูดถึงแค่ผ่านๆ หรือไม่ได้พูดถึงเลย)</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไมองค์กรถึงเปลี่ยนจากการ deploy บน physical server/VM มาเป็น container และ cloud native</li>
+    <li>เปรียบเทียบสถาปัตยกรรมและคุณสมบัติของ container กับ VM ได้ทั้งภาพรวมและเป็นตาราง</li>
+    <li>อธิบายระบบนิเวศของเทคโนโลยี container ได้ครบ: มาตรฐาน OCI, container runtime, management tools, definition tools, registry</li>
+    <li>อธิบายกลไกเบื้องหลังของ Docker ได้ระดับ kernel: namespace ใช้แยก view อะไรบ้าง และ cgroups ใช้จำกัด resource ชนิดไหนบ้าง</li>
+    <li>อธิบายว่า image เป็น layer ซ้อนกันยังไง UnionFS/OverlayFS ทำงานอย่างไร และทำไมการลบไฟล์ใน container ถึงไม่ใช่การลบทิ้งจริง</li>
+    <li>เขียน Dockerfile ด้วยคำสั่งหลักได้ และไล่ขั้นตอน build image จนถึง push ขึ้น registry ได้</li>
+    <li>ไล่ state ของ container lifecycle ได้ครบทุกสถานะ พร้อมคำสั่งจัดการที่ตรงกับแต่ละสถานะ</li>
+  </ul>
+</div>
+
+<h4>โครงเรื่องของบท</h4>
+<p>สไลด์ต้นฉบับวางโครงไว้ 5 หัวข้อใหญ่ (Container History and Concepts, Container Technologies, Docker, Container Images, Common Container Commands) บทเรียนนี้จัดกลุ่มใหม่เป็น 8 ส่วนให้อ่านลื่นขึ้นและแยกกลไกระดับ kernel ออกมาเป็นส่วนเฉพาะ แต่เนื้อหาครบทุกหัวข้อบนสไลด์เหมือนเดิม: <strong>(1) ทำไมต้องมี container</strong> → <strong>(2) Container vs VM</strong> → <strong>(3) ระบบนิเวศเทคโนโลยี container</strong> → <strong>(4) Docker และสถาปัตยกรรม</strong> → <strong>(5) Namespace และ cgroups</strong> → <strong>(6) Container image และ UnionFS</strong> → <strong>(7) Dockerfile และการ build image</strong> → <strong>(8) Container lifecycle และคำสั่งจัดการ</strong></p>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> ทำไมต้องมี Container</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>ไล่ลำดับวิวัฒนาการการ deploy แอปพลิเคชันได้ 4 แบบ ตั้งแต่ physical server จนถึง cloud native</li>
+    <li>อธิบายนิยามของ container และเหตุผลที่เปรียบมันกับตู้คอนเทนเนอร์ขนส่งสินค้าได้</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 วิวัฒนาการการ deploy แอปพลิเคชันขององค์กร</h3>
+
+<p>ก่อนจะรู้จัก container ต้องเข้าใจก่อนว่าองค์กรต่างๆ เคย deploy แอปพลิเคชันกันมาอย่างไร สไลด์แบ่งวิวัฒนาการนี้ออกเป็น 4 วิธี จัดเป็น 2 กลุ่ม คือ <strong>วิธีดั้งเดิม (conventional)</strong> และ <strong>วิธีใหม่ (innovative)</strong></p>
+
+<p><strong>กลุ่มวิธีดั้งเดิม</strong> มี 2 แบบ: <strong>วิธีที่ 1 — deploy บน physical server ที่บริหารจัดการโดยคลาวด์</strong> แต่ละเครื่อง (host) รัน OS แยกกันคนละชุดสำหรับแต่ละแอป ปัญหาคือแอปพลิเคชันย้ายขึ้นคลาวด์ได้ยาก ต้องยกทั้งโครงสร้าง physical infrastructure ไปวางบน resource pool ของคลาวด์เลย และทรัพยากรถูกจัดสรรแบบ static ตาม peak requirement (ความต้องการสูงสุด) ทำให้เปลืองทรัพยากรเวลาที่โหลดต่ำ และไม่มีการบริหารจัดการรวมศูนย์ <strong>วิธีที่ 2 — deploy บน VM บนคลาวด์</strong> แอปพลิเคชันแต่ละตัวยังคงอยู่ใน guest OS ของตัวเอง แต่ย้ายขึ้น IaaS (Infrastructure as a Service) platform ได้ด้วยเทคนิค P2V/V2V (physical-to-virtual / virtual-to-virtual) และเริ่มมีการจัดกลุ่มทรัพยากร (tag) เพื่อบริหารจัดการรวมในคลัสเตอร์ได้</p>
+
+<p><strong>กลุ่มวิธีใหม่</strong> ก็มี 2 แบบเช่นกัน: <strong>วิธีที่ 1 — deploy ด้วย container</strong> แอปพลิเคชันแทบไม่ต้องแก้ไขเลย (unchanged หรือแก้เพียงเล็กน้อย) เพียงห่อ (package) ใส่ container ก็ rollout ได้เร็วและ scale แบบยืดหยุ่น (elastic scaling) ทรัพยากรจัดการแบบผสม (hybrid orchestration) ระหว่าง VM process กับ containerized application <strong>วิธีที่ 2 — cloud native deployment</strong> คือขั้นสุด ต้อง<em>ออกแบบสถาปัตยกรรมแอปใหม่ทั้งหมด</em> (rearchitecting) ให้เป็น microservice-based application วางอยู่บน PaaS microservice framework และ PaaS middleware platform ทำให้บริการมีความคล่องตัวสูง (agile) และจัดสรรทรัพยากรแบบรวมศูนย์และไดนามิกที่ระดับ application layer โดยตรง</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 1.1</p>
+  <ul>
+    <li>4 วิธี deploy เรียงจากเก่าไปใหม่: physical server → VM บนคลาวด์ → container → cloud native (microservice)</li>
+    <li>จุดร่วมของ 2 วิธีดั้งเดิม: ทรัพยากรจัดสรรแบบ static/แยกส่วน ย้ายคลาวด์ยาก</li>
+    <li>จุดร่วมของ 2 วิธีใหม่: เน้นความคล่องตัว (agility) และการจัดสรรทรัพยากรที่ยืดหยุ่นกว่าเดิมมาก</li>
+    <li>container กับ cloud native ไม่ใช่สิ่งเดียวกัน — container เป็นแค่วิธี package แอปเดิม ส่วน cloud native ต้องรื้อสถาปัตยกรรมแอปใหม่เป็น microservice ด้วย</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.1 — วิวัฒนาการการ deploy",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมงานยก physical server เดิมทั้งชุดไปวางในคลาวด์แบบเดิมทุกอย่าง (ไม่แก้โครงสร้าง) นี่ตรงกับวิธี deploy แบบใดตามสไลด์",
+      "options": [
+        {
+          "t": "Deployment in physical servers managed by cloud",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่าวิธีนี้ต้องย้ายหรือ host โครงสร้าง physical infrastructure เดิมไปไว้บน resource pool ของคลาวด์ ไม่ใช่การปรับสถาปัตยกรรมแอป"
+        },
+        {
+          "t": "Deployment in containers",
+          "why": "ผิด — การใช้ container ต้อง package แอปใหม่เป็น container image ก่อน ไม่ใช่การยกเซิร์ฟเวอร์กายภาพไปตรงๆ"
+        },
+        {
+          "t": "Deployment in VMs on cloud",
+          "why": "ผิด — วิธีนี้ต้องแปลงเครื่องเป็น VM ด้วยเทคนิค P2V/V2V ก่อน ไม่ใช่การยกเครื่อง physical ไปทั้งดุ้นแบบไม่แปลง"
+        },
+        {
+          "t": "Cloud native deployment",
+          "why": "ผิด — cloud native ต้อง rearchitect แอปเป็น microservice ทั้งหมด ซึ่งตรงข้ามกับการยกเครื่องเดิมไปแบบไม่แก้ไขอะไรเลย"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ การ deploy ด้วย container กับ cloud native deployment คือแนวคิดเดียวกัน ต่างกันแค่ชื่อเรียก",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์แยกเป็น 2 วิธีชัดเจน การ deploy ด้วย container แทบไม่แก้แอปเลย ส่วน cloud native deployment ต้อง rearchitect แอปใหม่เป็น microservice ทั้งหมด ระดับความเปลี่ยนแปลงต่างกันมาก"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — ทั้งสองวิธีต่างกันที่ระดับการเปลี่ยนแปลงแอปพลิเคชัน container แค่ห่อแอปเดิม ส่วน cloud native ต้องออกแบบสถาปัตยกรรมใหม่เป็น microservice"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 นิยามและจุดเด่นของ Container</h3>
+
+<p>สไลด์นิยาม <strong>container (คอนเทนเนอร์)</strong> ว่าเป็นหน่วยที่มีน้ำหนักเบา (lightweight), พกพาได้ (portable) และครบตัวในตัวเอง (self-contained) ที่ห่อรวมแอปพลิเคชันเข้ากับ dependency (ไลบรารีและสิ่งที่แอปต้องใช้) ทั้งหมดไว้ด้วยกัน จุดประสงค์คือให้ deploy และรันแอปได้เหมือนเดิมทุกครั้งไม่ว่าจะย้ายไปสภาพแวดล้อมไหน — container ที่ developer สร้างและทดสอบในเครื่องพัฒนาของตัวเอง สามารถเอาไปรันบน VM, physical server หรือ public cloud server ในระบบ production ได้โดยไม่ต้องแก้ไขอะไรเลย</p>
+
+<p>สไลด์ใช้การเปรียบเทียบกับ<strong>ตู้คอนเทนเนอร์ขนส่งสินค้า (shipping container)</strong> เพื่ออธิบายแนวคิดนี้: ก่อนมีตู้คอนเทนเนอร์มาตรฐาน สินค้าที่หลากหลาย (diverse goods) ต้องใช้วิธีขนส่งและเก็บที่ต่างกันไปตามชนิดสินค้า แต่พอมีตู้คอนเทนเนอร์มาตรฐาน สินค้าอะไรก็ใส่ในตู้แบบเดียวกันได้ ไม่ต้องเปิดตู้จนกว่าจะถึงปลายทาง ทำให้โหลดขึ้น-ลง เรียงซ้อน และขนส่งทางไกลข้ามหลายพาหนะได้อย่างมีประสิทธิภาพ — software container ก็เช่นกัน: ไม่ว่าแอปจะเป็น static website, user database, web page หรือ analytical database (แอปที่หลากหลาย) หรือปลายทางจะเป็น VM, server, data center, public cloud หรือ production cluster (แพลตฟอร์มที่หลากหลาย) container ก็ห่อแอปพร้อม dependency ให้เป็นหน่วยเดียวที่รันได้สม่ำเสมอในแทบทุก production environment</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 1.2</p>
+  <ul>
+    <li>container = lightweight + portable + self-contained หน่วยเดียวที่มีทั้งแอปและ dependency</li>
+    <li>เปรียบเหมือนตู้คอนเทนเนอร์ขนส่ง: มาตรฐานเดียว ใส่ของอะไรก็ได้ ไม่ต้องเปิดจนถึงปลายทาง ขนย้ายข้ามระบบได้ไม่ต้องแก้ไข</li>
+    <li>จุดเด่นหลักคือ "build once, run anywhere" — สร้างที่ dev แล้วรันบน production ได้เหมือนเดิมโดยไม่ต้องแก้โค้ด</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.2 — นิยาม Container",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ตามแนวคิดของสไลด์ container ที่ developer สร้างและทดสอบผ่านในเครื่องตัวเอง ควรต้องถูกแก้ไขโค้ดใหม่ก่อนนำไปรันบน production server",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — นี่ขัดกับนิยามหลักของ container ที่สไลด์เน้นย้ำว่ารันได้ across different environments โดยไม่ต้องแก้ไขอะไร (without any modifications)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — จุดเด่นหลักของ container คือรันได้เหมือนเดิมในทุกสภาพแวดล้อมโดยไม่ต้องแก้ไข เพราะห่อ dependency ทั้งหมดไว้ในตัวแล้ว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "การเปรียบเทียบ container กับตู้คอนเทนเนอร์ขนส่งสินค้าในสไลด์ ต้องการสื่อประเด็นหลักเรื่องอะไร",
+      "options": [
+        {
+          "t": "จำนวนสินค้าที่ขนส่งได้ต่อเที่ยวที่เพิ่มขึ้นเพราะตู้มีขนาดใหญ่กว่าบรรจุภัณฑ์เดิม",
+          "why": "ผิด — สไลด์ไม่ได้เปรียบเทียบเรื่องขนาดหรือปริมาณต่อเที่ยว แต่เน้นเรื่องมาตรฐานที่ทำให้จัดการสินค้าหลากหลายได้อย่างเป็นระบบเดียวกัน"
+        },
+        {
+          "t": "มาตรฐานหน่วยบรรจุเดียวกัน ทำให้สิ่งที่หลากหลายข้างในถูกจัดการ ขนย้าย และวางซ้อนได้อย่างมีประสิทธิภาพโดยไม่ต้องสนใจว่าข้างในคืออะไร",
+          "why": "ถูกต้อง — สไลด์เน้นว่าตู้มาตรฐานทำให้สินค้าที่หลากหลายถูกขนส่งด้วยวิธีเดียวกันได้ เทียบเท่ากับ container ที่ห่อแอปหลากหลายชนิดให้รันบนแพลตฟอร์มหลากหลายได้ด้วยวิธีเดียวกัน"
+        },
+        {
+          "t": "ความปลอดภัยของสินค้าระหว่างขนส่งที่สูงขึ้นเพราะตู้ปิดสนิท",
+          "why": "ผิด — แม้สไลด์จะพูดว่าตู้ไม่เปิดจนกว่าจะถึงปลายทาง แต่ประเด็นหลักที่ยกมาเปรียบเทียบคือความสามารถขนสินค้าหลากหลายด้วยมาตรฐานเดียว ไม่ใช่เรื่องความปลอดภัยจากการโจรกรรม"
+        },
+        {
+          "t": "ต้นทุนขนส่งที่ถูกลงเป็นตัวเงินเมื่อเทียบกับการขนส่งแบบเดิม",
+          "why": "ผิด — สไลด์ไม่ได้พูดถึงต้นทุนเป็นตัวเงินเลย ประเด็นที่สไลด์เน้นคือความสม่ำเสมอและประสิทธิภาพของการจัดการหน่วยบรรจุมาตรฐาน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> Container vs. VM</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่าความต่างหลักระหว่าง container กับ VM อยู่ที่ "ตำแหน่งของ virtualization layer" ตรงไหน</li>
+    <li>เทียบคุณสมบัติของ container กับ VM ได้ครบทุกแกน (ความเร็วเปิด, isolation, resource, จำนวน instance, image)</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 ตำแหน่งของ virtualization layer</h3>
+
+<p>สไลด์สรุปไว้เป็นประโยคเดียวที่คุมทั้งหัวข้อ: <strong>ความต่างหลักระหว่าง container กับ VM อยู่ที่ตำแหน่งของ virtualization layer (ชั้นการจำลองเสมือน) และวิธีที่แต่ละแบบใช้ทรัพยากรของ OS</strong> ฝั่ง VM แต่ละ VM มี guest OS เต็มรูปแบบเป็นของตัวเอง (พร้อม bins/libs และแอปอยู่ข้างในอีกที) ทุก VM วางอยู่บน <strong>hypervisor</strong> ซึ่งทำหน้าที่จำลองฮาร์ดแวร์เสมือนให้แต่ละ guest OS คิดว่าตัวเองมีเครื่องเป็นของตัวเอง ส่วน hypervisor เองก็วางอยู่บน host OS และ physical server อีกที นั่นแปลว่า virtualization layer ของ VM อยู่<em>ใต้ระดับ OS</em> — มี OS ซ้อนกันสองชั้น (guest OS และ host OS)</p>
+
+<p>ฝั่ง container ไม่มี guest OS แยกของตัวเอง ทุก container ใช้ <strong>host OS ตัวเดียวกันร่วมกัน (share host OS kernel)</strong> โดยมี container engine (เช่น Docker) เป็นตัวกลางที่รัน container หลายตัวพร้อมกันอยู่บน OS เดียวกันนั้น แต่ละ container มีแค่ bins/libs และแอปของตัวเองเท่านั้น ไม่ต้องแบก OS เต็มไปด้วย นั่นแปลว่า virtualization ของ container เกิดขึ้นที่<em>ระดับ process ของ OS โดยตรง</em> ไม่ใช่ที่ระดับฮาร์ดแวร์เสมือนแบบ VM</p>
+
+<p>ผลลัพธ์เชิงปฏิบัติจากความต่างนี้ชัดเจนมาก: container ไม่ต้องเสียเวลาบูต guest OS ใหม่ทุกครั้ง (เพราะ kernel ของ host มีอยู่แล้วและทำงานอยู่ตลอด) จึงเบากว่า เริ่มเร็วกว่า และใส่ได้เยอะกว่าต่อเครื่องเดียวกันมาก เมื่อเทียบกับ VM ที่ต้องบูต guest OS ทั้งชุดทุกครั้งที่เปิดเครื่องใหม่</p>
+
+<figure>
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="fig-vm-container">
+  <title id="fig-vm-container">สถาปัตยกรรม VM เทียบกับ Container: ตำแหน่งของ virtualization layer</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <text x="150" y="24" text-anchor="middle" font-weight="700" font-size="14">VM</text>
+    <text x="565" y="24" text-anchor="middle" font-weight="700" font-size="14">Container</text>
+
+    <rect x="20" y="40" width="80" height="76" rx="6" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="60" y="58" text-anchor="middle" font-size="11">App 1</text>
+    <rect x="25" y="64" width="70" height="16" fill="var(--accent-soft)"/><text x="60" y="76" text-anchor="middle" font-size="9.5">Bins/Libs</text>
+    <rect x="25" y="86" width="70" height="24" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".5"/><text x="60" y="101" text-anchor="middle" font-size="9.5">Guest OS</text>
+
+    <rect x="110" y="40" width="80" height="76" rx="6" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="150" y="58" text-anchor="middle" font-size="11">App 2</text>
+    <rect x="115" y="64" width="70" height="16" fill="var(--accent-soft)"/><text x="150" y="76" text-anchor="middle" font-size="9.5">Bins/Libs</text>
+    <rect x="115" y="86" width="70" height="24" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".5"/><text x="150" y="101" text-anchor="middle" font-size="9.5">Guest OS</text>
+
+    <rect x="200" y="40" width="80" height="76" rx="6" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="240" y="58" text-anchor="middle" font-size="11">App 3</text>
+    <rect x="205" y="64" width="70" height="16" fill="var(--accent-soft)"/><text x="240" y="76" text-anchor="middle" font-size="9.5">Bins/Libs</text>
+    <rect x="205" y="86" width="70" height="24" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".5"/><text x="240" y="101" text-anchor="middle" font-size="9.5">Guest OS</text>
+
+    <rect x="20" y="126" width="260" height="30" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".6"/>
+    <text x="150" y="146" text-anchor="middle" font-weight="700">Hypervisor ← virtualization layer</text>
+
+    <rect x="20" y="166" width="260" height="30" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="150" y="186" text-anchor="middle">Host Operating System</text>
+    <rect x="20" y="206" width="260" height="30" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="150" y="226" text-anchor="middle">Server (ฮาร์ดแวร์จริง)</text>
+
+    <rect x="435" y="40" width="70" height="46" rx="6" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="470" y="58" text-anchor="middle" font-size="11">App 1</text>
+    <rect x="440" y="64" width="60" height="16" fill="var(--accent-soft)"/><text x="470" y="76" text-anchor="middle" font-size="9.5">Bins/Libs</text>
+
+    <rect x="515" y="40" width="70" height="46" rx="6" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="550" y="58" text-anchor="middle" font-size="11">App 2</text>
+    <rect x="520" y="64" width="60" height="16" fill="var(--accent-soft)"/><text x="550" y="76" text-anchor="middle" font-size="9.5">Bins/Libs</text>
+
+    <rect x="595" y="40" width="90" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="640" y="68" text-anchor="middle" font-weight="700">Docker</text>
+
+    <rect x="435" y="126" width="250" height="30" rx="5" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".6" stroke-dasharray="3 2"/>
+    <text x="560" y="146" text-anchor="middle" font-weight="700" font-size="11">(ไม่มี hypervisor แยกชั้น)</text>
+
+    <rect x="435" y="166" width="250" height="30" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="560" y="186" text-anchor="middle">Operating System ← virtualization เกิดที่นี่ (namespace/cgroups)</text>
+    <rect x="435" y="206" width="250" height="30" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="560" y="226" text-anchor="middle">Server (ฮาร์ดแวร์จริง)</text>
+
+    <rect x="20" y="255" width="680" height="70" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".4"/>
+    <text x="360" y="277" text-anchor="middle" font-size="11.5">VM: OS ซ้อนกัน 2 ชั้น (guest OS + host OS) แต่ละ VM แยกอิสระสมบูรณ์ ราคาคือน้ำหนักและเวลาบูต</text>
+    <text x="360" y="298" text-anchor="middle" font-size="11.5">Container: OS ชั้นเดียว ใช้ kernel ของ host ร่วมกันทุกตัว เบากว่ามากแต่แลกกับ isolation ที่หลวมกว่า VM</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 10 (Containers and VMs) — ฝั่งซ้ายแสดงว่า VM มี guest OS ของตัวเองอยู่บน hypervisor อีกชั้น ฝั่งขวาแสดงว่า container ไม่มี guest OS และ hypervisor แยก แต่ virtualization เกิดขึ้นที่ระดับ OS โดยตรงผ่าน namespace และ cgroups</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.1 — ตำแหน่ง virtualization layer",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายตำแหน่งของ virtualization layer ของ container ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "เกิดขึ้นที่ระดับฮาร์ดแวร์โดยตรงผ่านการจำลองซีพียูเสมือน",
+          "why": "ผิด — การจำลองฮาร์ดแวร์เสมือนเป็นหน้าที่ของ hypervisor ในโลกของ VM ไม่ใช่กลไกของ container"
+        },
+        {
+          "t": "container ไม่มี virtualization เกิดขึ้นเลยในทุกกรณี",
+          "why": "ผิด — container ก็มี virtualization เกิดขึ้นเหมือนกัน เพียงแต่เกิดที่ระดับ process/OS ผ่าน namespace และ cgroups ไม่ใช่ไม่มีเลย"
+        },
+        {
+          "t": "เกิดขึ้นที่ระดับ host OS โดยตรง ผ่านกลไก kernel เช่น namespace และ cgroups โดยไม่มี hypervisor หรือ guest OS แยกต่างหาก",
+          "why": "ถูกต้อง — สไลด์ระบุว่า container ใช้ host OS kernel ร่วมกัน ไม่มีชั้น hypervisor/guest OS เหมือน VM"
+        },
+        {
+          "t": "เกิดขึ้นที่ชั้น hypervisor เช่นเดียวกับ VM แต่ hypervisor ของ container มีขนาดเล็กกว่า",
+          "why": "ผิด — container ไม่มี hypervisor เลย นี่คือความต่างหลักจาก VM ตามที่สไลด์ระบุ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "container ทุกตัวบนเครื่องเดียวกันใช้ kernel ของ host OS ตัวเดียวกันร่วมกัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — นี่คือหัวใจของสถาปัตยกรรม container ตามสไลด์ ทุก container share host OS kernel เดียวกัน ต่างจาก VM ที่แต่ละตัวมี guest OS ของตัวเอง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตรงๆ ว่า container share host OS kernel ร่วมกัน (ในภาพเปรียบเทียบ กล่อง Operating System อยู่ใต้ container ทุกตัวเป็นชั้นเดียว)"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 ตารางเปรียบเทียบคุณสมบัติ Container vs VM</h3>
+
+<p>เมื่อเข้าใจตำแหน่งของ virtualization layer แล้ว สไลด์สรุปผลกระทบเชิงคุณสมบัติออกมาเป็นตารางเปรียบเทียบละเอียด 8 แกน ดังนี้</p>
+
+<table>
+<caption>Container vs. VM (เรียบเรียงจากสไลด์หน้า 11)</caption>
+<thead>
+<tr><th></th><th>Container</th><th>VM</th></tr>
+</thead>
+<tbody>
+<tr><td>ความเร็วเริ่มทำงาน (startup speed)</td><td>วินาทีหรือมิลลิวินาที</td><td>หลายวินาทีถึงหลายสิบวินาที</td></tr>
+<tr><td>OS kernel</td><td>ใช้ร่วมกัน (shared)</td><td>ไม่ใช้ร่วมกัน (not shared)</td></tr>
+<tr><td>กลไกที่ใช้ (implemented by)</td><td>เทคโนโลยี Linux kernel: namespaces และ cgroups</td><td>เทคโนโลยี virtualization: hypervisor</td></tr>
+<tr><td>ระดับ isolation</td><td>ระดับ process (process-level isolation)</td><td>ระดับทรัพยากรระบบ (system resource-level isolation)</td></tr>
+<tr><td>การใช้ทรัพยากร (performance)</td><td>แอปที่ containerize แล้วก็คือ process หนึ่งบน host</td><td>virtualization กินทรัพยากรเพิ่ม</td></tr>
+<tr><td>agility ในการจัดสรรทรัพยากร</td><td>แอปที่ containerize จัดการโดย host OS โดยตรง</td><td>แอปต้องเข้าถึงทรัพยากรผ่าน hypervisor</td></tr>
+<tr><td>จำนวน instance ต่อเครื่อง</td><td>รันได้มากกว่า 1,000 container ต่อ host</td><td>รันได้สูงสุดประมาณ 100 VM ต่อ host</td></tr>
+<tr><td>วัตถุประสงค์การใช้งาน</td><td>ใช้ผลักดัน cloud native ร่วมกับ DevOps, microservice ฯลฯ</td><td>ใช้แบ่งสรรทรัพยากรฮาร์ดแวร์ (divide hardware resources)</td></tr>
+<tr><td>ลักษณะ image</td><td>Layered image (image เป็นชั้นๆ)</td><td>Non-layered image (image ไม่แบ่งชั้น)</td></tr>
+</tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
+  <p>ตัวเลข "รันได้กว่า 1,000 container" กับ "สูงสุด 100 VM ต่อ host" เป็นตัวเลขอ้างอิงของสไลด์เอง (ไม่ใช่กฎตายตัว) ในทางปฏิบัติจริงตัวเลขขึ้นกับสเปกเครื่องและขนาดงานของแต่ละ container/VM มาก แต่<strong>อัตราส่วนเชิงเปรียบเทียบ</strong> (container ยัดได้เยอะกว่า VM หลักสิบเท่า) คือประเด็นที่ข้อสอบมักถาม ไม่ใช่ตัวเลขเป๊ะ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.2 — ตารางเปรียบเทียบ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการรันเวิร์กโหลดขนาดเล็กจำนวนมากบนเครื่องเดียว โดยต้องการให้เริ่มทำงานเร็วที่สุดและยัดจำนวน instance ได้เยอะที่สุด ตามตารางเปรียบเทียบควรเลือกใช้อะไร",
+      "options": [
+        {
+          "t": "VM เพราะใช้ hypervisor ทำให้จัดการทรัพยากรได้ดีกว่า",
+          "why": "ผิด — การมี hypervisor คั่นกลางทำให้ VM ใช้ทรัพยากรเพิ่มขึ้นและเริ่มทำงานช้ากว่า ไม่ใช่ข้อดีในโจทย์นี้"
+        },
+        {
+          "t": "ทั้งสองแบบให้ผลลัพธ์เหมือนกันทุกประการตามตาราง",
+          "why": "ผิด — ตารางเปรียบเทียบแสดงความต่างชัดเจนในหลายแกน โดยเฉพาะ startup speed และจำนวน instance ต่อ host ซึ่งต่างกันมาก"
+        },
+        {
+          "t": "VM เพราะมี isolation ระดับ system resource ที่แน่นหนากว่า",
+          "why": "ผิด — แม้ isolation ของ VM จะแน่นกว่าจริง แต่โจทย์ต้องการความเร็วในการเริ่มทำงานและจำนวน instance สูงสุด ซึ่งเป็นจุดแข็งของ container ไม่ใช่ VM"
+        },
+        {
+          "t": "Container เพราะเริ่มทำงานระดับวินาทีถึงมิลลิวินาที และยัดได้มากกว่า 1,000 ตัวต่อ host",
+          "why": "ถูกต้อง — ตรงกับ 2 แกนที่โจทย์ต้องการพอดี คือ startup speed เร็วกว่า และจำนวน instance ต่อ host เยอะกว่า VM มาก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามตารางเปรียบเทียบ container image เป็นแบบ layered (มีหลายชั้น) ในขณะที่ VM image เป็นแบบ non-layered",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตารางในสไลด์ระบุตรงกันข้าม คือ container เป็น layered image ส่วน VM เป็น non-layered image"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — เป็นแถวสุดท้ายของตารางในสไลด์พอดี Container = Layered image, VM = Non-layered image"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ตามตัวเลขอ้างอิงในสไลด์ host หนึ่งเครื่องรัน VM ได้สูงสุดกี่ตัว",
+      "answer": 100,
+      "tol": 0,
+      "unit": "VM",
+      "explain": "สไลด์ระบุไว้ตรงๆ ในแถว Number of instances ว่า \"A maximum of 100 VMs can run on a host\" ต่างจาก container ที่ระบุว่ารันได้มากกว่า 1,000 ตัวต่อ host",
+      "wrongHint": "อย่าสับสนกับตัวเลข 1,000+ ซึ่งเป็นของฝั่ง container ไม่ใช่ VM"
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> ระบบนิเวศเทคโนโลยี Container</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า OCI คืออะไรและทำไมวงการ container ถึงต้องมีมาตรฐานร่วมกัน</li>
+    <li>แยกแยะ container runtime กับ container management tool กับ container definition tool ได้ว่าแต่ละอย่างทำหน้าที่ต่างกันอย่างไร</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 มาตรฐาน OCI (Open Container Initiative)</h3>
+
+<p>Docker ไม่ใช่ container engine เจ้าเดียวในตลาด สไลด์ยกตัวอย่าง CoreOS Rocket (rkt) เป็นอีกทางเลือกหนึ่ง ปัญหาคือถ้าแต่ละเจ้าออกแบบ container ของตัวเองแบบไม่มีมาตรฐานร่วมกัน image ของค่ายหนึ่งอาจใช้กับ runtime ของอีกค่ายไม่ได้เลย ระบบนิเวศจะกระจัดกระจายและเข้ากันไม่ได้ (incompatible) เพื่อแก้ปัญหานี้ Docker, CoreOS, Google และผู้ผลิต container รายอื่นๆ จึงร่วมกันตั้งองค์กรชื่อ <strong>Open Container Initiative (OCI, โครงการริเริ่มมาตรฐาน container แบบเปิด)</strong> ขึ้นมาเพื่อสร้างข้อกำหนด (specification) กลางที่ทุกเจ้ายึดตามได้</p>
+
+<p>OCI แบ่งข้อกำหนดออกเป็น 2 ส่วนหลัก: <strong>runtime spec</strong> (ข้อกำหนดว่า runtime ต้องรัน container อย่างไรให้ตรงมาตรฐาน) และ <strong>image format spec</strong> (ข้อกำหนดว่ารูปแบบไฟล์ image ต้องเป็นอย่างไร) การมีมาตรฐานกลางนี้ทำให้ image ที่สร้างจากเครื่องมือหนึ่งสามารถรันได้บน runtime ของอีกค่ายหนึ่งได้ ตราบใดที่ทั้งคู่ทำตามข้อกำหนด OCI เดียวกัน นี่คือกลไกที่ทำให้ระบบนิเวศ container เติบโตแบบเปิดแทนที่จะถูกผูกขาดด้วยเจ้าใดเจ้าหนึ่ง</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 3.1</p>
+  <ul>
+    <li>OCI ตั้งขึ้นโดยความร่วมมือของ Docker, CoreOS, Google และผู้ผลิตรายอื่น เพื่อสร้างมาตรฐานกลาง</li>
+    <li>แบ่งเป็น 2 spec หลัก: runtime spec (วิธีรัน) และ image format spec (รูปแบบไฟล์)</li>
+    <li>เป้าหมายคือความเข้ากันได้ข้ามค่าย ไม่ให้ผูกติดเทคโนโลยีใดเทคโนโลยีหนึ่ง (avoid vendor lock-in)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.1 — OCI",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุผลหลักที่วงการ container ต้องร่วมกันตั้ง OCI ขึ้นมาคืออะไร",
+      "options": [
+        {
+          "t": "เพื่อกำหนดมาตรฐานกลางด้าน runtime และ image format ให้ container จากค่ายต่างๆ ทำงานร่วมกันได้ ไม่ผูกติดกับเจ้าใดเจ้าหนึ่ง",
+          "why": "ถูกต้อง — สไลด์ระบุว่า OCI ถูกตั้งขึ้นเพื่อสร้าง open container specification ให้ระบบนิเวศ container สุขภาพดีและเข้ากันได้ระหว่างค่ายต่างๆ"
+        },
+        {
+          "t": "เพื่อกำหนดราคาขั้นต่ำของบริการ container บนคลาวด์สาธารณะ",
+          "why": "ผิด — OCI เป็นองค์กรด้านเทคนิคที่กำหนด specification ไม่เกี่ยวข้องกับการกำหนดราคาบริการใดๆ"
+        },
+        {
+          "t": "เพื่อให้ Docker เป็นเจ้าเดียวที่ควบคุมทิศทางเทคโนโลยี container ทั้งหมด",
+          "why": "ผิด — ตรงข้ามกับเจตนารมณ์ของ OCI ที่ต้องการเปิดกว้างไม่ให้ค่ายใดค่ายหนึ่งผูกขาด แม้ Docker จะเป็นหนึ่งในผู้ร่วมก่อตั้งก็ตาม"
+        },
+        {
+          "t": "เพื่อแทนที่ Linux kernel ด้วยระบบปฏิบัติการใหม่ที่ออกแบบมาสำหรับ container โดยเฉพาะ",
+          "why": "ผิด — OCI ไม่ได้แตะต้อง kernel เลย เป็นเพียงข้อกำหนดระดับ runtime และ image format ที่ทำงานอยู่บน Linux kernel เดิม"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "OCI specification แบ่งออกเป็น runtime spec และ image format spec",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุ 2 ส่วนนี้ตรงๆ ว่าเป็นองค์ประกอบของ OCI container specifications"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์แสดงแผนผัง OCI container specifications ว่าประกอบด้วย runtime spec และ image format spec เป็น 2 แขนงหลัก"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 Container Runtime</h3>
+
+<p><strong>Runtime (รันไทม์)</strong> คือส่วนที่ทำงานใกล้ชิดกับ OS kernel ที่สุด มีหน้าที่จัดเตรียมสภาพแวดล้อมการทำงานจริงให้ container สไลด์ยกตัวอย่าง runtime ที่ใช้กันจริง 4 ตัว: <strong>runC</strong> — runtime ที่ Docker ปล่อยออกมาในปี 2015 ใช้โดย Docker Engine ในการจัดการ container โดยตรง มีต้นกำเนิดมาจากโปรเจกต์ Libcontainer <strong>rkt</strong> — ทางเลือกยอดนิยมแทน runC พัฒนาโดย CoreOS <strong>Kata Containers</strong> — เกิดจากการรวมโปรเจกต์โอเพนซอร์ส 2 ตัวคือ Intel Clear Containers กับ Hyper runV เปิดตัวปี 2007 และสร้างขึ้นบนพื้นฐานเทคโนโลยี virtualization <strong>gVisor</strong> — ปล่อยโดย Google ในปี 2008 สร้างขึ้นบนพื้นฐาน virtualization เช่นกัน (Kata Containers และ gVisor จึงมีความปลอดภัยด้าน isolation สูงกว่า runtime ทั่วไป เพราะยืมแนวคิดจากโลก VM มาผสม)</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์) — Docker กับ containerd ต่างกันอย่างไร</p>
+  <p>สไลด์ต้นฉบับไม่ได้พูดถึงคำว่า <strong>containerd</strong> เลย แต่เป็นหัวข้อที่คอร์ส HCCDA เวอร์ชันสอบจริงมักถามแยกจาก Docker เพราะสับสนกันบ่อย จึงขอเสริมไว้ในกล่องนี้: <strong>Docker</strong> คือแพลตฟอร์มระดับผู้ใช้ทั้งชุด (full platform) ที่รวมทั้ง CLI, REST API, การ build image, การจัดการ network/volume และ container runtime ไว้ในโปรแกรมเดียว ส่วน <strong>containerd</strong> คือ container runtime เพียงอย่างเดียว (ไม่มี CLI หรือฟีเจอร์ build image) ทำหน้าที่แคบกว่ามาก คือแค่ดึง image, จัดการ storage/network ระดับล่าง และควบคุมวงจรชีวิตของ container ผ่าน runC อีกที ในความเป็นจริง Docker Engine เองก็ใช้ containerd เป็นส่วนประกอบภายในอยู่แล้ว (Docker → containerd → runC → Linux kernel) พูดง่ายๆ คือ containerd เป็นเลเยอร์ที่แคบกว่าและอยู่ลึกกว่า Docker ในสายการทำงาน ไม่ใช่คู่แข่งที่ต้องเลือกอย่างใดอย่างหนึ่งเสมอไป — Kubernetes รุ่นใหม่เลือกคุยกับ containerd โดยตรงผ่าน CRI (Container Runtime Interface) โดยไม่ต้องพึ่ง Docker Engine ทั้งชุดอีกต่อไป</p>
+</div>
+
+<table>
+<caption>Docker vs. containerd (เนื้อหาเสริมนอกสไลด์)</caption>
+<thead><tr><th></th><th>Docker</th><th>containerd</th></tr></thead>
+<tbody>
+<tr><td>ขอบเขตหน้าที่</td><td>แพลตฟอร์มเต็มรูปแบบ: CLI, REST API, build image, network, volume, runtime</td><td>เฉพาะ container runtime: pull image, จัดการ lifecycle, storage/network ระดับล่าง</td></tr>
+<tr><td>ผู้ใช้งานตรง</td><td>นักพัฒนาที่พิมพ์คำสั่งเองผ่าน CLI</td><td>ระบบอื่นเรียกใช้ผ่าน API/CRI (เช่น Kubernetes)</td></tr>
+<tr><td>ความสัมพันธ์</td><td>ใช้ containerd เป็นส่วนประกอบภายในอยู่แล้ว</td><td>เป็นเลเยอร์ย่อยที่อยู่ใต้ Docker และแยกใช้เดี่ยวได้เช่นกัน</td></tr>
+</tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.2 — Container Runtime",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "runC มีต้นกำเนิดมาจากโปรเจกต์ใด และถูกใช้งานโดยส่วนใด",
+      "options": [
+        {
+          "t": "มาจาก Kata Containers และถูก Kubernetes ใช้เป็น CRI หลัก",
+          "why": "ผิด — Kata Containers เป็นการรวมของ Intel Clear Containers กับ Hyper runV ไม่เกี่ยวกับที่มาของ runC"
+        },
+        {
+          "t": "มาจาก Libcontainer และถูก Docker Engine ใช้จัดการ container",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า runC originated from Libcontainer และถูกใช้โดย Docker Engine"
+        },
+        {
+          "t": "มาจาก gVisor และถูก Google ใช้ในระบบภายในเท่านั้น",
+          "why": "ผิด — gVisor เป็น runtime แยกที่ Google ปล่อยเองปี 2008 ไม่ใช่ต้นกำเนิดของ runC"
+        },
+        {
+          "t": "มาจาก rkt และถูก CoreOS ใช้แทน Docker ทั้งระบบ",
+          "why": "ผิด — rkt เป็น runtime คู่ขนานที่พัฒนาโดย CoreOS แยกต่างหาก ไม่ใช่ต้นกำเนิดของ runC"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "containerd เป็นคู่แข่งของ Docker ที่ต้องเลือกใช้อย่างใดอย่างหนึ่งเท่านั้น ใช้ร่วมกันไม่ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ในทางปฏิบัติ Docker เรียกใช้ containerd เป็นเลเยอร์ภายในของตัวเองอยู่แล้ว (Docker → containerd → runC) ไม่ใช่ระบบคู่แข่งที่แยกขาดจากกัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Docker Engine ใช้ containerd เป็นส่วนประกอบภายในของตัวเองอยู่แล้ว ทั้งสองไม่ใช่คู่แข่งที่ต้องเลือกอย่างใดอย่างหนึ่ง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 Management Tools, Definition Tools และ Registry</h3>
+
+<p>นอกจาก runtime แล้ว ระบบนิเวศ container ยังมีเครื่องมืออีก 3 กลุ่มที่ทำหน้าที่ต่างกันชัดเจน สไลด์ใช้การเปรียบเทียบกับ Java Virtual Machine (JVM) ช่วยอธิบาย: JVM เป็นสภาพแวดล้อมให้โปรแกรม Java รัน แต่โปรแกรมเมอร์ต้องมีคำสั่งสำหรับสั่ง start/stop โปรแกรมนั้นด้วย — container ก็เช่นกัน runtime ให้สภาพแวดล้อมรัน container ได้ แต่ต้องมี <strong>container management tool (เครื่องมือจัดการ container)</strong> เป็นส่วนติดต่อภายนอก เช่น CLI ให้ผู้ใช้สั่งงาน ตัวอย่างที่สไลด์ยกมาคือ Docker Engine, lxd และ CLI ของ rkt เอง</p>
+
+<p>กลุ่มที่สองคือ <strong>container definition tool (เครื่องมือนิยาม container)</strong> ทำหน้าที่กำหนดว่า container ควรมีเนื้อหาและคุณสมบัติอะไรบ้าง เพื่อให้ save, share และ rebuild ใหม่ได้ ตัวอย่างหลักคือ <strong>Docker image</strong> (แม่แบบที่ runtime ใช้สร้าง container) และ <strong>Dockerfile</strong> (เอกสารข้อความที่รวมชุดคำสั่งไว้ประกอบ image) ส่วน CoreOS rkt ก็มีรูปแบบของตัวเองเรียกว่า <strong>App Container Image (ACI)</strong> ซึ่งทำหน้าที่คล้าย Docker image ทุกอย่าง ต่างกันแค่ถูกพัฒนาสำหรับ rkt โดยเฉพาะ</p>
+
+<p>กลุ่มสุดท้ายคือ <strong>registry (รีจิสทรี)</strong> ที่เก็บ container image ไว้ให้ดาวน์โหลดใช้งาน แบ่งเป็น registry สาธารณะ (public) เช่น <strong>Docker Hub</strong> (ของ Docker เอง) และ <strong>Quay.io</strong> (ของ Red Hat) กับ registry แบบส่วนตัว (private) ที่องค์กรสร้างเองได้บนพื้นฐานของโปรเจกต์โอเพนซอร์ส <strong>Docker Registry</strong> — ในบริบทของ Huawei Cloud มีบริการ registry ของตัวเองชื่อ <strong>SWR (SoftWare Repository for Container)</strong> ที่ช่วยจัดการ image ตลอดวงจรชีวิตอย่างปลอดภัยและเชื่อถือได้</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 3.3</p>
+  <ul>
+    <li>Management tool = สั่งงาน container (Docker Engine, lxd, rkt cli)</li>
+    <li>Definition tool = นิยามเนื้อหา container (Docker image, Dockerfile, ACI)</li>
+    <li>Registry = เก็บและแจกจ่าย image (Docker Hub, Quay.io, private registry, SWR ของ Huawei)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.3 — เครื่องมือในระบบนิเวศ container",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการเก็บ image ที่ build เสร็จแล้วไว้ในระบบส่วนตัวขององค์กรเอง ไม่ใช้ registry สาธารณะ ควรใช้แนวทางใดตามสไลด์",
+      "options": [
+        {
+          "t": "แปลง image เป็น ACI แล้วฝากไว้กับ Quay.io",
+          "why": "ผิด — ACI เป็นรูปแบบ image เฉพาะของ rkt ไม่เกี่ยวกับการสร้าง private registry และ Quay.io ก็เป็น public registry เช่นกัน"
+        },
+        {
+          "t": "ใช้ container definition tool อย่าง Dockerfile แทนการมี registry",
+          "why": "ผิด — Dockerfile เป็นเครื่องมือ<em>สร้าง</em> image ไม่ใช่เครื่องมือ<em>เก็บ</em> image ทำหน้าที่คนละอย่างกับ registry"
+        },
+        {
+          "t": "สร้าง private registry ขององค์กรเองโดยอิงจากโปรเจกต์โอเพนซอร์ส Docker Registry",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่าองค์กรสามารถสร้าง private registry ของตัวเองบนพื้นฐาน Docker Registry ได้"
+        },
+        {
+          "t": "ใช้ Docker Hub แบบบัญชีส่วนตัวเท่านั้น เพราะเป็น registry เดียวที่มีอยู่",
+          "why": "ผิด — Docker Hub เป็น public registry สไลด์แยกไว้ชัดเจนว่า public กับ private registry เป็นคนละกลุ่ม และ private registry สร้างเองได้ไม่ต้องพึ่ง Docker Hub"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ACI (App Container Image) กับ Docker image ทำหน้าที่คล้ายกันมาก ต่างกันตรงที่ ACI ถูกพัฒนาขึ้นสำหรับ CoreOS rkt โดยเฉพาะ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า ACI is similar to a Docker image ความต่างเดียวคือ ACI ถูกพัฒนาสำหรับ rkt container"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ยืนยันว่าทั้งสองทำหน้าที่คล้ายกันมาก ต่างกันแค่ระบบนิเวศที่ถูกออกแบบมารองรับ (Docker image สำหรับ Docker, ACI สำหรับ rkt)"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "SWR ในบริบทของ Huawei Cloud ทำหน้าที่เทียบเท่ากับเครื่องมือกลุ่มใดในระบบนิเวศ container",
+      "options": [
+        {
+          "t": "Container definition tool — ตัวที่ใช้เขียนคำสั่งประกอบ image",
+          "why": "ผิด — SWR ไม่ได้ใช้สร้าง image เหมือน Dockerfile แต่เป็นที่เก็บ image ที่สร้างเสร็จแล้ว"
+        },
+        {
+          "t": "Management tool — ตัวที่ผู้ใช้สั่งงาน start/stop container",
+          "why": "ผิด — SWR ไม่ใช่เครื่องมือสั่งงาน container โดยตรง แต่เป็นที่เก็บ image สำหรับดาวน์โหลดไปใช้ต่อ"
+        },
+        {
+          "t": "Container runtime — ตัวที่รัน container จริงบน kernel",
+          "why": "ผิด — SWR ไม่ได้รัน container ใดๆ เป็นเพียงที่เก็บ image เท่านั้น ตัวรันจริงคือ runtime เช่น runC"
+        },
+        {
+          "t": "Registry — บริการเก็บและจัดการ container image",
+          "why": "ถูกต้อง — สไลด์นิยาม SWR ว่าเป็น SoftWare Repository for Container ที่ช่วยจัดการ image ตลอดวงจรชีวิต ตรงกับหน้าที่ของ registry"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> Docker และสถาปัตยกรรม</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>เล่าความเป็นมาของ Docker ในฐานะโปรเจกต์และผลิตภัณฑ์ได้</li>
+    <li>วาดและอธิบายสถาปัตยกรรม client-server ของ Docker ได้ พร้อมแยก Docker object ทั้ง 3 ชนิด</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 Docker คืออะไร</h3>
+
+<p>สไลด์นิยาม <strong>Docker</strong> ว่าเป็นเทคโนโลยี container ที่ได้รับความนิยมมากที่สุดในตลาด (by far the most popular) และใกล้เคียงกับการเป็นมาตรฐานอุตสาหกรรม (industry standard) มากที่สุด Docker เริ่มต้นในปี 2013 เมื่อบริษัท dotCloud ประกาศเปิดตัว Docker เป็นโปรเจกต์โอเพนซอร์ส ปัจจุบัน Docker เป็นส่วนหนึ่งของโปรเจกต์โอเพนซอร์สที่ใหญ่กว่าชื่อ <strong>Moby</strong> บน GitHub ใช้สัญญาอนุญาต <strong>Apache License 2.0</strong> และเขียนด้วยภาษา <strong>Go</strong> ทั้งหมด สไลด์นิยาม Docker ซ้ำอีกครั้งในมุมเทคนิคว่าเป็น open source engine ที่สร้าง container แบบ lightweight, portable และ self-sufficient ให้กับแอปพลิเคชันใดก็ได้อย่างง่ายดาย</p>
+
+<p>Docker มี 2 รุ่น (edition): <strong>Docker CE (Community Edition)</strong> รุ่นฟรีสำหรับชุมชนทั่วไป และ <strong>Docker EE (Enterprise Edition)</strong> รุ่นสำหรับองค์กรที่ต้องการฟีเจอร์และการสนับสนุนระดับ enterprise เพิ่มเติม</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 4.1</p>
+  <ul>
+    <li>Docker เริ่มจาก dotCloud ปี 2013 → ปัจจุบันเป็นส่วนหนึ่งของโปรเจกต์ Moby</li>
+    <li>สัญญาอนุญาต Apache License 2.0 เขียนด้วยภาษา Go</li>
+    <li>2 รุ่น: Docker CE (community) กับ Docker EE (enterprise)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.1 — Docker คืออะไร",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "Docker เขียนขึ้นด้วยภาษา Go และอยู่ภายใต้สัญญาอนุญาตแบบ Apache License 2.0",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ยืนยันทั้งสองข้อเท็จจริงนี้ตรงๆ ในหัวข้อ Docker project"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ทั้งสองจุดว่า Docker project เขียนด้วย Go language และ compliant with Apache License 2.0"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "Docker เริ่มต้นในปี 2013 ในฐานะโปรเจกต์โอเพนซอร์สโดยบริษัทใด",
+      "options": [
+        {
+          "t": "dotCloud",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า in 2013, dotCloud announced Docker as an open source project"
+        },
+        {
+          "t": "Google",
+          "why": "ผิด — Google เป็นหนึ่งในผู้ร่วมก่อตั้ง OCI และเป็นผู้ปล่อย gVisor แต่ไม่ใช่ผู้เปิดตัว Docker"
+        },
+        {
+          "t": "Moby",
+          "why": "ผิด — Moby คือชื่อโปรเจกต์โอเพนซอร์สที่ Docker เป็นส่วนหนึ่งอยู่ในปัจจุบัน ไม่ใช่บริษัทผู้เปิดตัว Docker ตั้งแต่แรก"
+        },
+        {
+          "t": "CoreOS",
+          "why": "ผิด — CoreOS เป็นผู้พัฒนา rkt และ ACI ไม่ใช่ผู้เปิดตัว Docker"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 สถาปัตยกรรม Docker</h3>
+
+<p>Docker ใช้สถาปัตยกรรมแบบ <strong>client-server</strong> องค์ประกอบหลัก 3 ฝั่งคือ <strong>Client</strong> — ที่ผู้ใช้พิมพ์คำสั่งผ่าน CLI เช่น <code>docker build</code>, <code>docker pull</code>, <code>docker run</code> <strong>Docker host</strong> — เครื่องที่มี <strong>Docker daemon (dockerd)</strong> ทำงานอยู่ คอยรับคำสั่งจาก client แล้วจัดการ container และ image จริงบนเครื่องนั้น และ <strong>Registry</strong> — แหล่งเก็บ image ที่ daemon ดึง (pull) หรือส่ง (push) image เข้า-ออกได้</p>
+
+<p>เจาะลึกเข้าไปใน Docker host จะเห็น <strong>Docker Engine</strong> ซึ่งประกอบด้วย 3 ชั้นซ้อนกัน: ชั้นนอกสุดคือ <strong>Client (docker CLI)</strong> ที่ผู้ใช้โต้ตอบด้วย ชั้นกลางคือ <strong>REST API</strong> ที่ client เรียกผ่าน และชั้นในสุดคือ <strong>server (docker daemon)</strong> ที่ทำงานจริงเบื้องหลัง — Docker Engine ทั้งชุดนี้เป็นผู้ที่ manage (จัดการ) องค์ประกอบ 4 อย่างของระบบ ได้แก่ <strong>container</strong> (จัดการ start/stop/delete), <strong>image</strong> (จัดการ pull/build/tag), <strong>network</strong> (จัดการเครือข่ายให้ container คุยกัน) และ <strong>data volumes</strong> (จัดการพื้นที่เก็บข้อมูลถาวรของ container)</p>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-docker-arch">
+  <title id="fig-docker-arch">สถาปัตยกรรม Docker แบบ client-server</title>
+  <defs>
+    <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <rect x="20" y="40" width="150" height="150" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".55"/>
+    <text x="95" y="60" text-anchor="middle" font-weight="700" fill="var(--info)">Client</text>
+    <rect x="35" y="75" width="120" height="26" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="95" y="93" text-anchor="middle" font-size="10.5">docker build</text>
+    <rect x="35" y="108" width="120" height="26" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="95" y="126" text-anchor="middle" font-size="10.5">docker pull</text>
+    <rect x="35" y="141" width="120" height="26" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="95" y="159" text-anchor="middle" font-size="10.5">docker run</text>
+
+    <rect x="220" y="40" width="290" height="220" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".55"/>
+    <text x="365" y="60" text-anchor="middle" font-weight="700" fill="var(--accent)">Docker host</text>
+    <rect x="235" y="72" width="260" height="26" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="365" y="90" text-anchor="middle" font-size="11">Docker daemon (dockerd)</text>
+    <rect x="235" y="108" width="120" height="130" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="295" y="126" text-anchor="middle" font-size="11" font-weight="700">Containers</text>
+    <rect x="248" y="136" width="94" height="18" rx="3" fill="var(--accent-soft)"/>
+    <rect x="248" y="158" width="94" height="18" rx="3" fill="var(--accent-soft)"/>
+    <rect x="248" y="180" width="94" height="18" rx="3" fill="var(--accent-soft)"/>
+    <rect x="248" y="202" width="94" height="18" rx="3" fill="var(--accent-soft)"/>
+    <rect x="365" y="108" width="120" height="130" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="425" y="126" text-anchor="middle" font-size="11" font-weight="700">Images</text>
+    <circle cx="425" cy="165" r="20" fill="var(--info-bg)" stroke="var(--info)"/><text x="425" y="169" text-anchor="middle" font-size="9">ubuntu</text>
+    <rect x="405" y="196" width="40" height="26" rx="3" fill="var(--bad-bg)" stroke="var(--bad)"/><text x="425" y="213" text-anchor="middle" font-size="8.5">centos</text>
+
+    <rect x="565" y="70" width="135" height="130" rx="8" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".55"/>
+    <text x="632" y="90" text-anchor="middle" font-weight="700" fill="var(--warn)">Registry</text>
+    <circle cx="605" cy="130" r="16" fill="var(--card)" stroke="var(--warn)"/><text x="605" y="134" text-anchor="middle" font-size="8">ubuntu</text>
+    <rect x="635" y="115" width="34" height="30" rx="3" fill="var(--card)" stroke="var(--warn)"/><text x="652" y="133" text-anchor="middle" font-size="7">nginx</text>
+    <rect x="600" y="155" width="34" height="30" rx="3" fill="var(--card)" stroke="var(--warn)"/><text x="617" y="173" text-anchor="middle" font-size="7">centos</text>
+
+    <line x1="170" y1="90" x2="230" y2="90" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)" stroke-dasharray="2 2"/>
+    <line x1="170" y1="120" x2="230" y2="90" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)" stroke-dasharray="2 2"/>
+    <line x1="170" y1="153" x2="295" y2="106" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)" stroke-dasharray="2 2"/>
+    <line x1="510" y1="120" x2="560" y2="120" stroke="currentColor" stroke-width="1.5" marker-end="url(#a2)"/>
+    <text x="535" y="112" text-anchor="middle" font-size="9.5">pull/push</text>
+
+    <text x="365" y="280" text-anchor="middle" font-size="11.5" fill="var(--fg-soft)">Docker Engine ภายใน host = Client (docker CLI) → REST API → Server (docker daemon) — ทั้งสามชั้นนี้ manage container, image, network และ data volumes</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 20-21 (Docker Architecture, Docker Engine) — client ส่งคำสั่งผ่านชั้น REST API ไปถึง docker daemon บน Docker host ซึ่งจัดการทั้ง container ที่กำลังรันและ image ที่ดาวน์โหลดมา และดึง/ส่ง image กับ registry ภายนอกได้</figcaption>
+</figure>
+
+<p>เมื่อพูดถึง <strong>Docker object (สิ่งที่ Docker จัดการ)</strong> สไลด์แบ่งไว้ 3 ชนิดหลัก: <strong>Image</strong> — เทมเพลตที่อ่านได้อย่างเดียว (read-only) ใช้สร้าง container ได้ สร้าง/อัปเดตเองได้หรือดาวน์โหลดจาก repository ก็ได้ <strong>Container</strong> — instance ที่กำลังรันจริงของ image หนึ่งตัว สั่ง start, stop, delete ได้ และแต่ละ container ถูก isolate จากกันเพื่อให้แอปรันได้อย่างปลอดภัย และ <strong>Repository</strong> — ที่เก็บรวมไฟล์ image แบบรวมศูนย์ (ต่างจาก registry ตรงที่ registry คือระบบทั้งหมดที่มีหลาย repository อยู่ข้างใน และแต่ละ repository ก็มีหลาย image ซึ่งแต่ละ image ก็มีได้หลาย tag)</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 4.2</p>
+  <ul>
+    <li>สถาปัตยกรรม 3 ฝั่ง: Client → Docker host (daemon) → Registry</li>
+    <li>Docker Engine = Client CLI → REST API → Server (daemon) จัดการ container/image/network/volume</li>
+    <li>Docker object 3 ชนิด: Image (เทมเพลต read-only), Container (instance ที่รันจริง), Repository (ที่เก็บ image)</li>
+    <li>ลำดับชั้น: Registry ⊃ Repository หลายตัว ⊃ Image หลายตัวต่อ repository ⊃ Tag หลายอันต่อ image</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.2 — สถาปัตยกรรม Docker",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผู้ใช้พิมพ์คำสั่ง docker run บนเครื่องของตัวเอง คำสั่งนี้เดินทางผ่านองค์ประกอบใดตามลำดับก่อนจะไปถึงตัวที่จัดการ container จริง",
+      "options": [
+        {
+          "t": "docker daemon → REST API → docker CLI",
+          "why": "ผิด — ลำดับกลับด้านอีกเช่นกัน คำสั่งต้องเริ่มจากฝั่ง client ไปหา daemon ไม่ใช่ในทิศตรงข้าม"
+        },
+        {
+          "t": "docker CLI (client) → REST API → docker daemon (server)",
+          "why": "ถูกต้อง — ตรงกับโครงสร้าง Docker Engine 3 ชั้นที่สไลด์แสดงไว้ ผู้ใช้พิมพ์ผ่าน CLI ซึ่งเรียก REST API แล้วส่งต่อให้ daemon เป็นผู้จัดการจริง"
+        },
+        {
+          "t": "Registry → docker daemon → docker CLI",
+          "why": "ผิด — ลำดับกลับด้าน คำสั่งเริ่มจากผู้ใช้ (client) ไม่ใช่จาก registry ซึ่งเป็นเพียงที่เก็บ image เท่านั้น"
+        },
+        {
+          "t": "Repository → Image → Container โดยไม่ผ่าน daemon เลย",
+          "why": "ผิด — daemon เป็นตัวกลางที่ขาดไม่ได้ในการแปลงคำสั่งจาก client ให้กลายเป็นการจัดการ container/image จริงบนเครื่อง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Repository ในบริบทของ Docker คือระบบเดียวกันกับ Registry ใช้แทนกันได้ทุกกรณี",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์แยกไว้ชัดเจนว่า registry มีหลาย repository อยู่ข้างใน และแต่ละ repository ก็เก็บหลาย image เป็นความสัมพันธ์แบบมีลำดับชั้น ไม่ใช่คำพ้องความหมาย"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — registry เป็นระบบระดับบนที่บรรจุหลาย repository ไว้ข้างใน ส่วน repository เป็นที่เก็บ image เฉพาะกลุ่มหนึ่ง เป็นคนละระดับกัน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายความสัมพันธ์ระหว่าง Docker image กับ Docker container ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "image กับ container เป็นสิ่งเดียวกัน ต่างกันแค่ชื่อเรียกในบริบทที่ต่างกัน",
+          "why": "ผิด — ทั้งสองมีบทบาทต่างกันชัดเจน image แก้ไขไม่ได้ (read-only) ส่วน container คือสิ่งที่รันจริงและมีสถานะเปลี่ยนแปลงได้"
+        },
+        {
+          "t": "container ต้องถูกสร้างก่อน แล้ว image จึงถูกสร้างตามมาทีหลังจาก container นั้น",
+          "why": "ผิด — ลำดับที่ถูกต้องคือ image มาก่อนเสมอ เพราะ container คือ runtime instance ที่ถูกสร้างขึ้นจาก image ไม่ใช่ทางกลับกัน"
+        },
+        {
+          "t": "image เป็นเทมเพลตแบบ read-only ส่วน container คือ instance ที่กำลังรันจริงที่สร้างขึ้นจาก image นั้น",
+          "why": "ถูกต้อง — ตรงกับนิยามในสไลด์: Image = read-only template ที่ใช้สร้าง container, Container = runtime instance ของ image"
+        },
+        {
+          "t": "image ใช้เก็บข้อมูล runtime ของแอป ส่วน container ใช้เก็บซอร์สโค้ดต้นฉบับ",
+          "why": "ผิด — สลับบทบาทกัน image คือเทมเพลตที่บรรจุซอร์สโค้ด/dependency ไว้ ส่วน container คือสิ่งที่รันจริงและมีข้อมูล runtime เกิดขึ้นระหว่างทำงาน"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> กลไกเบื้องหลัง — Namespace และ cgroups</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า namespace แยก "มุมมอง" (view) ของ process ออกจากกันอย่างไร และมีกี่ชนิด แต่ละชนิดแยกอะไร</li>
+    <li>อธิบายได้ว่า cgroups จำกัดทรัพยากรชนิดใดบ้าง และเก็บการตั้งค่าไว้ที่ไหนใน Linux</li>
+  </ul>
+</div>
+
+<p>สไลด์เกริ่นหัวข้อนี้ด้วยประโยคสำคัญที่สุดของทั้งบท: <strong>"Docker ใช้ namespace เพื่อแยก (isolate) process ของ container และใช้ control groups (cgroups) เพื่อจำกัดทรัพยากรที่จัดสรรให้ process ของ container"</strong> ทุกครั้งที่รัน container หนึ่งตัว Docker จะสร้างชุด namespace ใหม่ขึ้นมาให้ container นั้นโดยเฉพาะ — นี่คือคำตอบของคำถามที่ค้างจากหัวข้อ 2.1 ว่า container "แยกตัว" จากกันได้อย่างไรทั้งที่ใช้ kernel ตัวเดียวกัน คำตอบคือใช้ namespace กับ cgroups นี่เอง</p>
+
+<h3 id="s5-1">5.1 Namespace: การแยก "มุมมอง" ของ process</h3>
+
+<p><strong>Namespace (เนมสเปซ)</strong> ตามนิยามของสไลด์คือ "วิธีห่อชุดทรัพยากรระดับ kernel (global kernel resources) ไว้ ทำให้ process ที่อยู่ในหนึ่ง namespace มองเห็นและใช้ได้เฉพาะทรัพยากรภายใน namespace นั้นเท่านั้น" หน้าที่หลักคือ <strong>resource isolation (การแยกทรัพยากร)</strong> พูดง่ายๆ คือ namespace ไม่ได้สร้างทรัพยากรใหม่ขึ้นมา แต่เป็นการ "ปิดม่าน" ไม่ให้ process ในกล่องหนึ่งมองเห็นสิ่งที่อยู่นอกกล่องของตัวเอง แม้ในความเป็นจริงทุกอย่างจะรันอยู่บน kernel ตัวเดียวกันก็ตาม</p>
+
+<p>สไลด์ระบุ namespace หลัก 6 ชนิดที่ Linux kernel รองรับ:</p>
+
+<table>
+<caption>ชนิดของ Namespace ใน Linux (เรียบเรียงจากสไลด์หน้า 24)</caption>
+<thead><tr><th>Namespace</th><th>Flag</th><th>แยกอะไร (Isolates)</th><th>เริ่มรองรับตั้งแต่ Linux kernel</th></tr></thead>
+<tbody>
+<tr><td>PID</td><td><code>CLONE_NEWPID</code></td><td>Process ID</td><td>2.6.24</td></tr>
+<tr><td>Mount</td><td><code>CLONE_NEWNS</code></td><td>Filesystem mount point</td><td>2.6.19</td></tr>
+<tr><td>Network</td><td><code>CLONE_NEWNET</code></td><td>ทรัพยากรเครือข่าย: network device, port ฯลฯ</td><td>2.6.24 ถึง 2.6.29</td></tr>
+<tr><td>User</td><td><code>CLONE_NEWUSER</code></td><td>User ID หรือ Group ID</td><td>2.6.23 ถึง 3.8</td></tr>
+<tr><td>UTS</td><td><code>CLONE_NEWUTS</code></td><td>Host name และ domain name</td><td>2.6.19</td></tr>
+<tr><td>IPC</td><td><code>CLONE_NEWIPC</code></td><td>System V IPC, message queue, shared memory</td><td>2.6.19</td></tr>
+</tbody>
+</table>
+
+<p>สไลด์ยกตัวอย่างที่จับต้องได้ของ PID namespace: เมื่อรัน CentOS container แบบ interactive แล้วสั่ง <code>/bin/bash</code> ข้างใน จากนั้นรัน <code>ps axf</code> ดูใน container จะเห็นว่า <code>/bin/bash</code> มี <strong>PID เท่ากับ 1</strong> — เหมือนเป็น process แรกสุดของทั้งระบบ แต่พอเปิด terminal อีกอันบน host แล้วสั่ง <code>docker inspect &lt;container-id&gt; | grep Pid</code> กลับพบว่า PID จริงบน host คือเลขอื่นไปเลย (เช่น 96745) นี่คือหลักฐานตรงๆ ว่า PID namespace ทำให้ process มองเห็น "หมายเลขตัวเอง" ไม่เหมือนกันขึ้นกับว่ามองจากมุมไหน — จากข้างใน container คิดว่าตัวเองเป็น process ที่ 1 แต่จากมุมของ host มันเป็นแค่ process ธรรมดาตัวหนึ่งในหลายพัน process ที่รันอยู่</p>
+
+<figure>
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="fig-namespace">
+  <title id="fig-namespace">Namespace isolation: มุมมองของแต่ละ container ต่างกันแม้ใช้ kernel เดียวกัน</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <rect x="10" y="10" width="700" height="300" rx="10" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="4 3"/>
+    <text x="24" y="30" font-weight="700">Host — มุมมองที่เห็นทุกอย่างจริง</text>
+
+    <rect x="30" y="45" width="200" height="70" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="130" y="63" text-anchor="middle" font-size="11">Host process table</text>
+    <text x="130" y="80" text-anchor="middle" font-size="10.5">PID 96745 → bash (container A)</text>
+    <text x="130" y="96" text-anchor="middle" font-size="10.5">PID 96812 → nginx (container B)</text>
+    <text x="130" y="110" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">host เห็น PID จริงของทุก process</text>
+
+    <rect x="260" y="45" width="200" height="220" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".55"/>
+    <text x="360" y="65" text-anchor="middle" font-weight="700" fill="var(--accent)">Container A</text>
+    <text x="360" y="82" text-anchor="middle" font-size="10.5">PID namespace ของตัวเอง</text>
+    <rect x="280" y="94" width="160" height="30" rx="5" fill="var(--card)" stroke="var(--accent)"/><text x="360" y="113" text-anchor="middle" font-size="11">/bin/bash → เห็นเป็น PID 1</text>
+    <text x="360" y="140" text-anchor="middle" font-size="10.5">Mount namespace ของตัวเอง</text>
+    <text x="360" y="156" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">มองเห็น filesystem เฉพาะของ image ตัวเอง</text>
+    <text x="360" y="182" text-anchor="middle" font-size="10.5">Network namespace ของตัวเอง</text>
+    <text x="360" y="198" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">มี IP/port เป็นของตัวเอง แยกจาก container อื่น</text>
+    <text x="360" y="224" text-anchor="middle" font-size="10.5">UTS namespace ของตัวเอง</text>
+    <text x="360" y="240" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">มี hostname เป็นของตัวเอง เช่น 24b87937f13d</text>
+
+    <rect x="490" y="45" width="200" height="220" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".55"/>
+    <text x="590" y="65" text-anchor="middle" font-weight="700" fill="var(--info)">Container B</text>
+    <text x="590" y="82" text-anchor="middle" font-size="10.5">PID namespace ของตัวเอง</text>
+    <rect x="510" y="94" width="160" height="30" rx="5" fill="var(--card)" stroke="var(--info)"/><text x="590" y="113" text-anchor="middle" font-size="11">nginx → เห็นเป็น PID 1</text>
+    <text x="590" y="140" text-anchor="middle" font-size="10.5">Mount namespace ของตัวเอง</text>
+    <text x="590" y="156" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">มองเห็น filesystem เฉพาะของ image ตัวเอง</text>
+    <text x="590" y="182" text-anchor="middle" font-size="10.5">Network namespace ของตัวเอง</text>
+    <text x="590" y="198" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">มี IP/port เป็นของตัวเอง แยกจาก container อื่น</text>
+    <text x="590" y="224" text-anchor="middle" font-size="10.5">UTS namespace ของตัวเอง</text>
+    <text x="590" y="240" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">มี hostname เป็นของตัวเอง เช่น 8f2ac91d0e77</text>
+
+    <rect x="30" y="200" width="200" height="65" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="130" y="222" text-anchor="middle" font-size="10.5">kernel เดียวกันตัวเดียว</text>
+    <text x="130" y="240" text-anchor="middle" font-size="10.5">รองรับทั้ง 2 container พร้อมกัน</text>
+    <text x="130" y="256" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">namespace แค่ "บังมุมมอง" ไม่ได้แยก kernel จริง</text>
+
+    <text x="360" y="292" text-anchor="middle" font-size="11" fill="var(--fg-soft)">container A และ B ต่างคิดว่าตัวเองเป็น PID 1 บนเครื่องของตัวเอง ทั้งที่จริงมี PID จริงคนละเลขบน host เดียวกัน</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 24-25 (Namespace, PID Namespace Example) — แต่ละ container มี namespace 6 ชนิดเป็นของตัวเอง ทำให้มองเห็น "โลกของตัวเอง" แตกต่างกัน แม้จะรันอยู่บน host OS เดียวกันจริงๆ ก็ตาม</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 5.1</p>
+  <ul>
+    <li>Namespace หน้าที่หลักคือ resource isolation — บังมุมมอง ไม่ได้สร้างทรัพยากรแยกจริง</li>
+    <li>6 ชนิดหลัก: PID, Mount, Network, User, UTS, IPC — แต่ละชนิดแยกทรัพยากรคนละแบบ</li>
+    <li>ตัวอย่าง PID namespace: process ในคอนเทนเนอร์เห็นตัวเองเป็น PID 1 แต่จากมุม host มี PID จริงคนละเลข</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.1 — Namespace",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "รัน container สองตัวพร้อมกัน แล้วสั่ง ps axf ข้างในแต่ละตัว ทั้งคู่แสดง process หลักของตัวเองเป็น PID 1 เหมือนกัน สิ่งนี้อธิบายได้ด้วยกลไกใด",
+      "options": [
+        {
+          "t": "OCI runtime spec — เพราะกำหนดว่า container ทุกตัวต้องเริ่ม PID จาก 1 เสมอตามมาตรฐาน",
+          "why": "ผิด — OCI เป็นมาตรฐานระดับ format/runtime ไม่ได้ลงรายละเอียดกลไกการนับ PID ซึ่งเป็นหน้าที่ของ PID namespace ใน Linux kernel"
+        },
+        {
+          "t": "UnionFS — เพราะรวม layer ของ container ทั้งสองให้ใช้ PID ร่วมกัน",
+          "why": "ผิด — UnionFS เกี่ยวกับการซ้อน layer ของ filesystem ไม่เกี่ยวข้องกับการกำหนดหมายเลข PID เลย"
+        },
+        {
+          "t": "cgroups — เพราะจำกัดจำนวน process สูงสุดต่อ container ไว้ที่ 1",
+          "why": "ผิด — cgroups มีหน้าที่จำกัดทรัพยากร (CPU/memory/I/O) ไม่ใช่กำหนดหมายเลข PID ที่ process มองเห็น"
+        },
+        {
+          "t": "PID namespace — แต่ละ container มี namespace ของตัวเองที่ทำให้เห็นแค่ process ภายใน namespace ตน โดยเลข PID เริ่มนับใหม่จาก 1 ในแต่ละ namespace",
+          "why": "ถูกต้อง — ตรงกับตัวอย่างในสไลด์หน้า 25 พอดี: PID ในมุมมองของ container กับ PID จริงบน host เป็นคนละเลขกัน เพราะแต่ละ container มี PID namespace แยกกัน"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "PID namespace ทำให้ process ในคอนเทนเนอร์มี PID จริงบน host เปลี่ยนไปเป็น 1 ด้วย ไม่ใช่แค่มองเห็นตัวเองเป็น 1",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์แสดงตัวอย่างชัดเจนว่า docker inspect ยังเห็น PID จริงบน host เป็นเลขอื่น (96745) ไม่ใช่ 1 แม้ข้างในคอนเทนเนอร์จะเห็นเป็น PID 1 ก็ตาม"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ตามตัวอย่างในสไลด์ PID จริงบน host ยังคงเป็นเลขอื่น (เช่น 96745) เพียงแต่จากมุมมองภายใน namespace ของ container เอง process นั้นถูกมองเห็นเป็น PID 1 เท่านั้น namespace ไม่ได้เปลี่ยน PID จริงบน host"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "namespace ชนิดใดตามตารางที่รับผิดชอบแยก hostname และ domain name ของแต่ละ container",
+      "options": [
+        {
+          "t": "UTS",
+          "why": "ถูกต้อง — ตารางในสไลด์ระบุตรงๆ ว่า UTS namespace (flag CLONE_NEWUTS) แยก host name และ domain name"
+        },
+        {
+          "t": "IPC",
+          "why": "ผิด — IPC namespace แยก System V IPC, message queue และ shared memory ไม่เกี่ยวกับ hostname"
+        },
+        {
+          "t": "Mount",
+          "why": "ผิด — Mount namespace แยก filesystem mount point ไม่ใช่ hostname"
+        },
+        {
+          "t": "User",
+          "why": "ผิด — User namespace แยก user ID หรือ group ID ไม่ใช่ hostname"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 Cgroups: การจำกัดทรัพยากร</h3>
+
+<p><strong>Cgroup</strong> ย่อมาจาก <strong>Linux Control Group</strong> ทำหน้าที่ตรงข้ามกับ namespace ในแง่ที่ว่า namespace ควบคุม "มองเห็นอะไรได้บ้าง" ส่วน cgroups ควบคุม "ใช้ทรัพยากรได้เท่าไหร่" สไลด์นิยามว่า cgroup จำกัดทรัพยากรระบบ (system resources) ที่ process กลุ่มหนึ่งใช้ได้ โดยยกตัวอย่างทรัพยากรหลักที่คุมได้คือ <strong>CPU, memory (หน่วยความจำ) และ block I/O (blkio, การอ่านเขียนดิสก์)</strong> นอกจากจำกัดปริมาณแล้ว cgroups ยังใช้ควบคุมลำดับความสำคัญ (priority) ของ process รวมถึงสั่งพัก (suspend) หรือคืนสภาพ (restore) process ได้ด้วย</p>
+
+<p>วิธีใช้งานคือเอา process ที่ต้องการควบคุมไปใส่ไว้ในกลุ่ม cgroup หนึ่ง แล้วกำหนดขีดจำกัดทรัพยากรให้กับกลุ่มนั้นทั้งกลุ่ม ในระดับ Linux จริง cgroups ถูกจัดระเบียบเป็น filesystem ที่ mount ไว้ที่ไดเรกทอรี <code>/sys/fs/cgroup</code> ของ OS — ทรัพยากรทุกชนิดที่ปรากฏอยู่ในไดเรกทอรีนี้สามารถถูกควบคุมผ่าน cgroups ได้ทั้งหมด</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์) — ชนิดย่อยของ cgroup ที่ข้อสอบมักถามแยก</p>
+  <p>สไลด์พูดถึง CPU/memory/blkio แบบรวมๆ แต่ข้อสอบ HCCDA มักแยกถามเป็นชนิดย่อยชัดเจน 4 ชนิด: <strong>cpu</strong> — จำกัดสัดส่วนเวลาซีพียู (CPU time) ที่กลุ่ม process ใช้ได้ <strong>cpuset</strong> — ผูก (pin) process ไว้กับ CPU core และ memory node เฉพาะเจาะจง ไม่ให้ scheduler ย้ายไปมา <strong>memory</strong> — จำกัดปริมาณหน่วยความจำสูงสุดที่กลุ่ม process ใช้ได้ ถ้าเกินจะถูก kill (OOM) <strong>blkio</strong> — จำกัดปริมาณการอ่าน/เขียน I/O ต่อดิสก์ ให้กับกลุ่ม process นั้น การจำแนกนี้เป็นจุดที่ข้อสอบชอบถามว่า "cgroup ชนิดไหนควบคุมอะไร" ต้องแยกให้ออกจาก namespace ที่ควบคุมเรื่อง "มองเห็นอะไร" แทน</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 5.2</p>
+  <ul>
+    <li>cgroups = จำกัดทรัพยากร (CPU/memory/block I/O) + ควบคุม priority + suspend/restore process</li>
+    <li>เก็บการตั้งค่าเป็น filesystem ที่ /sys/fs/cgroup</li>
+    <li>namespace ตอบคำถาม "เห็นอะไรได้บ้าง" ส่วน cgroups ตอบคำถาม "ใช้ทรัพยากรได้เท่าไหร่" — สองกลไกนี้ทำงานคู่กันเสมอเพื่อสร้าง container ที่สมบูรณ์</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.2 — Cgroups",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการจำกัดไม่ให้ container ตัวหนึ่งใช้หน่วยความจำเกิน 512MB เพื่อป้องกันไม่ให้มันแย่งทรัพยากรจน container อื่นล่มไปด้วย ควรใช้กลไกใด",
+      "options": [
+        {
+          "t": "Network namespace",
+          "why": "ผิด — Network namespace แยกทรัพยากรเครือข่าย เช่น IP และ port ไม่เกี่ยวกับการจำกัดหน่วยความจำ"
+        },
+        {
+          "t": "cgroups ชนิด memory",
+          "why": "ถูกต้อง — cgroups มีหน้าที่โดยตรงในการจำกัดปริมาณทรัพยากรระบบที่กลุ่ม process ใช้ได้ ซึ่งรวมถึงหน่วยความจำตามที่สไลด์ระบุไว้"
+        },
+        {
+          "t": "UnionFS",
+          "why": "ผิด — UnionFS เกี่ยวกับการซ้อน layer ของ filesystem ของ image ไม่มีหน้าที่จำกัดการใช้ทรัพยากร CPU/memory"
+        },
+        {
+          "t": "PID namespace",
+          "why": "ผิด — PID namespace ควบคุมแค่มุมมองของหมายเลข process ไม่เกี่ยวกับการจำกัดปริมาณหน่วยความจำที่ใช้ได้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "cgroups ใน Linux ถูกจัดระเบียบเป็น filesystem ที่ mount อยู่ที่ /sys/fs/cgroup",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า cgroups are organized in a filesystem that is mounted to the /sys/fs/Cgroup directory ของ OS"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ยืนยันตำแหน่งนี้ตรงๆ ว่าเป็นไดเรกทอรีที่ cgroups filesystem ถูก mount ไว้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดจับคู่ชนิดของ cgroup กับหน้าที่ได้ถูกต้องทั้งหมด",
+      "options": [
+        {
+          "t": "cpu จำกัดหน่วยความจำ, memory จำกัดเวลาซีพียู, cpuset จำกัด I/O ของดิสก์, blkio ผูก core",
+          "why": "ผิด — สลับหน้าที่กันหมดทุกคู่ cpu ต้องจำกัดเวลาซีพียู ไม่ใช่หน่วยความจำ และ memory ต้องจำกัดหน่วยความจำ ไม่ใช่เวลาซีพียู"
+        },
+        {
+          "t": "ทั้ง 4 ชนิดทำหน้าที่เดียวกันหมดคือจำกัดเวลาซีพียู เพียงแต่ใช้ชื่อต่างกัน",
+          "why": "ผิด — cgroup แต่ละชนิดถูกออกแบบมาควบคุมทรัพยากรคนละประเภทกันชัดเจน ไม่ได้ทำหน้าที่ซ้ำกันทั้งหมด"
+        },
+        {
+          "t": "cpu จำกัดเวลาซีพียู, cpuset ผูก core/memory node, memory จำกัดหน่วยความจำ, blkio จำกัด I/O ของดิสก์",
+          "why": "ถูกต้อง — เป็นการจับคู่ที่ตรงกับหน้าที่ของแต่ละชนิด cgroup ทั้งหมด ตามที่อธิบายไว้ในกล่องเสริม"
+        },
+        {
+          "t": "cpuset จำกัดหน่วยความจำ, blkio ผูก CPU core, cpu จำกัด I/O, memory จำกัดเวลาซีพียู",
+          "why": "ผิด — จับคู่ผิดทุกคู่เช่นกัน cpuset มีหน้าที่ผูก core/memory node ไม่ใช่จำกัดหน่วยความจำ"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> Container Image และ UnionFS</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า image ประกอบด้วย layer อะไรบ้าง และทำไม container ถึงมี "writable layer" เพิ่มขึ้นมาชั้นหนึ่ง</li>
+    <li>อธิบายกลไก UnionFS/OverlayFS ได้ว่า merge หลาย layer เป็นมุมมองเดียวอย่างไร และทำไมการลบไฟล์ถึงไม่ใช่การลบทิ้งจริง</li>
+  </ul>
+</div>
+
+<h3 id="s6-1">6.1 Image คืออะไร</h3>
+
+<p>สไลด์นิยาม <strong>image (อิมเมจ)</strong> ว่าเป็นแม่แบบ (template) ของ container ส่วน container ก็คือ instance ที่กำลังรันของ image นั้น — ในทางเทคนิค image ก็คือ <strong>filesystem หนึ่งชุด</strong> ที่ถูก mount เข้ากับ root directory ของ container เพื่อให้แอปพลิเคชันมีสภาพแวดล้อมการรันที่ถูกแยกเป็นเอกเทศ (isolated runtime environment) image จึงห่อทั้งแอปพลิเคชันและสำเนาสมบูรณ์ของ OS filesystem (รวมถึง <strong>rootfs</strong> คือ root filesystem) ไว้ด้วยกัน เพื่อให้มี dependency ทุกอย่างที่แอปต้องใช้ครบถ้วนในตัวเอง</p>
+
+<p>ประเด็นสำคัญที่ต้องแยกให้ชัดคือ แม้ image จะห่อสำเนาของ OS filesystem ไว้ แต่ <strong>container ไม่ได้มี kernel เป็นของตัวเอง</strong> — container ยังคง share host OS kernel ร่วมกันเหมือนเดิม (ตามที่อธิบายไว้ในหัวข้อ 2.1) เพียงแต่ container ใช้ filesystem จาก image ของตัวเอง และไม่สามารถแก้ไข kernel ของ host ได้ นี่คือจุดที่คนมักสับสน: "image มี OS filesystem" ไม่ได้แปลว่า "container มี OS kernel แยก"</p>
+
+<p><strong>Base image (อิมเมจฐาน)</strong> คือ image ที่สร้างขึ้นจาก <strong>scratch image</strong> ซึ่งเป็น image ว่างเปล่า (empty image) ที่ Docker สงวนไว้ให้เป็นจุดเริ่มต้นขั้นต่ำที่สุด — base image เอาไปใช้เป็นฐานสร้าง image อื่นต่อได้อีกที ในทางปฏิบัติ base image ที่นิยมใช้กันมากที่สุดคือ image ของ Linux distribution ต่างๆ เช่น Ubuntu และ CentOS</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 6.1</p>
+  <ul>
+    <li>image = template แบบ read-only, container = instance ที่รันจริงของ image นั้น</li>
+    <li>image ห่อแอปพร้อม OS filesystem/rootfs แต่ container ยัง share kernel ของ host เหมือนเดิม</li>
+    <li>base image มาจาก scratch (image ว่างเปล่า) นิยมใช้ image ของ Linux distro เช่น Ubuntu/CentOS เป็นฐาน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.1 — Image คืออะไร",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "เพราะ image ห่อสำเนาของ OS filesystem ไว้ด้วย จึงทำให้ container ที่สร้างจาก image นั้นมี kernel เป็นของตัวเองแยกจาก host",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — นี่คือความเข้าใจผิดที่พบบ่อย image มี OS filesystem ไว้ให้แอปใช้ dependency ครบ แต่ container ไม่เคยมี kernel เป็นของตัวเองเลย ยังคง share kernel ของ host เสมอ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — container ยังคง share host OS kernel เหมือนเดิมเสมอ สิ่งที่ image ห่อไว้คือ filesystem/rootfs ของแอป ไม่ใช่ kernel แยกต่างหาก"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "scratch image ในบริบทของ Docker คืออะไร",
+      "options": [
+        {
+          "t": "image ที่เสียหายจนใช้งานไม่ได้และต้อง build ใหม่ทั้งหมด",
+          "why": "ผิด — scratch ไม่ได้หมายถึงไฟล์เสียหาย แต่เป็น image พิเศษที่ Docker จงใจทำให้ว่างเปล่าเพื่อเป็นจุดเริ่มต้น"
+        },
+        {
+          "t": "image รุ่นทดลอง (beta) ที่ Docker ยังไม่แนะนำให้ใช้งานจริง",
+          "why": "ผิด — scratch เป็น image มาตรฐานที่ใช้งานจริงเป็นฐานของแทบทุก image พื้นฐาน ไม่ใช่รุ่นทดลอง"
+        },
+        {
+          "t": "image สำหรับ CentOS โดยเฉพาะที่ต้องติดตั้งเพิ่มก่อนใช้งาน",
+          "why": "ผิด — scratch ไม่ผูกกับ distro ใดเป็นการเฉพาะ มันคือ image ว่างเปล่าที่ใช้เป็นฐานสร้าง image อะไรก็ได้ ส่วน Ubuntu/CentOS เป็นตัวอย่างของ base image ที่สร้างจาก scratch อีกที"
+        },
+        {
+          "t": "image ว่างเปล่าที่ Docker สงวนไว้เป็นจุดเริ่มต้นขั้นต่ำสุดสำหรับสร้าง base image อื่นต่อ",
+          "why": "ถูกต้อง — สไลด์นิยามตรงๆ ว่า scratch คือ Docker's reserved, minimal image ที่เป็น empty image และ base image ถูกสร้างขึ้นจาก scratch"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 Image Layers และ UnionFS</h3>
+
+<p>สไลด์เน้นย้ำว่า <strong>container image เป็น layered (ซ้อนกันเป็นชั้นๆ)</strong> — เมื่อ build image จาก Dockerfile แต่ละคำสั่ง (command) ใน Dockerfile จะสร้าง <strong>image layer</strong> ใหม่ขึ้นมาหนึ่งชั้นเสมอ container ที่ถูกสร้างขึ้นจริงจึงประกอบด้วยชั้นที่อ่านได้อย่างเดียวหลายชั้น (read-only image layers) ซ้อนกัน และมี <strong>writable container layer (ชั้นที่เขียนได้)</strong> วางอยู่บนสุดอีกชั้นหนึ่งเพื่อบันทึกการเปลี่ยนแปลงระหว่างที่ container กำลังรัน การจัดเรียงเป็นชั้นแบบนี้ทำให้การแชร์ image ระหว่างหลาย container, การสร้าง container ใหม่ และการกระจาย (distribute) image มีประสิทธิภาพมากขึ้นมาก เพราะ container หลายตัวที่ใช้ image เดียวกันสามารถ<em>ใช้ read-only layer ชุดเดียวกันร่วมกัน</em>ได้เลย ไม่ต้องคัดลอกซ้ำ ต่างกันแค่ writable layer ของตัวเองเท่านั้น</p>
+
+<p>กลไกที่ทำให้ layer หลายชั้นถูกมองเป็น filesystem เดียวได้อย่างไร้รอยต่อ คือ <strong>Union File System (UnionFS, ระบบไฟล์แบบยูเนียน)</strong> ซึ่งมีหน้าที่ mount หลายไดเรกทอรีจากคนละที่กันเข้าเป็นไดเรกทอรีเดียวกัน (union mount) — image layer แต่ละชั้นเป็นส่วนหนึ่งของ Linux filesystem ทั้งหมดนี้ถูก Docker mount รวมเข้าเป็น filesystem เดียว เพื่อให้เห็นเป็น "มุมมองที่ผสาน (merged view)" ของทุกชั้นพร้อมกัน</p>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-unionfs">
+  <title id="fig-unionfs">โครงสร้าง UnionFS: image layers อ่านอย่างเดียว + writable container layer</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <rect x="200" y="20" width="320" height="40" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".6"/>
+    <text x="360" y="45" text-anchor="middle" font-weight="700" fill="var(--warn)">Writable container layer (read/write)</text>
+
+    <rect x="200" y="70" width="320" height="34" rx="4" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="360" y="91" text-anchor="middle" font-size="11">Layer 4 — RUN chmod 775 /run.sh (read-only)</text>
+    <rect x="200" y="108" width="320" height="34" rx="4" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="360" y="129" text-anchor="middle" font-size="11">Layer 3 — ADD run.sh /run.sh (read-only)</text>
+    <rect x="200" y="146" width="320" height="34" rx="4" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="360" y="167" text-anchor="middle" font-size="11">Layer 2 — RUN yum install httpd (read-only)</text>
+    <rect x="200" y="184" width="320" height="34" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="360" y="205" text-anchor="middle" font-size="11">Layer 1 — FROM centos (base image, read-only)</text>
+
+    <line x1="120" y1="40" x2="196" y2="40" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/>
+    <line x1="120" y1="87" x2="196" y2="87" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/>
+    <line x1="120" y1="125" x2="196" y2="125" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/>
+    <line x1="120" y1="163" x2="196" y2="163" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/>
+    <line x1="120" y1="201" x2="196" y2="201" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 2"/>
+    <rect x="10" y="20" width="110" height="200" rx="6" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="3 2"/>
+    <text x="65" y="15" text-anchor="middle" font-size="11" font-weight="700">UnionFS</text>
+    <text x="65" y="115" text-anchor="middle" font-size="10.5">mount รวม</text>
+    <text x="65" y="130" text-anchor="middle" font-size="10.5">ทุกชั้น</text>
+    <text x="65" y="145" text-anchor="middle" font-size="10.5">เป็นมุมมอง</text>
+    <text x="65" y="160" text-anchor="middle" font-size="10.5">เดียว (merged)</text>
+
+    <rect x="560" y="70" width="150" height="148" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".5"/>
+    <text x="635" y="90" text-anchor="middle" font-weight="700" fill="var(--info)" font-size="11">มุมมองที่แอปเห็น</text>
+    <text x="635" y="112" text-anchor="middle" font-size="10.5">ไฟล์จากทุก layer</text>
+    <text x="635" y="128" text-anchor="middle" font-size="10.5">ถูกผสานเป็น</text>
+    <text x="635" y="144" text-anchor="middle" font-size="10.5">filesystem เดียว</text>
+    <text x="635" y="166" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">ถ้าไฟล์ชื่อซ้ำกัน</text>
+    <text x="635" y="180" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">layer บนสุด</text>
+    <text x="635" y="194" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">จะบังของล่าง</text>
+    <line x1="520" y1="130" x2="556" y2="130" stroke="currentColor" stroke-width="1.6" marker-end="url(#a2)"/>
+
+    <text x="360" y="255" text-anchor="middle" font-size="11.5" fill="var(--fg-soft)">แต่ละคำสั่งใน Dockerfile สร้าง read-only layer ใหม่ 1 ชั้น container ที่รันจริงเพิ่ม writable layer ไว้บนสุดเพื่อบันทึกการเปลี่ยนแปลง</text>
+    <text x="360" y="275" text-anchor="middle" font-size="11.5" fill="var(--fg-soft)">container หลายตัวที่ใช้ image เดียวกัน แชร์ layer 1-4 ชุดเดียวกันได้ ต่างกันแค่ writable layer ของตัวเอง</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 30-32 (Container Image Layers, Union File System) — image ประกอบด้วย read-only layer ซ้อนกันหลายชั้น (แต่ละชั้นมาจากหนึ่งคำสั่งใน Dockerfile) UnionFS mount ทุกชั้นรวมกับ writable layer ด้านบนให้เห็นเป็น filesystem เดียว</figcaption>
+</figure>
+
+<p>สไลด์ระบุด้วยว่ามี UnionFS หลายชนิดในโลก Linux เช่น <strong>AUFS</strong>, <strong>OverlayFS</strong> และ <strong>Btrfs</strong> — Docker เคยใช้ AUFS เป็นค่าเริ่มต้นในยุคแรก แต่ปัจจุบัน <strong>overlay2</strong> เข้ามาแทนที่ aufs กลายเป็น storage engine เริ่มต้น (default) ของ Docker แล้ว OverlayFS ถูกอธิบายว่าเป็น "stacking file system" คือมันไม่ได้จัดการพื้นที่ดิสก์โดยตรง แต่พึ่งพา (depends on) filesystem จริงที่อยู่ข้างใต้อีกที (เช่น ext4fs หรือ xfs) แล้วทำหน้าที่แค่ผสาน (combine) หลายไดเรกทอรีจาก filesystem ข้างใต้นั้นให้แสดงผลรวมกันเป็นภาพเดียว — นี่คือเทคนิคที่สไลด์เรียกว่า "joint mounting technology"</p>
+
+<h3 id="s6-3">6.3 OverlayFS: lowerdir, upperdir, merged</h3>
+
+<p>OverlayFS มี 3 บทบาทสำคัญที่ต้องจำ: <strong>lowerdir</strong> คือชั้นที่อ่านได้อย่างเดียว (read-only) ผู้ใช้แก้ไขไฟล์ในชั้นนี้ไม่ได้เลย — นี่คือ image layers ทั้งหมดที่มาจาก Dockerfile <strong>upperdir</strong> คือชั้นที่อ่านและเขียนได้ (readable and writable) ผู้ใช้แก้ไขไฟล์ที่ชั้นนี้ได้ — นี่คือ writable container layer นั่นเอง และ <strong>merged</strong> คือชั้นที่ใช้ผสานไฟล์จากทั้ง lowerdir และ upperdir เข้าด้วยกันเพื่อแสดงผลให้ผู้ใช้เห็นเป็นภาพเดียว</p>
+
+<p>สไลด์อธิบายกลไกนี้ด้วยตัวอย่างไฟล์ที่จับต้องได้: มี <code>lower2</code> เก็บไฟล์ <code>dir/aa</code>, <code>lower1</code> เก็บ <code>dir/aa</code>, <code>dir/bb</code> และ <code>foo2</code>, ส่วน <code>upper</code> (ชั้นที่เขียนได้) เก็บ <code>dir</code>, <code>bb</code> (เวอร์ชันใหม่ที่ถูกแก้ไข) และ <code>foo3</code> ที่เพิ่มเข้ามาใหม่ ส่วน <code>foo1</code> เป็นไฟล์ที่มาจากชั้น lower2 เมื่อ OverlayFS ผสานทุกชั้นเข้าด้วยกันที่ <code>merge</code> ผลลัพธ์ที่ผู้ใช้เห็นคือไฟล์ทั้งหมดจากทุกชั้นรวมกัน (<code>dir</code>, <code>aa</code>, <code>bb</code>, <code>foo1</code>, <code>foo2</code>, <code>foo3</code>) โดยที่ถ้าไฟล์ชื่อซ้ำกันระหว่างชั้น (เช่น <code>bb</code> ที่มีทั้งใน lower1 และ upper) <strong>เวอร์ชันในชั้นที่อยู่สูงกว่า (upper) จะบัง (mask) เวอร์ชันในชั้นที่อยู่ต่ำกว่าเสมอ</strong></p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์) — ทำไม "ลบไฟล์ใน container" ถึงไม่ใช่การลบทิ้งจริง</p>
+  <p>หลักการ "ชั้นบนบังชั้นล่าง" นี้อธิบายพฤติกรรมสำคัญที่ข้อสอบ HCCDA ชอบถามว่า: เมื่อผู้ใช้สั่งลบไฟล์ที่มีอยู่ใน read-only layer (เช่น ลบไฟล์ที่มากับ base image) ขณะที่ container กำลังรันอยู่ ระบบ<strong>ไม่ได้ไปลบไฟล์นั้นออกจาก read-only layer จริงๆ</strong> (เพราะชั้นนั้นแก้ไขไม่ได้) แต่ overlay driver จะสร้าง "whiteout marker" (เครื่องหมายบังไฟล์) ขึ้นมาใน writable layer (upperdir) แทน เพื่อบอกว่า "ไฟล์นี้ถูกซ่อนแล้ว อย่าแสดงในมุมมองที่ผสาน (merged view)" ผลคือไฟล์ต้นฉบับใน layer ล่างยังอยู่ครบเหมือนเดิมทุกไบต์ เพียงแต่ถูก "บัง" ไม่ให้เห็นเท่านั้น — นี่คือหลักการเดียวกับ <strong>copy-on-write (คัดลอกเมื่อจะเขียน)</strong> ที่ image ต้นฉบับ (read-only) จะไม่ถูกแตะต้องเลย ทุกการเปลี่ยนแปลง (แก้ไข เพิ่ม หรือลบ) จะถูกบันทึกไว้ในชั้นที่เขียนได้เท่านั้น ถ้าลบ container ทิ้ง (ที่ไม่ได้ commit เป็น image ใหม่) writable layer ทั้งชั้นก็หายไปพร้อมกับ container นั้น แต่ image ต้นฉบับที่ container อื่นใช้ร่วมกันอยู่ไม่ได้รับผลกระทบใดๆ เลย</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 6.2-6.3</p>
+  <ul>
+    <li>image = read-only layer หลายชั้นซ้อนกัน (1 คำสั่ง Dockerfile = 1 layer) + container เพิ่ม writable layer บนสุด</li>
+    <li>UnionFS/OverlayFS ผสานทุกชั้นเป็นมุมมองเดียว (merged) โดยชั้นบนบัง (mask) ชั้นล่างเมื่อชื่อไฟล์ซ้ำกัน</li>
+    <li>3 บทบาทของ OverlayFS: lowerdir (read-only image layers), upperdir (writable container layer), merged (มุมมองรวม)</li>
+    <li>ลบไฟล์ใน container = สร้าง whiteout marker บังไฟล์ใน upperdir ไม่ใช่ลบไฟล์จริงใน layer ล่าง (หลักการ copy-on-write)</li>
+    <li>overlay2 เป็น default storage engine ของ Docker ปัจจุบัน แทนที่ AUFS ที่เคยใช้ในยุคแรก</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.2-6.3 — UnionFS และ copy-on-write",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "เมื่อผู้ใช้สั่งลบไฟล์ที่มาจาก read-only image layer ขณะ container กำลังรันอยู่ ไฟล์ต้นฉบับใน layer นั้นจะถูกลบออกจากดิสก์จริงทันที",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ไฟล์ใน read-only layer แก้ไขไม่ได้ สิ่งที่เกิดขึ้นคือ overlay driver สร้าง whiteout marker ไว้ใน writable layer เพื่อบังไฟล์นั้นในมุมมองรวม ไฟล์ต้นฉบับยังอยู่ครบเหมือนเดิม"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — นี่คือความเข้าใจผิดที่ข้อสอบมักทดสอบ ไฟล์ใน read-only layer ไม่มีวันถูกแก้ไขหรือลบได้โดยตรงจากภายใน container ที่กำลังรัน กลไก copy-on-write จะบังไฟล์ไว้ในชั้นที่เขียนได้แทน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ในโครงสร้าง OverlayFS ชั้นใดคือ writable container layer ที่บันทึกการเปลี่ยนแปลงระหว่าง container ทำงาน",
+      "options": [
+        {
+          "t": "upperdir",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า upperdir เป็น readable and writable layer ที่ผู้ใช้แก้ไขไฟล์ได้ ตรงกับ writable container layer"
+        },
+        {
+          "t": "merged",
+          "why": "ผิด — merged เป็นแค่มุมมองที่ผสานผลลัพธ์จาก lowerdir และ upperdir มาแสดง ไม่ใช่ชั้นที่เก็บการเปลี่ยนแปลงจริง"
+        },
+        {
+          "t": "scratch",
+          "why": "ผิด — scratch คือ image ว่างเปล่าที่ใช้เป็นฐานสร้าง base image ไม่เกี่ยวข้องกับบทบาทของ OverlayFS ทั้ง 3 ชั้น"
+        },
+        {
+          "t": "lowerdir",
+          "why": "ผิด — lowerdir คือชั้นอ่านได้อย่างเดียว (read-only) ซึ่งคือ image layers ไม่ใช่ชั้นที่เขียนได้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ถ้าไฟล์ชื่อเดียวกันปรากฏอยู่ทั้งใน lowerdir และ upperdir พร้อมกัน มุมมอง merged จะแสดงไฟล์เวอร์ชันจากชั้นใด",
+      "options": [
+        {
+          "t": "ระบบจะ error และปฏิเสธไม่ให้ mount รวมกันถ้าชื่อไฟล์ซ้ำกัน",
+          "why": "ผิด — การมีชื่อไฟล์ซ้ำกันระหว่างชั้นเป็นเรื่องปกติมากในการทำงานของ overlay (เพราะการแก้ไขไฟล์เดิมก็ทำให้เกิดชื่อซ้ำ) ระบบจัดการได้โดยให้ชั้นบนบังชั้นล่าง ไม่ error"
+        },
+        {
+          "t": "เวอร์ชันจาก upperdir เพราะชั้นที่อยู่สูงกว่าจะบังชั้นที่อยู่ต่ำกว่าเสมอเมื่อชื่อไฟล์ซ้ำกัน",
+          "why": "ถูกต้อง — ตรงกับตัวอย่างไฟล์ bb ในสไลด์ที่เวอร์ชันใน upper บังเวอร์ชันเดิมใน lower1 ในมุมมอง merged"
+        },
+        {
+          "t": "เวอร์ชันจาก lowerdir เพราะเป็นต้นฉบับที่ถูกสร้างก่อน",
+          "why": "ผิด — สไลด์แสดงตัวอย่างชัดเจนว่าเวอร์ชันใน upper (ชั้นบน) จะบังของ lower (ชั้นล่าง) ไม่ใช่ในทางกลับกัน"
+        },
+        {
+          "t": "ทั้งสองเวอร์ชันจะถูกแสดงพร้อมกันโดยเปลี่ยนชื่อไฟล์ให้ไม่ซ้ำกันอัตโนมัติ",
+          "why": "ผิด — OverlayFS ไม่ได้เปลี่ยนชื่อไฟล์ใดๆ มันแค่แสดงเวอร์ชันที่อยู่ชั้นสูงกว่าเพียงเวอร์ชันเดียวในมุมมองรวม"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> Dockerfile และการ Build Image</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>เขียนและอ่าน Dockerfile ด้วยคำสั่งหลักได้ทุกตัว พร้อมรู้ format ของแต่ละคำสั่ง</li>
+    <li>ไล่ขั้นตอน build image ตั้งแต่ docker build จนได้ image สำเร็จรูปได้ทีละ step</li>
+    <li>ตั้งชื่อ image ตามรูปแบบที่ถูกต้อง และ push ไปยัง private registry หรือ SWR ได้</li>
+  </ul>
+</div>
+
+<h3 id="s7-1">7.1 Dockerfile คำสั่งหลัก</h3>
+
+<p><strong>Dockerfile</strong> คือเอกสารข้อความ (text document) ที่รวมชุดคำสั่งทั้งหมดที่เรียกผ่าน command line ไว้เพื่อประกอบ (assemble) เป็น image หนึ่งตัว กฎสำคัญที่ต้องจำคือ <strong>ทุกคำสั่งใน Dockerfile จะสร้าง image layer ใหม่ขึ้นมา 1 ชั้นเสมอ</strong> (ตามที่อธิบายไว้ในหัวข้อ 6.2) คอมเมนต์ใน Dockerfile เริ่มต้นด้วยเครื่องหมาย <code>#</code> โครงสร้างพื้นฐานของ Dockerfile อย่างง่ายประกอบด้วย 4 ส่วนหลัก: <strong>base image</strong> (image ตั้งต้น), <strong>maintainer</strong> (ผู้ดูแล image), <strong>image configuration</strong> (การตั้งค่าต่างๆ) และ <strong>คำสั่งที่รันตอน container เริ่มทำงาน</strong> นอกจากนี้ยังมีแนวคิด <strong>build context</strong> คือกลุ่มไฟล์และไดเรกทอรีทั้งหมดที่จะสามารถเข้าถึงได้ระหว่างกระบวนการ build image</p>
+
+<table>
+<caption>คำสั่ง Dockerfile หลัก (เรียบเรียงจากสไลด์หน้า 35)</caption>
+<thead><tr><th>คำสั่ง</th><th>หน้าที่</th><th>รูปแบบ</th></tr></thead>
+<tbody>
+<tr><td><code>FROM</code></td><td>กำหนด base image</td><td><code>FROM &lt;image&gt;:&lt;tag&gt;</code></td></tr>
+<tr><td><code>MAINTAINER</code></td><td>ระบุผู้สร้าง image</td><td><code>MAINTAINER &lt;name&gt;</code></td></tr>
+<tr><td><code>RUN</code></td><td>รันคำสั่งที่ระบุระหว่าง build</td><td><code>RUN &lt;command&gt;</code></td></tr>
+<tr><td><code>ADD</code></td><td>คัดลอกไฟล์เข้า image (รองรับ URL/แตกไฟล์ archive อัตโนมัติ)</td><td><code>ADD [--chown=&lt;user&gt;:&lt;group&gt;] &lt;src&gt;... &lt;dest&gt;</code></td></tr>
+<tr><td><code>COPY</code></td><td>คัดลอกไฟล์จาก build context เข้า image</td><td><code>COPY [--chown=&lt;user&gt;:&lt;group&gt;] &lt;src&gt;... &lt;dest&gt;</code></td></tr>
+<tr><td><code>ENV</code></td><td>ตั้งค่า environment variable</td><td><code>ENV &lt;key&gt; &lt;value&gt;</code></td></tr>
+<tr><td><code>EXPOSE</code></td><td>ประกาศ port ที่แอปเปิดฟัง</td><td><code>EXPOSE &lt;port&gt; [&lt;port&gt;/&lt;protocol&gt;...]</code></td></tr>
+<tr><td><code>USER</code></td><td>กำหนด user ที่จะใช้เริ่ม container</td><td><code>USER &lt;user&gt;[:&lt;group&gt;]</code></td></tr>
+<tr><td><code>CMD</code></td><td>คำสั่ง/สคริปต์ที่รันตอน container เริ่มทำงาน (แก้ไขได้ตอน docker run)</td><td><code>CMD command param1 param2</code></td></tr>
+<tr><td><code>ENTRYPOINT</code></td><td>คำสั่ง/สคริปต์ที่รันตอน container เริ่มทำงาน (แก้ไขได้ยากกว่า CMD)</td><td><code>ENTRYPOINT command param1 param2</code></td></tr>
+<tr><td><code>VOLUME</code></td><td>สร้างจุด mount volume</td><td><code>VOLUME ["/data"]</code></td></tr>
+<tr><td><code>WORKDIR</code></td><td>เปลี่ยน working directory</td><td><code>WORKDIR /path/to/workdir</code></td></tr>
+</tbody>
+</table>
+
+<p>ตัวอย่าง Dockerfile อย่างง่ายจากสไลด์แสดงให้เห็นการใช้คำสั่งเหล่านี้ร่วมกันในสถานการณ์จริง: เริ่มจาก <code>FROM centos</code> เป็น base image ระบุ <code>MAINTAINER</code> แล้วใช้ <code>RUN yum -y update</code> กับ <code>RUN yum -y install httpd</code> เพื่อติดตั้งเว็บเซิร์ฟเวอร์ ตามด้วย <code>EXPOSE 80</code> เปิดพอร์ต ใช้ <code>ADD index.html /var/www/html/index.html</code> คัดลอกหน้าเว็บเข้าไป ใช้ <code>ADD run.sh /run.sh</code> กับ <code>RUN chmod 775 /run.sh</code> เพื่อเตรียมสคริปต์เริ่มต้น และปิดท้ายด้วย <code>CMD ["/run.sh"]</code> เพื่อกำหนดว่าให้รันสคริปต์นี้ทันทีที่ container เริ่มทำงาน</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 7.1</p>
+  <ul>
+    <li>Dockerfile = เอกสารข้อความรวมคำสั่งประกอบ image, คอมเมนต์ขึ้นด้วย #</li>
+    <li>ทุกคำสั่งสร้าง layer ใหม่ 1 ชั้นเสมอ</li>
+    <li>คำสั่งหลักที่ต้องจำ: FROM (base image), RUN (รันคำสั่ง), ADD/COPY (คัดลอกไฟล์), EXPOSE (เปิด port), CMD/ENTRYPOINT (คำสั่งเริ่มต้น container)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 7.1 — คำสั่ง Dockerfile",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ต้องการให้ container เปิดพอร์ต 80 ให้คนภายนอกเข้าถึงเว็บเซิร์ฟเวอร์ที่รันอยู่ข้างใน ควรใช้คำสั่งใดใน Dockerfile",
+      "options": [
+        {
+          "t": "USER 80",
+          "why": "ผิด — USER ใช้กำหนดว่า container จะรันด้วยสิทธิ์ผู้ใช้คนไหน ไม่เกี่ยวกับการเปิดพอร์ต"
+        },
+        {
+          "t": "VOLUME 80",
+          "why": "ผิด — VOLUME ใช้สร้างจุด mount สำหรับเก็บข้อมูล ไม่ใช่คำสั่งสำหรับเปิดพอร์ตเครือข่าย"
+        },
+        {
+          "t": "EXPOSE 80",
+          "why": "ถูกต้อง — ตารางในสไลด์ระบุว่า EXPOSE ใช้ระบุพอร์ตที่แอปพลิเคชันกำลังฟังอยู่ (listening on)"
+        },
+        {
+          "t": "WORKDIR 80",
+          "why": "ผิด — WORKDIR ใช้เปลี่ยน working directory ไม่เกี่ยวกับการเปิดพอร์ตเลย"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ทุกคำสั่งที่เขียนอยู่ใน Dockerfile จะสร้าง image layer ใหม่ขึ้นมาหนึ่งชั้นเสมอเมื่อ build",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ยืนยันหลักการนี้ตรงๆ ทั้งในหัวข้อ Dockerfile และหัวข้อ Container Image Layers"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า each command in a Dockerfile generates a new image layer สอดคล้องกับที่อธิบายไว้ในหัวข้อ image layers"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-2">7.2 ขั้นตอนการ Build Image</h3>
+
+<p>ภาพรวมของกระบวนการทั้งหมดคือ: เขียน <strong>Dockerfile</strong> → สั่ง <strong>Build</strong> → ได้ <strong>Docker image</strong> → สั่ง <strong>Run</strong> → ได้ <strong>Docker container</strong> ที่ทำงานจริง สไลด์สาธิตขั้นตอนนี้ด้วยตัวอย่าง Dockerfile ที่มีแค่ 3 บรรทัด (<code>FROM httpd</code>, <code>COPY index.html /</code>, <code>RUN /bin/bash -c "echo Huawei"</code>) แล้วรันคำสั่ง <code>docker build -t test2 .</code> เพื่อสั่ง build image ชื่อ <code>test2</code> จากไดเรกทอรีปัจจุบัน</p>
+
+<p>ผลลัพธ์ที่ Docker แสดงระหว่าง build เผยให้เห็นกลไกภายในชัดเจน: มันประมวลผลทีละ step ตามจำนวนคำสั่งใน Dockerfile (ในตัวอย่างนี้คือ 3 step) แต่ละ step จะสร้าง <strong>intermediate container (container ชั่วคราวระหว่างทาง)</strong> ขึ้นมาก่อน รันคำสั่งของ step นั้นให้เสร็จ แล้วจึง commit ผลลัพธ์เป็น layer ใหม่ (มี hash ID กำกับ เช่น <code>ee39f68eb241</code> สำหรับ layer จาก httpd, <code>acc0347202f8</code> จาก COPY, <code>4a02266d7689</code> จาก RUN) จากนั้น intermediate container ของ step นั้นจะถูกลบทิ้งไป (removing intermediate container) เมื่อครบทุก step ผลลัพธ์สุดท้ายคือ image ที่ชื่อ <code>test2:latest</code> ซึ่งประกอบด้วย layer ที่ต่อกันเป็นสายจาก base image เดิม (httpd) ไปจนถึง layer ล่าสุด</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 7.2</p>
+  <ul>
+    <li>ลำดับ workflow: Dockerfile → Build → Image → Run → Container</li>
+    <li>Build ประมวลผลทีละ step ตามจำนวนคำสั่งใน Dockerfile</li>
+    <li>แต่ละ step สร้าง intermediate container ชั่วคราว → commit เป็น layer → ลบ intermediate container ทิ้ง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 7.2 — ขั้นตอน Build",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Dockerfile มีคำสั่งอยู่ 5 บรรทัด (ไม่รวมคอมเมนต์) เมื่อสั่ง docker build ระบบจะแสดงผลลัพธ์เป็นกี่ step และแต่ละ step ทำอะไรก่อนไปต่อ",
+      "options": [
+        {
+          "t": "จำนวน step ขึ้นกับขนาดไฟล์ Dockerfile เป็นไบต์ ไม่เกี่ยวกับจำนวนคำสั่ง",
+          "why": "ผิด — จำนวน step อ้างอิงจากจำนวนคำสั่งใน Dockerfile โดยตรง ไม่ใช่ขนาดไฟล์เป็นไบต์"
+        },
+        {
+          "t": "5 step แต่ intermediate container ของทุก step จะถูกเก็บไว้ถาวรไม่ถูกลบ",
+          "why": "ผิด — สไลด์แสดง log ว่ามีข้อความ \"Removing intermediate container\" หลังจบแต่ละ step แปลว่า intermediate container ถูกลบทิ้งไป ไม่ได้เก็บไว้ถาวร"
+        },
+        {
+          "t": "1 step เดียวที่รวมทุกคำสั่งพร้อมกัน แล้วสร้าง image ทันทีโดยไม่มี intermediate container",
+          "why": "ผิด — สไลด์แสดงชัดเจนว่า build แยกเป็น step ตามจำนวนคำสั่ง ไม่ได้รวมเป็นก้อนเดียว และมี intermediate container เกิดขึ้นระหว่างทางเสมอ"
+        },
+        {
+          "t": "5 step ตามจำนวนคำสั่ง แต่ละ step สร้าง intermediate container ชั่วคราว รันคำสั่งนั้น แล้ว commit เป็น layer ก่อนลบ intermediate container ทิ้ง",
+          "why": "ถูกต้อง — ตรงกับตัวอย่างในสไลด์ที่ Dockerfile 3 บรรทัดแสดงผลเป็น Step 1/3, 2/3, 3/3 แต่ละ step มี intermediate container และ removing intermediate container ตามหลัง"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "intermediate container ที่เกิดขึ้นระหว่างกระบวนการ build จะถูกลบทิ้งหลังจาก commit เป็น layer สำเร็จในแต่ละ step",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — log ตัวอย่างในสไลด์แสดงข้อความ \"Removing intermediate container\" ตามหลังทุก step ที่ commit layer สำเร็จแล้ว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์แสดง log ที่มีข้อความ Removing intermediate container ชัดเจนหลังจบแต่ละ step ยืนยันว่ามันถูกลบทิ้งจริง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-3">7.3 การตั้งชื่อ Image และ Push ไปยัง Registry</h3>
+
+<p>รูปแบบชื่อ image ตามสไลด์คือ <code>image name = repository:tag</code> โดย <strong>tag</strong> บอกเวอร์ชันของ image — ถ้าไม่ระบุ tag เอาไว้ ระบบจะใช้ค่าเริ่มต้นเป็น <code>latest</code> เสมอ คำสั่ง <code>docker tag httpd httpd:v8.6</code> ใช้ตั้งชื่อ/แท็กใหม่ให้ image เดิม แล้วดูรายการ image ทั้งหมดที่มีอยู่ด้วย <code>docker images</code></p>
+
+<p>เมื่อจะ push image ไปยัง <strong>private registry</strong> ต้องทำตามลำดับ: (1) สร้าง private registry ขึ้นมาก่อน โดยใช้ image ชื่อ <code>registry</code> ซึ่งเป็น official image บน Docker Hub รันด้วย <code>docker run -d -p 1000:5000 -v /root/myregistry:/var/lib/registry registry</code> (พอร์ต service คือ 5000 และ mount ไดเรกทอรีของ host เพื่อเก็บข้อมูล image แบบถาวร) (2) แท็ก image ให้ตรงตามรูปแบบที่ private registry ต้องการ คือ <code>[Registry-host]:[port]/[username]/[repository:tag]</code> เช่น <code>docker tag httpd:v8.6 192.168.137.99:1000/michael/httpd:v8.6</code> (3) สั่ง <code>docker push</code> เพื่อส่ง image ขึ้นไปเก็บจริง ถ้า private registry ใช้ IP ภายใน (internal IP) ต้องเพิ่มการตั้งค่าไว้ในไฟล์ <code>/etc/docker/daemon.json</code> ก่อน แล้วรีสตาร์ต Docker service ด้วย</p>
+
+<p>ในบริบทของ Huawei Cloud การ push image ไปยัง <strong>SWR (SoftWare Repository for Container)</strong> ก็ใช้หลักการเดียวกัน: ล็อกอินเข้า SWR console คัดลอกคำสั่งล็อกอินมารันบนเครื่อง client จากนั้น tag image ให้ตรงกับรูปแบบของ SWR (เช่น <code>docker tag nginx:v1 swr.ap-southeast-1.myhuaweicloud.com/cloud-develop/nginx:v1</code>) แล้วสั่ง <code>docker push</code> ตามปกติ</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 7.3</p>
+  <ul>
+    <li>รูปแบบชื่อ: repository:tag — ไม่ระบุ tag จะได้ latest โดยอัตโนมัติ</li>
+    <li>รูปแบบชื่อสำหรับ private registry: [Registry-host]:[port]/[username]/[repository:tag]</li>
+    <li>ขั้นตอน push: สร้าง/มี registry → docker tag ให้ตรง format → docker push</li>
+    <li>SWR คือ registry ของ Huawei Cloud ใช้หลักการ tag+push แบบเดียวกับ private registry ทั่วไป</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 7.3 — ตั้งชื่อและ Push Image",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ถ้า build หรือ tag image โดยไม่ระบุ tag เอาไว้เลย Docker จะปฏิเสธไม่ยอมสร้าง image ให้จนกว่าจะระบุ tag",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — Docker ไม่ได้บังคับต้องระบุ tag เสมอไป ถ้าละไว้จะได้ tag latest เป็นค่าเริ่มต้นให้อัตโนมัติ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุว่าถ้าไม่ระบุ tag ระบบจะใช้ค่าเริ่มต้นเป็น latest โดยอัตโนมัติ ไม่ได้ปฏิเสธหรือ error แต่อย่างใด"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ต้องการ push image ไปยัง private registry ที่ IP 192.168.137.99 พอร์ต 1000 โดยใช้ username \"michael\" ชื่อ repository \"httpd\" tag \"v8.6\" ต้อง tag image ให้ตรงรูปแบบใด",
+      "options": [
+        {
+          "t": "192.168.137.99:1000/michael/httpd:v8.6",
+          "why": "ถูกต้อง — ตรงตามรูปแบบที่สไลด์ระบุคือ [Registry-host]:[port]/[username]/[repository:tag]"
+        },
+        {
+          "t": "michael/192.168.137.99:1000/httpd:v8.6",
+          "why": "ผิด — สลับตำแหน่ง host กับ username ผิดลำดับ รูปแบบที่ถูกต้องต้องขึ้นต้นด้วย host:port ก่อนเสมอ"
+        },
+        {
+          "t": "192.168.137.99/1000/michael/httpd/v8.6",
+          "why": "ผิด — ใช้ / คั่นระหว่าง host กับ port แทนที่จะใช้ : และแยก tag ออกจาก repository ด้วย / แทนที่จะใช้ : ผิดสัญลักษณ์ทั้งสองจุด"
+        },
+        {
+          "t": "httpd:v8.6/192.168.137.99:1000/michael",
+          "why": "ผิด — เอา repository:tag ไว้หน้าสุดผิดลำดับทั้งหมด รูปแบบที่ถูกต้องต้องจบด้วย repository:tag ไม่ใช่ขึ้นต้นด้วยมัน"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s8"><span class="num">8.</span> Container Lifecycle และคำสั่งจัดการ</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>ไล่ state ของ container lifecycle ได้ครบทุกสถานะ พร้อมบอกได้ว่าคำสั่งไหนพา container ไปสถานะไหน</li>
+    <li>ใช้คำสั่งจัดการ container หลักได้ครบ ทั้งกลุ่มควบคุมวงจรชีวิตและกลุ่มตรวจสอบข้อมูล</li>
+  </ul>
+</div>
+
+<h3 id="s8-1">8.1 Container Lifecycle States</h3>
+
+<p>ตลอดสไลด์ชุด "Managing Container Lifecycles" แสดงให้เห็น state ของ container ที่เปลี่ยนไปตามคำสั่งที่สั่งลงไป โดยไล่ลำดับจากตัวอย่างจริงในสไลด์ได้ครบทุก state ดังนี้: เริ่มจาก <code>docker run</code> ทำให้ container ถูกสร้างขึ้นและเข้าสู่สถานะ <strong>running (กำลังทำงาน / Up)</strong> ทันที จากนั้นสั่ง <code>docker stop</code> จะพา container ไปสู่สถานะ <strong>stopped (หยุดทำงาน / Exited)</strong> — สไลด์แสดงผลลัพธ์จริงจาก <code>docker ps -a</code> ว่าสถานะกลายเป็น <code>Exited (137)</code> จากนั้นสั่ง <code>docker start</code> เพื่อพา container กลับสู่สถานะ <strong>running (Up)</strong> อีกครั้ง</p>
+
+<p>ถัดมาสไลด์แสดงสถานะ <strong>paused (หยุดพักชั่วคราว)</strong> ผ่านคำสั่ง <code>docker pause</code> ซึ่งทำให้สถานะกลายเป็น <code>Up ... (Pause)</code> — ต่างจาก stopped ตรงที่ paused เป็นการแช่แข็ง (freeze) process ไว้ชั่วคราวโดยไม่ได้ปิดจริง แล้วใช้ <code>docker unpause</code> เพื่อคืนสถานะกลับมาเป็น <strong>running (Up)</strong> ตามปกติ สุดท้ายเมื่อไม่ต้องการ container นั้นแล้ว ใช้ <code>docker rm</code> เพื่อลบ (deleted) container ทิ้งอย่างถาวร — สไลด์ยังระบุด้วยว่า <code>docker rm</code> ลบได้เป็นชุด (batch) โดยรวมกับ <code>docker ps -aq -f status=exited</code> เพื่อลบ container ทุกตัวที่อยู่ในสถานะ Exited พร้อมกันทีเดียว</p>
+
+<figure>
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="fig-lifecycle">
+  <title id="fig-lifecycle">วงจรชีวิตของ Container: created → running → paused/stopped → deleted</title>
+  <defs>
+    <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <rect x="20" y="100" width="110" height="46" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="75" y="128" text-anchor="middle" font-weight="700">created</text>
+
+    <rect x="185" y="100" width="120" height="46" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="245" y="122" text-anchor="middle" font-weight="700" fill="var(--accent)">running</text>
+    <text x="245" y="138" text-anchor="middle" font-size="10">(Up)</text>
+
+    <rect x="185" y="20" width="120" height="46" rx="8" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="245" y="42" text-anchor="middle" font-weight="700" fill="var(--info)">paused</text>
+    <text x="245" y="58" text-anchor="middle" font-size="10">(Up ... Pause)</text>
+
+    <rect x="365" y="100" width="120" height="46" rx="8" fill="var(--warn-bg)" stroke="var(--warn)"/>
+    <text x="425" y="122" text-anchor="middle" font-weight="700" fill="var(--warn)">stopped</text>
+    <text x="425" y="138" text-anchor="middle" font-size="10">(Exited)</text>
+
+    <rect x="550" y="100" width="120" height="46" rx="8" fill="var(--bad-bg)" stroke="var(--bad)"/>
+    <text x="610" y="128" text-anchor="middle" font-weight="700" fill="var(--bad)">deleted</text>
+
+    <line x1="130" y1="123" x2="181" y2="123" stroke="currentColor" stroke-width="1.6" marker-end="url(#a3)"/>
+    <text x="155" y="115" text-anchor="middle" font-size="9.5">docker run</text>
+
+    <line x1="245" y1="96" x2="245" y2="70" stroke="currentColor" stroke-width="1.6" marker-end="url(#a3)"/>
+    <text x="285" y="86" text-anchor="middle" font-size="9.5">docker pause</text>
+    <line x1="220" y1="66" x2="220" y2="96" stroke="currentColor" stroke-width="1.6" marker-end="url(#a3)"/>
+    <text x="185" y="86" text-anchor="middle" font-size="9.5">unpause</text>
+
+    <line x1="305" y1="132" x2="361" y2="132" stroke="currentColor" stroke-width="1.6" marker-end="url(#a3)"/>
+    <text x="333" y="124" text-anchor="middle" font-size="9.5">docker stop</text>
+    <line x1="361" y1="112" x2="305" y2="112" stroke="currentColor" stroke-width="1.6" marker-end="url(#a3)"/>
+    <text x="333" y="104" text-anchor="middle" font-size="9.5">docker start</text>
+
+    <line x1="485" y1="123" x2="546" y2="123" stroke="currentColor" stroke-width="1.6" marker-end="url(#a3)"/>
+    <text x="516" y="115" text-anchor="middle" font-size="9.5">docker rm</text>
+
+    <text x="360" y="200" text-anchor="middle" font-size="11.5" fill="var(--fg-soft)">paused ≠ stopped: paused คือแช่แข็ง process ไว้ชั่วคราว (ยังอยู่ในหน่วยความจำ) ส่วน stopped คือหยุดทำงานเต็มรูปแบบ</text>
+    <text x="360" y="220" text-anchor="middle" font-size="11.5" fill="var(--fg-soft)">deleted คือ state สุดท้ายที่ย้อนกลับไม่ได้ — writable layer ของ container ตัวนั้นหายไปพร้อมกัน แต่ image ต้นฉบับไม่กระทบ</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 47-49 (Managing Container Lifecycles 1-3) — เรียบเรียง state ที่ปรากฏจาก log ตัวอย่างจริงในสไลด์ (created/Up/Exited/Pause/deleted) ให้เป็นแผนผังวงจรชีวิตเดียว</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 8.1</p>
+  <ul>
+    <li>ครบ state: created → running (Up) ↔ paused (Up...Pause) และ running ↔ stopped (Exited) → deleted</li>
+    <li>paused = แช่แข็งชั่วคราว (unpause กลับมาได้ทันที), stopped = หยุดเต็มรูปแบบ (start กลับมาได้แต่ต้องเริ่ม process ใหม่)</li>
+    <li>deleted คือ state สุดท้าย ย้อนกลับไม่ได้ — writable layer ของ container ตัวนั้นหายไปถาวร</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 8.1 — Container Lifecycle",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "container กำลังรันอยู่ (running) แล้วถูกสั่ง docker pause ต่อมาอยากให้กลับมาทำงานต่อจากจุดเดิมทันทีโดยไม่เสียสถานะในหน่วยความจำ ควรสั่งคำสั่งใด",
+      "options": [
+        {
+          "t": "docker stop แล้ว docker start",
+          "why": "ผิด — การ stop แล้ว start คือการหยุดเต็มรูปแบบแล้วเริ่ม process ใหม่ทั้งหมด ไม่ใช่การคืนสถานะจากการแช่แข็งแบบ pause/unpause"
+        },
+        {
+          "t": "docker unpause",
+          "why": "ถูกต้อง — unpause คือคำสั่งคู่ตรงข้ามของ pause ใช้คืนสถานะจากการแช่แข็งชั่วคราวกลับมาเป็น running (Up) โดยไม่เสียสถานะในหน่วยความจำ"
+        },
+        {
+          "t": "docker rm แล้วสร้างใหม่",
+          "why": "ผิด — การลบแล้วสร้างใหม่จะทำให้เสีย writable layer และสถานะเดิมทั้งหมดไป ไม่ใช่วิธีที่ต่อจากจุดเดิมได้"
+        },
+        {
+          "t": "docker start",
+          "why": "ผิด — start ใช้กับ container ที่อยู่ในสถานะ stopped (Exited) ไม่ใช่ paused การใช้ start กับ container ที่ pause อยู่ไม่ตรงกับคู่คำสั่งที่สไลด์แสดง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "สถานะ paused และ stopped ของ container เป็นสถานะเดียวกัน ใช้ unpause หรือ start แทนกันได้เสมอ",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์แสดงชัดเจนว่าเป็นคู่คำสั่งที่แยกกัน pause คู่กับ unpause (แสดงสถานะ Up...Pause) ส่วน stop คู่กับ start (แสดงสถานะ Exited) เป็นกลไกคนละแบบกัน"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์แยกทั้งคำสั่งและสถานะที่แสดงผลไว้ชัดเจนคนละคู่กัน paused คือแช่แข็งชั่วคราว ส่วน stopped คือหยุดเต็มรูปแบบ ใช้แทนกันไม่ได้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s8-2">8.2 คำสั่งจัดการ Container หลัก</h3>
+
+<p>นอกจากคำสั่งควบคุมวงจรชีวิตแล้ว สไลด์ยังรวบรวมคำสั่งจัดการ container ที่ใช้บ่อยไว้อีกชุดหนึ่ง แบ่งเป็นกลุ่มตามหน้าที่ได้ดังนี้</p>
+
+<p><strong>กลุ่มรันและตรวจสอบ:</strong> <code>docker run -d -p 8080:80 httpd</code> — รัน container แบบ background (<code>-d</code>) พร้อม map พอร์ต 8080 ของ host เข้ากับพอร์ต 80 ของ container (<code>-p</code>) ถ้ายังไม่มี image ในเครื่อง Docker จะ pull มาจาก registry ให้อัตโนมัติก่อน <code>docker images</code> — แสดงรายการ image ทั้งหมดที่ดาวน์โหลดมาไว้ในเครื่อง <code>docker ps</code> — แสดง container ที่กำลังรันอยู่ ส่วน <code>docker ps -a</code> แสดงทุก container รวมถึงที่หยุดทำงานไปแล้วด้วย</p>
+
+<p><strong>กลุ่มเข้าถึง container ที่กำลังรัน:</strong> <code>docker attach</code> — เชื่อมต่อ terminal ของผู้ใช้เข้ากับ container ที่กำลังรันอยู่โดยตรง (เหมือนเข้าไปนั่งดูหน้าจอของ container นั้น) <code>docker exec</code> — สั่งรันคำสั่งใหม่ข้างใน container ที่กำลังทำงานอยู่ โดยไม่ต้อง attach ทั้ง session</p>
+
+<p><strong>กลุ่มตรวจสอบข้อมูลเสริม:</strong> <code>docker inspect</code> — ดึงข้อมูล metadata ของ container หรือ image แบบละเอียด (ใช้ตรวจสอบ PID จริงบน host ได้ตามตัวอย่างในหัวข้อ namespace) <code>docker top</code> — แสดง process ที่กำลังรันอยู่ข้างใน container <code>docker events</code> — ดึง event แบบ real-time จาก host <code>docker port</code> — แสดง port mapping ของ container <code>docker cp</code> — คัดลอกข้อมูลระหว่าง container กับ host</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 8.2</p>
+  <ul>
+    <li>รันและตรวจสอบ: docker run, docker images, docker ps / docker ps -a</li>
+    <li>เข้าถึง container ที่รันอยู่: docker attach (ต่อ terminal เข้าไปเลย), docker exec (สั่งคำสั่งใหม่โดยไม่ attach ทั้ง session)</li>
+    <li>ตรวจสอบข้อมูลเสริม: docker inspect (metadata), docker top (process), docker events, docker port, docker cp</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 8.2 — คำสั่งจัดการ Container",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ต้องการรันคำสั่งเดี่ยวๆ เพิ่มเติมข้างใน container ที่กำลังทำงานอยู่ (เช่นเช็คไฟล์ข้างในสักไฟล์) โดยไม่ต้องการเข้าไปนั่งเกาะทั้ง session หลักของ container ควรใช้คำสั่งใด",
+      "options": [
+        {
+          "t": "docker inspect",
+          "why": "ผิด — inspect ใช้ดึงข้อมูล metadata ของ container/image เท่านั้น ไม่สามารถใช้รันคำสั่งใหม่ข้างในได้"
+        },
+        {
+          "t": "docker attach",
+          "why": "ผิด — attach จะเชื่อมต่อ terminal ของผู้ใช้เข้ากับ session หลักของ container โดยตรง เหมาะกับตอนต้องการดู/โต้ตอบกับ process หลักนั้นเอง ไม่ใช่รันคำสั่งเสริมแยกต่างหาก"
+        },
+        {
+          "t": "docker exec",
+          "why": "ถูกต้อง — exec ใช้รันคำสั่งใหม่ข้างใน container ที่กำลังทำงานอยู่แบบเฉพาะจุด โดยไม่ต้องเชื่อมต่อเข้ากับ session หลักของ container ทั้งหมด"
+        },
+        {
+          "t": "docker cp",
+          "why": "ผิด — cp ใช้คัดลอกไฟล์ระหว่าง container กับ host เท่านั้น ไม่ใช่คำสั่งสำหรับรันคำสั่งเสริมข้างใน container"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "docker ps (ไม่มี -a) จะแสดงรายการ container ทั้งหมดที่เคยสร้างไว้ รวมถึงตัวที่หยุดทำงานไปแล้วด้วย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์แสดงตัวอย่างว่าต้องใช้ docker ps -a เพื่อเห็น container ที่อยู่ในสถานะ Exited ด้วย ส่วน docker ps เฉยๆ แสดงแค่ container ที่กำลังรันอยู่เท่านั้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — docker ps ที่ไม่มี -a จะแสดงเฉพาะ container ที่กำลังทำงานอยู่ (running) เท่านั้น ต้องเติม -a เพื่อดูทุก container รวมที่ Exited ไปแล้วด้วย ตามตัวอย่างในสไลด์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ต้องการดูว่า container ถูก map port ของ host ไปที่พอร์ตไหนของ container บ้าง ควรใช้คำสั่งใด",
+      "options": [
+        {
+          "t": "docker cp",
+          "why": "ผิด — docker cp ใช้คัดลอกข้อมูลระหว่าง container กับ host ไม่เกี่ยวข้องกับการตรวจสอบ port mapping เลย"
+        },
+        {
+          "t": "docker top",
+          "why": "ผิด — docker top แสดง process ที่กำลังรันอยู่ข้างใน container ไม่เกี่ยวกับการดู port mapping"
+        },
+        {
+          "t": "docker events",
+          "why": "ผิด — docker events ใช้ดึง event แบบ real-time จาก host ไม่ใช่คำสั่งสำหรับดู port mapping"
+        },
+        {
+          "t": "docker port",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า docker port ใช้ list port mappings หรือ mapping เฉพาะของ container หนึ่งตัว"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s9"><span class="num">9.</span> สรุปท้ายบทและแบบฝึกหัด</h2>
+
+<p>บทนี้พาไล่เนื้อหาตั้งแต่เหตุผลที่องค์กรเปลี่ยนมาใช้ container แทนวิธี deploy แบบเดิม เปรียบเทียบ container กับ VM ทั้งเชิงสถาปัตยกรรมและตาราง แนะนำระบบนิเวศเทคโนโลยี container ทั้ง OCI/runtime/management tool/definition tool/registry อธิบายสถาปัตยกรรม Docker แบบ client-server เจาะลึกกลไกระดับ kernel ที่ทำให้ container "แยกตัว" ได้ทั้งที่ share kernel เดียวกัน (namespace + cgroups) อธิบายว่า image เป็น layer ซ้อนกันอย่างไรผ่าน UnionFS/OverlayFS พร้อมหลักการ copy-on-write เขียน Dockerfile และไล่ขั้นตอน build image จนถึง push ขึ้น registry และปิดท้ายด้วยวงจรชีวิตของ container พร้อมคำสั่งจัดการที่ตรงกับแต่ละสถานะ</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ต้องระวัง — เนื้อหานอกสไลด์ที่เติมเข้ามา</p>
+  <p>หัวข้อ "Docker vs. containerd" (หัวข้อ 3.2) เป็นเนื้อหาที่<strong>ไม่ปรากฏอยู่ในสไลด์ต้นฉบับเลยแม้แต่ครั้งเดียว</strong> (ตรวจสอบด้วยการค้นคำในข้อความที่สกัดจาก PDF แล้วไม่พบคำว่า "containerd" เลย) แต่เป็นหัวข้อที่คอร์ส HCCDA เวอร์ชันสอบจริงมักถามแยกกันเพราะสับสนกันบ่อย ผู้เขียนจึงเสริมไว้ในกล่อง <code>.extra</code> ให้ชัดเจนแยกจากเนื้อหาหลักของสไลด์ ถ้าข้อสอบจริงไม่ได้ถามเรื่องนี้ก็ข้ามได้ แต่แนะนำให้อ่านผ่านไว้เผื่อไว้เพราะมีโอกาสสูงที่จะเจอ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 2 — Cloud Native Infrastructure: Containers",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาต้องการรันเวิร์กโหลดเดียวกันจำนวนหลายร้อย instance บนเซิร์ฟเวอร์ตัวเดียว โดยให้แต่ละ instance เริ่มทำงานได้เร็วที่สุดและกินทรัพยากรน้อยที่สุด ควรเลือกใช้เทคโนโลยีใดตามหลักการที่บทนี้อธิบาย และเพราะเหตุใด",
+      "options": [
+        {
+          "t": "Container เพราะ share host OS kernel เดียวกัน ไม่ต้องบูต guest OS ใหม่ทุกครั้ง ทำให้เริ่มทำงานเร็วระดับวินาที/มิลลิวินาที และยัดจำนวน instance ได้มากกว่า VM หลายเท่า",
+          "why": "ถูกต้อง — ตรงกับตารางเปรียบเทียบในหัวข้อ 2.2 ทั้ง startup speed และจำนวน instance ต่อ host เป็นจุดแข็งของ container โดยตรงเมื่อเทียบกับ VM"
+        },
+        {
+          "t": "VM เพราะแต่ละ VM มี guest OS แยกกัน ทำให้บริหารจัดการทรัพยากรง่ายกว่า container มาก",
+          "why": "ผิด — การมี guest OS แยกทำให้ VM กินทรัพยากรมากกว่าและเริ่มทำงานช้ากว่า ไม่ใช่ข้อได้เปรียบตามที่โจทย์ต้องการ"
+        },
+        {
+          "t": "VM เพราะ isolation ระดับ system resource ทำให้ปลอดภัยกว่าเสมอในทุกสถานการณ์ ไม่ว่าจะต้องการความเร็วแค่ไหน",
+          "why": "ผิด — แม้ VM จะมี isolation ที่แน่นกว่าจริง แต่โจทย์นี้เน้นเรื่องความเร็วเริ่มทำงานและการใช้ทรัพยากรน้อยที่สุด ซึ่งไม่ใช่จุดแข็งของ VM"
+        },
+        {
+          "t": "ทั้งสองแบบให้ผลลัพธ์เหมือนกันทุกด้าน เลือกอย่างไรก็ได้",
+          "why": "ผิด — บทนี้แสดงตารางเปรียบเทียบที่ชี้ความต่างชัดเจนในหลายแกน โดยเฉพาะ startup speed และจำนวน instance ต่อ host ซึ่งต่างกันมาก"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ผู้ใช้สั่งลบไฟล์ตัวหนึ่งที่มากับ base image ขณะ container กำลังรันอยู่ ไฟล์ต้นฉบับใน read-only layer ของ image นั้นจะยังคงอยู่ครบเหมือนเดิม เพียงแต่ถูกซ่อนไม่ให้เห็นในมุมมองรวม (merged view) เท่านั้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามหลักการ copy-on-write และกลไก whiteout marker ที่อธิบายในหัวข้อ 6.3 การลบไฟล์ที่มาจาก read-only layer จะสร้างเครื่องหมายบังไว้ใน writable layer เท่านั้น ไฟล์ต้นฉบับไม่ถูกแตะต้อง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — นี่คือกลไกสำคัญของ UnionFS/OverlayFS ที่บทนี้อธิบายไว้ ไฟล์ใน read-only layer แก้ไข/ลบจริงไม่ได้เลย การลบทำได้แค่สร้าง whiteout marker บังไว้ในชั้นที่เขียนได้เท่านั้น"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดจับคู่ชนิดของ cgroup กับหน้าที่ที่ควบคุมได้ถูกต้องทั้งหมด",
+      "options": [
+        {
+          "t": "namespace ควบคุมปริมาณ CPU ที่ใช้ได้ ส่วน cgroups ควบคุมว่า process มองเห็นอะไรได้บ้าง",
+          "why": "ผิด — สลับหน้าที่ของ namespace กับ cgroups กันทั้งหมด namespace ควบคุมมุมมอง (isolation) ส่วน cgroups ควบคุมปริมาณทรัพยากรที่ใช้ได้"
+        },
+        {
+          "t": "cpu ควบคุมสัดส่วนเวลาซีพียู, cpuset ผูก process กับ CPU core/memory node เฉพาะ, memory จำกัดหน่วยความจำสูงสุด, blkio จำกัดปริมาณ I/O ของดิสก์",
+          "why": "ถูกต้อง — เป็นการจับคู่ที่ตรงกับหน้าที่ของแต่ละชนิด cgroup ตามที่อธิบายไว้ในหัวข้อ 5.2"
+        },
+        {
+          "t": "cpuset จำกัดหน่วยความจำสูงสุด ส่วน memory ใช้ผูก process กับ CPU core",
+          "why": "ผิด — สลับหน้าที่กัน cpuset มีหน้าที่ผูก core/memory node ไม่ใช่จำกัดหน่วยความจำ ซึ่งเป็นหน้าที่ของ memory cgroup โดยตรง"
+        },
+        {
+          "t": "blkio ควบคุมสัดส่วนเวลาซีพียู ส่วน cpu จำกัดปริมาณการอ่านเขียนดิสก์",
+          "why": "ผิด — สลับหน้าที่กันเช่นกัน blkio ต้องจำกัด I/O ของดิสก์ ส่วน cpu ต้องควบคุมสัดส่วนเวลาซีพียู ไม่ใช่ในทางกลับกัน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "container ตัวหนึ่งอยู่ในสถานะ Exited (ถูก docker stop ไปแล้ว) ต้องการให้มันกลับมาทำงานต่อ (ไม่ใช่สร้างใหม่) ควรสั่งคำสั่งใด",
+      "options": [
+        {
+          "t": "docker run ใหม่จาก image เดิม",
+          "why": "ผิด — การ run ใหม่จะสร้าง container ใหม่ทั้งตัว (มี container ID ใหม่ และ writable layer ใหม่) ไม่ใช่การทำให้ container เดิมที่ Exited กลับมาทำงานต่อ"
+        },
+        {
+          "t": "docker unpause",
+          "why": "ผิด — unpause ใช้คู่กับ pause เท่านั้น (สถานะ Pause) ไม่ใช่คู่กับสถานะ Exited ซึ่งเกิดจาก stop"
+        },
+        {
+          "t": "docker start",
+          "why": "ถูกต้อง — ตามหัวข้อ 8.1 คู่คำสั่ง stop/start ใช้สลับระหว่างสถานะ running (Up) กับ stopped (Exited) ของ container เดิม ไม่ต้องสร้างใหม่"
+        },
+        {
+          "t": "docker rm แล้วสร้างใหม่ทันที",
+          "why": "ผิด — rm จะลบ container เดิมทิ้งถาวรพร้อม writable layer ทั้งหมด ไม่ใช่การทำให้กลับมาทำงานต่อจากสถานะเดิม"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Docker กับ containerd เป็นเทคโนโลยีคู่แข่งที่แยกขาดจากกันโดยสมบูรณ์ ไม่มีความเกี่ยวข้องกันเลย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ในทางปฏิบัติ Docker เรียกใช้ containerd เป็นเลเยอร์ภายในของตัวเอง ทั้งสองมีความเกี่ยวข้องกันโดยตรง ไม่ได้แยกขาดจากกันอย่างที่ข้อความกล่าวอ้าง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ตามที่อธิบายในกล่องเสริมหัวข้อ 3.2 Docker Engine ใช้ containerd เป็นส่วนประกอบภายในของตัวเองอยู่แล้ว (Docker → containerd → runC) จึงไม่ใช่คู่แข่งที่แยกขาดจากกันโดยสมบูรณ์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ตามตัวเลขที่สไลด์อ้างอิงในตารางเปรียบเทียบ (หัวข้อ 2.2) เซิร์ฟเวอร์หนึ่งเครื่องรองรับ VM ได้สูงสุดกี่ตัว",
+      "answer": 100,
+      "tol": 0,
+      "unit": "VM",
+      "explain": "สไลด์หน้า 11 ระบุไว้ตรงๆ ในแถว Number of instances ของตารางว่า VM รันได้สูงสุด 100 ตัวต่อ host ต่างจาก container ที่ระบุว่ารันได้มากกว่า 1,000 ตัวต่อ host ในเครื่องเดียวกัน",
+      "wrongHint": "อย่าตอบ 1,000 เพราะนั่นคือตัวเลขของฝั่ง container ไม่ใช่ VM"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📎</span> ที่มา</p>
+  <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>02 Chapter 2 Cloud Native Infrastructure – Containers (updated).pdf</code> ครบทั้ง 57 หน้า หลักสูตร Huawei HCCDA – Cloud Native ด้วยคำอธิบายของผู้เขียนเอง ไม่ใช่การคัดลอกสไลด์หรือ transcript ของคอร์สโดยตรง ไดอะแกรมทุกภาพวาดขึ้นใหม่เป็น SVG ทั้งหมด ไม่ได้แปะภาพจากสไลด์ · คำถามในแบบฝึกหัดทั้งหมดแต่งขึ้นใหม่เอง ไม่ได้นำข้อสอบเก่าหรือ exam dump มาใช้ · ส่วนที่ทำเครื่องหมาย "เสริม (นอกสไลด์)" คือหัวข้อที่สไลด์กล่าวถึงน้อยหรือไม่ได้กล่าวถึงเลย (เช่น Docker vs. containerd และการจำแนก cgroup เป็น 4 ชนิดย่อย) แต่ผู้เขียนเติมให้ครบตามขอบเขตที่กำหนด โดยอ้างอิงความรู้ทั่วไปเรื่อง container ไม่ใช่คำพูดของผู้สอน</p>
+  <p><a href="index.html">กลับสารบัญรวม</a></p>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>

@@ -1,0 +1,1565 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 8: สรุปก่อนสอบ — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 8</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สรุปรวมจากบทที่ 1-7 (ไม่ใช่เนื้อหาใหม่)<br>
+    หลักสูตร Huawei HCCDA – Cloud Native<br>
+    สอบ 17 กันยายน 2026 · ใช้ทวนคืนสุดท้าย
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 8: สรุปก่อนสอบ</h1>
+<p class="subtitle">รวมตารางเทียบสำคัญทั้งหมด + Flashcard คำศัพท์ทุกบท + ข้อสอบจำลอง 50 ข้อ แบ่งสัดส่วนตามน้ำหนักข้อสอบจริง</p>
+<p class="srcline">สังเคราะห์จากบทเรียนที่ 1-7 ในโฟลเดอร์นี้ทั้งหมด (ไม่ได้กลับไปอ่านสไลด์ต้นฉบับใหม่) · หลักสูตร Huawei HCCDA – Cloud Native · สอบ 17 กันยายน 2026</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> วิธีใช้บทนี้ในการทวนคืนก่อนสอบ</p>
+  <p>บทนี้ไม่มีเนื้อหาใหม่ — เป็นการ<strong>รวบรวม</strong>ตารางเปรียบเทียบสำคัญที่กระจายอยู่ในบทที่ 1-7 มาไว้หน้าเดียว บวก Flashcard คำศัพท์ที่ต้องจำแม่นสำหรับสอบ (ข้อสอบเป็นภาษาอังกฤษ) และข้อสอบจำลองที่แต่งขึ้นใหม่ทั้งหมดจากเนื้อหาที่สรุปไว้ (ไม่ใช่ข้อสอบเก่าหรือ exam dump ใดๆ)</p>
+  <p>แนะนำลำดับการทวน: (1) ไล่ตารางในหัวข้อที่ 1 ให้ครบทุกตาราง เช็คว่าจุดไหนยังงงอยู่ ให้กลับไปอ่านบทเต็มของหัวข้อนั้น (2) เล่น Flashcard ในหัวข้อที่ 2 จนพลิกได้ทุกใบโดยไม่ต้องคิดนาน (3) ทำข้อสอบจำลองในหัวข้อที่ 3 ทีละชุด ชุดไหนพลาดเยอะให้ย้อนกลับไปอ่านบทที่เกี่ยวข้องอีกรอบ</p>
+  <p>กล่องสีต่างๆ มีความหมายเหมือนบทอื่น: <span style="color:var(--info)"><strong>ฟ้า</strong></span> = เป้าหมาย, <span style="color:var(--ok)"><strong>เขียว</strong></span> = สรุป, <span style="color:var(--warn)"><strong>เหลือง</strong></span> = จุดที่ข้อสอบชอบหลอก</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>เปิดตารางเดียวแล้วเทียบ CCE/CCE Turbo/CCI/SWR, Deployment/StatefulSet/DaemonSet/Job/CronJob, Service ทั้ง 4 แบบกับ Ingress, ConfigMap/Secret, VM/container, intrusive/non-intrusive, network model ของ CCE, CRD ของ Istio, มาตรการความปลอดภัยตาม SDLC phase และสี่เสาหลัก/12-factor ได้ในนาทีเดียว</li>
+    <li>จำคำศัพท์เทคนิคภาษาอังกฤษสำคัญของทั้ง 7 บทได้แม่น ผ่านการเล่น flashcard ซ้ำๆ</li>
+    <li>ประเมินความพร้อมของตัวเองจากคะแนนข้อสอบจำลอง 5 ชุด (50 ข้อ) ที่กระจายน้ำหนักตามสัดส่วนข้อสอบจริง</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> ตารางสรุปรวมทุกบท — อ่านรอบสุดท้ายคืนก่อนสอบ</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>มีจุดอ้างอิงเดียวสำหรับทุกตารางเปรียบเทียบที่ข้อสอบ HCCDA ชอบเจาะจงถาม</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 สี่เสาหลัก Cloud Native + 12-Factor App (บทที่ 1)</h3>
+
+<p>นิยาม CNCF ปี 2018 ประกอบด้วย<strong>สี่เสาหลัก</strong> — container, microservice, service mesh, immutable infrastructure (โครงสร้างพื้นฐานที่ไม่แก้ไขหลัง deploy) — ควบคู่กับ <strong>declarative API</strong> (บอกสถานะปลายทางที่ต้องการ ไม่สั่งทีละขั้นตอน) ทั้งหมดวางอยู่บนชั้น Cloud (public/private/hybrid) เพื่อให้ได้ระบบที่ scalable, manageable, observable, automated และ fault-tolerant</p>
+
+<div class="tablewrap">
+<table>
+<caption>12-Factor App — สรุปย่อทั้ง 12 ข้อ (รายละเอียดเต็มอยู่บทที่ 1 หัวข้อ 3.3)</caption>
+<thead><tr><th>ข้อ</th><th>Factor</th><th>จำสั้นๆ</th></tr></thead>
+<tbody>
+<tr><td>I</td><td>Codebase</td><td>โค้ดเดียวใน version control เดียว deploy ได้หลาย environment</td></tr>
+<tr><td>II</td><td>Dependencies</td><td>ประกาศ dependency ชัดเจน ไม่พึ่งของที่ "มีอยู่แล้ว" บนเครื่อง</td></tr>
+<tr><td>III</td><td>Config</td><td>ค่าที่ต่างตาม environment → เก็บใน environment variable</td></tr>
+<tr><td>IV</td><td>Backing services</td><td>มองบริการเสริม (DB, queue, cache) เป็นทรัพยากรแนบผ่านเครือข่าย สลับได้</td></tr>
+<tr><td>V</td><td>Build, release, run</td><td>แยก 3 ขั้นตอนชัดเจน ห้ามแก้โค้ดตอน run</td></tr>
+<tr><td>VI</td><td>Processes</td><td>รันแบบ stateless แชร์ข้อมูลผ่าน backing service</td></tr>
+<tr><td>VII</td><td>Port binding</td><td>export service ผ่าน port ของตัวเอง ไม่พึ่ง web server ภายนอก</td></tr>
+<tr><td>VIII</td><td>Concurrency</td><td>scale out (เพิ่ม process) ไม่ใช่ scale up</td></tr>
+<tr><td>IX</td><td>Disposability</td><td>เริ่ม/หยุดเร็วและปลอดภัย</td></tr>
+<tr><td>X</td><td>Dev/Prod parity</td><td>ทำ dev/staging/production ให้ใกล้เคียงกันที่สุด</td></tr>
+<tr><td>XI</td><td>Logs</td><td>มอง log เป็น event stream ไม่ใช่ไฟล์ที่ต้อง rotate เอง</td></tr>
+<tr><td>XII</td><td>Admin processes</td><td>งานดูแลระบบเป็น one-off process แยกจาก process หลัก</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบชอบสลับ</p>
+  <p><strong>Config (III)</strong> คือ "ค่า" ที่ต่างกันตาม environment (connection string, API key) ส่วน <strong>Backing services (IV)</strong> คือ "ตัวบริการเอง" (database server, queue) ที่ Config ชี้ไปหา — อย่าสลับสองข้อนี้</p>
+</div>
+
+<h3 id="s1-2">1.2 VM เทียบกับ Container (บทที่ 2)</h3>
+
+<div class="tablewrap">
+<table>
+<caption>VM vs Container — สรุปแกนสำคัญที่สุด (เต็มดูบทที่ 2 หัวข้อ 2.2)</caption>
+<thead><tr><th></th><th>Container</th><th>VM</th></tr></thead>
+<tbody>
+<tr><td>Startup</td><td>วินาที/มิลลิวินาที</td><td>หลายสิบวินาที</td></tr>
+<tr><td>OS kernel</td><td>ใช้ร่วมกัน (shared)</td><td>แยกกัน (not shared)</td></tr>
+<tr><td>กลไก</td><td>namespaces + cgroups</td><td>hypervisor</td></tr>
+<tr><td>Isolation</td><td>ระดับ process</td><td>ระดับ system resource</td></tr>
+<tr><td>จำนวนต่อ host</td><td>&gt;1,000 (ตัวเลขอ้างอิงสไลด์)</td><td>~100 (ตัวเลขอ้างอิงสไลด์)</td></tr>
+<tr><td>ลักษณะ image</td><td>Layered</td><td>Non-layered</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="s1-3">1.3 CCE vs CCE Turbo vs CCI vs SWR (บทที่ 4)</h3>
+
+<div class="tablewrap">
+<table>
+<caption>Huawei Cloud Container Services — เปรียบเทียบรวม (เต็มดูบทที่ 4)</caption>
+<thead><tr><th>บริการ</th><th>คืออะไร</th><th>ต้องสร้าง cluster ไหม</th><th>Billing</th><th>เหมาะกับ</th></tr></thead>
+<tbody>
+<tr><td><strong>CCE</strong></td><td>Hosted Kubernetes service</td><td>ต้องสร้าง (ไม่ต้องดูแล master)</td><td>หน่วยชั่วโมง</td><td>แอปขนาดใหญ่รันระยะยาว เช่น e-commerce</td></tr>
+<tr><td><strong>CCE Turbo</strong></td><td>CCE รุ่นเร่งความเร็วบน infra cloud native โดยตรง</td><td>ต้องสร้าง</td><td>หน่วยชั่วโมง</td><td>งานที่ต้องการ network/scheduling/security เร็วสุด (passthrough, Kata containers)</td></tr>
+<tr><td><strong>CCI</strong></td><td>Serverless container engine</td><td><strong>ไม่ต้อง</strong> (ไม่ต้องสร้าง cluster/master/worker เลย)</td><td>วินาที (core-hour + GiB-hour)</td><td>Batch, HPC, burst scale-out, CI/CD test</td></tr>
+<tr><td><strong>SWR</strong></td><td>Image registry (SoftWare Repository for Container)</td><td>ไม่เกี่ยว (ไม่ใช่ compute)</td><td>ตาม storage/traffic</td><td>จัดการ container image ตลอด lifecycle</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ตัวลวงคลาสสิก</p>
+  <p>"CCI ต้องสร้าง cluster ก่อนถึงจะใช้งานได้" — <strong>ผิดเสมอ</strong> จุดขายหลักของ CCI คือ serverless ไม่ต้องสร้าง cluster/master/worker node เลย ต่างจาก CCE และ CCE Turbo ที่ยังต้องสร้าง cluster (แม้ไม่ต้องดูแล master)</p>
+</div>
+
+<h3 id="s1-4">1.4 Deployment vs StatefulSet vs DaemonSet vs Job vs CronJob (บทที่ 3)</h3>
+
+<div class="tablewrap">
+<table>
+<caption>Workload ทั้ง 5 ชนิดของ Kubernetes — สรุปย่อ (เต็มดูบทที่ 3 หัวข้อ 4.5)</caption>
+<thead><tr><th>Workload</th><th>ใช้เมื่อไร</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td><strong>Deployment</strong></td><td>Stateless หลาย replica แทนกันได้หมด</td><td>Web server, REST API</td></tr>
+<tr><td><strong>StatefulSet</strong></td><td>Stateful แต่ละ Pod มีตัวตน + storage เฉพาะตัว (1 PVC/Pod)</td><td>Database cluster</td></tr>
+<tr><td><strong>DaemonSet</strong></td><td>ต้องมีสำเนาอยู่ทุก node</td><td>Log collector, monitoring agent</td></tr>
+<tr><td><strong>Job</strong></td><td>งานครั้งเดียว ทำจนสำเร็จแล้วจบ</td><td>Batch computing, AI training</td></tr>
+<tr><td><strong>CronJob</strong></td><td>ทำซ้ำตามตารางเวลา (สร้าง Job ใหม่ทุกรอบ)</td><td>สรุปรายงานประจำวัน</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="s1-5">1.5 ClusterIP vs NodePort vs LoadBalancer vs Ingress (บทที่ 3)</h3>
+
+<div class="tablewrap">
+<table>
+<caption>Service ทั้ง 4 แบบ + Ingress — สรุปย่อ (เต็มดูบทที่ 3 หัวข้อ 5.4)</caption>
+<thead><tr><th></th><th>ClusterIP</th><th>NodePort</th><th>LoadBalancer</th><th>Ingress</th></tr></thead>
+<tbody>
+<tr><td>Layer</td><td>4</td><td>4</td><td>4</td><td>7</td></tr>
+<tr><td>เข้าถึงจากไหน</td><td>ในคลัสเตอร์เท่านั้น</td><td>ภายนอกผ่าน node IP</td><td>อินเทอร์เน็ตสาธารณะ</td><td>อินเทอร์เน็ต (ผ่าน controller)</td></tr>
+<tr><td>รู้จัก path/domain</td><td>ไม่</td><td>ไม่</td><td>ไม่</td><td>รู้จัก — ตั้งกฎได้</td></tr>
+<tr><td>ใช้เมื่อไร</td><td>สื่อสารภายใน</td><td>ทดสอบ/เปิดง่าย</td><td>production สู่อินเทอร์เน็ต</td><td>แยกเส้นทางหลาย Service</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="s1-6">1.6 ConfigMap vs Secret (บทที่ 3)</h3>
+
+<div class="tablewrap">
+<table>
+<caption>ConfigMap vs Secret — สรุปย่อ (เต็มดูบทที่ 3 หัวข้อ 6.1)</caption>
+<thead><tr><th></th><th>ConfigMap</th><th>Secret</th></tr></thead>
+<tbody>
+<tr><td>เก็บอะไร</td><td>ค่าคอนฟิกทั่วไป</td><td>ข้อมูลอ่อนไหว (password, token, key)</td></tr>
+<tr><td>รูปแบบ</td><td>plain text</td><td>base64 (ไม่ใช่ encryption ที่ปลอดภัยจริงจังโดยอัตโนมัติ)</td></tr>
+<tr><td>การมองเห็นข้าม Pod</td><td>ไม่ระบุพิเศษ</td><td>เฉพาะ Pod ที่ร้องขอเท่านั้น</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> อย่าตอบว่า Secret ปลอดภัยเพราะ "เข้ารหัส" เฉยๆ</p>
+  <p>ค่าเริ่มต้นของ Secret เข้ารหัสฐานแบบ base64 เท่านั้น ถอดกลับได้ง่าย ไม่ใช่ encryption ที่ปลอดภัยจริงจังถ้าไม่เปิดใช้งาน encryption at rest เพิ่มที่ etcd</p>
+</div>
+
+<h3 id="s1-7">1.7 Network Model 3 แบบของ CCE (บทที่ 4)</h3>
+
+<div class="tablewrap">
+<table>
+<caption>Network model ของ CCE — สรุปย่อ (เต็มดูบทที่ 4 หัวข้อ 2.8)</caption>
+<thead><tr><th>แบบ</th><th>กลไก</th><th>ใช้ได้กับ</th></tr></thead>
+<tbody>
+<tr><td>VPC network</td><td>Pod เชื่อม VPC Router ตรง</td><td>CCE มาตรฐาน + Turbo</td></tr>
+<tr><td>Tunnel network</td><td>ห่อหุ้ม (encapsulate) ผ่าน OVS/TUN</td><td>CCE มาตรฐาน + Turbo</td></tr>
+<tr><td>Cloud Native 2.0</td><td>Passthrough networking</td><td><strong>เฉพาะ CCE Turbo</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบออกบ่อยที่สุดของบทที่ 4</p>
+  <p>Network model, VPC, Container CIDR Block และ Service CIDR Block <strong>แก้ไม่ได้หลังสร้าง cluster แล้ว</strong> ต้องเลือกให้ถูกตั้งแต่ตอนสร้าง</p>
+</div>
+
+<h3 id="s1-8">1.8 Intrusive vs Non-intrusive Service Governance (บทที่ 5 — ออกซ้ำมากที่สุด)</h3>
+
+<div class="tablewrap">
+<table>
+<caption>Intrusive vs Non-intrusive — สรุปย่อ (เต็มดูบทที่ 5 หัวข้อ 4.2)</caption>
+<thead><tr><th></th><th>Intrusive</th><th>Non-intrusive</th></tr></thead>
+<tbody>
+<tr><td>ตัวอย่าง</td><td>Spring Cloud, ServiceComb, Dubbo</td><td>Istio, ASM</td></tr>
+<tr><td>ต้องแก้โค้ดแอปไหม</td><td>ต้อง (ฝัง SDK/annotation)</td><td>ไม่ต้อง (sidecar ดักจับแบบโปร่งใส)</td></tr>
+<tr><td>ภาษาที่รองรับ</td><td>ผูกกับภาษาที่ SDK รองรับ</td><td>ภาษาอะไรก็ได้</td></tr>
+<tr><td>ตำแหน่ง governance logic</td><td>in-process (ลิงก์กับแอป)</td><td>out-of-process (sidecar แยก)</td></tr>
+<tr><td>อัปเกรด governance</td><td>ต้อง build/deploy แอปใหม่</td><td>อัปเกรด sidecar image แยกได้</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="s1-9">1.9 CRD หลักของ Istio (บทที่ 6)</h3>
+
+<div class="tablewrap">
+<table>
+<caption>Gateway / VirtualService / DestinationRule / ServiceEntry — สรุปย่อ (เต็มดูบทที่ 6 หัวข้อ 3.2)</caption>
+<thead><tr><th>CRD</th><th>คุมอะไร</th><th>ระดับ</th></tr></thead>
+<tbody>
+<tr><td>Gateway</td><td>เปิด/ปิด port + TLS ทางเข้า-ออกเมช</td><td>Layer 4-6</td></tr>
+<tr><td>VirtualService</td><td>route request ไป service/subset ไหน</td><td>Layer 7</td></tr>
+<tr><td>DestinationRule</td><td>LB, connection pool, certificate, นิยาม subset ที่ปลายทาง</td><td>Layer 7 (ปลายทาง)</td></tr>
+<tr><td>ServiceEntry <em>(เสริมนอกสไลด์)</em></td><td>เพิ่ม service นอกเมชเข้า registry</td><td>Layer 7 (นอกเมช)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="s1-10">1.10 มาตรการความปลอดภัยตาม SDLC Phase (บทที่ 7)</h3>
+
+<div class="tablewrap">
+<table>
+<caption>Shift-left security — สรุปย่อ (เต็มดูบทที่ 7 หัวข้อ 3.2)</caption>
+<thead><tr><th>Phase</th><th>มาตรการหลัก</th></tr></thead>
+<tbody>
+<tr><td><strong>Planning</strong></td><td>Security requirements, threat modeling, <strong>PIA (privacy impact assessment)</strong></td></tr>
+<tr><td><strong>Coding &amp; build</strong></td><td>Coding specifications, code scanning, code review, compiler security options</td></tr>
+<tr><td><strong>Verification</strong></td><td>Penetration test, fuzz testing, dynamic analysis</td></tr>
+<tr><td><strong>Release &amp; O&amp;M</strong></td><td>Final security review, emergency response plan</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> อย่าสลับ phase</p>
+  <p><strong>PIA อยู่ Planning เสมอ ไม่ใช่ Coding</strong> — เป็นงานประเมินความเสี่ยงที่ต้องทำก่อนเริ่มเขียนโค้ดจริง</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1</p>
+  <ul>
+    <li>รวมตารางเทียบสำคัญ 10 ชุดจากบทที่ 1-7 ไว้ในที่เดียว — ถ้าจุดไหนยังไม่คุ้นให้กลับไปอ่านบทเต็มของหัวข้อนั้น</li>
+    <li>จุดที่ข้อสอบชอบหลอกซ้ำๆ: CCI ไม่ต้องสร้าง cluster, network model ของ CCE แก้ไม่ได้หลังสร้าง, Secret เข้ารหัสแค่ base64, PIA อยู่ phase Planning</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s2"><span class="num">2.</span> Flashcard คำศัพท์ — แยกตามบท</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>จำคำศัพท์เทคนิคภาษาอังกฤษสำคัญของทั้ง 7 บทได้แม่น เพราะข้อสอบเป็นภาษาอังกฤษล้วน</li>
+  </ul>
+  <p style="margin:10px 0 0; font-size:.9rem; color:var(--fg-soft)">คลิก/แตะที่การ์ดเพื่อพลิกดูคำตอบ ใช้ปุ่ม "สับไพ่ใหม่" เพื่อสุ่มลำดับใหม่ทุกครั้งที่กลับมาทวน</p>
+</div>
+
+<h3 id="s2-1">2.1 บทที่ 1 — Cloud Native Overview</h3>
+<div class="flashdeck" data-flashcards>
+<script type="application/json">
+{
+  "title": "คำศัพท์บทที่ 1 — Cloud Native Overview",
+  "cards": [
+    {"front":"CNCF","back":"Cloud Native Computing Foundation — องค์กรที่กำหนดนิยามและดูแลมาตรฐาน cloud native เช่น Kubernetes เป็นโครงการหลัก"},
+    {"front":"Four pillars (2018)","back":"container, microservice, service mesh, immutable infrastructure — สี่เสาหลักตามนิยาม CNCF ปี 2018"},
+    {"front":"Declarative API","back":"บอกสถานะปลายทางที่ต้องการ แล้วให้ระบบจัดการวิธีไปให้ถึงเอง ต่างจาก imperative ที่สั่งทีละขั้นตอน"},
+    {"front":"Immutable infrastructure","back":"โครงสร้างพื้นฐานที่ไม่ถูกแก้ไขหลัง deploy — เปลี่ยนแปลงด้วยการสร้างใหม่แทนที่ ไม่ patch ของเดิม"},
+    {"front":"12-Factor App","back":"ระเบียบวิธี 12 ข้อจาก Heroku (2012) สำหรับสร้างแอป SaaS ที่ reliable, scalable, maintainable บนคลาวด์"},
+    {"front":"Backing services","back":"ตัวบริการเสริม (database, queue, cache) ที่มองเป็นทรัพยากรแนบผ่านเครือข่าย สลับได้โดยไม่แก้โค้ด (12-factor ข้อ IV)"},
+    {"front":"Dev/Prod parity","back":"ทำให้ dev, staging, production ใกล้เคียงกันที่สุดเพื่อลด 'งานที่ผมเครื่อง' (12-factor ข้อ X)"},
+    {"front":"Disposability","back":"เริ่มทำงานและหยุดทำงานได้เร็วและปลอดภัย (fast startup, graceful shutdown) — 12-factor ข้อ IX"},
+    {"front":"Cloud Native Technology Stack","back":"ผังรวม 4 ชั้น: Application definition/dev, Orchestration/management, Underlying technologies, Toolchain"},
+    {"front":"Elasticity","back":"ความสามารถขยาย/หดทรัพยากรอัตโนมัติตามโหลด เป็นผลลัพธ์เชิงคุณภาพจากการออกแบบ microservice แบบ stateless"}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 บทที่ 2 — Containers</h3>
+<div class="flashdeck" data-flashcards>
+<script type="application/json">
+{
+  "title": "คำศัพท์บทที่ 2 — Containers",
+  "cards": [
+    {"front":"Namespace (Linux)","back":"กลไก kernel ที่แยก 'มุมมอง' ของ process แต่ละกลุ่ม เช่น PID, network, mount, UTS, IPC, user namespace"},
+    {"front":"cgroups","back":"control groups — กลไก kernel ที่จำกัด/จัดสรรทรัพยากร (CPU, memory) ให้แต่ละกลุ่ม process"},
+    {"front":"UnionFS","back":"ระบบไฟล์ที่ซ้อน image เป็นชั้น (layer) ทำให้ image หลายตัวใช้ layer ร่วมกันได้ ประหยัดพื้นที่"},
+    {"front":"OCI","back":"Open Container Initiative — มาตรฐานเปิดสำหรับ container runtime และ image format ที่หลาย vendor ยึดตาม"},
+    {"front":"Dockerfile","back":"ไฟล์คำสั่งสำหรับ build image เช่น FROM, RUN, COPY, CMD, ENTRYPOINT"},
+    {"front":"containerd","back":"container runtime ระดับล่างที่ Docker ใช้ภายใน ปัจจุบันแยกเป็นโปรเจกต์อิสระที่ Kubernetes ก็เรียกใช้ตรงได้"},
+    {"front":"Layered image","back":"ลักษณะ image ของ container ที่แบ่งเป็นชั้นๆ ต่างจาก VM image ที่ไม่แบ่งชั้น (non-layered)"},
+    {"front":"Process-level isolation","back":"ระดับการแยกตัวของ container (แยกที่ process) ต่างจาก VM ที่แยกระดับ system resource ทั้งเครื่อง"},
+    {"front":"Hypervisor","back":"ซอฟต์แวร์ที่ VM ใช้จำลองฮาร์ดแวร์เสมือน — container ไม่ใช้กลไกนี้ จึงเร็วและเบากว่า"},
+    {"front":"Container lifecycle","back":"สถานะของ container ตั้งแต่ถูกสร้างจนถูกลบ (created → running → paused/stopped → deleted)"}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 บทที่ 3 — Kubernetes</h3>
+<div class="flashdeck" data-flashcards>
+<script type="application/json">
+{
+  "title": "คำศัพท์บทที่ 3 — Kubernetes",
+  "cards": [
+    {"front":"kubectl","back":"CLI เครื่องมือหลักสำหรับควบคุม Kubernetes cluster ผ่าน API server ทั้งแบบ imperative และ declarative"},
+    {"front":"etcd","back":"key-value store แบบกระจาย (distributed) ที่เก็บสถานะทั้งหมดของ cluster เป็น source of truth"},
+    {"front":"kube-scheduler","back":"ส่วนของ control plane ที่ตัดสินใจว่า Pod ใหม่ควรไปรันที่ node ไหน"},
+    {"front":"kube-controller-manager","back":"รัน controller loop ต่างๆ คอยเทียบสถานะจริงกับสถานะที่ต้องการแล้วปรับให้ตรงกัน"},
+    {"front":"kubelet","back":"agent ที่รันบนทุก node คอยสั่งให้ container ทำงานตรงกับ PodSpec ที่ได้รับมอบหมาย"},
+    {"front":"kube-proxy","back":"ส่วนบน node ที่จัดการ network rule ให้ Service ส่ง traffic ไปถึง Pod ที่ถูกต้อง"},
+    {"front":"Label selector","back":"กลไกจับคู่ออบเจกต์ผ่าน key-value label เช่น Deployment ใช้เลือก Pod ที่ตัวเองดูแล"},
+    {"front":"Rolling update","back":"กลยุทธ์อัปเดต Pod ทีละส่วนแทนที่จะปิดทั้งหมดพร้อมกัน ลด downtime"},
+    {"front":"HPA","back":"Horizontal Pod Autoscaler — ปรับจำนวน replica ของ workload อัตโนมัติตาม metric เช่น CPU"},
+    {"front":"PV / PVC / StorageClass","back":"PersistentVolume (พื้นที่เก็บจริง), PersistentVolumeClaim (คำขอใช้พื้นที่), StorageClass (แม่แบบสร้าง PV อัตโนมัติ)"},
+    {"front":"Declarative mode (kubectl apply)","back":"เขียนสถานะที่ต้องการเป็นไฟล์ YAML แล้วสั่ง apply — เก็บใน git ได้ ตรวจสอบย้อนหลังได้"},
+    {"front":"Headless Service","back":"Service ที่ไม่มี cluster IP (None) ชี้ตรงไปที่ Pod แต่ละตัว มักคู่กับ StatefulSet"}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-4">2.4 บทที่ 4 — Huawei Cloud Container Services</h3>
+<div class="flashdeck" data-flashcards>
+<script type="application/json">
+{
+  "title": "คำศัพท์บทที่ 4 — Huawei Cloud Container Services",
+  "cards": [
+    {"front":"CCE","back":"Cloud Container Engine — hosted Kubernetes service ของ Huawei Cloud ต้องสร้าง cluster เองแต่ไม่ต้องดูแล master"},
+    {"front":"CCE Turbo","back":"เวอร์ชันเร่งความเร็วของ CCE บนโครงสร้าง cloud native โดยตรง เร่ง 4 ด้าน: computing, networking, scheduling, security"},
+    {"front":"CCI","back":"Cloud Container Instance — serverless container engine ไม่ต้องสร้าง cluster/master/worker node เลย จ่ายตามที่ใช้จริง"},
+    {"front":"SWR","back":"SoftWare Repository for Container — บริการจัดการ container image ตลอด lifecycle ของ Huawei Cloud"},
+    {"front":"Repository vs Registry","back":"Repository = กลุ่ม image เชิงตรรกะ (เช่น 'ubuntu'), Registry = ตำแหน่งทางกายภาพที่เก็บหลาย repository"},
+    {"front":"Cloud Native 2.0 network","back":"Network model แบบ passthrough ของ CCE ที่เลือกได้เฉพาะ CCE Turbo cluster เท่านั้น latency ต่ำสุด"},
+    {"front":"VPC network (CCE)","back":"Network model ที่ให้ Pod เชื่อม VPC Router ตรงๆ ผ่าน NAT/IPVlan จำนวน node ถูกจำกัดโดย route quota"},
+    {"front":"Tunnel network (CCE)","back":"Network model ที่ห่อหุ้ม (encapsulate) การเชื่อมต่อผ่าน OVS/TUN ก่อนวิ่งใน VPC network"},
+    {"front":"Container-based cloud migration","back":"solution ของ Huawei Cloud สำหรับย้ายแอปเดิม (legacy) ขึ้นมารันเป็น container บนคลาวด์"},
+    {"front":"Kata Containers","back":"เทคโนโลยีที่ CCE Turbo ใช้ทำ security isolation ระดับใกล้เคียง VM ให้กับ container บน bare metal node"}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-5">2.5 บทที่ 5 — Microservice Architecture</h3>
+<div class="flashdeck" data-flashcards>
+<script type="application/json">
+{
+  "title": "คำศัพท์บทที่ 5 — Microservice Architecture",
+  "cards": [
+    {"front":"Monolithic architecture","back":"สถาปัตยกรรมแอปก้อนเดียว build/deploy รวมกันหมด แก้จุดเดียวต้อง deploy ใหม่ทั้งก้อน"},
+    {"front":"SOA","back":"Service-Oriented Architecture — ขั้นกลางระหว่าง monolith กับ microservice เชื่อมบริการผ่าน ESB"},
+    {"front":"Service registry / discovery","back":"กลไกที่ให้ service แต่ละตัวลงทะเบียนและค้นหากันเองแบบ dynamic โดยไม่ hardcode ที่อยู่"},
+    {"front":"Config center","back":"ศูนย์กลางจัดการค่าคอนฟิกของ microservice ทุกตัว แก้ค่าจุดเดียวมีผลทั้งระบบ"},
+    {"front":"Circuit breaker","back":"กลไกตัดการเรียก service ที่ล้มเหลวซ้ำๆ ชั่วคราว ป้องกัน cascading failure ลามไปทั้งระบบ"},
+    {"front":"Distributed tracing","back":"การติดตาม request หนึ่งตัวที่วิ่งข้ามหลาย microservice เพื่อดูจุดที่ช้า/พัง"},
+    {"front":"Intrusive governance","back":"การทำ service governance โดยต้องฝัง SDK/dependency เข้าไปในโค้ดแอปโดยตรง (เช่น Spring Cloud)"},
+    {"front":"Non-intrusive governance","back":"การทำ service governance ผ่าน sidecar proxy ที่ดักจับ traffic โดยไม่ต้องแก้โค้ดแอป (เช่น Istio)"},
+    {"front":"Sidecar","back":"proxy เล็กๆ ที่วางคู่กับทุก instance ของแอป ดักจับ traffic เข้า-ออกแบบโปร่งใส"},
+    {"front":"ServiceStage","back":"PaaS ของ Huawei Cloud สำหรับ deploy และจัดการ microservice แบบครบวงจร"},
+    {"front":"CSE","back":"Cloud Service Engine — microservice framework ของ Huawei ที่ implement มาตรฐาน Spring Cloud/Dubbo API"},
+    {"front":"Load balancing (client-side)","back":"การกระจายโหลดที่ตัดสินใจฝั่ง client (เรียก service instance ไหน) แทนที่จะผ่าน load balancer กลางเสมอไป"}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-6">2.6 บทที่ 6 — Istio</h3>
+<div class="flashdeck" data-flashcards>
+<script type="application/json">
+{
+  "title": "คำศัพท์บทที่ 6 — Istio",
+  "cards": [
+    {"front":"Service mesh","back":"ชั้น infrastructure ที่แยกความสามารถด้าน network/governance ออกจากตัวแอปพลิเคชันโดยสิ้นเชิง"},
+    {"front":"Envoy","back":"sidecar proxy ที่ Istio ใช้เป็น data plane วางคู่กับทุก instance ของแอปในเมช"},
+    {"front":"istiod","back":"control plane ของ Istio ที่คุมค่า configuration และแจกจ่ายไปยัง Envoy sidecar ทุกตัว"},
+    {"front":"Data plane vs Control plane","back":"Data plane = sidecar ที่จัดการ traffic จริง / Control plane = ส่วนกลางที่คุมนโยบายและแจกจ่ายค่าให้ data plane"},
+    {"front":"Gateway (Istio)","back":"CRD ที่เปิด/ปิด port และตั้งค่า TLS สำหรับ traffic ที่เข้า-ออกเมช (Layer 4-6)"},
+    {"front":"VirtualService","back":"CRD ที่กำหนดว่า request จะถูก route ไปยัง service/subset ไหน ตามเงื่อนไขหรือสัดส่วน"},
+    {"front":"DestinationRule","back":"CRD ที่ตั้งค่าพฤติกรรมปลายทาง เช่น load balancing, connection pool และนิยาม subset ของเวอร์ชัน"},
+    {"front":"ServiceEntry","back":"CRD ที่เพิ่ม service ภายนอกเมชเข้า service registry ของ Istio เพื่อควบคุม traffic ขาออกได้เหมือนภายใน"},
+    {"front":"mTLS","back":"mutual TLS — การเข้ารหัสและยืนยันตัวตนสองทางระหว่าง service อัตโนมัติผ่าน sidecar โดยแอปไม่ต้องรู้ตัว"},
+    {"front":"ASM","back":"Application Service Mesh — managed service mesh ของ Huawei Cloud ที่เข้ากันได้กับระบบนิเวศ Kubernetes/Istio"}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-7">2.7 บทที่ 7 — Cloud Native DevSecOps</h3>
+<div class="flashdeck" data-flashcards>
+<script type="application/json">
+{
+  "title": "คำศัพท์บทที่ 7 — Cloud Native DevSecOps",
+  "cards": [
+    {"front":"Agile development","back":"การพัฒนาแบบ value-driven ปรับตัวไว ส่งมอบเป็นรอบสั้นๆ ต่างจาก waterfall ที่เป็น plan-driven"},
+    {"front":"Scrum roles","back":"Product Owner (กำหนดลำดับความสำคัญงาน), Scrum Master (อำนวยความสะดวกทีม), Team (ลงมือทำงานจริง)"},
+    {"front":"DevOps","back":"วัฒนธรรม/แนวปฏิบัติที่รวม Dev กับ Ops เข้าด้วยกัน ไม่ใช่แค่ชุดเครื่องมือเพียงอย่างเดียว"},
+    {"front":"CI (Continuous Integration)","back":"การรวมโค้ดของทีมบ่อยๆ พร้อม build/test อัตโนมัติทุกครั้งที่มีการ commit"},
+    {"front":"Continuous Delivery vs Deployment","back":"Delivery = โค้ดพร้อม deploy ได้ทุกเมื่อ (ยังต้องกดปล่อยเอง) / Deployment = ปล่อยขึ้น production อัตโนมัติทันที"},
+    {"front":"HE2E","back":"Huawei End-to-End DevOps framework ที่ครอบคลุมทุกช่วงตั้งแต่ requirement จนถึง O&amp;M"},
+    {"front":"CodeArts","back":"ชุดบริการ DevOps ของ Huawei Cloud เช่น Req, Repo, Check, Build, Deploy, Pipeline, TestPlan, Artifact"},
+    {"front":"Shift-left security","back":"การขยับกิจกรรมด้านความปลอดภัยจากท้าย SDLC มาทำตั้งแต่ช่วงต้น เพื่อลดค่าใช้จ่ายในการแก้ไข"},
+    {"front":"PIA","back":"Privacy Impact Assessment — การประเมินผลกระทบด้านความเป็นส่วนตัว อยู่ใน phase Planning ของ SDLC เสมอ"},
+    {"front":"Serverless computing","back":"รูปแบบที่นักพัฒนาไม่ต้องจัดการ server เอง แพลตฟอร์มจัดสรรทรัพยากรให้อัตโนมัติตามการเรียกใช้งาน"},
+    {"front":"FaaS vs BaaS","back":"FaaS (Function as a Service) รันโค้ดเป็นฟังก์ชันตาม event / BaaS (Backend as a Service) ใช้บริการ backend สำเร็จรูปผ่าน API"},
+    {"front":"FunctionGraph","back":"บริการ FaaS ของ Huawei Cloud ที่รันโค้ดตาม event โดยไม่ต้องจัดการ server เอง"}
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2</p>
+  <ul>
+    <li>Flashcard รวม 7 ชุดตามบทที่ 1-7 รวมทั้งหมด 76 ใบ เน้นคำศัพท์เทคนิคภาษาอังกฤษที่ต้องจำแม่นสำหรับข้อสอบ</li>
+    <li>เล่นซ้ำจนพลิกได้เร็วโดยไม่ต้องคิดนาน แล้วค่อยไปทำข้อสอบจำลองในหัวข้อถัดไป</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s3"><span class="num">3.</span> ข้อสอบจำลอง — 50 ข้อ แบ่งสัดส่วนตามน้ำหนักข้อสอบจริง</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>ประเมินความพร้อมของตัวเองก่อนสอบจริง ผ่านข้อสอบจำลอง 5 ชุด ชุดละ 10 ข้อ (แต่งขึ้นใหม่ทั้งหมดจากเนื้อหาบทที่ 1-7 ไม่ใช่ข้อสอบเก่า)</li>
+  </ul>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📊</span> สัดส่วนข้อสอบต่อบท (อิงน้ำหนักข้อสอบจริงจาก exam outline)</p>
+  <div class="tablewrap">
+  <table>
+  <caption>จำนวนข้อสอบจำลองต่อบท เทียบกับน้ำหนักข้อสอบจริง</caption>
+  <thead><tr><th>บท</th><th>น้ำหนักจริง</th><th>จำนวนข้อในชุดจำลอง (จาก 50 ข้อ)</th></tr></thead>
+  <tbody>
+  <tr><td>3. Kubernetes</td><td>19%</td><td>9 ข้อ</td></tr>
+  <tr><td>5. Microservice Architecture</td><td>19%</td><td>10 ข้อ</td></tr>
+  <tr><td>2. Containers</td><td>15%</td><td>8 ข้อ</td></tr>
+  <tr><td>7. Cloud Native DevSecOps</td><td>15%</td><td>7 ข้อ</td></tr>
+  <tr><td>4. Huawei Container Services</td><td>14%</td><td>7 ข้อ</td></tr>
+  <tr><td>1. Cloud Native Overview</td><td>9%</td><td>5 ข้อ</td></tr>
+  <tr><td>6. Istio</td><td>9%</td><td>4 ข้อ</td></tr>
+  </tbody>
+  </table>
+  </div>
+  <p style="margin:8px 0 0; font-size:.88rem">ทุกข้อผสมทั้ง 7 บทกันในแต่ละชุดย่อย เพื่อจำลองสภาพข้อสอบจริงที่สลับหัวข้อไปมา ไม่ได้เรียงตามบท</p>
+</div>
+
+<h3 id="s3-1">3.1 ชุดที่ 1 (10 ข้อ)</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ข้อสอบจำลอง ชุดที่ 1",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาต้องการเก็บ URL ของฐานข้อมูลที่เปลี่ยนไปตาม environment ไว้แยกจากโค้ด และต้องการมอง 'ตัวบริการฐานข้อมูล' เป็นทรัพยากรที่แนบผ่านเครือข่ายและสลับได้โดยไม่แก้โค้ดแอปเลย ข้อใดจับคู่กับ 12-factor ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "การเก็บ URL แยกจากโค้ดคือ Config (ข้อ III) ส่วนการมองบริการฐานข้อมูลเป็นทรัพยากรแนบผ่านเครือข่ายคือ Backing services (ข้อ IV)",
+          "why": "ถูกต้อง — Config คือค่าที่ต่างกันตาม environment (เช่น URL) ส่วน Backing services คือตัวบริการเองที่มองเป็นทรัพยากรแนบผ่านเครือข่าย สลับได้โดยไม่แก้โค้ด ตรงตามนิยามทั้งสองข้อ"
+        },
+        {
+          "t": "ทั้งสองพฤติกรรมคือ Backing services (ข้อ IV) เพราะเกี่ยวกับฐานข้อมูลเหมือนกัน",
+          "why": "ผิด — การเก็บค่า URL แยกจากโค้ดตรงกับนิยามของ Config มากกว่า ไม่ใช่ Backing services ทั้งคู่"
+        },
+        {
+          "t": "ทั้งสองพฤติกรรมคือ Config (ข้อ III) เพราะเป็นเรื่องค่าคอนฟิกเหมือนกัน",
+          "why": "ผิด — การมอง 'ตัวบริการ' เป็นทรัพยากรที่แนบผ่านเครือข่ายตรงกับ Backing services (ข้อ IV) ไม่ใช่ Config ทั้งคู่"
+        },
+        {
+          "t": "ไม่เกี่ยวกับ 12-factor เพราะเป็นเรื่อง infrastructure ไม่ใช่ตัวแอปพลิเคชัน",
+          "why": "ผิด — 12-factor ครอบคลุมแนวทางออกแบบแอปให้พร้อมสำหรับคลาวด์ ซึ่งรวมถึงวิธีจัดการค่าคอนฟิกและบริการเสริมโดยตรง ไม่ใช่เรื่องนอกขอบเขต"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Immutable infrastructure เป็นหนึ่งในสี่เสาหลักของนิยาม cloud native ปี 2018 ตาม CNCF",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สี่เสาหลักปี 2018 คือ container, microservice, service mesh และ immutable infrastructure ควบคู่กับ declarative API"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — immutable infrastructure ปรากฏอยู่จริงในสี่เสาหลักตามนิยาม CNCF ปี 2018 ร่วมกับ container, microservice และ service mesh"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการรันเวิร์กโหลดขนาดเล็กจำนวนมากบนเครื่องเดียวกัน โดยต้องการเริ่มทำงานเร็วที่สุดและยัดจำนวน instance ได้มากที่สุดต่อเครื่อง ตามตารางเปรียบเทียบ VM กับ container ควรเลือกอะไร",
+      "options": [
+        {
+          "t": "ทั้งสองแบบให้ผลลัพธ์เหมือนกันทุกประการ เลือกอันไหนก็ได้",
+          "why": "ผิด — ตารางเปรียบเทียบแสดงความต่างชัดเจนหลายแกน โดยเฉพาะ startup speed และจำนวน instance ต่อ host ซึ่งต่างกันมาก ไม่ใช่เลือกอันไหนก็ได้"
+        },
+        {
+          "t": "Container เพราะเริ่มทำงานระดับวินาที/มิลลิวินาที และยัดได้มากกว่า VM ต่อ host เดียวกัน",
+          "why": "ถูกต้อง — ตารางเปรียบเทียบระบุชัดว่า container เริ่มทำงานเร็วกว่ามาก (วินาที/มิลลิวินาที เทียบกับหลายสิบวินาทีของ VM) และยัดจำนวน instance ต่อ host ได้มากกว่า ตรงกับเงื่อนไขของโจทย์ทั้งสองข้อ"
+        },
+        {
+          "t": "VM เพราะให้ isolation ระดับ system resource ที่แน่นหนากว่า container",
+          "why": "ผิด — แม้ isolation ของ VM จะแน่นกว่าจริง แต่โจทย์เน้นความเร็วเริ่มทำงานและจำนวน instance สูงสุด ซึ่งเป็นจุดแข็งของ container ไม่ใช่ VM"
+        },
+        {
+          "t": "VM เพราะมี hypervisor ช่วยจัดการทรัพยากรได้แน่นหนากว่า",
+          "why": "ผิด — hypervisor ที่คั่นกลางทำให้ VM ใช้ทรัพยากรเพิ่มขึ้นและเริ่มทำงานช้ากว่า container ไม่ตอบโจทย์ที่ต้องการความเร็วในโจทย์นี้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ผู้ดูแลระบบต้องการ deploy ฐานข้อมูล cluster บน Kubernetes โดยแต่ละ instance ต้องมี identity เฉพาะตัวและมี persistent storage แยกกันคนละก้อน (1 ต่อ 1) ควรเลือก workload ชนิดใด",
+      "options": [
+        {
+          "t": "DaemonSet เพราะรันสำเนาบนทุก node",
+          "why": "ผิด — DaemonSet ออกแบบมาให้มีสำเนาอยู่ทุก node ไม่เกี่ยวกับการให้แต่ละ instance มี identity และ storage เฉพาะตัว"
+        },
+        {
+          "t": "Job เพราะทำงานจนสำเร็จแล้วจบ",
+          "why": "ผิด — Job เหมาะกับงานครั้งเดียวที่มีจุดจบชัดเจน ไม่เหมาะกับฐานข้อมูลที่ต้องรันต่อเนื่องระยะยาว"
+        },
+        {
+          "t": "StatefulSet เพราะแต่ละ Pod มีตัวตนเฉพาะและผูก PVC แยกกัน 1 ต่อ 1",
+          "why": "ถูกต้อง — StatefulSet ออกแบบมาสำหรับแอปมีสถานะ (stateful) โดยแต่ละ Pod มี identity คงที่และมี PersistentVolumeClaim ผูกเฉพาะตัว 1 ต่อ 1 ตรงกับความต้องการของฐานข้อมูล cluster"
+        },
+        {
+          "t": "Deployment เพราะจัดการหลาย replica ได้ดี",
+          "why": "ผิด — Deployment เหมาะกับแอป stateless ที่ Pod แทนกันได้หมด ไม่รองรับการผูก storage เฉพาะตัวต่อ Pod แบบ 1 ต่อ 1"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "บริษัทมีทีมย่อย 4 ทีมเขียนบริการด้วยภาษาต่างกัน (Java, Go, Python, Node.js) ต้องการเปิดใช้ circuit breaker และ traffic management แบบเดียวกันทุกบริการ โดยไม่อยากให้แต่ละทีมต้องหา SDK เฉพาะภาษาตัวเองมาผูกกับโค้ด แนวทางใดตรงกับความต้องการนี้ที่สุด",
+      "options": [
+        {
+          "t": "ไม่มีทางทำได้เลยถ้าแต่ละทีมใช้คนละภาษา ต้องรวมเป็นภาษาเดียวก่อน",
+          "why": "ผิด — นี่คือจุดประสงค์หลักของ non-intrusive governance ตั้งแต่ต้น คือทำ governance ข้ามหลายภาษาได้โดยไม่ต้องรวมภาษาให้เหมือนกัน"
+        },
+        {
+          "t": "รวมทุกบริการเป็น monolith เดียวเพื่อให้ควบคุมง่ายขึ้น",
+          "why": "ผิด — การรวมเป็น monolith ขัดกับสถาปัตยกรรม microservice ที่มีอยู่เดิม และไม่ใช่คำตอบสำหรับปัญหาเรื่อง governance ข้ามภาษา"
+        },
+        {
+          "t": "ให้แต่ละทีมหา SDK เฉพาะภาษาของตัวเองมาผูกกับโค้ดแยกกัน เช่น ServiceComb สำหรับ Go",
+          "why": "ผิด — แนวทางนี้คือ intrusive governance ซึ่งขัดกับเงื่อนไขที่โจทย์ระบุว่าไม่อยากให้แต่ละทีมต้องหา SDK เฉพาะภาษามาผูกกับโค้ด"
+        },
+        {
+          "t": "ใช้ non-intrusive governance ผ่าน service mesh เช่น Istio/ASM ที่ทำงานผ่าน sidecar proxy ไม่ผูกกับภาษาใดภาษาหนึ่ง",
+          "why": "ถูกต้อง — จุดเด่นของ non-intrusive governance คือ sidecar proxy ทำงานนอกโปรเซสแอปและไม่สนใจภาษาที่แอปเขียน ตรงกับความต้องการที่มี 4 ภาษาต่างกันแต่ต้องการ governance แบบเดียวกัน"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์บทที่ 6 Istio Gateway ใช้กำหนดว่า request จะถูก route ไปยัง service หรือ subset ใด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — Gateway ควบคุมเฉพาะ Layer 4-6 (port, TLS) ที่ทางเข้า-ออกเมช ส่วนการ route ไปยัง service/subset เป็นหน้าที่ของ VirtualService"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — หน้าที่กำหนดปลายทางของ request เป็นของ VirtualService ไม่ใช่ Gateway ซึ่งทำหน้าที่เปิด/ปิด port และตั้งค่า TLS ที่ทางเข้า-ออกเมชเท่านั้น"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีม platform engineer ต้องการเพิ่มความสามารถ service discovery อัตโนมัติและมี API gateway คั่นกลาง ความสามารถนี้จัดอยู่ในชั้นใดของ Cloud Native Technology Stack",
+      "options": [
+        {
+          "t": "Orchestration and management",
+          "why": "ถูกต้อง — service discovery, API gateway และ service mesh ถูกจัดไว้ในชั้น Orchestration and management ซึ่งทำหน้าที่ควบคุมการทำงานร่วมกันของ service จำนวนมาก"
+        },
+        {
+          "t": "Underlying technologies",
+          "why": "ผิด — ชั้นนี้เป็นรากฐานระดับ storage/runtime/network ไม่ใช่เรื่อง service discovery หรือ API gateway ซึ่งอยู่ชั้นที่สูงกว่า"
+        },
+        {
+          "t": "Toolchain",
+          "why": "ผิด — Toolchain เน้นเครื่องมือ configuration, image repository, security และ secret management ไม่เกี่ยวกับการค้นหาหรือเชื่อมต่อ service"
+        },
+        {
+          "t": "Application definition and development",
+          "why": "ผิด — ชั้นนี้เน้นเครื่องมือสร้าง/นิยามแอป เช่น database services, message queue ไม่ใช่เรื่องการค้นหา/เชื่อมต่อ service กัน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมความปลอดภัยต้องทำ security and privacy impact assessment (PIA) ให้กับฟีเจอร์ใหม่ ตามกรอบ 'Assuring Security Throughout R&amp;D' ของ Huawei ควรทำในช่วง (phase) ใดของ SDLC",
+      "options": [
+        {
+          "t": "Coding &amp; build เพราะเป็นงานประเมินความเสี่ยงที่ต้องทำระหว่างเขียนโค้ด",
+          "why": "ผิด — PIA เป็นงานประเมินความเสี่ยงที่ต้องทำก่อนเริ่มเขียนโค้ดจริง ไม่ใช่งานที่ทำระหว่างขั้นตอน coding/building ซึ่งเน้น code scanning, code review แทน"
+        },
+        {
+          "t": "Planning เพราะเป็นการประเมินความเสี่ยงตั้งแต่ขั้นวางแผน/ออกแบบ ก่อนเริ่มเขียนโค้ดจริง",
+          "why": "ถูกต้อง — ตามกรอบงานของ Huawei, PIA อยู่ใน phase Planning คู่กับ security requirements และ threat modeling ซึ่งทั้งหมดต้องทำก่อนเริ่ม coding"
+        },
+        {
+          "t": "Verification เพราะเป็นการทดสอบความปลอดภัยเช่นเดียวกับ penetration test",
+          "why": "ผิด — Verification เน้น penetration test, fuzz testing และ dynamic analysis ซึ่งเป็นการทดสอบหลังมีโค้ดแล้ว ต่างจาก PIA ที่เป็นงานประเมินความเสี่ยงตั้งแต่ต้น"
+        },
+        {
+          "t": "Release and O&amp;M เพราะต้องตรวจสอบครั้งสุดท้ายก่อนปล่อยเวอร์ชัน",
+          "why": "ผิด — Release and O&amp;M เน้น final security review และ emergency response plan ซึ่งเกิดขึ้นท้ายสุดของวงจร ไม่ใช่ช่วงที่ทำ PIA"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "CCI (Cloud Container Instance) ของ Huawei Cloud ต้องสร้าง cluster และ master node ก่อน ถึงจะเริ่มรันแอปพลิเคชันแบบ containerized ได้",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — จุดขายหลักของ CCI คือ serverless container engine ที่ไม่ต้องสร้าง cluster, master node หรือ worker node เองเลย เริ่มรันแอปได้ทันที"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — CCI ออกแบบมาให้ไม่ต้องสร้าง cluster/master/worker node เลย ต่างจาก CCE ที่ยังต้องสร้าง cluster (แม้ไม่ต้องดูแล master)"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "องค์กรหนึ่งต้องการให้ image เดียวกันใช้งานได้กับทั้ง dev, test และ production เพียงแค่เปลี่ยนค่าคอนฟิกที่ผูกไว้ โดยไม่ต้อง build image ใหม่ทุกครั้งที่ค่าคอนฟิกเปลี่ยน ควรใช้ออบเจกต์ Kubernetes ใดเป็นหลัก",
+      "options": [
+        {
+          "t": "สร้าง Deployment แยกกันสำหรับแต่ละ environment ที่มีโค้ดต่างกัน",
+          "why": "ผิด — การแยกโค้ดต่างกันทำให้ดูแลรักษายากขึ้นมากและเสี่ยงต่อความไม่สอดคล้องระหว่าง environment ทั้งที่ ConfigMap แก้ปัญหานี้ได้อยู่แล้วโดยใช้ image เดียวกัน"
+        },
+        {
+          "t": "แก้ environment variable ในตัว container image โดยตรงทุกครั้งที่ deploy",
+          "why": "ผิด — วิธีนี้ยังต้องแก้ image ทุกครั้งซึ่งขัดกับเงื่อนไขที่โจทย์ต้องการไม่ build image ใหม่ ConfigMap ช่วยแยกค่าคอนฟิกออกมาแทนได้"
+        },
+        {
+          "t": "ConfigMap ที่แยกไว้ต่าง environment แล้วให้ Pod อ้างอิงผ่าน environment variable หรือ volume",
+          "why": "ถูกต้อง — นี่คือจุดประสงค์หลักของ ConfigMap โดยตรง คือแยกค่าคอนฟิกออกจาก image เพื่อให้ image เดียวกันใช้ได้กับหลาย environment เพียงแค่เปลี่ยน ConfigMap ที่ผูกไว้"
+        },
+        {
+          "t": "Secret เพราะให้ความปลอดภัยสูงกว่า ConfigMap เสมอ",
+          "why": "ผิด — URL/ค่าคอนฟิกทั่วไปที่ไม่ใช่ข้อมูลอ่อนไหวเหมาะกับ ConfigMap มากกว่า Secret ควรสงวนไว้สำหรับข้อมูลที่ต้องปกปิดจริงๆ เช่นรหัสผ่าน"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 ชุดที่ 2 (10 ข้อ)</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ข้อสอบจำลอง ชุดที่ 2",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนากำลังตัดสินใจว่าจะ build image ยังไงให้ประหยัดพื้นที่ที่สุดเมื่อมีหลาย image ที่ใช้ base layer เดียวกัน ควรอาศัยกลไกใดของ container",
+      "options": [
+        {
+          "t": "Namespace เพราะแยกมุมมองของ process แต่ละกลุ่ม",
+          "why": "ผิด — namespace เกี่ยวกับการแยกมุมมองของ process (PID, network, mount ฯลฯ) ไม่เกี่ยวกับโครงสร้าง layer ของ image"
+        },
+        {
+          "t": "Hypervisor เพราะจำลองฮาร์ดแวร์ให้แต่ละ container แยกกัน",
+          "why": "ผิด — container ไม่ใช้ hypervisor เลย นี่คือกลไกของ VM ต่างหาก"
+        },
+        {
+          "t": "cgroups เพราะจำกัดการใช้ทรัพยากรของแต่ละ container",
+          "why": "ผิด — cgroups ทำหน้าที่จำกัด/จัดสรรทรัพยากร (CPU, memory) ไม่เกี่ยวกับการประหยัดพื้นที่ image ผ่านการแชร์ layer"
+        },
+        {
+          "t": "UnionFS เพราะซ้อน image เป็นชั้น ทำให้หลาย image reuse layer เดียวกันได้",
+          "why": "ถูกต้อง — UnionFS เป็นระบบไฟล์ที่ทำให้ image ถูกเก็บเป็นชั้น (layer) เมื่อหลาย image ใช้ base layer เดียวกัน ระบบจะ reuse layer นั้นแทนการเก็บซ้ำ ประหยัดพื้นที่ได้จริง"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Container runtimes ถูกจัดอยู่ในชั้น Underlying technologies ของ Cloud Native Technology Stack ไม่ใช่ชั้น Orchestration and management",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — container runtimes อยู่ในชั้น Underlying technologies ตามผังจริง ไม่ใช่ Orchestration and management ซึ่งเป็นชั้นที่ควบคุม service discovery/API gateway/service mesh แทน"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — Cloud Native Technology Stack จัด container runtimes ไว้คู่กับ cloud native storage และ cloud native networks ในชั้น Underlying technologies ซึ่งเป็นรากฐานที่ชั้นบนต้องพึ่งพา"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "หลังจากสร้าง CCE cluster เสร็จแล้ว ทีมต้องการเปลี่ยนจาก VPC network model เป็น Tunnel network model เพราะเจอปัญหา route quota ของ VPC ควรทำอย่างไร",
+      "options": [
+        {
+          "t": "ต้องสร้าง cluster ใหม่ทั้งลูกโดยเลือก Tunnel network ตั้งแต่ตอนสร้าง เพราะ Network Model แก้ไม่ได้หลังสร้าง cluster แล้ว",
+          "why": "ถูกต้อง — สไลด์ระบุตรงว่า Network Model, VPC, Container CIDR Block และ Service CIDR Block ล้วนแก้ไม่ได้หลังสร้าง cluster ทางเดียวที่ทำได้คือสร้าง cluster ใหม่และเลือก network model ที่ต้องการตั้งแต่แรก"
+        },
+        {
+          "t": "ขยาย Cluster Scale เพื่อให้ route quota เพิ่มขึ้นแทนการเปลี่ยน network model",
+          "why": "ผิด — Cluster Scale เกี่ยวกับจำนวน node สูงสุดที่ cluster รองรับ ไม่ได้แก้ปัญหา route quota ของ VPC ที่ผูกกับ network model โดยตรง"
+        },
+        {
+          "t": "เปลี่ยน subnet ของ node เพียงอย่างเดียวก็เพียงพอ",
+          "why": "ผิด — การเปลี่ยน subnet ของ node แก้ไขได้ทีหลังจริง แต่ไม่ใช่วิธีเปลี่ยน network model ซึ่งเป็นค่าคนละส่วนที่แก้ไม่ได้เลยหลังสร้าง cluster"
+        },
+        {
+          "t": "แก้ค่า Network Model ในหน้า Settings ของ cluster ที่มีอยู่ได้ทันที",
+          "why": "ผิด — Network Model เป็นค่าที่แก้ไม่ได้หลังสร้าง cluster แล้ว ไม่มีหน้า Settings ให้เปลี่ยนค่านี้ทีหลัง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องรันงาน batch computing ขนาดใหญ่ที่มีช่วงเวลาโหลดสูงมากเป็นครั้งคราว (burst) แล้วกลับไปว่างเปล่า และไม่อยากดูแล cluster ถาวร ควรเลือกบริการ compute ใดของ Huawei Cloud",
+      "options": [
+        {
+          "t": "SWR เพราะช่วยจัดการ image ได้รวดเร็ว",
+          "why": "ผิด — SWR เป็นบริการ image registry ไม่ใช่บริการ compute สำหรับรัน batch job"
+        },
+        {
+          "t": "CCI เพราะเป็น serverless container engine เหมาะกับ batch/burst scale-out โดยไม่ต้องสร้าง cluster เอง",
+          "why": "ถูกต้อง — CCI ออกแบบมาสำหรับ batch computing, HPC และ burst scale-out โดยเฉพาะ ไม่ต้องสร้าง cluster/master/worker และคิดค่าใช้จ่ายแบบ pay-per-use หน่วยวินาที ตรงกับโจทย์ที่มีโหลดเป็นครั้งคราว"
+        },
+        {
+          "t": "CCE มาตรฐาน เพราะรองรับทุกสถานการณ์อยู่แล้ว",
+          "why": "ผิด — แม้ CCE จะรองรับได้กว้าง แต่ยังต้องสร้างและดูแล cluster ตลอดเวลาแม้ในช่วงที่ไม่มีโหลด ไม่ตอบโจทย์ 'ไม่อยากดูแล cluster ถาวร'"
+        },
+        {
+          "t": "CCE Turbo เพราะเร็วที่สุดในบรรดาบริการทั้งหมด",
+          "why": "ผิด — แม้ CCE Turbo จะเร็วกว่า CCE มาตรฐาน แต่ก็ยังต้องสร้างและดูแล cluster อยู่ตลอด ไม่ตอบโจทย์ที่ไม่ต้องการดูแล cluster ถาวรสำหรับงาน burst เป็นครั้งคราว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามนิยามในบทที่ 5 SOA (Service-Oriented Architecture) ถือเป็นขั้นตอนวิวัฒนาการก่อนหน้า microservice architecture ไม่ใช่สถาปัตยกรรมเดียวกัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — บทที่ 5 อธิบายเส้นทางวิวัฒนาการของสถาปัตยกรรมซอฟต์แวร์เป็นลำดับ monolith → SOA → microservices โดย SOA เป็นขั้นกลางที่มีลักษณะและข้อจำกัดต่างจาก microservice architecture"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — เนื้อหาบทที่ 5 อธิบายเส้นทางวิวัฒนาการ monolith → SOA → microservices ชัดเจนว่าเป็นคนละขั้นตอนกัน ไม่ใช่สถาปัตยกรรมเดียวกัน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการติดตามว่า request หนึ่งตัวที่วิ่งผ่านหลาย microservice ไปช้าที่จุดไหน เพื่อหาจุดคอขวด ควรใช้องค์ประกอบใดของสถาปัตยกรรม microservice",
+      "options": [
+        {
+          "t": "Config center เพราะจัดการค่าคอนฟิกของทุก service",
+          "why": "ผิด — config center เกี่ยวกับการจัดการค่าคอนฟิก ไม่ใช่เครื่องมือติดตามเส้นทางของ request ข้าม service"
+        },
+        {
+          "t": "Circuit breaker เพราะป้องกันการเรียก service ที่ล้มเหลวซ้ำๆ",
+          "why": "ผิด — circuit breaker ทำหน้าที่ตัดการเรียก service ที่ล้มเหลว ไม่ใช่เครื่องมือที่ใช้ดูว่า request ช้าที่จุดไหน"
+        },
+        {
+          "t": "Distributed tracing เพราะติดตาม request ข้ามหลาย service เพื่อดูจุดที่ช้าหรือพัง",
+          "why": "ถูกต้อง — distributed tracing คือองค์ประกอบที่ออกแบบมาเพื่อติดตามเส้นทางของ request เดียวที่วิ่งข้ามหลาย microservice ทำให้เห็นว่าจุดไหนใช้เวลานานหรือเกิดปัญหา"
+        },
+        {
+          "t": "Service registry เพราะเก็บรายชื่อ service ทั้งหมดในระบบ",
+          "why": "ผิด — service registry ใช้สำหรับให้ service ค้นหากันเจอ ไม่ใช่เครื่องมือติดตามเส้นทางการทำงานของ request"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ผู้จัดการโปรเจกต์เข้าใจว่า 'การทำ DevOps คือการซื้อเครื่องมือ CI/CD มาติดตั้งให้ทีม' ข้อใดอธิบายได้ถูกต้องที่สุดตามเนื้อหาบทที่ 7",
+      "options": [
+        {
+          "t": "DevOps กับ Agile เป็นคำที่ใช้แทนกันได้ทุกบริบทโดยไม่มีความต่าง",
+          "why": "ผิด — Agile เน้นกระบวนการพัฒนาซอฟต์แวร์แบบคล่องตัว ส่วน DevOps ขยายไปถึงความร่วมมือระหว่าง Dev และ Ops ตลอดวงจรการส่งมอบ ทั้งสองเกี่ยวข้องกันแต่ไม่ใช่คำเดียวกัน"
+        },
+        {
+          "t": "DevOps ใช้ได้เฉพาะกับทีมที่มีนักพัฒนามากกว่า 100 คนเท่านั้น",
+          "why": "ผิด — ไม่มีข้อกำหนดเรื่องขนาดทีมในนิยาม DevOps ที่บทเรียนอธิบายไว้ เป็นข้อความที่ไม่เกี่ยวข้องกับนิยามจริง"
+        },
+        {
+          "t": "ถูกต้องแล้ว เพราะ DevOps คือชุดเครื่องมือ CI/CD เป็นหลัก",
+          "why": "ผิด — เนื้อหาบทที่ 7 เน้นย้ำว่า DevOps เป็นวัฒนธรรมและแนวปฏิบัติ (culture/practice) ไม่ใช่แค่เครื่องมือ การมีเครื่องมือ CI/CD เพียงอย่างเดียวไม่ได้แปลว่าองค์กรทำ DevOps สำเร็จ"
+        },
+        {
+          "t": "DevOps เป็นวัฒนธรรม/แนวปฏิบัติที่รวม Dev กับ Ops เข้าด้วยกัน เครื่องมือเป็นเพียงส่วนสนับสนุน ไม่ใช่ตัวชี้วัดหลัก",
+          "why": "ถูกต้อง — บทที่ 7 นิยาม DevOps ว่าเป็นวัฒนธรรมและแนวปฏิบัติที่ต้องเปลี่ยนวิธีทำงานร่วมกันระหว่างทีม Dev และ Ops เครื่องมืออย่าง CI/CD ช่วยสนับสนุนแต่ไม่ใช่ตัวกำหนดความสำเร็จของ DevOps"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ServiceEntry เป็น CRD ที่ใช้เพิ่ม service ที่อยู่นอกเมชเข้าไปใน service registry ของ Istio เพื่อให้ควบคุม traffic ขาออกไปยังปลายทางนั้นได้เหมือน traffic ภายในเมช",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — คำอธิบายในโจทย์ตรงกับหน้าที่ของ ServiceEntry จริง คือเพิ่ม service นอกเมชเข้า registry เพื่อควบคุม traffic ขาออกได้เหมือนภายใน"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ServiceEntry ใช้เพิ่ม service ที่อยู่นอกเมช (เช่น API ภายนอกหรือฐานข้อมูลบน VM) เข้าไปใน service registry ภายในของ Istio ทำให้ traffic ที่ออกไปยังปลายทางนั้นถูกจัดการด้วยกลไกเดียวกับ traffic ภายในเมช"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "องค์กรต้องการอัปเกรดเวอร์ชันของ governance logic (เช่น เพิ่ม retry policy ใหม่) โดยไม่ต้องการ build และ deploy โค้ดแอปพลิเคชันของทุกทีมใหม่ทั้งหมด ควรเลือกแนวทางใด",
+      "options": [
+        {
+          "t": "Non-intrusive governance ผ่าน sidecar proxy เพราะอัปเกรด sidecar image แยกจากแอปได้โดยไม่ต้อง build แอปใหม่",
+          "why": "ถูกต้อง — จุดเด่นของ non-intrusive governance (เช่น Istio) คือ governance logic อยู่ใน sidecar proxy แยกต่างหาก การอัปเกรดทำได้โดยเปลี่ยน sidecar image เท่านั้น ไม่ต้อง build/deploy แอปของทีมต่างๆ ใหม่"
+        },
+        {
+          "t": "Intrusive governance ด้วย SDK ที่ฝังในโค้ดแอปโดยตรง เพราะควบคุมได้ละเอียดกว่า",
+          "why": "ผิด — intrusive governance ต้อง build/deploy แอปใหม่ทุกครั้งที่อัปเกรดเวอร์ชัน SDK ซึ่งขัดกับเงื่อนไขของโจทย์ที่ไม่ต้องการ deploy โค้ดแอปใหม่"
+        },
+        {
+          "t": "ไม่มีทางอัปเกรด governance logic ได้โดยไม่กระทบแอปเลยไม่ว่าจะใช้แนวทางใด",
+          "why": "ผิด — non-intrusive governance ถูกออกแบบมาเพื่อแก้ปัญหานี้โดยเฉพาะ คือแยก governance logic ออกจากแอปได้อย่างสมบูรณ์"
+        },
+        {
+          "t": "รวม governance logic เข้าไปในทุกแอปให้เหมือนกันเพื่อลดความซับซ้อน",
+          "why": "ผิด — การฝัง logic เข้าไปในทุกแอปคือแนวทาง intrusive ซึ่งยังต้อง build/deploy แอปใหม่ทุกครั้งที่อัปเกรด ไม่ตอบโจทย์"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "นักศึกษาคนหนึ่งเข้าใจว่า Secret ของ Kubernetes ปลอดภัย 100% โดยอัตโนมัติเพราะถูก 'เข้ารหัส' เสมอ ข้อใดแก้ความเข้าใจผิดนี้ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "Secret ไม่ต่างจาก ConfigMap เลยในทุกด้าน จึงไม่มีข้อดีด้านความปลอดภัยเพิ่มขึ้น",
+          "why": "ผิด — Secret มีข้อดีด้านความปลอดภัยจริง เช่น การจำกัดให้เฉพาะ Pod ที่ร้องขอเท่านั้นมองเห็นได้ แต่การเข้ารหัสฐาน base64 เพียงอย่างเดียวไม่ใช่ encryption ที่ปลอดภัยเต็มรูปแบบ"
+        },
+        {
+          "t": "Secret ปลอดภัยกว่า ConfigMap ในแง่การควบคุมการเข้าถึง แต่ base64 เพียงอย่างเดียวไม่ใช่ encryption ที่ปลอดภัยจริงจัง ต้องเปิด encryption at rest เพิ่มที่ etcd",
+          "why": "ถูกต้อง — Secret ให้ความปลอดภัยที่ดีกว่าในแง่การควบคุมการเข้าถึง (เฉพาะ Pod ที่ร้องขอเท่านั้นมองเห็นได้) แต่ค่าเริ่มต้นเข้ารหัสฐานแบบ base64 ซึ่งถอดกลับง่าย การเข้ารหัสที่ปลอดภัยจริงจังต้องเปิดใช้งานเพิ่มเติมที่ระดับ etcd"
+        },
+        {
+          "t": "Secret ควรเลิกใช้ไปเลยเพราะไม่ปลอดภัยกว่า ConfigMap แม้แต่น้อย",
+          "why": "ผิด — Secret ยังมีข้อดีด้านการควบคุมการเข้าถึงที่ ConfigMap ไม่มี การเลิกใช้ไปเลยไม่ใช่คำตอบที่ถูกต้อง เพียงแต่ต้องเข้าใจข้อจำกัดของมันให้ถูกต้อง"
+        },
+        {
+          "t": "ถูกต้องแล้ว เพราะ Secret เข้ารหัสด้วย encryption ระดับสูงเป็นค่าเริ่มต้นเสมอ",
+          "why": "ผิด — ค่าเริ่มต้นของ Secret เข้ารหัสฐานแบบ base64 เท่านั้น ซึ่งถอดกลับเป็นข้อความปกติได้ง่ายมาก ไม่ใช่ encryption ที่ปลอดภัยจริงจัง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 ชุดที่ 3 (10 ข้อ)</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ข้อสอบจำลอง ชุดที่ 3",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "นักพัฒนาเขียนสคริปต์ที่ต้อง build จาก Ubuntu image พื้นฐาน แล้วคัดลอกไฟล์แอปเข้าไป และกำหนดคำสั่งที่รันตอน container เริ่มทำงาน ควรใช้ Dockerfile instruction ชุดใดตามลำดับ",
+      "options": [
+        {
+          "t": "RUN สำหรับเลือก base image, COPY สำหรับกำหนดคำสั่งเริ่มต้น, FROM สำหรับคัดลอกไฟล์",
+          "why": "ผิด — สลับหน้าที่ของ instruction กันหมด FROM ใช้เลือก base image, COPY ใช้คัดลอกไฟล์ ไม่ใช่ RUN หรือ FROM ตามที่ระบุ"
+        },
+        {
+          "t": "ENTRYPOINT สำหรับเลือก base image, RUN สำหรับคัดลอกไฟล์, FROM สำหรับกำหนดคำสั่งเริ่มต้น",
+          "why": "ผิด — ENTRYPOINT ไม่ได้ใช้เลือก base image และ RUN ไม่ได้ใช้คัดลอกไฟล์ สลับหน้าที่กันทั้งหมด"
+        },
+        {
+          "t": "FROM สำหรับเลือก base image, COPY สำหรับคัดลอกไฟล์แอป, CMD/ENTRYPOINT สำหรับกำหนดคำสั่งที่รันตอนเริ่ม container",
+          "why": "ถูกต้อง — ลำดับนี้ตรงกับหน้าที่ของแต่ละ instruction: FROM เลือก base image, COPY คัดลอกไฟล์เข้า image, และ CMD/ENTRYPOINT กำหนดคำสั่งที่รันเมื่อ container เริ่มทำงาน"
+        },
+        {
+          "t": "COPY สำหรับเลือก base image, FROM สำหรับกำหนดคำสั่งเริ่มต้น, RUN สำหรับคัดลอกไฟล์",
+          "why": "ผิด — COPY ใช้คัดลอกไฟล์ไม่ใช่เลือก base image และ FROM ใช้เลือก base image ไม่ใช่กำหนดคำสั่งเริ่มต้น สลับหน้าที่กันทั้งหมด"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตาม container lifecycle การที่ container ถูกสร้างขึ้นแล้วแต่ยังไม่เริ่มทำงาน (ยังไม่ execute) ถือเป็นสถานะเดียวกับ 'Running'",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สถานะที่สร้างแล้วแต่ยังไม่เริ่มทำงานคือ 'Created' ซึ่งเป็นคนละสถานะกับ 'Running' ที่หมายถึง container กำลังทำงานอยู่จริง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — Created และ Running เป็นคนละสถานะกันใน container lifecycle การสร้างแล้วยังไม่เริ่มทำงานคือ Created ไม่ใช่ Running"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีม SRE ต้องการเปิดให้บริการ production เข้าถึงได้จากอินเทอร์เน็ตสาธารณะโดยตรง ผ่านตัวกระจายโหลดภายนอก ควรเลือก Service ชนิดใด",
+      "options": [
+        {
+          "t": "ClusterIP เพราะปลอดภัยที่สุด",
+          "why": "ผิด — ClusterIP เข้าถึงได้เฉพาะภายในคลัสเตอร์เท่านั้น ไม่สามารถเปิดให้อินเทอร์เน็ตสาธารณะเข้าถึงได้โดยตรงตามที่โจทย์ต้องการ"
+        },
+        {
+          "t": "NodePort เพราะเปิดพอร์ตบนทุก node ให้เข้าถึงได้เหมือนกัน",
+          "why": "ผิด — NodePort เหมาะกับการเปิดให้เข้าถึงจากภายนอกแบบง่ายหรือทดสอบผ่าน IP ของ node โดยตรง แต่ไม่เหมาะกับ production ที่ต้องการตัวกระจายโหลดจริงจังเหมือน LoadBalancer"
+        },
+        {
+          "t": "Headless Service เพราะไม่มี cluster IP ทำให้ปลอดภัยกว่า",
+          "why": "ผิด — Headless Service ไม่มี cluster IP และเข้าถึงได้เฉพาะภายในคลัสเตอร์เท่านั้น ไม่เหมาะกับการเปิดสู่อินเทอร์เน็ตสาธารณะ"
+        },
+        {
+          "t": "LoadBalancer เพราะเชื่อมกับตัวกระจายโหลดภายนอกและเปิดสู่อินเทอร์เน็ตสาธารณะได้",
+          "why": "ถูกต้อง — LoadBalancer Service ถูกออกแบบมาเพื่อเชื่อมกับตัวกระจายโหลดของผู้ให้บริการคลาวด์และเปิดให้เข้าถึงจากอินเทอร์เน็ตสาธารณะได้โดยตรง ตรงกับความต้องการของทีม SRE"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการให้แอปที่รันบน CCE Turbo cluster ได้ latency ต่ำที่สุดในการสื่อสารเครือข่าย ควรเลือก network model ใด",
+      "options": [
+        {
+          "t": "Cloud Native 2.0 network เพราะใช้ passthrough networking และมี latency ต่ำสุดในบรรดา 3 แบบ แต่เลือกได้เฉพาะ CCE Turbo",
+          "why": "ถูกต้อง — Cloud Native 2.0 network ใช้กลไก passthrough ที่ผูกกับโครงสร้าง CCE Turbo โดยเฉพาะ ให้ latency ต่ำที่สุดและประสิทธิภาพสูงสุดในบรรดา network model ทั้ง 3 แบบของ CCE"
+        },
+        {
+          "t": "Tunnel network เพราะไม่ผูกกับ route quota",
+          "why": "ผิด — Tunnel network มีข้อดีเรื่องไม่ผูกกับ route quota แต่ต้องแลกกับ overhead จากการ encapsulate ทำให้ไม่ใช่ตัวเลือกที่ latency ต่ำที่สุด"
+        },
+        {
+          "t": "ทั้ง 3 แบบให้ latency เท่ากันทุกประการ เพราะรันบน CCE Turbo เหมือนกัน",
+          "why": "ผิด — network model ทั้ง 3 แบบมีกลไกต่างกันชัดเจนและให้ประสิทธิภาพต่างกัน ไม่ใช่ latency เท่ากันหมด"
+        },
+        {
+          "t": "VPC network เพราะเชื่อม VPC Router โดยตรง",
+          "why": "ผิด — VPC network แม้ performance จะดี แต่ยังถูกจำกัดโดย route quota ของ VPC และไม่ใช่ตัวเลือกที่มี latency ต่ำที่สุดในบรรดา 3 แบบ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามเนื้อหาบทที่ 5 ServiceStage เป็นชื่อของ microservice framework ที่ implement มาตรฐาน Spring Cloud/Dubbo API ส่วน CSE เป็น PaaS สำหรับ deploy และจัดการ microservice",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — คำอธิบายในโจทย์สลับหน้าที่ของ ServiceStage กับ CSE กัน ที่ถูกต้องคือ ServiceStage เป็น PaaS ส่วน CSE เป็น framework ที่ implement มาตรฐานดังกล่าว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สลับชื่อกัน ServiceStage คือ PaaS สำหรับ deploy/จัดการ microservice ส่วน CSE (Cloud Service Engine) ต่างหากที่เป็น framework ที่ implement มาตรฐาน Spring Cloud/Dubbo API"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีม DevOps ต้องการปล่อยฟีเจอร์ใหม่ให้ผู้ใช้บางส่วน (เช่น 10%) ก่อน เพื่อดูผลตอบรับก่อนปล่อยเต็มรูปแบบ ควรใช้กลไกใดของ Istio",
+      "options": [
+        {
+          "t": "ต้องเขียนโค้ดแอปเพิ่มเพื่อสุ่มผู้ใช้เอง เพราะ Istio ทำ canary release ไม่ได้",
+          "why": "ผิด — Istio รองรับ canary release ผ่าน VirtualService/DestinationRule โดยไม่ต้องแก้โค้ดแอปเลย ตรงกับจุดเด่นของ non-intrusive governance"
+        },
+        {
+          "t": "VirtualService กำหนดสัดส่วน traffic (weight) ไปยัง subset เวอร์ชันเก่า/ใหม่ ร่วมกับ DestinationRule ที่นิยาม subset เหล่านั้น",
+          "why": "ถูกต้อง — การทำ canary release ด้วยสัดส่วน traffic ทำผ่าน VirtualService ที่กำหนดน้ำหนัก (weight) ของแต่ละ subset โดย subset เหล่านั้นถูกนิยามไว้ใน DestinationRule ก่อน ตรงกับ use case ที่โจทย์ต้องการ"
+        },
+        {
+          "t": "Gateway เพียงอย่างเดียว เพราะควบคุม traffic ที่เข้าเมช",
+          "why": "ผิด — Gateway ควบคุมเฉพาะการเปิด/ปิด port และ TLS ที่ทางเข้าเมช ไม่ได้มีกลไกแบ่งสัดส่วน traffic ไปยัง subset ต่างๆ"
+        },
+        {
+          "t": "ServiceEntry เพราะควบคุม traffic ขาออกนอกเมช",
+          "why": "ผิด — ServiceEntry ใช้เพิ่ม service ภายนอกเมชเข้า registry ไม่เกี่ยวกับการแบ่งสัดส่วน traffic ระหว่างเวอร์ชันภายในเมช"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาเขียนแอปที่เก็บ session state ไว้ในหน่วยความจำของแต่ละ instance เอง ทำให้ scale out แล้วผู้ใช้บางคนหลุดจาก session เดิม ข้อใดคือ 12-factor ที่แอปนี้ทำผิด",
+      "options": [
+        {
+          "t": "IX. Disposability เพราะแอปเริ่ม/หยุดทำงานช้าเกินไป",
+          "why": "ผิด — โจทย์ไม่ได้พูดถึงความเร็วในการเริ่ม/หยุดทำงานของแอปเลย ปัญหาคือเรื่องการเก็บ state ไว้ในหน่วยความจำ instance เดียว"
+        },
+        {
+          "t": "II. Dependencies เพราะไม่ได้ประกาศ dependency ให้ชัดเจน",
+          "why": "ผิด — ปัญหาของโจทย์คือเรื่อง state ในหน่วยความจำ ไม่ใช่การประกาศ dependency ของแอป"
+        },
+        {
+          "t": "VI. Processes เพราะแอปควรรันแบบ stateless และแชร์ข้อมูลผ่าน backing service แทนการเก็บ state ไว้ในหน่วยความจำของ instance เอง",
+          "why": "ถูกต้อง — 12-factor ข้อ VI (Processes) ระบุว่าแอปควรรันเป็น process ที่ไม่มี state สะสมในตัวเอง หากต้องแชร์ข้อมูลข้าม request ควรใช้ backing service เช่น cache หรือฐานข้อมูลแทน การเก็บ session ไว้ในหน่วยความจำ instance เดียวขัดกับหลักการนี้โดยตรง"
+        },
+        {
+          "t": "XI. Logs เพราะไม่ได้ส่ง log ออกเป็น event stream",
+          "why": "ผิด — โจทย์พูดถึงปัญหาเรื่อง session state หายเมื่อ scale out ไม่เกี่ยวกับวิธีจัดการ log เลย"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามกรอบงาน HE2E ของ Huawei CodeArts เป็นชื่อของ container registry ที่ใช้แทน SWR",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — CodeArts เป็นชุดบริการ DevOps (เช่น Req, Repo, Check, Build, Deploy, Pipeline, TestPlan, Artifact) ไม่ใช่ container registry ซึ่งเป็นหน้าที่ของ SWR ต่างหาก"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — CodeArts ไม่ใช่ container registry เป็นชุดบริการ DevOps ที่ครอบคลุมทุกช่วงของ HE2E framework ส่วน SWR ต่างหากที่ทำหน้าที่เป็น image registry"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมกำลังตัดสินใจว่าจะย้ายแอป legacy ที่รันบน VM เดิมขึ้นมาเป็น container บน Huawei Cloud ควรอ้างอิงแนวทางใดที่ตรงกับสิ่งที่บทที่ 4 กล่าวถึงโดยตรง",
+      "options": [
+        {
+          "t": "ไม่มีแนวทางที่ชัดเจนสำหรับกรณีนี้ ต้องทำเองทั้งหมดโดยไม่มีบริการสนับสนุน",
+          "why": "ผิด — Huawei Cloud มี container-based cloud migration solution รองรับกรณีนี้โดยตรงตามที่บทที่ 4 กล่าวถึง"
+        },
+        {
+          "t": "ใช้ ServiceEntry ของ Istio เพื่อย้ายแอปขึ้น container",
+          "why": "ผิด — ServiceEntry เป็นกลไกของ service mesh สำหรับเพิ่ม service นอกเมชเข้า registry ไม่เกี่ยวกับกระบวนการย้ายแอปขึ้น container เลย"
+        },
+        {
+          "t": "ต้องเขียนแอปใหม่ทั้งหมดด้วยภาษาที่ Kubernetes รองรับเท่านั้น",
+          "why": "ผิด — การ containerize แอป ไม่จำเป็นต้องเขียนใหม่ทั้งหมดด้วยภาษาเฉพาะ เพราะ container รองรับแอปที่เขียนด้วยภาษาใดก็ได้ตราบใดที่ build เป็น image ได้"
+        },
+        {
+          "t": "Container-based cloud migration solution ซึ่งเป็นแนวทางที่ Huawei Cloud นำเสนอสำหรับย้ายแอปเดิมขึ้น container โดยเฉพาะ",
+          "why": "ถูกต้อง — บทที่ 4 กล่าวถึง container-based cloud migration solution ตรงๆ ว่าเป็นขั้นตอนสำหรับย้ายแอปเดิม (legacy) ขึ้นมารันเป็น container บน Huawei Cloud"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ทีมตั้ง label app=web ให้ Pod และตั้ง selector ของ Deployment ให้จับคู่ app=web เช่นกัน ต่อมามีคนแก้ label ของ Pod ที่รันอยู่เป็น app=web2 โดยไม่แก้ selector ของ Deployment จะเกิดอะไรขึ้น",
+      "options": [
+        {
+          "t": "Pod ที่ label ไม่ตรงจะหลุดจากการควบคุมของ Deployment และ Deployment จะสร้าง Pod ใหม่ที่มี label ตรงกับ selector ขึ้นมาแทนเพื่อให้ครบจำนวน replica",
+          "why": "ถูกต้อง — เมื่อ label ของ Pod ไม่ตรงกับ selector อีกต่อไป Deployment จะมองว่า Pod นั้นไม่ใช่ของตัวเองแล้ว และจะสร้าง Pod ใหม่ที่มี label ถูกต้องขึ้นมาแทนเพื่อรักษาจำนวน replica ที่ต้องการ"
+        },
+        {
+          "t": "Deployment จะเข้าไปแก้ label ของ Pod กลับเป็น app=web ให้อัตโนมัติทันที",
+          "why": "ผิด — Deployment ไม่ได้เฝ้าคอยแก้ label ของ Pod ที่มีอยู่ให้ตรงกับ selector เสมอ พฤติกรรมจริงคือมองว่า Pod นั้นหลุดจากการควบคุมแทน"
+        },
+        {
+          "t": "ไม่มีผลกระทบใดๆ เพราะ label เป็นเพียงข้อมูล metadata ที่ไม่เกี่ยวกับการทำงานของ Deployment",
+          "why": "ผิด — label selector คือกลไกหลักที่ Deployment ใช้จับคู่ตัวเองกับ Pod ที่ควบคุม การแก้ label จึงกระทบการควบคุมโดยตรง ไม่ใช่แค่ metadata เฉยๆ"
+        },
+        {
+          "t": "Cluster จะปฏิเสธคำสั่งแก้ label และแจ้ง error ทันที ไม่ยอมให้แก้",
+          "why": "ผิด — Kubernetes อนุญาตให้แก้ label ของ Pod ได้ตามปกติ ไม่มีการปฏิเสธคำสั่งนี้ เพียงแต่ผลลัพธ์คือ Pod จะหลุดจากการควบคุมของ Deployment เดิม"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 ชุดที่ 4 (10 ข้อ)</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ข้อสอบจำลอง ชุดที่ 4",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม platform ต้องการเก็บประวัติการเปลี่ยนแปลงการตั้งค่าคลัสเตอร์ไว้ใน git และให้ deploy ซ้ำได้ผลลัพธ์เดิมทุกครั้ง ควรใช้ kubectl โหมดใดเป็นหลัก",
+      "options": [
+        {
+          "t": "ทั้งสองโหมดให้ผลลัพธ์เหมือนกันทุกประการ เลือกใช้แบบไหนก็ได้",
+          "why": "ผิด — imperative mode ไม่ทิ้งไฟล์ไว้ให้ตรวจสอบหรือเก็บเวอร์ชันเหมือน declarative mode ซึ่งขัดกับความต้องการของโจทย์โดยตรง"
+        },
+        {
+          "t": "Declarative mode ด้วย kubectl apply -f จากไฟล์ YAML ที่เก็บไว้ใน git",
+          "why": "ถูกต้อง — declarative mode เขียนสถานะที่ต้องการไว้เป็นไฟล์ ทำให้ตรวจสอบย้อนหลังได้และเก็บใน version control ได้ ตรงตามความต้องการของทีม"
+        },
+        {
+          "t": "ต้องเขียนโปรแกรมเรียก Kubernetes API เองแทนการใช้ kubectl ทั้งสองโหมด",
+          "why": "ผิด — kubectl declarative mode ทำสิ่งที่โจทย์ต้องการได้อยู่แล้วโดยไม่ต้องเขียนโปรแกรมเรียก API เอง ซึ่งซับซ้อนเกินความจำเป็น"
+        },
+        {
+          "t": "Imperative mode ด้วยคำสั่ง kubectl create/scale/delete พิมพ์สดหน้าจอทุกครั้ง",
+          "why": "ผิด — imperative mode เหมาะกับงานด่วนหรือทดสอบ แต่ไม่เก็บร่องรอยเป็นไฟล์ที่ตรวจสอบย้อนหลังได้ ทำให้ยากต่อการเก็บใน git"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ระบบต้องการเก็บ log ของทุก node ไว้ในที่เดียวกัน โดยต้องมี log collector agent อยู่บนทุก node แม้จะมี node ใหม่เพิ่มเข้ามาทีหลังก็ต้องมีสำเนาอัตโนมัติ ควรใช้ workload ใด",
+      "options": [
+        {
+          "t": "CronJob เพราะทำงานตามตารางเวลาที่กำหนด",
+          "why": "ผิด — CronJob เหมาะกับงานที่ต้องทำซ้ำตามรอบเวลา ไม่ใช่งานที่ต้องมีสำเนาทำงานต่อเนื่องอยู่ทุก node ตลอดเวลา"
+        },
+        {
+          "t": "Deployment เพราะสร้างหลาย replica ได้",
+          "why": "ผิด — Deployment ไม่รับประกันว่า Pod จะกระจายไปครบทุก node โดยเฉพาะ node ใหม่ที่เพิ่มเข้ามาทีหลัง ต่างจาก DaemonSet ที่ออกแบบมาเพื่อกรณีนี้โดยเฉพาะ"
+        },
+        {
+          "t": "DaemonSet เพราะรับประกันว่าจะมีสำเนาของ Pod อยู่บนทุก node รวมถึง node ใหม่ที่เพิ่มเข้ามาทีหลังโดยอัตโนมัติ",
+          "why": "ถูกต้อง — DaemonSet ออกแบบมาเพื่อให้แน่ใจว่าทุก node (รวมถึง node ที่เพิ่มเข้ามาใหม่) มีสำเนาของ Pod นั้นทำงานอยู่เสมอ ตรงกับความต้องการของ log collector agent"
+        },
+        {
+          "t": "StatefulSet เพราะแต่ละ Pod มีตัวตนเฉพาะ",
+          "why": "ผิด — StatefulSet ออกแบบมาสำหรับแอปมีสถานะที่ต้องการ identity คงที่ ไม่ใช่การรับประกันว่าจะมี Pod อยู่ครบทุก node"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามตารางเปรียบเทียบ CCE กับ CCI หน่วยราคาต่ำสุดของ CCI คือ 'ชั่วโมง' เหมือนกับ CCE",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — CCI คิดค่าใช้จ่ายแบบ pay-per-use ที่หน่วยราคาต่ำสุดคือวินาที ไม่ใช่ชั่วโมงเหมือน CCE"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — CCE คิดหน่วยราคาต่ำสุดเป็นชั่วโมง แต่ CCI คิดหน่วยราคาต่ำสุดเป็นวินาที (core-hour และ GiB-hour) ซึ่งต่างกัน ไม่ใช่หน่วยเดียวกัน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการให้ผู้ใช้ที่เข้าถึงผ่าน path /api ไปยัง service A และผู้ใช้ที่เข้าถึงผ่าน path /web ไปยัง service B โดยใช้จุดเข้าเดียวกัน (endpoint เดียว) ควรใช้อะไร",
+      "options": [
+        {
+          "t": "ใช้ Headless Service เพราะเชื่อมตรงไปที่ Pod",
+          "why": "ผิด — Headless Service ไม่มี cluster IP และไม่รู้จัก path/domain เช่นกัน ไม่ตอบโจทย์การแยกเส้นทางตาม path"
+        },
+        {
+          "t": "สร้าง Service แบบ ClusterIP แยกกัน 2 ตัว",
+          "why": "ผิด — ClusterIP ทำงานที่ Layer 4 ไม่รู้จัก path จึงไม่สามารถแยกเส้นทางตาม /api และ /web ได้ด้วยตัวเอง"
+        },
+        {
+          "t": "ใช้ NodePort เพราะเปิดพอร์ตได้หลายพอร์ต",
+          "why": "ผิด — NodePort ทำงานที่ Layer 4 เช่นกัน ไม่รู้จัก path หรือ domain จึงไม่สามารถแยกเส้นทางตามที่โจทย์ต้องการได้"
+        },
+        {
+          "t": "ใช้ Ingress เพราะทำงานที่ Layer 7 และรู้จัก path/domain จึงกำหนดกฎแยกเส้นทางได้",
+          "why": "ถูกต้อง — Ingress ทำงานที่ Layer 7 และถูกออกแบบมาเพื่อแยกเส้นทางตาม path หรือ domain ไปยัง Service ที่ต่างกัน ตรงกับความต้องการของโจทย์ที่ต้องการจุดเข้าเดียวแต่แยกปลายทางตาม path"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ในกรอบงาน HE2E ของ Huawei ทีมต้องการเครื่องมือสำหรับวางแผนและติดตามความต้องการ (requirement) ของโปรเจกต์ ควรใช้ CodeArts service ใดตามที่แมปไว้",
+      "options": [
+        {
+          "t": "CodeArts Req เพราะเป็นบริการที่ตรงกับการจัดการ requirement/ความต้องการของโปรเจกต์โดยเฉพาะ",
+          "why": "ถูกต้อง — CodeArts Req คือบริการที่แมปกับ phase การวางแผนและติดตามความต้องการ (requirement management) ของโปรเจกต์ตามกรอบงาน HE2E"
+        },
+        {
+          "t": "CodeArts Build เพราะเกี่ยวกับการ build โค้ด",
+          "why": "ผิด — CodeArts Build ทำหน้าที่ build โค้ดให้เป็น artifact ไม่ใช่เครื่องมือวางแผนและติดตามความต้องการของโปรเจกต์"
+        },
+        {
+          "t": "CodeArts Pipeline เพราะควบคุม CI/CD pipeline ทั้งหมด",
+          "why": "ผิด — CodeArts Pipeline เกี่ยวกับการควบคุมขั้นตอน CI/CD ไม่ใช่การวางแผนและติดตามความต้องการโปรเจกต์"
+        },
+        {
+          "t": "CodeArts Artifact เพราะเก็บผลลัพธ์การ build",
+          "why": "ผิด — CodeArts Artifact เกี่ยวกับการจัดเก็บผลลัพธ์จากการ build ไม่ใช่เครื่องมือวางแผนความต้องการโปรเจกต์"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาต้องการใช้บริการที่รันโค้ดของตนเป็นฟังก์ชันตาม event (เช่น มีไฟล์ใหม่อัปโหลด) โดยไม่ต้องจัดการ server เอง ควรเลือกบริการประเภทใดของ Huawei Cloud",
+      "options": [
+        {
+          "t": "CCE เพราะเป็น hosted Kubernetes ที่จัดการ container ให้",
+          "why": "ผิด — CCE ยังต้องสร้างและดูแล cluster เอง ไม่ใช่รูปแบบ FaaS ที่รันโค้ดตาม event โดยไม่ต้องจัดการ server ใดๆ เลย"
+        },
+        {
+          "t": "FunctionGraph เพราะเป็นบริการ FaaS ที่รันโค้ดตาม event โดยไม่ต้องจัดการ server เอง",
+          "why": "ถูกต้อง — FunctionGraph คือบริการ Function as a Service (FaaS) ของ Huawei Cloud ที่ออกแบบมาให้รันโค้ดเป็นฟังก์ชันตาม event โดยผู้ใช้ไม่ต้องจัดการ server เอง ตรงกับความต้องการของโจทย์"
+        },
+        {
+          "t": "SWR เพราะจัดการ image ให้อัตโนมัติ",
+          "why": "ผิด — SWR เป็นบริการ image registry ไม่ใช่บริการรันโค้ดตาม event แบบ serverless"
+        },
+        {
+          "t": "ASM เพราะจัดการ traffic ระหว่าง service ให้อัตโนมัติ",
+          "why": "ผิด — ASM เป็น managed service mesh สำหรับจัดการ traffic ระหว่าง microservice ไม่ใช่บริการ FaaS สำหรับรันฟังก์ชันตาม event"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Waterfall model เป็นแนวทางแบบ value-driven ที่ปรับเปลี่ยนแผนได้ตลอดเวลา ต่างจาก agile ที่เป็น plan-driven ตายตัว",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — คำอธิบายในโจทย์สลับกัน ที่จริง waterfall คือ plan-driven (วางแผนตายตัวล่วงหน้า) ส่วน agile ต่างหากที่เป็น value-driven ปรับเปลี่ยนแผนได้ตามสถานการณ์"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — waterfall คือ plan-driven ไม่ใช่ value-driven ส่วน agile ต่างหากที่เป็น value-driven และปรับตัวได้ไว คำอธิบายในโจทย์สลับกันทั้งคู่"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ในกระบวนการ push image ขึ้น SWR ทีมต้องการทราบว่าที่อยู่ swr.cn-north-4.myhuaweicloud.com/myteam/webapp ส่วนใดคือชื่อ repository ตามนิยามในบทที่ 4",
+      "options": [
+        {
+          "t": "myteam เพราะเป็นชื่อขององค์กร (organization)",
+          "why": "ผิด — myteam ในที่นี้เป็นชื่อ organization ที่ใช้จัดกลุ่ม repository ไม่ใช่ตัว repository เอง"
+        },
+        {
+          "t": "swr.cn-north-4.myhuaweicloud.com เพราะเป็นตำแหน่งของ image",
+          "why": "ผิด — ส่วนนี้คือที่อยู่ของ registry (ตำแหน่งทางกายภาพที่เก็บหลาย repository) ไม่ใช่ repository"
+        },
+        {
+          "t": "webapp เพราะเป็นกลุ่มของ image เชิงตรรกะ (logical group) ตามนิยาม repository",
+          "why": "ถูกต้อง — ตามนิยามในบทที่ 4 repository คือกลุ่มของ image เชิงตรรกะ ในตัวอย่างนี้ 'webapp' ตรงกับตำแหน่งของ repository เหมือนกับตัวอย่าง 'ubuntu' ในสไลด์"
+        },
+        {
+          "t": "ทั้งที่อยู่ทั้งหมดรวมกันคือชื่อ repository เพียงตัวเดียว",
+          "why": "ผิด — ที่อยู่เต็มประกอบด้วยหลายส่วนที่มีความหมายต่างกัน (registry/organization/repository) ไม่ใช่ทั้งหมดคือ repository ตัวเดียว"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ระหว่างการทำ code review ทีมความปลอดภัยพบช่องโหว่ในโค้ดที่เพิ่ง commit และต้องการเคลียร์ alarm จากเครื่องมือสแกนโค้ดก่อน merge เข้า branch หลัก กิจกรรมนี้ตรงกับ phase ใดของ SDLC ตามกรอบงานของ Huawei",
+      "options": [
+        {
+          "t": "Verification เพราะเป็นการทดสอบเหมือน penetration test",
+          "why": "ผิด — Verification เน้น penetration test, fuzz testing และ dynamic analysis ซึ่งเป็นการทดสอบระบบที่สมบูรณ์แล้ว ไม่ใช่การสแกน/รีวิวโค้ดที่เพิ่ง commit"
+        },
+        {
+          "t": "Planning เพราะเป็นการประเมินความเสี่ยงล่วงหน้า",
+          "why": "ผิด — Planning เน้น security requirements, threat modeling และ PIA ซึ่งทำก่อนเริ่มเขียนโค้ด ไม่ใช่การสแกนโค้ดที่เพิ่ง commit"
+        },
+        {
+          "t": "Release and O&amp;M เพราะเกี่ยวกับการตรวจสอบก่อนปล่อยเวอร์ชัน",
+          "why": "ผิด — Release and O&amp;M เน้น final security review และ emergency response plan ซึ่งเกิดขึ้นใกล้ตอนปล่อยเวอร์ชัน ไม่ใช่ตอน commit โค้ดระหว่างพัฒนา"
+        },
+        {
+          "t": "Coding &amp; build เพราะ code scanning, code review และการเคลียร์ alarm อยู่ในกิจกรรมของ phase นี้โดยตรง",
+          "why": "ถูกต้อง — phase Coding &amp; build ครอบคลุม coding specifications, code scanning and alarm clearance และ code review ตรงกับกิจกรรมที่โจทย์อธิบายทั้งหมด"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Envoy ทำหน้าที่เป็น control plane ของ Istio ส่วน istiod ทำหน้าที่เป็น data plane",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — คำอธิบายในโจทย์สลับหน้าที่ของ Envoy กับ istiod กัน ที่ถูกต้องคือ Envoy เป็น data plane และ istiod เป็น control plane"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สลับหน้าที่กัน ที่จริง Envoy คือ sidecar proxy ที่ทำหน้าที่เป็น data plane ส่วน istiod ต่างหากที่เป็น control plane ที่คุมค่า configuration"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 ชุดที่ 5 (10 ข้อ)</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ข้อสอบจำลอง ชุดที่ 5",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการให้แอปพลิเคชันของตนพร้อม deploy ได้ทุกเมื่อจากมุมมองทางเทคนิค แต่ยังต้องการให้ทีมธุรกิจเป็นผู้ตัดสินใจกดปล่อยขึ้น production เองเมื่อพร้อม ควรอ้างอิงแนวคิดใดจากบทที่ 7",
+      "options": [
+        {
+          "t": "Continuous Delivery เพราะโค้ดพร้อม deploy ได้ทุกเมื่อ แต่ยังต้องมีการกดปล่อยเองโดยทีมที่เกี่ยวข้อง",
+          "why": "ถูกต้อง — Continuous Delivery หมายถึงการทำให้โค้ดอยู่ในสถานะพร้อม deploy ได้ตลอดเวลา แต่ขั้นตอนการปล่อยขึ้น production จริงยังต้องมีการตัดสินใจ/กดปล่อยเองโดยทีมที่เกี่ยวข้อง ตรงกับเงื่อนไขของโจทย์"
+        },
+        {
+          "t": "Continuous Integration เพราะรวมโค้ดบ่อยๆ พร้อม build/test อัตโนมัติ",
+          "why": "ผิด — Continuous Integration เกี่ยวกับการรวมโค้ดและทดสอบอัตโนมัติในขั้นตอนพัฒนา ไม่ได้ครอบคลุมเรื่องการตัดสินใจปล่อยขึ้น production"
+        },
+        {
+          "t": "Agile development เพราะเน้นความยืดหยุ่นของกระบวนการพัฒนา",
+          "why": "ผิด — Agile เป็นแนวทางการพัฒนาซอฟต์แวร์ในภาพกว้าง ไม่ได้ระบุความแตกต่างเฉพาะระหว่างการ deploy อัตโนมัติกับการปล่อยเองตามที่โจทย์ถาม"
+        },
+        {
+          "t": "Continuous Deployment เพราะปล่อยขึ้น production อัตโนมัติทันทีที่โค้ดผ่านการทดสอบ",
+          "why": "ผิด — Continuous Deployment หมายถึงการปล่อยขึ้น production โดยอัตโนมัติทันที ไม่ต้องรอการตัดสินใจจากทีมธุรกิจ ซึ่งไม่ตรงกับเงื่อนไขของโจทย์"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องออกแบบให้แอปสามารถอัปเดตเวอร์ชันได้โดยไม่มี downtime สำหรับผู้ใช้งาน ควรใช้กลยุทธ์ใดของ Kubernetes",
+      "options": [
+        {
+          "t": "ปิด cluster ทั้งหมดแล้วอัปเดตพร้อมกันทีเดียว",
+          "why": "ผิด — การปิด cluster ทั้งหมดทำให้เกิด downtime เต็มรูปแบบ ขัดกับเป้าหมายของโจทย์โดยตรง"
+        },
+        {
+          "t": "Rolling update เพราะอัปเดต Pod ทีละส่วนแทนที่จะปิดทั้งหมดพร้อมกัน ลด downtime",
+          "why": "ถูกต้อง — rolling update เป็นกลยุทธ์ของ Kubernetes ที่ทยอยแทนที่ Pod เวอร์ชันเก่าด้วยเวอร์ชันใหม่ทีละส่วน ทำให้บริการยังคงพร้อมใช้งานระหว่างอัปเดต ตรงกับเป้าหมายไม่มี downtime"
+        },
+        {
+          "t": "ลบ Deployment เดิมทั้งหมดก่อนแล้วค่อยสร้างใหม่",
+          "why": "ผิด — การลบทั้งหมดก่อนสร้างใหม่ทำให้เกิด downtime ช่วงที่ไม่มี Pod ทำงานเลย ไม่ตรงกับเป้าหมายของโจทย์"
+        },
+        {
+          "t": "เพิ่ม replica ของเวอร์ชันเก่าให้มากที่สุดโดยไม่อัปเดตเลย",
+          "why": "ผิด — วิธีนี้ไม่ได้อัปเดตแอปเป็นเวอร์ชันใหม่เลย ไม่ตอบโจทย์ที่ต้องการอัปเดตเวอร์ชันโดยไม่มี downtime"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Sidecar proxy ในสถาปัตยกรรม service mesh ต้องการให้นักพัฒนาแก้ไขโค้ดแอปพลิเคชันเพื่อเรียกใช้ฟังก์ชันของ proxy โดยตรง",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — จุดเด่นของ sidecar proxy คือทำงานแบบโปร่งใส (transparent) ดักจับ traffic ผ่านกลไกระดับเครือข่ายโดยแอปไม่ต้องรู้ตัวหรือแก้โค้ดเรียกใช้ฟังก์ชันของ proxy โดยตรง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — sidecar proxy ถูกออกแบบมาให้ไม่ต้องแก้โค้ดแอปเลย เพราะดักจับ traffic แบบโปร่งใสผ่านกลไกเครือข่าย นี่คือที่มาของคำว่า non-intrusive"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการให้แอปที่รันบน CCI สื่อสารกับฐานข้อมูลที่ต้องผูก storage ถาวรแบบไฟล์ระบบที่แชร์ได้หลาย instance พร้อมกัน ควรพิจารณาบริการ storage ใดของ Huawei Cloud ที่มักถูกผูกกับ container",
+      "options": [
+        {
+          "t": "OBS (Object Storage Service) เพราะเก็บข้อมูลถาวรเสมอ",
+          "why": "ผิด — OBS เป็น object storage เหมาะกับการเก็บไฟล์แบบ object (เช่นรูปภาพ, backup) ไม่ใช่ file system ที่ mount ให้หลาย instance แชร์ real-time แบบที่โจทย์ต้องการ"
+        },
+        {
+          "t": "ELB (Elastic Load Balance) เพราะช่วยกระจายโหลดการเข้าถึง storage",
+          "why": "ผิด — ELB เป็นบริการกระจายโหลด traffic เครือข่าย ไม่ใช่บริการ storage เลย"
+        },
+        {
+          "t": "SFS (Scalable File Service) เพราะเป็น file storage ที่ออกแบบมาให้แชร์ได้จากหลาย instance พร้อมกัน",
+          "why": "ถูกต้อง — SFS คือบริการ file storage ของ Huawei Cloud ที่ออกแบบมาให้หลาย instance เข้าถึงและแชร์ไฟล์ระบบเดียวกันพร้อมกันได้ ตรงกับความต้องการของโจทย์"
+        },
+        {
+          "t": "EVS (Elastic Volume Service) เพราะเป็น block storage ผูกกับ instance เดียว",
+          "why": "ผิด — EVS เป็น block storage ที่โดยทั่วไปผูกกับ instance เดียว ไม่เหมาะกับการแชร์ไฟล์ระบบพร้อมกันหลาย instance ตามที่โจทย์ต้องการ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ในการออกแบบ microservice องค์กรต้องการให้ทุกบริการดึงค่าคอนฟิกจากที่เดียวกัน และเมื่อแก้ค่าที่ศูนย์กลางแล้วทุกบริการที่เกี่ยวข้องได้รับค่าใหม่โดยไม่ต้อง restart ทุกตัวพร้อมกัน องค์ประกอบใดตอบโจทย์นี้",
+      "options": [
+        {
+          "t": "Service registry เพราะเก็บรายชื่อ service ทั้งหมด",
+          "why": "ผิด — service registry ใช้สำหรับการค้นหา service กันเอง ไม่ใช่การจัดการค่าคอนฟิกจากศูนย์กลาง"
+        },
+        {
+          "t": "Distributed tracing เพราะติดตามการทำงานข้าม service",
+          "why": "ผิด — distributed tracing เกี่ยวกับการติดตามเส้นทาง request ไม่ใช่การจัดการค่าคอนฟิก"
+        },
+        {
+          "t": "Circuit breaker เพราะจัดการความล้มเหลวของ service",
+          "why": "ผิด — circuit breaker เกี่ยวกับการป้องกัน cascading failure ไม่ใช่การจัดการค่าคอนฟิกจากศูนย์กลาง"
+        },
+        {
+          "t": "Config center เพราะเป็นศูนย์กลางจัดการค่าคอนฟิกของ microservice ทุกตัว แก้ค่าจุดเดียวมีผลทั้งระบบ",
+          "why": "ถูกต้อง — config center คือองค์ประกอบที่ออกแบบมาเพื่อให้ microservice ทุกตัวดึงค่าคอนฟิกจากศูนย์กลางเดียวกัน การแก้ค่าที่ศูนย์กลางจึงมีผลกับบริการที่เกี่ยวข้องได้โดยไม่ต้อง build ใหม่"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ASM (Application Service Mesh) ของ Huawei Cloud ต้องการให้นักพัฒนาแก้ไขโค้ดแอปเพื่อฝัง SDK ก่อนใช้งาน เช่นเดียวกับ intrusive governance",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ASM ทำงานผ่าน sidecar proxy แบบเดียวกับ Istio ซึ่งเป็น non-intrusive governance ไม่ต้องฝัง SDK เข้าโค้ดแอปแต่อย่างใด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ASM เป็น managed service mesh ที่เข้ากันได้กับ Kubernetes/Istio จึงเป็น non-intrusive governance ไม่ต้องแก้โค้ดแอปหรือฝัง SDK เหมือน intrusive governance"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการทดสอบว่าระบบยังทำงานได้ถูกต้องเมื่อได้รับข้อมูล input ที่ผิดปกติหรือสุ่มแบบไม่คาดคิด ตรงกับกิจกรรมใดใน phase Verification ของ SDLC security",
+      "options": [
+        {
+          "t": "Fuzz testing เพราะเป็นการทดสอบด้วยข้อมูลสุ่มหรือผิดปกติเพื่อหาช่องโหว่",
+          "why": "ถูกต้อง — fuzz testing คือกิจกรรมที่ป้อนข้อมูล input แบบสุ่มหรือผิดปกติเข้าไปในระบบเพื่อดูว่าระบบยังทำงานถูกต้องหรือมีช่องโหว่หรือไม่ ตรงกับที่โจทย์อธิบาย และอยู่ใน phase Verification"
+        },
+        {
+          "t": "Code scanning เพราะสแกนหาช่องโหว่ในซอร์สโค้ด",
+          "why": "ผิด — code scanning เป็นการวิเคราะห์ซอร์สโค้ดแบบ static ไม่ใช่การป้อนข้อมูลสุ่มเข้าไปทดสอบระบบขณะทำงานจริง"
+        },
+        {
+          "t": "Final security review เพราะเป็นการตรวจสอบครั้งสุดท้ายก่อนปล่อยเวอร์ชัน",
+          "why": "ผิด — final security review อยู่ใน phase Release and O&amp;M ซึ่งเป็นการทบทวนภาพรวมก่อนปล่อย ไม่ใช่การทดสอบด้วยข้อมูลสุ่มแบบ fuzz testing"
+        },
+        {
+          "t": "PIA เพราะประเมินผลกระทบด้านความเป็นส่วนตัว",
+          "why": "ผิด — PIA เป็นการประเมินความเสี่ยงตั้งแต่ phase Planning ไม่ใช่การทดสอบด้วยข้อมูลสุ่มใน phase Verification"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "นักศึกษาสับสนระหว่าง 'repository' กับ 'registry' ในบริบทของ container image ข้อใดอธิบายถูกต้องตามนิยามในบทที่ 4",
+      "options": [
+        {
+          "t": "Repository ใช้ได้เฉพาะกับ public image เท่านั้น ส่วน registry ใช้ได้กับ private image เท่านั้น",
+          "why": "ผิด — repository แบ่งเป็นทั้ง public และ private ได้ ไม่ได้ผูกกับประเภทใดประเภทหนึ่งตายตัวตามที่ตัวเลือกนี้กล่าวอ้าง"
+        },
+        {
+          "t": "Repository คือกลุ่มของ image เชิงตรรกะ (เช่น 'ubuntu') ส่วน registry คือตำแหน่งทางกายภาพที่เก็บหลาย repository (เช่น 'dl.dockerpool.com')",
+          "why": "ถูกต้อง — ตรงตามตัวอย่างในบทที่ 4 จากที่อยู่ dl.dockerpool.com/ubuntu ส่วน dl.dockerpool.com คือ registry และ ubuntu คือชื่อ repository"
+        },
+        {
+          "t": "ทั้งสองคำมีความหมายเหมือนกันทุกประการ ใช้แทนกันได้เสมอ",
+          "why": "ผิด — สไลด์แยกนิยามทั้งสองคำไว้ชัดเจนว่าต่างระดับกัน ไม่ใช่คำที่ใช้แทนกันได้"
+        },
+        {
+          "t": "Repository คือตำแหน่งทางกายภาพที่เก็บ image ส่วน registry คือกลุ่ม image เชิงตรรกะ",
+          "why": "ผิด — สลับนิยามกัน ที่ถูกต้องคือ repository เป็นกลุ่มเชิงตรรกะ ส่วน registry เป็นตำแหน่งทางกายภาพ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามบทที่ 5 การใช้ client-side load balancing ถือเป็นหนึ่งในองค์ประกอบพื้นฐานที่ขาดไม่ได้ของสถาปัตยกรรม microservice",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — บทที่ 5 ระบุ load balancing เป็นหนึ่งในองค์ประกอบพื้นฐานที่ขาดไม่ได้ของ microservice architecture ร่วมกับ service registry/discovery, config center, circuit breaker และ distributed tracing"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — load balancing (รวมถึงแบบ client-side) เป็นหนึ่งในองค์ประกอบพื้นฐานที่บทที่ 5 ระบุว่าขาดไม่ได้ของสถาปัตยกรรม microservice จริง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการสรุปภาพรวมว่าทำไมข้อสอบ HCCDA จึงเน้นย้ำเรื่อง intrusive vs non-intrusive governance ซ้ำหลายครั้ง ข้อใดสรุปเหตุผลได้ตรงที่สุด",
+      "options": [
+        {
+          "t": "เพราะ non-intrusive governance ใช้ได้กับ Kubernetes เท่านั้น จึงต้องแยกอธิบายเป็นพิเศษ",
+          "why": "ผิด — ประเด็นสำคัญของ non-intrusive governance คือความเป็นอิสระจากภาษาแอป ไม่ใช่ข้อจำกัดที่ผูกกับ Kubernetes เพียงอย่างเดียว"
+        },
+        {
+          "t": "เพราะเป็นหัวข้อที่ไม่มีความสำคัญทางเทคนิค แต่ข้อสอบชอบถามเฉยๆ",
+          "why": "ผิด — หัวข้อนี้มีความสำคัญทางเทคนิคจริง เพราะเป็นการตัดสินใจสถาปัตยกรรมที่กระทบทั้งภาษาที่ใช้ได้ กระบวนการอัปเกรด และการดูแลระบบในระยะยาว ไม่ใช่แค่ถูกถามเฉยๆ โดยไม่มีเหตุผล"
+        },
+        {
+          "t": "เพราะสะท้อนการตัดสินใจสถาปัตยกรรมที่สำคัญ — เลือกฝัง SDK เข้าโค้ด (intrusive) หรือใช้ sidecar แยกออกมา (non-intrusive) ส่งผลต่อภาษาที่รองรับและการอัปเกรดในระยะยาว",
+          "why": "ถูกต้อง — ความแตกต่างระหว่าง intrusive และ non-intrusive governance ไม่ใช่แค่รายละเอียดทางเทคนิคเล็กน้อย แต่เป็นการตัดสินใจสถาปัตยกรรมที่กระทบทั้งภาษาที่ทีมเลือกใช้ได้ และวิธีอัปเกรด/ดูแลระบบในระยะยาว จึงเป็นจุดที่ข้อสอบเน้นย้ำซ้ำๆ"
+        },
+        {
+          "t": "เพราะ intrusive governance ถูกยกเลิกใช้งานไปแล้วในปัจจุบัน จึงต้องท่องจำไว้เป็นประวัติศาสตร์",
+          "why": "ผิด — intrusive governance (เช่น Spring Cloud, ServiceComb) ยังใช้งานจริงในหลายองค์กรที่ใช้ภาษาเดียวทั้งระบบ ไม่ได้ถูกยกเลิกไปแล้ว"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 3 — และสรุปทั้งบทที่ 8</p>
+  <ul>
+    <li>ข้อสอบจำลองรวม 50 ข้อ แบ่ง 5 ชุด ชุดละ 10 ข้อ กระจายสัดส่วนตามน้ำหนักข้อสอบจริง: Kubernetes 9 ข้อ, Microservice 10 ข้อ, Containers 8 ข้อ, DevSecOps 7 ข้อ, Huawei Container Services 7 ข้อ, Overview 5 ข้อ, Istio 4 ข้อ</li>
+    <li>ทุกข้อแต่งขึ้นใหม่จากเนื้อหาที่สรุปไว้ในบทที่ 1-7 ไม่ใช่ข้อสอบเก่าหรือ exam dump</li>
+    <li>ถ้าชุดไหนพลาดเกิน 40% ให้กลับไปอ่านบทที่เกี่ยวข้องอีกรอบ โดยเฉพาะจุดที่ข้อสอบชอบหลอกซ้ำๆ ในหัวข้อที่ 1 (CCI ไม่ต้องสร้าง cluster, network model แก้ไม่ได้หลังสร้าง, Secret เข้ารหัสแค่ base64, PIA อยู่ phase Planning, intrusive/non-intrusive governance)</li>
+  </ul>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🎓</span> โชคดีในการสอบวันที่ 17 กันยายน 2026</p>
+  <p>ทวนตารางในหัวข้อที่ 1 อีกรอบคืนก่อนสอบ เล่น flashcard ให้คล่องปาก และถ้าทำข้อสอบจำลองได้เกิน 80% ทุกชุดแล้ว ก็พร้อมสอบจริงได้เลย</p>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" type="button" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>

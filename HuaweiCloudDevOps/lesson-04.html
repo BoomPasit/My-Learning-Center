@@ -1,0 +1,2283 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 4: Huawei Cloud Container Services — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 4</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ <code>04 Chapter 4 Huawei Cloud Container Services (updated).pdf</code> 65 หน้า<br>
+    หลักสูตร Huawei HCCDA – Cloud Native<br>
+    น้ำหนักข้อสอบ 14%
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 4: Huawei Cloud Container Services</h1>
+<p class="subtitle">รู้จักบริการ container ทั้งหมดบน Huawei Cloud — CCE, CCI, SWR — ต่างกันตรงไหน เลือกใช้เมื่อไหร่ และย้ายแอปเดิมขึ้น container บนคลาวด์อย่างไร</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>04 Chapter 4 Huawei Cloud Container Services (updated).pdf</code> ทั้ง 65 หน้า · หลักสูตร Huawei HCCDA – Cloud Native · น้ำหนักข้อสอบ theory 14%</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p>
+  <p>สไลด์ต้นฉบับเป็น<em>โครงร่าง</em>หัวข้อและภาพประกอบสั้นๆ บทเรียนนี้ขยายทุกหัวข้อบนสไลด์ให้เป็นคำอธิบายเต็มด้วยภาษาของผู้เขียนเอง (ไม่ใช่การคัดลอกสไลด์หรือ transcript ของคอร์ส) พร้อมไดอะแกรมที่วาดขึ้นใหม่ทั้งหมด อ่านเรียงจากบนลงล่างได้เลย</p>
+  <p>ศัพท์เทคนิคจะคงเป็นภาษาอังกฤษเสมอ (CCE, CCI, SWR, ELB, ...) เพราะข้อสอบจริงเป็นภาษาอังกฤษ — วงเล็บคำแปลไทยไว้ให้ครั้งแรกที่ศัพท์แต่ละตัวปรากฏ</p>
+  <p>ท้ายทุกหัวข้อย่อยมีชุดคำถามให้ลองตอบ <strong>กดตอบแล้วเฉลยทันที</strong> พร้อมอธิบายว่าทำไมตัวเลือกที่คุณเลือกถึงผิด ถ้าตอบผิดเยอะให้กลับไปอ่านหัวข้อนั้นใหม่แล้วกด "ลองใหม่" ท้ายบทมีแบบฝึกหัดรวมอีกชุดใหญ่</p>
+  <p>กล่องสีต่างๆ มีความหมายต่างกัน: <span style="color:var(--info)"><strong>ฟ้า</strong></span> = เป้าหมายการเรียนรู้, <span style="color:var(--ok)"><strong>เขียว</strong></span> = สรุปประเด็นสำคัญ, <span style="color:var(--warn)"><strong>เหลือง</strong></span> = จุดที่ข้อสอบชอบถาม/สไลด์คลุมเครือ, <span style="color:var(--extra)"><strong>ม่วง</strong></span> = ความรู้เสริมที่<strong>ไม่มีอยู่บนสไลด์</strong> (ผู้เขียนเติมให้เพราะจำเป็นต่อความเข้าใจ)</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายภาพรวม Huawei Cloud Native 2.0 Solution ได้ว่ามีกี่ชั้น แต่ละชั้นมีอะไรบ้าง และ CCE/CCI/SWR อยู่ตรงไหน</li>
+    <li>แยกความแตกต่างของ CCE, CCE Turbo, CCI, SWR ได้ทั้งนิยาม จุดเด่น และสถานการณ์ที่ควรเลือกใช้</li>
+    <li>อธิบาย network model ทั้ง 3 แบบของ CCE ได้ (VPC network, Tunnel network, Cloud Native 2.0 network) และรู้ว่าทำไมเลือกผิดแล้วแก้ทีหลังไม่ได้</li>
+    <li>ไล่ขั้นตอนสร้าง CCE cluster และ node ได้ครบ พร้อมรู้ว่าพารามิเตอร์ไหนแก้ได้/แก้ไม่ได้หลังสร้าง</li>
+    <li>อธิบายว่า CCI เป็น serverless container engine อย่างไร ต่างจาก CCE ตรงไหน และรองรับอะไรบ้าง (GPU, Ascend, Kata Containers)</li>
+    <li>ไล่ flow การ push/pull image ผ่าน SWR ได้ พร้อมเข้าใจ concept repository, registry, organization</li>
+    <li>อธิบาย container-based cloud migration solution ได้ทั้ง 4 ด้าน: auto scaling, traffic management, hybrid cloud, DevOps</li>
+  </ul>
+</div>
+
+<h4>โครงเรื่องของบท</h4>
+<p>สไลด์ต้นฉบับวางโครงไว้ 3 หัวข้อใหญ่ (Huawei Cloud Full-Stack Container Services, Huawei Cloud Container Infrastructure Services ซึ่งแตกเป็น CCE/CCI/SWR, และ Container-based Cloud Migration Solution) บทเรียนนี้ขยายเป็น 6 ส่วนให้อ่านลื่นขึ้น โดยแยก CCE/CCI/SWR ออกเป็นคนละส่วนใหญ่ตามที่สไลด์แบ่งไว้จริง: <strong>(1) ภาพรวม Full-Stack Container Services</strong> → <strong>(2) CCE</strong> → <strong>(3) CCI</strong> → <strong>(4) SWR</strong> → <strong>(5) Container-based Cloud Migration Solution</strong> → <strong>(6) สรุปท้ายบทและแบบฝึกหัด</strong></p>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> ภาพรวม Huawei Cloud Full-Stack Container Services</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>ตอบได้ว่าทำไมองค์กรต้องมีบริการ container หลายตัว ไม่ใช่ตัวเดียวครบจบ</li>
+    <li>อธิบายโครงสร้าง 5 ชั้นของ Huawei Cloud Native 2.0 Solution ได้</li>
+    <li>บอกได้ว่า CCE, CCI, SWR เชื่อมกับบริการ Huawei Cloud อื่นอย่างไรในภาพรวมเดียวกัน</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 สามคำถามตั้งต้น — ทำไมต้องมีบริการ container หลายตัว</h3>
+
+<p>สไลด์เปิดบทด้วยสามคำถามที่ผู้ดูแลระบบมักเจอตอนเริ่มทำงานกับ cloud native infrastructure: <strong>คำถามที่ 1</strong> — จะตั้ง Kubernetes cluster เองยังไง? <strong>คำถามที่ 2</strong> — จะขยายขนาด (expand capacity) ของ Kubernetes cluster ยังไง แล้วถ้าไม่อยากตั้ง cluster เองเลยล่ะ รันเวิร์กโหลด container ได้ไหม? <strong>คำถามที่ 3</strong> — จะตั้ง private container image repository (คลังเก็บ image ส่วนตัว) เองยังไง?</p>
+
+<p>คำถามทั้งสามข้อนี้คือกรอบทั้งบท เพราะ Huawei Cloud ตอบแต่ละคำถามด้วยบริการที่ต่างกัน: คำถามที่ 1 ตอบด้วย <strong>CCE (Cloud Container Engine)</strong> ซึ่งเป็นบริการ Kubernetes cluster แบบ hosted (มีคนดูแล control plane ให้) คำถามที่ 2 ส่วนที่ถามเรื่อง "ไม่ต้องตั้ง cluster" ตอบด้วย <strong>CCI (Cloud Container Instance)</strong> ซึ่งเป็น serverless container engine (ไม่ต้องสร้าง cluster เองเลย) และคำถามที่ 3 ตอบด้วย <strong>SWR (SoftWare Repository for Container)</strong> ซึ่งเป็นบริการ image registry ส่วนตัว การที่ Huawei Cloud แยกเป็น 3 บริการแทนที่จะรวมเป็นตัวเดียว สะท้อนว่าแต่ละบริการถูกออกแบบมาตอบโจทย์ที่ต่างกันจริงๆ ไม่ใช่แค่ชื่อต่างกัน</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 1.1</p>
+  <ul>
+    <li>3 คำถามตั้งต้น: ตั้ง K8s cluster เอง (→ CCE) / ขยาย cluster หรือไม่ตั้ง cluster เลย (→ CCI) / ตั้ง private image repository (→ SWR)</li>
+    <li>CCE = hosted Kubernetes, CCI = serverless container engine (ไม่ต้องมี cluster), SWR = image registry ส่วนตัว</li>
+    <li>สามบริการนี้ตอบโจทย์คนละแบบ ไม่ใช่ตัวเลือกที่ใช้แทนกันได้เสมอไป</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.1 — สามคำถามตั้งต้น",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมงานต้องการรันเวิร์กโหลด container แบบเร่งด่วน โดยไม่อยากเสียเวลาตั้งและดูแล Kubernetes cluster เองเลย ตรงกับคำถามและบริการคู่ใดตามสไลด์",
+      "options": [
+        {
+          "t": "คำถามที่ 2 — ตอบด้วย CCI",
+          "why": "ถูกต้อง — คำถามที่ 2 มีส่วนถามตรงๆ ว่า \"รันเวิร์กโหลด container ได้ไหมโดยไม่ต้องตั้ง cluster\" ซึ่งตอบด้วย CCI ที่เป็น serverless container engine"
+        },
+        {
+          "t": "คำถามที่ 3 — ตอบด้วย SWR",
+          "why": "ผิด — คำถามที่ 3 เป็นเรื่อง private image repository ไม่เกี่ยวกับการรันเวิร์กโหลดโดยไม่ตั้ง cluster"
+        },
+        {
+          "t": "คำถามที่ 1 — ตอบด้วย CCE",
+          "why": "ผิด — คำถามที่ 1 ถามเรื่องการตั้ง Kubernetes cluster เอง ซึ่งตรงข้ามกับโจทย์ที่ไม่อยากตั้ง cluster เลย"
+        },
+        {
+          "t": "ไม่ตรงกับคำถามใดเลย เพราะทุกบริการของ Huawei Cloud ต้องตั้ง cluster ก่อนเสมอ",
+          "why": "ผิด — CCI ถูกออกแบบมาเพื่อไม่ต้องสร้าง cluster ตั้งแต่แรก จึงมีบริการที่ตอบโจทย์นี้ได้จริง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "CCE, CCI และ SWR เป็นบริการที่ทำหน้าที่เหมือนกันทุกประการ ต่างกันแค่ชื่อทางการตลาด",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — แต่ละบริการตอบคำถามตั้งต้นคนละข้อ และมีสถาปัตยกรรม/วิธีใช้งานต่างกันชัดเจน ไม่ใช่ชื่อทางการตลาดของสิ่งเดียวกัน"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — ทั้งสามบริการออกแบบมาตอบโจทย์ต่างกันจริง: CCE คือ hosted Kubernetes, CCI คือ serverless container engine, SWR คือ image registry"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 Huawei Cloud Native 2.0 Solution — โครงสร้าง 5 ชั้น</h3>
+
+<p>สไลด์แสดงภาพรวมทั้งระบบนิเวศ cloud native ของ Huawei Cloud เป็นสถาปัตยกรรม 5 ชั้นซ้อนกัน ไล่จากบนลงล่าง:</p>
+
+<p><strong>ชั้นที่ 1 — Scenarios (สถานการณ์การใช้งาน):</strong> ครอบคลุมสถานการณ์หลากหลาย เช่น Apps ทั่วไป, Microservices, Big data & AI, Edge (การประมวลผลที่ขอบเครือข่าย), Web 3.0 และอื่นๆ — เป็นชั้นบนสุดที่บอกว่า "ใช้ทำอะไรได้บ้าง"</p>
+
+<p><strong>ชั้นที่ 2 — Solutions (โซลูชันสำเร็จรูป):</strong> เช่น Cloud native enterprise governance (การกำกับดูแลองค์กรแบบ cloud native), Distributed cloud native solution (โซลูชันแบบกระจาย), Cloud native serverless, Cloud native traffic management — เป็นชุดโซลูชันที่ผสมผลิตภัณฑ์หลายตัวเข้าด้วยกันเพื่อตอบโจทย์ scenario ข้างบน</p>
+
+<p><strong>ชั้นที่ 3 — Fundamental products (ผลิตภัณฑ์พื้นฐาน):</strong> คือชั้นที่ CCE, CCI, SWR อยู่ตรงนี้ พร้อมกับผลิตภัณฑ์อื่น เช่น OSC, IEF, ASM (Application Service Mesh — ตัวจัดการ service mesh), UCS, Lightweight container สังเกตว่าสไลด์วาง <strong>CCE และ CCI เป็นแถวล่างสุดของชั้นนี้</strong> (แถวกว้างครอบคลุมทั้งชั้น) ส่วน SWR อยู่แถวบนคู่กับ ASM/UCS — สื่อว่า CCE/CCI เป็นรากฐานที่ผลิตภัณฑ์อื่นในชั้นเดียวกันอาจพึ่งพา</p>
+
+<p><strong>ชั้นที่ 4 — Technical platforms (แพลตฟอร์มเทคนิคระดับล่าง):</strong> ได้แก่ Karmada (แพลตฟอร์มบริหารจัดการหลายคลาวด์ — multi-cloud management platform), Volcano (เอนจินจัดคิวงานแบบ batch — batch scheduling engine ที่ CCI ใช้), KubeEdge (ทำ container ที่ edge)</p>
+
+<p><strong>ชั้นที่ 5 — Infrastructure (โครงสร้างพื้นฐาน):</strong> คือ Compute, Storage, Network ที่วิ่งอยู่บน Huawei Cloud QingTian architecture (สถาปัตยกรรมที่ผสาน hardware กับ software เข้าด้วยกัน — hardware-software synergy) ซึ่งเป็นฐานรากที่ทุกชั้นข้างบนพึ่งพา</p>
+
+<figure>
+<svg viewBox="0 0 720 380" role="img" aria-labelledby="fig-cn2">
+  <title id="fig-cn2">Huawei Cloud Native 2.0 Solution — สถาปัตยกรรม 5 ชั้น</title>
+  <g font-family="inherit" fill="currentColor">
+    <rect x="20" y="14" width="680" height="44" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".55"/>
+    <text x="40" y="41" font-size="12" font-weight="700" fill="var(--info)">Scenarios</text>
+    <text x="360" y="41" text-anchor="middle" font-size="11">Apps · Microservices · Big data &amp; AI · Edge · Web 3.0 ...</text>
+
+    <rect x="20" y="66" width="680" height="44" rx="8" fill="var(--card)" stroke="var(--line)"/>
+    <text x="40" y="93" font-size="12" font-weight="700">Solutions</text>
+    <text x="380" y="93" text-anchor="middle" font-size="10.5">Enterprise governance · Distributed cloud · Serverless · Traffic management ...</text>
+
+    <rect x="20" y="118" width="680" height="118" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="40" y="136" font-size="12" font-weight="700" fill="var(--accent)">Fundamental products</text>
+    <rect x="140" y="144" width="90" height="24" rx="4" fill="var(--card)" stroke="var(--accent)"/><text x="185" y="160" text-anchor="middle" font-size="10">OSC</text>
+    <rect x="240" y="144" width="90" height="24" rx="4" fill="var(--card)" stroke="var(--accent)"/><text x="285" y="160" text-anchor="middle" font-size="10">ASM</text>
+    <rect x="340" y="144" width="90" height="24" rx="4" fill="var(--card)" stroke="var(--accent)"/><text x="385" y="160" text-anchor="middle" font-size="10" font-weight="700">SWR</text>
+    <rect x="140" y="172" width="90" height="24" rx="4" fill="var(--card)" stroke="var(--accent)"/><text x="185" y="188" text-anchor="middle" font-size="10">IEF</text>
+    <rect x="240" y="172" width="90" height="24" rx="4" fill="var(--card)" stroke="var(--accent)"/><text x="285" y="188" text-anchor="middle" font-size="10">UCS</text>
+    <rect x="340" y="172" width="140" height="24" rx="4" fill="var(--card)" stroke="var(--accent)"/><text x="410" y="188" text-anchor="middle" font-size="9.5">Lightweight container</text>
+    <rect x="140" y="200" width="190" height="26" rx="4" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/><text x="235" y="217" text-anchor="middle" font-size="11" font-weight="700">CCE</text>
+    <rect x="340" y="200" width="140" height="26" rx="4" fill="var(--card)" stroke="var(--accent)" stroke-width="1.6"/><text x="410" y="217" text-anchor="middle" font-size="11" font-weight="700">CCI</text>
+
+    <rect x="20" y="244" width="680" height="44" rx="8" fill="var(--card)" stroke="var(--line)"/>
+    <text x="40" y="271" font-size="12" font-weight="700">Technical platforms</text>
+    <text x="400" y="271" text-anchor="middle" font-size="10.5">Karmada (multi-cloud) · Volcano (batch scheduling) · KubeEdge (edge container)</text>
+
+    <rect x="20" y="296" width="680" height="66" rx="8" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".55"/>
+    <text x="40" y="316" font-size="12" font-weight="700" fill="var(--warn)">Infrastructure</text>
+    <text x="230" y="316" text-anchor="middle" font-size="10.5">Compute</text>
+    <text x="410" y="316" text-anchor="middle" font-size="10.5">Storage</text>
+    <text x="590" y="316" text-anchor="middle" font-size="10.5">Network</text>
+    <rect x="40" y="326" width="640" height="26" rx="4" fill="var(--card)" stroke="var(--warn)" stroke-opacity=".7"/>
+    <text x="360" y="343" text-anchor="middle" font-size="10.5">Huawei Cloud QingTian architecture (hardware-software synergy)</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 5 (Huawei Cloud Native 2.0 Solution) — CCE และ CCI เป็นแถวกว้างที่สุดในชั้น Fundamental products แสดงว่าเป็นรากฐานของบริการ container ทั้งหมด ส่วน SWR อยู่แถวบนคู่กับ ASM/UCS</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 1.2</p>
+  <ul>
+    <li>สถาปัตยกรรม 5 ชั้น: Scenarios → Solutions → Fundamental products (CCE/CCI/SWR อยู่ชั้นนี้) → Technical platforms → Infrastructure</li>
+    <li>Infrastructure ทั้งหมดวิ่งบน Huawei Cloud QingTian architecture ซึ่งผสาน hardware กับ software เข้าด้วยกัน</li>
+    <li>Technical platforms มี Karmada (multi-cloud), Volcano (batch scheduling — CCI ใช้ตัวนี้), KubeEdge (edge)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.2 — Cloud Native 2.0 Solution",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามโครงสร้าง 5 ชั้นของ Huawei Cloud Native 2.0 Solution ชั้นใดที่ CCE และ SWR ถูกจัดอยู่",
+      "options": [
+        {
+          "t": "Infrastructure",
+          "why": "ผิด — ชั้น Infrastructure คือ compute/storage/network ที่วิ่งบน QingTian architecture ไม่ใช่ตัวบริการ container"
+        },
+        {
+          "t": "Fundamental products",
+          "why": "ถูกต้อง — CCE และ SWR อยู่ในชั้น Fundamental products ร่วมกับ CCI, ASM, UCS, OSC, IEF และ Lightweight container"
+        },
+        {
+          "t": "Solutions",
+          "why": "ผิด — ชั้น Solutions เป็นโซลูชันสำเร็จรูประดับสูงกว่า เช่น cloud native enterprise governance ไม่ใช่ตัวผลิตภัณฑ์เดี่ยวๆ อย่าง CCE/SWR"
+        },
+        {
+          "t": "Technical platforms",
+          "why": "ผิด — ชั้น Technical platforms มี Karmada, Volcano, KubeEdge ไม่ใช่ CCE/SWR"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Volcano ซึ่งเป็น batch scheduling engine ถูกจัดอยู่ในชั้น Technical platforms ไม่ใช่ชั้น Fundamental products",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — Volcano อยู่ชั้น Technical platforms จริงตามที่สไลด์วางไว้ ไม่ใช่ชั้น Fundamental products ที่มี CCE/CCI/SWR"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์วาง Volcano ไว้ในแถว Technical platforms ร่วมกับ Karmada และ KubeEdge ซึ่งเป็นชั้นที่อยู่ใต้ Fundamental products"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 ความสัมพันธ์ระหว่าง CCE, CCI, SWR กับบริการ Huawei Cloud อื่น</h3>
+
+<p>ถ้าซูมจากภาพรวมทั้งระบบนิเวศเข้ามาที่การใช้งานจริง สไลด์แสดงไดอะแกรมที่เจาะจงว่า CCE, CCI, SWR เชื่อมกับบริการเครือข่ายและสตอเรจอื่นอย่างไรในการรันแอปพลิเคชันจริงหนึ่งชุด</p>
+
+<p>ภาพรวมคือ: ผู้ใช้ (user) ยิง request เข้ามาทาง Internet ผ่าน <strong>ELB (Elastic Load Balance)</strong> ซึ่งกระจายโหลดเข้าไปยัง pod ที่รันอยู่บน node ภายใน <strong>CCE cluster</strong> (อยู่ใน VPC — Virtual Private Cloud) ส่วน container ที่ต้องการออกไปเข้าถึง Internet (เช่นโหลด dependency) จะออกทาง <strong>NAT Gateway</strong> ที่ผูกกับ <strong>EIP (Elastic IP)</strong> ในอีกฝั่ง <strong>SWR</strong> ทำหน้าที่ส่ง image เข้ามาให้ CCE (และ CCI) ดึงไปรันเป็น container ส่วน <strong>AOM (Application Operations Management)</strong> คอยดึง monitoring/logs ออกมาจาก cluster และ <strong>CTS</strong> เก็บ logs ด้านการตรวจสอบ (audit) ในด้านการเก็บข้อมูลถาวร (persistent data storage) container ต่อกับบริการสตอเรจสามตัว คือ <strong>OBS (Object Storage Service)</strong>, <strong>EVS (Elastic Volume Service)</strong>, และ <strong>SFS (Scalable File Service)</strong> และท้ายภาพยังมี <strong>CCI</strong> วางเป็นกล่องแยกที่เชื่อมกับ node ของ CCE ในเรื่องการรับ image และ logs เหมือนกัน สื่อว่า CCI ใช้ระบบนิเวศบริการเดียวกันกับ CCE แม้จะไม่ต้องมี cluster ของตัวเอง</p>
+
+<figure>
+<svg viewBox="0 0 720 340" role="img" aria-labelledby="fig-relate">
+  <title id="fig-relate">ความสัมพันธ์ระหว่าง CCE, CCI, SWR และบริการ Huawei Cloud อื่น</title>
+  <defs>
+    <marker id="ra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="11" fill="currentColor">
+    <circle cx="360" cy="24" r="16" fill="var(--info-bg)" stroke="var(--info)"/><text x="360" y="28" text-anchor="middle" font-size="9">Internet</text>
+
+    <rect x="120" y="60" width="480" height="200" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+    <text x="132" y="76" font-size="10.5" font-weight="700">VPC</text>
+
+    <rect x="150" y="88" width="70" height="34" rx="6" fill="var(--card)" stroke="var(--info)"/><text x="185" y="109" text-anchor="middle" font-size="10">ELB</text>
+    <rect x="490" y="88" width="90" height="34" rx="6" fill="var(--card)" stroke="var(--info)"/><text x="535" y="109" text-anchor="middle" font-size="9.5">NAT Gateway</text>
+
+    <rect x="150" y="140" width="300" height="100" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="300" y="158" text-anchor="middle" font-weight="700" fill="var(--accent)" font-size="12">CCE</text>
+    <rect x="165" y="168" width="120" height="56" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".8"/>
+    <text x="225" y="183" text-anchor="middle" font-size="9.5" font-weight="700">Node 1</text>
+    <rect x="176" y="190" width="42" height="26" rx="3" fill="var(--accent-soft)"/><text x="197" y="206" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="222" y="190" width="42" height="26" rx="3" fill="var(--accent-soft)"/><text x="243" y="206" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="295" y="168" width="120" height="56" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".8"/>
+    <text x="355" y="183" text-anchor="middle" font-size="9.5" font-weight="700">Node N</text>
+    <rect x="306" y="190" width="98" height="26" rx="3" fill="var(--accent-soft)"/><text x="355" y="206" text-anchor="middle" font-size="8">Pod 1...N</text>
+
+    <rect x="470" y="150" width="120" height="90" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-dasharray="3 2"/>
+    <text x="530" y="166" text-anchor="middle" font-weight="700" font-size="11">CCI</text>
+    <rect x="482" y="176" width="42" height="26" rx="3" fill="var(--card)" stroke="var(--line)"/><text x="503" y="192" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="528" y="176" width="46" height="26" rx="3" fill="var(--card)" stroke="var(--line)"/><text x="551" y="192" text-anchor="middle" font-size="8">Pod N</text>
+
+    <rect x="640" y="90" width="70" height="34" rx="6" fill="var(--warn-bg)" stroke="var(--warn)"/><text x="675" y="111" text-anchor="middle" font-size="10" font-weight="700">SWR</text>
+    <rect x="640" y="150" width="70" height="34" rx="6" fill="var(--info-bg)" stroke="var(--info)"/><text x="675" y="171" text-anchor="middle" font-size="9.5">AOM</text>
+
+    <rect x="150" y="272" width="70" height="34" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="185" y="293" text-anchor="middle" font-size="9.5">OBS</text>
+    <rect x="285" y="272" width="70" height="34" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="320" y="293" text-anchor="middle" font-size="9.5">EVS</text>
+    <rect x="420" y="272" width="70" height="34" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="455" y="293" text-anchor="middle" font-size="9.5">SFS</text>
+
+    <line x1="360" y1="40" x2="185" y2="86" stroke="currentColor" stroke-width="1.4" marker-end="url(#ra)"/>
+    <line x1="185" y1="122" x2="230" y2="150" stroke="currentColor" stroke-width="1.4" marker-end="url(#ra)"/>
+    <line x1="535" y1="122" x2="535" y2="88" stroke="currentColor" stroke-width="1.4" marker-end="url(#ra)"/>
+    <line x1="535" y1="60" x2="360" y2="34" stroke="currentColor" stroke-width="1.4" marker-end="url(#ra)"/>
+    <line x1="675" y1="124" x2="595" y2="180" stroke="currentColor" stroke-width="1.4" marker-end="url(#ra)" stroke-dasharray="2 2"/>
+    <text x="640" y="150" font-size="8.5" text-anchor="middle">images</text>
+    <line x1="590" y1="200" x2="640" y2="170" stroke="currentColor" stroke-width="1.2" marker-end="url(#ra)" stroke-dasharray="2 2"/>
+    <text x="600" y="322" text-anchor="middle" font-size="9" fill="var(--fg-soft)">Persistent data storage</text>
+    <line x1="220" y1="240" x2="185" y2="272" stroke="currentColor" stroke-width="1.2" marker-end="url(#ra)"/>
+    <line x1="300" y1="240" x2="320" y2="272" stroke="currentColor" stroke-width="1.2" marker-end="url(#ra)"/>
+    <line x1="380" y1="240" x2="455" y2="272" stroke="currentColor" stroke-width="1.2" marker-end="url(#ra)"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 6 (Relationships Between Huawei Cloud Container Infrastructure Services) — CCE รับ traffic ผ่าน ELB, ออก Internet ผ่าน NAT Gateway, ดึง image จาก SWR, ส่ง monitoring ให้ AOM และเก็บข้อมูลถาวรผ่าน OBS/EVS/SFS ส่วน CCI ใช้ระบบนิเวศเดียวกันแต่ไม่ต้องมี cluster ของตัวเอง</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 1.3</p>
+  <ul>
+    <li>Traffic เข้า: Internet → ELB → pod ใน CCE cluster; Traffic ออก: container → NAT Gateway → EIP → Internet</li>
+    <li>SWR ส่ง image ให้ทั้ง CCE และ CCI ดึงไปรัน — ไม่ใช่ผูกกับ CCE อย่างเดียว</li>
+    <li>Persistent data storage มี 3 ทางเลือก: OBS (object), EVS (block/volume), SFS (file)</li>
+    <li>AOM ดูแล monitoring/logs, CTS เก็บ audit logs — ทั้งคู่แยกหน้าที่กันชัดเจน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.3 — ความสัมพันธ์ระหว่างบริการ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Container ใน CCE cluster ต้องการออกไปดาวน์โหลด dependency จากอินเทอร์เน็ตภายนอก ตามไดอะแกรมควรออกทางใด",
+      "options": [
+        {
+          "t": "SWR",
+          "why": "ผิด — SWR เป็นที่เก็บ image ไม่ใช่เส้นทางเครือข่ายสำหรับ container ออกอินเทอร์เน็ต"
+        },
+        {
+          "t": "AOM",
+          "why": "ผิด — AOM ทำหน้าที่ monitoring/logs เท่านั้น ไม่ใช่เส้นทางเครือข่ายขาออก"
+        },
+        {
+          "t": "NAT Gateway ผูกกับ EIP",
+          "why": "ถูกต้อง — ไดอะแกรมระบุชัดว่า container requests to access Internet ออกทาง NAT Gateway ที่ผูกกับ EIP"
+        },
+        {
+          "t": "ELB",
+          "why": "ผิด — ELB ทำหน้าที่รับ traffic ขาเข้าจากผู้ใช้เข้าสู่ pod ไม่ใช่เส้นทางขาออกของ container ไปอินเทอร์เน็ต"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดจับคู่บริการสตอเรจกับประเภทข้อมูลได้ถูกต้องตามไดอะแกรม",
+      "options": [
+        {
+          "t": "ทั้งสามตัวทำหน้าที่เดียวกันคือ block storage เพียงแต่ชื่อต่างกัน",
+          "why": "ผิด — ชื่อเต็มของแต่ละบริการ (Object Storage Service, Elastic Volume Service, Scalable File Service) บ่งบอกประเภทข้อมูลที่ต่างกันชัดเจน"
+        },
+        {
+          "t": "EVS = object storage, SFS = block storage, OBS = file storage",
+          "why": "ผิด — สลับหน้าที่กันอีกแบบหนึ่ง ไม่ตรงกับชื่อเต็มของบริการทั้งสาม"
+        },
+        {
+          "t": "OBS = file storage, EVS = object storage, SFS = block storage",
+          "why": "ผิด — สลับหน้าที่กันทั้งหมด แต่ละตัวมีประเภทข้อมูลเฉพาะของตัวเองตามชื่อเต็ม (Object/Elastic Volume/File)"
+        },
+        {
+          "t": "OBS = object storage, EVS = block/volume storage, SFS = file storage",
+          "why": "ถูกต้อง — ตรงกับตัวย่อและหน้าที่จริงของแต่ละบริการที่ระบุในไดอะแกรม"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> CCE — Cloud Container Engine</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า CCE คืออะไร และมันช่วยลดงานอะไรของทีมเทียบกับการดูแล Kubernetes เอง</li>
+    <li>เปรียบเทียบ on-premises Kubernetes กับ CCE ได้ทั้ง 6 แกน (ease of use, scalability, network, storage, maintenance/security, cost)</li>
+    <li>ไล่ขั้นตอนสร้าง cluster และ node บน CCE ได้ครบ พร้อมระบุพารามิเตอร์ที่แก้ไม่ได้หลังสร้าง</li>
+    <li>อธิบาย network model ทั้ง 3 แบบของ CCE ได้ พร้อมเหตุผลว่าทำไมเลือกครั้งแรกต้องคิดให้ดี</li>
+    <li>อธิบายความแตกต่างของ CCE Turbo จาก CCE มาตรฐานได้</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 CCE คืออะไร และสัมพันธ์กับ Kubernetes อย่างไร</h3>
+
+<p><strong>CCE (Cloud Container Engine)</strong> คือบริการ Kubernetes แบบ hosted (มีผู้ให้บริการดูแลส่วนสำคัญให้) ที่ทำให้การ deploy และจัดการแอปพลิเคชันแบบ containerized ง่ายขึ้นมาก บน CCE ผู้ใช้สามารถซื้อ (buy), ขยายขนาด (scale), อัปเกรด (upgrade), พักการทำงาน (hibernate), ปลุกให้กลับมาทำงาน (wake up), ตรวจสอบ (monitor) และลบ (delete) cluster ได้ผ่านคอนโซล ใช้ kubectl จัดการ resource ได้ตามปกติ และจัดการสิทธิ์ของ cluster (cluster permissions) ได้ด้วย พูดง่ายๆ คือ CCE ทำให้ deploy จัดการ และ scale แอปพลิเคชันแบบ containerized บน Huawei Cloud ได้สะดวกขึ้นมาก</p>
+
+<p>สไลด์เปรียบเทียบ on-premises Kubernetes cluster (ที่ต้องดูแลเองทั้งหมด) กับ CCE ผ่านไดอะราม "Relationships Between CCE and Kubernetes" ซึ่งชี้ 7 จุดเด่นที่ CCE เพิ่มเติมให้เหนือกว่า Kubernetes แบบดิบๆ ได้แก่ <strong>(1) High performance</strong> (ประสิทธิภาพสูง) <strong>(2) Out-of-the-box &amp; fast creation</strong> (พร้อมใช้ทันที สร้างเร็ว) <strong>(3) Auto scaling</strong> (ขยาย/หดขนาดอัตโนมัติ) <strong>(4) Stateful containers</strong> (รองรับ container ที่มีสถานะ) <strong>(5) Openness</strong> (เปิดกว้าง ใช้มาตรฐาน Kubernetes เดิม) <strong>(6) High availability</strong> (ความพร้อมใช้งานสูง) และ <strong>(7) Easy O&amp;M</strong> (operations and maintenance — การดูแลรักษาระบบง่ายขึ้น)</p>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-cce-k8s">
+  <title id="fig-cce-k8s">ความสัมพันธ์ระหว่าง CCE กับ Kubernetes — 7 จุดเด่นที่เพิ่มเข้ามา</title>
+  <defs>
+    <marker id="rb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="11" fill="currentColor">
+    <rect x="30" y="110" width="160" height="80" rx="8" fill="var(--card)" stroke="var(--line)"/>
+    <text x="110" y="134" text-anchor="middle" font-size="10.5" font-weight="700">On-premises</text>
+    <text x="110" y="150" text-anchor="middle" font-size="10.5" font-weight="700">Kubernetes cluster</text>
+    <text x="110" y="170" text-anchor="middle" font-size="9" fill="var(--fg-soft)">ดูแลเองทั้งหมด</text>
+
+    <line x1="200" y1="150" x2="270" y2="150" stroke="currentColor" stroke-width="2" marker-end="url(#rb)"/>
+
+    <circle cx="400" cy="150" r="60" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.6"/>
+    <text x="400" y="155" text-anchor="middle" font-weight="700" fill="var(--accent)" font-size="14">CCE</text>
+
+    <g font-size="9.5">
+      <text x="400" y="52" text-anchor="middle">1. High performance</text>
+      <text x="560" y="66" text-anchor="middle">2. Out-of-the-box &amp; fast creation</text>
+      <text x="600" y="120" text-anchor="middle">3. Auto scaling</text>
+      <text x="600" y="185" text-anchor="middle">4. Stateful containers</text>
+      <text x="530" y="245" text-anchor="middle">5. Openness</text>
+      <text x="400" y="262" text-anchor="middle">6. High availability</text>
+      <text x="260" y="230" text-anchor="middle">7. Easy O&amp;M</text>
+    </g>
+    <line x1="400" y1="90" x2="400" y2="65" stroke="currentColor" stroke-width="1" marker-end="url(#rb)" stroke-dasharray="2 2"/>
+    <line x1="450" y1="105" x2="500" y2="78" stroke="currentColor" stroke-width="1" marker-end="url(#rb)" stroke-dasharray="2 2"/>
+    <line x1="458" y1="140" x2="540" y2="125" stroke="currentColor" stroke-width="1" marker-end="url(#rb)" stroke-dasharray="2 2"/>
+    <line x1="458" y1="165" x2="540" y2="180" stroke="currentColor" stroke-width="1" marker-end="url(#rb)" stroke-dasharray="2 2"/>
+    <line x1="435" y1="200" x2="490" y2="235" stroke="currentColor" stroke-width="1" marker-end="url(#rb)" stroke-dasharray="2 2"/>
+    <line x1="400" y1="210" x2="400" y2="250" stroke="currentColor" stroke-width="1" marker-end="url(#rb)" stroke-dasharray="2 2"/>
+    <line x1="350" y1="190" x2="290" y2="222" stroke="currentColor" stroke-width="1" marker-end="url(#rb)" stroke-dasharray="2 2"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 10 (Relationships Between CCE and Kubernetes) — CCE ไม่ได้แทนที่ Kubernetes แต่เพิ่ม 7 ความสามารถให้เหนือกว่า on-premises cluster ที่ต้องดูแลเอง</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
+  <p>สไลด์อีกหน้าหนึ่ง (CCE Clusters: Heterogeneous, High-Performance, Secure...) ขยายความจุดเด่นเหล่านี้ให้เห็นเป็นชั้นๆ ว่า CCE เพิ่ม add-on ระดับ Kubernetes เช่น virtual-kubelet, Volcano, Prometheus, Kubeflow ให้ฟรีในชั้น O&amp;M/monitoring/auto scaling และผูกกับโครงสร้างพื้นฐานของ Huawei Cloud โดยตรงในชั้น compute (Intel/AMD/Kunpeng/GPU/Ascend), storage (EVS/OBS/SFS) และ network (VPC/ELB/NAT) — ผู้เขียนสรุปย่อไว้ตรงนี้เพราะเป็นภาพประกอบเสริมความเข้าใจ ไม่ใช่เนื้อหาหลักที่ต้องจำรายละเอียดทั้งหมด</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 2.1</p>
+  <ul>
+    <li>CCE = hosted Kubernetes service — ผู้ใช้ buy/scale/upgrade/hibernate/monitor/delete cluster ผ่านคอนโซล ใช้ kubectl ได้ตามปกติ</li>
+    <li>7 จุดเด่นของ CCE เทียบ on-premises K8s: high performance, out-of-the-box, auto scaling, stateful containers, openness, high availability, easy O&amp;M</li>
+    <li>CCE ไม่ใช่ Kubernetes เวอร์ชันใหม่ แต่เป็น Kubernetes ที่ผูกเข้ากับโครงสร้างพื้นฐาน Huawei Cloud แล้วเพิ่มความสามารถเข้าไป</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.1 — CCE และ Kubernetes",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบาย CCE ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "CCE คือบริการ Kubernetes แบบ hosted ที่ทำให้ deploy/จัดการ/scale แอป containerized บน Huawei Cloud ง่ายขึ้น",
+          "why": "ถูกต้อง — ตรงกับนิยามในสไลด์ที่ระบุว่า CCE เป็น hosted Kubernetes product/service ที่ simplify การ deploy และจัดการ containerized application"
+        },
+        {
+          "t": "CCE คือบริการที่ใช้แทน kubectl เพื่อไม่ต้องใช้คำสั่ง Kubernetes อีกต่อไป",
+          "why": "ผิด — CCE ยังให้ใช้ kubectl จัดการ resource ได้ตามปกติ ไม่ได้มาแทนที่ kubectl"
+        },
+        {
+          "t": "CCE เป็นเทคโนโลยี container ที่แยกขาดจาก Kubernetes โดยสมบูรณ์",
+          "why": "ผิด — CCE คือบริการ Kubernetes แบบ hosted ไม่ใช่เทคโนโลยีคนละสายกับ Kubernetes"
+        },
+        {
+          "t": "CCE คือบริการ serverless ที่ไม่ต้องสร้าง cluster เลย",
+          "why": "ผิด — นิยามนี้ตรงกับ CCI ไม่ใช่ CCE ซึ่งยังต้องสร้างและจัดการ cluster (แม้จะง่ายกว่า on-premises มาก)"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามไดอะแกรม \"Relationships Between CCE and Kubernetes\" CCE เพิ่มความสามารถ 7 อย่างให้เหนือกว่า on-premises Kubernetes cluster",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุ 7 จุดเด่นตรงๆ คือ high performance, out-of-the-box & fast creation, auto scaling, stateful containers, openness, high availability, easy O&M"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์แสดงจุดเด่นไว้ 7 ข้อจริง ไม่ใช่จำนวนอื่น"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 On-premises Kubernetes เทียบกับ CCE</h3>
+
+<p>สไลด์เปรียบเทียบ on-premises Kubernetes กับ CCE อย่างละเอียดใน 6 แกน โดยแบ่งเป็น 2 หน้า — เนื้อหาเดิมค่อนข้างยาว บทเรียนนี้สรุปเป็นตารางเดียวให้เห็นภาพรวมทั้งหมด</p>
+
+<table>
+<caption>ตารางเปรียบเทียบ On-premises Kubernetes กับ CCE (6 แกน)</caption>
+<thead>
+<tr><th>แกน</th><th>On-premises Kubernetes (ดูแลเอง)</th><th>CCE</th></tr>
+</thead>
+<tbody>
+<tr><td>Ease of use</td><td>ต้องจัดการ compatibility ของ compute/storage/network เอง ต้องปรับ OS เอง ดูแลหลาย cluster แยกกัน</td><td>สร้าง cluster ได้ด้วยคลิกเดียว scale ได้ยืดหยุ่น อัปเกรดได้โดยไม่กระทบบริการ รองรับ OS หลัก และจัดการหลาย cluster รวมศูนย์ได้</td></tr>
+<tr><td>Scalability</td><td>ต้องประเมิน workload และสุขภาพ cluster เองก่อนตัดสินใจ resize</td><td>cluster hosting แบบยืดหยุ่น scale in/out node และ workload ได้ง่าย ใช้หลาย scaling policy พร้อมกันรองรับ traffic burst</td></tr>
+<tr><td>Network</td><td>add-on แบบ open source ทำให้ performance loss สูง ต้อง config VPC route เองตอนรับ node ใหม่ ต้อง config เชื่อมกับ ELB เอง traffic ผ่าน node port ทำให้ path ยาว ไม่รองรับ sticky session/weighted round robin</td><td>Passthrough NIC ทำให้ data plane แทบไม่มี network loss latency ต่ำ (commercial support) แยก pod ด้วย security group แบบเดียวกับ ECS ใช้ commercial load balancing และรองรับ passthrough networking เข้าถึง container จากภายนอกได้ตรงๆ</td></tr>
+<tr><td>Storage</td><td>add-on แบบ open source ทำให้ performance loss สูงและ read/write ไม่เสถียร ต้องเรียนรู้ add-on storage เองซึ่งมี learning curve สูง</td><td>professional container storage add-on รองรับทุกชนิด storage ที่ ECS รองรับ เช่น EVS, SFS, OBS</td></tr>
+<tr><td>Maintenance</td><td>ต้องพัฒนา metric-based auto scaling เอง ต้องอัปเกรด cluster และเทียบเวอร์ชันเอง ต้องมีทีมผู้เชี่ยวชาญ container ทุกด้านคอยดูแลตลอด</td><td>มี O&amp;M component มาตรฐานอุตสาหกรรมเก็บ log/monitoring/alarm อัตโนมัติ รองรับ metric-based auto scaling หลายแบบ มีผู้เชี่ยวชาญ container ของ Huawei คอยซัพพอร์ต</td></tr>
+<tr><td>Security &amp; Cost</td><td>ไม่มีระบบจัดการผู้ใช้ ทำให้เสี่ยงถูกเข้าถึงโดยไม่ได้รับอนุญาต ข้อมูลอ่อนไหว (secrets) เก็บแบบ plaintext เสี่ยงมาก ควบคุมความปลอดภัย network แค่ระดับ application layer ต้องสร้าง/ดูแล cluster เองด้วยต้นทุนสูง</td><td>รองรับ multi-tenant management และให้สิทธิ์แบบละเอียด (fine-grained authorization) มี log audit/certificate/key management เข้ารหัสข้อมูลอ่อนไหวด้วย AES 256 ใช้ VPC security group ควบคุม network access จ่ายแค่ค่า management node resource</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบชอบถาม</p>
+  <p>ตารางนี้ยาวและมีรายละเอียดเยอะมาก แต่แก่นที่ต้องจำคือ <strong>on-premises Kubernetes ต้องทำเองทุกขั้นตอน (compatibility, scaling evaluation, security setup, cost ทั้งหมด)</strong> ในขณะที่ <strong>CCE เอาภาระเหล่านั้นไปดูแลให้เกือบทั้งหมด</strong> โดยเฉพาะประเด็นที่ถูกถามซ้ำบ่อยคือเรื่อง network — CCE ใช้ passthrough networking ทำให้ latency ต่ำกว่าและไม่ต้องผ่าน node port แบบ on-premises</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.2 — On-premises K8s vs CCE",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมที่ดูแล on-premises Kubernetes cluster เองบ่นว่า external request ต้องวิ่งผ่าน node port ทำให้ path ยาว และไม่รองรับ sticky session เลย ตามตาราง ปัญหานี้อยู่ในแกนใด",
+      "options": [
+        {
+          "t": "Ease of use",
+          "why": "ผิด — ปัญหาเรื่อง node port และ sticky session เป็นรายละเอียดเฉพาะของแกน Network ไม่ใช่ความยากง่ายในการใช้งานทั่วไป"
+        },
+        {
+          "t": "Network",
+          "why": "ถูกต้อง — ตารางระบุตรงๆ ในแกน Network ว่า on-premises Kubernetes ส่ง external request ผ่าน node port ทำให้ traffic link ยาว และไม่รองรับ sticky session/weighted round robin"
+        },
+        {
+          "t": "Storage",
+          "why": "ผิด — ประเด็น node port และ sticky session เป็นเรื่องเครือข่าย ไม่เกี่ยวกับการเก็บข้อมูล"
+        },
+        {
+          "t": "Cost",
+          "why": "ผิด — ปัญหานี้เป็นข้อจำกัดทางเทคนิคด้าน network ไม่ใช่เรื่องต้นทุน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามตารางเปรียบเทียบ CCE เข้ารหัสข้อมูลอ่อนไหว (เช่น secrets) ด้วยอัลกอริทึม AES 256 ในขณะที่ on-premises Kubernetes มักเก็บแบบ plaintext",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตารางระบุตรงข้าม คือ CCE ใช้ AES 256 เข้ารหัสจริง ในขณะที่ on-premises Kubernetes มีความเสี่ยงจากการเก็บ plaintext"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตารางระบุตรงๆ ในแกน Security ว่า CCE ใช้ AES 256 เข้ารหัส secrets ส่วน on-premises Kubernetes ระบุว่าเก็บ sensitive data แบบ plaintext ซึ่งเสี่ยงกว่ามาก"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 วิธีใช้งาน CCE และขั้นตอนเริ่มต้น</h3>
+
+<p>ผู้ใช้เข้าถึง CCE ได้ 3 ทาง: ผ่าน<strong>คอนโซล CCE</strong> (CCE console — สำหรับคลิกจัดการผ่าน GUI), ผ่าน <strong>kubectl</strong> (คำสั่งบรรทัดมาตรฐานของ Kubernetes), หรือผ่าน <strong>Kubernetes API</strong> โดยตรง (สำหรับ automation) — สาม่องทางนี้ล้วนคุยกับ Master (control plane) ของ CCE cluster ซึ่งจัดการ node และ container ที่รันอยู่บน node เหล่านั้นให้ ผู้ใช้ (developer) จะเลือกใช้ทางไหนก็ได้ตามความถนัดหรือ workflow ของทีม</p>
+
+<p>ขั้นตอนเริ่มต้นใช้งาน CCE มี 4 ขั้นตอนหลัก: <strong>(1) ลงทะเบียนบัญชีและล็อกอินเข้าคอนโซล CCE</strong> — รวมถึงต้องให้สิทธิ์ (grant permissions) แก่ IAM users ก่อน <strong>(2) สร้าง cluster</strong> — เลือกได้ระหว่าง CCE standard cluster หรือ CCE Turbo cluster <strong>(3) deploy workload</strong> — ทำได้ 3 แบบ คือเลือก image มา deploy ตรงๆ, เลือก template สำเร็จรูปมา deploy, หรือ deploy ผ่านไฟล์ YAML เอง และ <strong>(4) จัดการ lifecycle</strong> ของเวิร์กโหลดที่ deploy ไปแล้วต่อเนื่อง (เช่น scale, update, monitor)</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 2.3</p>
+  <ul>
+    <li>เข้าถึง CCE ได้ 3 ทาง: console, kubectl, Kubernetes API — เลือกได้ตามสะดวก</li>
+    <li>4 ขั้นตอนเริ่มต้น: ลงทะเบียน+grant IAM permission → สร้าง cluster (standard/Turbo) → deploy workload (image/template/YAML) → จัดการ lifecycle</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.3 — วิธีใช้ CCE",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม DevOps ต้องการเขียนสคริปต์ automation ที่คุยกับ CCE โดยตรงโดยไม่ผ่านการคลิกบนหน้าเว็บ ควรใช้ช่องทางใดตามสไลด์",
+      "options": [
+        {
+          "t": "ต้องติดต่อฝ่ายสนับสนุนของ Huawei ให้ช่วยเขียนสคริปต์ให้",
+          "why": "ผิด — CCE เปิดช่องทาง API/kubectl ให้ผู้ใช้เขียน automation ได้เอง ไม่จำเป็นต้องพึ่งฝ่ายสนับสนุน"
+        },
+        {
+          "t": "ต้องสร้าง CCI แทนเพราะ CCE ไม่รองรับ API",
+          "why": "ผิด — CCE รองรับ Kubernetes API โดยตรงอยู่แล้ว ไม่จำเป็นต้องเปลี่ยนไปใช้ CCI"
+        },
+        {
+          "t": "kubectl หรือ Kubernetes API",
+          "why": "ถูกต้อง — สไลด์ระบุว่า CCE ใช้งานได้ผ่าน console, kubectl หรือ Kubernetes API ทั้ง kubectl และ API เหมาะกับการเขียนสคริปต์/automation โดยไม่ต้องคลิกหน้าเว็บ"
+        },
+        {
+          "t": "CCE console เท่านั้น เพราะเป็นช่องทางหลัก",
+          "why": "ผิด — console ออกแบบมาสำหรับคลิกผ่าน GUI ไม่เหมาะกับการเขียนสคริปต์ automation"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ขั้นตอนใดต่อไปนี้ตรงกับขั้นที่ 3 ของ Process of Getting Started with CCE",
+      "options": [
+        {
+          "t": "Create a cluster",
+          "why": "ผิด — นี่คือขั้นที่ 2 ไม่ใช่ขั้นที่ 3"
+        },
+        {
+          "t": "Manage the lifecycle",
+          "why": "ผิด — นี่คือขั้นที่ 4 ซึ่งเป็นขั้นตอนสุดท้าย ไม่ใช่ขั้นที่ 3"
+        },
+        {
+          "t": "Register an account and log in",
+          "why": "ผิด — นี่คือขั้นที่ 1 ไม่ใช่ขั้นที่ 3"
+        },
+        {
+          "t": "Deploy a workload (เลือก image, template หรือ YAML)",
+          "why": "ถูกต้อง — ขั้นที่ 3 ตามสไลด์คือ deploy a workload ซึ่งเลือกได้ทั้งการ deploy image, deploy template หรือ deploy YAML"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-4">2.4 CCE Cluster — concept และการตั้งค่าตอนสร้าง</h3>
+
+<p><strong>CCE cluster</strong> ประกอบด้วย control plane ที่จัดการกลุ่มของ worker node สไลด์แสดงว่า control plane มี 2 องค์ประกอบหลัก คือ <strong>cfe-apiserver</strong> (ตัวรับคำสั่งจาก portal) และ <strong>Cluster-manager</strong> (ตัวจัดการ cluster) และ CCE รองรับหลายชนิด cluster ให้เลือก ทั้งแบบ <strong>x86 (IPv4)</strong>, <strong>Arm</strong>, และ <strong>IPv6</strong> — โดยแต่ละ node ในทุกชนิด cluster จะมี kubelet และ container runtime (Docker) รันอยู่เสมอ นอกจากนี้ยังรองรับการสร้าง cluster/node ได้ทั้งแบบ dynamic (สร้างทันทีตามต้องการ) และ static (กำหนดตายตัวไว้ล่วงหน้า) และ master node ของ CCE รองรับการ deploy แบบ HA (high availability) เพื่อให้ cluster เชื่อถือได้มากขึ้น</p>
+
+<p>ตอนสร้าง cluster จริง (ขั้นที่ 1 ใน 4 ขั้นตอนของหน้าตั้งค่า) มีพารามิเตอร์หลักที่ต้องกำหนด 3 ตัว: <strong>Cluster Version</strong> (เวอร์ชัน Kubernetes เช่น v1.25, 1.27, 1.28 — แนะนำให้เลือกเวอร์ชันล่าสุดเสมอ), <strong>Cluster Scale</strong> (จำนวน node สูงสุดที่จัดการได้ เช่น 50, 200, 1000, 2000 — <strong>เลือกแล้วขยายเพิ่มได้อย่างเดียว ลดขนาดกลับไม่ได้</strong>), และ <strong>Master Nodes</strong> (จำนวน master node เช่น 1 หรือ 3 — แนะนำให้ตั้งหลายตัวเพื่อทำ HA เพราะ CCE จะกระจาย master ไปคนละ AZ (Availability Zone — โซนพร้อมใช้งาน) ให้อัตโนมัติ ทำให้ master node ตัวหนึ่งล่มไม่กระทบการทำงานของทั้ง cluster)</p>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-cce-cluster">
+  <title id="fig-cce-cluster">สถาปัตยกรรม CCE Cluster — control plane และ node หลายสถาปัตยกรรม</title>
+  <defs>
+    <marker id="rc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="10.5" fill="currentColor">
+    <rect x="240" y="14" width="240" height="34" rx="6" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="360" y="36" text-anchor="middle" font-size="11">Portal (console / kubectl / API)</text>
+
+    <rect x="200" y="66" width="320" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="220" y="84" font-weight="700" fill="var(--accent)">Control plane</text>
+    <rect x="220" y="92" width="120" height="26" rx="4" fill="var(--card)" stroke="var(--accent)"/><text x="280" y="109" text-anchor="middle" font-size="9.5">cfe-apiserver</text>
+    <rect x="380" y="92" width="120" height="26" rx="4" fill="var(--card)" stroke="var(--accent)"/><text x="440" y="109" text-anchor="middle" font-size="9.5">Cluster-manager</text>
+
+    <rect x="30" y="160" width="180" height="80" rx="8" fill="var(--card)" stroke="var(--line)"/>
+    <text x="120" y="178" text-anchor="middle" font-weight="700" font-size="10.5">x86 (IPv4)</text>
+    <rect x="45" y="188" width="70" height="42" rx="5" fill="var(--bg-soft)" stroke="var(--line)"/><text x="80" y="204" text-anchor="middle" font-size="9">kubelet</text><text x="80" y="222" text-anchor="middle" font-size="9">Docker</text>
+    <rect x="125" y="188" width="70" height="42" rx="5" fill="var(--bg-soft)" stroke="var(--line)"/><text x="160" y="204" text-anchor="middle" font-size="9">kubelet</text><text x="160" y="222" text-anchor="middle" font-size="9">Docker</text>
+
+    <rect x="270" y="160" width="180" height="80" rx="8" fill="var(--card)" stroke="var(--line)"/>
+    <text x="360" y="178" text-anchor="middle" font-weight="700" font-size="10.5">Arm</text>
+    <rect x="285" y="188" width="70" height="42" rx="5" fill="var(--bg-soft)" stroke="var(--line)"/><text x="320" y="204" text-anchor="middle" font-size="9">kubelet</text><text x="320" y="222" text-anchor="middle" font-size="9">Docker</text>
+    <rect x="365" y="188" width="70" height="42" rx="5" fill="var(--bg-soft)" stroke="var(--line)"/><text x="400" y="204" text-anchor="middle" font-size="9">kubelet</text><text x="400" y="222" text-anchor="middle" font-size="9">Docker</text>
+
+    <rect x="510" y="160" width="180" height="80" rx="8" fill="var(--card)" stroke="var(--line)"/>
+    <text x="600" y="178" text-anchor="middle" font-weight="700" font-size="10.5">IPv6</text>
+    <rect x="525" y="188" width="70" height="42" rx="5" fill="var(--bg-soft)" stroke="var(--line)"/><text x="560" y="204" text-anchor="middle" font-size="9">kubelet</text><text x="560" y="222" text-anchor="middle" font-size="9">Docker</text>
+    <rect x="605" y="188" width="70" height="42" rx="5" fill="var(--bg-soft)" stroke="var(--line)"/><text x="640" y="204" text-anchor="middle" font-size="9">kubelet</text><text x="640" y="222" text-anchor="middle" font-size="9">Docker</text>
+
+    <rect x="220" y="266" width="280" height="26" rx="5" fill="var(--warn-bg)" stroke="var(--warn)"/>
+    <text x="360" y="283" text-anchor="middle" font-size="10">Huawei Cloud</text>
+
+    <line x1="360" y1="48" x2="360" y2="64" stroke="currentColor" stroke-width="1.4" marker-end="url(#rc)"/>
+    <line x1="280" y1="126" x2="120" y2="158" stroke="currentColor" stroke-width="1.2" marker-end="url(#rc)"/>
+    <line x1="360" y1="126" x2="360" y2="158" stroke="currentColor" stroke-width="1.2" marker-end="url(#rc)"/>
+    <line x1="440" y1="126" x2="600" y2="158" stroke="currentColor" stroke-width="1.2" marker-end="url(#rc)"/>
+    <line x1="120" y1="240" x2="300" y2="266" stroke="currentColor" stroke-width="1" marker-end="url(#rc)" stroke-dasharray="2 2"/>
+    <line x1="600" y1="240" x2="420" y2="266" stroke="currentColor" stroke-width="1" marker-end="url(#rc)" stroke-dasharray="2 2"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 16 (Basic Concepts: CCE Cluster) — control plane เดียวจัดการ node ได้หลายสถาปัตยกรรม (x86/Arm/IPv6) แต่ละ node มี kubelet และ container runtime (Docker) รันอยู่เสมอ</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 2.4</p>
+  <ul>
+    <li>Control plane ของ CCE cluster มี cfe-apiserver + Cluster-manager จัดการ node กลุ่มหนึ่ง</li>
+    <li>รองรับ node หลายสถาปัตยกรรมในระบบนิเวศเดียวกัน: x86 (IPv4), Arm, IPv6</li>
+    <li>3 พารามิเตอร์หลักตอนสร้าง cluster: Cluster Version, Cluster Scale (ขยายได้อย่างเดียว), Master Nodes (ตั้งหลายตัวเพื่อ HA)</li>
+    <li>Master node หลายตัวจะถูกกระจายไปคนละ AZ อัตโนมัติ — master ล่มตัวเดียวไม่กระทบ cluster</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.4 — CCE Cluster",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "หลังจากสร้าง CCE cluster ด้วย Cluster Scale = 200 ไปแล้ว ทีมงานต้องการปรับลดขนาดลงเหลือ 50 เพราะใช้งานจริงน้อยกว่าที่คาด ทำได้หรือไม่",
+      "options": [
+        {
+          "t": "ทำไม่ได้ เพราะ cluster ที่สร้างแล้วขยายได้อย่างเดียว ไม่รองรับการลดขนาดกลับ",
+          "why": "ถูกต้อง — ตรงกับที่สไลด์ระบุตรงๆ ว่า a created cluster can only be scaled out, but not scaled in"
+        },
+        {
+          "t": "ทำได้ แต่ต้องรอ 24 ชั่วโมงก่อน",
+          "why": "ผิด — ไม่ใช่เรื่องระยะเวลารอ แต่เป็นข้อจำกัดถาวรของ Cluster Scale ว่าลดขนาดกลับไม่ได้เลย"
+        },
+        {
+          "t": "ทำได้เฉพาะ CCE Turbo cluster เท่านั้น",
+          "why": "ผิด — ข้อจำกัดนี้เป็นคุณสมบัติทั่วไปของ Cluster Scale ไม่ได้แยกว่าเป็น cluster ชนิดใด"
+        },
+        {
+          "t": "ทำได้ทันทีผ่านคอนโซล ไม่มีข้อจำกัด",
+          "why": "ผิด — สไลด์ระบุชัดว่า cluster ที่สร้างแล้วขยายออก (scale out) ได้อย่างเดียว แต่ scale in (ลดขนาด) กลับไม่ได้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "การตั้งค่า Master Nodes เป็นค่ามากกว่า 1 (เช่น 3 ตัว) ทำให้ CCE กระจาย master node ไปคนละ Availability Zone (AZ) ให้อัตโนมัติเพื่อความพร้อมใช้งานสูง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุว่าเมื่อกำหนดหลาย master node แล้ว CCE จะสร้างและกระจายมันไปคนละ AZ (หรือ AZ ที่ระบุเอง) ให้อัตโนมัติ เพื่อไม่ให้ master ตัวเดียวล่มแล้วกระทบทั้ง cluster"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุพฤติกรรมนี้ไว้ตรงๆ ว่าเป็นการทำงานอัตโนมัติของ CCE เมื่อกำหนดหลาย master node เพื่อ HA"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-5">2.5 Network model ของ CCE — VPC network, Tunnel network, Cloud Native 2.0 network</h3>
+
+<p>Network model คือพารามิเตอร์ที่กำหนดว่า IP address จะถูกจ่ายให้ container ใน cluster อย่างไร สไลด์ระบุว่า CCE มี network model ให้เลือก 3 แบบตอนสร้าง cluster</p>
+
+<p><strong>VPC network:</strong> pod แต่ละตัวบน node (ECS/BMS) เชื่อมเข้ากับ NAT ภายใน IPVlan ของตัวเอง แล้ว eth0 ของ node เชื่อมตรงเข้า <strong>VPC Router</strong> เพื่อทำ node access (การเข้าถึงระหว่าง node ในเครือข่ายเดียวกัน) วิธีนี้ pod ได้ IP จาก VPC โดยตรง ทำให้ performance ดี แต่ <strong>จำนวน node ในเครือข่ายจะถูกจำกัดโดย route quota ของ VPC</strong></p>
+
+<p><strong>Tunnel network:</strong> ต่างจาก VPC network ตรงที่แต่ละ node มี <strong>OVS (Open Virtual Switch)</strong> คั่นอยู่ ซึ่งมีทั้งส่วน NAT และส่วน <strong>TUN</strong> (สำหรับทำ tunnel encapsulation — การห่อหุ้ม packet ก่อนส่ง) การเข้าถึงระหว่าง node จึงวิ่งผ่าน tunnel ที่ห่อหุ้มไว้ใน VPC network อีกชั้นหนึ่ง แทนที่จะพึ่ง VPC router โดยตรงเหมือน VPC network — ข้อดีคือไม่ผูกกับ route quota ของ VPC แต่ต้องแลกกับ overhead ของการ encapsulate/decapsulate packet</p>
+
+<p><strong>Cloud Native 2.0 network:</strong> สไลด์ระบุว่าเป็นตัวเลือกที่ <strong>ใช้ได้เฉพาะกับ CCE Turbo cluster เท่านั้น</strong> (ไม่ใช่ CCE มาตรฐาน) เป็น network model ที่ผูกกับโครงสร้าง passthrough networking ของ CCE Turbo ที่กล่าวถึงในหัวข้อ 2.9 ทำให้ container เข้าถึงเครือข่ายได้เร็วและ loss ต่ำที่สุดในบรรดา 3 แบบ</p>
+
+<figure>
+<svg viewBox="0 0 720 320" role="img" aria-labelledby="fig-network-model">
+  <title id="fig-network-model">Network model 2 แบบหลักของ CCE — VPC network เทียบ Tunnel network</title>
+  <defs>
+    <marker id="rd" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="10" fill="currentColor">
+    <text x="180" y="22" text-anchor="middle" font-weight="700" font-size="12">VPC network</text>
+    <rect x="30" y="34" width="300" height="230" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+    <text x="42" y="50" font-size="9.5" font-weight="700">VPC / Cluster</text>
+    <rect x="45" y="58" width="120" height="110" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="105" y="72" text-anchor="middle" font-size="9">ECS/BMS</text>
+    <rect x="55" y="80" width="40" height="24" rx="3" fill="var(--accent-soft)"/><text x="75" y="96" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="120" y="80" width="40" height="24" rx="3" fill="var(--accent-soft)"/><text x="140" y="96" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="60" y="112" width="90" height="30" rx="4" fill="var(--bg-soft)" stroke="var(--line)"/><text x="105" y="130" text-anchor="middle" font-size="8">IPVlan / NAT</text>
+    <rect x="70" y="148" width="70" height="16" rx="3" fill="var(--info-bg)" stroke="var(--info)"/><text x="105" y="160" text-anchor="middle" font-size="8">eth0</text>
+
+    <rect x="200" y="58" width="120" height="110" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="260" y="72" text-anchor="middle" font-size="9">ECS/BMS</text>
+    <rect x="210" y="80" width="40" height="24" rx="3" fill="var(--accent-soft)"/><text x="230" y="96" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="275" y="80" width="40" height="24" rx="3" fill="var(--accent-soft)"/><text x="295" y="96" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="215" y="112" width="90" height="30" rx="4" fill="var(--bg-soft)" stroke="var(--line)"/><text x="260" y="130" text-anchor="middle" font-size="8">IPVlan / NAT</text>
+    <rect x="225" y="148" width="70" height="16" rx="3" fill="var(--info-bg)" stroke="var(--info)"/><text x="260" y="160" text-anchor="middle" font-size="8">eth0</text>
+
+    <ellipse cx="180" cy="215" rx="130" ry="26" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".6"/>
+    <text x="180" y="220" text-anchor="middle" font-size="9" font-weight="700">VPC Router</text>
+    <line x1="105" y1="164" x2="150" y2="200" stroke="currentColor" stroke-width="1.2" marker-end="url(#rd)"/>
+    <line x1="260" y1="164" x2="215" y2="200" stroke="currentColor" stroke-width="1.2" marker-end="url(#rd)"/>
+
+    <text x="500" y="22" text-anchor="middle" font-weight="700" font-size="12">Tunnel network</text>
+    <rect x="390" y="34" width="300" height="230" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+    <text x="402" y="50" font-size="9.5" font-weight="700">VPC / Cluster</text>
+    <rect x="405" y="58" width="120" height="110" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="465" y="72" text-anchor="middle" font-size="9">ECS/BMS</text>
+    <rect x="415" y="80" width="40" height="24" rx="3" fill="var(--accent-soft)"/><text x="435" y="96" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="480" y="80" width="40" height="24" rx="3" fill="var(--accent-soft)"/><text x="500" y="96" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="415" y="112" width="42" height="30" rx="4" fill="var(--bg-soft)" stroke="var(--line)"/><text x="436" y="130" text-anchor="middle" font-size="7.5">OVS/NAT</text>
+    <rect x="463" y="112" width="42" height="30" rx="4" fill="var(--bg-soft)" stroke="var(--line)"/><text x="484" y="130" text-anchor="middle" font-size="7.5">TUN</text>
+    <rect x="430" y="148" width="70" height="16" rx="3" fill="var(--info-bg)" stroke="var(--info)"/><text x="465" y="160" text-anchor="middle" font-size="8">eth0</text>
+
+    <rect x="560" y="58" width="120" height="110" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="620" y="72" text-anchor="middle" font-size="9">ECS/BMS</text>
+    <rect x="570" y="80" width="40" height="24" rx="3" fill="var(--accent-soft)"/><text x="590" y="96" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="635" y="80" width="40" height="24" rx="3" fill="var(--accent-soft)"/><text x="655" y="96" text-anchor="middle" font-size="8">Pod</text>
+    <rect x="575" y="112" width="42" height="30" rx="4" fill="var(--bg-soft)" stroke="var(--line)"/><text x="596" y="130" text-anchor="middle" font-size="7.5">OVS/NAT</text>
+    <rect x="623" y="112" width="42" height="30" rx="4" fill="var(--bg-soft)" stroke="var(--line)"/><text x="644" y="130" text-anchor="middle" font-size="7.5">TUN</text>
+    <rect x="590" y="148" width="70" height="16" rx="3" fill="var(--info-bg)" stroke="var(--info)"/><text x="625" y="160" text-anchor="middle" font-size="8">eth0</text>
+
+    <ellipse cx="540" cy="215" rx="130" ry="26" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".6"/>
+    <text x="540" y="220" text-anchor="middle" font-size="9" font-weight="700">VPC network (tunnel encapsulation)</text>
+    <path d="M485 145 C 440 195, 620 195, 620 145" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#rd)"/>
+
+    <rect x="30" y="280" width="660" height="30" rx="6" fill="var(--bg-soft)" stroke="var(--line)"/>
+    <text x="360" y="300" text-anchor="middle" font-size="9.5">Cloud Native 2.0 network — เลือกได้เฉพาะ CCE Turbo cluster เท่านั้น (passthrough, latency ต่ำสุด)</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 18-19 (Basic Concepts: CCE Network) — VPC network ให้ pod เชื่อม VPC Router ตรงๆ (ถูกจำกัดโดย route quota) ส่วน Tunnel network ห่อหุ้ม (encapsulate) การเชื่อมต่อผ่าน TUN ก่อนวิ่งใน VPC network อีกชั้น ทั้งสองแบบเลือกได้ทั้ง CCE มาตรฐานและ Turbo แต่ Cloud Native 2.0 เลือกได้เฉพาะ Turbo</figcaption>
+</figure>
+
+<table>
+<caption>เปรียบเทียบ Network model ทั้ง 3 แบบของ CCE</caption>
+<thead>
+<tr><th>Network model</th><th>กลไกหลัก</th><th>ใช้ได้กับ cluster ชนิดใด</th><th>จุดเด่น/ข้อจำกัด</th></tr>
+</thead>
+<tbody>
+<tr><td>VPC network</td><td>Pod เชื่อม VPC Router ผ่าน NAT/IPVlan โดยตรง</td><td>CCE มาตรฐาน และ CCE Turbo</td><td>Performance ดี แต่จำนวน node ถูกจำกัดโดย route quota ของ VPC</td></tr>
+<tr><td>Tunnel network</td><td>ห่อหุ้ม (encapsulate) การเชื่อมต่อผ่าน OVS/TUN ก่อนวิ่งใน VPC network</td><td>CCE มาตรฐาน และ CCE Turbo</td><td>ไม่ผูกกับ route quota ของ VPC แต่มี overhead จากการ encapsulate</td></tr>
+<tr><td>Cloud Native 2.0 network</td><td>Passthrough networking ผูกกับโครงสร้าง CCE Turbo</td><td><strong>เฉพาะ CCE Turbo เท่านั้น</strong></td><td>Latency ต่ำสุด ประสิทธิภาพสูงสุดในบรรดา 3 แบบ</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบออกบ่อยที่สุดของบทนี้</p>
+  <p>สไลด์ระบุตรงๆ ตอน Creating a Cluster (2/4): Network Settings ว่า <strong>ค่า Network Model "cannot be changed after the cluster is created"</strong> เช่นเดียวกับ VPC, Container CIDR Block และ Service CIDR Block ที่ล้วนแก้ไม่ได้หลังสร้าง cluster แล้วทั้งสิ้น ต่างจากพารามิเตอร์อื่นอย่าง Cluster Scale ที่ยังขยายเพิ่มได้ (แม้จะลดไม่ได้) หรือ subnet ของ node ที่แก้ได้ทีหลัง — <strong>นี่คือจุดที่ตัวอย่างข้อสอบ HCCDA เจาะจงถามตรงๆ ว่า "หลังสร้าง CCE cluster แล้วอะไรแก้ไม่ได้" และคำตอบคือ network model</strong> ดังนั้นก่อนสร้าง cluster จริงต้องคิดให้รอบคอบว่าจะใช้ VPC network, Tunnel network หรือ (ถ้าเป็น Turbo) Cloud Native 2.0 network เพราะเลือกผิดแล้วต้องสร้าง cluster ใหม่ทั้งลูกเท่านั้น ไม่มีทางแก้ทีหลัง</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 2.5</p>
+  <ul>
+    <li>3 network model: VPC network (เชื่อม VPC Router ตรง), Tunnel network (encapsulate ผ่าน OVS/TUN), Cloud Native 2.0 network (เฉพาะ CCE Turbo)</li>
+    <li>VPC network ถูกจำกัดจำนวน node ด้วย route quota ของ VPC — Tunnel network หลีกเลี่ยงข้อจำกัดนี้ได้แต่แลกกับ overhead</li>
+    <li><strong>Network Model, VPC, Container CIDR Block, Service CIDR Block ล้วนแก้ไม่ได้หลังสร้าง cluster แล้ว</strong> — นี่คือจุดสอบสำคัญที่สุดของหัวข้อนี้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.5 — Network model (จุดสอบสำคัญ)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมงานสร้าง CCE cluster ไปแล้วด้วย Network Model = VPC network หลังใช้งานไปสักพักพบว่าจำนวน node ถูกจำกัดโดย route quota ของ VPC จนไม่พอ อยากเปลี่ยนเป็น Tunnel network แทน ทำได้หรือไม่",
+      "options": [
+        {
+          "t": "ทำได้ แต่ต้อง downtime cluster ก่อน 1 ชั่วโมง",
+          "why": "ผิด — ไม่ใช่เรื่องระยะเวลา downtime แต่เป็นข้อจำกัดถาวรที่เปลี่ยนไม่ได้เลยหลังสร้าง cluster"
+        },
+        {
+          "t": "ทำไม่ได้ ต้องสร้าง cluster ใหม่ทั้งลูกถ้าต้องการเปลี่ยน network model",
+          "why": "ถูกต้อง — Network Model เป็นหนึ่งในพารามิเตอร์ที่สไลด์ระบุตรงๆ ว่า cannot be changed after the cluster is created ดังนั้นต้องเลือกให้ถูกตั้งแต่ตอนสร้าง"
+        },
+        {
+          "t": "ทำได้ทันทีผ่านหน้า Network Settings ของคอนโซล",
+          "why": "ผิด — สไลด์ระบุชัดว่า Network Model แก้ไม่ได้หลังสร้าง cluster แล้ว ไม่มีหน้าตั้งค่าใดให้เปลี่ยนทีหลังได้"
+        },
+        {
+          "t": "ทำได้เฉพาะกรณีที่ยังไม่มี workload รันอยู่ใน cluster",
+          "why": "ผิด — ไม่มีเงื่อนไขเรื่องมี/ไม่มี workload สไลด์ระบุว่า network model แก้ไม่ได้เสมอไม่ว่ากรณีใด"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Cloud Native 2.0 network เป็น network model ที่เลือกได้ทั้ง CCE มาตรฐานและ CCE Turbo cluster",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่า Cloud Native 2.0 network ใช้ได้เฉพาะ CCE Turbo เท่านั้น ไม่ใช่ CCE มาตรฐาน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Cloud Native Network 2.0 มีวงเล็บกำกับไว้ตรงๆ ในสไลด์ว่า available for CCE Turbo only"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "พารามิเตอร์ใดต่อไปนี้ \"ยังแก้ไขได้\" หลังสร้าง CCE cluster แล้ว (ต่างจาก network model, VPC, Container/Service CIDR block)",
+      "options": [
+        {
+          "t": "Network Model",
+          "why": "ผิด — Network Model เป็นค่าที่แก้ไม่ได้เลยหลังสร้าง cluster ตามที่สไลด์ระบุ"
+        },
+        {
+          "t": "Container CIDR Block",
+          "why": "ผิด — สไลด์ระบุว่า Container CIDR Block แก้ไม่ได้หลังสร้าง cluster เช่นเดียวกับ network model"
+        },
+        {
+          "t": "Cluster Scale (ขยายเพิ่มได้ แม้ลดไม่ได้)",
+          "why": "ถูกต้อง — สไลด์ระบุว่า Cluster Scale ที่สร้างแล้ว can only be scaled out (ขยายได้) แม้จะลดขนาดกลับไม่ได้ ก็ยังถือว่าแก้ไขได้บางส่วน ต่างจาก network model ที่ห้ามแตะเลย"
+        },
+        {
+          "t": "Service CIDR Block",
+          "why": "ผิด — สไลด์ระบุว่า Service CIDR Block แก้ไม่ได้หลังสร้าง cluster เช่นเดียวกัน"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-6">2.6 Add-ons ตอนสร้าง cluster</h3>
+
+<p>ขั้นที่ 3 ของการสร้าง cluster (Creating a Cluster 3/4: Add-ons) ให้เลือกติดตั้ง add-on ที่ขยายความสามารถของ cluster แบ่งเป็น 2 กลุ่ม: <strong>Mandatory (บังคับ)</strong> มี 3 ตัว คือ <strong>CoreDNS</strong> (ทำ domain name resolution ภายใน cluster), <strong>Everest</strong> (csi-driver สำหรับเข้าถึง cloud storage — เชื่อมกับ EVS/OBS/SFS ที่จะพูดถึงในหัวข้อ 2.8), และ <strong>Yangtse</strong> (CNI ที่เป็นค่าเริ่มต้น ใช้สำหรับสื่อสารเครือข่ายระหว่างกันภายใน cluster) ส่วน <strong>Optional (เลือกได้)</strong> มีเช่น Log Collection and Audit Agent, Metrics-Server, Autoscaler, cce-hpa-controller และอื่นๆ สไลด์เตือนไว้ว่าหลังติดตั้ง add-on แล้ว จะมี workload และ Service ชุดหนึ่งถูก deploy ลงใน cluster โดยอัตโนมัติ</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
+  <p>คำว่า <strong>CNI (Container Network Interface)</strong> และ <strong>CSI (Container Storage Interface)</strong> ที่ปรากฏในหัวข้อนี้เป็นมาตรฐานเปิดของ Kubernetes ไม่ใช่สิ่งที่สไลด์อธิบายไว้โดยตรง — สรุปสั้นๆ ให้เข้าใจ: CNI คือ interface มาตรฐานที่ปลั๊กอินเครือข่ายต่างๆ (เช่น Yangtse) ต้องทำตามเพื่อให้ pod สื่อสารกันได้ ส่วน CSI คือ interface มาตรฐานที่ปลั๊กอินสตอเรจต่างๆ (เช่น Everest) ต้องทำตามเพื่อให้ pod mount volume จากระบบสตอเรจภายนอกได้ ทั้งสองคำนี้ช่วยให้เข้าใจว่าทำไม Yangtse/Everest ถึงถูกเรียกว่า "CNI"/"csi-driver" ในสไลด์</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 2.6</p>
+  <ul>
+    <li>Mandatory add-on 3 ตัว: CoreDNS (DNS resolution), Everest (csi-driver เข้าถึง cloud storage), Yangtse (CNI ค่าเริ่มต้น)</li>
+    <li>Optional add-on เช่น Log Collection, Metrics-Server, Autoscaler, cce-hpa-controller</li>
+    <li>ติดตั้ง add-on แล้วจะมี workload/Service ชุดหนึ่งถูก deploy อัตโนมัติเข้า cluster</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.6 — Add-ons",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Add-on ตัวใดต่อไปนี้เป็น mandatory add-on ที่ทำหน้าที่ csi-driver เชื่อมต่อกับ cloud storage",
+      "options": [
+        {
+          "t": "Autoscaler",
+          "why": "ผิด — Autoscaler เป็น optional add-on ด้าน auto scaling ไม่ใช่ mandatory add-on ด้าน storage"
+        },
+        {
+          "t": "Yangtse",
+          "why": "ผิด — Yangtse เป็น CNI สำหรับเครือข่ายภายใน cluster ไม่ใช่ storage"
+        },
+        {
+          "t": "CoreDNS",
+          "why": "ผิด — CoreDNS ทำหน้าที่ domain name resolution ภายใน cluster ไม่ใช่การเชื่อมต่อ storage"
+        },
+        {
+          "t": "Everest",
+          "why": "ถูกต้อง — สไลด์ระบุว่า Everest คือ csi-driver for accessing cloud storage และเป็นหนึ่งใน mandatory add-on"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Yangtse เป็น optional add-on ที่ผู้ใช้ต้องเลือกติดตั้งเองเสมอ ไม่ใช่ add-on เริ่มต้นของ cluster",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Yangtse เป็นหนึ่งใน 3 mandatory add-on (คู่กับ CoreDNS และ Everest) และเป็น CNI ค่าเริ่มต้นของ cluster"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — Yangtse ถูกจัดอยู่ในกลุ่ม Mandatory add-on และระบุว่าเป็น CNI by default (ค่าเริ่มต้น) ไม่ใช่ optional"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-7">2.7 Node และ Node Pool</h3>
+
+<p><strong>Node</strong> คือเครื่อง worker ที่รันแอปพลิเคชันแบบ containerized จริงๆ อาจเป็นเครื่องเสมือน (VM) หรือเครื่องจริง (physical machine) ก็ได้ตามความต้องการ องค์ประกอบที่จำเป็นบนทุก node เพื่อให้รัน pod ได้ คือ <strong>kubelet</strong> (ตัวจัดการ pod บน node), <strong>kube-proxy</strong> (ตัวจัดการเครือข่ายของ Service) และ <strong>container runtime</strong> (เช่น containerd หรือ Docker) CCE ใช้ ECS หรือ BMS ประสิทธิภาพสูงเป็น node เพื่อสร้าง Kubernetes cluster ที่มี high availability</p>
+
+<p>ตอนสร้าง node จริง มี 4 ขั้นตอนคล้ายกับตอนสร้าง cluster: <strong>(1) Computing Settings</strong> — เลือก Node Type (ECS แบบ VM, ECS แบบ PM หรือ BMS), Specifications (สเปก CPU/memory เช่น general computing-plus, Kunpeng memory-optimized, GPU-accelerated), Container Engine (Docker หรือ containerd), OS (เช่น EulerOS, CentOS, Ubuntu หรือ private image), และ Login Mode (password หรือ key pair) <strong>(2) Storage Settings</strong> — System Disk (ดิสก์ระบบของ OS worker node) และ Data Disk (จำเป็นอย่างน้อย 1 ตัวสำหรับ container runtime กับ kubelet เพิ่มได้อีกสูงสุด 4 ตัวสำหรับ hostPath/PVC/emptyDir volume) <strong>(3) Network Settings</strong> — VPC/Node Subnet, Node IP (สุ่มให้อัตโนมัติหรือกำหนดเองได้), EIP (จะใช้หรือไม่ก็ได้ หรือสร้างใหม่/ใช้ตัวที่มีอยู่) และ <strong>(4) Confirming Specifications</strong> ก่อนสร้างจริง</p>
+
+<p>ส่วน <strong>Node Pool</strong> คือกลุ่มของ node หนึ่งตัวหรือมากกว่าที่มีการตั้งค่าเหมือนกันทุกประการภายใน cluster เดียว สไลด์อธิบายเหตุผลที่ต้องมี node pool ผ่านคำถามเสริม (Extended Question): node pool ช่วยให้ทำ <strong>auto scaling</strong> ได้ — เมื่อ pod ใน cluster ไม่สามารถถูก schedule ได้เพราะทรัพยากรไม่พอ ระบบจะสั่ง scale-out (เพิ่ม node) ให้อัตโนมัติ และเมื่อมี node ว่าง (idle) หรือค่า monitoring metric ถึง threshold ที่ตั้งไว้ ระบบก็จะสั่ง scale-in (ลด node) ให้อัตโนมัติเช่นกัน</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 2.7</p>
+  <ul>
+    <li>Node ต้องมี kubelet, kube-proxy, container runtime เพื่อรัน pod ได้ — ใช้ ECS/BMS เป็น node</li>
+    <li>4 ขั้นตอนสร้าง node: Computing (type/spec/engine/OS/login) → Storage (system disk + data disk) → Network (VPC/subnet/IP/EIP) → Confirm</li>
+    <li>Node Pool = กลุ่ม node ที่ตั้งค่าเหมือนกัน — ใช้ทำ auto scaling: scale-out เมื่อ resource ไม่พอ, scale-in เมื่อ node ว่างหรือถึง threshold</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.7 — Node และ Node Pool",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Pod จำนวนมากใน cluster ค้างสถานะ Pending เพราะทรัพยากรบน node ปัจจุบันไม่พอ ตามสไลด์ Node Pool ช่วยแก้ปัญหานี้อย่างไร",
+      "options": [
+        {
+          "t": "ทริกเกอร์ scale-out เพิ่มจำนวน node ใน pool อัตโนมัติเพื่อให้มีที่ schedule pod ได้",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่าเมื่อ pod ไม่สามารถถูก schedule ได้เพราะทรัพยากรไม่พอ node pool จะทริกเกอร์ scale-out อัตโนมัติ"
+        },
+        {
+          "t": "ลบ pod ที่ค้างทิ้งอัตโนมัติเพื่อคืนทรัพยากร",
+          "why": "ผิด — Node Pool ไม่ได้ลบ pod ทิ้ง แต่ช่วยให้ระบบเพิ่ม node ใหม่เข้ามารองรับ pod ที่รอ schedule อยู่"
+        },
+        {
+          "t": "เปลี่ยน network model ของ cluster ให้รองรับ pod ได้มากขึ้น",
+          "why": "ผิด — Network model ไม่เกี่ยวกับการจัดสรรทรัพยากร CPU/memory ให้ pod และเปลี่ยนไม่ได้อยู่แล้วหลังสร้าง cluster"
+        },
+        {
+          "t": "ย้าย pod ทั้งหมดไปรันบน CCI แทนโดยอัตโนมัติ",
+          "why": "ผิด — Node Pool เป็นกลไกภายใน CCE ไม่ได้ย้ายเวิร์กโหลดไปยัง CCI ให้อัตโนมัติ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตอนสร้าง node ต้องมี Data Disk อย่างน้อย 1 ตัวสำหรับ container runtime และ kubelet และสามารถเพิ่ม Data Disk ได้อีกสูงสุด 4 ตัว",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุจำนวนนี้ไว้ตรงๆ ในหัวข้อ Creating a Node (2/4): Storage Settings"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่าต้องมี data disk อย่างน้อย 1 ตัวสำหรับ container runtime/kubelet และเพิ่มได้อีกสูงสุด 4 ตัวสำหรับ hostPath/PVC/emptyDir volume"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-8">2.8 Workload และ PV (Persistent Volume)</h3>
+
+<p><strong>Workload</strong> คือแบบจำลอง (abstract model) ของกลุ่ม pod ใน Kubernetes สไลด์ระบุว่า workload ที่ Kubernetes จัดประเภทไว้มี <strong>Deployment</strong> (สำหรับแอปไม่มีสถานะ), <strong>StatefulSet</strong> (สำหรับแอปมีสถานะ), <strong>DaemonSet</strong> (รันบนทุก node), <strong>Job</strong> (งานที่รันจบครั้งเดียว) และ <strong>CronJob</strong> (งานที่รันตามตารางเวลา) สไลด์ยกตัวอย่างการ deploy Nginx workload แบบเร็ว ผ่านฟอร์มที่แบ่งเป็น 4 กลุ่ม: <strong>Basic Information</strong> (Workload Type = Deployment, ชื่อ, namespace, จำนวน pod), <strong>Container Settings</strong> (image name เช่น nginx:latest, CPU/memory quota เช่น 0.25 core และ 512 MiB), <strong>Service Settings</strong> (Service Name, Service Type เช่น NodePort, port ที่ map ระหว่าง container กับ Service) และ <strong>Advanced Settings</strong> (scheduling, labels, DNS ฯลฯ ซึ่งเป็นตัวเลือกไม่บังคับ)</p>
+
+<p>ในแง่การเก็บข้อมูล นอกจาก local disk ของ node แล้ว CCE ยังรองรับการเก็บข้อมูลของ workload ผ่าน cloud storage service ได้ 3 ตัว คือ <strong>SFS (Scalable File Service — บริการไฟล์แบบขยายขนาดได้)</strong>, <strong>OBS (Object Storage Service — บริการเก็บข้อมูลแบบ object)</strong>, และ <strong>EVS (Elastic Volume Service — บริการดิสก์แบบยืดหยุ่น)</strong> ทั้งสามตัวเชื่อมเข้า CCE ผ่าน <strong>CSI</strong> (Container Storage Interface — ที่ Everest add-on ทำหน้าที่นี้ตามที่กล่าวไปในหัวข้อ 2.6) แบ่งเป็น block storage (EVS), file storage (SFS/SFS Turbo) และ object storage (OBS) นอกจากนี้ยังมี <strong>Kubernetes native storage</strong> ให้ใช้คู่กัน ได้แก่ local storage (emptyDir สำหรับพื้นที่ชั่วคราว, hostPath สำหรับ mount path ของ node เข้า pod ตรงๆ) และ Kubernetes resource object (ConfigMap, Secret)</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 2.8</p>
+  <ul>
+    <li>Workload types: Deployment, StatefulSet, DaemonSet, Job, CronJob</li>
+    <li>Deploy workload ผ่านฟอร์ม 4 กลุ่ม: Basic Information, Container Settings, Service Settings, Advanced Settings</li>
+    <li>PV เชื่อมได้ทั้ง cloud storage (SFS/OBS/EVS ผ่าน CSI) และ Kubernetes native storage (emptyDir, hostPath, ConfigMap, Secret)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.8 — Workload และ PV",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมงานต้องการรันงานตรวจสอบข้อมูล (batch job) ทุกเที่ยงคืนโดยอัตโนมัติทุกวัน ควรเลือก workload type ใด",
+      "options": [
+        {
+          "t": "DaemonSet",
+          "why": "ผิด — DaemonSet ใช้รัน pod บนทุก node พร้อมกัน ไม่เกี่ยวกับการรันตามตารางเวลา"
+        },
+        {
+          "t": "CronJob",
+          "why": "ถูกต้อง — CronJob ออกแบบมาสำหรับงานที่ต้องรันตามตารางเวลาซ้ำๆ (เช่นทุกเที่ยงคืน) ตรงกับโจทย์ที่สุด"
+        },
+        {
+          "t": "Job",
+          "why": "ผิด — Job เหมาะกับงานที่รันจบแค่ครั้งเดียว ไม่ใช่งานที่ต้องรันซ้ำตามตารางเวลาทุกวัน"
+        },
+        {
+          "t": "Deployment",
+          "why": "ผิด — Deployment เหมาะกับแอปที่รันต่อเนื่องแบบไม่มีสถานะ ไม่ใช่งานที่ต้องรันตามตารางเวลาซ้ำๆ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "การเก็บข้อมูลแบบ hostPath เป็นการ mount พื้นที่ของ node เข้าไปใน pod โดยตรง ซึ่งจัดเป็น Kubernetes native storage ไม่ใช่ cloud storage",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — hostPath อยู่ในกลุ่ม Kubernetes native storage (local storage) ไม่ใช่ cloud storage อย่าง SFS/OBS/EVS ที่เชื่อมผ่าน CSI"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — hostPath ถูกจัดอยู่ใน Kubernetes native storage ตามที่สไลด์แบ่งหมวดไว้ ไม่ใช่ cloud storage"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-9">2.9 CCE Turbo — เวอร์ชันเร่งความเร็วบนโครงสร้างพื้นฐาน cloud native</h3>
+
+<p><strong>CCE Turbo</strong> คือ container engine รุ่นเรือธง (flagship) ของ Huawei Cloud ที่รันบนโครงสร้างพื้นฐาน cloud native โดยตรง ต่างจาก CCE มาตรฐานตรงที่เร่งความเร็วในหลายมิติพร้อมกัน:</p>
+
+<p><strong>Accelerated Computing:</strong> เอา container storage, networking และ container engine ไป offload ให้การ์ด <strong>QingTian</strong> ทำงานแทน ทำให้ resource utilization ดีขึ้น 20-30%+ และมี passthrough networking/storage ผ่านการ์ด QingTian ทำให้อ่านเขียนเร็วขึ้น</p>
+
+<p><strong>Accelerated Networking:</strong> ใช้ passthrough networking ผ่าน trunk port (สำหรับ VM) หรือ ENI — Elastic Network Interface (สำหรับ BMS) ทำให้ performance สูงขึ้น 40% และ loss เป็นศูนย์ รองรับ container ได้สูงสุด 256 ตัวต่อ node เดียวในโหมด passthrough networking</p>
+
+<p><strong>Accelerated Scheduling:</strong> ใช้ intelligent hybrid scheduling ที่รู้ application topology, จัดสรรทรัพยากรตามช่วงเวลา (time-based) และรองรับ oversubscription — สามารถ schedule ได้เร็วสูงสุดถึง 10,000 pod ต่อวินาที ด้วย cache และ multi-scheduler shared view</p>
+
+<p><strong>Comprehensive Security:</strong> deploy Kata containers บน bare metal node เพื่อแยก isolate ทรัพยากร/บริการได้เหมือนกับ VM และควบคุม network access/QoS rate limit ผ่าน VPC security group</p>
+
+<p><strong>New Experience:</strong> มี GUI ใหม่พร้อม wizard เฉพาะ scenario และรองรับการอัปเกรด cluster หลายเส้นทางแบบคลิกเดียวโดยไม่กระทบบริการ (multi-path and one-click cluster upgrade without service interruption)</p>
+
+<p>สไลด์ยกตัวอย่างเคสจริง — <strong>Use Case: Cloud Native Architecture Upgrade for Customer Q</strong> ที่ย้าย web server, app server และ middleware จากการรันบน EC2 (บน public cloud อื่น) มาเป็น container บน CCE ผลลัพธ์ที่ได้คือ: <strong>resource utilization ดีขึ้น</strong> (container ปรับสเปกยืดหยุ่นได้ ต่างจาก VM ที่สเปกตายตัว) <strong>auto scaling ภายในไม่กี่วินาที</strong> (VM ใช้เวลาระดับนาที) ปริมาณธุรกิจ<strong>เพิ่มขึ้น 20%</strong> แต่ต้นทุน<strong>ลดลง 30%</strong> และการใช้ Spark บน CCE ร่วมกับ Volcano ทำให้บริการ big data ถูกลง <strong>40%</strong> ในด้าน O&amp;M ก็ทำงานอัตโนมัติมากขึ้น (CI/CD, auto scaling) และย่นเวลา rollout/upgrade บริการจากหลักชั่วโมงเหลือหลักนาที</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 2.9</p>
+  <ul>
+    <li>CCE Turbo เร่งความเร็ว 4 ด้าน: computing (QingTian offload), networking (passthrough, 256 container/node), scheduling (10,000 pod/วินาที), security (Kata containers)</li>
+    <li>Use case ลูกค้า Q: ย้ายจาก VM/EC2 มา container บน CCE ทำให้ธุรกิจโต 20% แต่ต้นทุนลด 30%, Spark+Volcano ลดต้นทุน big data ได้ 40%</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.9 — CCE Turbo",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ตาม use case ของลูกค้า Q ที่ย้ายมาใช้สถาปัตยกรรม cloud native บน CCE ต้นทุนลดลงกี่เปอร์เซ็นต์ ในขณะที่ปริมาณธุรกิจเพิ่มขึ้น 20%",
+      "answer": 30,
+      "tol": 0,
+      "unit": "%",
+      "explain": "สไลด์ระบุตรงๆ ว่า larger business volume (20% increasing) but lower costs (30% reduced) — ธุรกิจโตขึ้น 20% ในขณะที่ต้นทุนลดลง 30%",
+      "wrongHint": "อย่าสับสนกับตัวเลข 20% ซึ่งเป็นเปอร์เซ็นต์การเติบโตของธุรกิจ ไม่ใช่ต้นทุนที่ลดลง"
+    },
+    {
+      "type": "mc",
+      "q": "CCE Turbo รองรับ container ได้สูงสุดกี่ตัวต่อ node เดียวในโหมด passthrough networking ตามสไลด์",
+      "options": [
+        {
+          "t": "64 containers",
+          "why": "ผิด — ไม่ตรงกับตัวเลขที่สไลด์ระบุไว้"
+        },
+        {
+          "t": "128 containers",
+          "why": "ผิด — ไม่ตรงกับตัวเลขที่สไลด์ระบุไว้"
+        },
+        {
+          "t": "256 containers",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า up to 256 containers on a single node in passthrough networking"
+        },
+        {
+          "t": "1,000 containers",
+          "why": "ผิด — ตัวเลขนี้ไม่ปรากฏในสไลด์เรื่อง CCE Turbo networking"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "CCE Turbo ใช้ Kata containers บน bare metal node เพื่อทำ security isolation ให้เหมือนกับการแยกด้วย VM",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุพฤติกรรมนี้ไว้ตรงๆ ในหัวข้อ Comprehensive Security ของ CCE Turbo"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุในหัวข้อ Comprehensive Security ว่า Kata containers deployed on bare metal nodes to isolate resources and services as on VMs"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> CCI — Cloud Container Instance</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า CCI เป็น serverless container engine อย่างไร ต่างจาก CCE ตรงไหน</li>
+    <li>บอกความแตกต่างของ CCE กับ CCI ได้ทั้ง creation mode, billing, application scenario</li>
+    <li>อธิบาย key feature หลักของ CCI ได้ครบ: intelligent scheduling, heterogeneous containers, secure containers, billed by second</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 CCI คืออะไร — serverless container engine</h3>
+
+<p><strong>CCI (Cloud Container Instance)</strong> คือ serverless container engine (เอนจิน container ที่ไม่ต้องดูแลเซิร์ฟเวอร์เอง) สไลด์เน้นย้ำว่าในสถาปัตยกรรม serverless นี้ แอปพลิเคชันยังรันอยู่บนเซิร์ฟเวอร์จริงเหมือนเดิม แต่การจัดการเซิร์ฟเวอร์ทั้งหมดถูก CCI ทำให้ ผู้ใช้จึงโฟกัสไปที่การพัฒนาบริการ (service innovation) ได้เต็มที่โดยไม่ต้องเสียเวลาไปกับ server management</p>
+
+<p>สถาปัตยกรรมของ CCI ตามไดอะแกรมในสไลด์ วางซ้อนเป็นชั้น: ชั้นบนสุดคือ scenario การใช้งาน (AI, Web App, Function, CI/CD, Genomics ฯลฯ) ต่อลงมาคือ <strong>Kubernetes cluster federation</strong> ที่ผสาน Kubernetes cluster หลายตัวเข้าด้วยกัน ซึ่งภายในแต่ละ cluster ก็มี node/pod/container ทำงานอยู่เหมือน Kubernetes ทั่วไป ถัดลงมาคือ <strong>Unified resource pool management</strong> ที่บริหารทรัพยากรฮาร์ดแวร์หลายชนิดรวมกัน (x86 server, Arm server, GPU-accelerated server, Ascend-accelerated server) และชั้นล่างสุดคือบริการเครือข่าย/สตอเรจของ Huawei Cloud (EVS, OBS, SFS, VPC, ELB, NAT ฯลฯ)</p>
+
+<p>จุดสำคัญคือแม้ภายใน CCI จะมี Kubernetes cluster ทำงานอยู่จริง (เห็นได้จากไดอะแกรม) แต่ผู้ใช้<strong>ไม่ต้องสร้างหรือจัดการ cluster เหล่านั้นเองเลย</strong> — CCI ซ่อนความซับซ้อนของ cluster/node/master ทั้งหมดไว้หลังบ้าน ผู้ใช้แค่ส่ง workload (เช่นเป็น YAML หรือ image) เข้ามาแล้ว CCI จัดสรรทรัพยากรให้วิ่งเอง นี่คือสิ่งที่ทำให้ CCI ตอบคำถามที่ 2 ในหัวข้อ 1.1 ได้ตรงจุดที่สุด คือ "รันเวิร์กโหลด container ได้โดยไม่ต้องตั้ง cluster"</p>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-cci">
+  <title id="fig-cci">สถาปัตยกรรม CCI — serverless container engine</title>
+  <g font-family="inherit" font-size="10.5" fill="currentColor">
+    <rect x="30" y="14" width="660" height="30" rx="6" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="360" y="34" text-anchor="middle" font-size="10.5">AI · Web App · Function · CI/CD · Genomics ...</text>
+
+    <rect x="30" y="54" width="660" height="150" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="50" y="72" font-weight="700" fill="var(--accent)" font-size="11">Kubernetes cluster federation</text>
+
+    <rect x="50" y="82" width="220" height="100" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="160" y="98" text-anchor="middle" font-size="10" font-weight="700">Kubernetes cluster 1</text>
+    <rect x="65" y="106" width="80" height="60" rx="5" fill="var(--bg-soft)" stroke="var(--line)"/><text x="105" y="120" text-anchor="middle" font-size="8.5">Node 1</text>
+    <rect x="75" y="128" width="60" height="26" rx="3" fill="var(--accent-soft)"/><text x="105" y="144" text-anchor="middle" font-size="7.5">Pod→Container</text>
+    <rect x="155" y="106" width="80" height="60" rx="5" fill="var(--bg-soft)" stroke="var(--line)"/><text x="195" y="120" text-anchor="middle" font-size="8.5">Node N</text>
+    <rect x="165" y="128" width="60" height="26" rx="3" fill="var(--accent-soft)"/><text x="195" y="144" text-anchor="middle" font-size="7.5">Pod→Container</text>
+
+    <rect x="470" y="82" width="200" height="100" rx="6" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="570" y="98" text-anchor="middle" font-size="10" font-weight="700">Kubernetes cluster N</text>
+    <rect x="490" y="106" width="160" height="60" rx="5" fill="var(--bg-soft)" stroke="var(--line)"/><text x="570" y="120" text-anchor="middle" font-size="8.5">Node 1...N</text>
+    <rect x="510" y="128" width="120" height="26" rx="3" fill="var(--accent-soft)"/><text x="570" y="144" text-anchor="middle" font-size="7.5">Pod 1...N → Container</text>
+
+    <rect x="340" y="120" width="40" height="24" rx="4" fill="var(--bg-soft)" stroke="var(--line)"/><text x="360" y="136" text-anchor="middle" font-size="12">...</text>
+
+    <text x="360" y="196" text-anchor="middle" font-size="9" fill="var(--fg-soft)">ผู้ใช้ไม่ต้องสร้าง/จัดการ cluster เหล่านี้เอง — CCI ซ่อนไว้หลังบ้าน</text>
+
+    <rect x="30" y="212" width="660" height="30" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".6"/>
+    <text x="360" y="232" text-anchor="middle" font-size="10">Unified resource pool management: x86 · Arm · GPU-accelerated · Ascend-accelerated server</text>
+
+    <rect x="30" y="250" width="660" height="30" rx="6" fill="var(--card)" stroke="var(--line)"/>
+    <text x="360" y="270" text-anchor="middle" font-size="10">Huawei Cloud network &amp; storage: EVS · OBS · SFS · VPC · ELB · NAT</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 39 (What Is CCI?) — CCI มี Kubernetes cluster ทำงานอยู่จริงภายใน แต่ผู้ใช้ไม่ต้องสร้างหรือจัดการมันเอง ทำงานบน unified resource pool ที่รองรับ x86/Arm/GPU/Ascend</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 3.1</p>
+  <ul>
+    <li>CCI = serverless container engine — แอปยังรันบนเซิร์ฟเวอร์จริง แต่การจัดการเซิร์ฟเวอร์ CCI ทำให้ทั้งหมด</li>
+    <li>ภายใน CCI มี Kubernetes cluster federation ทำงานอยู่จริง แต่ผู้ใช้ไม่ต้องสร้าง/จัดการ cluster เหล่านั้นเอง</li>
+    <li>รองรับ unified resource pool หลายชนิดฮาร์ดแวร์: x86, Arm, GPU-accelerated, Ascend-accelerated</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.1 — CCI คืออะไร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายสถาปัตยกรรม serverless ของ CCI ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "แอปพลิเคชันไม่ได้รันบนเซิร์ฟเวอร์จริงอีกต่อไป แต่รันบน browser ของผู้ใช้แทน",
+          "why": "ผิด — สไลด์ระบุตรงๆ ว่า applications still run on servers เพียงแต่การจัดการเซิร์ฟเวอร์ถูก CCI ทำให้ ไม่ใช่ย้ายไปรันบน browser"
+        },
+        {
+          "t": "CCI ไม่มี Kubernetes cluster ทำงานอยู่เลย ใช้เทคโนโลยีอื่นแทนทั้งหมด",
+          "why": "ผิด — ไดอะแกรมของสไลด์แสดง Kubernetes cluster federation ทำงานอยู่จริงภายใน CCI เพียงแต่ผู้ใช้ไม่ต้องยุ่งกับมันเอง"
+        },
+        {
+          "t": "ผู้ใช้ต้องสร้างและดูแล Kubernetes cluster ของตัวเองเหมือน CCE ทุกประการ",
+          "why": "ผิด — จุดต่างสำคัญของ CCI คือผู้ใช้ไม่ต้องสร้างหรือจัดการ cluster เอง แม้จะมี cluster ทำงานอยู่จริงข้างหลัง"
+        },
+        {
+          "t": "แอปพลิเคชันยังรันบนเซิร์ฟเวอร์จริงเหมือนเดิม เพียงแต่ CCI จัดการเซิร์ฟเวอร์ทั้งหมดแทนผู้ใช้",
+          "why": "ถูกต้อง — ตรงกับที่สไลด์ระบุว่า your applications still run on servers, but all the server management is done by CCI"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Unified resource pool management ของ CCI รองรับฮาร์ดแวร์ได้เฉพาะ x86 server เท่านั้น ไม่รองรับ GPU หรือ Ascend",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — CCI รองรับฮาร์ดแวร์หลากหลายชนิดในการบริหารทรัพยากรรวม ไม่ใช่ x86 อย่างเดียว"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่า unified resource pool รองรับทั้ง x86 server, Arm server, GPU-accelerated server และ Ascend-accelerated server"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 CCI เทียบกับ CCE ต่างกันอย่างไร</h3>
+
+<p>สไลด์เปรียบเทียบ CCI กับ CCE ผ่าน 3 แกน:</p>
+
+<table>
+<caption>เปรียบเทียบ CCI กับ CCE</caption>
+<thead>
+<tr><th>แกน</th><th>CCE</th><th>CCI</th></tr>
+</thead>
+<tbody>
+<tr><td>Creation Mode</td><td>เป็น hosted Kubernetes service ต้องสร้าง cluster และ node ผ่านคอนโซลเอง (แต่ไม่ต้องจัดการ master node)</td><td>เป็น serverless container engine เริ่มรันแอปได้เลยโดย<strong>ไม่ต้องสร้าง cluster, master node หรือ worker node เอง</strong></td></tr>
+<tr><td>Billing (การคิดค่าใช้จ่าย)</td><td>คิดค่าใช้จ่ายแบบ yearly-monthly หรือ pay-per-use โดยหน่วยราคาต่ำสุดคือ "ชั่วโมง" (Hour)</td><td>คิดค่าใช้จ่ายจาก CPU (core-hour) และ memory (GiB-hour) แบบ pay-per-use หรือแบบ package โดยหน่วยราคาต่ำสุดคือ "วินาที" (second)</td></tr>
+<tr><td>Application Scenarios</td><td>ใช้ได้ทุกสถานการณ์ โดยทั่วไปเหมาะกับแอปขนาดใหญ่ที่ต้องรันระยะยาวและเสถียร เช่น e-commerce, service middle-end, IT system</td><td>เหมาะกับ batch computing, high-performance computing, burst scale-out (ขยายฉับพลัน) และ CI/CD test</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบชอบถาม</p>
+  <p>ตัวอย่างข้อสอบ HCCDA มีคำถามแบบ multiple choice ถามว่า "ข้อไหนถูกเกี่ยวกับ CCI" โดยตัวลวงที่ใส่มาเพื่อทดสอบว่าเข้าใจจริงหรือไม่ คือ <strong>ข้อความที่บอกว่า CCI ต้องสร้าง cluster ก่อนถึงจะใช้งานได้</strong> ซึ่งผิด เพราะจุดขายหลักของ CCI คือ serverless — ไม่ต้องสร้าง cluster, master node หรือ worker node เองเลย ต่างจาก CCE ที่ยังต้องสร้าง cluster (แม้ไม่ต้องดูแล master node) ตัวเลือกที่ถูกต้องเกี่ยวกับ CCI ได้แก่: จ่ายค่าใช้จ่ายตามที่ใช้จริง (per-second billing), รองรับ heterogeneous chip อย่าง GPU และ Ascend, และรองรับ Kata Containers — ทั้งหมดนี้จะอธิบายในหัวข้อถัดไป</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 3.2</p>
+  <ul>
+    <li>Creation mode: CCE ต้องสร้าง cluster เอง (ไม่ต้องดูแล master), CCI ไม่ต้องสร้าง cluster/master/worker node เลย</li>
+    <li>Billing: CCE คิดหน่วยชั่วโมง, CCI คิดหน่วยวินาที (core-hour + GiB-hour)</li>
+    <li>Scenario: CCE เหมาะแอประยะยาวขนาดใหญ่, CCI เหมาะ batch/HPC/burst scale-out/CI-CD</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.2 — CCI vs CCE",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "(ปรับจากแนวคำถามจริงของ HCCDA) ข้อใดต่อไปนี้ถูกต้องเกี่ยวกับ CCI",
+      "options": [
+        {
+          "t": "CCI คิดค่าใช้จ่ายแบบ pay-per-use ตามทรัพยากรที่ใช้จริง โดยหน่วยราคาต่ำสุดคือวินาที",
+          "why": "ถูกต้อง — ตรงกับตารางเปรียบเทียบที่ระบุว่า CCI บิล CPU (core-hour) และ memory (GiB-hour) แบบ pay-per-use ซึ่งหน่วยราคาต่ำสุดคือ second"
+        },
+        {
+          "t": "CCI ใช้ได้กับ x86 server เท่านั้น ไม่รองรับ GPU หรือ Ascend chip",
+          "why": "ผิด — CCI รองรับ heterogeneous chip อย่าง GPU และ Ascend ตามที่จะอธิบายในหัวข้อ Key CCI Features"
+        },
+        {
+          "t": "CCI เหมาะกับแอปขนาดใหญ่ที่ต้องรันระยะยาวและเสถียรที่สุด เช่นระบบ e-commerce",
+          "why": "ผิด — สถานการณ์นี้ตรงกับ CCE มากกว่า ส่วน CCI เหมาะกับ batch computing, HPC, burst scale-out และ CI/CD test"
+        },
+        {
+          "t": "CCI ต้องสร้างและจัดการ Kubernetes cluster ของตัวเองก่อนจึงจะรันเวิร์กโหลดได้ เหมือนกับ CCE ทุกประการ",
+          "why": "ผิด — นี่คือจุดที่มักถูกใช้เป็นตัวลวง ความจริงคือ CCI เป็น serverless ไม่ต้องสร้าง cluster, master node หรือ worker node เองเลย ต่างจาก CCE ที่ยังต้องสร้าง cluster"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "หน่วยราคาต่ำสุด (minimum pricing unit) ของ CCE คือ \"ชั่วโมง\" ในขณะที่ของ CCI คือ \"วินาที\"",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุหน่วยราคาต่ำสุดของทั้งสองบริการไว้ตรงกับข้อความในตัวเลือกนี้จริง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตารางเปรียบเทียบระบุตรงๆ ว่า CCE มี minimum pricing unit เป็น Hour ส่วน CCI เป็น second"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 วิธีใช้ CCI และ Intelligent Scheduling</h3>
+
+<p>CCI ให้ผู้ใช้ deploy และรัน workload ได้ผ่านคอนโซล หรือใช้ kubectl/Kubernetes API เหมือน CCE โดยไม่ต้องสร้างหรือจัดการ server cluster เอง และจ่ายเงินตามทรัพยากรที่ใช้จริงเท่านั้น (pay only for the resources consumed) ขั้นตอนใช้งานคร่าวๆ คือ ส่ง workload เข้ามา แล้ว CCI จัดสรรทรัพยากรจาก unified resource pool ให้อัตโนมัติ</p>
+
+<p>Feature เด่นตัวแรกของ CCI คือ <strong>Intelligent Scheduling</strong> ที่รองรับ <strong>Volcano</strong> ซึ่งเป็น batch processing platform บน Kubernetes โดยธรรมชาติ (naturally supports) Volcano ให้บริการ job scheduling, การจัดการ heterogeneous chip และการจัดการงานที่กำลังรันสำหรับ computing framework หลายอุตสาหกรรม เช่น AI, big data, gene sequencing (การจัดลำดับพันธุกรรม), และ rendering สไลด์เปรียบเทียบว่าถ้าใช้ manual scheduling (จัดสรรเอง) cluster ต่างๆ จะมี utilization ไม่เท่ากัน (บางตัว low, บาง medium, บาง high) แต่พอใช้ Volcano เป็น intelligent hybrid scheduling engine ที่คำนึงถึง topology awareness (รู้โครงสร้างแอป), time-based resource scheduling (จัดสรรตามช่วงเวลา) และ queue preemption (แซงคิวได้ตามลำดับความสำคัญ) จะทำให้ cluster ทั้งหมดมี utilization สูงขึ้นเท่ากัน ผลลัพธ์ตามสไลด์คือ schedule ได้เร็วสูงสุด <strong>10,000 container ต่อวินาที</strong> ด้วย distributed scheduling algorithm ร่วมกับ cache acceleration และ algorithm pruning และทำให้ cluster utilization ดีขึ้น <strong>2 เท่า</strong></p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 3.3</p>
+  <ul>
+    <li>ใช้ CCI ผ่าน console/kubectl/API เหมือน CCE แต่ไม่ต้องสร้าง cluster เอง จ่ายตามที่ใช้จริง</li>
+    <li>Volcano = batch processing platform ที่ CCI รองรับโดยธรรมชาติ ทำ intelligent hybrid scheduling</li>
+    <li>ผลลัพธ์: schedule ได้ถึง 10,000 container/วินาที, cluster utilization ดีขึ้น 2 เท่า</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.3 — Intelligent Scheduling",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Volcano ที่ CCI รองรับโดยธรรมชาติ ทำหน้าที่หลักอะไร",
+      "options": [
+        {
+          "t": "เป็นเครื่องมือเข้ารหัสข้อมูลอ่อนไหวใน cluster",
+          "why": "ผิด — หน้าที่เข้ารหัสข้อมูลเป็นเรื่องความปลอดภัย ไม่เกี่ยวกับ Volcano ซึ่งทำหน้าที่ scheduling"
+        },
+        {
+          "t": "เป็น batch processing platform บน Kubernetes ที่ทำ job scheduling และจัดการ heterogeneous chip",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า Volcano คือ batch processing platform on Kubernetes ที่ให้บริการ job scheduling, heterogeneous chip management และ job running management"
+        },
+        {
+          "t": "เป็น image registry สำหรับเก็บ container image",
+          "why": "ผิด — หน้าที่นี้ตรงกับ SWR ไม่ใช่ Volcano"
+        },
+        {
+          "t": "เป็น network model แบบหนึ่งของ CCE cluster",
+          "why": "ผิด — Volcano ไม่ใช่ network model เป็นเอนจินจัดคิวงานบน Kubernetes"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ตามสไลด์ การใช้ Volcano ทำ intelligent hybrid scheduling ช่วยให้ schedule container ได้เร็วสูงสุดกี่ตัวต่อวินาที",
+      "answer": 10000,
+      "tol": 0,
+      "unit": "containers/second",
+      "explain": "สไลด์ระบุตรงๆ ว่าใช้ distributed scheduling algorithm ร่วมกับ cache acceleration และ algorithm pruning ทำให้ schedule ได้ถึง 10,000 containers scheduled per second",
+      "wrongHint": "อย่าสับสนกับตัวเลข cluster utilization ที่ดีขึ้น 2 เท่า ซึ่งเป็นตัวเลขคนละชุด"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 Heterogeneous Containers, Secure Containers และการคิดค่าใช้จ่ายรายวินาที</h3>
+
+<p><strong>Heterogeneous Containers (คอนเทนเนอร์ที่รองรับชิปหลากหลาย):</strong> งานประเภท big data และ AI training/inference (เช่นใช้ TensorFlow, Caffe) ส่วนใหญ่รันอยู่ใน container ที่กิน GPU มาก ต้องการเครือข่ายและสตอเรจประสิทธิภาพสูง และเป็นงานที่ต้องจัดสรรทรัพยากรอย่างรวดเร็วตอนสร้าง task แล้วปลดปล่อยทันทีตอน task เสร็จ (เพราะเป็นงานแบบ task-based) CCI แก้ปัญหานี้ด้วยการเร่งความเร็วให้ heterogeneous chip อย่าง <strong>GPU</strong> และ <strong>Ascend chip</strong> (ชิป AI ของ Huawei เอง) — ในไดอะแกรมจะเห็น GPU pod และ Ascend pod รันแยกกันตามงาน เช่น data lake, data warehouse, deep learning, inference (TensorFlow)</p>
+
+<p><strong>Secure Containers (คอนเทนเนอร์ปลอดภัย):</strong> CCI รองรับการ deploy service ด้วย secure container ซึ่งต่างจาก common container ตรงที่ secure container (หรือ pod) แต่ละตัวรันอยู่บน micro-VM ของตัวเอง พร้อม OS kernel แยกกันอย่างสิ้นเชิง (separate OS kernel) ทำให้ isolate ในระดับ virtualization ได้แน่นหนากว่า container ทั่วไปที่ share kernel ร่วมกัน เทคโนโลยีที่ใช้คือ <strong>Kata Containers</strong> ซึ่งเป็น open source container project ที่ริเริ่มโดย Intel, Huawei และ Red Hat ทำงานโดยรัน container management tool บน bare metal server และให้ workload isolation ที่แน่นหนามาก — สไลด์สรุปด้วยประโยคสั้นว่า <strong>Kata containers "as lightweight and fast as containers, and as secure as VMs"</strong> (เบาและเร็วเหมือน container แต่ปลอดภัยเหมือน VM)</p>
+
+<figure>
+<svg viewBox="0 0 640 220" role="img" aria-labelledby="fig-kata">
+  <title id="fig-kata">Common container เทียบ Kata Containers — ระดับ isolation ของ OS kernel</title>
+  <g font-family="inherit" font-size="10" fill="currentColor">
+    <text x="150" y="20" text-anchor="middle" font-weight="700" font-size="11">Containers in Cloud Today</text>
+    <rect x="30" y="34" width="240" height="130" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+    <rect x="45" y="46" width="210" height="60" rx="6" fill="var(--card)" stroke="var(--warn)" stroke-opacity=".7"/>
+    <text x="150" y="60" text-anchor="middle" font-size="9.5" font-weight="700">Virtual Machine</text>
+    <rect x="55" y="68" width="80" height="30" rx="4" fill="var(--warn-bg)"/><text x="95" y="86" text-anchor="middle" font-size="8.5">App</text>
+    <rect x="145" y="68" width="80" height="30" rx="4" fill="var(--warn-bg)"/><text x="185" y="86" text-anchor="middle" font-size="8.5">App</text>
+    <rect x="45" y="108" width="210" height="16" rx="3" fill="var(--bad-bg)" stroke="var(--bad)"/><text x="150" y="120" text-anchor="middle" font-size="8">Kernel (shared)</text>
+    <rect x="45" y="130" width="210" height="18" rx="3" fill="var(--bg-soft)" stroke="var(--line)"/><text x="150" y="143" text-anchor="middle" font-size="8">Hypervisor</text>
+
+    <text x="470" y="20" text-anchor="middle" font-weight="700" font-size="11">Kata Containers</text>
+    <rect x="360" y="34" width="240" height="130" rx="8" fill="none" stroke="var(--line)" stroke-dasharray="4 3"/>
+    <rect x="370" y="46" width="105" height="90" rx="6" fill="var(--card)" stroke="var(--ok)" stroke-opacity=".8"/>
+    <text x="422" y="60" text-anchor="middle" font-size="9.5" font-weight="700">VM</text>
+    <rect x="380" y="68" width="85" height="26" rx="4" fill="var(--ok-bg)"/><text x="422" y="84" text-anchor="middle" font-size="8.5">App</text>
+    <rect x="380" y="100" width="85" height="16" rx="3" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="422" y="112" text-anchor="middle" font-size="7.5">Kernel</text>
+    <rect x="485" y="46" width="105" height="90" rx="6" fill="var(--card)" stroke="var(--ok)" stroke-opacity=".8"/>
+    <text x="537" y="60" text-anchor="middle" font-size="9.5" font-weight="700">VM</text>
+    <rect x="495" y="68" width="85" height="26" rx="4" fill="var(--ok-bg)"/><text x="537" y="84" text-anchor="middle" font-size="8.5">App</text>
+    <rect x="495" y="100" width="85" height="16" rx="3" fill="var(--ok-bg)" stroke="var(--ok)"/><text x="537" y="112" text-anchor="middle" font-size="7.5">Kernel</text>
+    <rect x="370" y="140" width="220" height="18" rx="3" fill="var(--bg-soft)" stroke="var(--line)"/><text x="480" y="153" text-anchor="middle" font-size="8">Lightweight Hypervisor</text>
+
+    <text x="150" y="182" text-anchor="middle" font-size="9" fill="var(--fg-soft)">App ทุกตัวใช้ kernel เดียวกัน (shared) — isolate แค่ระดับ process</text>
+    <text x="470" y="182" text-anchor="middle" font-size="9" fill="var(--fg-soft)">แต่ละ container มี kernel แยกของตัวเอง (independent) — isolate ระดับ VM</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 45 (Key CCI Features: Secure Containers) — Kata Containers ให้ container แต่ละตัวมี OS kernel เป็นของตัวเองผ่าน lightweight hypervisor ต่างจาก container ทั่วไปที่ share kernel เดียวกันของ VM ใหญ่</figcaption>
+</figure>
+
+<p><strong>Billed by Second (จ่ายค่าใช้จ่ายเป็นวินาที):</strong> สไลด์ยกตัวอย่างบริษัทด้านการแพทย์เชิงโมเลกุลที่ใช้ ECS ชนิด C3 (8 vCPU + 32 GiB) จำนวน 200 เครื่อง สำหรับงานคำนวณ โดยเฉลี่ยรันครั้งละ 6 ชั่วโมง ทำ 18 ครั้งต่อเดือน ผลคือ <strong>ราคาแบบ pay-per-use ของ CCI อยู่ที่ประมาณ 33% ของราคา ECS แบบรายเดือน</strong> และ<strong>ราคาแบบ package vCPU-hour ของ CCI อยู่ที่ประมาณ 25% ของราคา ECS แบบรายเดือน</strong> เหตุผลที่ประหยัดได้มากเพราะ container เริ่มทำงานได้ในไม่กี่วินาที (ไม่ต้องจองทรัพยากรทิ้งไว้ล่วงหน้าแบบ ECS) และ concurrency สูงไม่ได้ทำให้ต้นทุนเพิ่มตามไปด้วย</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 3.4</p>
+  <ul>
+    <li>Heterogeneous containers: รองรับ GPU pod และ Ascend pod สำหรับงาน big data/AI ที่ต้องจัดสรร-ปลดปล่อยทรัพยากรเร็ว</li>
+    <li>Secure containers: ใช้ Kata Containers ให้แต่ละ pod มี micro-VM + OS kernel แยกกัน — เบาเร็วเหมือน container แต่ปลอดภัยเหมือน VM</li>
+    <li>Billed by second: ตัวอย่างจริงแสดงว่า CCI pay-per-use ≈ 33% และ package ≈ 25% ของราคา ECS รายเดือน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.4 — Heterogeneous/Secure Containers และ Billing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมความปลอดภัยต้องการรัน workload ที่มาจากหลายลูกค้าบน node เดียวกัน โดยต้องการ isolation ระดับ kernel แยกกันจริงๆ ไม่ share kernel ร่วมกัน ควรเลือกใช้เทคโนโลยีใดของ CCI",
+      "options": [
+        {
+          "t": "GPU pod แบบ heterogeneous container",
+          "why": "ผิด — heterogeneous container เน้นเร่งความเร็วการประมวลผลด้วยชิปพิเศษ ไม่ได้ออกแบบมาเพื่อ security isolation"
+        },
+        {
+          "t": "Volcano scheduling engine",
+          "why": "ผิด — Volcano ทำหน้าที่ scheduling ไม่ใช่การทำ security isolation ระดับ kernel"
+        },
+        {
+          "t": "Kata Containers (secure containers)",
+          "why": "ถูกต้อง — Kata Containers ให้แต่ละ pod รันบน micro-VM พร้อม OS kernel แยกกันอย่างสิ้นเชิง ตรงกับความต้องการ isolation ระดับ virtualization"
+        },
+        {
+          "t": "Common container ทั่วไป",
+          "why": "ผิด — common container ยัง share OS kernel ร่วมกันอยู่ ไม่ตอบโจทย์ที่ต้องการ isolation ระดับ kernel แยกจริง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "ตามตัวอย่างในสไลด์ ราคาแบบ pay-per-use ของ CCI อยู่ที่ประมาณกี่เปอร์เซ็นต์ของราคา ECS แบบรายเดือน (สำหรับงานคำนวณที่ยกตัวอย่าง)",
+      "answer": 33,
+      "tol": 1,
+      "unit": "%",
+      "explain": "สไลด์ระบุตรงๆ ว่า the pay-per-use price of CCI is about 33% of the monthly ECS price ส่วนราคาแบบ package vCPU-hour อยู่ที่ประมาณ 25%",
+      "wrongHint": "อย่าสับสนกับตัวเลข 25% ซึ่งเป็นราคาของแบบ package ไม่ใช่แบบ pay-per-use"
+    },
+    {
+      "type": "tf",
+      "q": "Ascend chip ที่ CCI รองรับในกลุ่ม heterogeneous containers เป็นชิปที่ Huawei พัฒนาขึ้นเพื่องาน AI",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — Ascend เป็นชิปเร่งความเร็ว AI ของ Huawei ที่ถูกจัดเป็น heterogeneous chip คู่กับ GPU ในสไลด์"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์จัด Ascend chip ไว้เป็น heterogeneous chip ของ Huawei เองที่ CCI เร่งความเร็วให้ ไม่ใช่ชิปจากผู้ผลิตอื่น"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 CCI Application Scenarios</h3>
+
+<p>สไลด์สรุป application scenario ของ CCI ไว้ 3 กลุ่มหลัก: <strong>AI computing</strong> — เน้น heterogeneous computing ด้วย GPU/Ascend และสถาปัตยกรรมอื่น เทรนโมเดลได้เร็วขึ้นโดยไม่มี overhead จาก virtualization layer เพิ่ม GPU linear acceleration ratio และรองรับ distributed training ลูกค้าตัวอย่างเช่น EI services, Rokid, DeepGlint <strong>High-performance container batch computing (jobs)</strong> — เน้น pay-per-use ที่จัดสรร/ปลดปล่อยทรัพยากรเร็ว บิลตามสเปกและระยะเวลาใช้งานจริงเพื่อลดต้นทุน และ environment consistency (สภาพแวดล้อมสม่ำเสมอ ซ่อนความซับซ้อนของ dependency) ลูกค้าตัวอย่างเช่น Champion Soft, Chuanyi Technology, Zuimeitianqi และ <strong>Routine and burst traffic processing</strong> — ใช้ auto scaling เร็วในหน่วยวินาทีรองรับ traffic ที่พุ่งสูงเป็นช่วงๆ (peak-hour) โดยให้ CCE รับ routine service load ตามปกติ และให้ CCI มารับช่วง peak-hour traffic เสริม ทำให้ไม่ต้องจองทรัพยากรทิ้งไว้เผื่อ peak ตลอดเวลา ลูกค้าตัวอย่างเช่น Xinchao Media</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 3.5</p>
+  <ul>
+    <li>3 scenario หลักของ CCI: AI computing (heterogeneous chip), high-performance batch computing (pay-per-use), routine/burst traffic (auto scaling เสริม CCE ตอน peak)</li>
+    <li>Pattern ที่พบบ่อย: ใช้ CCE รับ traffic ปกติ + CCI รับ traffic ที่พุ่งสูงเป็นช่วงๆ (peak-hour) ร่วมกัน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.5 — CCI Application Scenarios",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทสื่อโฆษณาแห่งหนึ่งมี traffic ปกติที่ไม่มากนัก แต่ช่วงเทศกาลจะมี traffic พุ่งสูงกะทันหันเป็นระยะๆ ตามแนวคิดในสไลด์ ควรออกแบบระบบอย่างไรให้คุ้มค่าที่สุด",
+      "options": [
+        {
+          "t": "ปิดระบบไว้ช่วง peak เพื่อป้องกันค่าใช้จ่ายบวม",
+          "why": "ผิด — ไม่ใช่แนวทางที่สไลด์เสนอ เป้าหมายคือให้ auto scaling รองรับ peak ได้ ไม่ใช่ปิดบริการทิ้ง"
+        },
+        {
+          "t": "ใช้ SWR เก็บ traffic ที่พุ่งสูงไว้ก่อนแล้วค่อยประมวลผลทีหลัง",
+          "why": "ผิด — SWR เป็น image registry ไม่ใช่บริการที่ใช้จัดการ traffic หรือ auto scaling"
+        },
+        {
+          "t": "ใช้ CCE รับทั้ง routine และ peak traffic เพียงอย่างเดียวโดยไม่ต้องพึ่ง CCI เลย",
+          "why": "ผิด — แม้ CCE ทำได้ แต่การจองทรัพยากรทิ้งไว้เผื่อ peak ตลอดเวลาจะไม่คุ้มค่า สไลด์แนะนำให้ใช้ CCI เสริมช่วง burst เพื่อประหยัดกว่า"
+        },
+        {
+          "t": "ใช้ CCE รับ routine service load และให้ CCI เสริมรับช่วง peak-hour traffic",
+          "why": "ถูกต้อง — ตรงกับ scenario Routine and burst traffic processing ที่สไลด์ยกตัวอย่างไว้ (เช่น Xinchao Media) โดยให้ CCE รับ load ปกติ และ CCI มาเสริมช่วง peak เพื่อ auto scale เร็วในหน่วยวินาทีโดยไม่ต้องจองทรัพยากรทิ้งไว้ตลอดเวลา"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตาม CCI Application Scenarios การเทรน AI model ด้วย GPU/Ascend ผ่าน CCI มีข้อดีเรื่องไม่มี overhead จาก virtualization layer เพิ่ม",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุคุณสมบัตินี้ไว้ตรงๆ ในกลุ่ม AI computing scenario"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุในกลุ่ม AI computing ว่า faster training without virtualization layer overhead เป็นหนึ่งใน key requirement ที่ CCI ตอบโจทย์ได้"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> SWR — SoftWare Repository for Container</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>แยกความต่างระหว่าง repository กับ registry ได้</li>
+    <li>อธิบาย container image ในมุมของ SWR ได้ (layer, union file system)</li>
+    <li>อธิบาย organization ของ SWR ได้ว่าใช้ทำอะไร</li>
+    <li>ไล่ flow การใช้งาน SWR ตั้งแต่สร้าง organization จนถึง push/pull image ได้ครบ</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 SWR คืออะไร และ Repository ต่างจาก Registry อย่างไร</h3>
+
+<p><strong>SWR (SoftWare Repository for Container)</strong> เป็นบริการที่จัดการ container image ตลอดวงจรชีวิต (lifecycle) ได้อย่างง่าย ปลอดภัย และเชื่อถือได้ ช่วยให้การ deploy แอปพลิเคชันแบบ containerized สะดวกขึ้น ผู้ใช้ push, pull และจัดการ Docker image ผ่าน SWR ได้ทั้งทางคอนโซล, Docker API หรือ Docker CLI</p>
+
+<p>concept ที่มักสับสนกันคือ <strong>repository</strong> กับ <strong>registry</strong> สไลด์อธิบายว่า <strong>repository</strong> คือกลุ่มของ image ในเชิงตรรกะ (logical group) เปรียบเหมือนโปรเจกต์หรือไดเรกทอรีหนึ่งอัน ในขณะที่ <strong>registry</strong> คือตำแหน่งทางกายภาพ (physical location) ที่เก็บ repository หลายๆ ตัวไว้ ตัวอย่างที่สไลด์ยกมาชัดเจนมาก: จากที่อยู่ image <code>dl.dockerpool.com/ubuntu</code> ส่วน <code>dl.dockerpool.com</code> คือที่อยู่ของ registry ส่วน <code>ubuntu</code> คือชื่อของ repository นั้นเอง</p>
+
+<p>Repository ยังแบ่งเป็น 2 ประเภท: <strong>public repository (สาธารณะ)</strong> คือ repository คุณภาพรับรองจาก vendor ซอฟต์แวร์หรือผู้สนับสนุน (contributor) ที่ image ในนั้นใช้เป็น base image ตั้งต้นสำหรับ build แอป/บริการได้ เช่น Docker Hub ซึ่งเป็น public image ที่ดูแลอย่างเป็นทางการโดย Docker และ <strong>private repository (ส่วนตัว)</strong> คือ repository ที่ผู้ใช้สร้างเอง (bring-your-own) เข้าถึงได้เฉพาะตัวเอง เช่น repository ที่สร้างขึ้นบน Huawei Cloud SWR</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 4.1</p>
+  <ul>
+    <li>SWR = บริการจัดการ container image ตลอด lifecycle ผ่านคอนโซล/Docker API/Docker CLI</li>
+    <li>Repository = กลุ่ม image เชิงตรรกะ (เช่น "ubuntu"), Registry = ตำแหน่งทางกายภาพที่เก็บหลาย repository (เช่น "dl.dockerpool.com")</li>
+    <li>Repository แบ่งเป็น public (ใช้เป็น base image ได้ เช่น Docker Hub) และ private (ส่วนตัว เข้าถึงได้เฉพาะเจ้าของ)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.1 — Repository vs Registry",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "จากที่อยู่ image <code>swr.cn-north-4.myhuaweicloud.com/myteam/webapp</code> ส่วนใดคือชื่อ repository ตามนิยามในสไลด์",
+      "options": [
+        {
+          "t": "myteam/webapp",
+          "why": "ถูกต้อง — ตามตัวอย่างในสไลด์ (dl.dockerpool.com/ubuntu) ส่วนหลังโดเมนคือชื่อ repository เชิงตรรกะ ในกรณีนี้คือ myteam/webapp"
+        },
+        {
+          "t": "swr.cn-north-4.myhuaweicloud.com",
+          "why": "ผิด — ส่วนนี้คือที่อยู่ของ registry (ตำแหน่งทางกายภาพ) ไม่ใช่ repository"
+        },
+        {
+          "t": "ทั้งที่อยู่นี้ทั้งหมดคือชื่อ repository ไม่มีส่วนไหนเป็น registry",
+          "why": "ผิด — สไลด์แยกชัดว่าที่อยู่ทั้งหมดประกอบด้วยส่วน registry (โดเมน) และส่วน repository (ชื่อกลุ่ม image) คนละส่วนกัน"
+        },
+        {
+          "t": "swr เท่านั้น (คำแรกสุดของโดเมน)",
+          "why": "ผิด — swr เป็นเพียงส่วนหนึ่งของชื่อโดเมนของ registry ไม่ใช่ตัวชื่อ repository"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Registry คือกลุ่มของ image ในเชิงตรรกะ ส่วน repository คือตำแหน่งทางกายภาพที่เก็บ registry หลายตัว",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — นิยามที่ถูกต้องคือสลับกัน: repository = กลุ่ม image เชิงตรรกะ, registry = ตำแหน่งทางกายภาพที่เก็บ repository"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สลับนิยามกัน ตามสไลด์ repository คือกลุ่มของ image เชิงตรรกะ ส่วน registry คือตำแหน่งทางกายภาพที่เก็บ repository หลายตัว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 Container Image ใน SWR และ Organization</h3>
+
+<p>สไลด์ทบทวน concept ของ <strong>container image</strong> ในบริบทของ SWR: image คือแพ็กเกจซอฟต์แวร์แบบ lightweight ที่รันได้ด้วยตัวเอง (standalone, executable) ซึ่งรวมทุกอย่างที่แอปต้องใช้ในการรันไว้ครบ ส่วน <strong>container</strong> คือ runtime instance ที่แอปพลิเคชันรันอยู่จริง — container เริ่มต้นมาจาก image เสมอ image เองประกอบด้วย <strong>read-only layer</strong> หลายชั้นซ้อนกัน (multiple stacked read-only layers) และใช้ <strong>union file system</strong> รวม layer เหล่านี้เข้าด้วยกันเป็นมุมมองเดียว (unified view) — ทุก layer ยกเว้นชั้นล่างสุดจะมี pointer ชี้ไปยัง layer ถัดไป ทำให้จากมุมมองผู้ใช้เห็นเป็น file system เดียว ไม่เห็นว่ามันถูกซ้อนกันหลายชั้นอยู่ข้างใน (concept นี้ตรงกับ UnionFS ที่อธิบายละเอียดในบทที่ 2)</p>
+
+<p>ส่วน <strong>organization</strong> ใน SWR ใช้แยก image repository ออกจากกันตามหน่วยงาน โดยแต่ละ organization จะจำกัดให้ตรงกับหนึ่งบริษัทหรือหนึ่งแผนกเท่านั้น (limited to one company or department) ทำให้จัดการ image ได้อย่างรวมศูนย์และมีประสิทธิภาพ ผู้ใช้คนเดียวกันสามารถเข้าถึงหลาย organization ได้ตราบใดที่มีสิทธิ์เพียงพอ และสามารถให้สิทธิ์อ่าน (read), เขียน (write), และจัดการ (management) แยกกันได้กับผู้ใช้แต่ละคนภายใต้บัญชีเดียวกัน — ตัวอย่างในสไลด์แสดง Organization A ที่มี Image 1-2 และ User 1-2 เข้าถึงได้ทั้งคู่, Organization B ที่มี Image 3-4 และ User 2 เข้าถึง, และ Organization C ที่มี Image 5-6 และ User 1/User 3 เข้าถึง — แสดงว่า User 2 ในตัวอย่างนี้เข้าถึงได้ทั้ง Organization A และ B พร้อมกัน สอดคล้องกับหลักที่ว่าผู้ใช้คนเดียวเข้าถึงหลาย organization ได้</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 4.2</p>
+  <ul>
+    <li>Image = แพ็กเกจซอฟต์แวร์ lightweight รันได้เอง ประกอบด้วย read-only layer หลายชั้นรวมกันด้วย union file system</li>
+    <li>Container = runtime instance ที่เริ่มต้นจาก image เสมอ</li>
+    <li>Organization = หน่วยแยก repository ตามบริษัท/แผนก — ผู้ใช้คนเดียวเข้าถึงได้หลาย organization ถ้ามีสิทธิ์เพียงพอ และให้สิทธิ์ read/write/management แยกรายคนได้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.2 — Container Image และ Organization",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทหนึ่งมี 2 แผนก (Frontend, Backend) ต้องการแยกการจัดการ image repository ของแต่ละแผนกออกจากกันอย่างชัดเจน ตาม concept ของ SWR ควรใช้กลไกใด",
+      "options": [
+        {
+          "t": "ลบ private repository ทิ้งแล้วใช้ public repository ร่วมกันแทน",
+          "why": "ผิด — public repository ไม่เหมาะกับการเก็บ image ภายในของแผนกที่ต้องการความเป็นส่วนตัว และไม่ได้ช่วยแยกการจัดการระหว่างแผนก"
+        },
+        {
+          "t": "สร้าง organization แยกกันสำหรับแต่ละแผนก",
+          "why": "ถูกต้อง — organization ใน SWR ถูกออกแบบมาให้จำกัดขอบเขตตรงกับหนึ่งบริษัทหรือหนึ่งแผนก ทำให้จัดการ image ของแต่ละแผนกแยกจากกันได้อย่างรวมศูนย์"
+        },
+        {
+          "t": "ใช้ registry คนละตัวสำหรับแต่ละแผนกเสมอ เพราะ organization ทำแบบนี้ไม่ได้",
+          "why": "ผิด — organization ถูกออกแบบมาเพื่อแยกหน่วยงานภายใน registry เดียวกันได้อยู่แล้ว ไม่จำเป็นต้องแยก registry ทั้งตัว"
+        },
+        {
+          "t": "สร้าง Docker image คนละ tag แต่รวมไว้ที่เดียวกัน",
+          "why": "ผิด — การตั้ง tag ต่างกันไม่ได้ช่วยแยกการจัดการสิทธิ์และการเข้าถึงระหว่างแผนก ต้องใช้กลไกที่ออกแบบมาเพื่อแยกหน่วยงานโดยเฉพาะ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ผู้ใช้หนึ่งคนสามารถเข้าถึงได้เพียง organization เดียวเท่านั้นตลอดไป ไม่สามารถเข้าถึงหลาย organization พร้อมกันได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุตรงๆ ว่า same user can access different organizations as long as the user has sufficient permissions"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ผู้ใช้คนเดียวเข้าถึงได้หลาย organization พร้อมกัน ตราบใดที่มีสิทธิ์เพียงพอ ตามตัวอย่างในสไลด์ที่ User 2 เข้าถึงได้ทั้ง Organization A และ B"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 วิธีใช้ SWR — Flow การ Push/Pull Image และ Image Management</h3>
+
+<p>สไลด์สรุป flow การใช้งาน SWR ไว้ 4 ขั้นตอน: <strong>(1) สร้าง organization</strong> เพื่อกำหนดขอบเขตของทีม/หน่วยงาน <strong>(2) obtain image</strong> (ได้ image มาไม่ว่าจะ build เองแล้ว push เข้าไป หรือ pull base image จาก public repository มาปรับใช้) <strong>(3) deploy applications</strong> (นำ image ไป deploy เป็นแอปพลิเคชันจริงบน CCE หรือ CCI) และ <strong>(4) update images</strong> (อัปเดต image เวอร์ชันใหม่เมื่อโค้ดเปลี่ยน)</p>
+
+<p>ในแง่วิธี <strong>upload image</strong> เข้า SWR สไลด์ระบุ 2 ทาง: <strong>ผ่าน client</strong> (รันคำสั่ง docker เพื่ออัปโหลด image ผ่าน Docker client — แต่ละ layer ของ image ที่อัปโหลดวิธีนี้ห้ามเกิน 10 GB และ Docker client ต้องเป็นเวอร์ชัน 1.11.2 ขึ้นไป) หรือ <strong>ผ่านคอนโซล SWR</strong> (อัปโหลดไฟล์ image ได้สูงสุด 10 ไฟล์ต่อครั้ง แต่ละไฟล์รวมถึงไฟล์ที่ decompress แล้วห้ามเกิน 2 GB และรองรับเฉพาะไฟล์นามสกุล .tar หรือ .tar.gz เท่านั้น)</p>
+
+<p>เมื่อ push private image เข้า SWR แล้ว ยังทำ <strong>shared private image</strong> ได้ด้วย คือแชร์ image ส่วนตัวให้ผู้ใช้คนอื่นเข้าถึงพร้อมให้สิทธิ์การเข้าถึง ผู้ที่ถูกแชร์จะล็อกอินเข้าคอนโซล SWR แล้วดูภาพที่แชร์มาได้ที่เมนู My Images {'>'} Shared Images จากนั้นดูรายละเอียด image tag และคำสั่ง pull image ได้จากหน้ารายละเอียด image สไลด์เน้นย้ำว่ามีแค่บัญชีหรือ IAM user ที่มีสิทธิ์จัดการ private image เท่านั้นที่แชร์ได้ และผู้ที่ถูกแชร์จะได้สิทธิ์แค่ <strong>อ่านและ pull image เท่านั้น</strong> (ไม่ได้สิทธิ์เขียนหรือลบ)</p>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-swr-flow">
+  <title id="fig-swr-flow">Flow การ push/pull image ผ่าน SWR</title>
+  <defs>
+    <marker id="re" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-family="inherit" font-size="10.5" fill="currentColor">
+    <circle cx="60" cy="90" r="24" fill="var(--info-bg)" stroke="var(--info)"/><text x="60" y="94" text-anchor="middle" font-size="9">Developer</text>
+
+    <rect x="140" y="66" width="110" height="48" rx="6" fill="var(--card)" stroke="var(--line)"/>
+    <text x="195" y="86" text-anchor="middle" font-size="9.5">docker build</text>
+    <text x="195" y="102" text-anchor="middle" font-size="9">→ image</text>
+
+    <rect x="300" y="66" width="110" height="48" rx="6" fill="var(--card)" stroke="var(--line)"/>
+    <text x="355" y="86" text-anchor="middle" font-size="9.5">docker tag</text>
+    <text x="355" y="102" text-anchor="middle" font-size="9">docker push</text>
+
+    <rect x="460" y="34" width="220" height="120" rx="8" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".6"/>
+    <text x="570" y="52" text-anchor="middle" font-weight="700" fill="var(--warn)">SWR</text>
+    <rect x="475" y="60" width="90" height="40" rx="5" fill="var(--card)" stroke="var(--warn)" stroke-opacity=".7"/><text x="520" y="84" text-anchor="middle" font-size="9">Organization</text>
+    <rect x="575" y="60" width="90" height="40" rx="5" fill="var(--card)" stroke="var(--warn)" stroke-opacity=".7"/><text x="620" y="84" text-anchor="middle" font-size="9">Repository</text>
+    <text x="570" y="122" text-anchor="middle" font-size="8.5" fill="var(--fg-soft)">image = layer ซ้อนกัน (union FS)</text>
+    <rect x="480" y="128" width="180" height="16" rx="3" fill="var(--card)" stroke="var(--warn)" stroke-opacity=".5"/><text x="570" y="140" text-anchor="middle" font-size="7.5">read-only layers</text>
+
+    <rect x="460" y="200" width="100" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="510" y="228" text-anchor="middle" font-size="9.5" font-weight="700">CCE</text>
+    <rect x="580" y="200" width="100" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="630" y="228" text-anchor="middle" font-size="9.5" font-weight="700">CCI</text>
+
+    <line x1="84" y1="90" x2="136" y2="90" stroke="currentColor" stroke-width="1.4" marker-end="url(#re)"/>
+    <line x1="250" y1="90" x2="296" y2="90" stroke="currentColor" stroke-width="1.4" marker-end="url(#re)"/>
+    <line x1="410" y1="90" x2="456" y2="90" stroke="currentColor" stroke-width="1.4" marker-end="url(#re)"/>
+    <text x="433" y="82" text-anchor="middle" font-size="8">push</text>
+    <line x1="510" y1="154" x2="510" y2="196" stroke="currentColor" stroke-width="1.4" marker-end="url(#re)" stroke-dasharray="2 2"/>
+    <line x1="630" y1="154" x2="630" y2="196" stroke="currentColor" stroke-width="1.4" marker-end="url(#re)" stroke-dasharray="2 2"/>
+    <text x="570" y="176" text-anchor="middle" font-size="8">pull</text>
+
+    <text x="360" y="270" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">4 ขั้นตอนใช้ SWR: สร้าง organization → obtain image (build/push หรือ pull base image) → deploy applications → update images</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 54 (How to Use SWR?) — developer build image แล้ว push เข้า organization/repository ของ SWR จากนั้น CCE และ CCI ดึง (pull) image ไปรันเป็น container ได้ทั้งคู่</figcaption>
+</figure>
+
+<table>
+<caption>วิธี Upload Image เข้า SWR — เทียบ 2 ทาง</caption>
+<thead>
+<tr><th>วิธี</th><th>ข้อจำกัดขนาด</th><th>เงื่อนไขอื่น</th></tr>
+</thead>
+<tbody>
+<tr><td>ผ่าน Docker client (คำสั่ง docker)</td><td>แต่ละ layer ของ image ห้ามเกิน 10 GB</td><td>Docker client ต้องเวอร์ชัน 1.11.2 ขึ้นไป</td></tr>
+<tr><td>ผ่านคอนโซล SWR</td><td>แต่ละไฟล์ (รวมไฟล์ decompress แล้ว) ห้ามเกิน 2 GB</td><td>อัปโหลดได้สูงสุด 10 ไฟล์ต่อครั้ง รองรับเฉพาะ .tar หรือ .tar.gz</td></tr>
+</tbody>
+</table>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 4.3</p>
+  <ul>
+    <li>4 ขั้นตอนใช้ SWR: สร้าง organization → obtain image → deploy applications → update images</li>
+    <li>Upload image ได้ 2 ทาง: ผ่าน Docker client (จำกัด 10 GB/layer) หรือผ่านคอนโซล (จำกัด 2 GB/ไฟล์ สูงสุด 10 ไฟล์ เฉพาะ .tar/.tar.gz)</li>
+    <li>Shared private image ให้สิทธิ์แค่อ่าน/pull เท่านั้น ไม่ใช่สิทธิ์เขียนหรือลบ — ต้องเป็นเจ้าของหรือผู้มีสิทธิ์จัดการเท่านั้นที่แชร์ได้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.3 — Push/Pull Flow และ Image Management",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมงานต้องการอัปโหลด image ขนาดไฟล์ 3 GB ผ่านคอนโซล SWR โดยตรง (ไม่ใช้ Docker client) จะเกิดอะไรขึ้น",
+      "options": [
+        {
+          "t": "อัปโหลดได้ แต่ต้องใช้นามสกุลไฟล์ .zip เท่านั้น",
+          "why": "ผิด — สไลด์ระบุว่ารองรับเฉพาะไฟล์นามสกุล .tar หรือ .tar.gz ผ่านคอนโซล ไม่ใช่ .zip และปัญหาหลักในโจทย์นี้คือเรื่องขนาดไฟล์เกิน ไม่ใช่นามสกุล"
+        },
+        {
+          "t": "อัปโหลดได้ปกติ เพราะคอนโซล SWR ไม่มีข้อจำกัดขนาดไฟล์",
+          "why": "ผิด — สไลด์ระบุว่าอัปโหลดผ่านคอนโซล แต่ละไฟล์ห้ามเกิน 2 GB ไฟล์ขนาด 3 GB จะเกินข้อจำกัดนี้"
+        },
+        {
+          "t": "อัปโหลดไม่ได้ เพราะไฟล์ 3 GB เกินข้อจำกัด 2 GB ต่อไฟล์ของการอัปโหลดผ่านคอนโซล",
+          "why": "ถูกต้อง — สไลด์ระบุชัดว่าอัปโหลดผ่านคอนโซล SWR แต่ละไฟล์ (รวมไฟล์ decompress แล้ว) ห้ามเกิน 2 GB ไฟล์ 3 GB จึงเกินข้อจำกัดนี้"
+        },
+        {
+          "t": "อัปโหลดไม่ได้เพราะ Docker client เวอร์ชันต่ำกว่า 1.11.2",
+          "why": "ผิด — เงื่อนไขเวอร์ชัน Docker client 1.11.2 ใช้กับการอัปโหลดผ่าน client เท่านั้น ไม่เกี่ยวกับการอัปโหลดผ่านคอนโซลในโจทย์นี้"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ผู้ใช้ที่ได้รับการแชร์ private image จากเจ้าของ สามารถแก้ไขหรือลบ image นั้นได้เหมือนกับเจ้าของ",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ตามสไลด์ ผู้ที่ถูกแชร์ image จะได้แค่สิทธิ์อ่านและ pull image เท่านั้น การจะแก้ไข/ลบต้องเป็นบัญชีหรือ IAM user ที่มีสิทธิ์จัดการ image โดยตรง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่าผู้ที่ถูกแชร์ภาพจะ read and pull the image ได้เท่านั้น ไม่ได้สิทธิ์แก้ไขหรือลบเหมือนเจ้าของ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "เรียงลำดับ 4 ขั้นตอนการใช้งาน SWR ให้ถูกต้องตามสไลด์",
+      "options": [
+        {
+          "t": "update images → obtain image → สร้าง organization → deploy applications",
+          "why": "ผิด — การ update image ต้องเกิดหลังจากมี image และ organization อยู่แล้ว ไม่ใช่ขั้นตอนแรกสุด"
+        },
+        {
+          "t": "obtain image → สร้าง organization → deploy applications → update images",
+          "why": "ผิด — ต้องสร้าง organization ก่อนเพื่อกำหนดขอบเขตทีม ก่อนที่จะไป obtain image เข้ามาเก็บในนั้น"
+        },
+        {
+          "t": "deploy applications → สร้าง organization → obtain image → update images",
+          "why": "ผิด — ต้องมี organization และ image พร้อมก่อน จึงจะ deploy application ได้ ไม่ใช่ deploy ก่อนแล้วค่อยสร้าง organization ทีหลัง"
+        },
+        {
+          "t": "สร้าง organization → obtain image → deploy applications → update images",
+          "why": "ถูกต้อง — ตรงตามลำดับ 4 ขั้นตอนที่สไลด์ระบุไว้ในหัวข้อ How to Use SWR?"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> Container-based Cloud Migration Solution</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า container-based cloud migration solution ครอบคลุม 4 ด้านอะไรบ้าง</li>
+    <li>อธิบายกลไก auto scaling, traffic management, hybrid cloud และ DevOps ที่ผูกกับ CCE/SWR ได้</li>
+  </ul>
+</div>
+
+<p>เมื่อองค์กรมีแอปพลิเคชันเดิม (legacy application) อยู่แล้วและต้องการย้ายขึ้น container บน Huawei Cloud สไลด์สรุปโซลูชันการย้ายไว้ 4 ด้านที่ทำงานร่วมกัน — ไม่ใช่ทำแค่ด้านใดด้านหนึ่งแล้วจบ แต่ประกอบกันเป็นภาพรวมของการย้ายขึ้นคลาวด์แบบ container-based</p>
+
+<h3 id="s5-1">5.1 Auto Scaling</h3>
+
+<p>ทรัพยากรคอมพิวเตอร์ (computing resources) สามารถถูกปรับ (adjusted) ตามความต้องการของบริการและ policy ที่ตั้งไว้ล่วงหน้า ทำให้จำนวน cloud server หรือ container เพิ่มขึ้นหรือลดลงตาม service traffic ที่เปลี่ยนไป เพื่อรักษาการทำงานของบริการให้เสถียร ไดอะแกรมของสไลด์แสดง flow ว่า user ยิง request ผ่าน <strong>ELB</strong> เข้าไปที่ <strong>Master (Agent)</strong> ของ Kubernetes cluster ซึ่งกระจายโหลดไปยัง Node ต่างๆ (Node 1 ถึง Node n) — ในขณะเดียวกัน <strong>AOM (Application Operations Management)</strong> คอยตรวจ metric แล้วส่งสัญญาณให้ <strong>Cluster management</strong> ทำงานร่วมกับ Master เพื่อปรับจำนวน node ขึ้น/ลงอัตโนมัติตามโหลดที่วัดได้จริง</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 5.1</p>
+  <ul>
+    <li>Auto scaling ปรับจำนวน server/container ตาม traffic จริงโดยอาศัย policy ที่ตั้งไว้ล่วงหน้า</li>
+    <li>Flow: User → ELB → Master (Agent) → กระจายไป Node ต่างๆ, ควบคู่กับ AOM ที่ตรวจ metric ป้อนกลับให้ Cluster management ปรับขนาด</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.1 — Auto Scaling",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในไดอะแกรม auto scaling ของ container-based cloud migration solution บริการใดทำหน้าที่ตรวจ metric แล้วป้อนข้อมูลกลับให้ cluster management ใช้ตัดสินใจปรับขนาด",
+      "options": [
+        {
+          "t": "AOM (Application Operations Management)",
+          "why": "ถูกต้อง — ไดอะแกรมแสดง AOM เชื่อมกับ Master/Agent และ Cluster management เพื่อป้อนข้อมูล metric ที่ใช้ตัดสินใจปรับขนาด node"
+        },
+        {
+          "t": "ELB",
+          "why": "ผิด — ELB ทำหน้าที่กระจายโหลด (load balance) ไม่ใช่ตรวจ metric สำหรับการตัดสินใจ scaling"
+        },
+        {
+          "t": "SWR",
+          "why": "ผิด — SWR เป็น image registry ไม่เกี่ยวข้องกับการตรวจ metric สำหรับ auto scaling"
+        },
+        {
+          "t": "Node n โดยตรง",
+          "why": "ผิด — Node เป็นเป้าหมายที่ถูกปรับขนาด ไม่ใช่ตัวที่ตรวจ metric แล้วสั่งการ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Auto scaling ในโซลูชันนี้ปรับจำนวน node ตาม preset policy และ traffic จริง โดยไม่ต้องรอให้ทีมงานเข้าไปปรับด้วยมือทุกครั้ง",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — แนวคิดหลักของ auto scaling คือการปรับอัตโนมัติตาม policy ที่ตั้งไว้ล่วงหน้า ไม่ใช่การรอให้คนปรับมือทุกครั้ง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุว่าจำนวน cloud server หรือ container เพิ่ม/ลดตาม service traffic changes โดยอาศัย preset policy ซึ่งเป็นการทำงานอัตโนมัติ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 Traffic Management</h3>
+
+<p>สไลด์อธิบายว่าการจัดการ traffic (traffic management) แบบ out-of-the-box ด้วย <strong>Istio</strong> ช่วยให้ทำ grayscale release (ทยอยปล่อยเวอร์ชันใหม่ให้ผู้ใช้บางส่วนก่อน) รวมถึงสังเกตและควบคุม traffic ได้โดย<strong>ไม่ต้องแก้โค้ดแอปพลิเคชันเลยแม้แต่บรรทัดเดียว</strong> กลไกเบื้องหลังคือ user ยิง request ผ่าน <strong>ELB</strong> เข้าไปยัง pod ซึ่งแต่ละ pod มี <strong>sidecar</strong> (proxy เบาๆ ที่วางคู่กับ app) คอยดักจัดการ traffic ก่อนส่งต่อให้ app จริง sidecar เหล่านี้รับ management policy มาจาก <strong>ASM (Application Service Mesh)</strong> และส่ง telemetry data (ข้อมูลเชิงสังเกตการณ์) กลับไปให้ <strong>AOM</strong> เพื่อใช้ monitor</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
+  <p>Concept ของ Istio, sidecar และ service mesh ถูกอธิบายละเอียดเต็มบทในบทที่ 6 (Chapter 6 Istio) ของหลักสูตรนี้ — ในบทนี้สไลด์เพียงหยิบมาใช้เป็นส่วนหนึ่งของ migration solution เท่านั้น ถ้าต้องการความเข้าใจลึกเรื่อง Istio architecture, traffic management API (VirtualService/DestinationRule) หรือ service mesh โดยละเอียด แนะนำให้ย้อนไปอ่านบทที่ 6 เพิ่มเติม</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 5.2</p>
+  <ul>
+    <li>Istio traffic management ทำ grayscale release และสังเกต/ควบคุม traffic ได้โดยไม่ต้องแก้โค้ดแอป</li>
+    <li>Flow: User → ELB → Pod (sidecar คู่กับ App) — sidecar รับ management policy จาก ASM และส่ง telemetry data ให้ AOM</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.2 — Traffic Management",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม dev ต้องการทดลองปล่อยเวอร์ชันใหม่ของแอปให้ผู้ใช้เพียง 5% ก่อน (grayscale release) โดยไม่อยากแก้โค้ดแอปเดิมเลย ตามสไลด์ควรใช้กลไกใด",
+      "options": [
+        {
+          "t": "แก้โค้ดแอปให้เช็ค user ID แล้วสุ่มส่งไปเวอร์ชันใหม่ 5%",
+          "why": "ผิด — วิธีนี้ต้องแก้โค้ดแอป ซึ่งขัดกับเงื่อนไขที่ไม่ต้องการแก้โค้ดเลย"
+        },
+        {
+          "t": "ใช้ Istio traffic management ผ่าน sidecar ที่คู่กับ pod โดยไม่ต้องแตะโค้ดแอป",
+          "why": "ถูกต้อง — สไลด์ระบุว่า out-of-the-box Istio traffic management ทำ grayscale release ได้โดยไม่ต้องแก้โค้ด เพราะ sidecar ดักจัดการ traffic แทนแอปจริง"
+        },
+        {
+          "t": "สร้าง SWR organization ใหม่แยกสำหรับเวอร์ชันทดลอง",
+          "why": "ผิด — SWR เป็นที่เก็บ image ไม่เกี่ยวข้องกับการควบคุมสัดส่วน traffic ระหว่างเวอร์ชัน"
+        },
+        {
+          "t": "เปลี่ยน network model ของ cluster เป็น Tunnel network",
+          "why": "ผิด — network model เป็นเรื่องการจ่าย IP ให้ container ไม่เกี่ยวกับการทำ grayscale release"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ในไดอะแกรม traffic management ของสไลด์ sidecar ที่อยู่คู่กับแต่ละ pod รับ management policy มาจาก AOM โดยตรง",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — sidecar รับ management policy จาก ASM ไม่ใช่จาก AOM โดยตรง ส่วน AOM ทำหน้าที่รับ telemetry data เพื่อ monitor เท่านั้น"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — ไดอะแกรมแสดงว่า sidecar รับ management policy มาจาก ASM (Application Service Mesh) ส่วน AOM รับ telemetry data ที่ส่งออกมาจาก ASM อีกที ไม่ใช่ผู้ส่ง policy ให้ sidecar โดยตรง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 Hybrid Cloud</h3>
+
+<p>แอปพลิเคชันและข้อมูลสามารถย้ายไปมาระหว่างเครือข่ายภายในองค์กร (on-premises network) กับคลาวด์ได้อย่างไร้รอยต่อ (seamlessly) ซึ่งช่วยให้จัดสรรทรัพยากร (resource scheduling) และทำ disaster recovery (DR — การกู้คืนระบบหลังภัยพิบัติ) ได้ดีขึ้น สิ่งนี้เป็นไปได้เพราะ 3 ปัจจัย: <strong>(1)</strong> container เป็นสภาพแวดล้อมอิสระ (environment-independent) ทำให้ย้ายไปที่ไหนก็รันได้เหมือนเดิม <strong>(2)</strong> มีการเชื่อมต่อเครือข่าย (network connectivity) ระหว่าง private cloud กับ public cloud ผ่าน Direct Connect หรือ VPN (Virtual Private Network) และ <strong>(3)</strong> สามารถบริหารจัดการ container บน CCE และ private cloud ของตัวเอง<strong>ร่วมกันเป็นภาพเดียว</strong> ได้ (collectively manage) — ไดอะแกรมแสดงว่า SWR ทำหน้าที่กระจาย image และ template ที่เหมือนกัน (identical images and templates) ไปให้ทั้ง Kubernetes cluster บน Huawei Cloud และ Kubernetes cluster ใน IDC (Internet Data Center — ศูนย์ข้อมูลขององค์กรเอง) โดยมี private image repository เป็นตัวกลางเก็บ image ฝั่ง IDC และ R&amp;D/O&amp;M personnel เป็นผู้บริหารจัดการ unified image/cluster/auto scaling/VPC-based interconnection ทั้งสองฝั่งพร้อมกัน</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 5.3</p>
+  <ul>
+    <li>Hybrid cloud ทำได้เพราะ container เป็น environment-independent + มี network connectivity (Direct Connect/VPN) + จัดการ container บน CCE และ private cloud ร่วมกันได้</li>
+    <li>SWR กระจาย image/template เดียวกันไปทั้งฝั่ง Huawei Cloud และฝั่ง IDC ผ่าน private image repository</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.3 — Hybrid Cloud",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "องค์กรต้องการให้แอปพลิเคชันเดิมที่รันอยู่ใน data center ของตัวเอง (IDC) สามารถย้ายไปมาระหว่าง IDC กับ Huawei Cloud ได้อย่างไร้รอยต่อเพื่อทำ disaster recovery อะไรคือปัจจัยหลักที่ทำให้เป็นไปได้ตามสไลด์",
+      "options": [
+        {
+          "t": "ลบ SWR ทิ้งแล้วใช้ registry ของ third-party แทนทั้งหมด",
+          "why": "ผิด — สไลด์แสดงว่า SWR เป็นตัวกลางสำคัญที่กระจาย image เดียวกันไปทั้งสองฝั่ง ไม่ใช่สิ่งที่ต้องเอาออก"
+        },
+        {
+          "t": "ใช้ VM แบบเดิมที่ผูกกับฮาร์ดแวร์เฉพาะของแต่ละที่ ทำให้ portable มากขึ้น",
+          "why": "ผิด — VM ที่ผูกกับฮาร์ดแวร์เฉพาะจะย้ายข้ามสภาพแวดล้อมได้ยากกว่า ไม่ใช่ปัจจัยที่ทำให้ hybrid cloud เป็นไปได้ตามสไลด์"
+        },
+        {
+          "t": "Container ที่เป็น environment-independent ร่วมกับ network connectivity (Direct Connect/VPN) และการจัดการ CCE กับ private cloud ร่วมกันได้",
+          "why": "ถูกต้อง — สไลด์ระบุ 3 ปัจจัยนี้ตรงๆ ว่าทำให้ seamless migration ระหว่าง on-premises กับ cloud เป็นไปได้"
+        },
+        {
+          "t": "ปิดการเชื่อมต่อเครือข่ายระหว่าง private และ public cloud เพื่อความปลอดภัย",
+          "why": "ผิด — ตรงข้ามกับแนวคิด สไลด์ระบุว่าต้องมี network connectivity ระหว่าง private และ public cloud จึงจะทำ hybrid cloud ได้"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามไดอะแกรม hybrid cloud ของสไลด์ SWR ทำหน้าที่กระจาย image และ template ที่เหมือนกันไปให้ทั้ง Kubernetes cluster บน Huawei Cloud และบน IDC ขององค์กรเอง",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ไดอะแกรมแสดงบทบาทนี้ของ SWR ไว้ตรงๆ ว่ากระจาย image/template เดียวกันไปทั้งสองฝั่ง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ไดอะแกรมระบุ identical images and templates ที่ไหลผ่าน SWR ไปทั้งฝั่ง Huawei Cloud และฝั่ง IDC (ผ่าน private image repository)"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 DevOps</h3>
+
+<p>CCE ทำงานร่วมกับ SWR เพื่อรองรับ DevOps และ CI/CD (Continuous Integration/Continuous Delivery — การรวมโค้ดและส่งมอบซอฟต์แวร์อย่างต่อเนื่อง) โดย pipeline หนึ่งชุดจะทำให้ขั้นตอนทั้งหมดเป็นอัตโนมัติ ตั้งแต่ coding, image build, grayscale release ไปจนถึง deployment โดยอิงจาก code source เป็นตัวตั้งต้น — ระบบ CI/CD เดิมที่องค์กรมีอยู่แล้วก็เชื่อมต่อเข้ากับ CCE ได้ เพื่อทำให้แอปเดิม (legacy application) กลายเป็น container ได้ (containerize) โดยไม่ต้องเขียน pipeline ใหม่ทั้งหมด</p>
+
+<p>Flow ตามไดอะแกรมคือ: <strong>Developer</strong> เขียน code แล้วส่งเข้า <strong>Code libraries</strong> จากนั้นแปลง code เป็น image (code to image) แล้วส่งเข้า <strong>SWR</strong> ต่อจากนั้น <strong>CI/CD</strong> และ third-party tools ที่ทำงานอยู่ใน <strong>CCE</strong> จะดึง image จาก SWR ไปไล่ผ่านขั้นตอน <strong>Testing → Pre-delivery → Production</strong> ตามลำดับ ก่อนที่จะปล่อยขึ้นใช้งานจริง</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุป 5.4</p>
+  <ul>
+    <li>CCE + SWR รองรับ DevOps/CI-CD แบบ pipeline อัตโนมัติ: coding → image build → grayscale release → deployment</li>
+    <li>Flow: Developer → Code libraries → code to image → SWR → CI/CD ใน CCE → Testing → Pre-delivery → Production</li>
+    <li>ระบบ CI/CD เดิมขององค์กรเชื่อมต่อกับ CCE ได้เพื่อ containerize legacy application โดยไม่ต้องเขียนใหม่ทั้งหมด</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.4 — DevOps",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามไดอะแกรม Container-based Cloud Migration Solution: DevOps หลังจาก developer push code เข้า code libraries แล้ว ขั้นตอนถัดไปคืออะไร",
+      "options": [
+        {
+          "t": "ลบ code libraries ทิ้งแล้วเริ่มเขียนใหม่",
+          "why": "ผิด — ไม่มีขั้นตอนนี้ในไดอะแกรม เป็นตัวลวงที่ไม่สมเหตุสมผลกับ flow ของ CI/CD"
+        },
+        {
+          "t": "Deploy ขึ้น Production ทันทีโดยไม่ผ่านการทดสอบ",
+          "why": "ผิด — ไดอะแกรมแสดงว่าต้องผ่าน Testing และ Pre-delivery ก่อนถึง Production เสมอ ไม่ใช่ deploy ตรงทันที"
+        },
+        {
+          "t": "ส่ง code ไปให้ CCI ประมวลผลโดยตรงโดยไม่ผ่าน SWR",
+          "why": "ผิด — ไดอะแกรมแสดงว่า image ต้องผ่าน SWR ก่อนเสมอ ไม่ใช่ส่ง code ตรงไปยัง compute engine โดยข้าม SWR"
+        },
+        {
+          "t": "แปลง code เป็น image (code to image) แล้วส่งเข้า SWR",
+          "why": "ถูกต้อง — ไดอะแกรมแสดงลำดับ Code libraries → code to image → SoftWare Repository for Container (SWR) ตรงตามนี้"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ระบบ CI/CD เดิมที่องค์กรมีอยู่แล้วสามารถเชื่อมต่อเข้ากับ CCE เพื่อ containerize legacy application ได้ โดยไม่จำเป็นต้องเขียน pipeline ใหม่ทั้งหมด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุตรงๆ ว่า existing CI/CD systems can connect to CCE to containerize legacy applications"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุความสามารถนี้ไว้ชัดเจนว่าระบบ CI/CD เดิมเชื่อมต่อกับ CCE ได้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> สรุปท้ายบทและแบบฝึกหัด</h2>
+
+<p>บทนี้พาไล่ภาพรวมบริการ container ทั้งหมดของ Huawei Cloud ตั้งแต่โครงสร้าง Cloud Native 2.0 Solution 5 ชั้น ไปจนถึงรายละเอียดของ <strong>CCE</strong> (hosted Kubernetes ที่ต้องสร้าง cluster เอง แต่ Huawei ดูแล master node ให้ พร้อม network model 3 แบบที่เลือกผิดแล้วแก้ทีหลังไม่ได้), <strong>CCI</strong> (serverless container engine ที่ไม่ต้องสร้าง cluster เลย จ่ายเป็นวินาที รองรับ GPU/Ascend/Kata Containers), และ <strong>SWR</strong> (image registry ที่แยก repository ด้วย organization และมี flow push/pull ที่ชัดเจน) ปิดท้ายด้วย container-based cloud migration solution ที่ผสาน auto scaling, traffic management (Istio), hybrid cloud และ DevOps เข้าด้วยกันเพื่อย้ายแอปเดิมขึ้น container บนคลาวด์</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ต้องระวัง — ประเด็นที่ข้อสอบเน้นเป็นพิเศษ</p>
+  <p>จากการวิเคราะห์ตัวอย่างข้อสอบ HCCDA มี 2 จุดในบทนี้ที่ถูกถามตรงๆ และควรจำให้แม่น: <strong>(1)</strong> หลังสร้าง CCE cluster แล้ว <strong>network model แก้ไม่ได้</strong> (เช่นเดียวกับ VPC, Container CIDR Block, Service CIDR Block) ต่างจาก Cluster Scale ที่ยังขยายเพิ่มได้ <strong>(2)</strong> CCI เป็น serverless container engine ที่ <strong>ไม่ต้องสร้าง cluster ก่อน</strong> จึงจะใช้งานได้ — ตัวลวงที่มักปรากฏในข้อสอบคือประโยคที่บอกว่า CCI ต้องสร้าง cluster เหมือน CCE ซึ่งผิด</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 4 — Huawei Cloud Container Services",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทหนึ่งต้องการรันงานประมวลผลข้อมูลขนาดใหญ่แบบ batch ที่เกิดขึ้นเป็นครั้งคราว (ไม่ต่อเนื่อง) ไม่อยากดูแล cluster เอง และอยากจ่ายเงินตามที่ใช้จริงเป็นวินาที ควรเลือกบริการใด",
+      "options": [
+        {
+          "t": "CCI",
+          "why": "ถูกต้อง — CCI เป็น serverless container engine ไม่ต้องสร้าง cluster เลย จ่ายค่าใช้จ่ายแบบ pay-per-use หน่วยวินาที เหมาะกับงาน batch computing ที่เกิดเป็นครั้งคราวตามที่สไลด์ระบุไว้ในกลุ่ม application scenario"
+        },
+        {
+          "t": "SWR",
+          "why": "ผิด — SWR เป็นบริการ image registry ไม่ใช่บริการรันเวิร์กโหลด computing"
+        },
+        {
+          "t": "CCE Turbo",
+          "why": "ผิด — แม้ CCE Turbo จะเร็วกว่า CCE มาตรฐาน แต่ก็ยังต้องสร้างและมี cluster อยู่ ไม่ตอบโจทย์ที่ไม่ต้องการดูแล cluster เลย"
+        },
+        {
+          "t": "CCE มาตรฐาน",
+          "why": "ผิด — CCE ยังต้องสร้างและดูแล cluster เอง (แม้ไม่ต้องดูแล master) และคิดค่าใช้จ่ายหน่วยชั่วโมง ไม่ตรงกับโจทย์ที่ต้องการจ่ายเป็นวินาทีโดยไม่ต้องมี cluster"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Network Model ของ CCE cluster เป็นพารามิเตอร์ที่แก้ไขได้หลังสร้าง cluster แล้ว หากทำผ่านหน้า Network Settings ในภายหลัง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุตรงๆ ว่า Network Model the value cannot be changed after the cluster is created ไม่มีหน้าตั้งค่าใดให้แก้ทีหลังได้เลย"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Network Model เป็นหนึ่งในพารามิเตอร์ที่แก้ไม่ได้เด็ดขาดหลังสร้าง cluster แล้ว ต้องเลือกให้ถูกตั้งแต่ตอนสร้าง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดต่อไปนี้ <strong>ไม่ถูกต้อง</strong> เกี่ยวกับความแตกต่างระหว่าง CCE และ CCI",
+      "options": [
+        {
+          "t": "CCE เหมาะกับแอประยะยาวขนาดใหญ่ ส่วน CCI เหมาะกับ batch computing และ burst scale-out",
+          "why": "ผิด (เป็นข้อความที่ถูกต้อง จึงไม่ใช่คำตอบ) — ตรงกับตาราง application scenarios ที่สไลด์ระบุไว้จริง"
+        },
+        {
+          "t": "CCI ต้องสร้าง Kubernetes cluster ของตัวเองก่อนเสมอ เช่นเดียวกับ CCE ทุกประการ",
+          "why": "ถูกต้อง (นี่คือข้อความที่ผิด จึงเป็นคำตอบที่ถูกของคำถามนี้) — จุดขายหลักของ CCI คือ serverless ไม่ต้องสร้าง cluster เลย ต่างจาก CCE อย่างชัดเจน"
+        },
+        {
+          "t": "CCE ต้องสร้าง cluster เอง ส่วน CCI ไม่ต้องสร้าง cluster, master node หรือ worker node เลย",
+          "why": "ผิด (เป็นข้อความที่ถูกต้อง จึงไม่ใช่คำตอบ) — ตรงกับตารางเปรียบเทียบ creation mode ที่สไลด์ระบุไว้จริง"
+        },
+        {
+          "t": "CCE คิดค่าใช้จ่ายหน่วยชั่วโมง ส่วน CCI คิดค่าใช้จ่ายหน่วยวินาที",
+          "why": "ผิด (เป็นข้อความที่ถูกต้อง จึงไม่ใช่คำตอบ) — ตรงกับตาราง billing ที่สไลด์ระบุไว้จริง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีมงาน push image ขึ้น SWR ผ่าน Docker client แล้วพบว่า layer หนึ่งของ image มีขนาด 12 GB ผลลัพธ์คืออะไร",
+      "options": [
+        {
+          "t": "อัปโหลดไม่สำเร็จ เพราะไฟล์ทั้งหมดต้องไม่เกิน 2 GB เสมอไม่ว่าจะอัปโหลดวิธีใด",
+          "why": "ผิด — ข้อจำกัด 2 GB ต่อไฟล์เป็นของการอัปโหลดผ่านคอนโซล SWR ไม่ใช่ผ่าน Docker client ซึ่งจำกัดที่ 10 GB ต่อ layer"
+        },
+        {
+          "t": "อัปโหลดสำเร็จถ้าใช้ Docker client เวอร์ชัน 1.11.2 ขึ้นไปเท่านั้น ไม่เกี่ยวกับขนาด",
+          "why": "ผิด — เงื่อนไขเวอร์ชัน Docker client เป็นคนละเงื่อนไขกับขนาด layer ทั้งสองข้อต้องผ่านพร้อมกัน และในโจทย์นี้ขนาด layer เกิน 10 GB จึงอัปโหลดไม่สำเร็จไม่ว่าเวอร์ชันจะเท่าไหร่"
+        },
+        {
+          "t": "อัปโหลดไม่สำเร็จ เพราะแต่ละ layer ของ image ที่อัปโหลดผ่าน client ห้ามเกิน 10 GB",
+          "why": "ถูกต้อง — ตรงกับข้อจำกัดที่สไลด์ระบุไว้ตรงๆ ว่า each layer of an image uploaded through the client cannot exceed 10 GB"
+        },
+        {
+          "t": "อัปโหลดสำเร็จ เพราะ Docker client ไม่มีข้อจำกัดขนาด layer",
+          "why": "ผิด — สไลด์ระบุชัดว่าอัปโหลดผ่าน client แต่ละ layer ห้ามเกิน 10 GB ขนาด 12 GB จึงเกินข้อจำกัด"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Container-based cloud migration solution ตามสไลด์ ครอบคลุมทั้ง auto scaling, traffic management, hybrid cloud และ DevOps รวม 4 ด้าน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์แบ่งหัวข้อ Container-based Cloud Migration Solution ออกเป็น 4 หน้าเรื่อง Auto Scaling, Traffic Management, Hybrid Cloud, และ DevOps ตรงกับที่ระบุไว้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุครบ 4 ด้านนี้จริงตามที่กล่าวมา ไม่ใช่จำนวนอื่น"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ตาม use case ของลูกค้า Q ในหัวข้อ CCE Turbo การใช้ Spark บน CCE ร่วมกับ Volcano ทำให้บริการ big data ถูกลงกี่เปอร์เซ็นต์",
+      "answer": 40,
+      "tol": 0,
+      "unit": "%",
+      "explain": "สไลด์ระบุตรงๆ ว่า Spark on CCE + Volcano for 40% less expensive big data services ซึ่งเป็นตัวเลขคนละชุดกับ 20% (ธุรกิจโต) และ 30% (ต้นทุนรวมลด)",
+      "wrongHint": "อย่าสับสนกับ 20% (การเติบโตของธุรกิจ) หรือ 30% (ต้นทุนรวมที่ลดลง) ซึ่งเป็นตัวเลขคนละบริบทกัน"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📎</span> ที่มา</p>
+  <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>04 Chapter 4 Huawei Cloud Container Services (updated).pdf</code> ครบทั้ง 65 หน้า หลักสูตร Huawei HCCDA – Cloud Native ด้วยคำอธิบายของผู้เขียนเอง ไม่ใช่การคัดลอกสไลด์หรือ transcript ของคอร์สโดยตรง ไดอะแกรมทุกภาพวาดขึ้นใหม่เป็น SVG ทั้งหมด ไม่ได้แปะภาพจากสไลด์ · คำถามในแบบฝึกหัดทั้งหมดแต่งขึ้นใหม่เอง ไม่ได้นำข้อสอบเก่าหรือ exam dump มาใช้ (รวมถึง quiz 2 ข้อที่ปรากฏอยู่ในสไลด์ต้นฉบับหน้า 62 ก็ไม่ได้ถูกนำมาใช้ซ้ำ) · ส่วนที่ทำเครื่องหมาย "เสริม (นอกสไลด์)" คือหัวข้อที่สไลด์กล่าวถึงน้อยหรือไม่ได้อธิบายรายละเอียด (เช่น ความหมายของ CNI/CSI และการชี้ไปยังบทที่ 6 สำหรับรายละเอียด Istio) แต่ผู้เขียนเติมให้ครบตามขอบเขตที่กำหนด โดยอ้างอิงความรู้ทั่วไป ไม่ใช่คำพูดของผู้สอน</p>
+  <p><a href="index.html">กลับสารบัญรวม</a></p>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>

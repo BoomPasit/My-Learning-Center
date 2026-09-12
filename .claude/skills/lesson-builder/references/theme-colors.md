@@ -9,6 +9,7 @@
 | ComSys (Computer Systems) | `#5b3a9e` (ม่วง) | `#b79bf0` |
 | AIEmpowered (AI-Empowered Digital Life) | `#0e7c86` (เขียวอมฟ้า/teal) | `#6fd6df` |
 | TOEIC (TOEIC Tips and Tricks) | `#a8324a` (แดงอมชมพู/crimson) | `#f2879c` |
+| HuaweiCloudDevOps (HCCDA – Cloud Native) | `#1e7d4a` (เขียว) | `#6fd99a` |
 
 **เมื่อทำวิชาใหม่เสร็จ ให้เพิ่มแถวใหม่ลงตารางนี้ทันที** (อย่าลืม — ไฟล์นี้คือความจำระยะยาวของ agent ตัวถัดไป)
 

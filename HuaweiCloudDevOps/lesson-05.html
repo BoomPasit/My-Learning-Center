@@ -1,0 +1,1647 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 5: Microservice Architecture — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 5</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ <code>05 Microservice Architecture (updated).pdf</code> 54 หน้า<br>
+    หลักสูตร Huawei HCCDA – Cloud Native<br>
+    น้ำหนักข้อสอบ 19% (สูงสุดเท่าบทที่ 3 Kubernetes)
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 5: Microservice Architecture</h1>
+<p class="subtitle">สถาปัตยกรรมไมโครเซอร์วิส — บทเรียนแบบอ่านเองจนเข้าใจ ไม่ต้องฟังคลิปคอร์ส</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>05 Microservice Architecture (updated).pdf</code> ทั้ง 54 หน้า · หลักสูตร Huawei HCCDA – Cloud Native · สอบ 17 กันยายน 2026</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p>
+  <p>สไลด์คือ <em>โครงร่าง</em> ของสิ่งที่ผู้สอนพูด ไม่ใช่เนื้อหาเต็ม บทเรียนนี้จึงขยายทุกหัวข้อบนสไลด์ให้เป็นคำอธิบายเต็ม ๆ ด้วยคำพูดของผมเอง (ไม่ได้คัดลอกสไลด์หรือ transcript คอร์สมาตรง ๆ) พร้อมตัวอย่างและเหตุผลเบื้องหลัง อ่านเรียงจากบนลงล่างได้เลย</p>
+  <p>บทนี้มีน้ำหนักข้อสอบ <strong>19% เท่ากับบทที่ 3 Kubernetes</strong> ทั้งที่คลิปคอร์สสั้นกว่ามาก ผมจึงเขียนลึกกว่าที่สไลด์ให้มา และเน้นเป็นพิเศษเรื่อง <strong>intrusive vs non-intrusive service governance</strong> ซึ่งจากการวิเคราะห์ข้อสอบตัวอย่าง 30 ข้อ พบว่าถูกถามซ้ำถึง 5 ข้อ — เป็นแก่นที่ข้อสอบจริงแทบจะวนถามแน่นอน</p>
+  <p>ท้ายทุกหัวข้อย่อยจะมีชุดคำถามให้ลองตอบ <strong>กดตอบแล้วเฉลยทันที</strong> พร้อมบอกว่าทำไมตัวเลือกที่คุณเลือกถึงผิด ถ้าตอบผิดเยอะให้กลับไปอ่านหัวข้อนั้นใหม่แล้วกด "ลองใหม่"</p>
+  <p>กล่องสีต่าง ๆ มีความหมายต่างกัน: <span style="color:var(--info)"><strong>ฟ้า</strong></span> = เป้าหมายการเรียนรู้, <span style="color:var(--ok)"><strong>เขียว</strong></span> = สรุปประเด็นสำคัญ, <span style="color:var(--warn)"><strong>เหลือง</strong></span> = จุดที่สไลด์คลุมเครือหรือคนมักเข้าใจผิด, <span style="color:var(--extra)"><strong>ม่วง</strong></span> = ความรู้เสริมที่<strong>ไม่มีอยู่บนสไลด์</strong> (ผมเติมให้เพื่อความเข้าใจและเพื่อรับมือข้อสอบจริง ไม่ใช่คำพูดของผู้สอน)</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ… (Objectives จากสไลด์หน้า 3)</p>
+  <ul>
+    <li>อธิบายวิวัฒนาการของสถาปัตยกรรมแอปพลิเคชันองค์กรได้ ทั้ง monolithic (โมโนลิธ), SOA และ microservice พร้อมบอกข้อดีข้อเสียของแต่ละแบบ</li>
+    <li>ระบุองค์ประกอบที่ขาดไม่ได้ของสถาปัตยกรรม microservice ได้ครบ: service registry/discovery, configuration center, load balancing, circuit breaker, distributed tracing</li>
+    <li>เข้าใจ microservice framework ยอดนิยม (Spring Cloud, ServiceComb, Apache Dubbo) และ Huawei Cloud CSE microservice engine</li>
+    <li>เข้าใจ CSE access ผ่าน Spring Cloud Huawei และรู้จักฟังก์ชันของ ServiceStage</li>
+    <li><strong>แยกแยะ intrusive กับ non-intrusive service governance ได้ทันทีโดยไม่ต้องคิดนาน</strong> — จุดที่ข้อสอบจริงถามซ้ำมากที่สุดในบทนี้</li>
+  </ul>
+</div>
+
+<h4>โครงเรื่องของบท (Outline จากสไลด์หน้า 4)</h4>
+<p>สไลด์วางลำดับไว้ 3 หัวข้อใหญ่: <strong>1. Enterprise Application Architecture Evolution</strong> (วิวัฒนาการสถาปัตยกรรม) → <strong>2. Typical Microservice Frameworks</strong> (framework และองค์ประกอบหลัก) → <strong>3. Huawei Cloud ServiceStage</strong> (แพลตฟอร์มจัดการ microservice) บทเรียนนี้เดินตามลำดับเดิม แต่แทรกหัวข้อ "intrusive vs non-intrusive service governance" เป็นหัวข้อเจาะจงแยกต่างหาก (หัวข้อที่ 4) เพราะสไลด์พูดถึงแนวคิดนี้กระจายอยู่หลายหน้า (โดยเฉพาะหน้า 30) แต่ไม่ได้รวบเป็นหัวข้อเดียวให้ ทั้งที่ข้อสอบจริงถามเรื่องนี้บ่อยผิดปกติ</p>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> วิวัฒนาการสถาปัตยกรรมแอปพลิเคชันองค์กร</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า monolithic architecture (สถาปัตยกรรมโมโนลิธ) คืออะไร และทำไมโปรเจกต์ยุคแรกถึงนิยมแบบนี้</li>
+    <li>บอกข้อจำกัดของ monolith ได้ และอธิบายได้ว่า SOA (Service-Oriented Architecture) แก้ปัญหาอะไรของ monolith</li>
+    <li>บอกข้อจำกัดของ SOA ได้ 5 ข้อตามสไลด์ และอธิบายได้ว่า microservice แก้ปัญหาเหล่านั้นอย่างไร</li>
+    <li>เปรียบเทียบทั้ง 3 สถาปัตยกรรมในตารางเดียวได้ และเลือกได้ว่าโจทย์สถานการณ์ไหนควรใช้สถาปัตยกรรมแบบไหน</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 Monolithic Architecture — จุดเริ่มต้นที่ง่ายที่สุด</h3>
+
+<p>สไลด์หน้า 6 อธิบายว่า ในยุคแรกของการพัฒนาเว็บแอปพลิเคชัน โปรเจกต์ส่วนใหญ่มีขนาดเล็ก วิศวกรจึงสร้างโปรเจกต์เดียว บรรจุ (package) ทุกโมดูลฟังก์ชันการทำงานไว้ในก้อนเดียว แล้วรันบนเว็บเซิร์ฟเวอร์ตัวเดียว ทุกโมดูลใช้ฐานข้อมูล (database) ก้อนเดียวร่วมกัน — นี่คือนิยามของ <strong>monolithic architecture (สถาปัตยกรรมโมโนลิธ)</strong> คำว่า "monolithic" มาจากภาษากรีกแปลว่า "หินก้อนเดียว" สื่อถึงการที่ทุกอย่างถูกหลอมรวมเป็นก้อนเดียวแบบแยกไม่ออก</p>
+
+<p>ตัวอย่างในสไลด์คือระบบโลจิสติกส์ (Logistics system) กับระบบ CRM: ทั้งสองระบบต่างมีโมดูลของตัวเอง (order assignment, orders / customers, statistical analysis) แต่ทุกโมดูลใน "โปรเจกต์เดียวกัน" เขียนคุยกับฐานข้อมูลก้อนเดียวโดยตรง ไม่มีการแยกชั้นบริการหรือ API ระหว่างโมดูล การเรียกใช้งานข้ามโมดูลทำได้ง่ายเพียงเรียกฟังก์ชันในโค้ดเดียวกัน (in-process call) ซึ่งเร็วและพัฒนาง่ายมากตอนระบบยังเล็ก</p>
+
+<p>ข้อดีของ monolith ที่สไลด์ไม่ได้พูดตรง ๆ แต่ต้องเข้าใจไว้ก่อนไปข้อเสีย: พัฒนาเร็วตอนเริ่มต้น, deploy ง่าย (build ครั้งเดียว รันไฟล์เดียว), debug ง่ายเพราะทุกอย่างอยู่ในโปรเซสเดียว, ทดสอบแบบ end-to-end ทำได้ในเครื่องเดียว — เหตุผลเหล่านี้คือทำไมโปรเจกต์ขนาดเล็กหรือทีมเล็กจึงยังเลือก monolith อยู่ ไม่ใช่ว่า monolith "ล้าสมัย" เสมอไป</p>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-arch-evo">
+  <title id="fig-arch-evo">เปรียบเทียบโครงสร้าง Monolithic, SOA และ Microservice</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <!-- Monolith -->
+    <g>
+      <text x="105" y="20" text-anchor="middle" font-weight="bold">1. Monolithic</text>
+      <rect x="20" y="30" width="170" height="180" rx="8" fill="none" stroke="currentColor" stroke-opacity=".5"/>
+      <rect x="34" y="44" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="64" y="61" text-anchor="middle">Order</text>
+      <rect x="102" y="44" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="132" y="61" text-anchor="middle">User</text>
+      <rect x="34" y="78" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="64" y="95" text-anchor="middle">CRM</text>
+      <rect x="102" y="78" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="132" y="95" text-anchor="middle">Logistics</text>
+      <text x="105" y="122" text-anchor="middle" font-style="italic" font-size="11">(โมดูลเรียกกันในโปรเซสเดียว)</text>
+      <rect x="34" y="150" width="128" height="30" rx="4" fill="var(--warn)" fill-opacity=".25" stroke="var(--warn)"/>
+      <text x="98" y="169" text-anchor="middle">Database ก้อนเดียว</text>
+      <line x1="98" y1="104" x2="98" y2="150" stroke="currentColor" stroke-opacity=".5"/>
+      <text x="105" y="200" text-anchor="middle" font-size="11">deploy หน่วยเดียว</text>
+    </g>
+    <!-- SOA -->
+    <g transform="translate(255,0)">
+      <text x="105" y="20" text-anchor="middle" font-weight="bold">2. SOA</text>
+      <rect x="20" y="30" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="50" y="47" text-anchor="middle" font-size="11">Order svc</text>
+      <rect x="90" y="30" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="120" y="47" text-anchor="middle" font-size="11">CRM svc</text>
+      <rect x="160" y="30" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="190" y="47" text-anchor="middle" font-size="11">Logistics</text>
+      <line x1="50" y1="56" x2="105" y2="90" stroke="currentColor" stroke-opacity=".5"/>
+      <line x1="120" y1="56" x2="105" y2="90" stroke="currentColor" stroke-opacity=".5"/>
+      <line x1="190" y1="56" x2="105" y2="90" stroke="currentColor" stroke-opacity=".5"/>
+      <rect x="20" y="90" width="170" height="30" rx="15" fill="var(--info)" fill-opacity=".25" stroke="var(--info)"/>
+      <text x="105" y="109" text-anchor="middle" font-weight="bold">ESB</text>
+      <line x1="50" y1="120" x2="50" y2="150" stroke="currentColor" stroke-opacity=".5"/>
+      <line x1="120" y1="120" x2="120" y2="150" stroke="currentColor" stroke-opacity=".5"/>
+      <line x1="190" y1="120" x2="190" y2="150" stroke="currentColor" stroke-opacity=".5"/>
+      <rect x="20" y="150" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="50" y="167" text-anchor="middle" font-size="10">DB</text>
+      <rect x="90" y="150" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="120" y="167" text-anchor="middle" font-size="10">DB</text>
+      <rect x="160" y="150" width="60" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="190" y="167" text-anchor="middle" font-size="10">DB</text>
+      <text x="105" y="200" text-anchor="middle" font-size="11">แยกฐานข้อมูล แต่ยังคุยผ่าน ESB กลาง</text>
+    </g>
+    <!-- Microservice -->
+    <g transform="translate(510,0)">
+      <text x="100" y="20" text-anchor="middle" font-weight="bold">3. Microservice</text>
+      <rect x="10" y="70" width="55" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="37" y="87" text-anchor="middle" font-size="10">Order</text>
+      <rect x="75" y="70" width="55" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="102" y="87" text-anchor="middle" font-size="10">CRM</text>
+      <rect x="140" y="70" width="55" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="167" y="87" text-anchor="middle" font-size="10">Logistics</text>
+      <rect x="10" y="105" width="24" height="20" rx="3" fill="var(--ok)" fill-opacity=".3" stroke="var(--ok)"/>
+      <rect x="42" y="105" width="24" height="20" rx="3" fill="var(--ok)" fill-opacity=".3" stroke="var(--ok)"/>
+      <text x="37" y="140" text-anchor="middle" font-size="9">DB แยกของใครของมัน</text>
+      <line x1="37" y1="96" x2="102" y2="70" stroke="currentColor" stroke-opacity=".4"/>
+      <line x1="102" y1="96" x2="37" y2="70" stroke="currentColor" stroke-opacity=".4"/>
+      <line x1="102" y1="96" x2="167" y2="96" stroke="currentColor" stroke-opacity=".4"/>
+      <rect x="30" y="20" width="140" height="28" rx="14" fill="var(--extra)" fill-opacity=".25" stroke="var(--extra)"/>
+      <text x="100" y="39" text-anchor="middle" font-size="11">Service gateway</text>
+      <line x1="100" y1="48" x2="37" y2="70" stroke="currentColor" stroke-opacity=".4"/>
+      <line x1="100" y1="48" x2="102" y2="70" stroke="currentColor" stroke-opacity=".4"/>
+      <line x1="100" y1="48" x2="167" y2="70" stroke="currentColor" stroke-opacity=".4"/>
+      <text x="100" y="200" text-anchor="middle" font-size="11">แยก deploy ได้อิสระ + service gateway</text>
+    </g>
+  </g>
+</svg>
+<figcaption>โครงสร้างทั้ง 3 ยุค: monolith รวมทุกอย่างในหน่วยเดียวและฐานข้อมูลเดียว, SOA แยกเป็นระบบย่อยแต่ยังพึ่ง ESB กลางเป็นคอขวด, microservice แยกเป็นบริการเล็กอิสระต่อกันโดยมี service gateway เป็นทางเข้าเดียวจากภายนอก (วาดจากแนวคิดในสไลด์หน้า 5-11)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.1 — Monolithic Architecture",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมสตาร์ทอัพ 3 คนกำลังจะสร้าง MVP (minimum viable product) ที่ต้องส่งมอบใน 2 สัปดาห์ ยังไม่รู้ด้วยซ้ำว่าฟีเจอร์ไหนจะมีคนใช้จริง ตามหลักการที่สไลด์อธิบาย ทางเลือกสถาปัตยกรรมใดเหมาะสมที่สุด และเพราะอะไร",
+      "options": [
+        {
+          "t": "Monolithic เพราะพัฒนาและ deploy เป็นก้อนเดียวได้เร็ว เหมาะกับทีมเล็กและโปรเจกต์ที่ยังไม่แน่นอน",
+          "why": "ถูกต้อง — สไลด์หน้า 6 อธิบายว่า monolith เกิดจากยุคที่ 'โปรเจกต์ส่วนใหญ่มีขนาดเล็ก' ทีมเล็กที่ต้องการความเร็วและยังไม่รู้ทิศทางฟีเจอร์ ควรเลือกความเรียบง่ายก่อน แล้วค่อยแตกเป็น microservice ทีหลังเมื่อระบบโตขึ้นและทีมใหญ่ขึ้น"
+        },
+        {
+          "t": "ทั้ง 3 แบบให้ผลลัพธ์เหมือนกันหมด เลือกแบบไหนก็ได้",
+          "why": "ผิด — สไลด์ทั้งหน้า 5-11 อธิบายไว้ชัดว่าสถาปัตยกรรมแต่ละแบบมีข้อดีข้อเสียต่างกัน และเหมาะกับสถานการณ์ต่างกัน ไม่ใช่ทางเลือกที่ไม่มีผลต่างกัน"
+        },
+        {
+          "t": "SOA เพราะมี ESB ช่วยให้ระบบขยายง่ายกว่า monolith",
+          "why": "ผิด — SOA ยังต้องตั้ง ESB (Enterprise Service Bus) และแยกระบบย่อยเป็นหลายซับซิสเต็มตั้งแต่ต้น ซึ่งใช้เวลาออกแบบและ setup มากกว่า monolith มาก ไม่เหมาะกับ MVP ที่ต้องส่งใน 2 สัปดาห์"
+        },
+        {
+          "t": "Microservice เพราะเป็นสถาปัตยกรรมยุคใหม่ล่าสุดจึงดีกว่าเสมอในทุกสถานการณ์",
+          "why": "ผิด — สไลด์ไม่ได้บอกว่ารุ่นใหม่ดีกว่าเสมอ ยิ่งทีมเล็กและระบบยังเล็ก การแตกเป็น microservice กลับเพิ่มภาระ (ต้องดูแล service หลายตัว, ต้องมี registry/gateway/config center) ซึ่งเกินความจำเป็นของ MVP ที่ยังไม่รู้ทิศทาง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ในสถาปัตยกรรมโมโนลิธตามที่สไลด์อธิบาย ทุกโมดูลฟังก์ชันการทำงานใช้ฐานข้อมูลเดียวกัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 6 ระบุตรง ๆ ว่า 'All the modules use the same database in the prototype of the monolithic architecture' และภาพประกอบก็แสดงลูกศรจากทุกระบบย่อย (Logistics, CRM, Order) ชี้ลงไปที่กล่อง Database เดียว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตรงข้ามกับข้อความนี้ นี่คือคุณสมบัติเด่นของ monolith ที่ทำให้มันต่างจาก SOA/microservice ซึ่งแต่ละระบบย่อยแยกฐานข้อมูลของตัวเอง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1.1</p>
+  <ul>
+    <li>Monolith = ทุกโมดูล + database รวมเป็นก้อนเดียว, deploy หน่วยเดียว, เรียกกันในโปรเซสเดียว</li>
+    <li>เหมาะกับโปรเจกต์เล็ก/ทีมเล็ก/ยังไม่รู้ทิศทางฟีเจอร์ ไม่ใช่ว่า "ล้าสมัยเสมอไป"</li>
+    <li>ข้อจำกัดจะโผล่ชัดเมื่อระบบโตขึ้น (ดูหัวข้อ 1.3 ตารางเปรียบเทียบ)</li>
+  </ul>
+</div>
+
+<h3 id="s1-2">1.2 SOA Architecture — พยายามแก้ monolith ด้วยการแยกชั้นบริการ</h3>
+
+<p>เมื่อระบบใหญ่ขึ้น ปัญหาของ monolith เริ่มชัด: ทุกครั้งที่จะแก้ไขฟีเจอร์เล็ก ๆ ต้อง build และ deploy ทั้งก้อนใหม่ ทีมพัฒนาหลายทีมแก้โค้ดชนกันในไฟล์เดียวกัน และขยาย (scale) ระบบทำได้แค่การ scale ทั้งก้อนแม้จะมีแค่บางส่วนที่โหลดสูง สไลด์หน้า 7 ทิ้งคำถามไว้ว่า "monolith มีข้อเสียอะไรบ้าง" ก่อนเฉลยด้วยสถาปัตยกรรมถัดไปคือ <strong>SOA (Service-Oriented Architecture, สถาปัตยกรรมเชิงบริการ)</strong></p>
+
+<p>สไลด์หน้า 8 แสดงโครงสร้าง SOA เป็น 3 ชั้น: <strong>System layer</strong> (ระบบธุรกิจ เช่น Order system, CRM, Logistics system) → <strong>Communication layer ผ่าน ESB (Enterprise Service Bus)</strong> → <strong>Service layer</strong> (บริการย่อยเช่น User mgmt, SSO, Logistics) → แต่ละ service layer มี <strong>Data layer</strong> เป็นฐานข้อมูลของตัวเอง จุดต่างสำคัญจาก monolith คือ SOA แยกฐานข้อมูลออกจากกันแล้ว และให้ระบบธุรกิจคุยกันผ่าน ESB ตัวกลาง แทนที่จะเรียกฟังก์ชันตรง ๆ ในโปรเซสเดียวกัน</p>
+
+<p>ESB ทำหน้าที่เป็นทางผ่านกลางสำหรับทุกการสื่อสารระหว่างระบบ ช่วยให้แต่ละระบบไม่ต้องรู้จักกันโดยตรง (decoupling) แต่ปัญหาคือ ESB กลายเป็น "จุดเดียวที่ทุกอย่างต้องผ่าน" ซึ่งนำไปสู่ข้อจำกัดสำคัญที่สไลด์หน้า 10 ระบุไว้ 5 ข้อตรง ๆ:</p>
+
+<ul>
+  <li><strong>Subsystems keep growing in size and management difficulty</strong> — ระบบย่อยแต่ละตัวยังโตขึ้นเรื่อย ๆ และการจัดการยากขึ้นตามไปด้วย (SOA แค่ย้ายปัญหาความซับซ้อนไปไว้ในระบบย่อย ไม่ได้แก้ที่ต้นตอ)</li>
+  <li><strong>Upgrading is risky when all functions are in one release package</strong> — ถ้าฟังก์ชันทั้งหมดของระบบย่อยหนึ่งยังรวมอยู่ใน release เดียว การอัปเกรดต้องเปลี่ยนทั้งแพ็กเกจ เสี่ยงเหมือน monolith เดิม</li>
+  <li><strong>The ESB has limited linear scalability and costs more</strong> — ESB ขยายตามภาระงานแบบเชิงเส้นได้จำกัด และมีต้นทุนสูงขึ้นเมื่อ traffic เพิ่ม เพราะทุกข้อความต้องผ่านจุดเดียว</li>
+  <li><strong>The SOAP communication protocol has low transmission efficiency</strong> — SOA ยุคนั้นนิยมใช้ SOAP ซึ่งเป็น XML ที่หนักและช้ากว่าโปรโตคอลยุคหลังอย่าง REST/gRPC</li>
+  <li><strong>The technology is only advanced enough that one single language must be used</strong> — ระบบ ESB มักผูกกับเทคโนโลยี/ภาษาชุดเดียว ทำให้เลือกใช้เทคโนโลยีที่เหมาะกับแต่ละงานไม่ได้อย่างอิสระ</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่มักสับสน: SOA ≠ Microservice</p>
+  <p>ทั้งสองแบบดูคล้ายกันตรงที่ "แยกเป็นบริการย่อย" แต่ต่างกันตรงจุดศูนย์กลาง — SOA <strong>ยังพึ่งพา ESB กลาง</strong> เป็นทางผ่านของทุกการสื่อสาร ส่วน microservice ให้แต่ละบริการสื่อสารกันโดยตรง (หรือผ่าน service gateway แค่ตอนเข้าจากภายนอก ไม่ใช่ทุกการสื่อสารภายใน) ทำให้ไม่มีคอขวดจุดเดียว นี่คือเหตุผลที่ single choice ข้อ 3 ในชุดตัวอย่างถามเรื่อง "วิธี enable service governance มีกี่แบบ" ซึ่งเป็นแนวคิดที่ต่อยอดจากตรงนี้ (ดูหัวข้อ 4)</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.2 — SOA Architecture",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทหนึ่งใช้ SOA มา 3 ปี ตอนนี้ traffic ช่วงเทศกาลพุ่งสูงมาก แต่ทีมพบว่าต่อให้เพิ่มเซิร์ฟเวอร์ให้ระบบย่อยที่โหลดสูงแล้ว ระบบโดยรวมก็ยังคอขวดอยู่ดี ปัญหานี้ตรงกับข้อจำกัดข้อใดของ SOA ตามสไลด์มากที่สุด",
+      "options": [
+        {
+          "t": "The SOAP communication protocol has low transmission efficiency — เพราะ SOAP ทำให้แต่ละ request ช้าลง",
+          "why": "ผิด — ปัญหาที่โจทย์อธิบายคือคอขวดตอน traffic สูงแม้เพิ่มเซิร์ฟเวอร์แล้ว ซึ่งเป็นเรื่องความสามารถในการขยายตัว (scalability) ของ ESB ไม่ใช่เรื่องความช้าต่อ request เดียวจากโปรโตคอล SOAP"
+        },
+        {
+          "t": "The ESB has limited linear scalability and costs more — เพราะทุก request ยังต้องผ่าน ESB ตัวเดียวไม่ว่าจะเพิ่มเซิร์ฟเวอร์ระบบย่อยกี่ตัวก็ตาม",
+          "why": "ถูกต้อง — สไลด์หน้า 10 ระบุตรงว่า ESB มี linear scalability ที่จำกัด เพราะมันเป็นจุดกลางเพียงจุดเดียวที่ทุก request ต้องไหลผ่าน ต่อให้เพิ่มทรัพยากรที่ระบบย่อยปลายทางเท่าไร คอขวดก็ยังอยู่ที่ ESB เอง"
+        },
+        {
+          "t": "Upgrading is risky when all functions are in one release package — เพราะการอัปเกรดเสี่ยงมากขึ้น",
+          "why": "ผิด — ข้อนี้พูดถึงความเสี่ยงตอน deploy/อัปเกรดฟังก์ชัน ไม่เกี่ยวกับอาการคอขวดด้าน throughput ตอน traffic สูงที่โจทย์อธิบาย"
+        },
+        {
+          "t": "Subsystems keep growing in size and management difficulty — เพราะระบบย่อยแต่ละตัวมีขนาดใหญ่ขึ้น",
+          "why": "ผิด — ข้อนี้พูดถึงความยากในการดูแล/จัดการโค้ดของระบบย่อยเมื่อมันโตขึ้น ไม่เกี่ยวกับอาการคอขวดตอน traffic พุ่งที่ตัวกลางอย่าง ESB"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ใน SOA แต่ละระบบธุรกิจ (เช่น Order system, CRM, Logistics) มีฐานข้อมูลแยกของตัวเอง ต่างจาก monolith ที่ใช้ฐานข้อมูลร่วมกัน",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ภาพประกอบสไลด์หน้า 8 แสดงชัดว่าแต่ละระบบธุรกิจมีกล่อง Data layer แยกกันคนละก้อน (E-mall database, CRM database, Logistics system database) ซึ่งต่างจาก monolith ที่รวมเป็นฐานข้อมูลเดียว"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — จากภาพสไลด์หน้า 8 และ 10 แต่ละระบบมี Data layer เป็นฐานข้อมูลของตัวเอง (Order system database, CRM database, Logistics system database) นี่คือความก้าวหน้าอย่างหนึ่งของ SOA เทียบกับ monolith แม้จะยังมีข้อจำกัดด้าน ESB อยู่ก็ตาม"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1.2</p>
+  <ul>
+    <li>SOA แยกฐานข้อมูลตามระบบธุรกิจแล้ว แต่ยังให้ทุกการสื่อสารผ่าน <strong>ESB ตัวกลาง</strong></li>
+    <li>ข้อจำกัด 5 ข้อจากสไลด์: ระบบย่อยยังโตจัดการยาก, อัปเกรดเสี่ยงถ้ารวม release, ESB scale เชิงเส้นได้จำกัดและแพง, SOAP ช้า, ผูกภาษาเดียว</li>
+    <li>SOA ≠ microservice: ต่างกันตรงที่ SOA มีคอขวดกลางที่ ESB ส่วน microservice ไม่มี</li>
+  </ul>
+</div>
+
+<h3 id="s1-3">1.3 Microservice Architecture และตารางเปรียบเทียบทั้ง 3 ยุค</h3>
+
+<p>สไลด์หน้า 11 แสดงวิวัฒนาการขั้นที่ 3: <strong>microservice architecture</strong> โครงสร้างหน้าตาคล้าย SOA ตรงที่แยกระบบธุรกิจเป็นส่วน ๆ และแยกฐานข้อมูลของตัวเอง แต่ต่างออกไปตรงที่แทนที่ ESB ด้วย <strong>service gateway</strong> เป็นทางเข้าสำหรับ request จากภายนอกเท่านั้น ส่วนบริการย่อยภายในคุยกันโดยตรงผ่าน API แบบ lightweight (เช่น REST/gRPC) ไม่ต้องผ่านตัวกลางหนัก ๆ แบบ ESB</p>
+
+<p>สิ่งที่สไลด์เน้นเป็นพิเศษคือ กล่องด้านซ้ายของภาพ (Service monitoring, Service governance, Configuration mgmt, Log service) ซึ่งเป็น <strong>ความสามารถแนวขวาง (cross-cutting capability)</strong> ที่คลุมทุกบริการย่อย ไม่ใช่ของบริการใดบริการหนึ่ง นี่คือกลุ่มองค์ประกอบที่บทเรียนนี้จะอธิบายละเอียดในหัวข้อที่ 2 เพราะเป็นสิ่งที่ "ขาดไม่ได้" ถ้าจะเรียกระบบว่าเป็น microservice ที่สมบูรณ์ (ไม่ใช่แค่แยกโค้ดเป็นก้อนเล็ก ๆ แล้วเรียกว่า microservice)</p>
+
+<table>
+  <caption>เปรียบเทียบ Monolithic, SOA และ Microservice — เรียบเรียงจากสไลด์หน้า 5-11</caption>
+  <thead>
+    <tr><th class="l">มิติ</th><th class="l">Monolithic</th><th class="l">SOA</th><th class="l">Microservice</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="l">หน่วย deploy</td><td>ก้อนเดียวทั้งระบบ</td><td>ระบบย่อยตามโดเมนธุรกิจ</td><td>บริการเล็กแยกอิสระต่อบริการ</td></tr>
+    <tr><td class="l">ฐานข้อมูล</td><td>ก้อนเดียวใช้ร่วมกัน</td><td>แยกตามระบบย่อย</td><td>แยกตามบริการ (แนวคิด database-per-service)</td></tr>
+    <tr><td class="l">การสื่อสาร</td><td>เรียกฟังก์ชันในโปรเซสเดียว</td><td>ผ่าน ESB กลาง</td><td>เรียกตรง/ผ่าน service gateway เฉพาะจากภายนอก</td></tr>
+    <tr><td class="l">เทคโนโลยีต่อบริการ</td><td>ต้องใช้ภาษา/สแตกเดียวทั้งระบบ</td><td>ผูกกับสแตกของ ESB ค่อนข้างมาก</td><td>เลือกภาษา/สแตกอิสระต่อบริการได้</td></tr>
+    <tr><td class="l">การขยายระบบ (scale)</td><td>ต้อง scale ทั้งก้อน</td><td>scale ได้ระดับระบบย่อย แต่ ESB เป็นคอขวด</td><td>scale เฉพาะบริการที่โหลดสูงได้อิสระ</td></tr>
+    <tr><td class="l">ความเสี่ยงตอนอัปเดต</td><td>สูงมาก (ต้อง deploy ทั้งก้อน)</td><td>ยังสูงถ้า release รวมฟังก์ชัน</td><td>ต่ำ (deploy บริการเดียวไม่กระทบตัวอื่น)</td></tr>
+    <tr><td class="l">ความซับซ้อนด้าน infra</td><td>ต่ำที่สุด</td><td>ปานกลาง (ต้องดูแล ESB)</td><td>สูงสุด (ต้องมี registry, gateway, config center, tracing ฯลฯ)</td></tr>
+    <tr><td class="l">เหมาะกับ</td><td>ทีมเล็ก/ระบบเล็ก/MVP</td><td>องค์กรที่มีระบบเดิม (legacy) หลายระบบต้องเชื่อมกัน</td><td>ระบบใหญ่ที่ต้องการ scale และ deploy อิสระบ่อยครั้ง</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์): ทำไม microservice ถึง "เพิ่มความซับซ้อน" ตามที่ multiple choice ข้อ 5 ในชุดตัวอย่างบอกไว้</p>
+  <p>ชุดคำถามตัวอย่างระบุว่าคุณสมบัติของ microservice ข้อหนึ่งคือ "เพิ่มความซับซ้อน" (increases complexity) ซึ่งอาจฟังดูขัดกับที่คนมักคิดว่า microservice คือทางออกที่ดีกว่า monolith เสมอ ความจริงคือ microservice ย้ายความซับซ้อนจาก "ภายในโค้ด" (โมดูลเยอะในไฟล์เดียว) ไปเป็น "ความซับซ้อนเชิงระบบกระจาย" (distributed system complexity) เช่น ต้องจัดการ network latency ระหว่างบริการ, ต้องรับมือกับบริการหนึ่งล่มโดยไม่ให้ทั้งระบบล่มตาม (ดู circuit breaker หัวข้อ 2.3), ต้อง trace request ที่วิ่งผ่านหลายบริการ (ดู distributed tracing หัวข้อ 2.4) และต้อง manage config ของบริการหลายสิบตัวพร้อมกัน นี่คือเหตุผลที่ "องค์ประกอบที่ขาดไม่ได้" ในหัวข้อ 2 ถึงสำคัญมาก เพราะถ้าขาดองค์ประกอบเหล่านี้ไป ระบบ microservice จะกลายเป็นฝันร้ายด้าน operations ทันที</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.3 — Microservice และการเปรียบเทียบ",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ระบบ monolith ที่มีข้อจำกัดหลายอย่างควรถูกแทนที่ด้วย microservice เสมอ ไม่ว่าขนาดทีมหรือความซับซ้อนของระบบจะเป็นอย่างไร",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — การเลือกสถาปัตยกรรมต้องพิจารณาขนาดทีมและความซับซ้อนของระบบเป็นหลัก ไม่ใช่เลือกตามความใหม่ของเทคโนโลยี ระบบเล็กที่ใช้ monolith ดีอยู่แล้วไม่จำเป็นต้องแตกเป็น microservice ซึ่งจะเพิ่มภาระ operations โดยไม่ได้ประโยชน์คุ้มค่า"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตามสไลด์และตารางเปรียบเทียบ การเลือกสถาปัตยกรรมขึ้นกับขนาดทีมและความซับซ้อนของระบบ ทีมเล็ก/ระบบเล็กใช้ monolith ดีกว่า เพราะ microservice เพิ่มความซับซ้อนด้าน infra และ operations ที่ทีมเล็กอาจรับมือไม่ไหว (ตรงกับ sample question T/F ข้อ 3 ในชุดตัวอย่าง)"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "องค์กรหนึ่งมีระบบ ERP เก่าที่เขียนด้วยภาษาต่างกัน 3 ภาษา (จากการควบรวมบริษัท) ต้องการให้ระบบเหล่านี้แลกเปลี่ยนข้อมูลกันได้โดยไม่ต้องเขียนใหม่ทั้งหมด สถาปัตยกรรมใดในบทนี้ตอบโจทย์นี้ได้ตรงที่สุดในระยะสั้น",
+      "options": [
+        {
+          "t": "ไม่มีสถาปัตยกรรมไหนช่วยได้ ต้องเขียนระบบใหม่ทั้งหมดเท่านั้น",
+          "why": "ผิด — นี่คือจุดประสงค์หลักของ SOA ตั้งแต่ต้น คือการเชื่อมระบบเดิมที่ต่างเทคโนโลยีกันโดยไม่ต้องเขียนใหม่ทั้งหมด"
+        },
+        {
+          "t": "Monolithic เพราะรวมทุกอย่างในโค้ดเดียวจะแก้ปัญหาการเชื่อมต่อได้ง่ายที่สุด",
+          "why": "ผิด — การรวมระบบเดิม 3 ภาษาให้เป็นโปรเจกต์เดียวหมายถึงต้องเขียนใหม่ทั้งหมดในภาษาเดียว ซึ่งขัดกับเงื่อนไข 'ไม่ต้องเขียนใหม่ทั้งหมด' ในโจทย์โดยตรง"
+        },
+        {
+          "t": "SOA เพราะออกแบบมาเพื่อเชื่อมระบบเดิม (legacy) ที่ต่างเทคโนโลยีกันผ่าน ESB กลางโดยไม่ต้องเขียนใหม่ทั้งหมด",
+          "why": "ถูกต้อง — สไลด์อธิบายว่า SOA ใช้ ESB เป็นตัวกลางเชื่อมต่อระบบธุรกิจที่อาจต่างเทคโนโลยีกัน เหมาะกับสถานการณ์ 'มีระบบเดิมหลายระบบต้องเชื่อมกัน' ตรงตามตารางเปรียบเทียบแถว 'เหมาะกับ' โดยไม่ต้องเขียนระบบใหม่ทั้งหมดทันที"
+        },
+        {
+          "t": "Microservice เพราะแต่ละบริการเลือกภาษาได้อิสระอยู่แล้ว จึงไม่ต้องเขียนใหม่",
+          "why": "ผิด — แม้ microservice จะรองรับหลายภาษาได้ แต่การแตกระบบ ERP เดิมเป็น microservice ต้องออกแบบขอบเขตบริการใหม่และสร้าง infrastructure (registry, gateway ฯลฯ) ซึ่งเป็นงานที่ใหญ่กว่าการต่อ ESB เข้ากับระบบเดิมตรง ๆ ในระยะสั้น"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "จากตารางเปรียบเทียบ อะไรคือความต่างที่ชัดเจนที่สุดระหว่าง SOA กับ Microservice ในแง่การสื่อสาร",
+      "options": [
+        {
+          "t": "SOA ไม่มีการสื่อสารข้ามระบบเลย ส่วน Microservice สื่อสารกันตลอดเวลา",
+          "why": "ผิด — ทั้งสองสถาปัตยกรรมมีการสื่อสารข้ามระบบ/บริการ ความต่างไม่ได้อยู่ที่ 'มีหรือไม่มี' การสื่อสาร แต่อยู่ที่รูปแบบและเส้นทางของการสื่อสาร (ผ่านตัวกลางเดียวหรือคุยตรง)"
+        },
+        {
+          "t": "SOA ใช้ REST เท่านั้น ส่วน Microservice ใช้ SOAP เท่านั้น",
+          "why": "ผิด — กลับกับความเป็นจริง สไลด์ระบุว่า SOA มักใช้ SOAP (ซึ่งช้ากว่า) ส่วน microservice นิยมโปรโตคอลที่เบากว่าอย่าง REST/gRPC และไม่มีข้อความในสไลด์ที่บอกว่า microservice 'ใช้ SOAP เท่านั้น'"
+        },
+        {
+          "t": "ทั้งสองแบบสื่อสารเหมือนกันทุกประการ ไม่มีความต่าง",
+          "why": "ผิด — สไลด์หน้า 8 และ 11 แสดงโครงสร้างที่ต่างกันชัดเจน คือมี ESB กับไม่มี ESB (ใช้ service gateway แทน) ซึ่งเป็นความต่างเชิงสถาปัตยกรรมที่สำคัญ"
+        },
+        {
+          "t": "SOA ให้ทุกการสื่อสารผ่าน ESB กลาง ส่วน Microservice ให้บริการคุยกันโดยตรง โดย gateway ทำหน้าที่แค่รับ request จากภายนอก",
+          "why": "ถูกต้อง — นี่คือความต่างเชิงโครงสร้างที่สำคัญที่สุด ESB ใน SOA เป็นคอขวดกลางสำหรับทุกการสื่อสารทั้งภายในและภายนอก ส่วน service gateway ใน microservice ทำหน้าที่แค่เป็นทางเข้าสำหรับ request จากภายนอกเท่านั้น การสื่อสารระหว่างบริการภายในทำได้โดยตรง"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1.3</p>
+  <ul>
+    <li>Microservice ใช้ <strong>service gateway</strong> เป็นทางเข้าจากภายนอกแทน ESB บริการภายในคุยกันตรง</li>
+    <li>มีความสามารถแนวขวาง (cross-cutting) 4 กลุ่มคลุมทุกบริการ: service monitoring, service governance, configuration mgmt, log service — รายละเอียดในหัวข้อ 2</li>
+    <li>ไม่มีสถาปัตยกรรมไหน "ดีที่สุดเสมอ" ต้องเลือกตามขนาดทีม ความซับซ้อนของระบบ และบริบทขององค์กร (เช่น มีระบบเดิมต้องเชื่อมหรือไม่)</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s2"><span class="num">2.</span> องค์ประกอบหลักที่ microservice ขาดไม่ได้</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบาย service registry และ service discovery ได้ พร้อมบอกความสัมพันธ์ระหว่างสองคำนี้</li>
+    <li>อธิบาย API gateway และ configuration center ได้ พร้อมยกตัวอย่างการใช้งาน</li>
+    <li>อธิบาย load balancing, fault tolerance และ circuit breaker ได้ พร้อมแยกความต่างของสามคำนี้</li>
+    <li>อธิบาย distributed tracing ได้ และบอกได้ว่าทำไม microservice ยิ่งเยอะยิ่งต้องมี tracing</li>
+  </ul>
+</div>
+
+<p>สไลด์หน้า 14 สรุปความสามารถหลักของ microservice framework ไว้ 6 กลุ่ม (Microservice Architecture Modes): <strong>RPC communication between microservices</strong> (การเรียกบริการข้ามเครือข่าย), <strong>distributed microservice instances and service discovery</strong> (instance กระจายตัวและค้นหากันได้), <strong>dynamic and centralized configuration management</strong> (config รวมศูนย์และเปลี่ยนได้แบบไดนามิก), <strong>microservice governance capabilities</strong> (circuit breaker, isolation, rate limiting, load balancing), <strong>distributed transaction management (DTM)</strong> (จัดการธุรกรรมข้ามหลายบริการ), และ <strong>tracing and centralized log collection</strong> (ติดตามและรวบรวม log จากทุกบริการ) หัวข้อนี้จะอธิบายทีละองค์ประกอบตาม Core Concepts ในสไลด์หน้า 18-24</p>
+
+<h3 id="s2-1">2.1 Service Registry และ Service Discovery</h3>
+
+<p>ปัญหาที่ต้องแก้ก่อนอื่นใดในระบบ microservice คือ "บริการ A จะรู้ได้อย่างไรว่าบริการ B อยู่ที่ไหน (IP + port อะไร)" ในระบบ monolith ไม่มีปัญหานี้เพราะเรียกฟังก์ชันในโปรเซสเดียวกัน แต่ใน microservice แต่ละบริการรันอยู่คนละ instance คนละเครื่อง แถมยังมีหลาย instance ของบริการเดียวกันเพื่อรองรับโหลด (scale out) และ instance เหล่านี้อาจถูกสร้างใหม่/ทำลายทิ้งตลอดเวลา (เช่นตอน autoscaling หรือ container restart) ทำให้ IP เปลี่ยนไปเรื่อย ๆ</p>
+
+<p>สไลด์หน้า 18 นิยามสองคำนี้แยกกันชัดเจน: <strong>Service registry (การขึ้นทะเบียนบริการ)</strong> คือขั้นตอนที่ instance ของบริการนำข้อมูลของตัวเอง (IP ของ host, port ที่ให้บริการ, สถานะที่เปิดให้บริการ, protocol ที่ใช้เข้าถึง) ไปลงทะเบียนกับ registry center ส่วน <strong>Service discovery (การค้นหาบริการ)</strong> คือขั้นตอนที่ instance ของบริการหนึ่งขอข้อมูลบริการที่ตัวเองต้องพึ่งพาจาก registry center เพื่อให้รู้ว่าจะเรียกไปที่ไหน</p>
+
+<p>สไลด์หน้า 37 (ในบริบทของ CSE) แสดง flow 3 ขั้นตอนที่รวมสองแนวคิดนี้เข้าด้วยกัน: (1) เมื่อ microservice เริ่มทำงาน จะ register instance ของตัวเองกับ registry center, (2) เมื่อ microservice หนึ่งจะเรียกใช้ API ของอีกบริการ จะ query instance จาก registry center แล้วแคชข้อมูลไว้ในเครื่อง (local cache) เพื่อลดภาระของ registry center, (3) จากนั้นจึง call service ไปยัง instance ที่ได้มา — ฝั่ง O&M (Operations and Maintenance) สามารถดู instance list และความสัมพันธ์การเรียกกัน (calling relationship) เพื่อเข้าใจภาพรวมของระบบได้</p>
+
+<figure>
+<svg viewBox="0 0 620 220" role="img" aria-labelledby="fig-registry">
+  <title id="fig-registry">Service Registry และ Service Discovery ผ่าน registry center</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <rect x="250" y="20" width="120" height="44" rx="6" fill="var(--info)" fill-opacity=".25" stroke="var(--info)"/>
+    <text x="310" y="47" text-anchor="middle" font-weight="bold">Registry center</text>
+    <rect x="40" y="130" width="130" height="44" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="105" y="148" text-anchor="middle">Service A</text>
+    <text x="105" y="163" text-anchor="middle" font-size="10">instance 1,2,3</text>
+    <rect x="450" y="130" width="130" height="44" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="515" y="148" text-anchor="middle">Service B</text>
+    <text x="515" y="163" text-anchor="middle" font-size="10">instance 1,2,3</text>
+    <line x1="130" y1="130" x2="270" y2="66" stroke="currentColor" stroke-opacity=".5" marker-end="url(#ah)"/>
+    <text x="150" y="105" font-size="10">1. register</text>
+    <line x1="350" y1="66" x2="490" y2="130" stroke="currentColor" stroke-opacity=".5" marker-end="url(#ah)"/>
+    <text x="410" y="105" font-size="10">1. register</text>
+    <line x1="290" y1="64" x2="130" y2="150" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="3,3" marker-end="url(#ah)"/>
+    <text x="180" y="200" font-size="10">2. query instance ของ B</text>
+    <line x1="170" y1="152" x2="450" y2="152" stroke="currentColor" stroke-opacity=".7" marker-end="url(#ah)"/>
+    <text x="300" y="188" text-anchor="middle" font-size="10">3. call service (เรียกตรง ไม่ผ่าน registry อีก)</text>
+    <defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>Service A ลงทะเบียนกับ registry center (register), แล้วสอบถามตำแหน่งของ Service B (query instance) ก่อนจะเรียกใช้งานตรง (call service) — registry center ไม่ได้อยู่ตรงกลางทุกการเรียกใช้งานจริงเหมือน ESB (วาดจากแนวคิดสไลด์หน้า 18, 37)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.1 — Registry และ Discovery",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบ microservice หนึ่งเปิดใช้ autoscaling ทำให้ instance ของบริการ Payment ถูกสร้างใหม่/ทำลายทิ้งตลอดเวลาตาม traffic ถ้าไม่มี service registry/discovery เลย บริการอื่นที่ต้องเรียก Payment จะเจอปัญหาอะไรเป็นหลัก",
+      "options": [
+        {
+          "t": "ต้อง hardcode IP ของ instance Payment ไว้ในโค้ด ซึ่งจะผิดพลาดทันทีที่ instance ถูกสร้างใหม่และได้ IP ใหม่",
+          "why": "ถูกต้อง — นี่คือปัญหาหลักที่ registry/discovery แก้ ถ้าไม่มีกลไกนี้ บริการที่เรียกใช้ต้องรู้ IP ล่วงหน้าซึ่งเปลี่ยนตลอดเวลาเมื่อ autoscale ทำงาน (สร้าง/ทำลาย instance) ทำให้การเรียกใช้งานล้มเหลวบ่อยครั้ง"
+        },
+        {
+          "t": "ฐานข้อมูลของ Payment จะเสียหายทันที",
+          "why": "ผิด — ปัญหาที่ registry/discovery แก้อยู่ที่การหา 'ตำแหน่งเครือข่าย' (network location) ของ instance ไม่เกี่ยวกับความเสียหายของฐานข้อมูล ซึ่งเป็นคนละเรื่องกัน"
+        },
+        {
+          "t": "ต้นทุนค่าใช้จ่ายของ cloud provider จะสูงขึ้นเสมอ",
+          "why": "ผิด — การขาด service discovery ไม่ได้ทำให้ต้นทุน cloud สูงขึ้นโดยตรง ปัญหาคือการเรียกใช้งานล้มเหลวเพราะหาตำแหน่งบริการปลายทางไม่เจอ ไม่ใช่เรื่องต้นทุน"
+        },
+        {
+          "t": "ไม่มีปัญหาอะไร เพราะ autoscaling จัดการเรื่องนี้ให้อัตโนมัติอยู่แล้ว",
+          "why": "ผิด — autoscaling จัดการแค่การสร้าง/ทำลาย instance ตามโหลด แต่ไม่ได้ทำหน้าที่บอกบริการอื่นว่า instance ใหม่อยู่ที่ไหน นั่นเป็นหน้าที่ของ service registry/discovery โดยเฉพาะ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 37 เมื่อ microservice หนึ่งเรียกใช้ API ของอีกบริการ มันจะ query registry center ทุกครั้งโดยไม่แคชข้อมูลไว้เลย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 37 ระบุว่า 'it queries instance information from CSE and caches the information locally' คือมีการแคชข้อมูลไว้ในเครื่อง ไม่ใช่ query ทุกครั้งที่จะเรียกใช้งาน ซึ่งช่วยลดภาระของ registry center และลด latency"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุชัดว่า microservice แคชข้อมูล instance ที่ query มาไว้ในเครื่อง (local cache) การเรียกใช้งานครั้งถัด ๆ ไปจึงไม่ต้อง query registry center ซ้ำทุกครั้ง ทำให้ registry center ไม่กลายเป็นคอขวดเหมือน ESB ใน SOA"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2.1</p>
+  <ul>
+    <li>Service registry = บริการลงทะเบียนตัวเองกับ registry center; Service discovery = บริการอื่นค้นหาตำแหน่งจาก registry center</li>
+    <li>Flow จริง: register → query (แคชผลไว้) → call service ตรง ไม่ใช่ทุกการเรียกผ่าน registry center</li>
+  </ul>
+</div>
+
+<h3 id="s2-2">2.2 API Gateway และ Configuration Center</h3>
+
+<p><strong>API gateway (หรือ microservice gateway)</strong> ตามสไลด์หน้า 19 คือชั้นกลางระหว่าง client (เช่น browser, mobile) กับฝั่งเซิร์ฟเวอร์ ทุก request จากภายนอกต้องผ่าน gateway ก่อนเสมอ client จึงรู้จักแค่ที่อยู่ของ gateway เดียว ไม่ต้องรู้จัก endpoint ของบริการย่อยทุกตัว gateway ทำหน้าที่กระจาย (route) request ไปยังบริการที่ถูกต้อง (เช่น User microservice, Order microservice, Product microservice) หน้าที่เสริมที่ gateway มักทำเพิ่มคือ authentication, rate limiting และรวม response จากหลายบริการก่อนส่งกลับ client (aggregation)</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> API gateway ต่างจาก ESB อย่างไร</p>
+  <p>ทั้งสองอยู่ "ตรงกลาง" เหมือนกัน แต่ ESB ใน SOA เป็นทางผ่านของ<strong>ทุกการสื่อสารทั้งภายในและภายนอก</strong>ระหว่างระบบ ส่วน API gateway ใน microservice เป็นทางผ่านของ<strong>เฉพาะ request จากภายนอกเท่านั้น</strong> การเรียกกันเองระหว่างบริการภายในไม่จำเป็นต้องผ่าน gateway จึงไม่กลายเป็นคอขวดแบบ ESB</p>
+</div>
+
+<p><strong>Configuration center (ศูนย์กลางการจัดการ config)</strong> ตามสไลด์หน้า 20 มีหน้าที่บริหารจัดการ configuration, parameter และ switch (feature flag) ต่าง ๆ ของโปรเจกต์ผ่านชุด API มาตรฐาน แต่ละบริการดึงค่า config ผ่าน API เหล่านี้ และเมื่อพารามิเตอร์ใน configuration center ถูกอัปเดต แต่ละบริการจะได้รับการแจ้งเตือนให้ sync ข้อมูลล่าสุดแบบเรียลไทม์ได้ (ผ่านกลไก push หรือ polling ขึ้นกับการ implement) ประโยชน์สำคัญคือไม่ต้อง build/deploy บริการใหม่แค่เพื่อเปลี่ยนค่า config เช่นเปลี่ยน threshold ของ rate limit หรือเปิด/ปิดฟีเจอร์บางอย่าง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.2 — Gateway และ Config Center",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการเปลี่ยนค่า timeout ของการเรียก API ภายนอกจาก 3 วินาทีเป็น 5 วินาที โดยไม่อยาก build/deploy บริการใหม่ ควรใช้กลไกใด และเพราะอะไร",
+      "options": [
+        {
+          "t": "Service registry เพราะเก็บข้อมูล instance ของบริการทั้งหมด",
+          "why": "ผิด — service registry เก็บข้อมูลตำแหน่ง (IP/port/สถานะ) ของ instance เพื่อให้ค้นหากันเจอ ไม่ได้เก็บค่าพารามิเตอร์การตั้งค่าเชิงธุรกิจอย่าง timeout"
+        },
+        {
+          "t": "Configuration center เพราะเก็บพารามิเตอร์แบบรวมศูนย์ และแจ้งให้บริการ sync ค่าใหม่แบบเรียลไทม์โดยไม่ต้อง deploy ใหม่",
+          "why": "ถูกต้อง — สไลด์หน้า 20 ระบุตรงว่า configuration center จัดการพารามิเตอร์ผ่าน API มาตรฐาน และเมื่อค่าถูกอัปเดต บริการจะได้รับแจ้งให้ sync ข้อมูลล่าสุดแบบเรียลไทม์ ตรงกับโจทย์ที่ต้องการเปลี่ยนค่าโดยไม่ deploy ใหม่"
+        },
+        {
+          "t": "ต้อง build/deploy ใหม่เสมอ ไม่มีทางเลี่ยง",
+          "why": "ผิด — นี่คือประเด็นหลักที่ configuration center แก้ได้พอดี คือเปลี่ยนค่า config แบบไดนามิกโดยไม่ต้อง build/deploy ใหม่"
+        },
+        {
+          "t": "API gateway เพราะเป็นจุดแรกที่ request ทุกตัวผ่าน จึงควบคุม timeout ได้",
+          "why": "ผิด — gateway ทำหน้าที่ route request จากภายนอกเข้าสู่บริการ ไม่ใช่ที่เก็บพารามิเตอร์การตั้งค่าของบริการภายใน (เช่น timeout เรียก API ภายนอก) นั่นเป็นหน้าที่ของ configuration center"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Client ที่เรียกใช้ระบบ microservice ผ่าน API gateway จำเป็นต้องรู้จัก endpoint ของบริการย่อยทุกตัวในระบบ",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — จุดประสงค์หลักของ API gateway คือให้ client เห็นเป็น 'ทางเข้าเดียว' (single entry point) โดยไม่ต้องรู้จักรายละเอียดภายในว่ามีบริการย่อยกี่ตัวหรืออยู่ที่ไหน gateway จะจัดการ route ให้เอง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 19 ระบุตรงว่า 'The client only needs to interact with the gateway through one gateway address' คือ client รู้จักแค่ที่อยู่ของ gateway เดียวพอ ไม่ต้องรู้จัก endpoint ของบริการย่อยทุกตัว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2.2</p>
+  <ul>
+    <li>API gateway = ทางเข้าเดียวจากภายนอก, ต่างจาก ESB ตรงที่ไม่ครอบคลุมการสื่อสารภายในทุกเส้น</li>
+    <li>Configuration center = ที่เก็บ config รวมศูนย์ เปลี่ยนค่าได้แบบไดนามิกโดยไม่ต้อง deploy ใหม่</li>
+  </ul>
+</div>
+
+<h3 id="s2-3">2.3 Load Balancing, Fault Tolerance และ Circuit Breaker</h3>
+
+<p><strong>Load balancing (การกระจายโหลด)</strong> ตามสไลด์หน้า 21 คือองค์ประกอบสำคัญของโครงสร้างพื้นฐานแบบ HA (High Availability) มีหน้าที่กระจายภาระงานไปยังเซิร์ฟเวอร์หลายตัว เพื่อเพิ่มประสิทธิภาพและความน่าเชื่อถือของเว็บไซต์ แอปพลิเคชัน ฐานข้อมูล หรือบริการอื่น ๆ ในบริบทของ microservice เมื่อบริการหนึ่งมีหลาย instance การเรียกใช้งานจำเป็นต้องกระจายไปยัง instance ต่าง ๆ อย่างสมดุล ไม่ให้ instance ใด instance หนึ่งรับภาระหนักเกินไปจนล่ม</p>
+
+<p><strong>Fault tolerance (ความทนทานต่อความผิดพลาด)</strong> ตามสไลด์หน้า 22 คือกลไกที่เมื่อ instance ของบริการที่กำลังเรียกใช้เกิด exception ขึ้น ระบบสามารถลอง retry ไปยัง instance เดิม หรือเปลี่ยนไปเรียก instance อื่นแทนตามนโยบายที่กำหนดไว้ (retry policy) นี่คือสิ่งที่ทำให้ระบบยังทำงานต่อได้แม้ instance บางตัวมีปัญหาชั่วคราว</p>
+
+<p><strong>Circuit breaker (ตัวตัดวงจร)</strong> ตามสไลด์หน้า 23 เป็นแนวคิดที่ยืมมาจากวิศวกรรมไฟฟ้า — เมื่อบริการปลายทาง (downstream service) ช้าหรือหยุดทำงานเพราะโหลดหนักเกินไป บริการต้นทาง (upstream service) จะ<strong>หยุดเรียกไปยังบริการนั้นชั่วคราว</strong>เพื่อรักษาความพร้อมใช้งานโดยรวมของระบบไว้ มาตรการที่ "ยอมสละบางส่วนเพื่อปกป้องทั้งระบบ" นี้เรียกว่า circuit breaker ภาพในสไลด์แสดงว่าเมื่อ Service B มีปัญหา ระบบจะตัดการเรียกไปยัง B และ fallback ไปใช้เส้นทางสำรองแทน</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์): แยก 3 คำนี้ให้ไม่สับสนตอนสอบ</p>
+  <p><strong>Load balancing</strong> ตอบคำถาม "จะกระจายงานไปยัง instance ที่ยัง<em>ปกติดี</em>ตัวไหน" (เชิงรุก ทำตลอดเวลา แม้ไม่มีปัญหา) <strong>Fault tolerance</strong> ตอบคำถาม "ถ้าเรียกไปแล้ว instance นั้น error ต้องทำอย่างไรต่อ" (retry/switch instance เป็นครั้ง ๆ ไป) ส่วน <strong>circuit breaker</strong> ตอบคำถาม "ถ้าบริการปลายทาง<em>ยังไม่ฟื้น</em>อยู่เรื่อย ๆ จะหยุดยิงไปทำร้ายตัวเองต่อไปทำไม" (ตัดขาดชั่วคราวเป็นช่วงเวลา แล้วค่อยลองใหม่เป็นระยะ ๆ ด้วยแนวคิด half-open) ทั้งสามอย่างทำงานร่วมกันเป็นชั้น ๆ ไม่ใช่ตัวใดตัวหนึ่งแทนที่อีกตัวได้</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.3 — Load Balancing / Fault Tolerance / Circuit Breaker",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริการ Inventory มี 5 instance ปกติทุกตัวทำงานได้ดี แต่จู่ ๆ instance หมายเลข 3 เริ่มตอบช้าลงเรื่อย ๆ จนเกือบไม่ตอบเลย ระบบควรใช้กลไกใดเป็นหลักเพื่อ 'หยุดส่ง traffic ไปหา instance 3 ชั่วคราว' เพื่อไม่ให้ระบบรวมพังตาม",
+      "options": [
+        {
+          "t": "Service registry เพราะจะลบ instance 3 ออกจากระบบถาวรทันที",
+          "why": "ผิด — service registry มีหน้าที่เก็บข้อมูลตำแหน่ง instance ไม่ได้ตัดสินใจเรื่องการหยุดส่ง traffic ชั่วคราวเพื่อป้องกันระบบ และการ 'ลบถาวร' ก็ไม่ใช่พฤติกรรมที่ต้องการในสถานการณ์นี้ (ปัญหาอาจเป็นแค่ชั่วคราว)"
+        },
+        {
+          "t": "Load balancing เพราะจะช่วยกระจายงานไปยัง instance 3 ให้น้อยลงโดยอัตโนมัติเสมอ",
+          "why": "ผิด (อย่างน้อยไม่ใช่กลไกหลักที่ตรงจุด) เพราะ load balancing แบบพื้นฐานกระจายงานตามนโยบายทั่วไป (เช่น round robin) ไม่ได้ออกแบบมาเพื่อ 'ตัดขาด' instance ที่กำลังป่วยโดยเฉพาะ ต้องพึ่ง circuit breaker หรือ health check ควบคู่ไปด้วย"
+        },
+        {
+          "t": "Circuit breaker เพราะออกแบบมาให้หยุดเรียกไปยังบริการ/instance ที่กำลังมีปัญหาชั่วคราว เพื่อรักษาความพร้อมใช้งานโดยรวม",
+          "why": "ถูกต้อง — สไลด์หน้า 23 นิยาม circuit breaker ตรงกับสถานการณ์นี้เป๊ะ: เมื่อ downstream ช้าหรือหยุดทำงานเพราะโหลดหนัก upstream จะหยุดเรียกไปชั่วคราวเพื่อปกป้องระบบโดยรวม"
+        },
+        {
+          "t": "Distributed tracing เพราะจะช่วยแก้ปัญหาที่ instance 3 ให้กลับมาทำงานปกติทันที",
+          "why": "ผิด — distributed tracing ใช้สำหรับติดตามและวิเคราะห์ว่า request วิ่งผ่านจุดไหนบ้าง (ช่วยหาสาเหตุ) แต่ไม่ได้เป็นกลไกที่หยุดส่ง traffic ไปยัง instance ที่มีปัญหาโดยตรง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Fault tolerance ตามที่สไลด์อธิบาย หมายถึงการลอง retry หรือเปลี่ยนไปเรียก instance อื่นเมื่อเกิด exception กับ instance ที่กำลังเรียกอยู่",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความนี้ตรงกับนิยาม fault tolerance ในสไลด์หน้า 22 ทุกประการ ไม่ใช่ข้อความที่ผิด"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 22 ระบุตรงว่า 'fault tolerance lets you retry accessing the instance, or access another instance based on the configured policy' เมื่อเกิด exception ที่ instance ที่กำลังเรียกอยู่"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2.3</p>
+  <ul>
+    <li>Load balancing = กระจายงานอย่างสมดุลเชิงรุกตลอดเวลา</li>
+    <li>Fault tolerance = retry/สลับ instance เป็นครั้ง ๆ เมื่อเจอ error</li>
+    <li>Circuit breaker = ตัดขาดชั่วคราวเมื่อบริการปลายทางมีปัญหาต่อเนื่อง เพื่อปกป้องระบบโดยรวม</li>
+  </ul>
+</div>
+
+<h3 id="s2-4">2.4 Distributed Tracing (การติดตามคำขอแบบกระจาย)</h3>
+
+<p>สไลด์หน้า 24 อธิบายว่าเมื่อระบบ microservice เป็นที่นิยมมากขึ้น บริการต่าง ๆ ถูกแยกออกจากกัน และหนึ่ง request มักจะวิ่งผ่านหลายบริการพร้อมกัน แอปพลิเคชันบนอินเทอร์เน็ตปัจจุบันสร้างจากโมดูลซอฟต์แวร์ต่างกันจำนวนมาก ซึ่งอาจถูกพัฒนาโดยทีมต่างกัน เขียนด้วยภาษาต่างกัน หรือ deploy อยู่บนเซิร์ฟเวอร์นับพันเครื่องกระจายอยู่หลาย data center ด้วยเหตุนี้ เส้นทางการเรียกใช้งาน (service link) ของ request หนึ่ง ๆ ที่วิ่งผ่านหลายบริการจึงจำเป็นต้องถูกบันทึกและติดตาม (log และ trace) เพื่อใช้ตรวจสอบประสิทธิภาพการทำงาน (performance monitoring)</p>
+
+<p>ลองนึกภาพ request หนึ่งที่กดสั่งซื้อสินค้า ต้องวิ่งผ่าน Order service → Payment service → Inventory service → Notification service ถ้าผู้ใช้บ่นว่า "สั่งซื้อช้า" ทีมต้องรู้ว่าความช้าเกิดที่บริการไหน ถ้าไม่มี distributed tracing ทีมจะต้องไล่ดู log แยกของแต่ละบริการทีละตัวด้วยมือ ซึ่งไม่ทันการและผิดพลาดง่าย distributed tracing แก้ปัญหานี้โดยกำหนด trace ID เดียวกันให้กับ request ทั้งเส้นทาง ทำให้เห็นภาพรวมทั้งหมดในที่เดียว</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.4 — Distributed Tracing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผู้ใช้รายงานว่า 'กดสั่งซื้อแล้วช้ามาก' ในระบบที่ request หนึ่งวิ่งผ่าน 4 บริการ (Order → Payment → Inventory → Notification) วิธีใดช่วยหาสาเหตุความช้าได้เร็วและตรงจุดที่สุด",
+      "options": [
+        {
+          "t": "อ่าน log ของแต่ละบริการแยกกันทีละไฟล์โดยไม่เชื่อมโยง request ID",
+          "why": "ผิด — นี่คือวิธีแบบเดิมที่ไม่มี distributed tracing ซึ่งสไลด์ระบุว่าไม่เพียงพอเมื่อระบบมีหลายบริการที่พัฒนาโดยทีมต่างกันและกระจายอยู่หลาย data center การไล่ log แยกทีละไฟล์โดยไม่เชื่อม trace ID จะใช้เวลานานและมักพลาดจุดที่แท้จริง"
+        },
+        {
+          "t": "เพิ่ม instance ของทุกบริการให้มากขึ้นเป็นสองเท่าทันที",
+          "why": "ผิด — การเพิ่ม instance เป็นการแก้ปัญหาแบบเดาสุ่มโดยไม่รู้สาเหตุจริง ถ้าปัญหาไม่ได้มาจากโหลดสูงแต่มาจาก bug หรือ query ฐานข้อมูลช้าที่บริการใดบริการหนึ่ง การเพิ่ม instance จะไม่ช่วยและสิ้นเปลืองทรัพยากรโดยเปล่าประโยชน์"
+        },
+        {
+          "t": "ปิด circuit breaker ของทุกบริการเพื่อให้ทุก request ผ่านได้เร็วขึ้น",
+          "why": "ผิด — circuit breaker ไม่เกี่ยวกับความเร็วของ request ที่สำเร็จอยู่แล้ว มันเกี่ยวกับการตัดการเรียกไปยังบริการที่กำลังมีปัญหาหนัก การปิดมันไม่ได้ช่วยวิเคราะห์สาเหตุความช้าเลย และอาจทำให้ระบบเสี่ยงมากขึ้นด้วยซ้ำ"
+        },
+        {
+          "t": "ใช้ distributed tracing เพื่อดูว่า request เส้นทางนี้ใช้เวลาที่บริการไหนนานผิดปกติ",
+          "why": "ถูกต้อง — ตามสไลด์หน้า 24 distributed tracing ถูกออกแบบมาเพื่อบันทึกและติดตามเส้นทางของ request ที่วิ่งผ่านหลายบริการ (multiple service links) เพื่อใช้ตรวจสอบ performance monitoring ตรงกับโจทย์ที่ต้องหาว่าจุดไหนช้า"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ความจำเป็นของ distributed tracing เพิ่มขึ้นเมื่อระบบมีจำนวนบริการที่ request ต้องวิ่งผ่านมากขึ้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 24 อธิบายว่ายิ่ง microservice เป็นที่นิยมและบริการถูกแยกย่อยมากขึ้น request หนึ่งยิ่งวิ่งผ่านหลายบริการมากขึ้น จึงยิ่งจำเป็นต้อง log และ trace เส้นทางเหล่านั้นเพื่อตรวจสอบประสิทธิภาพ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตรงข้ามกับข้อนี้ ยิ่งระบบมีหลายบริการและ request ยิ่งวิ่งผ่านหลายจุด ยิ่งจำเป็นต้องมี distributed tracing มากขึ้น ไม่ใช่น้อยลง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2.4</p>
+  <ul>
+    <li>Distributed tracing ใช้ trace ID เดียวกันติดตาม request ที่วิ่งผ่านหลายบริการ</li>
+    <li>ยิ่งระบบมีบริการเยอะ/กระจายหลาย data center ยิ่งจำเป็นต้องมี tracing มากขึ้น ไม่ใช่ทางเลือก</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s3"><span class="num">3.</span> Microservice Framework ยอดนิยม</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>บอกได้ว่า Spring Cloud, ServiceComb และ Apache Dubbo คืออะไร แต่ละตัวเด่นเรื่องอะไร</li>
+    <li>อธิบายข้อดี-ข้อเสียของ Spring Cloud ได้ตามสไลด์ และรู้ว่ามันผูกกับภาษาอะไร</li>
+    <li>เข้าใจ layer ทางเทคนิคของ Spring Cloud (จาก JDK ถึง Spring Cloud Gateway)</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 Spring Cloud — framework ที่ครองตลาด Java</h3>
+
+<p>สไลด์หน้า 13 แนะนำ <strong>Spring Cloud</strong> ว่าเป็นชุด framework ที่เรียงลำดับกันอย่างเป็นระบบ (an ordered set of frameworks) ในระบบนิเวศที่อุดมสมบูรณ์ (rich ecosystem) มันต่อยอดความสะดวกของ Spring Boot มาใช้กับโครงสร้างพื้นฐานของระบบกระจาย (distributed system infrastructure) ฟังก์ชันหลักของมันคือสิ่งที่อธิบายไปแล้วในหัวข้อ 2 ทั้งหมด: service registry and discovery, configuration center, message bus, load balancing, circuit breaker และ data monitoring</p>
+
+<p>สไลด์หน้า 15-16 ให้เหตุผลว่าทำไมต้องเลือก Spring Cloud (Why Spring Cloud?): เป็น comprehensive solution framework สำหรับสร้างสถาปัตยกรรม microservice ครบวงจร, มี component พื้นฐานจำนวนมากที่ผ่านการใช้งานจริงมาอย่างกว้างขวางและพิสูจน์แล้ว (many widely practiced and proven frameworks), ผ่านการทดสอบความเข้ากันได้ (compatibility test) มาอย่างละเอียดเพื่อความเสถียร และมีชุมชนที่แอ็กทีฟมาก (highly active community) ซึ่งหาตัวอย่างและวิธีแก้ปัญหาได้ง่าย</p>
+
+<p>ข้อดี (Advantages) ตามสไลด์หน้า 16: Spring Cloud มาจากตระกูล Spring ซึ่งครองความเป็นเจ้าตลาดในกลุ่ม enterprise development framework จึงมั่นใจได้เรื่องการอัปเดตและดูแลระยะยาว, Spring Boot ครอบคลุมเกือบทุกด้านของ microservice governance ทำให้พัฒนาง่ายขึ้น, ชุมชนแอ็กทีฟและมี tutorial เยอะทำให้หาทางแก้ปัญหาได้เร็ว, และใช้โค้ดเพียงเล็กน้อยก็เปิดใช้ฟังก์ชันระดับแพลตฟอร์มอย่าง circuit breaker, load balancing และ service center ได้ ส่วน<strong>ข้อเสีย (Disadvantage) ที่สไลด์ระบุตรง ๆ</strong> คือ <strong>Spring Cloud รองรับแค่ภาษา Java เท่านั้น และไม่เหมาะกับโปรเจกต์อิสระขนาดเล็ก</strong> — ประเด็นนี้สำคัญมากเพราะเชื่อมกับหัวข้อ intrusive/non-intrusive ในหัวข้อ 4</p>
+
+<p>สไลด์หน้า 25 (Technical Implementation of Spring Cloud) แสดง layer ทางเทคนิคจากล่างขึ้นบน: <strong>JDK</strong> (type system, network, I/O, encryption ฯลฯ) → <strong>Spring Boot</strong> (โปรแกรมมิงโหมด SPI, IoC, DI, MVC, DAO, Spring Security) → <strong>Spring Cloud Commons</strong> (LoadBalancer, Bootstrap, Circuit Breaker) → <strong>Spring Cloud</strong> เต็มรูปแบบ (microservice modes ครบทั้ง RPC communication, service discovery, centralized configuration, service governance, tracing, distributed transactions) → ชั้นบนสุดคือ <strong>Spring Cloud Gateway/Zuul</strong> ทำหน้าที่ transparent proxy, access entry และ authentication ด้าน implementation จริงมักใช้ Eureka/Consul สำหรับ registry, Spring Cloud Config สำหรับ configuration และ Zipkin/Servo/JMX สำหรับ tracing และ performance monitoring</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.1 — Spring Cloud",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โปรเจกต์หนึ่งอยากใช้ Spring Cloud เพราะทีมถนัด Java อยู่แล้ว แต่กังวลว่าต้องเขียนโค้ดเยอะมากเพื่อเปิดใช้ circuit breaker และ load balancing ตามสไลด์ ข้อกังวลนี้สอดคล้องกับข้อเท็จจริงหรือไม่",
+      "options": [
+        {
+          "t": "ไม่สอดคล้อง เพราะสไลด์ระบุว่า Spring Cloud ใช้โค้ดเพียงเล็กน้อยก็เปิดใช้ฟังก์ชันระดับแพลตฟอร์มอย่าง circuit breaker และ load balancing ได้",
+          "why": "ถูกต้อง — สไลด์หน้า 16 ระบุตรงว่า 'Only a little code is required for platform functions such as circuit breaker, load balancing, and service center' ซึ่งขัดกับข้อกังวลที่ว่าต้องเขียนโค้ดเยอะ"
+        },
+        {
+          "t": "ไม่สอดคล้อง แต่เพราะ Spring Cloud ไม่รองรับ circuit breaker เลย",
+          "why": "ผิด — Spring Cloud รองรับ circuit breaker อยู่แล้วตามสไลด์หน้า 13 (main functions รวม circuit breaker) เหตุผลที่ข้อกังวลไม่ถูกต้องคือเรื่องปริมาณโค้ดที่ต้องเขียน ไม่ใช่เรื่องไม่รองรับฟีเจอร์"
+        },
+        {
+          "t": "สอดคล้อง เพราะ Spring Cloud ไม่มีชุมชนสนับสนุนจึงต้องเขียนเองทั้งหมด",
+          "why": "ผิด — สไลด์ระบุว่า Spring Cloud มีชุมชนที่แอ็กทีฟมาก (highly active community) และมี tutorial เยอะ ซึ่งช่วยลดภาระการเขียนโค้ดเองทั้งหมด ไม่ใช่เพิ่มภาระ"
+        },
+        {
+          "t": "สอดคล้อง เพราะ Spring Cloud ทุก feature ต้องเขียนเองตั้งแต่ต้นไม่มี built-in ใด ๆ",
+          "why": "ผิด — สไลด์ระบุตรงข้าม คือ Spring Cloud มี component สำเร็จรูปให้ใช้ ต้องเขียนโค้ดเพิ่มเติมเพียงเล็กน้อยเท่านั้นเพื่อเปิดใช้ฟังก์ชันเหล่านี้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 25 ชั้น Spring Cloud Gateway/Zuul อยู่บนสุดของ stack ทำหน้าที่ transparent proxy, access entry และ authentication",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์หน้า 25 ระบุไว้ตรงตามข้อความนี้ทุกประการ Spring Cloud Gateway/Zuul อยู่ชั้นบนสุดของ stack และทำหน้าที่ transparent proxy, access entry และ authentication จริง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 25 (Technical Implementation of Spring Cloud) วาง Spring Cloud Gateway/Zuul ไว้ชั้นบนสุดพร้อมระบุหน้าที่ตรงว่า 'Transparent proxy, access entry, and authentication'"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 ServiceComb และ Apache Dubbo</h3>
+
+<p>สไลด์หน้า 13 แนะนำ <strong>Apache ServiceComb</strong> ว่าเป็น microservice framework ที่มีฟังก์ชันครบวงจร (comprehensive functions) รวมถึงการสร้างโค้ด application framework อัตโนมัติ (application framework code generation), service registry and discovery, การจัดการ configuration ของบริการ, service monitoring และ service tracing จุดเด่นของ ServiceComb คือรองรับทั้ง <strong>Java และ Go</strong> (ตามที่จะเห็นชัดเจนในตารางหน้า 30 ว่า "ServiceComb Java/Go") ซึ่งต่างจาก Spring Cloud ที่จำกัดแค่ Java เท่านั้น</p>
+
+<p><strong>Apache Dubbo</strong> เป็น open-source service framework ที่มีประสิทธิภาพสูงและมีน้ำหนักเบา (high-performance and lightweight) ฟังก์ชันหลักคือ RPC invoking ประสิทธิภาพสูงที่มุ่งเน้น API proxy, fault tolerance และ load balancing แบบชาญฉลาด, service registry and discovery แบบอัตโนมัติ, ความสามารถในการขยายตัวสูง (high scalability), การจัดการ traffic ระหว่าง runtime และมี service governance/O&M แบบ visual (มีหน้าจอให้ดู)</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์): ทำไมข้อสอบชอบถามเรื่อง "ภาษาที่รองรับ" ของแต่ละ framework</p>
+  <p>ตารางในสไลด์หน้า 30 (CSE Functions) จัดกลุ่ม framework เหล่านี้ไว้แถวเดียวกันชัดเจน: <strong>Dubbo = Java</strong>, <strong>ServiceComb = Java/Go</strong>, <strong>Spring Cloud = Java</strong> ส่วน <strong>ASM/Istio</strong> แยกออกไปอีกกลุ่มเพราะไม่ผูกภาษาเลย — โจทย์ T/F ข้อ 7 ในชุดตัวอย่างถามตรง ๆ ว่า "Spring Cloud Huawei เขียนด้วย Go ได้ไหม" คำตอบคือ False เพราะ Spring Cloud (รวมถึง Spring Cloud Huawei ที่ต่อยอดจากมัน) เป็น framework ฝั่ง Java ล้วน ถ้าอยากเขียนไมโครเซอร์วิสด้วย Go ต้องเลือก go-chassis หรือ ServiceComb แทน จำสั้น ๆ ว่า <strong>"อยาก Go ต้อง ServiceComb/go-chassis ไม่ใช่ Spring Cloud"</strong></p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3 — Framework ยอดนิยม",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาต้องการเขียนไมโครเซอร์วิสด้วยภาษา Go เป็นหลัก และอยากได้ registry/discovery กับ config management ในตัว ควรพิจารณา framework ใดก่อน",
+      "options": [
+        {
+          "t": "ไม่มี framework ไหนในสไลด์รองรับ Go เลย ต้องเขียนเองทั้งหมด",
+          "why": "ผิด — ServiceComb รองรับ Go ตามที่ระบุชัดในตารางหน้า 30 (ServiceComb Java/Go) จึงไม่จำเป็นต้องเขียนทุกอย่างขึ้นมาเอง"
+        },
+        {
+          "t": "ServiceComb เพราะรองรับทั้ง Java และ Go พร้อมมีฟังก์ชัน registry/discovery และ configuration management ครบตามที่สไลด์ระบุ",
+          "why": "ถูกต้อง — สไลด์หน้า 13 ระบุว่า ServiceComb มีฟังก์ชันครบทั้ง service registry and discovery และ service configuration management และตารางหน้า 30 ยืนยันว่า ServiceComb รองรับทั้ง Java/Go ตรงกับความต้องการของทีมที่จะใช้ Go"
+        },
+        {
+          "t": "Spring Cloud เพราะเป็น framework ที่ครองตลาดมากที่สุดจึงรองรับทุกภาษารวมถึง Go",
+          "why": "ผิด — สไลด์หน้า 16 ระบุข้อเสียของ Spring Cloud ตรง ๆ ว่า 'only supports Java' การครองตลาดไม่ได้แปลว่ารองรับทุกภาษา ทีมที่ต้องการ Go จึงไม่ควรเลือก Spring Cloud"
+        },
+        {
+          "t": "Apache Dubbo เพราะเด่นเรื่อง Go โดยเฉพาะ",
+          "why": "ผิด — ตารางหน้า 30 ระบุว่า Dubbo คือ 'Java' ไม่ใช่ Go จึงไม่ตรงกับความต้องการของทีมในโจทย์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ข้อเสียของ Spring Cloud คือรองรับเฉพาะภาษา Java และไม่เหมาะกับโปรเจกต์อิสระขนาดเล็ก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 16 หัวข้อ Disadvantage ระบุตรงว่า 'Spring Cloud only supports Java and is not suitable for small-scale independent projects' ตรงกับข้อความในโจทย์ทุกประการ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความนี้ตรงกับสิ่งที่สไลด์หน้า 16 ระบุไว้เป็นข้อเสียของ Spring Cloud อย่างชัดเจน ไม่ใช่ข้อความที่คลาดเคลื่อน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "องค์กรต้องการ RPC framework ที่เน้นประสิทธิภาพสูง น้ำหนักเบา และมี O&M/governance แบบมีหน้าจอ (visual) ให้ดูสถานะ ควรพิจารณา framework ใดตามสไลด์",
+      "options": [
+        {
+          "t": "Spring Cloud เพราะมีชุมชนใหญ่ที่สุด",
+          "why": "ผิด — ชุมชนใหญ่เป็นข้อดีด้าน ecosystem แต่ไม่ใช่จุดเด่นด้าน 'performance สูง + น้ำหนักเบา + O&M แบบ visual' ที่สไลด์ระบุไว้เฉพาะกับ Dubbo"
+        },
+        {
+          "t": "ทั้งสามตัวมีคุณสมบัติเหมือนกันทุกประการ เลือกอันไหนก็ได้",
+          "why": "ผิด — สไลด์หน้า 13 บรรยายจุดเด่นของแต่ละ framework แตกต่างกันชัดเจน ไม่ใช่ตัวเลือกที่เหมือนกันทุกประการ"
+        },
+        {
+          "t": "Apache Dubbo เพราะสไลด์ระบุว่าเป็น high-performance และ lightweight พร้อม visual service governance and O&M",
+          "why": "ถูกต้อง — สไลด์หน้า 13 บรรยาย Dubbo ตรงกับทุกจุดของโจทย์: high-performance RPC invoking, lightweight, และ visual service governance and O&M"
+        },
+        {
+          "t": "ServiceComb เพราะรองรับ Go ซึ่งเร็วกว่า Java เสมอ",
+          "why": "ผิด — สไลด์ไม่ได้เปรียบเทียบความเร็วของภาษาเป็นจุดขายของ ServiceComb จุดเด่นที่สไลด์ระบุคือ application framework code generation และ service tracing ไม่ใช่ประเด็นความเร็วของภาษาที่รองรับ"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 3</p>
+  <ul>
+    <li>Spring Cloud = ครองตลาด Java, ระบบนิเวศใหญ่, แต่ <strong>รองรับแค่ Java</strong> และไม่เหมาะโปรเจกต์เล็ก</li>
+    <li>ServiceComb = รองรับ <strong>Java และ Go</strong>, ฟังก์ชันครบ (registry, config, monitoring, tracing)</li>
+    <li>Apache Dubbo = RPC ประสิทธิภาพสูง น้ำหนักเบา มี O&M แบบ visual, ภาษาหลักคือ Java</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s4"><span class="num">4.</span> Intrusive vs Non-intrusive Service Governance <span style="color:var(--warn)">★ เน้นพิเศษ</span></h2>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ทำไมหัวข้อนี้สำคัญที่สุดในบท</p>
+  <p>จากการวิเคราะห์ข้อสอบตัวอย่าง 30 ข้อ (ดู <code>hccda-sample-questions-breakdown.md</code>) พบว่าประเด็น <strong>intrusive vs non-intrusive service governance</strong> ถูกถามซ้ำถึง <strong>5 ข้อจาก 30 ข้อ</strong> (T/F ข้อ 5, 6, 9, single choice ข้อ 3, multiple choice ข้อ 5) — มากผิดปกติเมื่อเทียบกับหัวข้ออื่นในทั้งคอร์ส นี่คือสัญญาณชัดเจนว่าข้อสอบจริงจะวนถามเรื่องนี้แน่นอน ต้องตอบได้ทันทีโดยไม่ต้องคิดนาน</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า service governance (การกำกับดูแลบริการ) มีกี่วิธีหลักในการ enable และแต่ละวิธีคืออะไร</li>
+    <li>แยกแยะได้ทันทีว่า framework ใดเป็น intrusive และ framework ใดเป็น non-intrusive</li>
+    <li>อธิบายได้ว่าทำไม service mesh ถึงไม่ต้องแก้โค้ดแอปพลิเคชันเลย ต่างจาก SDK-based framework อย่างไร</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 นิยามและหลักฐานจากสไลด์</h3>
+
+<p>คำว่า "intrusive" กับ "non-intrusive" ไม่ได้ปรากฏเป็นคำตรง ๆ บนสไลด์ของบทนี้ แต่<strong>โครงสร้างที่สไลด์แสดงไว้ชี้ไปที่แนวคิดนี้อย่างชัดเจน</strong> สไลด์หน้า 30 (CSE Functions) จัดกลุ่ม framework การกำกับดูแลบริการ (service governance) ไว้เป็นแถวเดียวกัน 4 ช่อง: <strong>Dubbo (Java)</strong>, <strong>ServiceComb (Java/Go)</strong>, <strong>Spring Cloud (Java)</strong> และ <strong>ASM/Istio</strong> สามช่องแรกทั้งหมดเป็น framework ที่ต้อง <em>import เป็น dependency เข้าไปในโค้ดแอปพลิเคชันโดยตรง</em> (ดูตัวอย่างจริงในหัวข้อ 5.3 ที่ต้องเพิ่ม <code>&lt;dependency&gt;</code> ใน pom.xml และเขียนไฟล์ yaml config) — นี่คือแบบ <strong>intrusive (รุกล้ำโค้ด)</strong> ส่วนช่องสุดท้าย ASM/Istio ทำงานผ่าน <strong>sidecar proxy</strong> ที่วางอยู่ข้างแอปพลิเคชันโดยไม่ต้องแก้โค้ดแอปเลย — นี่คือแบบ <strong>non-intrusive (ไม่รุกล้ำโค้ด)</strong></p>
+
+<p>Single choice ข้อ 3 ในชุดตัวอย่างถามตรง ๆ ว่า "วิธี enable service governance มีกี่แบบ" คำตอบคือ <strong>2 แบบ</strong>: แบบรุกล้ำโค้ด (intrusive, ผ่าน SDK/framework ที่ฝังในแอป) กับแบบไม่รุกล้ำโค้ด (non-intrusive, ผ่าน service mesh/sidecar) จำหลักการง่าย ๆ ไว้ดังนี้:</p>
+
+<ul>
+  <li><strong>Intrusive (รุกล้ำโค้ด)</strong> — ตัวอย่าง: Spring Cloud, ServiceComb/go-chassis ต้องเพิ่ม dependency ของ SDK เข้าไปในโค้ดแอปพลิเคชันโดยตรง (import library, เขียน annotation, config ไฟล์ yaml) ทุกภาษาที่จะใช้ governance capability (registry, config, circuit breaker ฯลฯ) ต้องมี SDK ของภาษานั้นโดยเฉพาะ — <strong>Spring Cloud Huawei เป็น framework ฝั่ง Java เท่านั้น</strong> ถ้าต้องการใช้กับ Go ต้องเปลี่ยนไปใช้ go-chassis หรือ ServiceComb แทน เพราะ Spring Cloud ไม่มี SDK สำหรับ Go</li>
+  <li><strong>Non-intrusive (ไม่รุกล้ำโค้ด)</strong> — ตัวอย่าง: Istio, ASM (Application Service Mesh ของ Huawei Cloud) ทำงานผ่าน <strong>sidecar proxy</strong> ที่ deploy แนบข้าง (ไม่ใช่ในโค้ด) แอปพลิเคชันแต่ละ instance (เช่น container คู่กันใน 1 Pod บน Kubernetes) sidecar จะดักจับ traffic เข้า-ออกของแอปทั้งหมดอย่างโปร่งใส (transparent) แล้วทำ governance ให้แทน แอปพลิเคชันจึงไม่ต้องรู้เรื่อง governance เลย <strong>ใช้ได้กับภาษาอะไรก็ได้</strong> เพราะ sidecar ไม่สนใจว่าแอปข้างในเขียนด้วยภาษาอะไร</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-labelledby="fig-intrusive">
+  <title id="fig-intrusive">เปรียบเทียบ Intrusive service governance (SDK ฝังในโค้ด) กับ Non-intrusive (sidecar proxy)</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <!-- Intrusive -->
+    <g>
+      <text x="150" y="20" text-anchor="middle" font-weight="bold">Intrusive (รุกล้ำโค้ด)</text>
+      <rect x="30" y="35" width="240" height="160" rx="8" fill="none" stroke="currentColor" stroke-opacity=".5"/>
+      <text x="150" y="55" text-anchor="middle" font-size="11">1 process / 1 instance</text>
+      <rect x="50" y="65" width="200" height="55" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+      <text x="150" y="87" text-anchor="middle">Business logic (โค้ดแอป)</text>
+      <text x="150" y="104" text-anchor="middle" font-size="10">เขียนด้วยภาษาเดียวกับ SDK</text>
+      <rect x="50" y="130" width="200" height="45" rx="6" fill="var(--warn)" fill-opacity=".25" stroke="var(--warn)"/>
+      <text x="150" y="148" text-anchor="middle" font-weight="bold">Governance SDK</text>
+      <text x="150" y="163" text-anchor="middle" font-size="10">Spring Cloud / ServiceComb</text>
+      <line x1="150" y1="120" x2="150" y2="130" stroke="currentColor"/>
+      <text x="150" y="212" text-anchor="middle" font-size="11">ต้อง import + build ร่วมกับโค้ดแอป</text>
+      <text x="150" y="228" text-anchor="middle" font-size="11">ผูกกับภาษาที่ SDK รองรับเท่านั้น</text>
+    </g>
+    <!-- Non-intrusive -->
+    <g transform="translate(340,0)">
+      <text x="150" y="20" text-anchor="middle" font-weight="bold">Non-intrusive (ไม่รุกล้ำโค้ด)</text>
+      <rect x="30" y="35" width="240" height="160" rx="8" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="4,3"/>
+      <text x="150" y="55" text-anchor="middle" font-size="11">1 Pod (แอป + sidecar แยก process)</text>
+      <rect x="45" y="68" width="90" height="110" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+      <text x="90" y="98" text-anchor="middle">App</text>
+      <text x="90" y="114" text-anchor="middle" font-size="9">(ภาษาอะไรก็ได้</text>
+      <text x="90" y="128" text-anchor="middle" font-size="9">ไม่ต้องแก้โค้ด)</text>
+      <rect x="150" y="68" width="90" height="110" rx="6" fill="var(--ok)" fill-opacity=".25" stroke="var(--ok)"/>
+      <text x="195" y="98" text-anchor="middle" font-weight="bold" font-size="11">Sidecar</text>
+      <text x="195" y="114" text-anchor="middle" font-size="10">proxy</text>
+      <text x="195" y="130" text-anchor="middle" font-size="9">(Envoy/</text>
+      <text x="195" y="144" text-anchor="middle" font-size="9">Istio/ASM)</text>
+      <line x1="135" y1="100" x2="150" y2="100" stroke="currentColor" marker-end="url(#ah2)"/>
+      <line x1="150" y1="120" x2="135" y2="120" stroke="currentColor" marker-end="url(#ah2)"/>
+      <text x="150" y="200" text-anchor="middle" font-size="11">Traffic ทั้งหมดผ่าน sidecar โดยแอปไม่รู้ตัว</text>
+      <text x="150" y="216" text-anchor="middle" font-size="11">ใช้กับภาษาอะไรก็ได้ ไม่ต้องแก้โค้ดแอป</text>
+    </g>
+    <defs><marker id="ah2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>ซ้าย: intrusive governance ต้องฝัง SDK (เช่น Spring Cloud, ServiceComb) เข้าไปเป็นส่วนหนึ่งของโค้ดแอปโดยตรง ผูกกับภาษาที่ SDK รองรับ — ขวา: non-intrusive governance วาง sidecar proxy (เช่น Istio/ASM) แยกเป็นอีก process ข้างแอป ดักจับ traffic ทั้งหมดอย่างโปร่งใสโดยแอปไม่ต้องรู้ตัวหรือแก้โค้ดเลย (วาดจากโครงสร้างในสไลด์หน้า 30 และแนวคิด service mesh ที่ต่อยอดจากสไลด์บทนี้)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.1 — นิยาม Intrusive/Non-intrusive",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "Service mesh อย่าง Istio ทำงานผ่านการฝัง SDK เข้าไปในโค้ดของแอปพลิเคชันโดยตรงเช่นเดียวกับ Spring Cloud",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — Istio ทำงานผ่าน sidecar proxy ที่แยกเป็นอีก process ข้างแอป ไม่ได้ฝัง SDK เข้าไปในโค้ดแอปเหมือน Spring Cloud ซึ่งเป็นแบบ intrusive นี่คือความต่างพื้นฐานที่สุดระหว่างสองแบบ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Istio เป็นตัวอย่างของ non-intrusive governance ที่ทำงานผ่าน sidecar proxy แยก process จากแอป ไม่ต้องฝัง SDK เข้าไปในโค้ดแอปเหมือนที่ Spring Cloud (intrusive) ทำ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "จากโครงสร้างในสไลด์หน้า 30 (CSE Functions) เหตุใด Dubbo, ServiceComb และ Spring Cloud จึงถูกจัดเป็นกลุ่มเดียวกัน ต่างจาก ASM/Istio",
+      "options": [
+        {
+          "t": "เพราะทั้งสามตัวเป็นผลิตภัณฑ์ของ Huawei เท่านั้น ส่วน ASM/Istio ไม่ใช่",
+          "why": "ผิด — Dubbo และ Spring Cloud เป็นโปรเจกต์ open-source ทั่วไป ไม่ใช่ผลิตภัณฑ์ของ Huawei โดยตรง ส่วน ASM เองก็เป็นผลิตภัณฑ์ของ Huawei Cloud เหตุผลการจัดกลุ่มจึงไม่ได้อยู่ที่เจ้าของผลิตภัณฑ์"
+        },
+        {
+          "t": "เพราะทั้งสามตัวไม่มี service registry เลย ส่วน ASM/Istio มี",
+          "why": "ผิด — Dubbo, ServiceComb และ Spring Cloud ล้วนมีความสามารถ service registry and discovery ในตัวตามที่อธิบายไว้ในหัวข้อ 3 เหตุผลการจัดกลุ่มไม่เกี่ยวกับการมี/ไม่มี registry"
+        },
+        {
+          "t": "เพราะทั้งสามตัวช้ากว่า ASM/Istio เสมอ",
+          "why": "ผิด — สไลด์ไม่ได้เปรียบเทียบความเร็วเป็นเกณฑ์การจัดกลุ่ม เกณฑ์จริงคือเรื่องการผูกภาษาและตำแหน่งของ governance logic (ในโค้ดแอป vs. sidecar แยก process)"
+        },
+        {
+          "t": "เพราะทั้งสามตัวเป็น SDK/framework ที่ผูกกับภาษาที่รองรับและต้อง import เข้าไปในโค้ดแอป ต่างจาก ASM/Istio ที่เป็น sidecar ไม่ผูกภาษา",
+          "why": "ถูกต้อง — ตารางหน้า 30 ระบุภาษาที่แต่ละตัวรองรับชัดเจน (Dubbo=Java, ServiceComb=Java/Go, Spring Cloud=Java) ขณะที่ ASM/Istio แยกออกไปเป็นกลุ่มที่ไม่ผูกภาษา เพราะทำงานผ่าน sidecar proxy ระดับ infrastructure"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 ตารางเปรียบเทียบและวิธีจำเข้าสอบ</h3>
+
+<table>
+  <caption>Intrusive vs Non-intrusive Service Governance — สังเคราะห์จากโครงสร้างสไลด์หน้า 29-30 และแนวคิด service mesh</caption>
+  <thead>
+    <tr><th class="l">มิติ</th><th class="l">Intrusive (รุกล้ำโค้ด)</th><th class="l">Non-intrusive (ไม่รุกล้ำโค้ด)</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="l">ตัวอย่าง framework</td><td>Spring Cloud (Huawei), ServiceComb, go-chassis, Dubbo</td><td>Istio, ASM (Huawei Cloud Application Service Mesh)</td></tr>
+    <tr><td class="l">ต้องแก้/เพิ่มโค้ดแอปไหม</td><td>ต้อง — เพิ่ม dependency, annotation, config ไฟล์ในโปรเจกต์</td><td>ไม่ต้อง — sidecar ดักจับ traffic แบบโปร่งใส</td></tr>
+    <tr><td class="l">ภาษาที่รองรับ</td><td>ผูกกับภาษาที่ SDK รองรับ (Spring Cloud = Java เท่านั้น, ServiceComb = Java/Go)</td><td>ภาษาอะไรก็ได้ เพราะ sidecar อยู่นอกโปรเซสแอป</td></tr>
+    <tr><td class="l">ตำแหน่งของ governance logic</td><td>อยู่ในไลบรารีที่ลิงก์เข้ากับตัวแอปโดยตรง (in-process)</td><td>อยู่ใน sidecar proxy แยก process ต่างหาก (out-of-process)</td></tr>
+    <tr><td class="l">ผลกระทบตอนอัปเกรด governance</td><td>ต้อง build/deploy แอปใหม่เมื่ออัปเกรดเวอร์ชัน SDK</td><td>อัปเกรด sidecar image แยกจากแอปได้ ไม่ต้อง build แอปใหม่</td></tr>
+    <tr><td class="l">เหมาะกับ</td><td>ทีมที่ใช้ภาษาเดียวทั้งองค์กร ต้องการ integrate ลึกกับโค้ด (fine-grained control ในโค้ด)</td><td>องค์กรที่มีหลายภาษา/หลายทีม ต้องการ governance กลางที่ไม่ผูกกับสแตกใดสแตกหนึ่ง</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์): Service mesh คืออะไร และทำไมถึงไม่รุกล้ำโค้ด</p>
+  <p><strong>Service mesh (ตาข่ายบริการ)</strong> คือรูปแบบสถาปัตยกรรมที่แยกความสามารถด้าน service governance ทั้งหมด (routing, load balancing, retry, circuit breaker, mTLS, observability) ออกจากตัวแอปพลิเคชัน มาไว้ในชั้น infrastructure ที่เรียกว่า <strong>data plane</strong> ซึ่งประกอบด้วย sidecar proxy (เช่น Envoy) วางคู่กับทุก instance ของแอป ควบคุมโดย <strong>control plane</strong> ส่วนกลาง (เช่น Istiod) ทุก request เข้า-ออกแอปจะถูก sidecar ดักจับไว้ก่อนโดยอัตโนมัติผ่านกลไกระดับเครือข่าย (เช่น iptables redirect ใน Kubernetes) แอปพลิเคชันจึงไม่รู้ตัวเลยว่ามี proxy คั่นอยู่ — นี่คือที่มาของคำว่า "transparent" และ "non-intrusive" T/F ข้อ 6 ในชุดตัวอย่างสรุปหลักการนี้ไว้ตรง ๆ ว่า "service mesh โปร่งใสต่อแอป ทำเป็น proxy เบา ๆ วางข้างโค้ด" ซึ่งเป็นนิยามของ sidecar โดยตรง ส่วน ASM ของ Huawei Cloud คือ managed service mesh ที่สร้างขึ้นเข้ากันได้กับระบบนิเวศ Kubernetes/Istio (ตามที่ T/F ข้อ 5 ระบุว่า "ASM ไม่รุกล้ำโค้ด ทำ lifecycle + traffic management เข้ากับ K8s/Istio")</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4 — Intrusive vs Non-intrusive (สำคัญมาก)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทหนึ่งมีทีมย่อย 4 ทีม เขียนบริการด้วยภาษาต่างกัน (Java, Go, Python, Node.js) ต้องการ enable circuit breaker และ traffic management แบบเดียวกันทุกบริการ โดยไม่อยากให้แต่ละทีมต้องไปหา SDK เฉพาะภาษาของตัวเองมาผูกกับโค้ด แนวทางใดตรงกับความต้องการนี้ที่สุด",
+      "options": [
+        {
+          "t": "ใช้ non-intrusive governance ผ่าน service mesh เช่น Istio/ASM ซึ่งทำงานผ่าน sidecar proxy ที่ไม่ผูกกับภาษาใดภาษาหนึ่ง",
+          "why": "ถูกต้อง — จุดเด่นของ non-intrusive governance คือ sidecar proxy ทำงานนอกโปรเซสแอปและไม่สนใจว่าแอปข้างในเขียนด้วยภาษาอะไร ตรงกับความต้องการที่มี 4 ภาษาต่างกันแต่อยากได้ governance แบบเดียวกันโดยไม่ต้องหา SDK แยกต่อภาษา"
+        },
+        {
+          "t": "ให้แต่ละทีมหา SDK เฉพาะภาษาของตัวเองมาผูกกับโค้ดแยกกัน เช่น ServiceComb สำหรับ Go",
+          "why": "ผิด (ไม่ใช่คำตอบที่ตรงที่สุด) เพราะแนวทางนี้คือ intrusive governance ซึ่งขัดกับเงื่อนไขที่โจทย์บอกว่า 'ไม่อยากให้แต่ละทีมต้องไปหา SDK เฉพาะภาษาของตัวเองมาผูกกับโค้ด' แม้จะเป็นไปได้ทางเทคนิคแต่ไม่ตรงเงื่อนไขของโจทย์"
+        },
+        {
+          "t": "ไม่มีทางทำได้เลยถ้าแต่ละทีมใช้คนละภาษา ต้องรวมเป็นภาษาเดียวก่อน",
+          "why": "ผิด — นี่คือจุดประสงค์หลักของ non-intrusive/service mesh ตั้งแต่ต้น คือทำ governance ข้ามหลายภาษาได้โดยไม่ต้องรวมภาษาให้เหมือนกัน"
+        },
+        {
+          "t": "ให้ทุกทีมเปลี่ยนไปใช้ Spring Cloud Huawei เหมือนกันหมด เพราะเป็น framework มาตรฐาน",
+          "why": "ผิด — Spring Cloud Huawei เป็น framework ฝั่ง Java เท่านั้น ทีมที่เขียน Go, Python, Node.js จะใช้ไม่ได้เลย การบังคับทุกทีมเปลี่ยนภาษามาเป็น Java ก็ไม่ใช่คำตอบที่สมเหตุสมผลของโจทย์นี้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Spring Cloud Huawei สามารถใช้พัฒนาไมโครเซอร์วิสด้วยภาษา Go ได้ เพราะเป็น framework มาตรฐานของ Huawei Cloud ที่รองรับทุกภาษา",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Spring Cloud Huawei เป็น framework ฝั่ง Java เท่านั้น (ต่อยอดจาก Spring/Spring Boot) การจะพัฒนาไมโครเซอร์วิสด้วย Go ต้องเลือก go-chassis หรือ ServiceComb ซึ่งรองรับ Go โดยเฉพาะ ไม่ใช่ Spring Cloud Huawei"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — Spring Cloud Huawei ต่อยอดจาก Spring และ Spring Boot ซึ่งเป็นระบบนิเวศของ Java เท่านั้น สไลด์หน้า 16 ระบุข้อเสียของ Spring Cloud ตรง ๆ ว่ารองรับแค่ Java ถ้าต้องการ Go ต้องใช้ go-chassis หรือ ServiceComb แทน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายความต่างระหว่าง intrusive กับ non-intrusive service governance ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "Non-intrusive ใช้ได้กับ Java เท่านั้น ส่วน intrusive ใช้ได้ทุกภาษา",
+          "why": "ผิด — กลับกับความเป็นจริงทั้งหมด non-intrusive (sidecar) ต่างหากที่ใช้ได้กับทุกภาษาเพราะไม่ผูกกับ SDK ใด ๆ ส่วน intrusive ถูกจำกัดด้วยภาษาที่ SDK นั้นรองรับ เช่น Spring Cloud จำกัดแค่ Java"
+        },
+        {
+          "t": "Intrusive ฝัง governance logic เป็นส่วนหนึ่งของโค้ดแอป (in-process) ส่วน non-intrusive แยก governance logic ไว้ใน sidecar proxy นอกโค้ดแอป (out-of-process)",
+          "why": "ถูกต้อง — นี่คือความต่างเชิงโครงสร้างที่แท้จริง intrusive ต้อง import SDK เข้าไปรวมกับโค้ดแอปโดยตรงจนกลายเป็นโปรเซสเดียวกัน ส่วน non-intrusive แยก governance logic ไว้ในโปรเซส sidecar ต่างหากที่ดักจับ traffic แทน"
+        },
+        {
+          "t": "Intrusive เร็วกว่า non-intrusive เสมอเพราะไม่มี proxy คั่น",
+          "why": "ผิด — สไลด์ไม่ได้เปรียบเทียบความเร็วเป็นเกณฑ์หลักของการแบ่งสองแบบนี้ และในทางปฏิบัติ sidecar สมัยใหม่ก็มี latency ต่ำมาก ประเด็นหลักของการแบ่งคือเรื่องการรุกล้ำโค้ดและการผูกภาษา ไม่ใช่ความเร็ว"
+        },
+        {
+          "t": "ทั้งสองแบบทำงานเหมือนกันทุกประการ ต่างกันแค่ชื่อเรียก",
+          "why": "ผิด — ทั้งสองแบบต่างกันโดยพื้นฐานทั้งเรื่องตำแหน่งของ governance logic (in-process กับ out-of-process), การผูกภาษา และวิธีอัปเกรด ไม่ใช่แค่ชื่อเรียกต่างกัน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 4 — จำให้ขึ้นใจ</p>
+  <ul>
+    <li>Enable service governance มี <strong>2 แบบหลัก</strong>: intrusive (รุกล้ำโค้ด) กับ non-intrusive (ไม่รุกล้ำโค้ด)</li>
+    <li><strong>Intrusive</strong> = SDK ฝังในโค้ด, ผูกกับภาษา → Spring Cloud (Java เท่านั้น), ServiceComb/go-chassis (Java/Go)</li>
+    <li><strong>Non-intrusive</strong> = sidecar proxy ข้างแอป, ภาษาอะไรก็ได้ → Istio, ASM</li>
+    <li>ถ้าโจทย์พูดถึง "หลายภาษาในองค์กรเดียวกัน" หรือ "ไม่ต้องแก้โค้ดแอป" → คำตอบมักเป็น non-intrusive/service mesh เสมอ</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s5"><span class="num">5.</span> Spring Cloud Huawei และ CSE (Cloud Service Engine)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า Spring Cloud Huawei คืออะไร ต่อยอดจาก Spring Cloud อย่างไร</li>
+    <li>บอกได้ว่า CSE คืออะไร มีฟังก์ชันอะไรบ้าง และเข้ากันได้กับ ecosystem ไหน</li>
+    <li>อธิบายความสัมพันธ์ระหว่าง CSE กับ Spring Cloud framework ได้ (ตัวไหนแทนที่ตัวไหน โดยไม่ต้องแก้โค้ด)</li>
+    <li>อธิบาย flow การ access CSE, การ register/discovery, configuration และ governance ผ่าน CSE ได้</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 Spring Cloud Huawei — สะพานเชื่อม Spring Cloud กับ Huawei Cloud</h3>
+
+<p>สไลด์หน้า 27 อธิบายว่า นักพัฒนาใช้ Spring Cloud เพื่อสร้างแอปพลิเคชัน microservice ที่เชื่อถือได้อย่างสะดวกและมีประสิทธิภาพ ด้วย <strong>Spring Cloud Huawei</strong> นักพัฒนาต้องการแค่ Spring และ Spring Boot ก็สามารถพัฒนาแอปพลิเคชันที่มีสถาปัตยกรรม microservice ได้แล้ว โดย Spring Cloud Huawei รองรับทั้ง <strong>ServiceComb</strong> และ <strong>Nacos</strong> เป็น registry center และ configuration center — เวอร์ชัน open-source ใช้สำหรับ development และ test ส่วน <strong>CSE service</strong> (บริการบน Huawei Cloud) ใช้สำหรับ production environment เพราะ CSE ทำ quality hardening และปรับปรุง management interface ต่อยอดจากเวอร์ชัน open-source อีกที</p>
+
+<p>สไลด์หน้า 28 แสดงตาราง module ของ Spring Cloud Huawei และหน้าที่ของแต่ละตัว: <strong>spring-cloud-starter-huawei-discovery</strong> รองรับ servicecomb-service-center และ CSE service center พร้อม implement DiscoveryClient/ReactiveDiscoveryClient/ServiceRegistry, <strong>spring-cloud-starter-huawei-config</strong> รองรับ servicecomb-kie และ CSE configuration center พร้อม implement PropertySource และ @RefreshScope (annotation ที่ทำให้ config รีเฟรชได้แบบไดนามิกโดยไม่ต้อง restart แอป), <strong>spring-cloud-starter-huawei-governance</strong> รองรับ traffic feature governance ผ่าน dynamic configuration ของ CSE พร้อม retry ของ FeignClient/RestTemplate และทำ rate limiting/circuit breaker/bulkhead ให้ Servlet Web MVC, <strong>spring-cloud-starter-huawei-router</strong> รองรับ ServiceStage dark launch (การปล่อยเวอร์ชันใหม่แบบค่อยเป็นค่อยไป) และ <strong>spring-cloud-starter-huawei-swagger</strong> รองรับ automatic contract generation and registration</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.1 — Spring Cloud Huawei",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาต้องการเปลี่ยน environment จาก development/test ไปเป็น production ตามคำแนะนำในสไลด์หน้า 27 ควรใช้ registry/config center แบบใดสำหรับ production",
+      "options": [
+        {
+          "t": "เวอร์ชัน open-source เพราะฟรีและใช้ได้ทุกสภาพแวดล้อมเหมือนกันหมด",
+          "why": "ผิด — สไลด์ระบุชัดว่าเวอร์ชัน open-source เหมาะกับ development และ test เท่านั้น ส่วน production ควรใช้ CSE service ซึ่งผ่าน quality hardening มาแล้ว"
+        },
+        {
+          "t": "ไม่มีความแตกต่างระหว่าง environment ใด ๆ ใช้ config เดียวกันได้เสมอ",
+          "why": "ผิด — สไลด์แยกความแตกต่างไว้ชัดเจนระหว่างเวอร์ชัน open-source (dev/test) กับ CSE service (production) ไม่ใช่ว่าใช้แบบเดียวกันได้ทุกกรณี"
+        },
+        {
+          "t": "CSE service เพราะสไลด์ระบุว่าเวอร์ชัน open-source เหมาะกับ development/test ส่วน CSE service เหมาะกับ production environment",
+          "why": "ถูกต้อง — สไลด์หน้า 27 ระบุตรงว่า 'The open-source version can be used for development and test, while the CSE service can be used for the production environment' ตรงกับสถานการณ์ในโจทย์ที่กำลังจะขึ้น production"
+        },
+        {
+          "t": "ต้องเปลี่ยนไปใช้ ServiceComb แทน Spring Cloud Huawei ทั้งหมดก่อนขึ้น production",
+          "why": "ผิด — Spring Cloud Huawei รองรับทั้ง ServiceComb และ Nacos เป็น registry/config center อยู่แล้ว ไม่จำเป็นต้องเปลี่ยน framework ทั้งหมด แค่เปลี่ยนไปชี้ไปที่ CSE service สำหรับ production"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "spring-cloud-starter-huawei-router ตามตารางสไลด์หน้า 28 รองรับ ServiceStage dark launch",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตารางหน้า 28 ระบุฟังก์ชันนี้ไว้กับ spring-cloud-starter-huawei-router โดยตรง ไม่ใช่ข้อความที่คลาดเคลื่อน"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตารางหน้า 28 ระบุตรงว่า spring-cloud-starter-huawei-router มีฟังก์ชัน 'Supports ServiceStage dark launch' ซึ่งเป็นการปล่อยเวอร์ชันใหม่แบบค่อยเป็นค่อยไป"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 CSE (Cloud Service Engine) — middleware กลางของ microservice บน Huawei Cloud</h3>
+
+<p>สไลด์หน้า 29 นิยาม <strong>CSE (Cloud Service Engine)</strong> ว่าเป็น cloud middleware สำหรับแอปพลิเคชัน microservice มีความสามารถระดับ enterprise ทั้งประสิทธิภาพสูงและความยืดหยุ่นสูง (high-performance, high-resilience) ครอบคลุม registry and discovery, service governance และ configuration management CSE เข้ากันได้อย่างไร้รอยต่อ (seamlessly compatible) กับระบบนิเวศ open-source อย่าง Spring Cloud และ ServiceComb และยังใช้ร่วมกับบริการ cloud อื่นเพื่อสร้างระบบ microservice แบบ cloud-native ที่พัฒนาเร็วและมี O&M ที่พร้อมใช้งานสูงได้</p>
+
+<p>ภาพในสไลด์หน้า 29 แสดง CSE ว่าครอบ 4 กลุ่ม access point ไว้: <strong>Spring Cloud Huawei</strong> (registry and discovery), <strong>Sermant Agent</strong> (CSE configuration), <strong>ServiceComb Dubbo</strong> (service governance) และ <strong>ServiceComb Istio</strong> (API gateway/microservice gateway) — ส่วนล่างของภาพคือความสามารถหลักของ CSE เอง: registry and discovery, configuration, service governance</p>
+
+<p>สไลด์หน้า 30 (CSE Functions) ขยายความว่า CSE มี <strong>Framework compatibility</strong> รองรับการเปลี่ยนผ่านจาก Dubbo เวอร์ชันเก่า (2.6.X) มาเป็นเวอร์ชันใหม่ และรองรับ microservice registry ของระบบ Spring Cloud ให้ compatible ข้าม registry center หลายตัวได้ มี <strong>Interconnection</strong> รองรับแอปพลิเคชันหลายภาษา (multi-language applications — <strong>Python, Node.js, .NET, PHP และภาษาอื่น ๆ</strong> ตามที่แสดงในภาพ ไม่ได้จำกัดแค่ Java/Go เท่านั้น) มี <strong>Security</strong> รองรับการแยก physical/logical isolation ตามที่ลูกค้าต้องการ และมี <strong>Unified governance</strong> ให้การกำกับดูแลแบบรวมศูนย์ครอบคลุม Dubbo/Spring Cloud/ServiceComb applications ทั้งหมด — สรุปว่า CSE ทำหน้าที่เป็น "ศูนย์กลาง" ที่รวม dashboard, unified registry center, unified configuration center และ unified governance center ไว้ในที่เดียว ไม่ว่า framework ต้นทางจะเป็นอะไร</p>
+
+<table>
+  <caption>ความสัมพันธ์ระหว่าง Spring Cloud Open-source กับ CSE Implementation — จากสไลด์หน้า 31</caption>
+  <thead>
+    <tr><th class="l">Microservice Framework</th><th class="l">Spring Cloud Open-source</th><th class="l">CSE Implementation</th><th class="l">อธิบาย</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="l">Service registry and discovery</td><td>Netflix Eureka, Consul</td><td>Service center</td><td>แทนที่ dependency ของ Eureka/Consul ด้วย Spring Cloud Huawei โดยไม่ต้องแก้โค้ด</td></tr>
+    <tr><td class="l">Load balancing</td><td>Netflix Ribbon, Spring Cloud Loadbalancer</td><td>Compatibility</td><td>ใช้ได้ตามเดิมโดยไม่ต้องแก้โค้ด บาง format อาจต้องปรับ</td></tr>
+    <tr><td class="l">Configuration management</td><td>Config Center, Consul Config</td><td>Configuration center</td><td>แทนที่ dependency เดิมด้วย Spring Cloud Huawei โดยไม่ต้องแก้โค้ด</td></tr>
+    <tr><td class="l">Service gateway</td><td>Zuul, Spring Cloud Gateway</td><td>Compatibility</td><td>ใช้ได้ตามเดิมโดยไม่ต้องแก้โค้ด</td></tr>
+    <tr><td class="l">Tracing</td><td>Spring Cloud Sleuth</td><td>Compatibility</td><td>ใช้ได้ตามเดิมโดยไม่ต้องแก้โค้ด</td></tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ต้องแยกให้ออก: ตารางนี้ยังเป็น "intrusive" อยู่</p>
+  <p>อย่าสับสนว่าตารางหน้า 31 นี้คือ non-intrusive เพราะคำว่า "without modifying code" ในตารางหมายถึง <strong>ไม่ต้องแก้โค้ด business logic เดิม</strong> แค่สลับ <em>dependency</em> ในโปรเจกต์จาก Eureka/Ribbon/Consul ไปเป็นของ Spring Cloud Huawei เท่านั้น — แต่นี่ยังคงเป็นการฝัง SDK ในโปรเจกต์ (intrusive) อยู่ดี เพียงแต่เป็น SDK ที่ compatible กับของเดิมจนไม่ต้องเขียน business logic ใหม่ ต่างจาก non-intrusive ที่ไม่ต้องยุ่งกับ dependency ของโปรเจกต์เลยแม้แต่น้อย</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.2 — CSE",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "องค์กรมีบริการที่เขียนด้วย Python และ .NET ปนอยู่กับ Java ต้องการนำเข้าสู่ระบบ governance รวมศูนย์เดียวกับบริการ Java เดิม CSE ตอบโจทย์นี้ได้หรือไม่ เพราะอะไร",
+      "options": [
+        {
+          "t": "ได้ แต่ต้องเขียนบริการ Python/.NET ใหม่เป็น Java ทั้งหมดก่อน",
+          "why": "ผิด — จุดเด่นของ CSE ตาม Interconnection คือรองรับ multi-language โดยไม่ต้องเขียนใหม่เป็นภาษาเดียวกันทั้งหมด"
+        },
+        {
+          "t": "ไม่ได้ เพราะ CSE ใช้ได้กับ Spring Cloud เท่านั้น",
+          "why": "ผิด — สไลด์หน้า 29-30 แสดงว่า CSE เข้ากันได้กับทั้ง Spring Cloud, ServiceComb, Dubbo และรองรับหลายภาษาเพิ่มเติมผ่าน framework compatibility ไม่ได้จำกัดแค่ Spring Cloud"
+        },
+        {
+          "t": "ไม่ได้ เพราะ CSE รองรับเฉพาะ Java และ Go เท่านั้น",
+          "why": "ผิด — สไลด์หน้า 30 แสดงชัดว่า CSE เชื่อมต่อกับ Python, Node.js, .NET, PHP และภาษาอื่น ๆ ได้ด้วย ไม่ได้จำกัดแค่ Java/Go"
+        },
+        {
+          "t": "ได้ เพราะ CSE Functions รองรับ Interconnection กับ multi-language applications รวมถึง Python, .NET ตามที่สไลด์หน้า 30 ระบุไว้ตรง ๆ",
+          "why": "ถูกต้อง — สไลด์หน้า 30 ระบุใน Interconnection ว่า CSE รองรับ multi-language applications และภาพประกอบแสดง Python, Node.js, .NET, PHP เป็น framework compatibility ที่ CSE เชื่อมต่อได้"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามตารางสไลด์หน้า 31 การย้ายจาก Spring Cloud open-source (Eureka/Ribbon) มาใช้ CSE implementation ทำได้โดยไม่ต้องแก้ business logic เดิม",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตารางหน้า 31 ระบุคำว่า 'without modifying code' ซ้ำในแทบทุกแถว หมายถึงแค่เปลี่ยน dependency เป็นของ Spring Cloud Huawei โดยไม่ต้องเขียน business logic ใหม่"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์หน้า 31 ระบุตรงข้ามในทุกแถวของตารางว่าการย้ายมาใช้ CSE implementation ทำได้ 'without modifying code' (ไม่ต้องแก้โค้ด business logic เดิม)"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 การใช้งานจริง: Access, Registry/Discovery, Configuration และ Governance ผ่าน CSE</h3>
+
+<p>สไลด์หน้า 32-36 แสดงขั้นตอนพัฒนาจริงแบบ intrusive ผ่าน Spring Cloud Huawei: (1) <strong>Introduce dependency package</strong> เพิ่ม dependency ของ Spring Cloud Huawei เข้าไปใน pom.xml เช่น <code>com.huaweicloud:spring-cloud-huawei-dependencies</code> สำหรับ microservice ทั่วไป หรือ <code>spring-cloud-starter-huawei-service-engine-gateway</code> ถ้าเป็น microservice gateway (2) <strong>Access service registry and discovery center</strong> ตั้งค่าใน <code>application.yaml</code> เช่น <code>spring.cloud.servicecomb.discovery.address</code> ชี้ไปยัง CSE registry center (3) <strong>Access configuration center</strong> ตั้งค่า <code>spring.cloud.config.serverAddr</code> ชี้ไปยัง CSE configuration center และตั้งค่า <code>watch.delay</code> สำหรับความถี่ในการเช็คการเปลี่ยนแปลง config หากใช้ professional microservice engine ยังต้อง config AK/SK (Access Key/Secret Key) ของบัญชี Huawei Cloud เพื่อยืนยันตัวตนด้วย</p>
+
+<p>สไลด์หน้า 37-39 สรุป flow การทำงานจริงของทั้ง 3 ความสามารถหลัก:</p>
+
+<ul>
+  <li><strong>Registry and discovery</strong> — เมื่อ microservice เริ่มทำงาน จะ register instance กับ CSE (รวมข้อมูล instance พื้นฐาน) เมื่อจะเรียก API ของบริการอื่น จะ query instance list จาก CSE แล้วแคชไว้ในเครื่อง ฝ่าย O&M ดู instance list และ calling relationship ได้เพื่อดูภาพรวมของระบบ</li>
+  <li><strong>Configuration management</strong> — ฝ่าย O&M สร้าง configuration ผ่าน CSE (1. create configuration) แล้ว CSE จะ deliver configuration ไปยัง microservice ที่กำหนด (2. deliver configuration) โดยใช้ scope/label เพื่อระบุว่าจะส่ง config ชุดไหนไปให้บริการใด</li>
+  <li><strong>Service governance</strong> — ฝ่าย O&M สร้าง service scenario และ governance policy ผ่าน CSE (1. create) แล้ว CSE deliver policy ไปยัง microservice (2. deliver policy) จากนั้น microservice จะ apply policy นั้น (3. apply policy) โดยสามารถ enable service governance ได้ทั้งช่วง <strong>microservice development</strong> (ตอนเขียนโค้ด/config) และช่วง <strong>microservice running</strong> (ตอนรันจริงแบบไดนามิก)</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5 — Spring Cloud Huawei และ CSE",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาใช้ Netflix Eureka เป็น registry center อยู่แล้วในโปรเจกต์ Spring Cloud เดิม ต้องการย้ายมาใช้ CSE โดยไม่อยากเขียน business logic ใหม่ ควรทำอย่างไรตามสไลด์หน้า 31",
+      "options": [
+        {
+          "t": "แทนที่ dependency ของ Eureka ด้วย dependency ของ Spring Cloud Huawei ซึ่งเป็น Service center ของ CSE โดยไม่ต้องแก้โค้ด business logic",
+          "why": "ถูกต้อง — ตารางหน้า 31 ระบุตรงว่า Service registry and discovery ของ Spring Cloud (Netflix Eureka/Consul) แทนที่ด้วย 'Service center' ของ CSE ผ่านการเปลี่ยน dependency เป็น Spring Cloud Huawei โดย 'without modifying code' (ไม่ต้องแก้ business logic)"
+        },
+        {
+          "t": "ต้องเขียนโค้ด business logic ใหม่ทั้งหมดเพื่อให้เข้ากับ CSE",
+          "why": "ผิด — สไลด์หน้า 31 ระบุชัดว่าการเปลี่ยนมาใช้ CSE ทำได้ 'without modifying code' คือแค่สลับ dependency ไม่ต้องเขียน business logic ใหม่"
+        },
+        {
+          "t": "ต้องเปลี่ยนภาษาโปรแกรมมิงทั้งโปรเจกต์ก่อนจึงจะใช้ CSE ได้",
+          "why": "ผิด — CSE เข้ากันได้กับระบบนิเวศ Spring Cloud เดิม (ซึ่งเป็น Java) ไม่มีความจำเป็นต้องเปลี่ยนภาษาโปรแกรมมิงเพื่อย้ายมาใช้ CSE"
+        },
+        {
+          "t": "ต้องยกเลิกใช้ Spring Cloud ไปใช้ ServiceComb แทนเท่านั้น",
+          "why": "ผิด — สไลด์ระบุว่า Spring Cloud Huawei คือช่องทางเชื่อม Spring Cloud เดิมเข้ากับ CSE ได้โดยตรง ไม่จำเป็นต้องเปลี่ยนไปใช้ ServiceComb"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ServiceComb เป็นองค์ประกอบสำคัญของ ServiceStage",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ServiceComb ปรากฏอยู่ในภาพ ServiceStage Framework (หน้า 41) ในกลุ่ม Microservice frameworks และยังเป็นหนึ่งใน compatible ecosystem ของ CSE (หน้า 29) จึงเป็นองค์ประกอบสำคัญจริง ไม่ใช่ข้อความที่ผิด"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — จากสไลด์หน้า 41 (ServiceStage Framework) และหน้า 29-30 (CSE) ServiceComb เป็นหนึ่งใน microservice framework หลักที่ ServiceStage และ CSE รองรับและใช้เป็นส่วนประกอบสำคัญของระบบนิเวศ ตรงกับ T/F ข้อ 4 ในชุดตัวอย่าง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ฟังก์ชันของ spring-cloud-starter-huawei-config ตามตารางในสไลด์หน้า 28 คืออะไร",
+      "options": [
+        {
+          "t": "ทำ automatic contract generation and registration",
+          "why": "ผิด — ฟังก์ชันนี้เป็นของ spring-cloud-starter-huawei-swagger ตามตารางหน้า 28 ไม่ใช่ของ -config module"
+        },
+        {
+          "t": "รองรับ CSE config center, implement PropertySource และ @RefreshScope สำหรับดึงและรีเฟรช configuration แบบไดนามิก",
+          "why": "ถูกต้อง — ตารางหน้า 28 ระบุตรงว่า spring-cloud-starter-huawei-config รองรับ servicecomb-kie/CSE configuration center และ implement PropertySource กับ @RefreshScope ตรงกับ multiple choice ข้อ 6 ในชุดตัวอย่าง"
+        },
+        {
+          "t": "รองรับ ServiceStage dark launch เท่านั้น",
+          "why": "ผิด — ตารางหน้า 28 ระบุว่า ServiceStage dark launch เป็นฟังก์ชันของ spring-cloud-starter-huawei-router ไม่ใช่ของ -config module"
+        },
+        {
+          "t": "ทำหน้าที่ ServerList, IPing และ ServerListUpdater สำหรับ load balancing",
+          "why": "ผิด — ฟังก์ชันเหล่านี้ (ServerList/IPing/ServerListUpdater) เป็นของฝั่ง load balancing ไม่ใช่ของ config module ตามที่ multiple choice ข้อ 6 ในชุดตัวอย่างระบุไว้เป็นตัวลวง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 5</p>
+  <ul>
+    <li>Spring Cloud Huawei = สะพานเชื่อม Spring Cloud (Java) เข้ากับ CSE, รองรับ ServiceComb/Nacos เป็น registry+config</li>
+    <li>CSE = middleware กลาง เข้ากันได้กับ Spring Cloud/ServiceComb/Dubbo และรองรับหลายภาษา (Python, Node.js, .NET, PHP ฯลฯ)</li>
+    <li>การย้ายมาใช้ CSE ผ่านตารางหน้า 31 ยัง<strong>เป็น intrusive</strong> (แค่ไม่ต้องแก้ business logic เพราะ compatible dependency)</li>
+    <li>Flow จริง: register/discovery → configuration (create→deliver) → governance (create policy→deliver→apply)</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s6"><span class="num">6.</span> Huawei Cloud ServiceStage</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่า ServiceStage คืออะไร ครอบคลุม 4 ระยะอะไรบ้าง</li>
+    <li>บอกได้ว่า ServiceStage รองรับการ deploy แบบไหนบ้าง (CCE/ECS/CCI) และรองรับ application type/ภาษาอะไรบ้าง</li>
+    <li>อธิบาย lifecycle management ของ ServiceStage ได้ครบทุกขั้น และรู้จักการทำ O&M/monitoring</li>
+  </ul>
+</div>
+
+<h3 id="s6-1">6.1 ServiceStage คืออะไร</h3>
+
+<p>สไลด์หน้า 41 (ServiceStage Framework) แสดงภาพรวมทั้งระบบนิเวศ: ชั้นบนสุดคือ <strong>developer ecosystem</strong> (open source communities, developers, APIs, cases) และ <strong>business ecosystem</strong> (aPaaS/SaaS สำหรับอุตสาหกรรมต่าง ๆ และ partner) ชั้นถัดมาคือ <strong>microservice frameworks</strong> ที่รองรับ (ServiceComb Java, Go chassis, Spring Cloud Java, Dubbo) และใจกลางคือ <strong>ServiceStage</strong> เอง ซึ่งแบ่งความสามารถเป็น 5 กลุ่ม: <strong>Lifecycle management</strong> (Deploy, Start/Stop, Upgrade, Uninstall, Roll back), <strong>Microservice management – CSE</strong> (Contracts management, Registry center, Configuration center, Permissions control, Distributed transactions), <strong>Microservice governance – CSE</strong> (Load balancing, Rate limiting/Service degradation, Circuit breaker/Fault tolerance, Fault injection, Blacklist and whitelist), <strong>Microservice O&M</strong> (Monitoring dashboard, Application alarms, Multi-dimensional monitoring, Log analysis, Full-link topology, Method tracing, Tracing) และ <strong>Environment management</strong> (Development, Test, Pre-verification, Dark launch, Production) — ทั้งหมดวางอยู่บนชั้น <strong>Infrastructure</strong> ด้านล่างสุด</p>
+
+<p>สไลด์หน้า 42 อธิบาย <strong>ServiceStage Process</strong> ว่าเป็นแพลตฟอร์มจัดการแอปพลิเคชันและ microservice ที่ช่วยองค์กรลดความซับซ้อนของ application lifecycle management ตั้งแต่ deployment, monitoring, O&M ไปจนถึง governance โดยแบ่งเป็น 4 ระยะหลัก: <strong>Application development</strong> (พัฒนา microservice application, source code repository), <strong>Continuous delivery</strong> (job build, software repository, local build), <strong>Application hosting</strong> (application creation, infrastructure), และ <strong>Lifecycle management</strong> (management/O&M/upgrade/monitoring) — 4 ระยะนี้จะปรากฏเป็นแถบด้านบนของสไลด์หน้า 44-50 เพื่อบอกว่าเนื้อหาหน้านั้นอยู่ในระยะไหน</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.1 — ServiceStage Framework",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "จากภาพ ServiceStage Framework ในสไลด์หน้า 41 ความสามารถกลุ่มใดที่ครอบคลุม Load balancing, Rate limiting/Service degradation และ Circuit breaker/Fault tolerance",
+      "options": [
+        {
+          "t": "Environment management",
+          "why": "ผิด — Environment management ครอบคลุม Development, Test, Pre-verification, Dark launch, Production ซึ่งเป็นเรื่องสภาพแวดล้อมการ deploy ไม่ใช่ governance capability อย่าง circuit breaker"
+        },
+        {
+          "t": "Microservice O&M",
+          "why": "ผิด — Microservice O&M ครอบคลุม Monitoring dashboard, Application alarms, Log analysis, Tracing ซึ่งเน้นการสังเกตการณ์ (observability) ไม่ใช่การควบคุม traffic/fault อย่าง circuit breaker"
+        },
+        {
+          "t": "Microservice governance – CSE",
+          "why": "ถูกต้อง — สไลด์หน้า 41 จัดกลุ่ม Load balancing, Rate limiting/Service degradation, Circuit breaker/Fault tolerance, Fault injection และ Blacklist/whitelist ไว้ในคอลัมน์ 'Microservice governance – CSE' โดยเฉพาะ"
+        },
+        {
+          "t": "Lifecycle management",
+          "why": "ผิด — Lifecycle management ในสไลด์หน้า 41 ครอบคลุม Deploy, Start/Stop, Upgrade, Uninstall, Roll back ซึ่งเป็นคนละกลุ่มกับความสามารถด้าน governance"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามภาพ ServiceStage Framework สไลด์หน้า 41 ServiceStage รองรับ microservice framework เพียงตัวเดียวคือ Spring Cloud (Java) เท่านั้น",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ServiceStage รองรับหลาย microservice framework พร้อมกันตามสไลด์หน้า 41 คือ ServiceComb (Java), Go chassis, Spring Cloud (Java) และ Dubbo ไม่ได้ผูกกับ framework เดียว"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 41 แสดงคอลัมน์ Microservice frameworks ที่รองรับถึง 4 ตัว ได้แก่ ServiceComb (Java), Go chassis, Spring Cloud (Java) และ Dubbo ไม่ได้จำกัดแค่ Spring Cloud ตัวเดียว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 การ Deploy และ Environment Management</h3>
+
+<p>สไลด์หน้า 46 (ServiceStage Application Deployment) ระบุ 3 วิธี deploy: <strong>CCE (Cloud Container Engine)</strong> ให้ Kubernetes cluster ระดับ enterprise ที่ขยายตัวได้สูงและรองรับ Docker container, <strong>ECS (Elastic Cloud Server)</strong> ให้สภาพแวดล้อม virtual computing ที่ deploy แอปตรงบน VM ได้เลย และ <strong>CCI (Cloud Container Instance)</strong> เป็น serverless container engine ที่รัน container ได้โดยไม่ต้องสร้างหรือจัดการ server cluster เอง</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ServiceStage รองรับหลายภาษา/หลาย application type ไม่ได้จำกัดแค่บางภาษา</p>
+  <p>ตารางในสไลด์หน้า 46 แสดงให้เห็นว่า ServiceStage รองรับ application type หลากหลายกลุ่ม: <strong>Microservice applications</strong> (ServiceComb → CCE/ECS/CCI, Mesher → CCE/ECS, Spring Cloud services → CCE), <strong>Web applications</strong> (Web applications, Magento, WordPress), <strong>Mobile applications</strong>, และ <strong>General applications</strong> ซึ่งรวมถึง Containerized applications, <strong>Tomcat, PHP, Node.js, Java, Python</strong> — ครอบคลุมแทบทุก runtime ที่ใช้กันทั่วไป single choice ข้อ 4 ในชุดตัวอย่างถามตรง ๆ ว่าอะไรถูกเกี่ยวกับ ServiceStage โดยตัวลวงมักบอกว่า "ไม่รองรับ .NET/Go" หรือ "ห้าม deploy บน ECS" ซึ่ง<strong>ผิดทั้งคู่</strong> — คำตอบที่ถูกคือ ServiceStage deploy ลง CCE cluster ได้ตรงและรองรับหลายภาษา/runtime ตามตารางนี้</p>
+</div>
+
+<p>สไลด์หน้า 44-45 แสดงตัวอย่างการ deploy microservice ผ่าน template <code>spring_cloud_huawei</code> และการทำ <strong>Continuous Application Delivery Through Pipelines</strong> ซึ่งต้องผูกแอปที่พัฒนาแล้วเข้ากับ source code repository จากนั้น pipeline จะไหลผ่าน 5 ขั้น: cloud repository → on-cloud build → on-cloud deployment → on-cloud release → on-cloud management (เรียกรวมว่า CD pipeline) สไลด์หน้า 47 อธิบาย <strong>Environment (สภาพแวดล้อม)</strong> ว่าเป็นชุดทรัพยากร compute, storage และ network ที่ใช้สำหรับ deploy และรัน application ซึ่งเชื่อมต่อกันเป็นเครือข่ายเดียว (เช่นเพิ่ม ELB, RDS, DCS instance เข้าไปใน CCE cluster ที่อยู่ VPC เดียวกัน) โดยแบ่งเป็น development, testing, pre-production และ production environment เพื่อให้จัดการ resource deployment ตามสภาพแวดล้อมได้ง่ายขึ้น</p>
+
+<p>สไลด์หน้า 48 (Application Deployment Mode) แสดงว่า application สามารถส่งเข้ามาในรูปแบบไฟล์ต่าง ๆ ได้แก่ <strong>WAR, JAR, ZIP, Images (container image)</strong> และ <strong>Source code</strong> ผ่านการ deploy แบบ one-click แล้วรันบน infrastructure ที่หลากหลาย (Tomcat 8, Java 8, PHP 7, Node.js 8, Docker) ซึ่งเชื่อมกับ infrastructure ชั้นล่างสุดคือ Kubernetes cluster, ECS, EIP, ELB, CSE, Storage, RDS, DCS แบบไร้รอยต่อ (seamless integration)</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.2 — Deploy และ Environment",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการรัน container จำนวนมากแบบ burst ตามโหลดโดยไม่อยากดูแล cluster เองเลย และจ่ายเงินตามการใช้งานจริง ควรเลือก deploy ผ่านช่องทางใดของ ServiceStage",
+      "options": [
+        {
+          "t": "ไม่มีช่องทางไหนใน ServiceStage ตอบโจทย์นี้ได้ ต้องใช้บริการอื่นนอก ServiceStage",
+          "why": "ผิด — CCI ซึ่งเป็นหนึ่งในช่องทาง deploy ของ ServiceStage ตอบโจทย์นี้ได้พอดีตามที่สไลด์ระบุไว้"
+        },
+        {
+          "t": "CCE เพราะให้ Kubernetes cluster เต็มรูปแบบซึ่งต้องดูแลเองมากที่สุด",
+          "why": "ผิด — CCE ให้ Kubernetes cluster แบบเต็มรูปแบบซึ่งทีมยังต้องจัดการ cluster เอง (เช่น node, scaling policy) ขัดกับเงื่อนไข 'ไม่อยากดูแล cluster เอง' ในโจทย์"
+        },
+        {
+          "t": "ECS เพราะ deploy ตรงบน VM ทำให้จัดการง่ายที่สุด",
+          "why": "ผิด — ECS ให้ virtual computing environment ที่ deploy บน VM ตรง ๆ ทีมยังต้องจัดการ VM เอง (patch, scale ด้วยมือ) ไม่ตอบโจทย์การไม่อยากดูแล infrastructure เอง"
+        },
+        {
+          "t": "CCI เพราะเป็น serverless container engine ที่รันคอนเทนเนอร์ได้โดยไม่ต้องสร้างหรือจัดการ server cluster เอง",
+          "why": "ถูกต้อง — สไลด์หน้า 46 ระบุตรงว่า CCI เป็น 'serverless container engine that runs containers without creating or managing server clusters' ตรงกับความต้องการไม่อยากดูแล cluster เองและ scale ตามโหลด"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Environment (สภาพแวดล้อม) ตามสไลด์หน้า 47 คือชุดทรัพยากร compute, storage และ network ที่เชื่อมต่อกันเป็นเครือข่ายเดียวสำหรับ deploy และรัน application",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความนี้ตรงกับนิยาม Environment ในสไลด์หน้า 47 ทุกประการ ไม่ใช่ข้อความที่คลาดเคลื่อน"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 47 นิยาม Environment ตรงว่าเป็น 'a collection of compute, storage, and network resources used for deploying and running an application' ที่เชื่อมต่อกันเป็นเครือข่ายเดียว"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 Lifecycle Management และ O&M/Monitoring</h3>
+
+<p>สไลด์หน้า 49 (ServiceStage Lifecycle Management) วางลำดับ 8 ขั้นตอนของวงจรชีวิตแอปพลิเคชัน: <strong>Create → Deploy → Start → Upgrade → Roll back → Scale out → Stop → Delete</strong> โดยฝั่งซ้ายคือ Development (Spring Cloud, ServiceComb, Dubbo และอื่น ๆ deploy ผ่าน ServiceStage/CCE/ECS/Local) ตรงกลางคือความสามารถของ CSE ที่รองรับทั้ง 8 ขั้น (registry/discovery, configuration management, service governance, security and reliability) และฝั่งขวาคือ O&M (AOM, APM, LTS ฯลฯ)</p>
+
+<p>สไลด์หน้า 50 (Application O&M and Monitoring) แบ่งการ monitor เป็น 5 ส่วนที่ทำงานร่วมกันเป็นวงจร: <strong>Infrastructure monitoring</strong> (ตรวจสอบโครงสร้างพื้นฐาน), <strong>Information statistics</strong> (สถิติข้อมูลการทำงาน), <strong>Instance monitoring</strong> (ตรวจสอบแต่ละ instance), <strong>Cluster monitoring</strong> (ตรวจสอบระดับ cluster) และ <strong>Host monitoring</strong> (ตรวจสอบเครื่องแม่ข่าย) — การมีทั้ง 5 มุมมองนี้ช่วยให้ทีม O&M เห็นปัญหาได้ตั้งแต่ระดับ infrastructure ไปจนถึงระดับ instance เดี่ยว ๆ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6 — ServiceStage",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดถูกต้องเกี่ยวกับความสามารถในการ deploy ของ ServiceStage ตามสไลด์หน้า 46",
+      "options": [
+        {
+          "t": "ServiceStage deploy แอปพลิเคชันลง CCE cluster ได้ตรง และรองรับ application type หลายแบบรวมถึง Java, Python, PHP, Node.js",
+          "why": "ถูกต้อง — ตารางหน้า 46 ระบุชัดว่า General applications รองรับ Tomcat, PHP, Node.js, Java, Python บน CCE/ECS/CCI และ Microservice applications ก็ deploy บน CCE ได้โดยตรง ตรงกับ single choice ข้อ 4 ในชุดตัวอย่าง"
+        },
+        {
+          "t": "ServiceStage รองรับเฉพาะภาษา Java เท่านั้น ภาษาอื่นต้องใช้แพลตฟอร์มอื่น",
+          "why": "ผิด — ตารางหน้า 46 แสดงว่ารองรับ PHP, Node.js, Python ด้วย ไม่ได้จำกัดแค่ Java"
+        },
+        {
+          "t": "ServiceStage ไม่รองรับการ deploy บน ECS เลย รองรับแค่ CCE เท่านั้น",
+          "why": "ผิด — ตารางหน้า 46 แสดงชัดว่าหลาย application type รองรับทั้ง CCE, ECS และ CCI พร้อมกัน (เช่น ServiceComb → CCE, ECS, CCI) ไม่ได้จำกัดแค่ CCE"
+        },
+        {
+          "t": "ServiceStage ต้องสร้าง Kubernetes cluster เองก่อนเสมอไม่ว่าจะ deploy แบบไหน",
+          "why": "ผิด — การ deploy ผ่าน CCI (serverless) ไม่ต้องสร้างหรือจัดการ server cluster เองตามที่สไลด์หน้า 46 ระบุไว้ตรง ๆ ว่า 'CCI is a serverless container engine that runs containers without creating or managing server clusters'"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ตาม ServiceStage Lifecycle Management ในสไลด์หน้า 49 วงจรชีวิตแอปพลิเคชันมีทั้งหมดกี่ขั้นตอน (นับ Create ถึง Delete)",
+      "answer": 8,
+      "tol": 0,
+      "unit": "ขั้นตอน",
+      "explain": "สไลด์หน้า 49 วางลำดับไว้ 8 ขั้นตอนตรง ๆ: Create → Deploy → Start → Upgrade → Roll back → Scale out → Stop → Delete ครอบคลุมตั้งแต่การสร้างแอปจนถึงการลบทิ้ง",
+      "wrongHint": "ถ้านับได้ 5 หรือ 6 อาจลืมนับ Create/Roll back/Scale out ที่อยู่ตรงกลางลำดับไป ให้ไล่ตามภาพในสไลด์หน้า 49 อีกครั้งทีละกล่อง"
+    },
+    {
+      "type": "tf",
+      "q": "การ monitor แอปพลิเคชันผ่าน ServiceStage ตามสไลด์หน้า 50 มีแค่การตรวจสอบระดับ instance เท่านั้น ไม่มีการตรวจสอบระดับ infrastructure หรือ cluster",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ServiceStage มี Application O&M and Monitoring ครอบคลุมถึง 5 มุมมอง ทั้ง infrastructure, information statistics, instance, cluster และ host monitoring ไม่ได้จำกัดแค่ระดับ instance เท่านั้นตามที่ข้อความอ้างไว้"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 50 แสดง 5 ส่วนของการ monitor คือ Infrastructure monitoring, Information statistics, Instance monitoring, Cluster monitoring และ Host monitoring ครอบคลุมมากกว่าแค่ระดับ instance เพียงอย่างเดียว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 6</p>
+  <ul>
+    <li>ServiceStage ครอบ 4 ระยะ: Application development → Continuous delivery → Application hosting → Lifecycle management</li>
+    <li>Deploy ได้ 3 ทาง: CCE (K8s cluster), ECS (VM ตรง), CCI (serverless, ไม่ต้องสร้าง cluster)</li>
+    <li>รองรับหลาย application type/ภาษา: Java, Python, PHP, Node.js, Tomcat, Spring Cloud, ServiceComb ฯลฯ — <strong>ไม่ได้จำกัดแค่บางภาษา</strong></li>
+    <li>Lifecycle 8 ขั้น: Create → Deploy → Start → Upgrade → Roll back → Scale out → Stop → Delete</li>
+    <li>O&M/Monitoring มี 5 มุมมอง: infrastructure, information statistics, instance, cluster, host</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s7"><span class="num">7.</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ชุดคำถามนี้รวมทุกหัวข้อของบทเข้าด้วยกัน เน้นสถานการณ์ใช้งานจริงมากกว่าท่องนิยาม และมีอย่างน้อย 2 ข้อเจาะจงเรื่อง intrusive/non-intrusive ตามที่ข้อสอบจริงมักถามซ้ำ ลองทำให้ครบก่อนไปบทถัดไป</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 5 — Microservice Architecture",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัท A มี 6 ทีมพัฒนา เขียนบริการด้วย Java, Go และ Python ปนกัน ต้องการเปิดใช้ rate limiting และ mTLS แบบเดียวกันทุกบริการโดยไม่แตะโค้ดของทีมไหนเลย และไม่อยากให้แต่ละทีมต้องเรียนรู้ SDK ใหม่ วิธีใดตอบโจทย์นี้ตรงที่สุด",
+      "options": [
+        {
+          "t": "รวมทุกบริการให้เป็นภาษาเดียวกันก่อนแล้วค่อยเลือก SDK ตัวเดียว",
+          "why": "ผิด — การรวมภาษาเป็นงานใหญ่มากและไม่จำเป็น จุดประสงค์ของ non-intrusive governance คือการรองรับหลายภาษาได้พร้อมกันโดยไม่ต้องรวมเป็นภาษาเดียว"
+        },
+        {
+          "t": "ใช้ non-intrusive service governance ผ่าน service mesh เช่น Istio/ASM ซึ่งทำงานผ่าน sidecar proxy ที่ไม่ผูกภาษาและไม่ต้องแก้โค้ดแอป",
+          "why": "ถูกต้อง — เงื่อนไข 'ไม่แตะโค้ดทีมไหนเลย' และ 'มีหลายภาษาปนกัน' ตรงกับจุดเด่นของ non-intrusive governance ที่สุด เพราะ sidecar proxy ทำงานนอกโปรเซสแอปและไม่สนใจภาษาที่แอปใช้เขียน"
+        },
+        {
+          "t": "ให้ทุกทีมติดตั้ง Spring Cloud Huawei SDK เข้าไปในโปรเจกต์ของตัวเอง",
+          "why": "ผิด — Spring Cloud Huawei เป็น framework ฝั่ง Java เท่านั้น ทีมที่เขียน Go และ Python จะใช้ไม่ได้ อีกทั้งยังต้องแตะโค้ด/dependency ของทุกโปรเจกต์ซึ่งขัดกับเงื่อนไขของโจทย์"
+        },
+        {
+          "t": "ให้ทีม Go ใช้ go-chassis และทีม Python เขียน SDK เองใหม่ทั้งหมด",
+          "why": "ผิด — แนวทางนี้ยังคงเป็น intrusive (ต้องผูก SDK เข้ากับโค้ดของแต่ละทีม) ขัดกับเงื่อนไข 'ไม่แตะโค้ดทีมไหนเลย' ในโจทย์ อีกทั้งการเขียน SDK เองใหม่ทั้งหมดสำหรับ Python ก็สิ้นเปลืองทรัพยากรมาก"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "การ enable service governance แบบ non-intrusive ต้องเพิ่ม dependency ของ SDK เข้าไปในโค้ดแอปพลิเคชันเช่นเดียวกับแบบ intrusive เพียงแต่ SDK ต่างกัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — จุดต่างพื้นฐานที่สุดของ non-intrusive คือ<strong>ไม่ต้องเพิ่ม SDK หรือ dependency ใด ๆ เข้าไปในโค้ดแอปเลย</strong> governance logic ทั้งหมดอยู่ใน sidecar proxy ซึ่งเป็น process แยกต่างหาก ไม่ใช่การเปลี่ยน SDK จากตัวหนึ่งไปอีกตัวหนึ่ง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — non-intrusive governance ไม่ต้องเพิ่ม dependency ในโค้ดแอปเลย เพราะ governance logic ทั้งหมดถูกย้ายไปอยู่ใน sidecar proxy ซึ่งเป็นคนละ process กับแอป นี่คือความต่างเชิงโครงสร้างจริง ไม่ใช่แค่ 'SDK คนละตัว' อย่างที่ข้อความกล่าวอ้าง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีมงานสังเกตว่า service B ในระบบเริ่มตอบสนองช้าลงเรื่อย ๆ จนบริการอื่นที่เรียก B พลอยช้าตามและเกือบล่มทั้งระบบ กลไกใดควรทำงานเพื่อป้องกันไม่ให้ปัญหาลามไปทั้งระบบ",
+      "options": [
+        {
+          "t": "Distributed tracing ที่จะหยุดปัญหาโดยอัตโนมัติทันทีที่ตรวจพบ",
+          "why": "ผิด — distributed tracing ใช้สำหรับติดตามและวิเคราะห์เส้นทางของ request เพื่อช่วยหาสาเหตุ แต่ไม่ใช่กลไกที่หยุดหรือป้องกันปัญหาการลามของความช้าโดยตรง"
+        },
+        {
+          "t": "Configuration center ที่เปลี่ยนค่า timeout ของทุกบริการให้นานขึ้นเป็นสองเท่า",
+          "why": "ผิด — การเพิ่ม timeout ไม่ได้แก้ปัญหาต้นตอ กลับยิ่งทำให้บริการอื่นรอ service B นานขึ้นและเสี่ยงลามปัญหาไปมากกว่าเดิม"
+        },
+        {
+          "t": "Circuit breaker ที่ตัดการเรียกไปยัง service B ชั่วคราวเพื่อรักษาความพร้อมใช้งานของระบบโดยรวม",
+          "why": "ถูกต้อง — นี่คือสถานการณ์ตรงตัวของ circuit breaker ตามสไลด์หน้า 23: เมื่อ downstream (service B) ช้าลงเรื่อย ๆ จนกระทบระบบ upstream จะหยุดเรียกไปชั่วคราวเพื่อปกป้องความพร้อมใช้งานโดยรวม"
+        },
+        {
+          "t": "Service registry ที่ลบ service B ออกจากระบบถาวรทันทีที่เริ่มช้า",
+          "why": "ผิด — service registry มีหน้าที่เก็บข้อมูลตำแหน่ง ไม่ใช่กลไกตัดสินใจเรื่องการปกป้องระบบจากบริการที่มีปัญหา และการลบถาวรก็ไม่เหมาะกับปัญหาที่อาจเป็นแค่ชั่วคราว"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายข้อจำกัดของ SOA ที่ทำให้วงการหันไปหา microservice ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "SOA ใช้ได้กับภาษาโปรแกรมมิงเดียวเท่านั้นจึงต้องเปลี่ยนไปใช้ microservice ซึ่งไม่ผูกภาษาเลย",
+          "why": "ผิด — แม้สไลด์จะระบุว่าเทคโนโลยีของ SOA มักผูกภาษาเดียว แต่ microservice ก็ยังมี framework บางตัว (เช่น Spring Cloud) ที่ผูกภาษา Java อยู่ดี ไม่ใช่ว่า microservice 'ไม่ผูกภาษาเลย' ทุกกรณี (ขึ้นกับว่าเลือก framework แบบ intrusive หรือ non-intrusive)"
+        },
+        {
+          "t": "SOA ไม่รองรับการสื่อสารข้ามระบบเลยจึงต้องเปลี่ยนไปใช้ microservice",
+          "why": "ผิด — SOA มีการสื่อสารข้ามระบบผ่าน ESB อยู่แล้ว ปัญหาไม่ได้อยู่ที่ 'ไม่รองรับการสื่อสาร' แต่อยู่ที่ ESB กลายเป็นคอขวดเมื่อ traffic สูง"
+        },
+        {
+          "t": "SOA ใช้ฐานข้อมูลรวมเดียวกันทั้งหมดเหมือน monolith จึงต้องเปลี่ยนเป็น microservice",
+          "why": "ผิด — SOA แยกฐานข้อมูลตามระบบธุรกิจแล้วตามภาพสไลด์หน้า 8 (Order system database, CRM database, Logistics system database แยกกัน) ไม่ได้ใช้ฐานข้อมูลรวมเดียวเหมือน monolith"
+        },
+        {
+          "t": "ESB ใน SOA เป็นจุดกลางที่ทุกการสื่อสารต้องผ่าน ทำให้ scale เชิงเส้นได้จำกัดและกลายเป็นคอขวดเมื่อระบบโต ขณะที่ microservice ให้บริการคุยกันตรงและ scale แยกอิสระได้",
+          "why": "ถูกต้อง — สไลด์หน้า 10 ระบุข้อจำกัดของ ESB ตรงว่า 'has limited linear scalability and costs more' ซึ่งเป็นเหตุผลหลักที่ microservice ออกแบบมาให้ไม่มีคอขวดกลางแบบนี้ โดยให้บริการคุยกันโดยตรงและ scale แยกอิสระต่อบริการ"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "num",
+      "q": "ระบบ e-commerce ใช้สถาปัตยกรรม microservice โดยมี service gateway 1 ตัว เชื่อมกับบริการภายใน 5 ตัว (Order, Payment, Inventory, User, Notification) แต่ละบริการมี instance เฉลี่ยตัวละ 3 instance เพื่อรองรับโหลด รวมทั้งระบบ (ไม่นับ gateway) มี instance ที่ต้อง register กับ registry center กี่ instance",
+      "answer": 15,
+      "tol": 0,
+      "unit": "instance",
+      "explain": "5 บริการ × 3 instance ต่อบริการ = 15 instance ที่ต้อง register instance ของตัวเองกับ registry center ตามกลไกในสไลด์หน้า 37 (แต่ละ instance ต้อง register แยกกันเพราะแต่ละ instance มี IP/port ของตัวเอง) โจทย์ระบุว่าไม่นับ gateway จึงไม่บวกเพิ่ม",
+      "wrongHint": "ถ้าตอบ 5 แสดงว่านับแค่จำนวนบริการ ไม่ได้คูณด้วยจำนวน instance ต่อบริการ — จำไว้ว่าที่ registry center ต้อง register เป็นระดับ instance ไม่ใช่ระดับบริการ เพราะแต่ละ instance มี IP/port ต่างกัน"
+    },
+    {
+      "type": "tf",
+      "q": "ServiceStage รองรับการ deploy เฉพาะ microservice application ที่เขียนด้วย Java เท่านั้น ภาษาอื่นต้องใช้แพลตฟอร์มอื่นแทน",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ServiceStage รองรับหลายภาษาและ application type ตามตารางหน้า 46 (Java, Python, PHP, Node.js, Tomcat, WordPress, Magento ฯลฯ) ไม่ได้จำกัดเฉพาะ Java เพียงภาษาเดียว"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตารางในสไลด์หน้า 46 แสดงชัดว่า ServiceStage รองรับ application type หลากหลายรวมถึง PHP, Node.js, Python และ Tomcat ไม่ได้จำกัดเฉพาะ Java เท่านั้น ตรงกับ single choice ข้อ 4 ในชุดตัวอย่างที่ตัวลวงมักอ้างว่า 'ไม่รองรับภาษาอื่น' ซึ่งผิด"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📎</span> ที่มา</p>
+  <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>05 Microservice Architecture (updated).pdf</code> ครบทั้ง 54 หน้า ตามหลักสูตร Huawei HCCDA – Cloud Native ด้วยคำอธิบายของผมเอง ไม่ได้คัดลอกสไลด์หรือ transcript คอร์สมาโดยตรง · ไดอะแกรมทุกภาพวาดขึ้นใหม่เป็น SVG ไม่ได้แปะภาพจากสไลด์ · ส่วนที่ทำเครื่องหมาย "เสริม (นอกสไลด์)" เป็นคำอธิบายเพิ่มเติมที่จำเป็นต่อการสอบจริง (โดยเฉพาะเรื่อง intrusive/non-intrusive service governance ที่ข้อสอบตัวอย่างถามซ้ำมากผิดปกติ) ไม่ใช่คำพูดของผู้สอนในคอร์ส</p>
+  <p><a href="lesson-06.html">→ ไปต่อที่บทที่ 6: Istio</a> · <a href="index.html">กลับสารบัญรวม</a></p>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>

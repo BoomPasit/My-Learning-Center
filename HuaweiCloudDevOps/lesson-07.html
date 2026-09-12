@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 7: Cloud Native DevSecOps — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 7</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ <code>07 Chapter 7 Introduction to Cloud Native DevSecOps.pdf</code> 59 หน้า<br>
+    หลักสูตร Huawei HCCDA – Cloud Native<br>
+    น้ำหนักข้อสอบ 15% (เท่ากับบทที่ 2 — หนักที่สุดร่วมกัน)
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 7: Cloud Native DevSecOps</h1>
+<p class="subtitle">Agile และ DevOps mindset, กรอบงาน HE2E DevOps ของ Huawei Cloud CodeArts, และ Serverless/FunctionGraph</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>07 Chapter 7 Introduction to Cloud Native DevSecOps.pdf</code> ทั้ง 59 หน้า · หลักสูตร Huawei HCCDA – Cloud Native · สอบ 17 กันยายน 2026</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p>
+  <p>สไลด์คือ <em>โครงร่าง</em> ของสิ่งที่ผู้สอนพูด ไม่ใช่เนื้อหาเต็ม บทเรียนนี้จึงขยายทุกหัวข้อบนสไลด์ให้เป็นคำอธิบายเต็ม ๆ ด้วยคำพูดของผมเอง (ไม่ได้คัดลอกสไลด์หรือ transcript คอร์สมาตรง ๆ) พร้อมตัวอย่างและเหตุผลเบื้องหลัง อ่านเรียงจากบนลงล่างได้เลย</p>
+  <p>บทนี้มีน้ำหนักข้อสอบ <strong>15% เท่ากับบทที่ 2</strong> (หนักที่สุดร่วมกับบทที่ 2) แม้คลิปวิดีโอต้นฉบับจะสั้นเพียง ~29 นาที แต่จากการวิเคราะห์ข้อสอบตัวอย่าง จุดที่ถูกถามซ้ำ ๆ ในบทนี้คือ นิยาม DevOps (วัฒนธรรม vs เครื่องมือ), หลัก agile (value-driven vs plan-driven), นิยาม continuous integration (อะไรขับอะไร), และมาตรการความปลอดภัยที่แยกตาม phase ของ SDLC — บทเรียนนี้จึงเขียนละเอียดกว่าที่ความยาวคลิปจะบ่งบอก เพื่อไม่ให้พลาดจุดเหล่านี้</p>
+  <p>ท้ายทุกหัวข้อย่อยจะมีชุดคำถามให้ลองตอบ <strong>กดตอบแล้วเฉลยทันที</strong> พร้อมบอกว่าทำไมตัวเลือกที่คุณเลือกถึงผิด ถ้าตอบผิดเยอะให้กลับไปอ่านหัวข้อนั้นใหม่แล้วกด "ลองใหม่"</p>
+  <p>กล่องสีต่าง ๆ มีความหมายต่างกัน: <span style="color:var(--info)"><strong>ฟ้า</strong></span> = เป้าหมายการเรียนรู้, <span style="color:var(--ok)"><strong>เขียว</strong></span> = สรุปประเด็นสำคัญ, <span style="color:var(--warn)"><strong>เหลือง</strong></span> = จุดที่สไลด์คลุมเครือหรือคนมักเข้าใจผิด, <span style="color:var(--extra)"><strong>ม่วง</strong></span> = ความรู้เสริมที่<strong>ไม่มีอยู่บนสไลด์เล่มนี้</strong> (ผมเติมให้เพื่อความเข้าใจ ไม่ใช่คำพูดของผู้สอน)</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ… (Objectives จากสไลด์หน้า 3)</p>
+  <ul>
+    <li>อธิบายได้ว่า agile software development (การพัฒนาซอฟต์แวร์แบบคล่องตัว) และ DevOps คืออะไร สัมพันธ์กันอย่างไร และทำไม DevOps จึงเป็นวัฒนธรรมไม่ใช่แค่ชุดเครื่องมือ</li>
+    <li>แยกความแตกต่างระหว่าง continuous integration (CI), continuous delivery และ continuous deployment ได้ถูกต้อง ไม่สับสนว่าอะไรขับอะไร</li>
+    <li>อธิบายกรอบงาน HE2E (Huawei End-to-End) DevOps framework ได้ครบทุกช่วง พร้อมบอกได้ว่า CodeArts service ตัวไหนอยู่ช่วงไหน</li>
+    <li>อธิบาย shift-left security (การขยับความปลอดภัยมาทำตั้งแต่ต้น) และบอกมาตรการความปลอดภัยที่ตรงกับแต่ละ phase ของ SDLC ได้</li>
+    <li>อธิบาย serverless computing และ Huawei Cloud FunctionGraph ได้ ทั้งแนวคิด BaaS/FaaS และสถานการณ์ที่เหมาะสม</li>
+  </ul>
+</div>
+
+<h4>โครงเรื่องของบท (Outline จากสไลด์หน้า 4)</h4>
+<p>สไลด์วางลำดับไว้ 3 หัวข้อใหญ่ตรงตัว: <strong>1. Agile Development and DevOps Mindset</strong> (แนวคิด agile และ DevOps) → <strong>2. HE2E DevOps Framework and CodeArts</strong> (กรอบงานและเครื่องมือของ Huawei) → <strong>3. Serverless Programming and Huawei Cloud FunctionGraph</strong> บทเรียนนี้เดินตามลำดับเดิมของสไลด์ เพราะเป็นเหตุเป็นผลกันอยู่แล้ว: ต้องเข้าใจ mindset ก่อน ถึงจะเข้าใจว่าทำไมต้องมีกรอบงานและเครื่องมือแบบ HE2E/CodeArts แล้วจึงปิดท้ายด้วยสถาปัตยกรรมยุคใหม่ที่สุดคือ serverless</p>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> Agile Development และ DevOps Mindset</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไมองค์กรยุคใหม่ถึงต้องการ agile development และ DevOps มากขึ้นเรื่อย ๆ</li>
+    <li>บอกความแตกต่างหลักระหว่าง agile กับ waterfall ได้ (value-driven vs plan-driven)</li>
+    <li>อธิบายบทบาทหลัก 3 บทบาทของ Scrum ได้ (Product Owner, Scrum Master, Team)</li>
+    <li>ให้นิยาม DevOps ได้ถูกต้อง และอธิบายได้ว่าทำไม DevOps จึงเป็นวัฒนธรรม/แนวปฏิบัติ ไม่ใช่แค่เครื่องมือ</li>
+    <li>อธิบาย DevOps lifecycle ได้ครบทุกขั้น พร้อมบอกได้ว่า CI/CD ครอบคลุมช่วงไหนของ lifecycle</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 ความท้าทายขององค์กรยุคใหม่ และวิวัฒนาการของโมเดล R&amp;D ซอฟต์แวร์</h3>
+
+<p>สไลด์หน้า 5 เปิดเรื่องด้วยความท้าทาย 3 ด้านที่องค์กรยุคใหม่เจอพร้อมกัน ซึ่งเป็นแรงผลักดันให้ต้องเปลี่ยนวิธีทำงาน:</p>
+<ul>
+  <li><strong>Frequent delivery and fast R&amp;D (ส่งมอบบ่อยและพัฒนาไว):</strong> ธุรกิจต้องการออกฟีเจอร์เล็ก ๆ วันละครั้ง แต่ release จริงยังทำได้แค่ทุกสองสัปดาห์ ต้องการทั้งความเร็วในการส่งมอบและ feedback รวมถึงแนวคิดแบบ lean startup (สตาร์ทอัปแบบลีน คือทดลองเร็ว เรียนรู้เร็ว)</li>
+  <li><strong>Complex deployment and release across regions (การ deploy/release ข้ามภูมิภาคที่ซับซ้อน):</strong> การทำงานร่วมกันข้ามภูมิภาคไม่มีประสิทธิภาพ สภาพแวดล้อมพัฒนา/ทดสอบ/โปรดักชันไม่ตรงกัน (inconsistent) และต้อง deploy/release พร้อมกันในหลายภูมิภาค จึงต้องการแพลตฟอร์มเดียวที่ครบวงจร (one-stop) สำหรับพัฒนา ทดสอบ deploy และ O&amp;M (operations and maintenance)</li>
+  <li><strong>High reliability and security (ความน่าเชื่อถือและความปลอดภัยสูง):</strong> ต้องการความน่าเชื่อถือแบบ 24/7 มีข้อกำหนดความปลอดภัยสูงสำหรับบริการบน public cloud และป้องกันการส่ง/เก็บข้อมูล R&amp;D หลักแบบไม่ปลอดภัย</li>
+</ul>
+
+<p>สไลด์หน้า 6 อธิบายวิวัฒนาการของโมเดลการพัฒนาซอฟต์แวร์ว่าเป็นเส้นทางต่อเนื่องจากแนวคิดการบริหารคุณภาพยุคก่อน ๆ ไม่ได้เกิดขึ้นลอย ๆ: เริ่มจาก <strong>Deming's total quality management (TQM, การบริหารคุณภาพโดยรวมของ Deming)</strong> และแนวคิด <strong>Kaizen (ไคเซ็น การปรับปรุงต่อเนื่อง) และ lean startup</strong> ไปจนถึง <strong>IT service management และ ITIL (information technology infrastructure library กรอบงานมาตรฐานบริการ IT)</strong> ควบคู่กับวิวัฒนาการของสถาปัตยกรรมระบบจาก hosts (เมนเฟรม) → client/server → service-oriented → cloud/APIs หลักการเบื้องหลังที่สไลด์ยกมาคือ statistical process control (การควบคุมกระบวนการเชิงสถิติ), continuous improvement (การปรับปรุงต่อเนื่อง), just-in-time (JIT ผลิตตามความต้องการพอดี), flow production (การผลิตแบบไหลลื่น) และ "people, process, and technology" (คน กระบวนการ และเทคโนโลยี) ซึ่งทั้งหมดนี้ผลักดันให้เกิด "call for agile development" (เรียกร้องให้มี agile) แล้วต่อยอดไปสู่ "better DevOps" (DevOps ที่ดีกว่า) ในที่สุด</p>
+
+<p>สไลด์สรุปหลักการ 4 ข้อที่เชื่อมทุกอย่างเข้าด้วยกัน:</p>
+<ol>
+  <li>โฟกัสงานที่มีมูลค่าและความสำคัญสูงสุดก่อน</li>
+  <li>ทำให้สำเร็จทีละขั้นด้วยการพัฒนาต่อเนื่อง (continuous R&amp;D)</li>
+  <li>ยอมรับการเปลี่ยนแปลง และปล่อยผลิตภัณฑ์ตามความต้องการตลาดและศักยภาพการพัฒนาจริง</li>
+  <li>ร่วมสร้างนวัตกรรมกับลูกค้า และขับเคลื่อนการพัฒนาด้วยฝั่ง operations</li>
+</ol>
+
+<p>สังเกตว่าหลักการข้อ 3 นี้คือรากของแนวคิด "value-driven" ที่จะพูดถึงในหัวข้อถัดไป และหลักการข้อ 4 คือรากของคำว่า DevOps เอง (การรวม development กับ operations)</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 1.1</p>
+  <ul>
+    <li>องค์กรยุคใหม่เจอ 3 ความท้าทายพร้อมกัน: ส่งมอบเร็ว/บ่อย, deploy/release ข้ามภูมิภาคที่ซับซ้อน, และต้องการความน่าเชื่อถือ+ความปลอดภัยสูง</li>
+    <li>Agile และ DevOps ไม่ได้เกิดขึ้นลอย ๆ แต่สืบทอดแนวคิดจาก TQM, Kaizen, lean, ITIL มาต่อยอด</li>
+    <li>หลักการที่เชื่อม agile กับ DevOps เข้าด้วยกันคือ: โฟกัสมูลค่าสูงสุด, ทำทีละขั้นต่อเนื่อง, ยอมรับการเปลี่ยนแปลง, และร่วมมือกับทั้งลูกค้าและฝั่ง operations</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.1 — ความท้าทายและวิวัฒนาการของ R&D",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทหนึ่งมีทีมพัฒนาในสามประเทศ พบว่าสภาพแวดล้อมพัฒนา ทดสอบ และโปรดักชันของแต่ละทีมไม่ตรงกัน ทำให้โค้ดที่รันได้ในเครื่องพัฒนากลับพังตอน deploy จริง ปัญหานี้ตรงกับความท้าทายข้อใดตามสไลด์มากที่สุด",
+      "options": [
+        {
+          "t": "Complex deployment and release across regions — การ deploy/release ข้ามภูมิภาคที่ซับซ้อนและสภาพแวดล้อมไม่สอดคล้องกัน",
+          "why": "ถูกต้อง — สไลด์หน้า 5 ระบุตรงว่าปัญหานี้คือ 'inconsistent R&D, production-like, and production environments' ซึ่งเป็นส่วนหนึ่งของความท้าทายด้าน deployment/release ข้ามภูมิภาค"
+        },
+        {
+          "t": "Frequent delivery and fast R&D — ต้องการส่งมอบฟีเจอร์บ่อยขึ้น",
+          "why": "ผิด — โจทย์ไม่ได้พูดถึงความถี่ในการส่งมอบ แต่พูดถึงความไม่ตรงกันของสภาพแวดล้อมระหว่าง dev/test/production"
+        },
+        {
+          "t": "High reliability and security — ต้องการความน่าเชื่อถือ 24/7",
+          "why": "ผิด — โจทย์พูดถึงความไม่สอดคล้องของสภาพแวดล้อม ไม่ใช่เรื่องความน่าเชื่อถือของระบบขณะให้บริการ"
+        },
+        {
+          "t": "Insecure transmission and storage of core R&D data",
+          "why": "ผิด — นี่คือประเด็นด้านความปลอดภัยของข้อมูล ไม่เกี่ยวกับความไม่สอดคล้องของสภาพแวดล้อมที่โจทย์อธิบาย"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ แนวคิด agile และ DevOps เกิดขึ้นแยกขาดจากแนวคิดการบริหารคุณภาพยุคก่อนหน้า เช่น TQM และ Kaizen โดยสิ้นเชิง",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — agile และ DevOps สืบทอดแนวคิดมาจาก TQM, Kaizen, lean startup และ ITIL ตามที่สไลด์แสดงเป็นเส้นเวลาวิวัฒนาการ ไม่ใช่แนวคิดที่เกิดขึ้นแยกขาดจากอดีต"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 6 แสดงเส้นทางวิวัฒนาการที่เชื่อมจาก Deming's TQM และ Kaizen/lean startup มาสู่การเรียกร้อง agile และ DevOps อย่างต่อเนื่อง ไม่ได้แยกขาดจากกัน"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 Agile: Value-driven ไม่ใช่ Plan-driven</h3>
+
+<p>สไลด์หน้า 7 อ้างอิง Manifesto for Agile Software Development (แถลงการณ์ agile ต้นฉบับปี 2001) ซึ่งเป็นเอกสารรากฐานที่นักพัฒนากลุ่มหนึ่งร่วมกันเขียนขึ้นเพื่อประกาศค่านิยมและหลักการของการพัฒนาซอฟต์แวร์แบบคล่องตัว (agile) — ผู้เรียนควรรู้ว่ามีเอกสารนี้อยู่และมันคือจุดกำเนิดของคำว่า "agile" ในความหมายที่ใช้กันทุกวันนี้</p>
+
+<p>ประเด็นที่สำคัญที่สุดในหัวข้อนี้ และเป็นจุดที่ข้อสอบตัวอย่างถามตรง ๆ คือความแตกต่างระหว่าง agile กับ waterfall (น้ำตก การพัฒนาแบบเป็นขั้นตอนเรียงลำดับ) ตามสไลด์หน้า 8:</p>
+
+<ul>
+  <li><strong>Waterfall เป็น plan-driven (ขับเคลื่อนด้วยแผน):</strong> requirement (ความต้องการ) ถูก<strong>กำหนดไว้ตายตัว (fixed)</strong> ตั้งแต่ต้น ส่วน resources (ทรัพยากร) และ time (เวลา) เป็นเพียงค่า<strong>ประมาณการ (estimated)</strong> ที่ต้องปรับตามความต้องการที่ fix ไว้ รูปทรงสามเหลี่ยมหัวขึ้นในสไลด์สื่อว่าฐาน (requirement) กว้างและตายตัว แต่ยอด (resource/time) แคบและต้องยืดหยุ่นตาม</li>
+  <li><strong>Agile เป็น value-driven (ขับเคลื่อนด้วยคุณค่า/มูลค่าทางธุรกิจ):</strong> resources และ time ถูก<strong>กำหนดไว้ตายตัว (fixed)</strong> ก่อน (เช่น sprint 2 สัปดาห์ ทีมขนาดเท่านี้) ส่วน features (ฟีเจอร์) ที่จะทำเป็นสิ่งที่<strong>ประมาณการ (estimated)</strong> และปรับเปลี่ยนได้ตามมูลค่าทางธุรกิจที่เปลี่ยนไป รูปทรงสามเหลี่ยมหัวกลับหัวลงสื่อว่าฐาน (resource/time) แคบและตายตัว แต่ยอด (feature) กว้างและยืดหยุ่น</li>
+</ul>
+
+<p>สไลด์เปรียบเทียบเพิ่มอีก 4 มิติระหว่าง agile กับ traditional R&amp;D (การพัฒนาแบบดั้งเดิม) เมื่อ progress (ความคืบหน้าของโปรเจกต์) เพิ่มขึ้น: agile มี <strong>visibility (การมองเห็นสถานะงาน)</strong> ที่คงที่และมองเห็นได้ตลอดตั้งแต่ต้น ในขณะที่แบบดั้งเดิมมองไม่เห็นสถานะจริงจนใกล้จบโปรเจกต์ (มองไม่เห็นแล้วโผล่มาทีเดียวตอนท้าย) เช่นเดียวกัน agile มี <strong>adaptability (ความสามารถในการปรับตัว)</strong> คงที่ตลอดโปรเจกต์ ในขณะที่แบบดั้งเดิมปรับตัวได้น้อยลงเรื่อย ๆ เมื่อโปรเจกต์ดำเนินไป ส่วน <strong>benefits (ผลประโยชน์ที่ได้)</strong> ของ agile เพิ่มขึ้นเร็วตั้งแต่ต้น (เพราะส่งมอบทีละน้อยแต่บ่อย) ในขณะที่แบบดั้งเดิมได้ผลประโยชน์ช้ากว่ามาก และ <strong>risk (ความเสี่ยง)</strong> ของ agile ลดลงเร็วตั้งแต่ต้น ในขณะที่แบบดั้งเดิมความเสี่ยงยังคงสูงอยู่นานกว่าจะลดลง</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบชอบถาม</p>
+  <p>ถ้าเจอตัวเลือกที่บอกว่า "agile เป็น plan-driven" หรือ "agile กำหนด requirement ตายตัวไว้ก่อน" ให้รู้ทันทีว่า<strong>ผิด</strong> — นั่นคือคำอธิบายของ <strong>waterfall</strong> ต่างหาก หัวใจของสไลด์หน้านี้คือ agile = <strong>value-driven</strong> (fix เวลา/ทรัพยากร ปรับ feature ตามมูลค่า) ส่วน waterfall = <strong>plan-driven</strong> (fix requirement ปรับเวลา/ทรัพยากรตามแผน) สลับกันไม่ได้เด็ดขาด</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-agile-waterfall">
+  <title id="fig-agile-waterfall">เปรียบเทียบ Waterfall (plan-driven) กับ Agile (value-driven)</title>
+  <g font-family="inherit" fill="currentColor">
+    <text x="180" y="24" text-anchor="middle" font-weight="bold" font-size="15">Waterfall</text>
+    <text x="180" y="42" text-anchor="middle" font-size="11">Plan-driven</text>
+    <rect x="60" y="52" width="240" height="20" fill="var(--bad)" fill-opacity=".25" stroke="var(--bad)"/>
+    <text x="180" y="66" text-anchor="middle" font-size="11" font-weight="bold">Fixed: Requirements</text>
+    <polygon points="180,80 100,190 260,190" fill="var(--bad)" fill-opacity=".2" stroke="var(--bad)"/>
+    <text x="180" y="140" text-anchor="middle" font-size="12" font-weight="bold">Plan-driven</text>
+    <rect x="60" y="198" width="240" height="20" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="180" y="212" text-anchor="middle" font-size="11">Estimated: Resources, Time</text>
+
+    <text x="540" y="24" text-anchor="middle" font-weight="bold" font-size="15">Agile</text>
+    <text x="540" y="42" text-anchor="middle" font-size="11">Value-driven</text>
+    <rect x="420" y="52" width="240" height="20" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="540" y="66" text-anchor="middle" font-size="11">Fixed: Resources, Time</text>
+    <polygon points="420,80 660,80 540,190" fill="var(--ok)" fill-opacity=".2" stroke="var(--ok)"/>
+    <text x="540" y="120" text-anchor="middle" font-size="12" font-weight="bold">Value-driven</text>
+    <rect x="420" y="198" width="240" height="20" fill="var(--ok)" fill-opacity=".25" stroke="var(--ok)"/>
+    <text x="540" y="212" text-anchor="middle" font-size="11" font-weight="bold">Estimated: Features</text>
+
+    <text x="360" y="250" text-anchor="middle" font-size="12" font-weight="bold">เมื่อ progress เพิ่มขึ้น →</text>
+    <text x="180" y="272" text-anchor="middle" font-size="10">visibility/adaptability ต่ำลง</text>
+    <text x="180" y="286" text-anchor="middle" font-size="10">risk ยังสูง, benefit มาช้า</text>
+    <text x="540" y="272" text-anchor="middle" font-size="10">visibility/adaptability คงที่</text>
+    <text x="540" y="286" text-anchor="middle" font-size="10">risk ลดเร็ว, benefit มาไว</text>
+  </g>
+</svg>
+<figcaption>Waterfall fix requirement ไว้ก่อนแล้วประมาณการ resource/time (plan-driven) ส่วน agile fix resource/time ไว้ก่อนแล้วประมาณการ feature ตามมูลค่า (value-driven) — เมื่อโปรเจกต์คืบหน้า agile ยังมองเห็นสถานะและปรับตัวได้ดีกว่า ความเสี่ยงลดเร็วกว่า (วาดจากแนวคิดในสไลด์หน้า 8)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.2 — Value-driven vs Plan-driven",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อความใดต่อไปนี้อธิบาย agile development ผิด",
+      "options": [
+        {
+          "t": "Agile ปรับเปลี่ยนขอบเขตฟีเจอร์ได้ตามมูลค่าทางธุรกิจที่เปลี่ยนไป",
+          "why": "ผิด (คือข้อที่ถูกต้องจริง จึงไม่ใช่คำตอบ) — ตรงกับหลัก value-driven ที่ feature เป็นตัวแปรที่ปรับได้ ไม่ใช่ตัวแปรตายตัว"
+        },
+        {
+          "t": "Agile เป็น plan-driven โดยกำหนด requirement ไว้ตายตัวตั้งแต่ต้นโปรเจกต์",
+          "why": "ถูกต้อง นี่คือข้อที่ผิด (คำตอบของโจทย์) — พฤติกรรมแบบ 'fix requirement ไว้ก่อนแล้วปรับ resource/time ตาม' คือลักษณะของ waterfall (plan-driven) ไม่ใช่ agile ซึ่งเป็น value-driven ที่ fix resource/time ไว้ก่อนแล้วปรับ feature ตามมูลค่า"
+        },
+        {
+          "t": "Agile ช่วยให้เห็นความเสี่ยงและแก้ไขได้เร็วกว่าการพัฒนาแบบดั้งเดิม",
+          "why": "ผิด (คือข้อที่ถูกต้องจริง จึงไม่ใช่คำตอบ) — เป็นข้อความต้นเรื่องของสไลด์หน้า 8 โดยตรงว่า agile ทำให้ตรวจพบและแก้ไขความเสี่ยงได้เร็วขึ้น"
+        },
+        {
+          "t": "Agile มี visibility และ adaptability สูงกว่า traditional R&D ตลอดทั้งโปรเจกต์",
+          "why": "ผิด (คือข้อที่ถูกต้องจริง จึงไม่ใช่คำตอบ) — สไลด์หน้า 8 แสดงกราฟที่ agile รักษาระดับ visibility/adaptability ได้สม่ำเสมอกว่า traditional R&D ตลอดโปรเจกต์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ในโมเดล value-driven ของ agile ทรัพยากร (resources) และเวลา (time) เป็นสิ่งที่ถูกกำหนดตายตัว ส่วนฟีเจอร์เป็นสิ่งที่ยืดหยุ่นปรับได้",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — คำอธิบายนี้ถูกต้องแล้วตามสไลด์หน้า 8 ไม่ใช่คำตอบที่ควรเลือก"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามสไลด์หน้า 8 โมเดล value-driven ของ agile fix resources และ time ไว้ก่อน (เช่น sprint ความยาวคงที่) แล้วปรับ feature ที่จะทำในแต่ละรอบตามมูลค่าทางธุรกิจ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 Scrum: ประวัติ ลักษณะ และบทบาท</h3>
+
+<p>Scrum เป็น agile project management methodology (ระเบียบวิธีบริหารโปรเจกต์แบบ agile) ที่ได้รับความนิยมที่สุดตัวหนึ่ง สไลด์หน้า 9 เล่าเส้นเวลาประวัติศาสตร์ที่ควรจำคร่าว ๆ ว่า Scrum ไม่ได้เกิดจากคนคนเดียว: เริ่มจาก Hirotaka Takeuchi และ Ikujiro Nonaka เสนอแนวคิด Scrum ครั้งแรกในบทความ "The New New Product Development Game" (1986) จากนั้น Jeff Sutherland นิยาม Scrum process สำหรับงานพัฒนาซอฟต์แวร์ที่ Easel Corporation (1993) ต่อมา Sutherland และ Ken Schwaber ทำให้ Scrum framework เป็นมาตรฐานและเผยแพร่สู่สาธารณะที่งาน OOPSLA (1995) จากนั้น Agile Manifesto และหลักการ agile ถูกตีพิมพ์พร้อมกับการก่อตั้ง Agile Alliance (2001) ปีเดียวกัน Schwaber และ Mike Beedle ตีพิมพ์หนังสือ Scrum เล่มแรก และปี 2002 Schwaber กับ Mike Cohn ร่วมก่อตั้ง Scrum Alliance — ประเด็นสำคัญคือ Scrum เกิดขึ้น<strong>ก่อน</strong> Agile Manifesto ด้วยซ้ำ แล้วภายหลังถูกจัดว่าเป็นหนึ่งใน agile methods (วิธีปฏิบัติแบบ agile)</p>
+
+<p>สไลด์หน้า 10 สรุปคุณลักษณะ 3 ข้อของ Scrum: <strong>the art of "possibility"</strong> (ศิลปะแห่ง "ความเป็นไปได้" คือโฟกัสสิ่งที่ทำได้จริงในแต่ละช่วงเวลา แทนที่จะวางแผนทุกอย่างล่วงหน้า), <strong>self-organized and self-managed team</strong> (ทีมจัดการตัวเองและบริหารตัวเอง ไม่ต้องมีผู้จัดการสั่งงานละเอียดทุกขั้นตอน), และ <strong>face-to-face communication</strong> (สื่อสารกันแบบเห็นหน้า เพื่อลดความคลาดเคลื่อนของข้อมูล) พฤติกรรมย่อยที่เกี่ยวข้องคือการ delegate power (มอบอำนาจ), promote communication (ส่งเสริมการสื่อสาร) และ focus on the present (โฟกัสปัจจุบัน ไม่ใช่วางแผนไกลเกินจำเป็น)</p>
+
+<p>สไลด์หน้า 11 ระบุ 3 บทบาทหลักของ Scrum ซึ่งเป็นจุดที่ควรจำให้แม่น เพราะข้อสอบมักถามว่าใครทำหน้าที่อะไร:</p>
+
+<table>
+<caption>บทบาทหลักใน Scrum และหน้าที่ (สไลด์หน้า 11)</caption>
+<thead><tr><th>บทบาท</th><th>จำนวน</th><th>หน้าที่หลัก</th></tr></thead>
+<tbody>
+<tr><td><strong>Product Owner (PO)</strong></td><td>มีได้ <strong>คนเดียว</strong> ในทีม</td><td>จัดการ product backlog (รายการงานที่ต้องทำ) ให้โปร่งใสต่อลูกค้าและทีม, จัดลำดับความสำคัญของงาน, ประมาณ workload ร่วมกับทีม, รับผิดชอบผลลัพธ์โปรเจกต์และดูแล ROI (return on investment ผลตอบแทนการลงทุน)</td></tr>
+<tr><td><strong>Scrum Master</strong></td><td>1 คน</td><td>นำทีมไปสู่คุณค่า/แนวปฏิบัติ/ข้อกำหนดของ Scrum, จัดการโปรเจกต์แบบ Scrum, นำทีมให้มีประสิทธิภาพและคุณภาพสูงขึ้น, ปกป้องทีมจากการรบกวนจากภายนอก, ส่งเสริมความร่วมมือระหว่างบทบาทต่าง ๆ, ช่วยให้ PO ใช้ศักยภาพทีมได้เต็มที่ — <strong>ไม่ได้บริหารจัดการทีม (does not manage the team)</strong> โดยตรง</td></tr>
+<tr><td><strong>Team</strong></td><td>แนะนำ 5-9 คน</td><td>เป็น cross-functional (ข้ามสายงาน: โปรแกรมเมอร์, เทสเตอร์, นักออกแบบ, DBA, สถาปนิก) ทุกคนมีส่วนร่วมในการพัฒนาผลิตภัณฑ์, บริหารจัดการตัวเอง ไม่มีตำแหน่งหรือทีมย่อย, สมาชิกจะเปลี่ยนได้เฉพาะระหว่าง iteration หรือ release เพื่อผลลัพธ์ที่ดีที่สุด</td></tr>
+</tbody>
+</table>
+
+<p>จุดที่ควรสังเกตเป็นพิเศษ: Scrum Master <strong>ไม่ใช่</strong>ผู้จัดการทีมในความหมายดั้งเดิม (ไม่สั่งงานลูกน้อง) แต่ทำหน้าที่เป็น facilitator (ผู้อำนวยความสะดวก) และปกป้องทีม ส่วน PO เป็นคนเดียวที่ตัดสินใจเรื่องลำดับความสำคัญของ backlog ไม่ใช่ทีมทั้งหมดโหวตกันเอง</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 1.3</p>
+  <ul>
+    <li>Scrum เกิดจาก Takeuchi/Nonaka (1986) → Sutherland ทำเป็น process (1993) → Sutherland/Schwaber มาตรฐาน (1995) → เกิดพร้อม Agile Manifesto และ Scrum Alliance (2001-2002)</li>
+    <li>3 คุณลักษณะ: art of possibility, self-organized team, face-to-face communication</li>
+    <li>3 บทบาท: PO (คนเดียว จัดการ backlog/ROI), Scrum Master (นำสู่คุณค่า Scrum ไม่ใช่ผู้จัดการทีม), Team (5-9 คน cross-functional จัดการตัวเอง)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.3 — บทบาทและลักษณะของ Scrum",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาแห่งหนึ่งกำลังเลือกว่าจะทำฟีเจอร์ A หรือฟีเจอร์ B ก่อนในสปรินต์ถัดไป ตามหลัก Scrum ใครเป็นผู้มีอำนาจตัดสินใจเรื่องลำดับความสำคัญนี้",
+      "options": [
+        {
+          "t": "ทีมทั้งหมดร่วมกันโหวตตัดสินใจ เพราะ Scrum เน้นการจัดการตัวเอง",
+          "why": "ผิด — แม้ทีมจะ self-managed ในการทำงานประจำวัน แต่การจัดลำดับความสำคัญของ product backlog เป็นหน้าที่เฉพาะของ PO ตามสไลด์"
+        },
+        {
+          "t": "ลูกค้าเป็นผู้ตัดสินใจโดยตรงกับทีมพัฒนา",
+          "why": "ผิด — PO ทำหน้าที่เป็นตัวแทนจัดการ backlog ให้โปร่งใสต่อลูกค้าและทีม แต่การตัดสินใจลำดับความสำคัญเป็นหน้าที่ของ PO ไม่ใช่ลูกค้าตัดสินใจตรงกับทีม"
+        },
+        {
+          "t": "Product Owner เพราะเป็นผู้จัดการ product backlog และจัดลำดับความสำคัญของงานแต่เพียงผู้เดียว",
+          "why": "ถูกต้อง — ตามสไลด์หน้า 11 PO มีหน้าที่ 'manages the product backlog... and prioritizes work items in the product backlog' และมีได้เพียงคนเดียวในทีม"
+        },
+        {
+          "t": "Scrum Master เพราะเป็นผู้บริหารจัดการทีมและสั่งงาน",
+          "why": "ผิด — สไลด์ระบุตรงว่า Scrum Master 'does not manage the team' หน้าที่ของเขาคือนำทีมสู่คุณค่า Scrum และปกป้องทีม ไม่ใช่ตัดสินใจเรื่องลำดับความสำคัญของ backlog"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ Scrum เกิดขึ้นภายหลังการตีพิมพ์ Agile Manifesto ในปี 2001 โดยถูกออกแบบมาเพื่อรองรับหลักการ agile ที่มีอยู่ก่อนแล้ว",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Scrum เกิดขึ้นก่อน Agile Manifesto หลายปี (1986-1995) แล้วภายหลังถูกจัดว่าเป็นหนึ่งใน agile methods เมื่อ Agile Manifesto ถูกตีพิมพ์ในปี 2001"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตามเส้นเวลาในสไลด์หน้า 9 Jeff Sutherland นิยาม Scrum process ตั้งแต่ปี 1993 และ Sutherland กับ Schwaber ทำให้เป็นมาตรฐานตั้งแต่ปี 1995 ซึ่งเกิดขึ้นก่อน Agile Manifesto ปี 2001"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ตามสไลด์ ขนาดทีม Scrum ที่แนะนำคือกี่คน (ตอบด้วยจำนวนขั้นต่ำที่แนะนำ)",
+      "answer": 5,
+      "tol": 0,
+      "unit": "คน",
+      "explain": "สไลด์หน้า 11 ระบุ 'Recommended size: 5-9 people' ขั้นต่ำที่แนะนำคือ 5 คน",
+      "wrongHint": "ถ้าตอบ 9 แสดงว่าจำค่าสูงสุดแทนค่าต่ำสุด ช่วงที่แนะนำคือ 5 ถึง 9 คน"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-4">1.4 DevOps คืออะไร — วัฒนธรรม ไม่ใช่แค่เครื่องมือ</h3>
+
+<p>นี่คือหัวข้อที่<strong>ข้อสอบถามบ่อยที่สุด</strong>ในบทนี้ สไลด์หน้า 12 ให้นิยาม DevOps โดยอ้างอิง Wikipedia ว่า DevOps (คำผสมของ development + operations) คือ <strong>"a kind of culture, movement, or practice"</strong> (วัฒนธรรม ขบวนการ หรือแนวปฏิบัติ) ที่เน้นการสื่อสารและความร่วมมือระหว่างนักพัฒนาซอฟต์แวร์กับบุคลากรฝ่าย IT operations (O&amp;M) พร้อมกับ automate การส่งมอบซอฟต์แวร์และการเปลี่ยนแปลง infrastructure ทำให้การ build, test, และ release ซอฟต์แวร์เร็วขึ้น บ่อยขึ้น และน่าเชื่อถือมากขึ้น</p>
+
+<p>สังเกตคำในนิยามให้ดี: DevOps ถูกนิยามว่าเป็น <strong>culture, movement, or practice</strong> — ไม่มีคำว่า "tool" หรือ "toolset" อยู่ในนิยามหลักเลย เครื่องมืออัตโนมัติ (automation) เป็นเพียง<strong>ผลลัพธ์หรือตัวช่วย</strong>ที่เกิดจากวัฒนธรรมนี้ ไม่ใช่ตัว DevOps เอง สไลด์ยังยกความเห็นของผู้เชี่ยวชาญมาเสริมความชัดเจนของประเด็นนี้:</p>
+
+<ul>
+  <li><strong>DevOps experts (ความเห็นทั่วไป):</strong> DevOps มุ่งการทำงานร่วมกันแบบแอคทีฟระหว่าง deployment กับ O&amp;M silos (ไซโล/แผนกที่แยกกัน) หมายถึง "collaboration and optimization across the whole organization" แม้กระทั่งนอกเหนือจาก IT (HR, การเงิน) และข้ามพรมแดนบริษัท (ซัพพลายเออร์) — DevOps ทำให้ time to market เร็วขึ้น ลด IT waste และเพิ่มประสิทธิผลขององค์กร</li>
+  <li><strong>Amazon:</strong> DevOps เป็นคำใหม่ที่เน้นความร่วมมือ การสื่อสาร และการผสานรวมระหว่างนักพัฒนากับ IT operations เป็น umbrella term (คำร่ม) ที่บางคนอธิบายว่าเป็น <strong>"philosophy, cultural change, and paradigm shift"</strong> (ปรัชญา การเปลี่ยนแปลงวัฒนธรรม และการเปลี่ยนกระบวนทัศน์) DevOps ทำให้ Amazon ขยาย agility จากฝั่งซอฟต์แวร์ไปถึงฝั่งธุรกิจและ operations ได้</li>
+  <li><strong>Microsoft:</strong> ระบุตรงที่สุดว่า "DevOps workflow is more than a technology or a tool set. <strong>It is a mindset that requires cultural evolution.</strong>" (มันคือ mindset ที่ต้องอาศัยวิวัฒนาการทางวัฒนธรรม ไม่ใช่แค่เทคโนโลยีหรือชุดเครื่องมือ) และ DevOps ควรถูกมองเป็น "a journey, not a destination" (การเดินทาง ไม่ใช่จุดหมายปลายทาง) ที่ต้องค่อย ๆ implement ผ่านโปรเจกต์ที่กำหนดขอบเขตอย่างเหมาะสม เพื่อพิสูจน์ความสำเร็จ เรียนรู้ และวิวัฒน์ต่อไป</li>
+</ul>
+
+<p>สไลด์ยังแบ่งขอบเขตงานของ DevOps เป็นสองฝั่งที่ทำงานร่วมกัน: ฝั่ง application development เน้น code building, code coverage, unit testing, packaging, และ deployment ส่วนฝั่ง infrastructure เน้น provisioning (การจัดสรรทรัพยากร), configuration, orchestration, และ deployment — ทั้งสองฝั่งต้องประสานกันจึงจะเป็น DevOps ที่สมบูรณ์ ไม่ใช่แค่ฝั่งใดฝั่งหนึ่ง</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบถามบ่อยที่สุดในบทนี้</p>
+  <p>ถ้าเจอข้อความว่า "DevOps คือชุดเครื่องมือ (a set of tools)" หรือ "DevOps คือเทคโนโลยีอย่างหนึ่ง" ให้ตอบว่า<strong>ผิด</strong>ทันที — ทั้ง Wikipedia, Amazon, และ Microsoft ที่สไลด์อ้างถึงต่างพูดตรงกันว่า DevOps คือ <strong>culture / mindset / philosophy</strong> เครื่องมือและ automation เป็นแค่สิ่งที่ทำให้วัฒนธรรมนี้เกิดผลจริง ไม่ใช่ตัวแก่นของ DevOps เอง — Microsoft พูดชัดที่สุดว่า "more than a technology or a tool set... a mindset that requires cultural evolution"</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.4 — นิยาม DevOps",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "DevOps คือชุดเครื่องมือ (toolset) สำหรับ automate การ build และ deploy ซอฟต์แวร์ ซึ่งเป็นนิยามหลักตามที่สไลด์อ้างอิงจาก Wikipedia",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 12 นิยาม DevOps ว่าเป็น 'a kind of culture, movement, or practice' ไม่ใช่ toolset โดยตรง เครื่องมือ automation เป็นเพียงส่วนหนึ่งของแนวปฏิบัตินี้ ไม่ใช่ตัวนิยามหลัก"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — DevOps ถูกนิยามเป็นวัฒนธรรม ขบวนการ หรือแนวปฏิบัติ (culture, movement, or practice) ตาม Wikipedia และทั้ง Amazon กับ Microsoft ก็ย้ำตรงกันว่ามันคือ mindset/philosophy ไม่ใช่แค่เครื่องมือ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีม IT แห่งหนึ่งซื้อเครื่องมือ CI/CD ราคาแพงมาใช้ แต่ทีมพัฒนากับทีม operations ยังคงทำงานแยกกันโดยไม่สื่อสารกัน ไม่มีการร่วมรับผิดชอบผลลัพธ์ร่วมกัน ตามนิยามของ Microsoft ในสไลด์ องค์กรนี้ถือว่าได้ทำ DevOps สำเร็จแล้วหรือไม่",
+      "options": [
+        {
+          "t": "สำเร็จแล้ว — เพราะ CI/CD คือหัวใจของ DevOps อยู่แล้ว",
+          "why": "ผิด — CI/CD เป็นแนวปฏิบัติที่ DevOps มักใช้ แต่ไม่ใช่ตัวกำหนดว่า DevOps สำเร็จหรือไม่ หัวใจสำคัญคือวัฒนธรรมความร่วมมือระหว่าง dev และ ops ซึ่งยังไม่เกิดขึ้นในสถานการณ์นี้"
+        },
+        {
+          "t": "ยัง — แต่เป็นเพราะเครื่องมือ CI/CD ยังไม่ทันสมัยพอ ต้องซื้อเครื่องมือเพิ่ม",
+          "why": "ผิด — ปัญหาไม่ได้อยู่ที่ความทันสมัยของเครื่องมือ แต่อยู่ที่การขาดความร่วมมือและวัฒนธรรมร่วมกันระหว่างทีม ซึ่งเป็นแก่นของ DevOps ตามนิยามในสไลด์"
+        },
+        {
+          "t": "สำเร็จแล้ว — เพราะมีเครื่องมือ CI/CD ที่ทันสมัยครบแล้ว",
+          "why": "ผิด — ขัดกับนิยามของทั้ง Wikipedia, Amazon และ Microsoft ที่สไลด์อ้างถึง ซึ่งย้ำตรงกันว่า DevOps คือวัฒนธรรมและการทำงานร่วมกัน เครื่องมือเพียงอย่างเดียวไม่เพียงพอ"
+        },
+        {
+          "t": "ยัง — เพราะ DevOps ต้องอาศัยการเปลี่ยนแปลงวัฒนธรรมและ mindset ของคนในองค์กร ไม่ใช่แค่มีเครื่องมือ",
+          "why": "ถูกต้อง — Microsoft ระบุตรงในสไลด์ว่า 'DevOps workflow is more than a technology or a tool set. It is a mindset that requires cultural evolution' การมีเครื่องมือเพียงอย่างเดียวโดยไม่มีความร่วมมือระหว่าง dev กับ ops จึงยังไม่ใช่ DevOps ที่แท้จริง"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-5">1.5 DevOps Lifecycle และความสัมพันธ์กับ Agile</h3>
+
+<p>สไลด์หน้า 13 แสดงภาพรวม DevOps lifecycle (วงจรชีวิตของ DevOps) ที่ผูก Dev กับ Ops ไว้ในกรอบเดียวกันภายใต้ <strong>Culture (วัฒนธรรม)</strong> — Dev และ Ops "Share" (แบ่งปัน) ความรับผิดชอบร่วมกัน โดยมีเป้าหมายคือ "break down barriers" (ทลายกำแพงระหว่างสองฝ่าย) ขั้นตอนหลักที่วนต่อเนื่องคือ: <strong>Planning (วางแผน) → Coding (เขียนโค้ด) → Build (สร้าง/คอมไพล์) → Verification (ตรวจสอบ) → Release (ปล่อยเวอร์ชัน) → Deployment (นำไปใช้งานจริง) → O&amp;M (operations and maintenance)</strong></p>
+
+<p>สไลด์ระบุตำแหน่งของ CI และ CD บนเส้นเวลานี้ชัดเจน: <strong>CI (continuous integration)</strong> ครอบคลุมตั้งแต่ Planning ถึงประมาณ Build/Verification ส่วนต้น ในขณะที่ <strong>CD (continuous delivery/deployment)</strong> ครอบคลุมช่วงที่กว้างกว่า ตั้งแต่ Coding ยาวไปถึง Release และ Deployment — แนวคิดนี้ตรงกับที่จะอธิบายละเอียดในหัวข้อ 2.6 ว่า CD เป็นส่วนขยายของ CI ที่ครอบคลุมมากกว่า ถัดจากนั้นมี <strong>Automation (การทำงานอัตโนมัติ)</strong> ที่ครอบคลุมตั้งแต่ Build ยาวไปถึง Deployment และ <strong>Monitoring (การเฝ้าติดตาม)</strong> ที่ครอบคลุมตั้งแต่ Build ยาวไปจนถึง O&amp;M ซึ่งกว้างที่สุด</p>
+
+<p>องค์ประกอบด้านล่างสุดของภาพคือ <strong>Measurement (การวัดผล)</strong> ซึ่งประกอบด้วย Monitoring, Metrics (ตัวชี้วัด), และ Analysis (การวิเคราะห์) โดยผลจากการวัดผลจะถูกป้อนกลับ (Feedback) ไปยัง Planning เพื่อวนรอบใหม่ — นี่คือหัวใจของ "loop" แบบ DevOps ที่ไม่มีจุดจบตายตัว สไลด์ยังใส่สัญลักษณ์วงกลมลูกศรของ <strong>Agile</strong> ไว้ฝั่ง Dev และ <strong>Lean</strong> ไว้ฝั่ง Ops เพื่อสื่อว่า Agile เป็นแนวคิดขับเคลื่อนฝั่งพัฒนา ในขณะที่ Lean (การจัดการแบบลีน ลดของเสีย) ขับเคลื่อนฝั่ง operations แต่ทั้งสองวงกลมนี้เชื่อมกันด้วย Feedback loop เดียวกัน</p>
+
+<p>สไลด์หน้า 14 อ้างอิง EXIN DevOps Master White Paper (จัดพิมพ์โดย Exam Institute for Information Science) ซึ่งอธิบายว่าองค์ความรู้ของ DevOps ประกอบด้วย 4 เสาหลัก: <strong>disciplined agile (agile ที่มีวินัย)</strong>, <strong>continuous delivery</strong>, <strong>IT service management (ITSM)</strong>, และ <strong>lean/TPS (Toyota Production System ระบบการผลิตแบบโตโยต้า)</strong> — โดยแต่ละเสาครอบคลุมช่วงต่างกันของ SDLC (Planning → Requirements → Design → Development → Deployment → Operations → EOL คือ end of life การปลดระวาง): disciplined agile เน้นเรื่อง size of task (ขนาดงาน), DoD (definition of done นิยามว่างานเสร็จเมื่อไร) และ CI, iteration (time box กรอบเวลาซ้ำ ๆ); continuous delivery เน้น process automation, pattern of deployment, automated testing; ITSM เน้น business continuity (ความต่อเนื่องทางธุรกิจ) ในช่วง operations; และ lean/TPS นำแนวคิดจาก JIT, ANDON system (ระบบแจ้งเตือนปัญหาทันที), Ji-Koutei-Kanketsu (JKK, หลักการรับผิดชอบคุณภาพในขั้นตอนของตนเอง), one-piece flow (การไหลทีละชิ้นเพื่อลดการสะสมงาน), และ learning organization (องค์กรแห่งการเรียนรู้ ผ่าน reflection และ KAIZEN) มาใช้ตลอดทั้งเส้นทาง</p>
+
+<figure>
+<svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-devops-lifecycle">
+  <title id="fig-devops-lifecycle">DevOps Lifecycle: Dev-Ops loop พร้อมขอบเขต CI/CD/Automation/Monitoring</title>
+  <g font-family="inherit" fill="currentColor">
+    <rect x="10" y="10" width="740" height="200" rx="10" fill="none" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="380" y="28" text-anchor="middle" font-size="12" font-weight="bold">Culture (Share, Break down barriers)</text>
+    <text x="60" y="50" font-size="12" font-weight="bold">Dev</text>
+    <text x="690" y="50" font-size="12" font-weight="bold" text-anchor="end">Ops</text>
+    <line x1="90" y1="46" x2="670" y2="46" stroke="currentColor" stroke-opacity=".4" marker-end="url(#ar7)" marker-start="url(#ar7)"/>
+    <defs><marker id="ar7" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor" fill-opacity=".5"/></marker></defs>
+
+    <g font-size="10.5">
+      <rect x="30"  y="62" width="88" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="74"  y="80" text-anchor="middle">Planning</text>
+      <rect x="128" y="62" width="88" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="172" y="80" text-anchor="middle">Coding</text>
+      <rect x="226" y="62" width="88" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="270" y="80" text-anchor="middle">Build</text>
+      <rect x="324" y="62" width="98" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="373" y="80" text-anchor="middle">Verification</text>
+      <rect x="432" y="62" width="88" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="476" y="80" text-anchor="middle">Release</text>
+      <rect x="530" y="62" width="98" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="579" y="80" text-anchor="middle">Deployment</text>
+      <rect x="638" y="62" width="80" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="678" y="80" text-anchor="middle">O&amp;M</text>
+      <path d="M118,76 L128,76" stroke="currentColor" marker-end="url(#ar7)"/>
+      <path d="M216,76 L226,76" stroke="currentColor" marker-end="url(#ar7)"/>
+      <path d="M314,76 L324,76" stroke="currentColor" marker-end="url(#ar7)"/>
+      <path d="M422,76 L432,76" stroke="currentColor" marker-end="url(#ar7)"/>
+      <path d="M520,76 L530,76" stroke="currentColor" marker-end="url(#ar7)"/>
+      <path d="M628,76 L638,76" stroke="currentColor" marker-end="url(#ar7)"/>
+    </g>
+
+    <g font-size="10" stroke-width="1.5">
+      <line x1="30"  y1="108" x2="270" y2="108" stroke="var(--info)"/><text x="150" y="104" text-anchor="middle" fill="var(--info)" font-weight="bold">CI</text>
+      <line x1="128" y1="126" x2="530" y2="126" stroke="var(--ok)"/><text x="329" y="122" text-anchor="middle" fill="var(--ok)" font-weight="bold">CD</text>
+      <line x1="226" y1="144" x2="628" y2="144" stroke="var(--warn)"/><text x="427" y="140" text-anchor="middle" fill="var(--warn)" font-weight="bold">Automation</text>
+      <line x1="226" y1="162" x2="718" y2="162" stroke="var(--extra)"/><text x="472" y="158" text-anchor="middle" fill="var(--extra)" font-weight="bold">Monitoring</text>
+    </g>
+
+    <path d="M74,90 L74,180 Q74,196 150,196" fill="none" stroke="currentColor" stroke-opacity=".5" marker-end="url(#ar7)"/>
+    <text x="150" y="192" font-size="9">Feedback</text>
+    <rect x="290" y="178" width="200" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="390" y="195" text-anchor="middle" font-size="10.5" font-weight="bold">Measurement: Monitoring · Metrics · Analysis</text>
+    <path d="M678,90 L678,180 Q678,196 490,196" fill="none" stroke="currentColor" stroke-opacity=".5" marker-end="url(#ar7)"/>
+
+    <text x="60" y="230" font-size="10.5">◯ Agile (ฝั่ง Dev)</text>
+    <text x="620" y="230" font-size="10.5">◯ Lean (ฝั่ง Ops)</text>
+  </g>
+</svg>
+<figcaption>DevOps lifecycle: Dev และ Ops แชร์ความรับผิดชอบภายใต้ culture เดียวกัน CI ครอบคลุมช่วงต้น (planning-build) CD ครอบคลุมกว้างกว่าไปถึง release/deployment Automation และ Monitoring ครอบคลุมกว้างที่สุด ผลวัดจาก Measurement ป้อนกลับเป็น Feedback สู่ Planning (วาดจากแนวคิดในสไลด์หน้า 13)</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 1.5</p>
+  <ul>
+    <li>DevOps lifecycle วนต่อเนื่อง: Planning → Coding → Build → Verification → Release → Deployment → O&amp;M ภายใต้ culture เดียว ผลวัด (Measurement) ป้อนกลับเป็น feedback</li>
+    <li>CD ครอบคลุมช่วงกว้างกว่า CI เสมอ (CD เป็นส่วนขยายของ CI)</li>
+    <li>EXIN framework แบ่งความรู้ DevOps เป็น 4 เสา: disciplined agile, continuous delivery, ITSM, lean/TPS ครอบคลุมคนละช่วงของ SDLC</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.5 — DevOps Lifecycle",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามภาพ DevOps lifecycle ในสไลด์ ข้อใดอธิบายความสัมพันธ์ระหว่าง CI และ CD ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "CD ครอบคลุมช่วงกว้างกว่า CI เพราะ CD เป็นส่วนขยายของ CI ไปถึงขั้น release/deployment",
+          "why": "ถูกต้อง — ตามภาพในสไลด์หน้า 13 เส้น CD ยาวกว่าเส้น CI ครอบคลุมตั้งแต่ coding ไปจนถึง release ในขณะที่ CI ครอบคลุมแค่ช่วงต้น (planning ถึงราว build/verification)"
+        },
+        {
+          "t": "CI และ CD ครอบคลุมช่วงเวลาเดียวกันเป๊ะ แยกกันไม่ออก",
+          "why": "ผิด — สไลด์แสดงเส้นสองเส้นที่มีจุดเริ่มต้นและความยาวต่างกันชัดเจน ไม่ได้ทับกันสนิท"
+        },
+        {
+          "t": "CI ครอบคลุมช่วงกว้างกว่า CD เสมอ",
+          "why": "ผิด — ตรงกันข้ามกับภาพในสไลด์ ซึ่งแสดง CD เป็นเส้นที่ยาวกว่าและครอบคลุมกว้างกว่า CI"
+        },
+        {
+          "t": "CI เกิดขึ้นหลัง CD เสมอในลำดับเวลา",
+          "why": "ผิด — จากภาพ CI เริ่มต้นก่อน (ตั้งแต่ planning) ส่วน CD เริ่มช้ากว่าเล็กน้อย (จาก coding) แต่ยาวไปไกลกว่า ไม่ใช่ CI เกิดทีหลัง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ตาม EXIN DevOps knowledge system เสาความรู้ใดที่เน้นเรื่อง business continuity (ความต่อเนื่องทางธุรกิจ) ในช่วง operations เป็นหลัก",
+      "options": [
+        {
+          "t": "Disciplined agile",
+          "why": "ผิด — disciplined agile เน้นเรื่อง size of task, DoD และ CI, iteration ซึ่งอยู่ช่วง planning-requirements-design-development ไม่ใช่ operations"
+        },
+        {
+          "t": "IT service management (ITSM)",
+          "why": "ถูกต้อง — สไลด์หน้า 14 ระบุตรงว่า ITSM ครอบคลุมช่วง operations และเน้นเรื่อง business continuity"
+        },
+        {
+          "t": "Continuous delivery",
+          "why": "ผิด — continuous delivery เน้น process automation, pattern of deployment, automated testing ซึ่งอยู่ช่วง development-deployment ไม่ใช่จุดเน้นเรื่อง business continuity"
+        },
+        {
+          "t": "Lean/TPS",
+          "why": "ผิด — lean/TPS เน้นหลักการอย่าง JIT, ANDON, one-piece flow ที่ครอบคลุมตลอดทั้งเส้นทาง ไม่ได้เจาะจงที่ business continuity ในช่วง operations โดยเฉพาะ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> HE2E DevOps Framework และ CodeArts</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายกรอบงาน HE2E (Huawei End-to-End) DevOps framework ได้ครบทุกช่วง</li>
+    <li>บอกได้ว่า CodeArts service ตัวไหน (Repo, Check, Build, Deploy, Pipeline, TestPlan, Artifact ฯลฯ) อยู่ในช่วงไหนของ HE2E</li>
+    <li>อธิบาย DevSecOps และ shift-left security ได้ พร้อมระบุมาตรการความปลอดภัยที่ตรงกับแต่ละ phase ของ SDLC</li>
+    <li>แยกความแตกต่างระหว่าง continuous integration, continuous delivery, และ continuous deployment ได้ถูกต้อง</li>
+    <li>อธิบายเป้าหมายและเครื่องมือของ DevOps O&amp;M (operations and maintenance) ได้</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 ภาพรวมกรอบงาน HE2E และ CodeArts One-Stop Platform</h3>
+
+<p>สไลด์หน้า 16 นำเสนอ Huawei Cloud CodeArts ในฐานะ "an E2E development methodology and tool chain that integrate industry-leading concepts and Huawei's 30 years R&amp;D experience" (ระเบียบวิธีและชุดเครื่องมือแบบ end-to-end ที่รวมแนวคิดชั้นนำของอุตสาหกรรมเข้ากับประสบการณ์ R&amp;D 30 ปีของ Huawei) — คำว่า HE2E คือ Huawei End-to-End หมายถึงกรอบงานที่ครอบคลุมตั้งแต่ต้นจนจบวงจรชีวิตซอฟต์แวร์ ภาพบนสไลด์วาดเป็นเส้นทางวนต่อเนื่อง (loop) ผ่าน 6 ช่วงหลัก:</p>
+
+<ol>
+  <li><strong>Planning and design (วางแผนและออกแบบ):</strong> market analysis (วิเคราะห์ตลาด) → product requirement analysis (วิเคราะห์ความต้องการผลิตภัณฑ์) → product backlog → sprint planning → sprint backlog → daily scrums → requirement review → sprint review → sprint retrospective ใช้เครื่องมือช่วยคิดอย่าง impact mapping (แผนที่ผลกระทบ) และ user story mapping (แผนที่เรื่องราวผู้ใช้) รวมถึง Kanban (คัมบัง กระดานบริหารงาน) และ Scrum</li>
+  <li><strong>Development and integration (พัฒนาและรวมโค้ด):</strong> coding → service design (ออกแบบบริการ)</li>
+  <li><strong>Testing and feedback (ทดสอบและรับ feedback):</strong> local build → code commit → code review → cloud build → static check (ตรวจสอบโค้ดแบบ static) → unit testing → automated deployment → alpha test → beta test → gamma test — เกิดขึ้นใน test environment</li>
+  <li><strong>Security and audit (ความปลอดภัยและตรวจสอบ):</strong> code security check → host vulnerability scan (สแกนช่องโหว่ host) → web vulnerability scan (สแกนช่องโหว่เว็บ)</li>
+  <li><strong>Deployment and release (นำไปใช้งานและปล่อยเวอร์ชัน):</strong> dogfooding (ใช้งานผลิตภัณฑ์ของตัวเองภายในทีมก่อน) → release decision-making → dark launch (ปล่อยแบบซ่อน ทดสอบกับผู้ใช้บางส่วนก่อนโดยไม่ประกาศ) → approval and decision-making → full release — เกิดขึ้นใน production environment (Huawei Cloud)</li>
+  <li><strong>O&amp;M and monitoring (ดูแลระบบและเฝ้าติดตาม):</strong> online dialing test (ทดสอบเรียกใช้งานจริงแบบต่อเนื่อง) → operations feedback → O&amp;M</li>
+</ol>
+
+<p>สไลด์หน้า 17 แจกแจงภาพนี้ให้เป็นโครงสร้างชัดเจนขึ้นในชื่อ "One-Stop DevOps Platform" โดยแบ่ง application lifecycle management (การบริหารวงจรชีวิตแอปพลิเคชันแบบ E2E DevSecOps) ออกเป็น 3 กลุ่มผลิตภัณฑ์หลักที่ทำงานร่วมกัน:</p>
+
+<ul>
+  <li><strong>CodeArts</strong> ดูแลฝั่ง "application development and deployment" แบ่งเป็น 4 กลุ่มย่อยตามลำดับ: Requirements/Planning → Development → Testing → Release โดยมี <strong>Security &amp; trustworthiness (ความปลอดภัยและความน่าเชื่อถือ)</strong> และ <strong>Pipeline</strong> คาบเกี่ยวอยู่ตรงกลางเชื่อมทุกกลุ่มเข้าด้วยกัน (สื่อว่าความปลอดภัยและ pipeline ไม่ได้อยู่แค่ช่วงเดียว แต่แทรกอยู่ทุกช่วง)</li>
+  <li><strong>ServiceStage</strong> ดูแล "application running and governance" (การรันและกำกับดูแลแอป) แบ่งเป็น Hosting (โฮสติ้ง) และ Governance (การกำกับดูแล)</li>
+  <li><strong>AOM/LTS</strong> ดูแล "application O&amp;M" แบ่งเป็น Monitoring (การเฝ้าติดตาม) และ Logs (บันทึกล็อก)</li>
+</ul>
+
+<table>
+<caption>CodeArts service แต่ละตัว แมปกับกลุ่ม HE2E phase (สไลด์หน้า 17)</caption>
+<thead><tr><th>กลุ่ม (HE2E phase)</th><th>CodeArts services</th></tr></thead>
+<tbody>
+<tr><td><strong>Requirements/Planning</strong></td><td>Project (บริหารโปรเจกต์), Wiki (เอกสารความรู้ทีม)</td></tr>
+<tr><td><strong>Development</strong></td><td>Repo (เก็บโค้ด), Check (ตรวจคุณภาพโค้ด), Build (คอมไพล์/สร้าง build), IDE Online, Huawei Mirrors (image repository), Artifact (จัดการ artifact/binary)</td></tr>
+<tr><td><strong>Testing</strong></td><td>TestPlan (บริหารแผนทดสอบ), MobileAppTest, APITest, PerfTest</td></tr>
+<tr><td><strong>Release</strong></td><td>Release, Deploy (deployment อัตโนมัติ)</td></tr>
+<tr><td><strong>Hosting &amp; governance (ServiceStage)</strong></td><td>Hosting, Governance</td></tr>
+<tr><td><strong>Monitoring &amp; logs (AOM/LTS)</strong></td><td>AOM (Application Operations Management), LTS (Log Tank Service)</td></tr>
+</tbody>
+</table>
+
+<p>สไลด์หน้า 18 สรุปภาพรวมเป็น "E2E Tool Chain for Software Lifecycle" 6 ช่วงต่อเนื่อง (ใช้คำว่า continuous นำหน้าทุกช่วง เพื่อย้ำว่าไม่มีช่วงไหนหยุดนิ่งรอเป็นรอบ ๆ แบบเดิมอีกต่อไป): <strong>Continuous design and planning</strong> (2 project model คือ Scrum และ Kanban, custom R&amp;D workflow, 14 dashboard, 6+ practice template ของ Huawei) → <strong>Continuous development and integration</strong> (รองรับ 10+ ภาษาและ 20+ framework, CodeArts IDE Online เริ่มใช้งานได้ใน 30 วินาที, Huawei Mirrors ดาวน์โหลด open-source component เร็วผ่าน national CDN) → <strong>Continuous testing and feedback</strong> (CodeArts TestPlan ทดสอบ REST/Swagger API แบบ coding-free จำลอง concurrent user 3,000+ คน, MobileAppTest ทดสอบความเข้ากันได้บนอุปกรณ์จริง 20,000+ เครื่อง) → <strong>Continuous security and audit</strong> (สแกนช่องโหว่ host แม่นยำ รองรับ Linux หลายระบบและ Huawei EulerOS, สแกนช่องโหว่เว็บคลิกเดียวไม่ต้องตั้งค่า environment) → <strong>Continuous deployment and release</strong> (visualized pipeline orchestration รองรับ parallel/serial execution, manual checkpoint, quality gate, ใช้ unified scheduling engine รองรับงานพร้อมกันระดับล้านงาน) → <strong>Continuous O&amp;M and monitoring</strong> (เฝ้าติดตาม service/application/infrastructure พร้อม association analysis ของ metrics, logs, performance, alarms)</p>
+
+<figure>
+<svg viewBox="0 0 800 280" role="img" aria-labelledby="fig-he2e">
+  <title id="fig-he2e">HE2E DevOps pipeline พร้อม CodeArts service ที่แมปแต่ละช่วง</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <line x1="20" y1="60" x2="780" y2="60" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="4,3"/>
+
+    <g>
+      <rect x="20"  y="40" width="118" height="40" rx="6" fill="var(--info)" fill-opacity=".18" stroke="var(--info)"/>
+      <text x="79" y="64" text-anchor="middle" font-weight="bold">Planning &amp; Design</text>
+      <text x="79" y="98" text-anchor="middle">Scrum / Kanban</text>
+      <text x="79" y="112" text-anchor="middle" font-weight="bold">Project · Wiki</text>
+    </g>
+    <g>
+      <rect x="150" y="40" width="118" height="40" rx="6" fill="var(--ok)" fill-opacity=".18" stroke="var(--ok)"/>
+      <text x="209" y="64" text-anchor="middle" font-weight="bold">Development</text>
+      <text x="209" y="98" text-anchor="middle">Coding · Service design</text>
+      <text x="209" y="112" text-anchor="middle" font-weight="bold">Repo · Check · Build</text>
+      <text x="209" y="126" text-anchor="middle" font-weight="bold">IDE Online · Artifact</text>
+    </g>
+    <g>
+      <rect x="280" y="40" width="118" height="40" rx="6" fill="var(--warn)" fill-opacity=".18" stroke="var(--warn)"/>
+      <text x="339" y="64" text-anchor="middle" font-weight="bold">Testing &amp; Feedback</text>
+      <text x="339" y="98" text-anchor="middle">Static check · Unit test</text>
+      <text x="339" y="112" text-anchor="middle" font-weight="bold">TestPlan · APITest</text>
+      <text x="339" y="126" text-anchor="middle" font-weight="bold">PerfTest · MobileAppTest</text>
+    </g>
+    <g>
+      <rect x="410" y="40" width="118" height="40" rx="6" fill="var(--bad)" fill-opacity=".18" stroke="var(--bad)"/>
+      <text x="469" y="64" text-anchor="middle" font-weight="bold">Security &amp; Audit</text>
+      <text x="469" y="98" text-anchor="middle">Code/host/web scan</text>
+      <text x="469" y="112" text-anchor="middle" font-weight="bold">CodeArts Check</text>
+    </g>
+    <g>
+      <rect x="540" y="40" width="118" height="40" rx="6" fill="var(--extra)" fill-opacity=".18" stroke="var(--extra)"/>
+      <text x="599" y="64" text-anchor="middle" font-weight="bold">Deployment &amp; Release</text>
+      <text x="599" y="98" text-anchor="middle">Dark launch · Full release</text>
+      <text x="599" y="112" text-anchor="middle" font-weight="bold">Deploy · Pipeline · Release</text>
+    </g>
+    <g>
+      <rect x="670" y="40" width="112" height="40" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+      <text x="726" y="64" text-anchor="middle" font-weight="bold">O&amp;M &amp; Monitoring</text>
+      <text x="726" y="98" text-anchor="middle">Online dialing test</text>
+      <text x="726" y="112" text-anchor="middle" font-weight="bold">AOM · LTS</text>
+    </g>
+
+    <path d="M138,60 L150,60" stroke="currentColor" marker-end="url(#ar7b)"/>
+    <path d="M268,60 L280,60" stroke="currentColor" marker-end="url(#ar7b)"/>
+    <path d="M398,60 L410,60" stroke="currentColor" marker-end="url(#ar7b)"/>
+    <path d="M528,60 L540,60" stroke="currentColor" marker-end="url(#ar7b)"/>
+    <path d="M658,60 L670,60" stroke="currentColor" marker-end="url(#ar7b)"/>
+    <defs><marker id="ar7b" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+
+    <path d="M726,80 Q726,200 79,200 L79,120" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3,3" marker-end="url(#ar7b)"/>
+    <text x="400" y="215" text-anchor="middle" font-size="10">Feedback: ผลจาก O&amp;M/monitoring วนกลับไปวางแผนรอบถัดไป</text>
+
+    <rect x="20" y="240" width="760" height="26" rx="4" fill="none" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="400" y="257" text-anchor="middle" font-weight="bold">Security &amp; trustworthiness + Pipeline คาบเกี่ยวอยู่ทุกช่วง (ไม่ใช่ช่วงเดียว)</text>
+  </g>
+</svg>
+<figcaption>HE2E DevOps framework 6 ช่วงหลัก พร้อม CodeArts service ที่แมปแต่ละช่วง — ความปลอดภัย (Security &amp; trustworthiness) และ Pipeline ไม่ได้อยู่แค่ช่วงเดียวแต่แทรกอยู่ตลอดทั้งวงจร ผลจาก O&amp;M วนกลับไปเป็น feedback สู่การวางแผนรอบถัดไป (วาดจากแนวคิดในสไลด์หน้า 16-17)</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 2.1</p>
+  <ul>
+    <li>HE2E ครอบคลุม 6 ช่วง: Planning &amp; design → Development &amp; integration → Testing &amp; feedback → Security &amp; audit → Deployment &amp; release → O&amp;M &amp; monitoring</li>
+    <li>CodeArts (dev/deploy) + ServiceStage (running/governance) + AOM/LTS (O&amp;M) รวมกันเป็น application lifecycle management แบบ E2E DevSecOps</li>
+    <li>Security &amp; trustworthiness และ Pipeline ไม่ได้ผูกกับช่วงเดียว แต่คาบเกี่ยวอยู่ทุกกลุ่มของ CodeArts</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.1 — HE2E Framework และ CodeArts",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการเครื่องมือสำหรับบริหาร product backlog และ sprint ตามแนวทาง Scrum ควรใช้ CodeArts service ตัวใดตาม one-stop platform ในสไลด์",
+      "options": [
+        {
+          "t": "CodeArts TestPlan (อยู่ในกลุ่ม Testing)",
+          "why": "ผิด — TestPlan เป็นเครื่องมือบริหารแผนทดสอบ ไม่เกี่ยวกับการบริหาร backlog หรือ sprint planning"
+        },
+        {
+          "t": "CodeArts Deploy (อยู่ในกลุ่ม Release)",
+          "why": "ผิด — Deploy ใช้สำหรับ deployment อัตโนมัติ อยู่คนละกลุ่มกับ Requirements/Planning ที่โจทย์ถามถึง"
+        },
+        {
+          "t": "CodeArts Project (อยู่ในกลุ่ม Requirements/Planning)",
+          "why": "ถูกต้อง — ตามตารางในสไลด์หน้า 17 กลุ่ม Requirements/Planning มี Project และ Wiki ซึ่ง Project คือเครื่องมือบริหารโปรเจกต์รวมถึง sprint และ backlog"
+        },
+        {
+          "t": "CodeArts Repo (อยู่ในกลุ่ม Development)",
+          "why": "ผิด — Repo เป็นเครื่องมือเก็บโค้ด (source control) อยู่ในกลุ่ม Development ไม่ใช่เครื่องมือบริหาร backlog/sprint"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามภาพ One-Stop DevOps Platform ในสไลด์ Security & trustworthiness เป็นเฟสหนึ่งที่แยกอิสระ เกิดขึ้นเฉพาะหลังจากเฟส Release เสร็จสิ้นแล้วเท่านั้น",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Security & trustworthiness คาบเกี่ยวอยู่ทุกกลุ่มของ CodeArts (Development, Testing, Release) สอดคล้องกับแนวคิด shift-left security ที่จะอธิบายในหัวข้อ 2.5 ว่าความปลอดภัยต้องแทรกอยู่ตลอดทั้งวงจร ไม่ใช่ทำแค่ตอนท้าย"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — จากภาพในสไลด์หน้า 17 กล่อง Security & trustworthiness วางคาบเกี่ยวอยู่เหนือกลุ่ม Development, Testing และ Release พร้อมกัน ไม่ได้อยู่แยกหลัง Release เท่านั้น"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "CodeArts Artifact และ CodeArts Check ตามตารางแมปในสไลด์หน้า 17 อยู่ในกลุ่ม HE2E phase ใดร่วมกัน",
+      "options": [
+        {
+          "t": "Requirements/Planning",
+          "why": "ผิด — กลุ่มนี้มีแค่ Project และ Wiki เท่านั้น"
+        },
+        {
+          "t": "Release",
+          "why": "ผิด — กลุ่ม Release มี Release และ Deploy ไม่ใช่ Check หรือ Artifact"
+        },
+        {
+          "t": "Testing",
+          "why": "ผิด — กลุ่ม Testing มี TestPlan, MobileAppTest, APITest, PerfTest ไม่ใช่ Check หรือ Artifact"
+        },
+        {
+          "t": "Development",
+          "why": "ถูกต้อง — ตารางในสไลด์หน้า 17 จัด Repo, Check, Build, IDE Online, Huawei Mirrors, และ Artifact ไว้ในกลุ่ม Development ทั้งหมด"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 ตัวอย่างสถานการณ์: การออกฟีเจอร์ค้นหาร้านค้าบน Phoenix Mall</h3>
+
+<p>สไลด์หน้า 19 เล่าเรื่องสมมติของทีม R&amp;D ที่ต้องรับมือความท้าทายต่อเนื่องกัน เพื่อแสดงว่าทำไมต้องนำ HE2E/CodeArts มาใช้ทีละขั้น เรื่องราวเริ่มจาก CEO/CTO ต้องการฟีเจอร์ "ค้นหาร้านค้า" ให้เสร็จภายในสิ้นเดือน จากนั้นเกิดปัญหาต่อเนื่อง: version release ใหม่มักมีปัญหาทำให้ฝ่ายธุรกิจร้องเรียน (สาเหตุล่าสุดคือไม่ได้รับแจ้งเรื่องการอัปเกรด JDK), เกิดปัญหาคุณภาพโค้ดบนระบบจริงบ่อย (เพราะไม่ได้ทำตาม coding specification และยังมีบั๊ก), และสุดท้ายคือทีม development กับ O&amp;M ต้องทำงานใกล้ชิดกันมากขึ้น ปรับปรุงความสามารถ O&amp;M ผ่านการตั้งค่า environment แบบ self-service, automated deployment, และ continuous feedback แทนที่จะทำเองด้วยมือ (manual service)</p>
+
+<p>ทางแก้ที่ IT director เสนอคือใช้ Scrum และ Kanban บริหารโปรเจกต์แบบ agile ตาม user story และไล่แก้ปัญหาผ่าน 6 ขั้นตอน (ที่ตรงกับหัวข้อย่อยของบทนี้พอดี): <strong>1. Project management → 2. Test planning → 3. Code hosting → 4. Code check → 5. CI/CD → 6. Containers/Microservices</strong> — เรื่องราวนี้เป็นตัวอย่างที่ช่วยยึดโยงว่าทำไมแต่ละ CodeArts service ในหัวข้อถัดไปถึงมีอยู่ (แต่ละตัวแก้ปัญหาหนึ่งอย่างจากเรื่องราวนี้โดยตรง)</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 2.2</p>
+  <ul>
+    <li>ปัญหาจริงที่องค์กรเจอ (ไม่ทราบการเปลี่ยนแปลงระบบ, โค้ดมีบั๊กเพราะไม่ตรวจสอบ, dev-ops ทำงานแยกกัน) คือแรงผลักดันให้ต้องใช้ HE2E framework ทีละขั้น ไม่ใช่แค่ทฤษฎีลอย ๆ</li>
+    <li>6 ขั้นตอนแก้ปัญหาตามเรื่องราว (project management, test planning, code hosting, code check, CI/CD, containers/microservices) ตรงกับหัวข้อย่อยที่จะอธิบายต่อไปในบทนี้และบทก่อนหน้า</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.2 — สถานการณ์ Phoenix Mall",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ตามเรื่องราวในสไลด์ ปัญหาที่ทำให้ version release ใหม่มีปัญหาล่าสุดเกิดจากทีมไม่ได้รับแจ้งเรื่องการอัปเกรด JDK",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตรงว่าปัญหาล่าสุดเกิดจากการไม่ได้รับแจ้งเรื่องอัปเกรด JDK ไม่ใช่สาเหตุอื่น"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 19 ระบุตรงว่า 'The latest problem is caused by not receiving notifications about a JDK upgrade' ซึ่งสะท้อนปัญหาการสื่อสารระหว่างทีมที่ DevOps พยายามแก้"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 Continuous Design and Planning</h3>
+
+<p>สไลด์หน้า 20-21 ลงรายละเอียดช่วงแรกของ E2E tool chain คือ Continuous design and planning โดยใช้ Huawei Cloud CodeArts สำหรับการวางแผน ออกแบบ และบริหารโปรเจกต์แบบ agile องค์ประกอบหลักคือ <strong>agile project management (การบริหารโปรเจกต์แบบ agile)</strong> ที่จัดการ requirement และแผนงานผ่าน epics (เป้าหมายใหญ่), features (ฟีเจอร์), backlogs, และ sprints และการใช้ <strong>Kanban สำหรับ pull management</strong> (บริหารงานแบบดึงงานมาทำเมื่อพร้อม ไม่ใช่ผลักงานยัดใส่) ผ่าน sprint พร้อม tracking progress (ติดตามความคืบหน้า) รวมถึงการจัด daily scrum ทุกวัน ส่วน <strong>product design</strong> ใช้ requirement management และฟังก์ชัน mind map (แผนผังความคิด) ของ project management module เพื่อออกแบบผลิตภัณฑ์และวางแผน roadmap</p>
+
+<p>สไลด์หน้า 21 อธิบายว่าการบริหารโปรเจกต์แบบไม่มีเครื่องมือที่ดีพอมักเจอปัญหา: missing requirements (ความต้องการหลุดหาย), delayed (ล่าช้า), untraceable (ตามรอยไม่ได้), repeated mistakes (ทำผิดซ้ำ), blocked (ติดขัด) — ในขณะที่การใช้ CodeArts Project ทำให้ได้ผลลัพธ์ที่ professional (เป็นมืออาชีพ), transparent (โปร่งใส), controllable (ควบคุมได้), traceable (ตามรอยได้), inheritable (สืบทอดความรู้ได้), และ built up in tools (สะสมอยู่ในเครื่องมือ) ความสามารถเด่นที่สไลด์ยกมา ได้แก่: agile management ด้วย sprint plan และ timeline ควบคุมความคืบหน้าแม่นยำ, mind map วางแผน product panorama (ภาพรวมผลิตภัณฑ์) ทำให้ breakdown requirement และวางแผน roadmap ง่ายขึ้น, dashboard template สำเร็จรูปสำหรับ Scrum และ lightweight mode, dashboard สำหรับผู้บริหารแสดงรายงานสถิติที่ปรับแต่งได้, การจัดการเอกสารโปรเจกต์แบบรวมศูนย์เพื่อสะสมความรู้ (knowledge assets), wiki สำหรับแบ่งปันความรู้ทีมออนไลน์ และ mobile app สำหรับดูและจัดการ event ได้ทุกที่ทุกเวลา</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 2.3</p>
+  <ul>
+    <li>Continuous design and planning ใช้ CodeArts Project + Wiki จัดการ epics/features/backlogs/sprints และ mind map สำหรับออกแบบผลิตภัณฑ์</li>
+    <li>ปัญหาที่แก้ได้คือ requirement หลุดหาย, ล่าช้า, ตามรอยไม่ได้ — เปลี่ยนเป็นโปร่งใส ควบคุมได้ ตามรอยได้ สืบทอดได้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.3 — Continuous Design and Planning",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมผลิตภัณฑ์ต้องการวางแผน product panorama (ภาพรวมผลิตภัณฑ์) และ breakdown requirement ให้เป็นภาพที่เข้าใจง่าย ควรใช้ฟีเจอร์ใดของ CodeArts ตามสไลด์",
+      "options": [
+        {
+          "t": "Mind map function ในโมดูล project management",
+          "why": "ถูกต้อง — สไลด์หน้า 21 ระบุตรงว่า mind map ช่วยทำ 'product panorama planning' ที่ทำให้ 'requirement breakdown and roadmap planning' ง่ายขึ้น"
+        },
+        {
+          "t": "Sprint backlog",
+          "why": "ผิด — sprint backlog คือรายการงานของ sprint หนึ่ง ๆ ไม่ใช่เครื่องมือวางแผนภาพรวมผลิตภัณฑ์"
+        },
+        {
+          "t": "Wiki collaboration",
+          "why": "ผิด — wiki ใช้แชร์ความรู้ทีมออนไลน์ ไม่ใช่เครื่องมือสำหรับวาง product panorama หรือ breakdown requirement โดยเฉพาะ"
+        },
+        {
+          "t": "Kanban สำหรับ pull management",
+          "why": "ผิด — Kanban ใช้บริหารงานประจำวันแบบดึงงานมาทำ (pull) ไม่ใช่เครื่องมือสำหรับวางแผนภาพรวมผลิตภัณฑ์"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-4">2.4 Continuous Development and Testing: CodeArts Repo, Check, TestPlan</h3>
+
+<p>สไลด์หน้า 22 อธิบายภาพรวมว่าช่วง Development and Testing ใช้ CodeArts สำหรับ coding, quality check, และ quality verification (การตรวจสอบคุณภาพ) โดยมีลำดับคือ <strong>CodeArts Repo</strong> ใช้ coding, branching (แตกกิ่งโค้ด), merging (รวมโค้ด), และ code check → เข้าสู่ขั้น code check ที่ใช้เครื่องมือ automated code check tool แบบ fully hosted (โฮสต์ให้เต็มรูปแบบ) เพื่อความสอดคล้องตามข้อกำหนดและคุณภาพพื้นฐาน → จากนั้นเข้าสู่การทดสอบ (Testing) โดยใช้ <strong>CodeArts TestPlan</strong> บริหารแผนทดสอบและเคส API test</p>
+
+<p><strong>CodeArts Repo (หน้า 23)</strong> เป็นบริการ hosting โค้ดที่เน้น 3 มิติ: (1) <strong>Security (ความปลอดภัย)</strong> — IP address whitelist สำหรับควบคุมการเข้าถึง, access log สำหรับ audit, การเข้ารหัส storage เพื่อป้องกันโค้ดรั่วไหล, Git-Crypt สำหรับเข้ารหัสเสริม, และการป้องกันการอัปโหลดข้อมูลอ่อนไหว (2) <strong>Efficient collaboration (ทำงานร่วมกันมีประสิทธิภาพ)</strong> — รองรับ Git-Flow workflow, code review ที่ปรับปรุงแล้ว (permission control, code owner, scoring, การแจ้งเตือนความร่วมมือ, การปิดปัญหา), เชื่อมโยงกับ pipeline อัตโนมัติเพื่อรับประกันคุณภาพ commit, และเขียนโค้ดผ่านเว็บได้ (Coding in Web) (3) <strong>Contribution visualization (แสดงผลการมีส่วนร่วม)</strong> — วิเคราะห์ภาษาโค้ด, การเติบโตของโค้ด, การมีส่วนร่วมของทีม, ความสม่ำเสมอของ commit, และคุณภาพของ commit</p>
+
+<p><strong>CodeArts Check (หน้า 24)</strong> เป็นบริการตรวจสอบคุณภาพโค้ด มี 3-layer checks (การตรวจ 3 ชั้น) คือ CodeArts IDE Online, pipeline build, และ quality gate (ประตูคุณภาพ ที่ต้องผ่านเกณฑ์ก่อนไปขั้นถัดไปได้) รองรับหลายภาษา (C, C++, Java, JavaScript, Python, Go, C# ฯลฯ) ครอบคลุมการตรวจ 4 ด้าน: <strong>Security (ความปลอดภัย), Style (สไตล์โค้ด), Quality (คุณภาพ), License compliance (การปฏิบัติตามสัญญาอนุญาต)</strong> จุดเด่นทางเทคนิคคือ engine วิเคราะห์โค้ดที่ Huawei พัฒนาเอง รองรับกว่า 10 ภาษา มีกฎมากกว่า 5,000 ข้อ สำหรับตรวจ code style, quality, security รวมถึง metric อย่าง code duplication (โค้ดซ้ำ) และ cyclomatic complexity (ความซับซ้อนเชิงไซโคลมาติก) พร้อมวิเคราะห์ช่องโหว่ที่รู้จักแล้วจากฐานข้อมูล 5 แหล่ง ได้แก่ CWE, OWASP Top 10, SANS Top 25, และ CERT — ในแง่การแก้ไข สไลด์เน้นว่านี่คือจุดที่ shift security left (ขยับความปลอดภัยมาทำก่อน) ผ่าน 3-layer check: IDE, quality gate, และ version-level check พร้อมข้อเสนอแนะการแก้ไขอัจฉริยะ (auto/assisted defect fixing) รองรับการแก้บั๊กอัตโนมัติสำหรับ 29 กฎ Java, 87 กฎ C/C++, และ 4 กฎ Go</p>
+
+<p><strong>CodeArts TestPlan (หน้า 25)</strong> เป็นบริการทดสอบบนคลาวด์แบบครบวงจร (one-stop cloud testing) ครอบคลุม test management, API testing, และ performance testing รวมถึง test case design, test execution, defect recording (บันทึกข้อบกพร่อง), และ report generation จุดเด่นคือ <strong>cloud-based automated testing</strong> ที่จัดเรียง test case ได้เร็ว รันทดสอบและผสานกับ pipeline ได้ทันที รองรับหลาย scenario รวมถึงการทดสอบแบบ microservice และ layered automated testing (ทดสอบเป็นชั้น ๆ) และมี <strong>full-lifecycle tracing and visualization</strong> คือการตามรอย requirement-case-defect (ความต้องการ-เคสทดสอบ-ข้อบกพร่อง) แบบ multi-role collaboration พร้อม dashboard คุณภาพหลายมิติสำหรับประเมินและยอมรับผลิตภัณฑ์</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 2.4</p>
+  <ul>
+    <li>CodeArts Repo = hosting โค้ด (security, collaboration, contribution visualization)</li>
+    <li>CodeArts Check = ตรวจคุณภาพโค้ด 4 ด้าน (security, style, quality, license) ด้วย 3-layer check และ 5,000+ กฎ ตรวจช่องโหว่จาก CWE/OWASP/SANS/CERT</li>
+    <li>CodeArts TestPlan = บริหารแผนทดสอบและทดสอบอัตโนมัติแบบ one-stop พร้อมตามรอย requirement-case-defect</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.4 — CodeArts Repo/Check/TestPlan",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมความปลอดภัยต้องการตรวจสอบว่าโค้ดของทีมมีช่องโหว่ที่ตรงกับฐานข้อมูล OWASP Top 10 หรือไม่ พร้อมได้ suggestion การแก้ไขอัตโนมัติสำหรับบางกฎ ควรใช้ CodeArts service ใด",
+      "options": [
+        {
+          "t": "CodeArts TestPlan",
+          "why": "ผิด — TestPlan เน้นบริหารแผนทดสอบ API/performance ไม่ใช่การสแกนช่องโหว่โค้ดตามฐานข้อมูลความปลอดภัย"
+        },
+        {
+          "t": "CodeArts Check",
+          "why": "ถูกต้อง — สไลด์หน้า 24 ระบุตรงว่า CodeArts Check วิเคราะห์ช่องโหว่จาก 5 ฐานข้อมูลรวมถึง OWASP Top 10 และมี auto defect fixing สำหรับบางกฎในภาษา Java, C/C++, Go"
+        },
+        {
+          "t": "CodeArts Repo",
+          "why": "ผิด — Repo เป็นบริการ hosting โค้ดและ code review ไม่ใช่บริการตรวจสอบช่องโหว่จากฐานข้อมูลความปลอดภัยโดยตรง"
+        },
+        {
+          "t": "CodeArts Artifact",
+          "why": "ผิด — Artifact ใช้จัดการ binary/release package ไม่เกี่ยวกับการสแกนช่องโหว่โค้ด"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ CodeArts TestPlan สามารถทดสอบ REST และ Swagger API แบบ coding-free (ไม่ต้องเขียนโค้ด) ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 18 ระบุตรงว่า CodeArts TestPlan รองรับ 'coding-free test of REST and Swagger APIs' พร้อมจำลอง concurrent user ได้ 3,000+ คน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุชัดว่า CodeArts TestPlan ทดสอบ REST/Swagger API ได้แบบ coding-free จริง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-5">2.5 DevSecOps และ Shift-Left Security</h3>
+
+<p>สไลด์หน้า 26 ให้นิยาม <strong>DevSecOps</strong> ว่าเป็น "an extension and improvement of the DevOps practice" (ส่วนขยายและการปรับปรุงจากแนวปฏิบัติ DevOps) ที่ integrate ความปลอดภัยเข้ากับทุก phase ของ continuous build โดยดึงทีม development, O&amp;M, และ security เข้ามาทำงานร่วมกัน กล่าวโดยย่อ DevSecOps = DevOps + ความปลอดภัยที่ถูกฝังเข้าไปในทุกขั้นตอน ไม่ใช่ทำแยกเป็นขั้นตอนพิเศษต่างหาก</p>
+
+<p>สไลด์หน้า 27 อธิบายหลักการเบื้องหลัง DevSecOps ว่าเกิดจากการหาจุดสมดุลระหว่างความเร็วของ DevOps กับความต้องการด้านความปลอดภัย หลักการที่ยึดถือคือ <strong>"Security Is Everybody's Job"</strong> (ความปลอดภัยเป็นหน้าที่ของทุกคน ไม่ใช่แค่ทีมความปลอดภัยทีมเดียว) โดยเน้นว่านักพัฒนาแอปพลิเคชันเองต้องผสาน security check เข้ากับงาน integration, deployment, pipeline, และ build ของตัวเอง</p>
+
+<p>นี่คือที่มาของแนวคิด <strong>shift-left security</strong> — คำว่า "shift left" หมายถึงการขยับกิจกรรมด้านความปลอดภัยที่แต่เดิมทำกันตอนท้ายสุดของวงจรพัฒนา (ใกล้ release หรือหลัง production) ให้ขยับมาทำตั้งแต่ช่วงต้น ๆ ของ SDLC (Software Development Life Cycle วงจรชีวิตการพัฒนาซอฟต์แวร์) แทน เหตุผลคือยิ่งเจอปัญหาความปลอดภัยเร็วเท่าไร ค่าใช้จ่ายในการแก้ไขก็ยิ่งถูกกว่าการเจอตอนระบบขึ้น production แล้ว</p>
+
+<p>สไลด์หน้า 28 นำเสนอกรอบงาน "Assuring Security Throughout R&amp;D" ของ Huawei ซึ่งแบ่งมาตรการความปลอดภัยตาม 4 phase ของ SDLC อย่างชัดเจน นี่คือตารางที่<strong>สำคัญที่สุดในบทนี้</strong>เพราะข้อสอบตัวอย่างถามตรงจุดนี้:</p>
+
+<table>
+<caption>มาตรการความปลอดภัยแยกตาม phase ของ SDLC (สไลด์หน้า 28 — Huawei's Practice: Assuring Security Throughout R&amp;D)</caption>
+<thead><tr><th>Phase</th><th>มาตรการความปลอดภัยหลัก</th></tr></thead>
+<tbody>
+<tr><td><strong>Planning (วางแผน/ออกแบบ)</strong></td><td>Security requirements (ข้อกำหนดความปลอดภัย: mandatory/sensitive feature, high-level threat modeling, <strong>security and privacy impact assessment — PIA</strong>, security quality threshold) และ Security design (การออกแบบความปลอดภัย: architecture design principle, security/privacy baseline, low-level threat modeling, security design review, third-party/open-source software selection, test strategy, TM-based test design)</td></tr>
+<tr><td><strong>Coding &amp; build (เขียนโค้ดและ build)</strong></td><td>Security implementation: <strong>coding specifications</strong> (ข้อกำหนดการเขียนโค้ด), <strong>code scanning and alarm clearance</strong> (สแกนโค้ดและเคลียร์การแจ้งเตือน), <strong>code review</strong>, web security framework และ ESAPI, <strong>compiler security options</strong> (ตัวเลือกความปลอดภัยของ compiler)</td></tr>
+<tr><td><strong>Verification (ตรวจสอบ/ทดสอบ)</strong></td><td>Penetration test (internal test, third-party test) และ Security test: manual source code review, fuzz testing (ทดสอบด้วยข้อมูลสุ่ม/ผิดปกติ), dynamic analysis ของ web/OS/database/APK</td></tr>
+<tr><td><strong>Release and O&amp;M (ปล่อยเวอร์ชันและดูแลระบบ)</strong></td><td>Preparation before release: final security review, emergency response plan, security documentation และ Security emergency response: continuous improvement, security ecosystem</td></tr>
+</tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบถามตรง ๆ — อย่าสลับ phase</p>
+  <p><strong>Security and privacy impact assessment (PIA)</strong> อยู่ใน phase <strong>Planning (การวางแผน/ออกแบบ)</strong> — ไม่ใช่ coding/building ตามที่มักเข้าใจผิด ส่วนช่วง <strong>Coding &amp; building</strong> คือ <strong>code security review, compiler security options, code scanning และการเคลียร์ alarm</strong> เท่านั้น ถ้าโจทย์ถามว่ามาตรการไหนอยู่ช่วง coding/building ให้ตัด PIA ออกเสมอ เพราะ PIA เป็นงานประเมินความเสี่ยงที่ต้องทำ<strong>ก่อน</strong>เริ่มเขียนโค้ดจริง (อยู่ช่วง planning) ไม่ใช่งานที่ทำระหว่างเขียนโค้ด</p>
+</div>
+
+<p>ใต้ตารางนี้ในสไลด์ยังมีองค์ประกอบสนับสนุนที่ครอบคลุมทุก phase ไม่แยกเฉพาะช่วงใดช่วงหนึ่ง ได้แก่ <strong>Configuration management</strong> (การจัดการ configuration แบบ complete, consistent, และ E2E traceable) และ <strong>Security governance</strong> (การกำกับดูแลความปลอดภัยผ่านการวัดผล การสร้างกระบวนการ และการฝึกอบรม) รวมถึงชั้นฐานรากที่รองรับทุกอย่างข้างต้น คือ <strong>Basic security technology and engineering</strong> ซึ่งประกอบด้วย security standards &amp; specifications (มาตรฐานและข้อกำหนด), security technology and capability libraries (คลังเทคโนโลยีและความสามารถด้านความปลอดภัย เช่น abuse case, vulnerability database), และ security tools (เครื่องมือความปลอดภัย เช่น secure coding cloud, vulnerability investigation system)</p>
+
+<figure>
+<svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-shiftleft">
+  <title id="fig-shiftleft">Shift-left security: เปรียบเทียบแบบเดิม (ทำท้ายสุด) กับ DevSecOps (ทำตั้งแต่ต้น)</title>
+  <g font-family="inherit" fill="currentColor" font-size="11">
+    <text x="380" y="20" text-anchor="middle" font-weight="bold" font-size="13">แนวทางเดิม: Security ทำหลังสุด</text>
+    <line x1="40" y1="45" x2="720" y2="45" stroke="currentColor" stroke-opacity=".3"/>
+    <g font-size="10">
+      <rect x="40"  y="35" width="150" height="20" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="115" y="49" text-anchor="middle">Planning</text>
+      <rect x="200" y="35" width="150" height="20" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="275" y="49" text-anchor="middle">Coding &amp; Build</text>
+      <rect x="360" y="35" width="150" height="20" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="435" y="49" text-anchor="middle">Verification</text>
+      <rect x="520" y="35" width="200" height="20" rx="4" fill="var(--bad)" fill-opacity=".3" stroke="var(--bad)"/><text x="620" y="49" text-anchor="middle" font-weight="bold">Security ทำที่นี่ (ท้ายสุด)</text>
+    </g>
+    <text x="380" y="80" text-anchor="middle" font-size="10">ปัญหาถูกพบช้า → แก้แพงกว่า → เสี่ยงหลุดถึง production</text>
+
+    <text x="380" y="120" text-anchor="middle" font-weight="bold" font-size="13">DevSecOps: Security แทรกทุก phase (Shift-Left)</text>
+    <line x1="40" y1="145" x2="720" y2="145" stroke="currentColor" stroke-opacity=".3"/>
+    <g font-size="9.5">
+      <rect x="40"  y="135" width="170" height="20" rx="4" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)"/><text x="125" y="149" text-anchor="middle">Planning: PIA, threat model</text>
+      <rect x="215" y="135" width="170" height="20" rx="4" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)"/><text x="300" y="149" text-anchor="middle">Coding: scan, code review</text>
+      <rect x="390" y="135" width="160" height="20" rx="4" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)"/><text x="470" y="149" text-anchor="middle">Verify: fuzz, pentest</text>
+      <rect x="555" y="135" width="165" height="20" rx="4" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)"/><text x="637" y="149" text-anchor="middle">Release: final review</text>
+    </g>
+    <text x="380" y="180" text-anchor="middle" font-size="10">พบปัญหาเร็ว → แก้ถูกกว่า → "Security is everybody's job"</text>
+
+    <rect x="40" y="200" width="680" height="46" rx="6" fill="none" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="380" y="218" text-anchor="middle" font-weight="bold" font-size="11">Configuration management + Security governance ครอบคลุมทุก phase</text>
+    <text x="380" y="236" text-anchor="middle" font-size="10">รองรับด้วย Basic security technology and engineering (มาตรฐาน, คลังความรู้, เครื่องมือ)</text>
+  </g>
+</svg>
+<figcaption>แนวทางเดิมทำความปลอดภัยเป็นขั้นตอนสุดท้ายก่อน release เท่านั้น ส่วน DevSecOps ขยับ (shift-left) ให้ความปลอดภัยแทรกอยู่ทุก phase ตั้งแต่ planning จนถึง release โดยมี configuration management และ security governance ครอบคลุมตลอดทั้งวงจร (วาดจากแนวคิดในสไลด์หน้า 26-28)</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 2.5</p>
+  <ul>
+    <li>DevSecOps = DevOps + ความปลอดภัยที่ฝังในทุก phase หลักการคือ "Security Is Everybody's Job"</li>
+    <li>Shift-left security = ขยับความปลอดภัยจากท้ายสุดมาทำตั้งแต่ต้น SDLC เพื่อลดค่าใช้จ่ายในการแก้ไข</li>
+    <li>4 phase: <strong>Planning</strong> (requirements, PIA, threat modeling, design review) → <strong>Coding &amp; build</strong> (coding spec, code scan/review, compiler security option) → <strong>Verification</strong> (penetration test, fuzz testing, dynamic analysis) → <strong>Release and O&amp;M</strong> (final review, emergency response)</li>
+    <li>PIA อยู่ Planning ไม่ใช่ Coding/Building — จุดที่ข้อสอบชอบถามสลับ</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.5 — DevSecOps และมาตรการความปลอดภัยตาม phase",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมความปลอดภัยเสนอให้ทำ security and privacy impact assessment (PIA) ให้กับฟีเจอร์ใหม่ ควรเริ่มทำในช่วงใดของ SDLC ตามกรอบงานของ Huawei",
+      "options": [
+        {
+          "t": "Coding & build — ระหว่างที่ทีมกำลังเขียนโค้ด",
+          "why": "ผิด — เป็นตัวลวงที่พบบ่อย PIA ไม่ได้อยู่ช่วง coding/building ช่วงนี้มีแค่ coding specification, code scanning, code review, compiler security option"
+        },
+        {
+          "t": "Verification — ระหว่างทำ penetration test",
+          "why": "ผิด — Verification เน้น penetration test, fuzz testing, dynamic analysis ไม่ใช่ PIA ซึ่งเป็นงานประเมินความเสี่ยงตั้งแต่ต้น"
+        },
+        {
+          "t": "Planning — ก่อนเริ่มออกแบบและเขียนโค้ดจริง",
+          "why": "ถูกต้อง — ตามสไลด์หน้า 28 PIA อยู่ในหมวด Security requirements ของ phase Planning ต้องทำตั้งแต่ต้นก่อนเข้าสู่ขั้นเขียนโค้ด"
+        },
+        {
+          "t": "Release and O&M — ก่อนปล่อยเวอร์ชันจริง",
+          "why": "ผิด — phase นี้เน้น final security review และ emergency response plan ไม่ใช่ PIA ซึ่งต้องทำตั้งแต่ช่วง planning"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "(หลายคำตอบในใจ แต่ให้เลือกชุดที่ถูกต้องที่สุด) ข้อใดคือมาตรการความปลอดภัยที่ตรงกับ phase Coding และ Building ตามสไลด์",
+      "options": [
+        {
+          "t": "Fuzz testing และ dynamic analysis ของ web/OS/database",
+          "why": "ผิด — ทั้งสองอย่างนี้อยู่ใน phase Verification ไม่ใช่ Coding & build"
+        },
+        {
+          "t": "Final security review และ emergency response plan",
+          "why": "ผิด — ทั้งสองอย่างนี้อยู่ใน phase Release and O&M ไม่ใช่ Coding & build"
+        },
+        {
+          "t": "Security and privacy impact assessment (PIA) และ high-level threat modeling",
+          "why": "ผิด — ทั้งสองอย่างนี้อยู่ใน phase Planning ไม่ใช่ Coding & build"
+        },
+        {
+          "t": "Code security review, compiler security options, และ code scanning พร้อมเคลียร์ alarm",
+          "why": "ถูกต้อง — ตรงกับหมวด Security implementation ใน phase Coding & build ตามสไลด์หน้า 28 เป๊ะ"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "หลักการ 'Security Is Everybody's Job' หมายความว่าความปลอดภัยเป็นความรับผิดชอบของทีมความปลอดภัยเพียงทีมเดียว ทีมพัฒนาไม่จำเป็นต้องเกี่ยวข้อง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ขัดกับความหมายของหลักการนี้โดยตรง สไลด์หน้า 27 ระบุว่าหลักการนี้เน้นว่านักพัฒนาแอปพลิเคชันเองต้องผสาน security check เข้ากับงาน integration, deployment, pipeline, และ build ของตัวเอง ไม่ใช่ปล่อยให้เป็นหน้าที่ของทีมความปลอดภัยเท่านั้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — 'Security Is Everybody's Job' หมายความว่าทุกคนในทีม รวมถึงนักพัฒนา ต้องมีส่วนร่วมรับผิดชอบความปลอดภัย ไม่ใช่ผลักภาระให้ทีมความปลอดภัยทีมเดียว ตรงกับหลักการ shift-left ที่ต้องการให้ความปลอดภัยแทรกอยู่ในงานประจำวันของทุกคน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-6">2.6 Continuous Integration, Delivery, และ Deployment</h3>
+
+<p>สไลด์หน้า 30 เปิดหัวข้อนี้ด้วยความท้าทายของการส่งมอบซอฟต์แวร์: การแก้ไขระบบหนึ่งจุดมักมีผลกระทบเป็นวงกว้าง (ripple effect) ยิ่งระบบซับซ้อนขึ้น (increased system complexity) ผลกระทบก็ยิ่งขยายไปถึงกระบวนการพัฒนาทั้งหมด ตั้งแต่การวางแผนความต้องการ การออกแบบสถาปัตยกรรม การพัฒนา และการทดสอบ ปัญหาที่ตามมาคือ slow service response (บริการตอบสนองช้า), poor application scalability (ขยายระบบได้ยาก), และ no error isolation mechanism (ไม่มีกลไกแยกข้อผิดพลาด ทำให้บั๊กจุดเดียวลามทั้งระบบ) — ปัญหาเหล่านี้คือเหตุผลที่ต้องมี automated deployment/release (การนำไปใช้งานและปล่อยเวอร์ชันแบบอัตโนมัติ) ตามสไลด์หน้า 31 ซึ่งอาศัยหลักการ: ใช้เครื่องมือ automation แบบ open-source, แนวคิด "Everything as code" (ทุกอย่างต้องเขียนเป็นโค้ดที่ตรวจสอบ/ย้อนรอยได้ รวมถึง infrastructure), แพลตฟอร์มเดียวที่รวมศูนย์สำหรับ deployment/release แบบ pipeline-based, และการแยก/รวม subsystem ตามฟังก์ชันเฉพาะได้ตามต้องการ</p>
+
+<p>ถัดจากนี้สไลด์ให้นิยามสำคัญ 3 คำที่<strong>ต้องแยกให้ออกอย่างแม่นยำ</strong> เพราะเป็นจุดที่ข้อสอบชอบเอามาสลับกันถาม:</p>
+
+<ul>
+  <li><strong>Continuous Integration (CI, หน้า 32):</strong> สไลด์อ้างอิงนิยามของ Martin Fowler ตรง ๆ ว่า CI คือ "a software development practice where members of a team integrate their work frequently" (แนวปฏิบัติที่สมาชิกทีมรวมโค้ดของตัวเองบ่อย ๆ) โดยทั่วไปแต่ละคน integrate อย่างน้อยวันละครั้ง (อาจมากกว่านั้น) และ<strong>แต่ละครั้งที่ integrate จะถูกตรวจสอบผ่าน automated build (compilation, release, automated testing) เพื่อตรวจจับข้อผิดพลาด</strong> — หัวใจของ CI คือการ build + test อัตโนมัติทุกครั้งที่มีการ commit เพื่อให้รู้ทันทีว่าโค้ดใหม่รวมเข้ากับโค้ดเดิมได้ถูกต้องหรือไม่</li>
+  <li><strong>Continuous Delivery (CD, หน้า 33):</strong> เป็นวิธีทางวิศวกรรมซอฟต์แวร์ที่ทำให้ผลิตภัณฑ์ซอฟต์แวร์เสร็จสมบูรณ์ได้ในระยะเวลาสั้น และสามารถปล่อยได้อย่างเสถียรและต่อเนื่องได้ตลอดเวลา จุดประสงค์คือทำให้การ build, test, และ release เร็วขึ้นและยืดหยุ่นขึ้นด้วยต้นทุนและความเสี่ยงต่ำสุด <strong>continuous delivery เป็นส่วนขยายของ continuous integration</strong> (ไม่ใช่สิ่งที่แยกจากกันโดยสิ้นเชิง)</li>
+  <li><strong>Continuous Deployment (หน้า 34):</strong> เกิดขึ้น<strong>หลัง</strong> continuous delivery เพื่อนำโค้ดที่ผ่านการ review แล้ว deploy ไปยัง production environment โดยอัตโนมัติ เป็นวิธีทางวิศวกรรมซอฟต์แวร์ที่ช่วยให้ deploy ซอฟต์แวร์ไปยัง production ได้โดยอัตโนมัติ บ่อยครั้ง และต่อเนื่อง เมื่อรวมทั้ง continuous deployment, integration, และ delivery เข้าด้วยกัน จะทำให้เกิดวิวัฒนาการไปสู่ DevOps ได้อย่างสมบูรณ์</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบถามผิดบ่อยที่สุดเรื่อง CI</p>
+  <p>ถ้าเจอข้อความว่า <strong>"tests are driven by development"</strong> (การทดสอบถูกขับเคลื่อนโดยการพัฒนา) ให้ตอบว่า<strong>ผิด</strong>ทันที — ความสัมพันธ์ที่ถูกต้องคือ <strong>test ต่างหากที่ขับ development</strong> (สอดคล้องกับแนวคิด test-driven development หรือ TDD ที่เขียน test ก่อนแล้วค่อยเขียนโค้ดให้ผ่าน test) หัวใจของ continuous integration คือการให้ automated test เป็นตัวตัดสิน (gatekeeper) ว่าโค้ดใหม่ integrate ได้ถูกต้องหรือไม่ ไม่ใช่ให้การพัฒนาเป็นตัวกำหนดว่าจะทดสอบอย่างไร การสลับทิศทางแบบนี้เป็นตัวลวงคลาสสิกที่ข้อสอบตัวอย่างใช้จริง</p>
+</div>
+
+<p>สไลด์หน้า 35 แสดงภาพเปรียบเทียบ CI กับ CD (delivery) แบบ side-by-side ที่ช่วยให้เห็นภาพชัดเจนขึ้น:</p>
+<ul>
+  <li><strong>Continuous integration:</strong> flow คือ นักพัฒนา CHECK-IN โค้ดเข้า SOURCE REPOSITORY → ส่งต่อให้ CI SERVER ทำ BUILD → TEST → ได้ RESULT → ส่ง RESULT กลับไปหานักพัฒนา จบแค่นี้ (ยังไม่ deploy ไปไหน)</li>
+  <li><strong>Continuous delivery:</strong> flow คือ CHECK-IN → SOURCE REPOSITORY → CI SERVER (BUILD → TEST → RESULT) → ต่อยอดไปอีกขั้นคือ TEST (แยกจาก CI server) → STAGING (สภาพแวดล้อมคล้าย production) → PRODUCTION โดยขั้น production ถูกกำกับด้วยคำว่า <strong>MANUAL</strong> ชัดเจน คือต้องมีคนตัดสินใจ deploy ไป production ด้วยตัวเอง ไม่ใช่อัตโนมัติทั้งหมด — RESULT จากทุกขั้นตอนถูกส่งกลับไปหานักพัฒนาตลอดเส้นทาง เพื่อให้เห็นสถานะแบบ real-time</li>
+</ul>
+
+<p>สไลด์หน้า 36 อ้างคำพูดของ Carl Caum ที่ช่วยแก้ความเข้าใจผิดที่พบบ่อย: <strong>"Continuous delivery doesn't mean every change is deployed to production ASAP. It means every change is proven to be deployable at any time."</strong> (continuous delivery ไม่ได้หมายความว่าทุกการเปลี่ยนแปลงต้อง deploy ไป production ทันที แต่หมายความว่าทุกการเปลี่ยนแปลงถูกพิสูจน์แล้วว่า deploy ได้ตลอดเวลาถ้าต้องการ) และสรุปความสัมพันธ์ว่า <strong>continuous deployment</strong> หมายถึงทุกการเปลี่ยนแปลงถูก deploy ไปยัง production โดยอัตโนมัติ ในขณะที่ <strong>continuous delivery</strong> หมายถึงทุกการเปลี่ยนแปลง<strong>สามารถ</strong> deploy ไปยัง production ได้ตามสถานการณ์จริง (ไม่จำเป็นต้อง deploy ทันที) — และถ้าต้องการทำ continuous deployment ต้องมี continuous delivery เป็นพื้นฐานก่อนเสมอ (deployment สร้างต่อยอดจาก delivery)</p>
+
+<figure>
+<svg viewBox="0 0 780 300" role="img" aria-labelledby="fig-cicd">
+  <title id="fig-cicd">เปรียบเทียบ Continuous Integration, Continuous Delivery, และ Continuous Deployment</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <text x="150" y="20" text-anchor="middle" font-weight="bold" font-size="12">Continuous Integration</text>
+    <rect x="30" y="35" width="90" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="75" y="52" text-anchor="middle">Check-in</text>
+    <rect x="150" y="35" width="90" height="26" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="195" y="52" text-anchor="middle">Source repo</text>
+    <rect x="270" y="30" width="100" height="36" rx="4" fill="var(--info)" fill-opacity=".2" stroke="var(--info)"/><text x="320" y="45" text-anchor="middle" font-weight="bold">CI Server</text><text x="320" y="58" text-anchor="middle" font-size="9">Build → Test</text>
+    <path d="M120,48 L150,48" stroke="currentColor" marker-end="url(#arA)"/>
+    <path d="M240,48 L270,48" stroke="currentColor" marker-end="url(#arA)"/>
+    <path d="M270,58 Q195,90 75,60" fill="none" stroke="currentColor" stroke-opacity=".5" marker-end="url(#arA)"/>
+    <text x="195" y="95" text-anchor="middle" font-size="9">Result กลับไปหานักพัฒนา (จบแค่นี้)</text>
+    <defs><marker id="arA" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+
+    <text x="150" y="140" text-anchor="middle" font-weight="bold" font-size="12">Continuous Delivery = CI + ต่อยอด</text>
+    <rect x="30" y="155" width="80" height="24" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="70" y="171" text-anchor="middle" font-size="9">Check-in→CI</text>
+    <path d="M110,167 L140,167" stroke="currentColor" marker-end="url(#arA)"/>
+    <rect x="140" y="155" width="80" height="24" rx="4" fill="var(--ok)" fill-opacity=".2" stroke="var(--ok)"/><text x="180" y="171" text-anchor="middle" font-size="9">Test</text>
+    <path d="M220,167 L250,167" stroke="currentColor" marker-end="url(#arA)"/>
+    <rect x="250" y="155" width="80" height="24" rx="4" fill="var(--ok)" fill-opacity=".2" stroke="var(--ok)"/><text x="290" y="171" text-anchor="middle" font-size="9">Staging</text>
+    <path d="M330,167 L360,167" stroke="currentColor" marker-end="url(#arA)"/>
+    <rect x="360" y="155" width="100" height="24" rx="4" fill="var(--warn)" fill-opacity=".25" stroke="var(--warn)"/><text x="410" y="171" text-anchor="middle" font-size="9" font-weight="bold">Production (MANUAL)</text>
+
+    <text x="150" y="220" text-anchor="middle" font-weight="bold" font-size="12">Continuous Deployment = Delivery แบบอัตโนมัติเต็มรูป</text>
+    <rect x="30" y="235" width="80" height="24" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="70" y="251" text-anchor="middle" font-size="9">Check-in→CI</text>
+    <path d="M110,247 L140,247" stroke="currentColor" marker-end="url(#arA)"/>
+    <rect x="140" y="235" width="80" height="24" rx="4" fill="var(--ok)" fill-opacity=".2" stroke="var(--ok)"/><text x="180" y="251" text-anchor="middle" font-size="9">Test</text>
+    <path d="M220,247 L250,247" stroke="currentColor" marker-end="url(#arA)"/>
+    <rect x="250" y="235" width="80" height="24" rx="4" fill="var(--ok)" fill-opacity=".2" stroke="var(--ok)"/><text x="290" y="251" text-anchor="middle" font-size="9">Staging</text>
+    <path d="M330,247 L360,247" stroke="currentColor" marker-end="url(#arA)"/>
+    <rect x="360" y="235" width="100" height="24" rx="4" fill="var(--bad)" fill-opacity=".2" stroke="var(--bad)"/><text x="410" y="251" text-anchor="middle" font-size="9" font-weight="bold">Production (AUTO)</text>
+
+    <text x="600" y="150" text-anchor="middle" font-size="10" font-weight="bold">Deployment ต้องมี Delivery เป็นฐานก่อนเสมอ</text>
+    <text x="600" y="168" text-anchor="middle" font-size="9">(ต่างกันแค่ขั้นตอนสุดท้าย:</text>
+    <text x="600" y="184" text-anchor="middle" font-size="9">manual approve vs auto deploy)</text>
+  </g>
+</svg>
+<figcaption>CI แค่ build+test แล้วรายงานผล ยังไม่ deploy ไปไหน; Continuous Delivery ต่อยอดไปถึง staging และ production แต่ขั้นสุดท้ายต้องมีคนอนุมัติ (manual); Continuous Deployment เหมือน delivery ทุกอย่างแต่ deploy สู่ production แบบอัตโนมัติเต็มรูปแบบ ไม่ต้องรอคนกด (วาดจากแนวคิดในสไลด์หน้า 32-36)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.6a — นิยาม CI/CD",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อความใดต่อไปนี้อธิบาย continuous integration (CI) ผิด",
+      "options": [
+        {
+          "t": "Tests are driven by development — การทดสอบถูกขับเคลื่อนโดยการพัฒนา",
+          "why": "ถูกต้อง นี่คือข้อที่ผิด (คำตอบของโจทย์) — ความสัมพันธ์ที่ถูกต้องคือ test ต่างหากที่ขับ development (สอดคล้องกับแนวคิด TDD) ไม่ใช่การพัฒนาที่ขับเคลื่อนการทดสอบ การสลับทิศทางนี้เป็นตัวลวงที่ข้อสอบใช้จริง"
+        },
+        {
+          "t": "แต่ละครั้งที่ integrate จะถูกตรวจสอบผ่าน automated build เพื่อตรวจจับข้อผิดพลาด",
+          "why": "ผิด (คือข้อที่ถูกต้องจริง จึงไม่ใช่คำตอบ) — ตรงกับนิยามของ Martin Fowler ในสไลด์หน้า 32 ที่ระบุว่าแต่ละ integration ถูกตรวจผ่าน automated build (compilation, release, automated testing)"
+        },
+        {
+          "t": "สมาชิกทีมควร integrate โค้ดของตัวเองบ่อย ๆ อย่างน้อยวันละครั้ง",
+          "why": "ผิด (คือข้อที่ถูกต้องจริง จึงไม่ใช่คำตอบ) — ตรงกับนิยามในสไลด์หน้า 32 ที่ว่า 'each member conducts at least one integration daily'"
+        },
+        {
+          "t": "CI ช่วยตรวจจับปัญหาการรวมโค้ด (integration) ได้เร็วกว่าการรวมโค้ดนาน ๆ ครั้ง",
+          "why": "ผิด (คือข้อที่ถูกต้องจริง จึงไม่ใช่คำตอบ) — เป็นประโยชน์หลักของ CI ที่สอดคล้องกับหลักการ integrate บ่อย ๆ เพื่อจับปัญหาเร็ว"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "บริษัทหนึ่งตั้งค่าไปป์ไลน์ให้ทุก commit ที่ผ่าน test บน staging แล้ว ต้องรอให้ release manager กดอนุมัติด้วยตัวเองก่อนถึงจะขึ้น production ระบบนี้ตรงกับแนวคิดใดตามสไลด์",
+      "options": [
+        {
+          "t": "Continuous integration — เพราะมีการ build และ test อัตโนมัติ",
+          "why": "ผิด — CI ครอบคลุมแค่ขั้น build/test แล้วรายงานผล ไม่ได้ไปถึงขั้น staging/production ตามที่โจทย์อธิบาย ระบบในโจทย์ไปไกลกว่า CI แล้ว"
+        },
+        {
+          "t": "Continuous delivery — เพราะทุกการเปลี่ยนแปลงถูกพิสูจน์ว่า deploy ได้ แต่ต้องมีคนอนุมัติก่อนขึ้น production จริง",
+          "why": "ถูกต้อง — สไลด์หน้า 35-36 ระบุว่าขั้น production ของ continuous delivery มีคำกำกับว่า MANUAL และคำพูดของ Carl Caum ย้ำว่า delivery หมายถึง 'proven to be deployable' ไม่ใช่ deploy ทันทีอัตโนมัติ"
+        },
+        {
+          "t": "DevSecOps — เพราะมีการตรวจสอบก่อน deploy",
+          "why": "ผิด — โจทย์ไม่ได้พูดถึงมาตรการความปลอดภัยเฉพาะเจาะจง แต่พูดถึงกระบวนการ deploy ที่ต้องมีคนอนุมัติ ซึ่งตรงกับนิยาม continuous delivery มากกว่า"
+        },
+        {
+          "t": "Continuous deployment — เพราะมีการ deploy ไป production ในที่สุด",
+          "why": "ผิด — continuous deployment ต้อง deploy ไป production แบบอัตโนมัติทั้งหมดโดยไม่ต้องมีคนอนุมัติ แต่ระบบในโจทย์ยังต้องรอคนกดอนุมัติ จึงเป็น continuous delivery ไม่ใช่ deployment"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าต้องการทำ continuous deployment องค์กรต้องมี continuous delivery เป็นพื้นฐานอยู่ก่อนแล้วเสมอ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 36 ระบุตรงว่า 'If you need continuous deployment, you must implement continuous delivery first' เพราะ deployment เป็นการทำให้ delivery เป็นอัตโนมัติเต็มรูปแบบอีกขั้นหนึ่ง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุชัดเจนว่าต้องมี continuous delivery ก่อนถึงจะทำ continuous deployment ได้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<p>สไลด์หน้า 37 แสดงว่า Huawei Cloud CodeArts มีความสามารถ CI/CD ในตัวสำหรับ continuous delivery ผ่าน 3 ขั้นตอนหลัก: <strong>Compilation (คอมไพล์)</strong> ใช้ cloud-based build environment สำหรับ automatic build และตรวจสอบคุณภาพ → <strong>Packaging (จัดแพ็กเกจ)</strong> จัดการ binary release package และเร่งความเร็ว build ผ่าน open-source image → <strong>Deployment</strong> ใช้ visualized cross-platform deployment engine (เครื่องมือ deploy แบบเห็นภาพ ข้ามแพลตฟอร์มได้) สำหรับ rollout แอปพลิเคชันแบบอัตโนมัติ</p>
+
+<p>สไลด์หน้า 38 อธิบายความท้าทายของการ compile และ build แบบเดิม: การตั้งค่า environment ใช้แรงงานและเวลามาก (labor- and time-consuming) มีปัญหาจากความแตกต่างของ environment, ใช้ทรัพยากรสูงในโปรเจกต์เร่งด่วนแต่ทรัพยากรว่างเปล่าหลังโปรเจกต์จบ (high resource consumption ตอนเร่งด่วน + idle resource หลังจบ), build ช้าเพราะฮาร์ดแวร์ไม่ดีพอ, และไม่รองรับการ build แบบขนาน (parallel) หลายภาษาพร้อมกัน</p>
+
+<p><strong>CodeArts Build (หน้า 39)</strong> แก้ปัญหาเหล่านี้ด้วยจุดเด่น: รองรับหลายภาษาและ framework (Maven, npm, Android, Apple, Docker, GCC) เชื่อมกับ CodeArts Repo, GitHub, และ SoftWare Repository for Container (SWR — image registry) พร้อม standard image environment ทำให้ build เร็วขึ้นผ่าน global shared cache (แคชที่ใช้ร่วมกันทั่วโลก), incremental build (build เฉพาะส่วนที่เปลี่ยน) ภายในโปรเจกต์อย่างแม่นยำ, parallel build (build แบบขนาน), และ container-based build ที่ใช้ทรัพยากรคุ้มค่าที่สุด นอกจากนี้ระบบยัง <strong>scalable</strong> (ปรับขนาดได้ ผ่าน custom environment, source code hosting service หลายแบบ, CI cluster ที่หลากหลาย) และ <strong>traceable</strong> (ตามรอยได้ ตั้งแต่ build task ไปถึง work item และจาก build product ไปถึงข้อมูล build)</p>
+
+<p>สไลด์หน้า 40 อธิบายปัญหาของ deployment แบบดั้งเดิม: นักพัฒนาบางองค์กรยัง remote เข้าเซิร์ฟเวอร์เพื่อ deploy เวอร์ชันใหม่ด้วยมือ ซึ่ง error-prone (เกิดข้อผิดพลาดง่าย), ใช้แรงงานมาก, กระบวนการซับซ้อน, และยากต่อการ deploy แบบ cluster สไลด์ยกภาพความขัดแย้งคลาสสิกระหว่าง Dev กับ Ops มาอธิบาย: ฝั่ง dev บอกว่า "My code is good. Your deployment mode or infrastructure must be wrong." ในขณะที่ฝั่ง ops บอกว่า "The infrastructure is fine. Your code seems to have an issue." — ความขัดแย้งแบบนี้เองที่ automated deployment (การ deploy อัตโนมัติ) ช่วยลดลงได้ เพราะทำให้กระบวนการโปร่งใสและตรวจสอบได้ ซึ่งจำเป็นมากสำหรับการขยายธุรกิจและการวนรอบโปรเจกต์ที่รวดเร็ว</p>
+
+<p><strong>CodeArts Deploy (หน้า 41)</strong> ตอบโจทย์นี้ด้วยความสามารถ <strong>multi-modal (หลายรูปแบบ)</strong> คือ deploy ได้ทั้ง PM (physical machine เครื่องจริง), VM, container, และ function ผ่านหลายเทคโนโลยี (Tomcat, Spring Boot, Node.js, Python, PHP, Windows IIS, Ansible, Shell, FunctionGraph, ServiceStage, Helm, Docker) ดูข้อมูล monitoring แบบ agent-based หรือ agent-free ก็ได้ deploy บน Huawei Cloud ServiceStage เพื่อบริหารจัดการง่าย และจัดการ cluster ทั้ง Huawei Cloud CCE และ Kubernetes cluster ส่วนตัวของลูกค้าได้ นอกจากนี้ยังเป็น <strong>multi-integration</strong> คือเชื่อมโยง deployment task กับ pipeline, อ่านพารามิเตอร์จาก pipeline และใช้ build product ได้โดยตรง, เปิดใช้ APM/AOM เพื่อ monitor แอปพลิเคชันทั่วไป ความสามารถระดับมืออาชีพที่สไลด์เน้นคือ deployment rollback (ย้อนกลับเวอร์ชันได้), concurrent task execution (รันงานพร้อมกันหลายงาน), permission control สำหรับความปลอดภัยของ environment, และ problem locating ผ่าน real-time log</p>
+
+<p><strong>CodeArts Pipeline (หน้า 42)</strong> คือไปป์ไลน์แบบ visualized และ customized ที่รวม code check, build, และ deployment task ไว้เพื่อการส่งมอบอัตโนมัติ องค์ประกอบหลักคือ visualized orchestration (การจัดเรียงงานแบบเห็นภาพผ่าน stages และ jobs รันแบบ parallel หรือ serial และรองรับ sub-pipeline), task management (การจัดการงาน เช่น code check, build, API test, deployment), trigger mode (วิธีเริ่มไปป์ไลน์ ผ่าน code commit, schedule, หรือ manual), control mode (การควบคุมผ่าน quality gate และ manual intervention การแทรกแซงด้วยมือเมื่อจำเป็น), accurate blocker identification (ระบุจุดที่บล็อกไปป์ไลน์ได้แม่นยำ ผ่าน visualization และการดู task health), และ mobility (ใช้งานผ่าน mobile app ได้)</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 2.6 (ต่อ)</p>
+  <ul>
+    <li>CodeArts Build = compile/build อัตโนมัติ รองรับหลายภาษา, cache/incremental/parallel build, scalable, traceable</li>
+    <li>CodeArts Deploy = deploy อัตโนมัติหลายรูปแบบ (PM/VM/container/function) รองรับ rollback, concurrent task, permission control</li>
+    <li>CodeArts Pipeline = รวม code check + build + deployment เป็นไปป์ไลน์เดียว มี trigger/control mode และมองเห็นจุดบล็อกได้ชัดเจน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.6b — CodeArts Build/Deploy/Pipeline",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม dev และทีม ops มักโต้เถียงกันว่าปัญหา deploy เกิดจากโค้ดหรือ infrastructure เพราะกระบวนการ deploy ยังทำด้วยมือและไม่โปร่งใส CodeArts service ใดช่วยลดปัญหานี้ได้ตรงจุดที่สุด",
+      "options": [
+        {
+          "t": "CodeArts Repo — เพราะเก็บโค้ดไว้ที่เดียว",
+          "why": "ผิด — Repo แก้ปัญหาเรื่อง hosting และ collaboration ของโค้ด ไม่ได้แก้ปัญหาความขัดแย้งเรื่องการ deploy ด้วยมือโดยตรง"
+        },
+        {
+          "t": "CodeArts TestPlan — เพราะช่วยทดสอบก่อน release",
+          "why": "ผิด — TestPlan เน้นการทดสอบ ไม่ได้แก้ปัญหากระบวนการ deploy ที่ไม่โปร่งใสหรือข้อขัดแย้งระหว่าง dev/ops โดยตรง"
+        },
+        {
+          "t": "CodeArts Deploy — เพราะทำให้ deployment เป็นอัตโนมัติ ตรวจสอบได้ผ่าน real-time log และ rollback ได้เมื่อมีปัญหา",
+          "why": "ถูกต้อง — สไลด์หน้า 40-41 ระบุตรงว่า automated deployment ช่วยลดความขัดแย้งแบบ Dev vs Ops และ CodeArts Deploy มีความสามารถ problem locating ผ่าน real-time log และ deployment rollback"
+        },
+        {
+          "t": "CodeArts Check — เพราะตรวจสอบคุณภาพโค้ดก่อน build",
+          "why": "ผิด — Check เน้นตรวจคุณภาพ/ความปลอดภัยของโค้ด ไม่เกี่ยวกับกระบวนการ deployment ที่โจทย์ถามถึง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "CodeArts Pipeline สามารถกำหนดให้เริ่มทำงานอัตโนมัติเมื่อมี code commit ได้ โดยไม่จำเป็นต้องเริ่มด้วยมือทุกครั้ง",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุชัดว่า trigger mode มีทั้ง code commit และ schedule ที่ทำงานอัตโนมัติได้ ไม่จำเป็นต้องใช้ manual trigger เสมอไป"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 42 ระบุ trigger mode ของ CodeArts Pipeline ว่ารองรับทั้ง code commit, schedule (ตามตารางเวลา), และ manual (ด้วยมือ) จึงไม่จำเป็นต้องเริ่มด้วยมือเสมอไป"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-7">2.7 Continuous O&amp;M and Monitoring</h3>
+
+<p>สไลด์หน้า 43 สรุปคุณสมบัติของ DevOps O&amp;M (operations and maintenance) 3 ด้าน: <strong>High availability (ความพร้อมใช้งานสูง)</strong> รองรับด้วย rollback ที่ทำได้เมื่อเกิดปัญหา, <strong>High success rate (อัตราความสำเร็จสูง)</strong> ผ่าน automated O&amp;M (การดูแลระบบอัตโนมัติ), และ <strong>High efficiency (ประสิทธิภาพสูง)</strong> ผ่าน application management (การบริหารจัดการแอปพลิเคชัน) ที่ครบวงจร</p>
+
+<p>สไลด์หน้า 44 ระบุเป้าหมายของ DevOps O&amp;M ว่าคือการทำให้ระบบทำงานเสถียรและรักษาระดับคุณภาพที่ต้องการไว้ได้ ผ่านความรับผิดชอบ (O&amp;M responsibilities) 6 ด้าน: <strong>availability improvement</strong> (ปรับปรุงความพร้อมใช้งาน), <strong>latency optimization</strong> (ปรับความหน่วงให้เหมาะสม), <strong>performance optimization</strong> (ปรับประสิทธิภาพ), <strong>efficiency improvement</strong> (ปรับปรุงประสิทธิภาพการทำงาน), <strong>change management</strong> (บริหารจัดการการเปลี่ยนแปลง), <strong>monitoring</strong> (เฝ้าติดตาม), <strong>emergency handling</strong> (จัดการเหตุฉุกเฉิน), และ <strong>capacity planning and management</strong> (วางแผนและบริหารความจุระบบ)</p>
+
+<p>สไลด์หน้า 45 นำเสนอ Huawei Cloud O&amp;M Solution ที่ดูแลทรัพยากร แอปพลิเคชัน และประสบการณ์ผู้ใช้ ครอบคลุมทั้ง IT manager, ทีม O&amp;M, และนักพัฒนา โดยแบ่งเป็น <strong>Application O&amp;M</strong> (ใช้ Application performance management วิเคราะห์ service analysis ผ่าน topology, transactions, traces) และ <strong>Infrastructure O&amp;M</strong> (ใช้ monitoring ผ่าน metrics) ข้อมูลที่เก็บและวิเคราะห์ครอบคลุม infrastructure data, application data, และ user experience data ผ่านองค์ประกอบอย่าง logs, alarms, device-side analysis (วิเคราะห์ฝั่งอุปกรณ์) โดยมี collector และ agent ทำหน้าที่เก็บข้อมูลจากแอปพลิเคชันจริง</p>
+
+<p><strong>AOM (Application Operations Management, หน้า 46)</strong> คือแพลตฟอร์ม O&amp;M แบบ one-stop และ multi-dimensional (หลายมิติ) สำหรับแอปพลิเคชันบนคลาวด์ ความสามารถหลัก 3 ข้อคือ: (1) เฝ้าติดตามแอปพลิเคชันและทรัพยากรคลาวด์แบบ real-time พร้อมวิเคราะห์สถานะแอป (2) ให้ data visualization ที่แข็งแกร่งเพื่อช่วยตรวจจับความผิดปกติ (3) แสดงสถานะ real-time ของแอปพลิเคชัน ทรัพยากร และบริการ ครอบคลุม resources, apps, services, และ middleware — AOM จึงเป็นเครื่องมือที่เชื่อมโยงกับ HE2E phase สุดท้ายคือ "O&amp;M and monitoring" โดยตรง ตามที่เห็นในตารางแมป CodeArts service ในหัวข้อ 2.1</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 2.7</p>
+  <ul>
+    <li>DevOps O&amp;M เน้น 3 คุณสมบัติ: high availability, high success rate, high efficiency</li>
+    <li>เป้าหมาย 8 ด้านของ O&amp;M responsibility: availability, latency, performance, efficiency, change management, monitoring, emergency handling, capacity planning</li>
+    <li>AOM = one-stop multi-dimensional O&amp;M platform เฝ้าติดตามแอป/ทรัพยากร/บริการแบบ real-time พร้อม data visualization</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.7 — DevOps O&M และ AOM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม O&M ต้องการแพลตฟอร์มเดียวที่เฝ้าติดตามสถานะแอปพลิเคชัน ทรัพยากรคลาวด์ และบริการต่าง ๆ แบบ real-time พร้อมมี data visualization ช่วยตรวจจับความผิดปกติ ควรใช้บริการใดตามสไลด์",
+      "options": [
+        {
+          "t": "CodeArts TestPlan",
+          "why": "ผิด — TestPlan ใช้บริหารแผนทดสอบก่อน release ไม่ใช่เครื่องมือเฝ้าติดตามระบบหลัง production"
+        },
+        {
+          "t": "CodeArts Pipeline",
+          "why": "ผิด — Pipeline ใช้จัดการ workflow การ build/deploy ไม่ใช่เครื่องมือเฝ้าติดตามแอปพลิเคชันหลัง deploy"
+        },
+        {
+          "t": "CodeArts Repo",
+          "why": "ผิด — Repo เป็นเครื่องมือ hosting โค้ด ไม่เกี่ยวข้องกับการเฝ้าติดตามระบบขณะใช้งานจริง"
+        },
+        {
+          "t": "AOM (Application Operations Management)",
+          "why": "ถูกต้อง — สไลด์หน้า 46 ระบุตรงว่า AOM เป็น one-stop multi-dimensional O&M platform ที่เฝ้าติดตามแบบ real-time พร้อม data visualization เพื่อตรวจจับความผิดปกติ"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "capacity planning and management (การวางแผนและบริหารความจุระบบ) เป็นหนึ่งใน O&M responsibility ตามสไลด์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 44 ระบุ capacity planning and management เป็นหนึ่งใน O&M responsibilities ร่วมกับ change management, monitoring, และ emergency handling"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุ capacity planning and management ไว้ชัดเจนเป็นหนึ่งในความรับผิดชอบของ O&M"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> Serverless Programming และ Huawei Cloud FunctionGraph</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายวิวัฒนาการของสถาปัตยกรรม computing และ application จนมาถึง serverless ได้</li>
+    <li>ให้นิยาม serverless ได้ถูกต้อง และแยกความแตกต่างระหว่าง BaaS กับ FaaS ได้</li>
+    <li>บอกได้ว่า serverless เหมาะกับสถานการณ์แบบไหน และทำไมถึง "fast, simple, economical"</li>
+    <li>อธิบาย Huawei Cloud FunctionGraph ได้ว่าทำงานร่วมกับบริการอื่นอย่างไร</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 วิวัฒนาการสถาปัตยกรรม: จาก PM/VM สู่ Serverless</h3>
+
+<p>สไลด์หน้า 48 แสดงวิวัฒนาการของ computing architecture (สถาปัตยกรรมการประมวลผล) เป็นเส้นทาง: <strong>Physical Machine (PM) → Virtual Machine (VM) → Container → Serverless</strong> แต่ละขั้นพัฒนาไปเพื่อ: ลดภาระ O&amp;M เซิร์ฟเวอร์ (less server O&amp;M), เพิ่มการใช้ทรัพยากรอย่างคุ้มค่า (higher resource utilization), ส่งมอบได้เร็วขึ้น (faster delivery), ลดการลงทุนล่วงหน้า (less upfront investment), และขยายขนาดได้เร็วขึ้น (faster scaling) — เมื่อมาถึงขั้น serverless ผู้ใช้<strong>ไม่จำเป็นต้อง</strong>: จัดการเซิร์ฟเวอร์เอง (manage servers), กังวลเรื่องการใช้ทรัพยากร (concern about resource utilization), วางแผนหรือจัดการ capacity, จัดการเรื่อง high availability (HA) หรือ fault tolerance ด้วยตัวเอง และยังจ่ายเงินเฉพาะทรัพยากรที่ใช้จริงเท่านั้น (pay for all resources, but only for what you use) คิดเป็นหน่วยละเอียดถึงทุก 100 มิลลิวินาที (by 100 ms)</p>
+
+<p>สไลด์หน้า 49 แสดงวิวัฒนาการคู่ขนานในมุมของ application architecture (สถาปัตยกรรมแอปพลิเคชัน): <strong>Monolithic (โมโนลิธ) → Microservice (ไมโครเซอร์วิส) → Serverless</strong></p>
+
+<ul>
+  <li><strong>Monolithic:</strong> tightly coupled (ผูกติดกันแน่น), heavily dependent with ripple effects (พึ่งพากันมาก แก้จุดหนึ่งกระทบทั้งระบบ), ต้องลงทุนซ้ำ ๆ กับ OS/database/middleware ที่ใช้ร่วมกัน, และเป็น closed architecture (สถาปัตยกรรมปิด ขยายยาก)</li>
+  <li><strong>Microservice:</strong> ใช้ standard API และแยกบริการเป็นอิสระ (decoupled services), ทำงานแบบ two-pizza team (ทีมขนาดเล็กพอที่พิซซ่าสองถาดเลี้ยงอิ่ม), มี time to market (TTM เวลาที่ใช้นำผลิตภัณฑ์ออกสู่ตลาด) แค่หลักวันถึงหลักสัปดาห์, ทำ DevOps ผ่าน CI, CD, และ automation, รองรับ auto scaling, และรับประกัน high availability ได้แม้ระหว่าง upgrade หรือขยาย capacity</li>
+  <li><strong>Serverless:</strong> เป็น event-driven (ขับเคลื่อนด้วยเหตุการณ์), NoOps (แทบไม่ต้องดูแล operations เอง), scaling by functions (ขยายขนาดเป็นระดับฟังก์ชันย่อย ไม่ใช่ระดับเครื่อง), stateless (ไม่เก็บสถานะในตัวฟังก์ชันเอง), และมี function idempotence (คุณสมบัติที่เรียกฟังก์ชันซ้ำกี่ครั้งก็ได้ผลลัพธ์เหมือนเดิม ไม่ก่อผลข้างเคียงซ้ำซ้อน)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 760 220" role="img" aria-labelledby="fig-evo-serverless">
+  <title id="fig-evo-serverless">วิวัฒนาการสถาปัตยกรรม computing และ application สู่ serverless</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <text x="380" y="18" text-anchor="middle" font-weight="bold" font-size="12">Computing Architecture</text>
+    <g font-size="10">
+      <rect x="20"  y="28" width="150" height="30" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="95" y="47" text-anchor="middle">Physical Machine</text>
+      <rect x="200" y="28" width="150" height="30" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="275" y="47" text-anchor="middle">Virtual Machine</text>
+      <rect x="380" y="28" width="150" height="30" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="455" y="47" text-anchor="middle">Container</text>
+      <rect x="560" y="22" width="180" height="42" rx="5" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)"/><text x="650" y="40" text-anchor="middle" font-weight="bold">Serverless</text><text x="650" y="55" text-anchor="middle" font-size="9">NoOps, pay-per-use (100ms)</text>
+    </g>
+    <path d="M170,43 L200,43" stroke="currentColor" marker-end="url(#arC)"/>
+    <path d="M350,43 L380,43" stroke="currentColor" marker-end="url(#arC)"/>
+    <path d="M530,43 L560,43" stroke="currentColor" marker-end="url(#arC)"/>
+    <defs><marker id="arC" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+
+    <text x="380" y="98" text-anchor="middle" font-weight="bold" font-size="12">Application Architecture</text>
+    <g font-size="10">
+      <rect x="20"  y="108" width="220" height="34" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/><text x="130" y="128" text-anchor="middle">Monolithic (tightly coupled)</text>
+      <rect x="260" y="108" width="220" height="34" rx="5" fill="var(--info)" fill-opacity=".2" stroke="var(--info)"/><text x="370" y="123" text-anchor="middle">Microservice</text><text x="370" y="136" text-anchor="middle" font-size="9">decoupled, two-pizza team</text>
+      <rect x="500" y="102" width="240" height="46" rx="5" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)"/><text x="620" y="120" text-anchor="middle" font-weight="bold">Serverless</text><text x="620" y="134" text-anchor="middle" font-size="9">event-driven, stateless,</text><text x="620" y="146" text-anchor="middle" font-size="9">scaling by function</text>
+    </g>
+    <path d="M240,125 L260,125" stroke="currentColor" marker-end="url(#arC)"/>
+    <path d="M480,125 L500,125" stroke="currentColor" marker-end="url(#arC)"/>
+
+    <text x="380" y="185" text-anchor="middle" font-size="10.5">ทั้งสองแกนวิวัฒนาการไปทิศทางเดียวกัน: ลดภาระดูแลเอง เพิ่มความยืดหยุ่นและความเร็วในการส่งมอบ</text>
+    <text x="380" y="203" text-anchor="middle" font-size="10">Serverless คือจุดที่ผู้พัฒนาโฟกัสแค่ logic ธุรกิจ ไม่ต้องจัดการ infrastructure เลย</text>
+  </g>
+</svg>
+<figcaption>วิวัฒนาการสถาปัตยกรรม computing (PM→VM→Container→Serverless) และ application (Monolithic→Microservice→Serverless) มาบรรจบกันที่ serverless ซึ่งลดภาระการจัดการ infrastructure ให้น้อยที่สุด (วาดจากแนวคิดในสไลด์หน้า 48-49)</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 3.1</p>
+  <ul>
+    <li>Computing architecture วิวัฒน์: PM → VM → Container → Serverless เพื่อลดภาระ O&amp;M และเพิ่มความคุ้มค่าทรัพยากร</li>
+    <li>Application architecture วิวัฒน์คู่ขนาน: Monolithic → Microservice → Serverless</li>
+    <li>Serverless มีคุณสมบัติเฉพาะ: event-driven, NoOps, scaling by function, stateless, function idempotence</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.1 — วิวัฒนาการสู่ Serverless",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดไม่ใช่คุณสมบัติของ serverless application architecture ตามสไลด์",
+      "options": [
+        {
+          "t": "Tightly coupled — ส่วนต่าง ๆ ผูกติดกันแน่นเพื่อประสิทธิภาพสูงสุด",
+          "why": "ถูกต้อง นี่คือคำตอบที่ไม่ใช่คุณสมบัติของ serverless — 'tightly coupled' เป็นลักษณะของสถาปัตยกรรม monolithic ตามสไลด์หน้า 49 ไม่ใช่ serverless ซึ่งเน้น event-driven และ stateless"
+        },
+        {
+          "t": "Stateless — ไม่เก็บสถานะในตัวฟังก์ชันเอง",
+          "why": "ผิด (เป็นคุณสมบัติจริงของ serverless จึงไม่ใช่คำตอบ) — สไลด์ระบุ stateless เป็นคุณสมบัติของ serverless"
+        },
+        {
+          "t": "Scaling by functions — ขยายขนาดในระดับฟังก์ชันย่อย",
+          "why": "ผิด (เป็นคุณสมบัติจริงของ serverless จึงไม่ใช่คำตอบ) — สไลด์ระบุ 'scaling by functions' เป็นคุณสมบัติของ serverless โดยตรง"
+        },
+        {
+          "t": "Event-driven — ทำงานเมื่อมี event เกิดขึ้น",
+          "why": "ผิด (เป็นคุณสมบัติจริงของ serverless จึงไม่ใช่คำตอบ) — สไลด์ระบุ serverless เป็น event-driven ตรง ๆ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ในสถาปัตยกรรม serverless ผู้พัฒนายังต้องวางแผนและจัดการ capacity (ความจุระบบ) ด้วยตัวเองเพื่อรองรับ traffic ที่เพิ่มขึ้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 48 ระบุตรงว่า serverless ไม่ต้อง 'manage or plan capacity' คลาวด์แพลตฟอร์มจะจัดการ scale ให้อัตโนมัติเมื่อมี concurrent event"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — จุดเด่นของ serverless คือไม่ต้องวางแผนหรือจัดการ capacity เอง คลาวด์แพลตฟอร์มจะ scale out/in ให้อัตโนมัติตามปริมาณ event ที่เกิดขึ้นจริง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 นิยาม Serverless, BaaS vs FaaS, และเหตุผลที่ควรใช้</h3>
+
+<p>สไลด์หน้า 50 ให้นิยาม <strong>serverless</strong> ว่าเป็นโมเดลการพัฒนาและรันโค้ดแบบใหม่บนคลาวด์ (a new cloud-based code development and execution model) ที่คลาวด์แพลตฟอร์มเป็นผู้ start, execute, และ delete microservice function ให้เอง พร้อมจัดสรร (schedule) ทรัพยากร compute, network, security, และ HA ที่จำเป็นสำหรับการรันฟังก์ชันโดยอัตโนมัติ นักพัฒนาต้องโฟกัสแค่การพัฒนา logic ทางธุรกิจเท่านั้น ไม่ต้องคิดว่าจะจัดสรร VM หรือ container อย่างไร หรือจะตั้งค่าการสื่อสารเครือข่ายอย่างไร คลาวด์แพลตฟอร์มจะเฝ้าดู event source (แหล่งกำเนิดเหตุการณ์) และรันฟังก์ชันเมื่อมี event เกิดขึ้นเอง — และเมื่อมี concurrent event (เหตุการณ์เกิดพร้อมกันหลายรายการ) แพลตฟอร์มจะ scale out และจัดสรรทรัพยากรเพิ่มให้อัตโนมัติ แล้ว scale in เมื่อ event จบลง โดยคิดค่าใช้จ่ายเฉพาะตอนที่ฟังก์ชันกำลังรันอยู่จริงเท่านั้น</p>
+
+<p>สไลด์หน้า 51 แบ่ง serverless architecture เป็น 2 ประเภทหลัก ซึ่งเป็นจุดที่ควรจำให้แม่นเพื่อแยกความแตกต่าง:</p>
+
+<table>
+<caption>เปรียบเทียบ BaaS กับ FaaS (สไลด์หน้า 51)</caption>
+<thead><tr><th>ประเภท</th><th>ความหมาย</th><th>ลักษณะการทำงาน</th></tr></thead>
+<tbody>
+<tr><td><strong>BaaS (Backend-as-a-Service)</strong></td><td>บริการของบุคคลที่สามที่เข้าถึงผ่าน API ซึ่งสามารถแทนที่ core function บางส่วนของแอปพลิเคชันได้</td><td>API เหล่านี้ถูกเปิดให้ใช้แบบขยายได้และโปร่งใส (expandable and transparent) จึงถือว่า "serverless" สำหรับนักพัฒนา เพราะไม่ต้องดูแล backend เหล่านี้เอง (เช่น บริการฐานข้อมูล, authentication, การแจ้งเตือน ที่เรียกใช้ผ่าน API ตรง ๆ)</td></tr>
+<tr><td><strong>FaaS (Function-as-a-Service)</strong></td><td>บริการ computing แบบ event-driven ที่ใช้ฟังก์ชันซึ่งถูกกระตุ้นด้วย event หรือ HTTP request เพื่อรันและจัดการโค้ดแอปพลิเคชัน</td><td>นักพัฒนา deploy โค้ดหน่วยเล็ก ๆ (small units of code) ไปยัง FaaS แล้วโค้ดจะถูกรันเป็น discrete action (การกระทำแยกเป็นหน่วย ๆ) เมื่อมี request เข้ามา ไม่มีเซิร์ฟเวอร์หรือ infrastructure ที่ต้องจัดการเพื่อ scale เอง (เช่น Huawei Cloud FunctionGraph)</td></tr>
+</tbody>
+</table>
+
+<p>สไลด์หน้า 52 ระบุลักษณะทั่วไปของสถานการณ์ที่เหมาะกับ serverless: เป็นงานระยะสั้นเป็นหลัก (mainly short-term tasks), request ส่วนใหญ่ราบเรียบแต่บางครั้งมี burst traffic (ทราฟฟิกพุ่งกะทันหัน), เป็น event-driven, และ stateless ไม่มี session persistence (ไม่เก็บสถานะ session ต่อเนื่อง) ตัวอย่าง scenario ทั่วไปที่สไลด์ยกมาคือ: e-commerce (อีคอมเมิร์ซ), IoT data analysis and processing (วิเคราะห์และประมวลผลข้อมูล IoT), real-time processing of multimedia data ก่อนจัดเก็บ, และ mobile backend (แบ็กเอนด์สำหรับแอปมือถือ)</p>
+
+<p>สไลด์หน้า 53 สรุปเหตุผล "Why Serverless?" เป็น 3 ข้อเปรียบเทียบกับวิธีดั้งเดิม (traditional) และ function-based ตามลำดับ:</p>
+<ul>
+  <li><strong>Fast (เร็ว):</strong> การ rollout แบบดั้งเดิมใช้เวลาเป็นเดือนหรือสัปดาห์ ในขณะที่ function บน serverless rollout ได้ในหลักวินาที และ auto scaling ทำได้ในระดับมิลลิวินาที พร้อม high availability</li>
+  <li><strong>Simple (เรียบง่าย):</strong> เป็น O&amp;M-free FaaS คือไม่ต้องดูแล operations เองเลย</li>
+  <li><strong>Economical (ประหยัด):</strong> โมเดล pay-per-use (จ่ายตามการใช้งานจริง) คิดค่าใช้จ่ายละเอียดถึงทุก 100 มิลลิวินาที (billed for every 100 ms) ต่างจากวิธีดั้งเดิมที่ต้องจ่ายค่าเช่าทรัพยากรตลอดเวลาไม่ว่าจะใช้งานจริงหรือไม่</li>
+</ul>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 3.2</p>
+  <ul>
+    <li>Serverless = โมเดลที่คลาวด์จัดการ start/execute/delete function และทรัพยากรให้อัตโนมัติ นักพัฒนาโฟกัสแค่ business logic</li>
+    <li>BaaS = ใช้ API ของบริการบุคคลที่สามแทน core function; FaaS = deploy โค้ดหน่วยเล็กที่รันตาม event/HTTP request (เช่น FunctionGraph)</li>
+    <li>เหมาะกับงานสั้น ๆ, event-driven, stateless, มี burst traffic เป็นครั้งคราว</li>
+    <li>เหตุผลหลัก 3 ข้อ: Fast (rollout เป็นวินาที), Simple (O&amp;M-free), Economical (pay-per-use ทุก 100ms)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.2 — BaaS, FaaS, และเหตุผลของ Serverless",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "นักพัฒนาต้องการเขียนฟังก์ชันเล็ก ๆ ที่รันเมื่อมีไฟล์ใหม่ถูกอัปโหลดเข้า object storage แล้วประมวลผลไฟล์นั้นทันที โดยไม่ต้องดูแลเซิร์ฟเวอร์ใด ๆ เอง สถานการณ์นี้ตรงกับแนวคิดใดตามสไลด์มากที่สุด",
+      "options": [
+        {
+          "t": "Continuous deployment",
+          "why": "ผิด — เป็นแนวคิดเรื่องการนำโค้ดขึ้น production อัตโนมัติ ไม่เกี่ยวกับรูปแบบสถาปัตยกรรมการรันโค้ดที่ตอบสนองต่อ event ตามที่โจทย์ถาม"
+        },
+        {
+          "t": "FaaS (Function-as-a-Service) — deploy โค้ดหน่วยเล็กที่ถูกกระตุ้นด้วย event",
+          "why": "ถูกต้อง — สไลด์หน้า 51 นิยาม FaaS ว่าเป็น event-driven computing service ที่ใช้ฟังก์ชันซึ่งถูกกระตุ้นด้วย event (เช่น ไฟล์ใหม่ใน object storage) โดยไม่ต้องจัดการ infrastructure เพื่อ scale เอง"
+        },
+        {
+          "t": "BaaS (Backend-as-a-Service) — เรียกใช้ API ของบริการบุคคลที่สามโดยตรง",
+          "why": "ผิด — BaaS หมายถึงการใช้ API ของบริการสำเร็จรูปแทน core function (เช่น auth, database API) ไม่ใช่การเขียนฟังก์ชันของตัวเองที่ถูกกระตุ้นด้วย event แบบในโจทย์"
+        },
+        {
+          "t": "Monolithic architecture",
+          "why": "ผิด — ขัดกับสิ่งที่โจทย์ต้องการ (ไม่ต้องดูแลเซิร์ฟเวอร์) และ monolithic คือสถาปัตยกรรมแบบผูกติดกันแน่นซึ่งตรงข้ามกับแนวคิด serverless"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Serverless เหมาะกับงานที่มีลักษณะ stateless (ไม่เก็บสถานะ session ต่อเนื่อง) และมักเป็นงานระยะสั้นที่ traffic ราบเรียบเป็นส่วนใหญ่แต่อาจมี burst เป็นครั้งคราว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 52 ระบุลักษณะของ serverless scenario ตรงกับข้อความนี้เป๊ะ: mainly short-term tasks, smooth requests ส่วนใหญ่แต่มี occasional burst traffic, และ stateless ไม่มี session persistence"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความนี้ตรงกับลักษณะ serverless scenario ตามสไลด์หน้า 52 ทุกประการ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ตามสไลด์ โมเดล pay-per-use ของ serverless คิดค่าใช้จ่ายละเอียดทุกกี่มิลลิวินาที",
+      "answer": 100,
+      "tol": 0,
+      "unit": "ms",
+      "explain": "สไลด์หน้า 48 และ 53 ระบุตรงกันว่า serverless 'billed for every 100 ms' คือคิดค่าใช้จ่ายละเอียดถึงหน่วย 100 มิลลิวินาที",
+      "wrongHint": "ถ้าตอบ 1000 (คือ 1 วินาที) แสดงว่าจำหน่วยผิด สไลด์ระบุไว้ที่ 100 ms ไม่ใช่ 1 วินาทีเต็ม"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 Huawei Cloud FunctionGraph</h3>
+
+<p>สไลด์หน้า 54 แสดงภาพรวม Huawei Cloud Serverless Solution ว่าครอบคลุมหลาย domain การใช้งาน (web, mobile, big data, AI, video, office ฯลฯ) โดยมีองค์ประกอบหลัก 3 ชั้น: <strong>Serverless development tools</strong> (CI/CD, DevStar สำหรับสร้างโปรเจกต์เริ่มต้นเร็ว, databases, container) → <strong>Serverless application hosting</strong> ซึ่งแบ่งเป็น <strong>FaaS</strong> (function computing และ function orchestration การจัดเรียงฟังก์ชัน) เชื่อมกับ event access ผ่าน Event Bridge และ <strong>BaaS</strong> (messages, security, big data analytics) เชื่อมกับ service access ผ่าน Service Bridge → <strong>Observability</strong> (log processing, monitoring and alarm reporting, tracing) ทั้งหมดวางอยู่บน <strong>Serverless infrastructure</strong> ที่ครอบคลุม compute, storage, และ network ข้อดีของ serverless solution ที่สไลด์สรุปไว้คือ: rapid service rollout (ส่งบริการออกเร็ว), pay-per-use billing เพื่อลดต้นทุน, optimal resource utilization (ใช้ทรัพยากรคุ้มค่าที่สุด), low O&amp;M cost, และ simple development team structure (โครงสร้างทีมพัฒนาเรียบง่ายขึ้น เพราะไม่ต้องมีทีมดูแล infrastructure แยก)</p>
+
+<p><strong>FunctionGraph</strong> คือ FaaS หลักของ Huawei Cloud ที่เป็นศูนย์กลางเชื่อมกับบริการอื่น ๆ จำนวนมาก (สไลด์หน้า 55) ทั้งฝั่ง<strong>ตัวกระตุ้น (triggers)</strong> ที่ทำให้ function เริ่มทำงาน เช่น Simple Message Notification (SMN), Object Storage Service (OBS), Distributed Message Service (DMS), Data Ingestion Service (DIS), Timer (ตัวจับเวลา), Document Database Service (DDS), API Gateway (APIG), Cloud Trace Service (CTS), และ Cloud Eye (บริการ monitoring) และฝั่ง<strong>บริการที่เกี่ยวข้อง (related services)</strong> ที่ function สามารถเรียกใช้เพื่อทำงานต่อ เช่น Image Recognition, Optical Character Recognition (OCR), Log Tank Service (LTS), Scalable File Service (SFS), Cloud Search Service (CSS), Machine Learning Service (MLS), และ Elastic Cloud Server (ECS)</p>
+
+<p>สไลด์สรุปความสามารถเด่นของ FunctionGraph เป็น 6 ข้อ:</p>
+<ol>
+  <li><strong>Multiple languages</strong> — รองรับหลายภาษา (Java, Python, Node.js, Go ฯลฯ)</li>
+  <li><strong>Auto scaling in milliseconds</strong> — ขยายขนาดอัตโนมัติในระดับมิลลิวินาที</li>
+  <li><strong>Various trigger types</strong> — รองรับตัวกระตุ้นหลายแบบ (SMN, OBS, DIS ฯลฯ)</li>
+  <li><strong>Multi-function/-event orchestration</strong> — จัดเรียงหลายฟังก์ชันหรือหลาย event ทำงานร่วมกันได้</li>
+  <li><strong>Long-running functions</strong> — รองรับฟังก์ชันที่รันได้นานขึ้น (ไม่ได้จำกัดแค่งานสั้นมาก ๆ เท่านั้น)</li>
+  <li><strong>Stateful functions</strong> — รองรับฟังก์ชันที่เก็บสถานะได้ในบางกรณี (แม้ปกติ serverless จะเน้น stateless แต่ FunctionGraph มีทางเลือกให้ทำ stateful ได้เมื่อจำเป็น)</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 760 300" role="img" aria-labelledby="fig-functiongraph">
+  <title id="fig-functiongraph">FunctionGraph กับ Triggers และ Related Services</title>
+  <g font-family="inherit" fill="currentColor" font-size="10">
+    <circle cx="380" cy="150" r="55" fill="var(--ok)" fill-opacity=".22" stroke="var(--ok)" stroke-width="1.5"/>
+    <text x="380" y="146" text-anchor="middle" font-weight="bold" font-size="13">FunctionGraph</text>
+    <text x="380" y="162" text-anchor="middle" font-size="9">(FaaS)</text>
+
+    <text x="150" y="35" text-anchor="middle" font-weight="bold" fill="var(--info)">Triggers</text>
+    <g fill="var(--info)">
+      <text x="60"  y="60">• SMN</text><text x="60" y="76">• OBS</text><text x="60" y="92">• DMS</text><text x="60" y="108">• DIS</text>
+      <text x="150" y="60">• Timer</text><text x="150" y="76">• DDS</text><text x="150" y="92">• APIG</text><text x="150" y="108">• CTS</text>
+      <text x="240" y="60">• Cloud Eye</text>
+    </g>
+    <path d="M150,115 L340,140" stroke="var(--info)" stroke-opacity=".5" marker-end="url(#arF)"/>
+    <defs><marker id="arF" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="currentColor"/></marker></defs>
+
+    <text x="600" y="35" text-anchor="middle" font-weight="bold" fill="var(--extra)">Related services</text>
+    <g fill="var(--extra)">
+      <text x="520" y="60">• Image Recognition</text><text x="520" y="76">• OCR</text><text x="520" y="92">• LTS</text>
+      <text x="640" y="60">• SFS</text><text x="640" y="76">• CSS</text><text x="640" y="92">• MLS</text><text x="640" y="108">• ECS</text>
+    </g>
+    <path d="M420,140 L610,115" stroke="var(--extra)" stroke-opacity=".5" marker-end="url(#arF)"/>
+
+    <g font-size="10.5">
+      <text x="150" y="220" font-weight="bold">6 ความสามารถเด่น</text>
+      <text x="60"  y="240">1. Multiple languages</text>
+      <text x="60"  y="256">2. Auto scaling in ms</text>
+      <text x="60"  y="272">3. Various trigger types</text>
+      <text x="420" y="240">4. Multi-function/-event orchestration</text>
+      <text x="420" y="256">5. Long-running functions</text>
+      <text x="420" y="272">6. Stateful functions</text>
+    </g>
+  </g>
+</svg>
+<figcaption>FunctionGraph เป็นศูนย์กลาง FaaS ที่รับ event จาก triggers หลายชนิด (SMN, OBS, Timer, APIG ฯลฯ) แล้วประมวลผลโดยเรียกใช้ related services อื่น ๆ ต่อ (OCR, LTS, ECS ฯลฯ) พร้อมความสามารถเด่น 6 ข้อ (วาดจากแนวคิดในสไลด์หน้า 55)</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ 3.3</p>
+  <ul>
+    <li>Huawei Cloud Serverless Solution มี 3 ชั้น: development tools → application hosting (FaaS+BaaS) → observability บนฐาน serverless infrastructure</li>
+    <li>FunctionGraph คือ FaaS หลัก เชื่อมกับ triggers (SMN, OBS, Timer, APIG ฯลฯ) และ related services (OCR, LTS, ECS ฯลฯ)</li>
+    <li>6 ความสามารถเด่น: multi-language, auto scaling ระดับ ms, trigger หลายแบบ, multi-function orchestration, long-running function, stateful function</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.3 — Huawei Cloud FunctionGraph",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาต้องการให้ฟังก์ชันหนึ่งเริ่มทำงานโดยอัตโนมัติทันทีที่มีไฟล์ใหม่ถูกอัปโหลดเข้า Object Storage Service (OBS) ตามสไลด์หน้า 55 OBS ทำหน้าที่เป็นอะไรในสถานการณ์นี้",
+      "options": [
+        {
+          "t": "Observability tool — เครื่องมือเฝ้าติดตามระบบ",
+          "why": "ผิด — เครื่องมือ observability ตามสไลด์หน้า 54 คือ log processing, monitoring/alarm, tracing ไม่ใช่ OBS ซึ่งเป็น object storage ที่ทำหน้าที่เป็น trigger"
+        },
+        {
+          "t": "Development tool — เครื่องมือช่วยพัฒนาโค้ด",
+          "why": "ผิด — OBS เป็นบริการจัดเก็บข้อมูล (object storage) ไม่ใช่เครื่องมือพัฒนา และในบริบทนี้ทำหน้าที่เป็น trigger ไม่ใช่ dev tool"
+        },
+        {
+          "t": "Trigger — ตัวกระตุ้นให้ FunctionGraph เริ่มทำงาน",
+          "why": "ถูกต้อง — สไลด์หน้า 55 จัด OBS อยู่ในกลุ่ม triggers ที่กระตุ้นให้ FunctionGraph เริ่มทำงานเมื่อเกิดเหตุการณ์ เช่น มีไฟล์ใหม่ถูกอัปโหลด"
+        },
+        {
+          "t": "Related service — บริการที่ FunctionGraph เรียกใช้ต่อหลังประมวลผลเสร็จ",
+          "why": "ผิด — ในสไลด์หน้า 55 OBS ถูกจัดอยู่ฝั่ง triggers ไม่ใช่ related services (related services คือกลุ่มอย่าง Image Recognition, OCR, LTS, ECS)"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "FunctionGraph รองรับเฉพาะฟังก์ชันที่ทำงานสั้นมาก ๆ เท่านั้น ไม่รองรับ long-running function หรือ stateful function เลย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 55 ระบุความสามารถเด่นข้อ 5 และ 6 ของ FunctionGraph ไว้ตรง ๆ ว่ารองรับทั้ง long-running functions และ stateful functions"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — FunctionGraph รองรับทั้ง long-running functions (ฟังก์ชันที่รันได้นานขึ้น) และ stateful functions (เก็บสถานะได้) ตามความสามารถเด่นข้อ 5-6 ในสไลด์หน้า 55"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<hr>
+
+<h2 id="s4"><span class="num">4.</span> สรุปท้ายบท</h2>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> สิ่งที่<strong>ไม่มี</strong>ในสไลด์เล่มนี้ — เรื่อง 12-Factor App</p>
+  <p>จากการอ่านสไลด์ทั้ง 59 หน้าของบทนี้อย่างละเอียด <strong>ไม่พบคำว่า "twelve-factor" หรือ "12-factor" ปรากฏอยู่เลย</strong> แม้ในข้อสอบตัวอย่างจะมีคำถามเกี่ยวกับ 12-factor app (ประเด็น "explicit declaration of dependencies") ก็ตาม เนื้อหาเรื่องนี้จึงน่าจะอยู่ในสไลด์ของ<strong>บทอื่น</strong>ในหลักสูตร (เช่นบทที่ 1 เรื่อง Overview of Cloud Native Architectures) ไม่ใช่บทที่ 7 นี้ — ถ้าต้องการทบทวนเรื่อง 12-factor app ให้กลับไปดูบทที่ 1 แทน บทเรียนนี้จึงไม่ได้แต่งเนื้อหาเรื่อง 12-factor เพิ่มเองเพื่อไม่ให้ปนกับเนื้อหาที่มาจากสไลด์บทนี้จริง ๆ</p>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🔤</span> คำย่อที่ควรรู้ (สไลด์หน้า 58)</p>
+  <ul>
+    <li><strong>ITIL</strong> — information technology infrastructure library กรอบงานมาตรฐานสำหรับบริการ IT</li>
+    <li><strong>CI/CD</strong> — continuous integration and continuous delivery</li>
+    <li><strong>IDE</strong> — integrated development environment</li>
+  </ul>
+  <p>คำย่ออื่น ๆ ที่ปรากฏตลอดบทนี้และควรจำ: <strong>HE2E</strong> (Huawei End-to-End), <strong>SDLC</strong> (software development life cycle), <strong>PIA</strong> (security and privacy impact assessment), <strong>TDD</strong> (test-driven development แนวคิดที่อยู่เบื้องหลังนิยาม CI ที่ถูกต้อง), <strong>PO</strong> (Product Owner), <strong>O&amp;M</strong> (operations and maintenance), <strong>AOM</strong> (Application Operations Management), <strong>LTS</strong> (Log Tank Service), <strong>BaaS/FaaS</strong> (Backend/Function-as-a-Service)</p>
+</div>
+
+<p>บทนี้เดินเรื่องจากภาพใหญ่ไปเล็ก: เริ่มจาก<strong>ทำไม</strong>องค์กรต้องการ agile และ DevOps (ความท้าทายในการส่งมอบเร็วและปลอดภัย) → <strong>อะไร</strong>คือ agile/DevOps (value-driven, culture ไม่ใช่ tool) → <strong>อย่างไร</strong> Huawei ทำให้เกิดขึ้นจริงผ่าน HE2E framework และชุดเครื่องมือ CodeArts ที่ครอบคลุมทุกช่วงตั้งแต่วางแผนถึง O&amp;M พร้อมความปลอดภัยที่ฝังอยู่ทุกขั้นตอน (DevSecOps/shift-left) → และปิดท้ายด้วยวิวัฒนาการล่าสุดของสถาปัตยกรรมคือ serverless/FunctionGraph ที่ทำให้นักพัฒนาไม่ต้องกังวลเรื่อง infrastructure เลย จุดที่ต้องจำแม่นที่สุดสำหรับข้อสอบคือ: DevOps = วัฒนธรรม, agile = value-driven, CI = test ขับ development, และตารางมาตรการความปลอดภัยแยกตาม phase (PIA อยู่ planning ไม่ใช่ coding)</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท — บทที่ 7 Cloud Native DevSecOps",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผู้บริหารบริษัทหนึ่งประกาศว่า \"เราซื้อเครื่องมือ CI/CD ที่ทันสมัยที่สุดมาแล้ว ต่อไปนี้บริษัทเราคือองค์กร DevOps เต็มรูปแบบ\" ตามนิยามในสไลด์ คำกล่าวนี้มีจุดผิดพลาดอย่างไร",
+      "options": [
+        {
+          "t": "ผิดเพราะบริษัทต้องซื้อเครื่องมือ monitoring เพิ่มก่อนถึงจะเรียกว่า DevOps ได้",
+          "why": "ผิด — ปัญหาไม่ได้อยู่ที่ขาดเครื่องมือประเภทไหน แต่อยู่ที่การเข้าใจผิดว่า DevOps คือเรื่องเครื่องมือเป็นหลัก ทั้งที่จริงคือเรื่องวัฒนธรรมความร่วมมือ"
+        },
+        {
+          "t": "ผิดเพราะ CI/CD ไม่เกี่ยวข้องกับ DevOps เลย",
+          "why": "ผิด — CI/CD เป็นส่วนหนึ่งของแนวปฏิบัติ DevOps จริง แต่ประเด็นคือมันไม่ใช่สิ่งเดียวที่กำหนดว่าเป็น DevOps หรือไม่"
+        },
+        {
+          "t": "ไม่มีจุดผิดพลาด เพราะเครื่องมือ CI/CD คือหัวใจของ DevOps อยู่แล้ว",
+          "why": "ผิด — ขัดกับนิยามหลักในสไลด์ที่ระบุว่า DevOps คือ culture/movement/practice ไม่ใช่ toolset"
+        },
+        {
+          "t": "DevOps เป็นวัฒนธรรม/mindset ที่ต้องอาศัยการเปลี่ยนแปลงพฤติกรรมความร่วมมือระหว่าง dev และ ops ไม่ใช่แค่การมีเครื่องมือ",
+          "why": "ถูกต้อง — ตรงกับนิยามของ Wikipedia, Amazon, และโดยเฉพาะ Microsoft ในสไลด์หน้า 12 ที่ย้ำว่า DevOps 'is more than a technology or a tool set. It is a mindset that requires cultural evolution' การมีเครื่องมือเพียงอย่างเดียวไม่เพียงพอ"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ข้อความใดอธิบาย agile ผิดตามหลักการในสไลด์",
+      "options": [
+        {
+          "t": "Agile เป็น plan-driven ที่กำหนด requirement ตายตัวไว้ตั้งแต่ต้น แล้วปรับ resource/time ตามทีหลัง",
+          "why": "ถูกต้อง นี่คือคำตอบที่ผิด — นี่คือคำอธิบายของ waterfall (plan-driven) ไม่ใช่ agile ซึ่งเป็น value-driven ที่ fix resource/time ไว้ก่อนแล้วปรับ feature ตามมูลค่า"
+        },
+        {
+          "t": "Agile ทำให้เห็นความเสี่ยงและแก้ไขได้เร็วกว่าการพัฒนาแบบดั้งเดิม",
+          "why": "ผิด (คือข้อความที่ถูกต้อง จึงไม่ใช่คำตอบ) — ตรงกับที่สไลด์หน้า 8 ระบุว่า agile ช่วยตรวจจับและแก้ไขความเสี่ยงได้เร็วขึ้น"
+        },
+        {
+          "t": "Agile Manifesto เป็นเอกสารรากฐานที่ประกาศค่านิยมของการพัฒนาซอฟต์แวร์แบบคล่องตัว",
+          "why": "ผิด (คือข้อความที่ถูกต้อง จึงไม่ใช่คำตอบ) — ตรงตามที่อธิบายในสไลด์หน้า 7"
+        },
+        {
+          "t": "Scrum เป็นหนึ่งใน agile project management methodology ที่ได้รับความนิยม",
+          "why": "ผิด (คือข้อความที่ถูกต้อง จึงไม่ใช่คำตอบ) — Scrum ถูกจัดว่าเป็นหนึ่งใน agile methods ตามที่อธิบายในหัวข้อ 1.3"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทีมความปลอดภัยของบริษัทหนึ่งอยากรู้ว่าควรทำ code scanning และ compiler security options ในช่วงใดของ SDLC ตามกรอบงานความปลอดภัยของ Huawei",
+      "options": [
+        {
+          "t": "Release and O&M",
+          "why": "ผิด — phase นี้เน้น final security review และ emergency response ไม่ใช่ code scanning ที่ทำตอนเขียนโค้ด"
+        },
+        {
+          "t": "Coding and building",
+          "why": "ถูกต้อง — ตามสไลด์หน้า 28 code scanning และ compiler security options อยู่ในหมวด Security implementation ของ phase Coding & build โดยตรง"
+        },
+        {
+          "t": "Verification",
+          "why": "ผิด — phase Verification เน้น penetration test, fuzz testing, dynamic analysis ไม่ใช่ code scanning ที่ทำระหว่างเขียนโค้ด"
+        },
+        {
+          "t": "Planning",
+          "why": "ผิด — phase Planning เน้น security requirements (PIA, threat modeling) และ security design ไม่ใช่ code scanning หรือ compiler option"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Continuous delivery หมายความว่าทุกการเปลี่ยนแปลงโค้ดจะถูก deploy ไปยัง production โดยอัตโนมัติทันทีเสมอ ไม่มีขั้นตอน manual approval",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — continuous delivery พิสูจน์ว่าโค้ด deploy ได้ตลอดเวลา แต่การ deploy จริงไป production ยังต้องมี manual approval ตามภาพในสไลด์หน้า 35 ส่วนการ deploy อัตโนมัติเต็มรูปแบบคือหน้าที่ของ continuous deployment"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตามคำพูดของ Carl Caum ในสไลด์หน้า 36 continuous delivery หมายถึงทุกการเปลี่ยนแปลงถูกพิสูจน์ว่า 'deployable at any time' ไม่ใช่ deploy ทันทีอัตโนมัติเสมอไป และตามภาพหน้า 35 ขั้น production ของ continuous delivery ยังกำกับด้วย MANUAL — การ deploy อัตโนมัติเต็มรูปแบบคือ continuous deployment ต่างหาก"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ทีมพัฒนาใช้ CodeArts TestPlan จำลอง concurrent user ทดสอบ API ได้สูงสุดกี่คนตามที่ระบุในสไลด์ (ตอบเป็นตัวเลขหลักพัน เช่น 3000)",
+      "answer": 3000,
+      "tol": 0,
+      "unit": "concurrent users",
+      "explain": "สไลด์หน้า 18 ระบุว่า CodeArts TestPlan จำลอง 'concurrent 3,000+ users with elastic cloud resources' ในการทดสอบ REST/Swagger API แบบ coding-free",
+      "wrongHint": "ถ้าตอบ 20000 แสดงว่าจำสลับกับตัวเลข '20,000+ physical devices' ที่ใช้ในการทดสอบ MobileAppTest ไม่ใช่ตัวเลข concurrent user ของ TestPlan"
+    },
+    {
+      "type": "mc",
+      "q": "ระบบหนึ่งต้องการฟังก์ชันที่รันเมื่อมีข้อความใหม่เข้ามาผ่าน Simple Message Notification (SMN) แล้วเรียกใช้ Machine Learning Service (MLS) เพื่อวิเคราะห์ข้อความนั้นต่อ โดยไม่ต้องดูแลเซิร์ฟเวอร์เอง ระบบนี้ควรใช้บริการ Huawei Cloud ใดเป็นแกนกลาง",
+      "options": [
+        {
+          "t": "CCE (Cloud Container Engine) — เพราะต้องรัน container",
+          "why": "ผิด — โจทย์ไม่ได้ต้องการรัน container แบบมี cluster ให้ดูแล แต่ต้องการฟังก์ชันที่ตอบสนอง event โดยไม่ต้องจัดการ infrastructure เลย ซึ่งตรงกับ FaaS/FunctionGraph มากกว่า"
+        },
+        {
+          "t": "CodeArts Deploy — เพราะต้อง deploy แอปพลิเคชันไปยังเซิร์ฟเวอร์",
+          "why": "ผิด — โจทย์ต้องการ 'ไม่ต้องดูแลเซิร์ฟเวอร์เอง' ซึ่งตรงกับแนวคิด serverless/FunctionGraph ไม่ใช่การ deploy แบบดั้งเดิมที่ยังต้องมีเซิร์ฟเวอร์ให้จัดการ"
+        },
+        {
+          "t": "FunctionGraph — โดยใช้ SMN เป็น trigger และ MLS เป็น related service",
+          "why": "ถูกต้อง — ตามสไลด์หน้า 55 SMN อยู่ในกลุ่ม triggers ที่กระตุ้น FunctionGraph ให้ทำงาน และ MLS อยู่ในกลุ่ม related services ที่ FunctionGraph เรียกใช้ต่อได้ ตรงกับสถานการณ์ในโจทย์เป๊ะ"
+        },
+        {
+          "t": "AOM — เพราะต้องเฝ้าติดตามข้อความที่เข้ามา",
+          "why": "ผิด — AOM เป็นเครื่องมือ O&M สำหรับเฝ้าติดตามแอปพลิเคชันที่รันอยู่แล้ว ไม่ใช่บริการสำหรับสร้างฟังก์ชันที่ประมวลผล event ตามที่โจทย์ต้องการ"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📎</span> ที่มา</p>
+  <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>07 Chapter 7 Introduction to Cloud Native DevSecOps.pdf</code> ครบทั้ง 59 หน้า ตามหลักสูตร Huawei HCCDA – Cloud Native ด้วยคำอธิบายของผมเอง ไม่ได้คัดลอกสไลด์หรือ transcript คอร์สมาโดยตรง · ไดอะแกรมทุกภาพวาดขึ้นใหม่เป็น SVG ไม่ได้แปะภาพจากสไลด์ · แบบฝึกหัดทุกข้อแต่งขึ้นใหม่เองทั้งหมด ไม่ได้ใช้ข้อสอบเก่าหรือ exam dump ใด ๆ · ส่วนที่ทำเครื่องหมาย "เสริม (นอกสไลด์)" ในกล่องสีเหลืองท้ายบทคือข้อสังเกตเรื่อง 12-factor app ที่ไม่ปรากฏในสไลด์เล่มนี้ ไม่ใช่คำพูดของผู้สอนในสไลด์เล่มนี้</p>
+  <p><a href="index.html">← กลับสารบัญรวม</a></p>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
