@@ -72,7 +72,14 @@
 
 <p>นี่คือช่องว่างที่ <strong>container orchestration (การจัดการวงออร์เคสตราของคอนเทนเนอร์)</strong> เข้ามาเติมเต็ม คำว่า "orchestration" สื่อถึงวาทยกรที่ควบคุมวงดนตรีให้เล่นประสานกัน — ระบบ orchestration ทำหน้าที่คล้ายกัน คือคอยสั่งว่า container ตัวไหนควรรันบนเครื่องไหน กี่ตัว เชื่อมต่อกันอย่างไร และถ้ามีปัญหาให้แก้ไขอัตโนมัติโดยไม่ต้องรอคนมานั่งเฝ้า</p>
 
-<p>ประโยชน์หลักที่ container orchestration มอบให้มี 4 กลุ่มใหญ่ ได้แก่ <strong>(1) การจัดสรรทรัพยากรและ scheduling อย่างยืดหยุ่น</strong> — ระบบเลือกเองว่า container ควรไปลงเครื่องไหนตามทรัพยากรที่ว่าง <strong>(2) การ deploy และค้นพบบริการอัตโนมัติ (automatic deployment and service discovery)</strong> — สร้าง container ใหม่และให้ตัวอื่นหาเจอได้เองแม้ IP จะเปลี่ยน <strong>(3) การมอนิเตอร์และงานดูแลระบบอย่างมีประสิทธิภาพ (efficient monitoring and O&amp;M)</strong> — ตรวจสุขภาพ container ตลอดเวลาและรายงานหรือแก้ไขทันทีที่ผิดปกติ และ <strong>(4) ความสามารถขยายตัวและความพร้อมใช้งานสูง (scalability and high availability)</strong> — เพิ่ม/ลดจำนวน container ตามโหลด และให้ระบบยังทำงานต่อได้แม้บางส่วนล่ม</p>
+<p>ประโยชน์หลักที่ container orchestration มอบให้มี 4 กลุ่มใหญ่:</p>
+
+<ul>
+  <li><strong>การจัดสรรทรัพยากรและ scheduling อย่างยืดหยุ่น</strong> — ระบบเลือกเองว่า container ควรไปลงเครื่องไหนตามทรัพยากรที่ว่าง</li>
+  <li><strong>การ deploy และค้นพบบริการอัตโนมัติ (automatic deployment and service discovery)</strong> — สร้าง container ใหม่และให้ตัวอื่นหาเจอได้เองแม้ IP จะเปลี่ยน</li>
+  <li><strong>การมอนิเตอร์และงานดูแลระบบอย่างมีประสิทธิภาพ (efficient monitoring and O&amp;M)</strong> — ตรวจสุขภาพ container ตลอดเวลาและรายงานหรือแก้ไขทันทีที่ผิดปกติ</li>
+  <li><strong>ความสามารถขยายตัวและความพร้อมใช้งานสูง (scalability and high availability)</strong> — เพิ่ม/ลดจำนวน container ตามโหลด และให้ระบบยังทำงานต่อได้แม้บางส่วนล่ม</li>
+</ul>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
@@ -1018,7 +1025,13 @@
   <li><strong>ลบ Pod อัตโนมัติเมื่อ node ถูกถอดออกจากคลัสเตอร์</strong></li>
 </ul>
 
-<p>สถานการณ์ทั่วไปที่ใช้ DaemonSet ได้แก่: <strong>storage daemon</strong> เช่น glusterd หรือ ceph ที่ต้องรันอยู่ทุกเครื่องเพื่อให้บริการ storage แบบกระจาย, <strong>log collection daemon</strong> เช่น fluentd หรือ logstash ที่ต้องเก็บ log จากทุกเครื่อง, และ <strong>monitoring daemon</strong> เช่น Prometheus Node Exporter ที่ต้องวัดสถานะฮาร์ดแวร์ของทุกเครื่อง</p>
+<p>สถานการณ์ทั่วไปที่ใช้ DaemonSet ได้แก่:</p>
+
+<ul>
+  <li><strong>Storage daemon</strong> — เช่น glusterd หรือ ceph ที่ต้องรันอยู่ทุกเครื่องเพื่อให้บริการ storage แบบกระจาย</li>
+  <li><strong>Log collection daemon</strong> — เช่น fluentd หรือ logstash ที่ต้องเก็บ log จากทุกเครื่อง</li>
+  <li><strong>Monitoring daemon</strong> — เช่น Prometheus Node Exporter ที่ต้องวัดสถานะฮาร์ดแวร์ของทุกเครื่อง</li>
+</ul>
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่สไลด์เตือนไว้ตรงๆ</p>
