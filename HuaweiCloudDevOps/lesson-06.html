@@ -77,17 +77,17 @@
 <p><strong>ยุคที่ 3 — ย้าย logic ออกไปเป็น process แยกต่างหาก ด้วย service mesh/sidecar (Capabilities Provided Using Service Meshes, หน้า 9):</strong> นี่คือจุดเปลี่ยนสำคัญ — governance logic ทั้งหมดถูกย้ายออกจากโค้ดแอปไปไว้ใน <strong>sidecar (ไซด์คาร์)</strong> ซึ่งเป็น process อิสระที่รันคู่กับบริการ (ไม่ใช่ library ที่ import เข้าไปในโค้ดเหมือน SDK) ข้อดีตามสไลด์มี 5 ข้อ: <strong>independent processes, non-intrusive user services</strong> (เป็นคนละ process กับโค้ดแอป จึงไม่รุกล้ำโค้ดผู้ใช้เลย), <strong>language independence</strong> (ภาษาอะไรก็ได้ เพราะ sidecar คุยกับแอปผ่าน network ไม่ใช่ผ่านการ import โค้ด), <strong>services not impacted by governance logic upgrades</strong> (อัปเกรด governance logic แค่อัปเกรด sidecar ไม่ต้อง build บริการใหม่), <strong>no reconstruction of legacy systems</strong> (ระบบเก่าเพิ่ม sidecar เข้าไปได้เลยไม่ต้องเขียนโค้ดเดิมใหม่), และ <strong>microservice-based evolution</strong> (รองรับการวิวัฒน์ไปเป็น microservice ได้ต่อเนื่อง) ข้อเสียมีข้อเดียวคือ <strong>proxy performance and resource overhead</strong> (sidecar กิน CPU/memory เพิ่ม และเพิ่ม network hop หนึ่งชั้น)</p>
 
 <figure>
-<svg viewBox="0 0 720 260" role="img" aria-labelledby="fig-evolution">
+<svg viewBox="0 0 1050 260" role="img" aria-labelledby="fig-evolution">
   <title id="fig-evolution">วิวัฒนาการของ service governance สามยุค</title>
   <g font-family="inherit" font-size="11" fill="currentColor">
     <!-- Stage 1 -->
     <g>
-      <text x="110" y="18" text-anchor="middle" font-weight="bold" font-size="12">1. ฝังในโค้ด</text>
+      <text x="170" y="18" text-anchor="middle" font-weight="bold" font-size="12">1. ฝังในโค้ด</text>
       <rect x="20" y="30" width="90" height="130" rx="6" fill="none" stroke="currentColor" stroke-opacity=".5"/>
       <rect x="30" y="42" width="70" height="24" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="65" y="58" text-anchor="middle">Services</text>
       <rect x="30" y="80" width="70" height="34" rx="4" fill="var(--warn)" fill-opacity=".3" stroke="var(--warn)"/><text x="65" y="94" text-anchor="middle" font-size="9">Service</text><text x="65" y="106" text-anchor="middle" font-size="9">governance</text>
-      <text x="110" y="180" text-anchor="middle" font-size="10">code coupling</text>
-      <text x="110" y="194" text-anchor="middle" font-size="10">redundant code</text>
+      <text x="170" y="180" text-anchor="middle" font-size="10">code coupling</text>
+      <text x="170" y="194" text-anchor="middle" font-size="10">redundant code</text>
       <line x1="110" y1="55" x2="230" y2="55" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3,3"/>
       <rect x="230" y="30" width="90" height="130" rx="6" fill="none" stroke="currentColor" stroke-opacity=".5"/>
       <rect x="240" y="42" width="70" height="24" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="275" y="58" text-anchor="middle">Services</text>
@@ -95,11 +95,11 @@
     </g>
     <!-- Stage 2 -->
     <g transform="translate(0,0)">
-      <text x="410" y="18" text-anchor="middle" font-weight="bold" font-size="12">2. SDK</text>
-      <text x="410" y="180" text-anchor="middle" font-size="10">SDK ผูกภาษา</text>
-      <text x="410" y="194" text-anchor="middle" font-size="10">code intrusion</text>
+      <text x="520" y="18" text-anchor="middle" font-weight="bold" font-size="12">2. SDK</text>
+      <text x="520" y="180" text-anchor="middle" font-size="10">SDK ผูกภาษา</text>
+      <text x="520" y="194" text-anchor="middle" font-size="10">code intrusion</text>
     </g>
-    <g transform="translate(370,0)">
+    <g transform="translate(350,0)">
       <rect x="20" y="30" width="90" height="130" rx="6" fill="none" stroke="currentColor" stroke-opacity=".5"/>
       <rect x="30" y="42" width="70" height="24" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="65" y="58" text-anchor="middle">Services</text>
       <rect x="30" y="75" width="70" height="42" rx="4" fill="var(--info)" fill-opacity=".25" stroke="var(--info)" stroke-dasharray="3,3"/><text x="65" y="90" text-anchor="middle" font-size="9">SDK</text><text x="65" y="103" text-anchor="middle" font-size="9">Service gov.</text>
@@ -110,11 +110,11 @@
     </g>
     <!-- Stage 3 -->
     <g transform="translate(0,0)">
-      <text x="605" y="18" text-anchor="middle" font-weight="bold" font-size="12">3. Sidecar/Mesh</text>
-      <text x="605" y="180" text-anchor="middle" font-size="10">non-intrusive</text>
-      <text x="605" y="194" text-anchor="middle" font-size="10">ภาษาอะไรก็ได้</text>
+      <text x="870" y="18" text-anchor="middle" font-weight="bold" font-size="12">3. Sidecar/Mesh</text>
+      <text x="870" y="180" text-anchor="middle" font-size="10">non-intrusive</text>
+      <text x="870" y="194" text-anchor="middle" font-size="10">ภาษาอะไรก็ได้</text>
     </g>
-    <g transform="translate(555,0)">
+    <g transform="translate(700,0)">
       <rect x="20" y="30" width="90" height="130" rx="6" fill="none" stroke="currentColor" stroke-opacity=".5"/>
       <rect x="30" y="42" width="70" height="24" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/><text x="65" y="58" text-anchor="middle">Services</text>
       <rect x="30" y="75" width="70" height="42" rx="4" fill="var(--ok)" fill-opacity=".25" stroke="var(--ok)"/><text x="65" y="90" text-anchor="middle" font-size="9">Sidecar</text><text x="65" y="103" text-anchor="middle" font-size="9">Service gov.</text>
