@@ -49,7 +49,15 @@
 </div>
 
 <h4>โครงเรื่องของบท (Outline จากสไลด์หน้า 4)</h4>
-<p>สไลด์วางลำดับไว้ 3 หัวข้อใหญ่: <strong>1. Enterprise Application Architecture Evolution</strong> (วิวัฒนาการสถาปัตยกรรม) → <strong>2. Typical Microservice Frameworks</strong> (framework และองค์ประกอบหลัก) → <strong>3. Huawei Cloud ServiceStage</strong> (แพลตฟอร์มจัดการ microservice) บทเรียนนี้เดินตามลำดับเดิม แต่แทรกหัวข้อ "intrusive vs non-intrusive service governance" เป็นหัวข้อเจาะจงแยกต่างหาก (หัวข้อที่ 4) เพราะสไลด์พูดถึงแนวคิดนี้กระจายอยู่หลายหน้า (โดยเฉพาะหน้า 30) แต่ไม่ได้รวบเป็นหัวข้อเดียวให้ ทั้งที่ข้อสอบจริงถามเรื่องนี้บ่อยผิดปกติ</p>
+<p>สไลด์วางลำดับไว้ 3 หัวข้อใหญ่:</p>
+
+<ol>
+  <li><strong>Enterprise Application Architecture Evolution</strong> — วิวัฒนาการสถาปัตยกรรม</li>
+  <li><strong>Typical Microservice Frameworks</strong> — framework และองค์ประกอบหลัก</li>
+  <li><strong>Huawei Cloud ServiceStage</strong> — แพลตฟอร์มจัดการ microservice</li>
+</ol>
+
+<p>บทเรียนนี้เดินตามลำดับเดิม แต่แทรกหัวข้อ "intrusive vs non-intrusive service governance" เป็นหัวข้อเจาะจงแยกต่างหาก (หัวข้อที่ 4) เพราะสไลด์พูดถึงแนวคิดนี้กระจายอยู่หลายหน้า (โดยเฉพาะหน้า 30) แต่ไม่ได้รวบเป็นหัวข้อเดียวให้ ทั้งที่ข้อสอบจริงถามเรื่องนี้บ่อยผิดปกติ</p>
 
 <hr>
 
@@ -391,7 +399,18 @@
   </ul>
 </div>
 
-<p>สไลด์หน้า 14 สรุปความสามารถหลักของ microservice framework ไว้ 6 กลุ่ม (Microservice Architecture Modes): <strong>RPC communication between microservices</strong> (การเรียกบริการข้ามเครือข่าย), <strong>distributed microservice instances and service discovery</strong> (instance กระจายตัวและค้นหากันได้), <strong>dynamic and centralized configuration management</strong> (config รวมศูนย์และเปลี่ยนได้แบบไดนามิก), <strong>microservice governance capabilities</strong> (circuit breaker, isolation, rate limiting, load balancing), <strong>distributed transaction management (DTM)</strong> (จัดการธุรกรรมข้ามหลายบริการ), และ <strong>tracing and centralized log collection</strong> (ติดตามและรวบรวม log จากทุกบริการ) หัวข้อนี้จะอธิบายทีละองค์ประกอบตาม Core Concepts ในสไลด์หน้า 18-24</p>
+<p>สไลด์หน้า 14 สรุปความสามารถหลักของ microservice framework ไว้ 6 กลุ่ม (Microservice Architecture Modes):</p>
+
+<ul>
+  <li><strong>RPC communication between microservices</strong> — การเรียกบริการข้ามเครือข่าย</li>
+  <li><strong>Distributed microservice instances and service discovery</strong> — instance กระจายตัวและค้นหากันได้</li>
+  <li><strong>Dynamic and centralized configuration management</strong> — config รวมศูนย์และเปลี่ยนได้แบบไดนามิก</li>
+  <li><strong>Microservice governance capabilities</strong> — circuit breaker, isolation, rate limiting, load balancing</li>
+  <li><strong>Distributed transaction management (DTM)</strong> — จัดการธุรกรรมข้ามหลายบริการ</li>
+  <li><strong>Tracing and centralized log collection</strong> — ติดตามและรวบรวม log จากทุกบริการ</li>
+</ul>
+
+<p>หัวข้อนี้จะอธิบายทีละองค์ประกอบตาม Core Concepts ในสไลด์หน้า 18-24</p>
 
 <h3 id="s2-1">2.1 Service Registry และ Service Discovery</h3>
 
@@ -699,11 +718,37 @@
 
 <p>สไลด์หน้า 13 แนะนำ <strong>Spring Cloud</strong> ว่าเป็นชุด framework ที่เรียงลำดับกันอย่างเป็นระบบ (an ordered set of frameworks) ในระบบนิเวศที่อุดมสมบูรณ์ (rich ecosystem) มันต่อยอดความสะดวกของ Spring Boot มาใช้กับโครงสร้างพื้นฐานของระบบกระจาย (distributed system infrastructure) ฟังก์ชันหลักของมันคือสิ่งที่อธิบายไปแล้วในหัวข้อ 2 ทั้งหมด: service registry and discovery, configuration center, message bus, load balancing, circuit breaker และ data monitoring</p>
 
-<p>สไลด์หน้า 15-16 ให้เหตุผลว่าทำไมต้องเลือก Spring Cloud (Why Spring Cloud?): เป็น comprehensive solution framework สำหรับสร้างสถาปัตยกรรม microservice ครบวงจร, มี component พื้นฐานจำนวนมากที่ผ่านการใช้งานจริงมาอย่างกว้างขวางและพิสูจน์แล้ว (many widely practiced and proven frameworks), ผ่านการทดสอบความเข้ากันได้ (compatibility test) มาอย่างละเอียดเพื่อความเสถียร และมีชุมชนที่แอ็กทีฟมาก (highly active community) ซึ่งหาตัวอย่างและวิธีแก้ปัญหาได้ง่าย</p>
+<p>สไลด์หน้า 15-16 ให้เหตุผลว่าทำไมต้องเลือก Spring Cloud (Why Spring Cloud?):</p>
 
-<p>ข้อดี (Advantages) ตามสไลด์หน้า 16: Spring Cloud มาจากตระกูล Spring ซึ่งครองความเป็นเจ้าตลาดในกลุ่ม enterprise development framework จึงมั่นใจได้เรื่องการอัปเดตและดูแลระยะยาว, Spring Boot ครอบคลุมเกือบทุกด้านของ microservice governance ทำให้พัฒนาง่ายขึ้น, ชุมชนแอ็กทีฟและมี tutorial เยอะทำให้หาทางแก้ปัญหาได้เร็ว, และใช้โค้ดเพียงเล็กน้อยก็เปิดใช้ฟังก์ชันระดับแพลตฟอร์มอย่าง circuit breaker, load balancing และ service center ได้ ส่วน<strong>ข้อเสีย (Disadvantage) ที่สไลด์ระบุตรง ๆ</strong> คือ <strong>Spring Cloud รองรับแค่ภาษา Java เท่านั้น และไม่เหมาะกับโปรเจกต์อิสระขนาดเล็ก</strong> — ประเด็นนี้สำคัญมากเพราะเชื่อมกับหัวข้อ intrusive/non-intrusive ในหัวข้อ 4</p>
+<ul>
+  <li>เป็น comprehensive solution framework สำหรับสร้างสถาปัตยกรรม microservice ครบวงจร</li>
+  <li>มี component พื้นฐานจำนวนมากที่ผ่านการใช้งานจริงมาอย่างกว้างขวางและพิสูจน์แล้ว (many widely practiced and proven frameworks)</li>
+  <li>ผ่านการทดสอบความเข้ากันได้ (compatibility test) มาอย่างละเอียดเพื่อความเสถียร</li>
+  <li>มีชุมชนที่แอ็กทีฟมาก (highly active community) ซึ่งหาตัวอย่างและวิธีแก้ปัญหาได้ง่าย</li>
+</ul>
 
-<p>สไลด์หน้า 25 (Technical Implementation of Spring Cloud) แสดง layer ทางเทคนิคจากล่างขึ้นบน: <strong>JDK</strong> (type system, network, I/O, encryption ฯลฯ) → <strong>Spring Boot</strong> (โปรแกรมมิงโหมด SPI, IoC, DI, MVC, DAO, Spring Security) → <strong>Spring Cloud Commons</strong> (LoadBalancer, Bootstrap, Circuit Breaker) → <strong>Spring Cloud</strong> เต็มรูปแบบ (microservice modes ครบทั้ง RPC communication, service discovery, centralized configuration, service governance, tracing, distributed transactions) → ชั้นบนสุดคือ <strong>Spring Cloud Gateway/Zuul</strong> ทำหน้าที่ transparent proxy, access entry และ authentication ด้าน implementation จริงมักใช้ Eureka/Consul สำหรับ registry, Spring Cloud Config สำหรับ configuration และ Zipkin/Servo/JMX สำหรับ tracing และ performance monitoring</p>
+<p><strong>ข้อดี (Advantages)</strong> ตามสไลด์หน้า 16:</p>
+
+<ul>
+  <li>Spring Cloud มาจากตระกูล Spring ซึ่งครองความเป็นเจ้าตลาดในกลุ่ม enterprise development framework จึงมั่นใจได้เรื่องการอัปเดตและดูแลระยะยาว</li>
+  <li>Spring Boot ครอบคลุมเกือบทุกด้านของ microservice governance ทำให้พัฒนาง่ายขึ้น</li>
+  <li>ชุมชนแอ็กทีฟและมี tutorial เยอะทำให้หาทางแก้ปัญหาได้เร็ว</li>
+  <li>ใช้โค้ดเพียงเล็กน้อยก็เปิดใช้ฟังก์ชันระดับแพลตฟอร์มอย่าง circuit breaker, load balancing และ service center ได้</li>
+</ul>
+
+<p>ส่วน<strong>ข้อเสีย (Disadvantage) ที่สไลด์ระบุตรง ๆ</strong> คือ <strong>Spring Cloud รองรับแค่ภาษา Java เท่านั้น และไม่เหมาะกับโปรเจกต์อิสระขนาดเล็ก</strong> — ประเด็นนี้สำคัญมากเพราะเชื่อมกับหัวข้อ intrusive/non-intrusive ในหัวข้อ 4</p>
+
+<p>สไลด์หน้า 25 (Technical Implementation of Spring Cloud) แสดง layer ทางเทคนิคจากล่างขึ้นบน:</p>
+
+<ol>
+  <li><strong>JDK</strong> — type system, network, I/O, encryption ฯลฯ</li>
+  <li><strong>Spring Boot</strong> — โปรแกรมมิงโหมด SPI, IoC, DI, MVC, DAO, Spring Security</li>
+  <li><strong>Spring Cloud Commons</strong> — LoadBalancer, Bootstrap, Circuit Breaker</li>
+  <li><strong>Spring Cloud</strong> เต็มรูปแบบ — microservice modes ครบทั้ง RPC communication, service discovery, centralized configuration, service governance, tracing, distributed transactions</li>
+  <li><strong>Spring Cloud Gateway/Zuul</strong> (ชั้นบนสุด) — ทำหน้าที่ transparent proxy, access entry และ authentication</li>
+</ol>
+
+<p>ด้าน implementation จริงมักใช้ Eureka/Consul สำหรับ registry, Spring Cloud Config สำหรับ configuration และ Zipkin/Servo/JMX สำหรับ tracing และ performance monitoring</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1086,7 +1131,15 @@
 
 <p>สไลด์หน้า 27 อธิบายว่า นักพัฒนาใช้ Spring Cloud เพื่อสร้างแอปพลิเคชัน microservice ที่เชื่อถือได้อย่างสะดวกและมีประสิทธิภาพ ด้วย <strong>Spring Cloud Huawei</strong> นักพัฒนาต้องการแค่ Spring และ Spring Boot ก็สามารถพัฒนาแอปพลิเคชันที่มีสถาปัตยกรรม microservice ได้แล้ว โดย Spring Cloud Huawei รองรับทั้ง <strong>ServiceComb</strong> และ <strong>Nacos</strong> เป็น registry center และ configuration center — เวอร์ชัน open-source ใช้สำหรับ development และ test ส่วน <strong>CSE service</strong> (บริการบน Huawei Cloud) ใช้สำหรับ production environment เพราะ CSE ทำ quality hardening และปรับปรุง management interface ต่อยอดจากเวอร์ชัน open-source อีกที</p>
 
-<p>สไลด์หน้า 28 แสดงตาราง module ของ Spring Cloud Huawei และหน้าที่ของแต่ละตัว: <strong>spring-cloud-starter-huawei-discovery</strong> รองรับ servicecomb-service-center และ CSE service center พร้อม implement DiscoveryClient/ReactiveDiscoveryClient/ServiceRegistry, <strong>spring-cloud-starter-huawei-config</strong> รองรับ servicecomb-kie และ CSE configuration center พร้อม implement PropertySource และ @RefreshScope (annotation ที่ทำให้ config รีเฟรชได้แบบไดนามิกโดยไม่ต้อง restart แอป), <strong>spring-cloud-starter-huawei-governance</strong> รองรับ traffic feature governance ผ่าน dynamic configuration ของ CSE พร้อม retry ของ FeignClient/RestTemplate และทำ rate limiting/circuit breaker/bulkhead ให้ Servlet Web MVC, <strong>spring-cloud-starter-huawei-router</strong> รองรับ ServiceStage dark launch (การปล่อยเวอร์ชันใหม่แบบค่อยเป็นค่อยไป) และ <strong>spring-cloud-starter-huawei-swagger</strong> รองรับ automatic contract generation and registration</p>
+<p>สไลด์หน้า 28 แสดงตาราง module ของ Spring Cloud Huawei และหน้าที่ของแต่ละตัว:</p>
+
+<ul>
+  <li><strong>spring-cloud-starter-huawei-discovery</strong> — รองรับ servicecomb-service-center และ CSE service center พร้อม implement DiscoveryClient/ReactiveDiscoveryClient/ServiceRegistry</li>
+  <li><strong>spring-cloud-starter-huawei-config</strong> — รองรับ servicecomb-kie และ CSE configuration center พร้อม implement PropertySource และ @RefreshScope (annotation ที่ทำให้ config รีเฟรชได้แบบไดนามิกโดยไม่ต้อง restart แอป)</li>
+  <li><strong>spring-cloud-starter-huawei-governance</strong> — รองรับ traffic feature governance ผ่าน dynamic configuration ของ CSE พร้อม retry ของ FeignClient/RestTemplate และทำ rate limiting/circuit breaker/bulkhead ให้ Servlet Web MVC</li>
+  <li><strong>spring-cloud-starter-huawei-router</strong> — รองรับ ServiceStage dark launch (การปล่อยเวอร์ชันใหม่แบบค่อยเป็นค่อยไป)</li>
+  <li><strong>spring-cloud-starter-huawei-swagger</strong> — รองรับ automatic contract generation and registration</li>
+</ul>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1142,7 +1195,16 @@
 
 <p>ภาพในสไลด์หน้า 29 แสดง CSE ว่าครอบ 4 กลุ่ม access point ไว้: <strong>Spring Cloud Huawei</strong> (registry and discovery), <strong>Sermant Agent</strong> (CSE configuration), <strong>ServiceComb Dubbo</strong> (service governance) และ <strong>ServiceComb Istio</strong> (API gateway/microservice gateway) — ส่วนล่างของภาพคือความสามารถหลักของ CSE เอง: registry and discovery, configuration, service governance</p>
 
-<p>สไลด์หน้า 30 (CSE Functions) ขยายความว่า CSE มี <strong>Framework compatibility</strong> รองรับการเปลี่ยนผ่านจาก Dubbo เวอร์ชันเก่า (2.6.X) มาเป็นเวอร์ชันใหม่ และรองรับ microservice registry ของระบบ Spring Cloud ให้ compatible ข้าม registry center หลายตัวได้ มี <strong>Interconnection</strong> รองรับแอปพลิเคชันหลายภาษา (multi-language applications — <strong>Python, Node.js, .NET, PHP และภาษาอื่น ๆ</strong> ตามที่แสดงในภาพ ไม่ได้จำกัดแค่ Java/Go เท่านั้น) มี <strong>Security</strong> รองรับการแยก physical/logical isolation ตามที่ลูกค้าต้องการ และมี <strong>Unified governance</strong> ให้การกำกับดูแลแบบรวมศูนย์ครอบคลุม Dubbo/Spring Cloud/ServiceComb applications ทั้งหมด — สรุปว่า CSE ทำหน้าที่เป็น "ศูนย์กลาง" ที่รวม dashboard, unified registry center, unified configuration center และ unified governance center ไว้ในที่เดียว ไม่ว่า framework ต้นทางจะเป็นอะไร</p>
+<p>สไลด์หน้า 30 (CSE Functions) ขยายความว่า CSE มี 4 ความสามารถหลัก:</p>
+
+<ul>
+  <li><strong>Framework compatibility</strong> — รองรับการเปลี่ยนผ่านจาก Dubbo เวอร์ชันเก่า (2.6.X) มาเป็นเวอร์ชันใหม่ และรองรับ microservice registry ของระบบ Spring Cloud ให้ compatible ข้าม registry center หลายตัวได้</li>
+  <li><strong>Interconnection</strong> — รองรับแอปพลิเคชันหลายภาษา (multi-language applications — <strong>Python, Node.js, .NET, PHP และภาษาอื่น ๆ</strong> ตามที่แสดงในภาพ ไม่ได้จำกัดแค่ Java/Go เท่านั้น)</li>
+  <li><strong>Security</strong> — รองรับการแยก physical/logical isolation ตามที่ลูกค้าต้องการ</li>
+  <li><strong>Unified governance</strong> — ให้การกำกับดูแลแบบรวมศูนย์ครอบคลุม Dubbo/Spring Cloud/ServiceComb applications ทั้งหมด</li>
+</ul>
+
+<p>สรุปว่า CSE ทำหน้าที่เป็น "ศูนย์กลาง" ที่รวม dashboard, unified registry center, unified configuration center และ unified governance center ไว้ในที่เดียว ไม่ว่า framework ต้นทางจะเป็นอะไร</p>
 
 <table>
   <caption>ความสัมพันธ์ระหว่าง Spring Cloud Open-source กับ CSE Implementation — จากสไลด์หน้า 31</caption>
@@ -1213,7 +1275,13 @@
 
 <h3 id="s5-3">5.3 การใช้งานจริง: Access, Registry/Discovery, Configuration และ Governance ผ่าน CSE</h3>
 
-<p>สไลด์หน้า 32-36 แสดงขั้นตอนพัฒนาจริงแบบ intrusive ผ่าน Spring Cloud Huawei: (1) <strong>Introduce dependency package</strong> เพิ่ม dependency ของ Spring Cloud Huawei เข้าไปใน pom.xml เช่น <code>com.huaweicloud:spring-cloud-huawei-dependencies</code> สำหรับ microservice ทั่วไป หรือ <code>spring-cloud-starter-huawei-service-engine-gateway</code> ถ้าเป็น microservice gateway (2) <strong>Access service registry and discovery center</strong> ตั้งค่าใน <code>application.yaml</code> เช่น <code>spring.cloud.servicecomb.discovery.address</code> ชี้ไปยัง CSE registry center (3) <strong>Access configuration center</strong> ตั้งค่า <code>spring.cloud.config.serverAddr</code> ชี้ไปยัง CSE configuration center และตั้งค่า <code>watch.delay</code> สำหรับความถี่ในการเช็คการเปลี่ยนแปลง config หากใช้ professional microservice engine ยังต้อง config AK/SK (Access Key/Secret Key) ของบัญชี Huawei Cloud เพื่อยืนยันตัวตนด้วย</p>
+<p>สไลด์หน้า 32-36 แสดงขั้นตอนพัฒนาจริงแบบ intrusive ผ่าน Spring Cloud Huawei:</p>
+
+<ol>
+  <li><strong>Introduce dependency package</strong> — เพิ่ม dependency ของ Spring Cloud Huawei เข้าไปใน pom.xml เช่น <code>com.huaweicloud:spring-cloud-huawei-dependencies</code> สำหรับ microservice ทั่วไป หรือ <code>spring-cloud-starter-huawei-service-engine-gateway</code> ถ้าเป็น microservice gateway</li>
+  <li><strong>Access service registry and discovery center</strong> — ตั้งค่าใน <code>application.yaml</code> เช่น <code>spring.cloud.servicecomb.discovery.address</code> ชี้ไปยัง CSE registry center</li>
+  <li><strong>Access configuration center</strong> — ตั้งค่า <code>spring.cloud.config.serverAddr</code> ชี้ไปยัง CSE configuration center และตั้งค่า <code>watch.delay</code> สำหรับความถี่ในการเช็คการเปลี่ยนแปลง config หากใช้ professional microservice engine ยังต้อง config AK/SK (Access Key/Secret Key) ของบัญชี Huawei Cloud เพื่อยืนยันตัวตนด้วย</li>
+</ol>
 
 <p>สไลด์หน้า 37-39 สรุป flow การทำงานจริงของทั้ง 3 ความสามารถหลัก:</p>
 
@@ -1319,9 +1387,28 @@
 
 <h3 id="s6-1">6.1 ServiceStage คืออะไร</h3>
 
-<p>สไลด์หน้า 41 (ServiceStage Framework) แสดงภาพรวมทั้งระบบนิเวศ: ชั้นบนสุดคือ <strong>developer ecosystem</strong> (open source communities, developers, APIs, cases) และ <strong>business ecosystem</strong> (aPaaS/SaaS สำหรับอุตสาหกรรมต่าง ๆ และ partner) ชั้นถัดมาคือ <strong>microservice frameworks</strong> ที่รองรับ (ServiceComb Java, Go chassis, Spring Cloud Java, Dubbo) และใจกลางคือ <strong>ServiceStage</strong> เอง ซึ่งแบ่งความสามารถเป็น 5 กลุ่ม: <strong>Lifecycle management</strong> (Deploy, Start/Stop, Upgrade, Uninstall, Roll back), <strong>Microservice management – CSE</strong> (Contracts management, Registry center, Configuration center, Permissions control, Distributed transactions), <strong>Microservice governance – CSE</strong> (Load balancing, Rate limiting/Service degradation, Circuit breaker/Fault tolerance, Fault injection, Blacklist and whitelist), <strong>Microservice O&M</strong> (Monitoring dashboard, Application alarms, Multi-dimensional monitoring, Log analysis, Full-link topology, Method tracing, Tracing) และ <strong>Environment management</strong> (Development, Test, Pre-verification, Dark launch, Production) — ทั้งหมดวางอยู่บนชั้น <strong>Infrastructure</strong> ด้านล่างสุด</p>
+<p>สไลด์หน้า 41 (ServiceStage Framework) แสดงภาพรวมทั้งระบบนิเวศ: ชั้นบนสุดคือ <strong>developer ecosystem</strong> (open source communities, developers, APIs, cases) และ <strong>business ecosystem</strong> (aPaaS/SaaS สำหรับอุตสาหกรรมต่าง ๆ และ partner) ชั้นถัดมาคือ <strong>microservice frameworks</strong> ที่รองรับ (ServiceComb Java, Go chassis, Spring Cloud Java, Dubbo) และใจกลางคือ <strong>ServiceStage</strong> เอง ซึ่งแบ่งความสามารถเป็น 5 กลุ่ม:</p>
 
-<p>สไลด์หน้า 42 อธิบาย <strong>ServiceStage Process</strong> ว่าเป็นแพลตฟอร์มจัดการแอปพลิเคชันและ microservice ที่ช่วยองค์กรลดความซับซ้อนของ application lifecycle management ตั้งแต่ deployment, monitoring, O&M ไปจนถึง governance โดยแบ่งเป็น 4 ระยะหลัก: <strong>Application development</strong> (พัฒนา microservice application, source code repository), <strong>Continuous delivery</strong> (job build, software repository, local build), <strong>Application hosting</strong> (application creation, infrastructure), และ <strong>Lifecycle management</strong> (management/O&M/upgrade/monitoring) — 4 ระยะนี้จะปรากฏเป็นแถบด้านบนของสไลด์หน้า 44-50 เพื่อบอกว่าเนื้อหาหน้านั้นอยู่ในระยะไหน</p>
+<ul>
+  <li><strong>Lifecycle management</strong> — Deploy, Start/Stop, Upgrade, Uninstall, Roll back</li>
+  <li><strong>Microservice management – CSE</strong> — Contracts management, Registry center, Configuration center, Permissions control, Distributed transactions</li>
+  <li><strong>Microservice governance – CSE</strong> — Load balancing, Rate limiting/Service degradation, Circuit breaker/Fault tolerance, Fault injection, Blacklist and whitelist</li>
+  <li><strong>Microservice O&amp;M</strong> — Monitoring dashboard, Application alarms, Multi-dimensional monitoring, Log analysis, Full-link topology, Method tracing, Tracing</li>
+  <li><strong>Environment management</strong> — Development, Test, Pre-verification, Dark launch, Production</li>
+</ul>
+
+<p>ทั้งหมดวางอยู่บนชั้น <strong>Infrastructure</strong> ด้านล่างสุด</p>
+
+<p>สไลด์หน้า 42 อธิบาย <strong>ServiceStage Process</strong> ว่าเป็นแพลตฟอร์มจัดการแอปพลิเคชันและ microservice ที่ช่วยองค์กรลดความซับซ้อนของ application lifecycle management ตั้งแต่ deployment, monitoring, O&amp;M ไปจนถึง governance โดยแบ่งเป็น 4 ระยะหลัก:</p>
+
+<ol>
+  <li><strong>Application development</strong> — พัฒนา microservice application, source code repository</li>
+  <li><strong>Continuous delivery</strong> — job build, software repository, local build</li>
+  <li><strong>Application hosting</strong> — application creation, infrastructure</li>
+  <li><strong>Lifecycle management</strong> — management/O&amp;M/upgrade/monitoring</li>
+</ol>
+
+<p>4 ระยะนี้จะปรากฏเป็นแถบด้านบนของสไลด์หน้า 44-50 เพื่อบอกว่าเนื้อหาหน้านั้นอยู่ในระยะไหน</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1377,10 +1464,19 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> ServiceStage รองรับหลายภาษา/หลาย application type ไม่ได้จำกัดแค่บางภาษา</p>
-  <p>ตารางในสไลด์หน้า 46 แสดงให้เห็นว่า ServiceStage รองรับ application type หลากหลายกลุ่ม: <strong>Microservice applications</strong> (ServiceComb → CCE/ECS/CCI, Mesher → CCE/ECS, Spring Cloud services → CCE), <strong>Web applications</strong> (Web applications, Magento, WordPress), <strong>Mobile applications</strong>, และ <strong>General applications</strong> ซึ่งรวมถึง Containerized applications, <strong>Tomcat, PHP, Node.js, Java, Python</strong> — ครอบคลุมแทบทุก runtime ที่ใช้กันทั่วไป single choice ข้อ 4 ในชุดตัวอย่างถามตรง ๆ ว่าอะไรถูกเกี่ยวกับ ServiceStage โดยตัวลวงมักบอกว่า "ไม่รองรับ .NET/Go" หรือ "ห้าม deploy บน ECS" ซึ่ง<strong>ผิดทั้งคู่</strong> — คำตอบที่ถูกคือ ServiceStage deploy ลง CCE cluster ได้ตรงและรองรับหลายภาษา/runtime ตามตารางนี้</p>
+  <p>ตารางในสไลด์หน้า 46 แสดงให้เห็นว่า ServiceStage รองรับ application type หลากหลายกลุ่ม:</p>
+  <ul>
+    <li><strong>Microservice applications</strong> — ServiceComb → CCE/ECS/CCI, Mesher → CCE/ECS, Spring Cloud services → CCE</li>
+    <li><strong>Web applications</strong> — Web applications, Magento, WordPress</li>
+    <li><strong>Mobile applications</strong></li>
+    <li><strong>General applications</strong> — Containerized applications, Tomcat, PHP, Node.js, Java, Python</li>
+  </ul>
+  <p>ครอบคลุมแทบทุก runtime ที่ใช้กันทั่วไป single choice ข้อ 4 ในชุดตัวอย่างถามตรง ๆ ว่าอะไรถูกเกี่ยวกับ ServiceStage โดยตัวลวงมักบอกว่า "ไม่รองรับ .NET/Go" หรือ "ห้าม deploy บน ECS" ซึ่ง<strong>ผิดทั้งคู่</strong> — คำตอบที่ถูกคือ ServiceStage deploy ลง CCE cluster ได้ตรงและรองรับหลายภาษา/runtime ตามตารางนี้</p>
 </div>
 
-<p>สไลด์หน้า 44-45 แสดงตัวอย่างการ deploy microservice ผ่าน template <code>spring_cloud_huawei</code> และการทำ <strong>Continuous Application Delivery Through Pipelines</strong> ซึ่งต้องผูกแอปที่พัฒนาแล้วเข้ากับ source code repository จากนั้น pipeline จะไหลผ่าน 5 ขั้น: cloud repository → on-cloud build → on-cloud deployment → on-cloud release → on-cloud management (เรียกรวมว่า CD pipeline) สไลด์หน้า 47 อธิบาย <strong>Environment (สภาพแวดล้อม)</strong> ว่าเป็นชุดทรัพยากร compute, storage และ network ที่ใช้สำหรับ deploy และรัน application ซึ่งเชื่อมต่อกันเป็นเครือข่ายเดียว (เช่นเพิ่ม ELB, RDS, DCS instance เข้าไปใน CCE cluster ที่อยู่ VPC เดียวกัน) โดยแบ่งเป็น development, testing, pre-production และ production environment เพื่อให้จัดการ resource deployment ตามสภาพแวดล้อมได้ง่ายขึ้น</p>
+<p>สไลด์หน้า 44-45 แสดงตัวอย่างการ deploy microservice ผ่าน template <code>spring_cloud_huawei</code> และการทำ <strong>Continuous Application Delivery Through Pipelines</strong> ซึ่งต้องผูกแอปที่พัฒนาแล้วเข้ากับ source code repository จากนั้น pipeline (เรียกรวมว่า CD pipeline) จะไหลผ่าน 5 ขั้น: <strong>cloud repository → on-cloud build → on-cloud deployment → on-cloud release → on-cloud management</strong></p>
+
+<p>สไลด์หน้า 47 อธิบาย <strong>Environment (สภาพแวดล้อม)</strong> ว่าเป็นชุดทรัพยากร compute, storage และ network ที่ใช้สำหรับ deploy และรัน application ซึ่งเชื่อมต่อกันเป็นเครือข่ายเดียว (เช่นเพิ่ม ELB, RDS, DCS instance เข้าไปใน CCE cluster ที่อยู่ VPC เดียวกัน) โดยแบ่งเป็น development, testing, pre-production และ production environment เพื่อให้จัดการ resource deployment ตามสภาพแวดล้อมได้ง่ายขึ้น</p>
 
 <p>สไลด์หน้า 48 (Application Deployment Mode) แสดงว่า application สามารถส่งเข้ามาในรูปแบบไฟล์ต่าง ๆ ได้แก่ <strong>WAR, JAR, ZIP, Images (container image)</strong> และ <strong>Source code</strong> ผ่านการ deploy แบบ one-click แล้วรันบน infrastructure ที่หลากหลาย (Tomcat 8, Java 8, PHP 7, Node.js 8, Docker) ซึ่งเชื่อมกับ infrastructure ชั้นล่างสุดคือ Kubernetes cluster, ECS, EIP, ELB, CSE, Storage, RDS, DCS แบบไร้รอยต่อ (seamless integration)</p>
 
@@ -1434,9 +1530,19 @@
 
 <h3 id="s6-3">6.3 Lifecycle Management และ O&M/Monitoring</h3>
 
-<p>สไลด์หน้า 49 (ServiceStage Lifecycle Management) วางลำดับ 8 ขั้นตอนของวงจรชีวิตแอปพลิเคชัน: <strong>Create → Deploy → Start → Upgrade → Roll back → Scale out → Stop → Delete</strong> โดยฝั่งซ้ายคือ Development (Spring Cloud, ServiceComb, Dubbo และอื่น ๆ deploy ผ่าน ServiceStage/CCE/ECS/Local) ตรงกลางคือความสามารถของ CSE ที่รองรับทั้ง 8 ขั้น (registry/discovery, configuration management, service governance, security and reliability) และฝั่งขวาคือ O&M (AOM, APM, LTS ฯลฯ)</p>
+<p>สไลด์หน้า 49 (ServiceStage Lifecycle Management) วางลำดับ 8 ขั้นตอนของวงจรชีวิตแอปพลิเคชัน: <strong>Create → Deploy → Start → Upgrade → Roll back → Scale out → Stop → Delete</strong> โดยฝั่งซ้ายคือ Development (Spring Cloud, ServiceComb, Dubbo และอื่น ๆ deploy ผ่าน ServiceStage/CCE/ECS/Local) ตรงกลางคือความสามารถของ CSE ที่รองรับทั้ง 8 ขั้น (registry/discovery, configuration management, service governance, security and reliability) และฝั่งขวาคือ O&amp;M (AOM, APM, LTS ฯลฯ)</p>
 
-<p>สไลด์หน้า 50 (Application O&M and Monitoring) แบ่งการ monitor เป็น 5 ส่วนที่ทำงานร่วมกันเป็นวงจร: <strong>Infrastructure monitoring</strong> (ตรวจสอบโครงสร้างพื้นฐาน), <strong>Information statistics</strong> (สถิติข้อมูลการทำงาน), <strong>Instance monitoring</strong> (ตรวจสอบแต่ละ instance), <strong>Cluster monitoring</strong> (ตรวจสอบระดับ cluster) และ <strong>Host monitoring</strong> (ตรวจสอบเครื่องแม่ข่าย) — การมีทั้ง 5 มุมมองนี้ช่วยให้ทีม O&M เห็นปัญหาได้ตั้งแต่ระดับ infrastructure ไปจนถึงระดับ instance เดี่ยว ๆ</p>
+<p>สไลด์หน้า 50 (Application O&amp;M and Monitoring) แบ่งการ monitor เป็น 5 ส่วนที่ทำงานร่วมกันเป็นวงจร:</p>
+
+<ul>
+  <li><strong>Infrastructure monitoring</strong> — ตรวจสอบโครงสร้างพื้นฐาน</li>
+  <li><strong>Information statistics</strong> — สถิติข้อมูลการทำงาน</li>
+  <li><strong>Instance monitoring</strong> — ตรวจสอบแต่ละ instance</li>
+  <li><strong>Cluster monitoring</strong> — ตรวจสอบระดับ cluster</li>
+  <li><strong>Host monitoring</strong> — ตรวจสอบเครื่องแม่ข่าย</li>
+</ul>
+
+<p>การมีทั้ง 5 มุมมองนี้ช่วยให้ทีม O&amp;M เห็นปัญหาได้ตั้งแต่ระดับ infrastructure ไปจนถึงระดับ instance เดี่ยว ๆ</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
