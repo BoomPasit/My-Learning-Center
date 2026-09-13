@@ -66,9 +66,26 @@
 
 <h3 id="s1-1">1.1 จาก Server สู่ Container: 15 ปีของวิวัฒนาการโครงสร้างพื้นฐาน</h3>
 
-<p>สไลด์หน้า 5 วางเส้นเวลา (timeline) การพัฒนาเทคโนโลยีคลาวด์ตั้งแต่ปี 2000 ถึง 2015 โดยชี้ให้เห็นการเปลี่ยนแปลง 3 มิติไปพร้อมกัน: <strong>หน่วยหลักที่ใช้รัน workload (core unit)</strong> เปลี่ยนจาก server จริง (physical server) → virtual machine (VM, เครื่องเสมือน) → container (คอนเทนเนอร์) ซึ่งแต่ละขั้นเบากว่าเดิมและเริ่มทำงาน (startup) ได้เร็วกว่าเดิมมาก, <strong>รูปแบบโครงสร้างพื้นฐาน (immutable infrastructure)</strong> เปลี่ยนจากการกระจัดกระจาย (scattered) ไปเป็นการรวมกลุ่มเป็นคลัสเตอร์ (clustered), และ <strong>รูปแบบผู้ให้บริการ (supplier)</strong> เปลี่ยนจาก closed source รายเดียวไปเป็น open source ที่มีผู้ให้บริการหลายราย</p>
+<p>สไลด์หน้า 5 วางเส้นเวลา (timeline) การพัฒนาเทคโนโลยีคลาวด์ตั้งแต่ปี 2000 ถึง 2015 ชี้ให้เห็นการเปลี่ยนแปลง 3 มิติไปพร้อมกัน:</p>
 
-<p>เส้นเวลาบนสไลด์ไล่จากปี 2000 (non-virtualization hardware) → 2001 VMware เปิดตัวเทคโนโลยี virtualization (การจำลองเครื่องเสมือน) → 2006 AWS เปิด IaaS (Infrastructure as a Service) → 2009 Heroku เปิด PaaS (Platform as a Service) → 2010 OpenStack เป็น open source IaaS → 2011 Cloud Foundry เป็น open source PaaS → 2013 Docker ทำให้ container ได้รับความนิยมอย่างก้าวกระโดด → 2015 คำว่า "cloud native" เริ่มถูกใช้อย่างเป็นทางการ (ปีเดียวกับที่ CNCF ก่อตั้ง)</p>
+<ul>
+  <li><strong>หน่วยหลักที่ใช้รัน workload (core unit)</strong> — เปลี่ยนจาก server จริง (physical server) → virtual machine (VM, เครื่องเสมือน) → container (คอนเทนเนอร์) แต่ละขั้นเบากว่าเดิมและเริ่มทำงาน (startup) ได้เร็วกว่าเดิมมาก</li>
+  <li><strong>รูปแบบโครงสร้างพื้นฐาน (immutable infrastructure)</strong> — เปลี่ยนจากการกระจัดกระจาย (scattered) ไปเป็นการรวมกลุ่มเป็นคลัสเตอร์ (clustered)</li>
+  <li><strong>รูปแบบผู้ให้บริการ (supplier)</strong> — เปลี่ยนจาก closed source รายเดียวไปเป็น open source ที่มีผู้ให้บริการหลายราย</li>
+</ul>
+
+<p>เส้นเวลาบนสไลด์ไล่ตามนี้:</p>
+
+<ul>
+  <li><strong>2000</strong> — non-virtualization hardware</li>
+  <li><strong>2001</strong> — VMware เปิดตัวเทคโนโลยี virtualization (การจำลองเครื่องเสมือน)</li>
+  <li><strong>2006</strong> — AWS เปิด IaaS (Infrastructure as a Service)</li>
+  <li><strong>2009</strong> — Heroku เปิด PaaS (Platform as a Service)</li>
+  <li><strong>2010</strong> — OpenStack เป็น open source IaaS</li>
+  <li><strong>2011</strong> — Cloud Foundry เป็น open source PaaS</li>
+  <li><strong>2013</strong> — Docker ทำให้ container ได้รับความนิยมอย่างก้าวกระโดด</li>
+  <li><strong>2015</strong> — คำว่า "cloud native" เริ่มถูกใช้อย่างเป็นทางการ (ปีเดียวกับที่ CNCF ก่อตั้ง)</li>
+</ul>
 
 <figure>
 <svg viewBox="0 0 900 160" role="img" aria-labelledby="fig-timeline">
@@ -88,7 +105,13 @@
 <figcaption>เส้นเวลาวิวัฒนาการเทคโนโลยีคลาวด์ 2000-2015: core unit เปลี่ยนจาก server → VM → container ไปพร้อมกับ supplier ที่เปิดกว้างขึ้นเรื่อยๆ (วาดจากข้อมูลในสไลด์หน้า 5)</figcaption>
 </figure>
 
-<p>สไลด์หน้า 7 ขยายเส้นเวลาต่อจากปี 2015 ถึง 2020 แบ่งเป็น 3 ระยะ: <strong>Ecosystem building (2015-2017)</strong> — CNCF ก่อตั้งพร้อมมาตรฐาน OCI (Open Container Initiative), Kubernetes เติบโตเร็วเป็นอันดับสองในประวัติศาสตร์ open source; <strong>Implementation (2018-2019)</strong> — แอปมากกว่า 80% ถูก containerize แล้วตามข้อมูลของ CNCF และมี container มากกว่า 300 ล้านตัวที่รันอยู่จริงทั่วโลกตามข้อมูลของ IDC; <strong>Expansion (2020)</strong> — CAICT (China Academy of Information and Communications Technology) และผู้ให้บริการคลาวด์หลายรายร่วมกันออก Cloud Native Development White Paper และ Huawei Cloud ร่วมมือกับ Forrester ออกรายงานวิจัยด้าน cloud native เช่นกัน</p>
+<p>สไลด์หน้า 7 ขยายเส้นเวลาต่อจากปี 2015 ถึง 2020 แบ่งเป็น 3 ระยะ:</p>
+
+<ul>
+  <li><strong>Ecosystem building (2015-2017)</strong> — CNCF ก่อตั้งพร้อมมาตรฐาน OCI (Open Container Initiative), Kubernetes เติบโตเร็วเป็นอันดับสองในประวัติศาสตร์ open source</li>
+  <li><strong>Implementation (2018-2019)</strong> — แอปมากกว่า 80% ถูก containerize แล้วตามข้อมูลของ CNCF และมี container มากกว่า 300 ล้านตัวที่รันอยู่จริงทั่วโลกตามข้อมูลของ IDC</li>
+  <li><strong>Expansion (2020)</strong> — CAICT (China Academy of Information and Communications Technology) และผู้ให้บริการคลาวด์หลายรายร่วมกันออก Cloud Native Development White Paper และ Huawei Cloud ร่วมมือกับ Forrester ออกรายงานวิจัยด้าน cloud native เช่นกัน</li>
+</ul>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -149,9 +172,13 @@
 
 <h3 id="s1-2">1.2 การเติบโตของ Cloud Native ในภาคธุรกิจจริง</h3>
 
-<p>สไลด์หน้า 6 นำเสนอผลสำรวจที่แสดงว่าการลงทุนด้าน cloud native ในองค์กรกำลังเติบโตจริง ไม่ใช่แค่กระแส: จากกราฟวงกลม "Proportion of investment in cloud native" มีองค์กรถึง <strong>28% ที่ลงทุน 5%-10%</strong> ของงบ IT ทั้งหมดในคลาวด์เนทีฟ, อีก <strong>28% ลงทุน 10%-30%</strong>, ขณะที่มีถึง <strong>9% ที่ลงทุนมากกว่า 50%</strong> ของงบ IT ทั้งหมด แสดงว่าบางองค์กรทุ่มสุดตัวกับ cloud native แล้วจริงๆ ส่วนกราฟแท่ง "Cloud native development costs" ชี้ว่าค่าใช้จ่ายส่วนใหญ่ไปที่ <strong>R&amp;D (สูงสุด)</strong> และ <strong>O&amp;M (Operations and Maintenance, รองลงมา)</strong> มากกว่าฮาร์ดแวร์หรือซอฟต์แวร์ สอดคล้องกับธรรมชาติของ cloud native ที่เน้นการพัฒนาและดูแลระบบอย่างต่อเนื่องมากกว่าซื้อของครั้งเดียวจบ</p>
+<p>สไลด์หน้า 6 นำเสนอผลสำรวจที่แสดงว่าการลงทุนด้าน cloud native ในองค์กรกำลังเติบโตจริง ไม่ใช่แค่กระแส:</p>
 
-<p>กราฟที่สามในหน้าเดียวกัน "Container technology adoption" แสดงว่า <strong>core services and applications (บริการหลักขององค์กร)</strong> เป็นกลุ่มที่นำ container ไปใช้งานมากที่สุด (สูงกว่ากลุ่มอื่นชัดเจน) มากกว่ากลุ่ม non-core services, testing หรือ research environment เสียอีก — นี่คือสัญญาณว่า container ไม่ใช่แค่ของเล่นทดลอง (proof of concept) อีกต่อไป แต่ถูกนำไปใช้กับระบบที่สำคัญที่สุดขององค์กรจริงๆ แล้ว</p>
+<ul>
+  <li><strong>กราฟวงกลม "Proportion of investment in cloud native"</strong> — 28% ขององค์กรลงทุน 5%-10% ของงบ IT ทั้งหมดในคลาวด์เนทีฟ, อีก 28% ลงทุน 10%-30%, และมีถึง 9% ที่ลงทุนมากกว่า 50% ของงบ IT ทั้งหมด (บางองค์กรทุ่มสุดตัวกับ cloud native แล้วจริงๆ)</li>
+  <li><strong>กราฟแท่ง "Cloud native development costs"</strong> — ค่าใช้จ่ายส่วนใหญ่ไปที่ R&amp;D (สูงสุด) และ O&amp;M (Operations and Maintenance, รองลงมา) มากกว่าฮาร์ดแวร์หรือซอฟต์แวร์ สอดคล้องกับธรรมชาติของ cloud native ที่เน้นการพัฒนาและดูแลระบบอย่างต่อเนื่องมากกว่าซื้อของครั้งเดียวจบ</li>
+  <li><strong>กราฟ "Container technology adoption"</strong> — core services and applications (บริการหลักขององค์กร) เป็นกลุ่มที่นำ container ไปใช้งานมากที่สุด สูงกว่ากลุ่ม non-core services, testing หรือ research environment ชัดเจน สัญญาณว่า container ไม่ใช่แค่ของเล่นทดลอง (proof of concept) อีกต่อไป แต่ถูกนำไปใช้กับระบบที่สำคัญที่สุดขององค์กรจริงแล้ว</li>
+</ul>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์): ทำไม R&amp;D และ O&amp;M ถึงกินงบมากกว่าฮาร์ดแวร์</p>
@@ -227,11 +254,29 @@
 
 <h3 id="s2-1">2.1 มุมมองของ Pivotal: จุดเริ่มต้นของคำว่า Cloud Native</h3>
 
-<p>สไลด์หน้า 9 เปิดด้วยบริบทที่มาของแนวคิด cloud native โดยอ้างประโยคดังของ Marc Andreessen จากบทความปี 2011 ว่า "software is eating the world" (ซอฟต์แวร์กำลังครอบครองโลก) และอ้างจาก Netflix/InfoQ ว่ายุคนี้ทุกอย่างพังได้เสมอ ("Everything is broken", "Software will fail") ฮาร์ดแวร์ก็ล้มเหลวได้ ระบบต้องออกแบบมาให้ทนต่อความล้มเหลวเหล่านี้แทนที่จะพยายามป้องกันไม่ให้มันเกิด — นี่คือที่มาของแนวคิด <strong>antifragility (ระบบที่ไม่เปราะบาง)</strong> ที่จะพูดถึงต่อในหัวข้อนี้ สไลด์ยังชี้ว่าการพัฒนาซอฟต์แวร์ยุคใหม่ต้องรองรับทั้ง scale ที่ใหญ่ขึ้นและ speed ที่เร็วขึ้นไปพร้อมกัน (จากเดิมที่ enterprise IT มักช้าและ scale เล็ก ส่วน web-scale startup เร็วแต่ scale เล็ก) การนำซอฟต์แวร์ไปรันบนคลาวด์จึงกลายเป็นเรื่องที่หลีกเลี่ยงไม่ได้ (inevitable)</p>
+<p>สไลด์หน้า 9 เปิดด้วยบริบทที่มาของแนวคิด cloud native:</p>
 
-<p>สไลด์หน้า 10 ระบุว่า <strong>Matt Stine แห่ง Pivotal เป็นคนแรกที่เสนอแนวคิด cloud native ในปี 2013</strong> พร้อมเปิดตัว Pivotal Cloud Foundry และเฟรมเวิร์ก Spring ในปี 2015 เมื่อกระแส cloud native เริ่มมาแรง Matt Stine ได้นิยามคุณลักษณะของสถาปัตยกรรม cloud native ไว้ในหนังสือ <em>Migrating to Cloud-Native Application Architectures</em> เป็น 5 ข้อ: <strong>Twelve-factor applications</strong> (แอปที่ทำตามหลัก 12 ข้อ — จะอธิบายละเอียดในหัวข้อ 3.3), <strong>Microservices</strong> (สถาปัตยกรรมไมโครเซอร์วิส), <strong>Self-service agile infrastructure</strong> (โครงสร้างพื้นฐานที่ทีมพัฒนาจัดการเองได้แบบ agile ไม่ต้องรอทีม infra), <strong>API-based collaboration</strong> (ทำงานร่วมกันผ่าน API), และ <strong>Antifragility</strong> (ระบบที่ยิ่งเจอความผันผวนยิ่งแข็งแกร่งขึ้น ไม่ใช่แค่ทนได้เฉยๆ)</p>
+<ul>
+  <li>อ้างประโยคดังของ Marc Andreessen จากบทความปี 2011 ว่า "software is eating the world" (ซอฟต์แวร์กำลังครอบครองโลก)</li>
+  <li>อ้างจาก Netflix/InfoQ ว่ายุคนี้ทุกอย่างพังได้เสมอ ("Everything is broken", "Software will fail") ฮาร์ดแวร์ก็ล้มเหลวได้ ระบบต้องออกแบบมาให้ทนต่อความล้มเหลวเหล่านี้แทนที่จะพยายามป้องกันไม่ให้มันเกิด — นี่คือที่มาของแนวคิด <strong>antifragility (ระบบที่ไม่เปราะบาง)</strong> ที่จะพูดถึงต่อในหัวข้อนี้</li>
+  <li>การพัฒนาซอฟต์แวร์ยุคใหม่ต้องรองรับทั้ง scale ที่ใหญ่ขึ้นและ speed ที่เร็วขึ้นไปพร้อมกัน (จากเดิมที่ enterprise IT มักช้าและ scale เล็ก ส่วน web-scale startup เร็วแต่ scale เล็ก) การนำซอฟต์แวร์ไปรันบนคลาวด์จึงกลายเป็นเรื่องที่หลีกเลี่ยงไม่ได้ (inevitable)</li>
+</ul>
 
-<p>สไลด์หน้า 11 แสดงนิยามล่าสุดของ Pivotal ซึ่งเปลี่ยนโฟกัสจาก "รายการคุณสมบัติทางเทคนิค" ไปเป็นแนวทาง (approach) ขององค์กร: <em>"Cloud native is an approach to developing, deploying, and running applications using cloud computing methods and tools. Fundamentally, cloud native is about structuring teams, culture, and technology to take advantage of modern architectures and advanced automation to manage complexity and increase software development velocity."</em> ใจความสำคัญคือ cloud native ไม่ใช่แค่เรื่องเทคโนโลยี แต่รวมถึงการจัดโครงสร้างทีมและวัฒนธรรมองค์กรด้วย และเน้นว่า cloud native เกี่ยวกับ "วิธีสร้างและ deploy แอป" ไม่ใช่ "รันอยู่ที่ไหน" (ไม่ว่าจะ on-premises, public cloud, hybrid หรือ multi-cloud ก็เป็น cloud native ได้ถ้าพัฒนาและ deploy แบบถูกวิธี)</p>
+<p>สไลด์หน้า 10 ระบุว่า <strong>Matt Stine แห่ง Pivotal เป็นคนแรกที่เสนอแนวคิด cloud native ในปี 2013</strong> พร้อมเปิดตัว Pivotal Cloud Foundry และเฟรมเวิร์ก Spring ในปี 2015 Matt Stine นิยามคุณลักษณะของสถาปัตยกรรม cloud native ไว้ในหนังสือ <em>Migrating to Cloud-Native Application Architectures</em> เป็น 5 ข้อ:</p>
+
+<ul>
+  <li><strong>Twelve-factor applications</strong> — แอปที่ทำตามหลัก 12 ข้อ (จะอธิบายละเอียดในหัวข้อ 3.3)</li>
+  <li><strong>Microservices</strong> — สถาปัตยกรรมไมโครเซอร์วิส</li>
+  <li><strong>Self-service agile infrastructure</strong> — โครงสร้างพื้นฐานที่ทีมพัฒนาจัดการเองได้แบบ agile ไม่ต้องรอทีม infra</li>
+  <li><strong>API-based collaboration</strong> — ทำงานร่วมกันผ่าน API</li>
+  <li><strong>Antifragility</strong> — ระบบที่ยิ่งเจอความผันผวนยิ่งแข็งแกร่งขึ้น ไม่ใช่แค่ทนได้เฉยๆ</li>
+</ul>
+
+<p>สไลด์หน้า 11 แสดงนิยามล่าสุดของ Pivotal ซึ่งเปลี่ยนโฟกัสจาก "รายการคุณสมบัติทางเทคนิค" ไปเป็นแนวทาง (approach) ขององค์กร:</p>
+
+<p><em>"Cloud native is an approach to developing, deploying, and running applications using cloud computing methods and tools. Fundamentally, cloud native is about structuring teams, culture, and technology to take advantage of modern architectures and advanced automation to manage complexity and increase software development velocity."</em></p>
+
+<p>ใจความสำคัญ: cloud native ไม่ใช่แค่เรื่องเทคโนโลยี แต่รวมถึงการจัดโครงสร้างทีมและวัฒนธรรมองค์กรด้วย และเน้นว่า cloud native เกี่ยวกับ "วิธีสร้างและ deploy แอป" ไม่ใช่ "รันอยู่ที่ไหน" — ไม่ว่าจะ on-premises, public cloud, hybrid หรือ multi-cloud ก็เป็น cloud native ได้ถ้าพัฒนาและ deploy แบบถูกวิธี</p>
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด: Cloud Native ≠ "ต้องรันบน public cloud เท่านั้น"</p>
@@ -297,9 +342,31 @@
 
 <h3 id="s2-2">2.2 นิยามของ CNCF และสี่เสาหลัก + Declarative API</h3>
 
-<p>สไลด์หน้า 12 ระบุว่า <strong>CNCF (Cloud Native Computing Foundation)</strong> ก่อตั้งในเดือนกรกฎาคม 2015 เป็นองค์กรซอฟต์แวร์โอเพนซอร์สที่มุ่งส่งเสริมการเผยแพร่และพัฒนาเทคโนโลยี cloud native อย่างยั่งยืน นิยามแรกของ CNCF (ช่วงก่อตั้ง) มองว่า cloud native computing ต้องการ open source software stack ที่เป็น 3 อย่าง: <strong>Containerized</strong> (บรรจุเป็น container), <strong>Microservices-oriented</strong> (ออกแบบเป็นไมโครเซอร์วิส), และ <strong>Dynamically orchestrated</strong> (จัดการ/ควบคุมแบบไดนามิก) แต่พอถึงปี 2018 คำนิยามเดิมไม่ครอบคลุมพอแล้ว เพราะระบบนิเวศของ CNCF ขยายตัวมาก ทั้งจำนวนโปรเจกต์และสมาชิกเติบโตอย่างรวดเร็ว</p>
+<p>สไลด์หน้า 12 ระบุว่า <strong>CNCF (Cloud Native Computing Foundation)</strong> ก่อตั้งในเดือนกรกฎาคม 2015 เป็นองค์กรซอฟต์แวร์โอเพนซอร์สที่มุ่งส่งเสริมการเผยแพร่และพัฒนาเทคโนโลยี cloud native อย่างยั่งยืน นิยามแรกของ CNCF (ช่วงก่อตั้ง) มองว่า cloud native computing ต้องการ open source software stack ที่เป็น 3 อย่าง:</p>
 
-<p>สไลด์หน้า 13 คือหัวใจสำคัญที่สุดของทั้งบทนี้ — <strong>นิยามของ CNCF ปี 2018</strong>: <em>"Cloud native technologies empower organizations to build and run scalable applications in modern, dynamic environments such as public, private, and hybrid clouds. Containers, service meshes, microservices, immutable infrastructures, and declarative APIs exemplify this approach."</em> นิยามนี้ระบุ <strong>สี่เสาหลัก + 1 แนวทาง</strong> ที่เป็นตัวอย่าง (exemplify) ของแนวทาง cloud native ได้แก่ <strong>container (คอนเทนเนอร์)</strong>, <strong>microservice (ไมโครเซอร์วิส)</strong>, <strong>service mesh (เซอร์วิสเมช)</strong>, <strong>immutable infrastructure (โครงสร้างพื้นฐานที่ไม่เปลี่ยนแปลงหลัง deploy)</strong> และ <strong>declarative API (เอพีไอเชิงประกาศ)</strong> โดยผังในสไลด์วาง 5 กล่องนี้เป็นชั้นกลาง อยู่ใต้กล่อง "Cloud native system" (ที่มีคุณสมบัติ scalable, manageable, observable, automated, fault-tolerant) และอยู่บนกล่อง "Cloud" (public/private/hybrid cloud)</p>
+<ul>
+  <li><strong>Containerized</strong> — บรรจุเป็น container</li>
+  <li><strong>Microservices-oriented</strong> — ออกแบบเป็นไมโครเซอร์วิส</li>
+  <li><strong>Dynamically orchestrated</strong> — จัดการ/ควบคุมแบบไดนามิก</li>
+</ul>
+
+<p>พอถึงปี 2018 คำนิยามเดิมไม่ครอบคลุมพอแล้ว เพราะระบบนิเวศของ CNCF ขยายตัวมาก ทั้งจำนวนโปรเจกต์และสมาชิกเติบโตอย่างรวดเร็ว</p>
+
+<p>สไลด์หน้า 13 คือหัวใจสำคัญที่สุดของทั้งบทนี้ — <strong>นิยามของ CNCF ปี 2018</strong>:</p>
+
+<p><em>"Cloud native technologies empower organizations to build and run scalable applications in modern, dynamic environments such as public, private, and hybrid clouds. Containers, service meshes, microservices, immutable infrastructures, and declarative APIs exemplify this approach."</em></p>
+
+<p>นิยามนี้ระบุ <strong>สี่เสาหลัก + 1 แนวทาง</strong> ที่เป็นตัวอย่าง (exemplify) ของแนวทาง cloud native ได้แก่:</p>
+
+<ul>
+  <li><strong>Container</strong> (คอนเทนเนอร์)</li>
+  <li><strong>Microservice</strong> (ไมโครเซอร์วิส)</li>
+  <li><strong>Service mesh</strong> (เซอร์วิสเมช)</li>
+  <li><strong>Immutable infrastructure</strong> (โครงสร้างพื้นฐานที่ไม่เปลี่ยนแปลงหลัง deploy)</li>
+  <li><strong>Declarative API</strong> (เอพีไอเชิงประกาศ)</li>
+</ul>
+
+<p>ผังในสไลด์วาง 5 กล่องนี้เป็นชั้นกลาง อยู่ใต้กล่อง "Cloud native system" (ที่มีคุณสมบัติ scalable, manageable, observable, automated, fault-tolerant) และอยู่บนกล่อง "Cloud" (public/private/hybrid cloud)</p>
 
 <figure>
 <svg viewBox="0 0 820 300" role="img" aria-labelledby="fig-4pillars">
@@ -343,7 +410,14 @@
 <figcaption>สี่เสาหลัก + declarative API ตามนิยาม CNCF ปี 2018 วางอยู่บนชั้น Cloud (public/private/hybrid) และรองรับ Cloud native system ที่ scalable, manageable, observable, automated และ fault-tolerant (วาดจากผังในสไลด์หน้า 13)</figcaption>
 </figure>
 
-<p>สไลด์หน้า 14 ขยายความว่าทำไมองค์ประกอบเหล่านี้ถึงสำคัญ โดยจัดเป็น 4 กลุ่มคุณค่า: <strong>Decoupled software development, high flexibility, and easy maintainability</strong> — container image ช่วยแบ่งชั้น (layering) ซอฟต์แวร์และจัดการ dependency ชัดเจน ส่วน microservice ที่แยกอิสระช่วยให้นักพัฒนาโฟกัสที่งานของตัวเองได้; <strong>Application deployment in multiple clouds, multiple cloud vendors supported</strong> — ผู้ให้บริการมี API มาตรฐานที่ interoperable (ทำงานร่วมกันได้) และระบบนิเวศ open source ที่หลากหลาย ทำให้ deploy ข้าม cloud ได้; <strong>Non-intrusive platform</strong> — สถาปัตยกรรม Kubernetes ที่ loosely coupled (ผูกกันหลวมๆ) ขยายง่าย และ Kubernetes กลายเป็น "แพลตฟอร์มสำหรับสร้างแพลตฟอร์ม" (platform for platforms); <strong>Higher efficiency and improved resource utilization</strong> — แอปและ microservice ถูก schedule และจัดเรียง (orchestrate) อย่างเป็นระบบ ทำให้ใช้ทรัพยากรคุ้มค่าขึ้น</p>
+<p>สไลด์หน้า 14 ขยายความว่าทำไมองค์ประกอบเหล่านี้ถึงสำคัญ โดยจัดเป็น 4 กลุ่มคุณค่า:</p>
+
+<ul>
+  <li><strong>Decoupled software development, high flexibility, and easy maintainability</strong> — container image ช่วยแบ่งชั้น (layering) ซอฟต์แวร์และจัดการ dependency ชัดเจน ส่วน microservice ที่แยกอิสระช่วยให้นักพัฒนาโฟกัสที่งานของตัวเองได้</li>
+  <li><strong>Application deployment in multiple clouds, multiple cloud vendors supported</strong> — ผู้ให้บริการมี API มาตรฐานที่ interoperable (ทำงานร่วมกันได้) และระบบนิเวศ open source ที่หลากหลาย ทำให้ deploy ข้าม cloud ได้</li>
+  <li><strong>Non-intrusive platform</strong> — สถาปัตยกรรม Kubernetes ที่ loosely coupled (ผูกกันหลวมๆ) ขยายง่าย และ Kubernetes กลายเป็น "แพลตฟอร์มสำหรับสร้างแพลตฟอร์ม" (platform for platforms)</li>
+  <li><strong>Higher efficiency and improved resource utilization</strong> — แอปและ microservice ถูก schedule และจัดเรียง (orchestrate) อย่างเป็นระบบ ทำให้ใช้ทรัพยากรคุ้มค่าขึ้น</li>
+</ul>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -427,7 +501,7 @@
 
 <h3 id="s2-3">2.3 Cloud Native Technology Stack: แผนที่รวมของเทคโนโลยีทั้งหมด</h3>
 
-<p>สไลด์หน้า 15 นำเสนอผัง "Cloud Native Technology Stack" ที่รวบรวมเทคโนโลยีทั้งหมดในระบบนิเวศ cloud native ไว้ในผังเดียว แบ่งเป็นแนวตั้ง 4 ชั้นหลัก (จากล่างขึ้นบน): <strong>Toolchain</strong> (configuration/automation, image repositories, security/compliance, secret management), <strong>Underlying technologies</strong> (cloud native storage, container runtimes, cloud native networks), <strong>Orchestration and management</strong> (orchestration/scheduling, service discovery, remote invocation, agents, API gateway, service meshes), และ <strong>Application definition and development</strong> (database services, message queue/event streaming, microservice development/application management, DevOps) และแบ่งเป็นแนวนอนเพิ่มอีก 2 คอลัมน์: <strong>Platform</strong> (certified Kubernetes distributions/hosted platforms/installers) และ <strong>Application O&amp;M + Serverless</strong> (logs, monitoring, events, alarms, traces, chaos engineering, และเครื่องมือ serverless)</p>
+<p>สไลด์หน้า 15 นำเสนอผัง "Cloud Native Technology Stack" ที่รวบรวมเทคโนโลยีทั้งหมดในระบบนิเวศ cloud native ไว้ในผังเดียว แบ่งเป็นแนวตั้ง 4 ชั้นหลัก (จากล่างขึ้นบน) พร้อมอีก 2 คอลัมน์เสริมด้านขวา รายละเอียดแต่ละชั้นดูได้จากตารางด้านล่าง:</p>
 
 <table>
   <caption>สรุป Cloud Native Technology Stack ตามสไลด์หน้า 15 (4 ชั้นหลัก + 2 คอลัมน์เสริม)</caption>
@@ -503,13 +577,40 @@
 
 <h3 id="s2-4">2.4 รู้จักแต่ละเสาหลักให้ลึกขึ้น: Container, Declarative API, Service Mesh, Microservice, DevOps</h3>
 
-<p><strong>Container (สไลด์หน้า 16)</strong> — สไลด์เปรียบ container เหมือน "sandbox" (กล่องทราย) ที่แยกโปรแกรมออกจากกันด้วยเหตุผลด้านความปลอดภัย container สามารถบรรจุ (package) แอปพลิเคชันพร้อม dependency ทั้งหมดไว้ในหน่วยเดียว ทำให้ "encapsulate ครั้งเดียว รันได้ทุกที่" (encapsulated once but run anywhere) ผังในสไลด์แสดงให้เห็นว่าหลาย container (App A, App B, App C พร้อม Bins/Libs ของตัวเอง) วางซ้อนอยู่บน Docker engine เดียวกัน ซึ่งวางอยู่บน Host OS และ Infrastructure อีกที คุณค่า 3 ข้อที่สไลด์เน้น: <strong>Portability</strong> (สภาพแวดล้อมมาตรฐานให้แอปรันได้ทุกที่), <strong>Agility</strong> (สร้างและขยายทรัพยากรได้ในหลักวินาที), <strong>Higher productivity</strong> (ไม่มี dependency หรือความขัดแย้งข้าม service)</p>
+<p><strong>Container (สไลด์หน้า 16)</strong> — สไลด์เปรียบ container เหมือน "sandbox" (กล่องทราย) ที่แยกโปรแกรมออกจากกันด้วยเหตุผลด้านความปลอดภัย container บรรจุ (package) แอปพลิเคชันพร้อม dependency ทั้งหมดไว้ในหน่วยเดียว ทำให้ "encapsulate ครั้งเดียว รันได้ทุกที่" (encapsulated once but run anywhere) ผังในสไลด์แสดงหลาย container (App A, App B, App C พร้อม Bins/Libs ของตัวเอง) วางซ้อนอยู่บน Docker engine เดียวกัน ซึ่งวางอยู่บน Host OS และ Infrastructure อีกที คุณค่า 3 ข้อที่สไลด์เน้น:</p>
 
-<p><strong>Kubernetes Declarative API (สไลด์หน้า 17)</strong> — สไลด์อธิบาย declarative API (เอพีไอเชิงประกาศ) ว่าเป็น "ภาษาใหม่สำหรับสถาปัตยกรรมแบบกระจาย" หัวใจสำคัญคือประโยค <strong>"Desired results are declared, not processes"</strong> (ประกาศผลลัพธ์ที่ต้องการ ไม่ใช่สั่งขั้นตอนทีละสเต็ป) ต่างจาก imperative API (เอพีไอเชิงคำสั่ง) ที่ต้องบอกทีละขั้นตอนว่าทำอะไรก่อนหลัง วงจรการทำงานของ declarative API มี 3 จังหวะวนซ้ำ: <strong>Declare</strong> (ประกาศสถานะที่ต้องการ) → <strong>Observe &amp; diff</strong> (สังเกตสถานะปัจจุบันแล้วเทียบความต่างกับที่ต้องการ) → <strong>Act</strong> (ลงมือปรับให้ตรงตามที่ประกาศไว้) วนซ้ำแบบนี้ตลอดเวลา ผังในสไลด์ยังแสดงตัวอย่าง object ของ Kubernetes ที่ใช้ declarative API เช่น Deployment/ReplicaSet/StatefulSet/Job/DaemonSet (กลุ่ม workload ที่คุมจำนวน Pod), Service/Ingress (กลุ่ม routing ที่คุมการเข้าถึง Pod), ConfigMap/PersistentVolumeClaim/Secret (กลุ่ม nucleus ที่เก็บข้อมูลให้ container ใช้), และ HorizontalPodAutoscaler/PodDisruptionBudget (กลุ่ม policy enforcement ที่คุมกฎการ scale/หยุดทำงาน) — รายละเอียดเชิงลึกของแต่ละ object เหล่านี้จะอยู่ในบทที่ 3 (Kubernetes) ของวิชานี้</p>
+<ul>
+  <li><strong>Portability</strong> — สภาพแวดล้อมมาตรฐานให้แอปรันได้ทุกที่</li>
+  <li><strong>Agility</strong> — สร้างและขยายทรัพยากรได้ในหลักวินาที</li>
+  <li><strong>Higher productivity</strong> — ไม่มี dependency หรือความขัดแย้งข้าม service</li>
+</ul>
 
-<p><strong>Service Mesh (สไลด์หน้า 18)</strong> — service mesh (เซอร์วิสเมช) คือชั้นโครงสร้างพื้นฐานที่แยก "โค้ด logic ของ service" ออกจาก "โค้ดที่จัดการการสื่อสารระหว่าง service" (distributed framework) หัวใจสำคัญที่สไลด์เน้นตัวหนาคือ <strong>non-intrusive management</strong> (การจัดการแบบไม่ต้องยุ่งกับโค้ด service เดิม) ของการสื่อสารระหว่างแอป โดยมี <strong>service mesh control plane</strong> คอยควบคุมทุก instance ผ่าน sidecar proxy (กล่องสี่เหลี่ยมเล็กสีน้ำเงินเข้มติดกับแต่ละ service ในผัง) คุณค่าอื่นๆ ได้แก่ <strong>fine-grained traffic governance</strong> (ควบคุม traffic ละเอียด เช่น grayscale release/canary การทยอยปล่อยเวอร์ชันใหม่, fault injection การจำลองความล้มเหลวเพื่อทดสอบ, observability การสังเกตการณ์ระบบ) และการแบ่งความรับผิดชอบชัดเจน: <strong>platform team</strong> โฟกัสพัฒนา/optimize framework ส่วน <strong>service team</strong> โฟกัสพัฒนา business logic อย่างเดียว ไม่ต้องยุ่งกับเรื่องเครือข่าย</p>
+<p><strong>Kubernetes Declarative API (สไลด์หน้า 17)</strong> — สไลด์อธิบาย declarative API (เอพีไอเชิงประกาศ) ว่าเป็น "ภาษาใหม่สำหรับสถาปัตยกรรมแบบกระจาย" หัวใจสำคัญคือประโยค <strong>"Desired results are declared, not processes"</strong> (ประกาศผลลัพธ์ที่ต้องการ ไม่ใช่สั่งขั้นตอนทีละสเต็ป) ต่างจาก imperative API (เอพีไอเชิงคำสั่ง) ที่ต้องบอกทีละขั้นตอนว่าทำอะไรก่อนหลัง วงจรการทำงานมี 3 จังหวะวนซ้ำ:</p>
 
-<p><strong>Microservices (สไลด์หน้า 19)</strong> — สไลด์เปรียบเทียบ traditional application architecture (ทีมใหญ่ทีมเดียวดูแลทุก function บนฐานข้อมูลก้อนเดียว) กับ microservice architecture (แยกเป็น Team A/B/C ดูแล Service A/B/C ของตัวเอง แต่ละ service มี Database ของตัวเอง สื่อสารกันด้วย lightweight HTTP API) นิยามในสไลด์ระบุว่า "Microservices are an architectural solution ... involves breaking down applications into their core functions, each of which is referred to as a service. These services can be built, deployed, and can run independently from one another. Any issues with one service will not affect the others." หลักการออกแบบ 3 ข้อที่สไลด์เน้น: <strong>Single responsibility</strong> (รับผิดชอบหน้าที่เดียว), <strong>High cohesion</strong> (ความเชื่อมโยงภายในสูง โค้ดที่เกี่ยวข้องกันอยู่ด้วยกัน), <strong>Loose coupling</strong> (ผูกกับ service อื่นหลวมๆ เปลี่ยนแปลงอิสระ) — บทที่ 5 ของวิชานี้ (Microservice Architecture) จะลงลึกเรื่องนี้อีกที</p>
+<ul>
+  <li><strong>Declare</strong> — ประกาศสถานะที่ต้องการ</li>
+  <li><strong>Observe &amp; diff</strong> — สังเกตสถานะปัจจุบันแล้วเทียบความต่างกับที่ต้องการ</li>
+  <li><strong>Act</strong> — ลงมือปรับให้ตรงตามที่ประกาศไว้ วนซ้ำแบบนี้ตลอดเวลา</li>
+</ul>
+
+<p>ผังในสไลด์ยังแสดงตัวอย่าง object ของ Kubernetes ที่ใช้ declarative API แบ่งเป็น 4 กลุ่ม: workload ที่คุมจำนวน Pod (Deployment/ReplicaSet/StatefulSet/Job/DaemonSet), routing ที่คุมการเข้าถึง Pod (Service/Ingress), nucleus ที่เก็บข้อมูลให้ container ใช้ (ConfigMap/PersistentVolumeClaim/Secret), และ policy enforcement ที่คุมกฎการ scale/หยุดทำงาน (HorizontalPodAutoscaler/PodDisruptionBudget) — รายละเอียดเชิงลึกของแต่ละ object เหล่านี้จะอยู่ในบทที่ 3 (Kubernetes) ของวิชานี้</p>
+
+<p><strong>Service Mesh (สไลด์หน้า 18)</strong> — service mesh (เซอร์วิสเมช) คือชั้นโครงสร้างพื้นฐานที่แยก "โค้ด logic ของ service" ออกจาก "โค้ดที่จัดการการสื่อสารระหว่าง service" (distributed framework) หัวใจสำคัญที่สไลด์เน้นตัวหนาคือ <strong>non-intrusive management</strong> (การจัดการแบบไม่ต้องยุ่งกับโค้ด service เดิม) ของการสื่อสารระหว่างแอป โดยมี <strong>service mesh control plane</strong> คอยควบคุมทุก instance ผ่าน sidecar proxy (กล่องสี่เหลี่ยมเล็กสีน้ำเงินเข้มติดกับแต่ละ service ในผัง) คุณค่าอื่นๆ ได้แก่:</p>
+
+<ul>
+  <li><strong>Fine-grained traffic governance</strong> — ควบคุม traffic ละเอียด เช่น grayscale release/canary (การทยอยปล่อยเวอร์ชันใหม่), fault injection (การจำลองความล้มเหลวเพื่อทดสอบ), observability (การสังเกตการณ์ระบบ)</li>
+  <li><strong>แบ่งความรับผิดชอบชัดเจน</strong> — platform team โฟกัสพัฒนา/optimize framework ส่วน service team โฟกัสพัฒนา business logic อย่างเดียว ไม่ต้องยุ่งกับเรื่องเครือข่าย</li>
+</ul>
+
+<p><strong>Microservices (สไลด์หน้า 19)</strong> — สไลด์เปรียบเทียบ traditional application architecture (ทีมใหญ่ทีมเดียวดูแลทุก function บนฐานข้อมูลก้อนเดียว) กับ microservice architecture (แยกเป็น Team A/B/C ดูแล Service A/B/C ของตัวเอง แต่ละ service มี Database ของตัวเอง สื่อสารกันด้วย lightweight HTTP API) นิยามในสไลด์ระบุว่า "Microservices are an architectural solution ... involves breaking down applications into their core functions, each of which is referred to as a service. These services can be built, deployed, and can run independently from one another. Any issues with one service will not affect the others." หลักการออกแบบ 3 ข้อที่สไลด์เน้น:</p>
+
+<ul>
+  <li><strong>Single responsibility</strong> — รับผิดชอบหน้าที่เดียว</li>
+  <li><strong>High cohesion</strong> — ความเชื่อมโยงภายในสูง โค้ดที่เกี่ยวข้องกันอยู่ด้วยกัน</li>
+  <li><strong>Loose coupling</strong> — ผูกกับ service อื่นหลวมๆ เปลี่ยนแปลงอิสระ</li>
+</ul>
+
+<p>บทที่ 5 ของวิชานี้ (Microservice Architecture) จะลงลึกเรื่องนี้อีกที</p>
 
 <p><strong>DevOps (สไลด์หน้า 20)</strong> — สไลด์แสดง DevOps เป็นจุดตัดระหว่าง 3 กลุ่มงาน: <strong>Development</strong> (พัฒนา), <strong>QA (Quality assurance)</strong> (ประกันคุณภาพ), และ <strong>O&amp;M</strong> (ปฏิบัติการและบำรุงรักษา) นิยามสั้นๆ ในสไลด์คือ DevOps ช่วย "streamline IT tool chain" ระหว่างการส่งมอบซอฟต์แวร์ ลดเวลาที่ต้องใช้และเพิ่มประสิทธิภาพการทำงานร่วมกัน โดยรวม coding, build, deployment, operations, monitoring และ feedback เข้าเป็นวงจรต่อเนื่อง (virtuous cycle) วนไม่รู้จบ — DevOps จึงไม่ใช่แค่เครื่องมือหรือตำแหน่งงาน แต่เป็นการรวมขั้นตอนที่เคยแยกเป็นทีมต่างกัน (dev แยกจาก ops) ให้ทำงานเป็นวงจรเดียวกัน</p>
 
@@ -602,7 +703,28 @@
 
 <h3 id="s2-5">2.5 คุณค่าทางธุรกิจของ Cloud Native ต่อองค์กร</h3>
 
-<p>สไลด์หน้า 21 อ้างอิงผลสำรวจของ Forrester Consulting (ทำให้ Huawei เมื่อกรกฎาคม 2020 จากกลุ่มตัวอย่าง 316 คนในองค์กรขนาดกลาง-ใหญ่ที่ใช้หรือวางแผนใช้ container) แบ่งคุณค่าออกเป็น 2 ฝั่ง: <strong>Technical value (คุณค่าทางเทคนิค)</strong> — container ช่วยเพิ่มประสิทธิภาพของ compute instance, container orchestration ช่วยเพิ่มความสามารถขยายตัว (scalability) ของ infrastructure, container ส่งเสริมความร่วมมือระหว่างทีม R&amp;D กับ O&amp;M และผลักดัน DevOps, และการใช้เทคโนโลยี open source ช่วยเพิ่มความเปิดกว้างของสถาปัตยกรรมให้ตรงกับเทรนด์ตลาด; <strong>Service value (คุณค่าด้านบริการ)</strong> — การใช้ microservice แบบ platform-based ทำให้นวัตกรรมคล่องตัวและปรับตัวง่ายขึ้น, การ deploy container แบบหนาแน่น (high-density) ช่วยเพิ่มการใช้ทรัพยากรคุ้มค่า, container cluster ประสิทธิภาพสูงรองรับ workload แบบไดนามิกได้ดีขึ้นและสร้างประสบการณ์ลูกค้าที่เสถียร, และ image ที่สอดคล้องกันพร้อม CI/CD integration ช่วยส่งมอบคุณค่าให้ลูกค้าได้เร็วขึ้น ตัวเลขสถิติในกราฟทั้งสองฝั่งอยู่ในช่วง 80-87% ของผู้ตอบแบบสอบถามที่เห็นด้วยกับคุณค่าแต่ละข้อ ซึ่งถือว่าสูงมาก แสดงว่าคุณค่าเหล่านี้เป็นที่ยอมรับในวงกว้างแล้ว ไม่ใช่แค่ทฤษฎี</p>
+<p>สไลด์หน้า 21 อ้างอิงผลสำรวจของ Forrester Consulting (ทำให้ Huawei เมื่อกรกฎาคม 2020 จากกลุ่มตัวอย่าง 316 คนในองค์กรขนาดกลาง-ใหญ่ที่ใช้หรือวางแผนใช้ container) แบ่งคุณค่าออกเป็น 2 ฝั่ง:</p>
+
+<ul>
+  <li><strong>Technical value (คุณค่าทางเทคนิค)</strong>
+    <ul>
+      <li>Container ช่วยเพิ่มประสิทธิภาพของ compute instance</li>
+      <li>Container orchestration ช่วยเพิ่มความสามารถขยายตัว (scalability) ของ infrastructure</li>
+      <li>Container ส่งเสริมความร่วมมือระหว่างทีม R&amp;D กับ O&amp;M และผลักดัน DevOps</li>
+      <li>การใช้เทคโนโลยี open source ช่วยเพิ่มความเปิดกว้างของสถาปัตยกรรมให้ตรงกับเทรนด์ตลาด</li>
+    </ul>
+  </li>
+  <li><strong>Service value (คุณค่าด้านบริการ)</strong>
+    <ul>
+      <li>การใช้ microservice แบบ platform-based ทำให้นวัตกรรมคล่องตัวและปรับตัวง่ายขึ้น</li>
+      <li>การ deploy container แบบหนาแน่น (high-density) ช่วยเพิ่มการใช้ทรัพยากรคุ้มค่า</li>
+      <li>Container cluster ประสิทธิภาพสูงรองรับ workload แบบไดนามิกได้ดีขึ้นและสร้างประสบการณ์ลูกค้าที่เสถียร</li>
+      <li>Image ที่สอดคล้องกันพร้อม CI/CD integration ช่วยส่งมอบคุณค่าให้ลูกค้าได้เร็วขึ้น</li>
+    </ul>
+  </li>
+</ul>
+
+<p>ตัวเลขสถิติในกราฟทั้งสองฝั่งอยู่ในช่วง 80-87% ของผู้ตอบแบบสอบถามที่เห็นด้วยกับคุณค่าแต่ละข้อ ซึ่งถือว่าสูงมาก แสดงว่าคุณค่าเหล่านี้เป็นที่ยอมรับในวงกว้างแล้ว ไม่ใช่แค่ทฤษฎี</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -676,9 +798,24 @@
 
 <h3 id="s3-1">3.1 นิยาม Cloud Native Application และภาพรวมการทำงาน</h3>
 
-<p>สไลด์หน้า 23 ยกนิยาม cloud native application จาก 2 แหล่ง: <strong>Pivotal</strong> นิยามว่า "built specifically for the cloud model" ถูกสร้างและ deploy อย่างรวดเร็ว (rapid cadence) โดยทีมเล็กที่โฟกัสเฉพาะทาง (small, dedicated teams) บนแพลตฟอร์มที่ scale-out ง่ายและแยก (decouple) ออกจากฮาร์ดแวร์ได้ ทำให้องค์กรได้ประโยชน์ด้าน agility (ความคล่องตัว), resilience (ความยืดหยุ่นทนทาน), และ portability (ความสามารถย้ายข้าม cloud) ส่วน <strong>Red Hat</strong> นิยามว่าเป็นกลุ่มของ service เล็กๆ ที่อิสระต่อกันและผูกกันหลวมๆ (small, independent, and loosely coupled) ออกแบบมาเพื่อส่งมอบคุณค่าทางธุรกิจที่ชัดเจน เช่น รับ feedback ผู้ใช้มาปรับปรุงต่อได้เร็ว เป้าหมายสุดท้ายคือส่งมอบแอปที่ผู้ใช้ต้องการในจังหวะที่ธุรกิจต้องการ</p>
+<p>สไลด์หน้า 23 ยกนิยาม cloud native application จาก 2 แหล่ง:</p>
 
-<p>สไลด์หน้า 24 สรุปภาพรวมการทำงานเป็นผังชั้นเดียว จากล่างขึ้นบน: <strong>Cloud platform</strong> (ฐานที่ cloud native application รันอยู่เพื่อใช้ประโยชน์จากคลาวด์ — "run on the cloud to leverage the cloud") → <strong>Containers</strong> (บรรจุแอปเพื่อการ packaging, distribution, deployment) → <strong>Microservices + CI/CD</strong> (ใช้สถาปัตยกรรมไมโครเซอร์วิสเพื่อดึงประโยชน์จาก cloud component service ต่างๆ ควบคู่กับ pipeline CI/CD) → <strong>DevOps</strong> (โครงสร้างองค์กรแบบ DevOps ผสานรวมทุกอย่างเข้าด้วยกัน) แล้วส่งออกมาเป็น <strong>Product/Service</strong> สุดท้าย ผังนี้จึงเป็นการรวบยอดว่า container, microservice, DevOps/CI/CD ทำงานร่วมกันอย่างไรเพื่อส่งมอบ "continuous delivery" (การส่งมอบต่อเนื่อง) ให้ธุรกิจ</p>
+<ul>
+  <li><strong>Pivotal</strong> — นิยามว่า "built specifically for the cloud model" ถูกสร้างและ deploy อย่างรวดเร็ว (rapid cadence) โดยทีมเล็กที่โฟกัสเฉพาะทาง (small, dedicated teams) บนแพลตฟอร์มที่ scale-out ง่ายและแยก (decouple) ออกจากฮาร์ดแวร์ได้ ทำให้องค์กรได้ประโยชน์ด้าน agility (ความคล่องตัว), resilience (ความยืดหยุ่นทนทาน), และ portability (ความสามารถย้ายข้าม cloud)</li>
+  <li><strong>Red Hat</strong> — นิยามว่าเป็นกลุ่มของ service เล็กๆ ที่อิสระต่อกันและผูกกันหลวมๆ (small, independent, and loosely coupled) ออกแบบมาเพื่อส่งมอบคุณค่าทางธุรกิจที่ชัดเจน เช่น รับ feedback ผู้ใช้มาปรับปรุงต่อได้เร็ว เป้าหมายสุดท้ายคือส่งมอบแอปที่ผู้ใช้ต้องการในจังหวะที่ธุรกิจต้องการ</li>
+</ul>
+
+<p>สไลด์หน้า 24 สรุปภาพรวมการทำงานเป็นผังชั้นเดียว จากล่างขึ้นบน:</p>
+
+<ol>
+  <li><strong>Cloud platform</strong> — ฐานที่ cloud native application รันอยู่เพื่อใช้ประโยชน์จากคลาวด์ ("run on the cloud to leverage the cloud")</li>
+  <li><strong>Containers</strong> — บรรจุแอปเพื่อการ packaging, distribution, deployment</li>
+  <li><strong>Microservices + CI/CD</strong> — ใช้สถาปัตยกรรมไมโครเซอร์วิสเพื่อดึงประโยชน์จาก cloud component service ต่างๆ ควบคู่กับ pipeline CI/CD</li>
+  <li><strong>DevOps</strong> — โครงสร้างองค์กรแบบ DevOps ผสานรวมทุกอย่างเข้าด้วยกัน</li>
+  <li><strong>Product/Service</strong> — ผลลัพธ์สุดท้ายที่ส่งออกมา</li>
+</ol>
+
+<p>ผังนี้จึงเป็นการรวบยอดว่า container, microservice, DevOps/CI/CD ทำงานร่วมกันอย่างไรเพื่อส่งมอบ "continuous delivery" (การส่งมอบต่อเนื่อง) ให้ธุรกิจ</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -739,7 +876,17 @@
 
 <h3 id="s3-2">3.2 Application Scenarios และความต่างจากแอปดั้งเดิม</h3>
 
-<p>สไลด์หน้า 25 ระบุว่า cloud native application เหมาะกับองค์กรที่ต้องการส่งมอบ IT product/service อย่างรวดเร็วเพื่อตอบสนองความต้องการลูกค้า เช่น <strong>Internet enterprises</strong> (บริษัทอินเทอร์เน็ต), <strong>ISVs (independent software vendors, ผู้ให้บริการซอฟต์แวร์อิสระ)</strong>, <strong>Smart device providers</strong> (ผู้ผลิตอุปกรณ์อัจฉริยะ), <strong>Cloud service providers</strong> (ผู้ให้บริการคลาวด์), และ <strong>Internet service providers</strong> (ผู้ให้บริการอินเทอร์เน็ต) — ทุกกลุ่มมีจุดร่วมคือต้องแข่งกันด้วยความเร็วในการออกฟีเจอร์ใหม่และปรับตัวตามตลาดที่เปลี่ยนเร็ว</p>
+<p>สไลด์หน้า 25 ระบุว่า cloud native application เหมาะกับองค์กรที่ต้องการส่งมอบ IT product/service อย่างรวดเร็วเพื่อตอบสนองความต้องการลูกค้า:</p>
+
+<ul>
+  <li><strong>Internet enterprises</strong> (บริษัทอินเทอร์เน็ต)</li>
+  <li><strong>ISVs</strong> (independent software vendors, ผู้ให้บริการซอฟต์แวร์อิสระ)</li>
+  <li><strong>Smart device providers</strong> (ผู้ผลิตอุปกรณ์อัจฉริยะ)</li>
+  <li><strong>Cloud service providers</strong> (ผู้ให้บริการคลาวด์)</li>
+  <li><strong>Internet service providers</strong> (ผู้ให้บริการอินเทอร์เน็ต)</li>
+</ul>
+
+<p>ทุกกลุ่มมีจุดร่วมคือต้องแข่งกันด้วยความเร็วในการออกฟีเจอร์ใหม่และปรับตัวตามตลาดที่เปลี่ยนเร็ว</p>
 
 <p>สไลด์หน้า 26 เปรียบเทียบ cloud native application กับ traditional application ทีละมิติ ซึ่งเป็นหน้าที่ควรจำแม่นเพราะข้อสอบมักถามแบบเทียบคู่:</p>
 
@@ -818,7 +965,17 @@
 
 <h3 id="s3-3">3.3 12-Factor App: ระเบียบวิธีสร้างแอปพร้อมสำหรับคลาวด์</h3>
 
-<p>สไลด์หน้า 27 อธิบายที่มาว่า ในปี 2012 <strong>Heroku</strong> (ผู้ให้บริการ PaaS ที่กล่าวถึงในหัวข้อ 1.1) เสนอ 12 หลักการ (factors) เพื่อแนะนำนักพัฒนาให้ใช้ประโยชน์จากคลาวด์แพลตฟอร์มได้เต็มที่ สร้างแอปที่ reliable (เชื่อถือได้), scalable (ขยายตัวได้), และ easy to maintain (ดูแลง่าย) เป็นระเบียบวิธี (methodology) สำหรับสร้างแอป SaaS ที่มีคุณสมบัติ: มีขั้นตอน setup อัตโนมัติมาตรฐาน (นักพัฒนาใหม่เข้าโปรเจกต์ได้เร็ว), มี "clean contract" กับ OS ที่รองรับ (พกพาข้ามระบบได้), เหมาะกับ deploy บนแพลตฟอร์มคลาวด์สมัยใหม่ (ลดทรัพยากรจัดการเซิร์ฟเวอร์), ลดความต่าง (divergence) ระหว่าง dev กับ production (ทำ continuous deployment ได้), และ scale ได้โดยไม่ต้องแก้ tooling/architecture/process มาก ใช้ได้กับแอปทุกภาษาและ backend service ทุกประเภท (database, message queue, cache)</p>
+<p>สไลด์หน้า 27 อธิบายที่มาว่า ในปี 2012 <strong>Heroku</strong> (ผู้ให้บริการ PaaS ที่กล่าวถึงในหัวข้อ 1.1) เสนอ 12 หลักการ (factors) เพื่อแนะนำนักพัฒนาให้ใช้ประโยชน์จากคลาวด์แพลตฟอร์มได้เต็มที่ สร้างแอปที่ reliable (เชื่อถือได้), scalable (ขยายตัวได้), และ easy to maintain (ดูแลง่าย) เป็นระเบียบวิธี (methodology) สำหรับสร้างแอป SaaS ที่มีคุณสมบัติ:</p>
+
+<ul>
+  <li>มีขั้นตอน setup อัตโนมัติมาตรฐาน (นักพัฒนาใหม่เข้าโปรเจกต์ได้เร็ว)</li>
+  <li>มี "clean contract" กับ OS ที่รองรับ (พกพาข้ามระบบได้)</li>
+  <li>เหมาะกับ deploy บนแพลตฟอร์มคลาวด์สมัยใหม่ (ลดทรัพยากรจัดการเซิร์ฟเวอร์)</li>
+  <li>ลดความต่าง (divergence) ระหว่าง dev กับ production (ทำ continuous deployment ได้)</li>
+  <li>scale ได้โดยไม่ต้องแก้ tooling/architecture/process มาก</li>
+</ul>
+
+<p>ใช้ได้กับแอปทุกภาษาและ backend service ทุกประเภท (database, message queue, cache)</p>
 
 <p>สไลด์หน้า 28 แสดงรายการ 12 ข้อเต็ม พร้อม "Value and methods" คู่กัน — นี่คือตารางที่ควรจำให้แม่นที่สุดในบทนี้:</p>
 
@@ -843,7 +1000,16 @@
   </tbody>
 </table>
 
-<p>สไลด์เชื่อมแต่ละข้อเข้ากับคุณค่าทางธุรกิจ (value and methods) เช่น <strong>Fast delivery</strong> มาจากการตั้งขอบเขตชัดเจนและดูแล software lifecycle ให้แข็งแรง (เชื่อมกับ Codebase/Dependencies), <strong>Software release management</strong> มาจากการ automate CI/CD ด้วย pipeline (เชื่อมกับ Build/release/run) และเก็บ config ไว้ใน environment variable (เชื่อมกับ Config), <strong>Elasticity/Agility</strong> มาจากการใช้ circuit breaker และ relaxed binding (เชื่อมกับ Backing services), <strong>Auto scaling</strong> มาจากการเปลี่ยน process ที่ทำงานช้าให้เป็น backend service (เชื่อมกับ Processes) และหันไปใช้คลาวด์แพลตฟอร์ม/PaaS (เชื่อมกับ Concurrency), <strong>Reliability</strong> มาจากการทำ parity ด้วยคลาวด์แพลตฟอร์ม (เชื่อมกับ Dev/Prod parity) และใช้ REST API สื่อสารกับระบบภายนอก (เชื่อมกับ Port binding), และ <strong>Efficient operations</strong> มาจากการบอกแอปแค่ URI กับ port number เท่านั้น (เชื่อมกับ Port binding เช่นกัน)</p>
+<p>สไลด์เชื่อมแต่ละข้อเข้ากับคุณค่าทางธุรกิจ (value and methods):</p>
+
+<ul>
+  <li><strong>Fast delivery</strong> — มาจากการตั้งขอบเขตชัดเจนและดูแล software lifecycle ให้แข็งแรง (เชื่อมกับ Codebase/Dependencies)</li>
+  <li><strong>Software release management</strong> — มาจากการ automate CI/CD ด้วย pipeline (เชื่อมกับ Build/release/run) และเก็บ config ไว้ใน environment variable (เชื่อมกับ Config)</li>
+  <li><strong>Elasticity/Agility</strong> — มาจากการใช้ circuit breaker และ relaxed binding (เชื่อมกับ Backing services)</li>
+  <li><strong>Auto scaling</strong> — มาจากการเปลี่ยน process ที่ทำงานช้าให้เป็น backend service (เชื่อมกับ Processes) และหันไปใช้คลาวด์แพลตฟอร์ม/PaaS (เชื่อมกับ Concurrency)</li>
+  <li><strong>Reliability</strong> — มาจากการทำ parity ด้วยคลาวด์แพลตฟอร์ม (เชื่อมกับ Dev/Prod parity) และใช้ REST API สื่อสารกับระบบภายนอก (เชื่อมกับ Port binding)</li>
+  <li><strong>Efficient operations</strong> — มาจากการบอกแอปแค่ URI กับ port number เท่านั้น (เชื่อมกับ Port binding เช่นกัน)</li>
+</ul>
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่ต้องแยกให้ออก: Config (ข้อ III) vs Backing services (ข้อ IV)</p>
@@ -1021,9 +1187,25 @@
 
 <h3 id="s4-2">4.2 ข้อจำกัดของ Monolithic Architecture และคำตอบจาก Microservices</h3>
 
-<p>สไลด์หน้า 32 ใช้ตัวอย่างระบบ e-commerce (มี Web front-end UI, Comment/Recommendations/Order/User/Product/Payment management ทั้งหมดอยู่บน monolithic architecture ก้อนเดียวและ database เดียว) เพื่อชี้ข้อจำกัด 4 ข้อของ monolith เมื่อระบบโตขึ้น: <strong>Large teams</strong> — ทีมใหญ่ต้องประสานงานกันละเอียดในการพัฒนา/ทดสอบ/deploy แต่การสื่อสารและประสานงานทำได้ยากขึ้นเรื่อยๆ; <strong>Slow rollout</strong> — การอัปเดตฟีเจอร์ใหม่ต้องทดสอบและ deploy ทั้งระบบอย่างละเอียด อาจใช้เวลาหลายวันถึงหลายสัปดาห์กว่าจะ rollout ได้; <strong>Repeated development</strong> — ต้องพัฒนา service component ซ้ำๆ สำหรับแต่ละแอปใน monolithic architecture เพราะแชร์กันไม่ได้ เสียเวลาไม่คุ้มค่า; <strong>Coarse-grained scale-out</strong> — ถ้าทรัพยากรไม่พอ ต้อง scale-out แบบหยาบ (ใช้ physical machine หรือ VM ทั้งเครื่อง) แม้จะมีแค่บางส่วนที่โหลดสูง ทำให้สิ้นเปลืองทรัพยากรมาก สไลด์สรุปว่า "ปัญหาของ monolithic architecture ไม่ใช่การแบ่งแยกไม่ได้ แต่คือการแยก (isolate) และทำงานอิสระ (autonomous) ไม่ได้ต่างหาก"</p>
+<p>สไลด์หน้า 32 ใช้ตัวอย่างระบบ e-commerce (มี Web front-end UI, Comment/Recommendations/Order/User/Product/Payment management ทั้งหมดอยู่บน monolithic architecture ก้อนเดียวและ database เดียว) เพื่อชี้ข้อจำกัด 4 ข้อของ monolith เมื่อระบบโตขึ้น:</p>
 
-<p>สไลด์หน้า 33 นำเสนอคำตอบ: <strong>Cloud Native Architecture แบบ Microservices</strong> ผังแสดง Web browser/Mobile app เชื่อมผ่าน Service gateway ไปยัง service ย่อยจำนวนมาก (Recommendations/Comment/Order/User/Product/Payment service) แต่ละตัวมี database ของตัวเอง พร้อมมี Service governance center และ Service registration center คอยดูแล ประโยชน์ 4 ข้อที่แก้ปัญหาของ monolith ได้ตรงจุด: <strong>Small teams for different functions</strong> — แบ่งทีมเล็กน้อยกว่า 10 คนต่อฟังก์ชัน ลดต้นทุนการสื่อสาร (ตอบโจทย์ large teams); <strong>Fast delivery</strong> — iterate ฟังก์ชันได้เร็วโดยไม่ต้องเปลี่ยน API (ตอบโจทย์ slow rollout); <strong>Effective reuse</strong> — ออกแบบ loosely coupled ให้ component ที่ใช้ร่วมกันถูกห่อเป็น microservice อิสระ เรียกใช้ซ้ำได้จากแอปอื่น (ตอบโจทย์ repeated development); <strong>Fine-grained scale-out</strong> — scale เฉพาะ microservice ที่มี bottleneck ด้วย container เท่านั้น ไม่ต้อง scale ทั้งระบบ (ตอบโจทย์ coarse-grained scale-out)</p>
+<ul>
+  <li><strong>Large teams</strong> — ทีมใหญ่ต้องประสานงานกันละเอียดในการพัฒนา/ทดสอบ/deploy แต่การสื่อสารและประสานงานทำได้ยากขึ้นเรื่อยๆ</li>
+  <li><strong>Slow rollout</strong> — การอัปเดตฟีเจอร์ใหม่ต้องทดสอบและ deploy ทั้งระบบอย่างละเอียด อาจใช้เวลาหลายวันถึงหลายสัปดาห์กว่าจะ rollout ได้</li>
+  <li><strong>Repeated development</strong> — ต้องพัฒนา service component ซ้ำๆ สำหรับแต่ละแอปใน monolithic architecture เพราะแชร์กันไม่ได้ เสียเวลาไม่คุ้มค่า</li>
+  <li><strong>Coarse-grained scale-out</strong> — ถ้าทรัพยากรไม่พอ ต้อง scale-out แบบหยาบ (ใช้ physical machine หรือ VM ทั้งเครื่อง) แม้จะมีแค่บางส่วนที่โหลดสูง ทำให้สิ้นเปลืองทรัพยากรมาก</li>
+</ul>
+
+<p>สไลด์สรุปว่า "ปัญหาของ monolithic architecture ไม่ใช่การแบ่งแยกไม่ได้ แต่คือการแยก (isolate) และทำงานอิสระ (autonomous) ไม่ได้ต่างหาก"</p>
+
+<p>สไลด์หน้า 33 นำเสนอคำตอบ: <strong>Cloud Native Architecture แบบ Microservices</strong> ผังแสดง Web browser/Mobile app เชื่อมผ่าน Service gateway ไปยัง service ย่อยจำนวนมาก (Recommendations/Comment/Order/User/Product/Payment service) แต่ละตัวมี database ของตัวเอง พร้อมมี Service governance center และ Service registration center คอยดูแล ประโยชน์ 4 ข้อที่แก้ปัญหาของ monolith ได้ตรงจุด:</p>
+
+<ul>
+  <li><strong>Small teams for different functions</strong> — แบ่งทีมเล็กน้อยกว่า 10 คนต่อฟังก์ชัน ลดต้นทุนการสื่อสาร (ตอบโจทย์ large teams)</li>
+  <li><strong>Fast delivery</strong> — iterate ฟังก์ชันได้เร็วโดยไม่ต้องเปลี่ยน API (ตอบโจทย์ slow rollout)</li>
+  <li><strong>Effective reuse</strong> — ออกแบบ loosely coupled ให้ component ที่ใช้ร่วมกันถูกห่อเป็น microservice อิสระ เรียกใช้ซ้ำได้จากแอปอื่น (ตอบโจทย์ repeated development)</li>
+  <li><strong>Fine-grained scale-out</strong> — scale เฉพาะ microservice ที่มี bottleneck ด้วย container เท่านั้น ไม่ต้อง scale ทั้งระบบ (ตอบโจทย์ coarse-grained scale-out)</li>
+</ul>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์): จับคู่ปัญหา-คำตอบให้จำง่ายขึ้น</p>
@@ -1089,9 +1271,22 @@
 
 <h3 id="s4-3">4.3 Serverless: วิวัฒนาการขั้นถัดไปที่อยู่ร่วมกับ Microservices</h3>
 
-<p>สไลด์หน้า 34 นิยาม <strong>serverless architecture</strong> ว่าเป็นสถาปัตยกรรมที่ให้นักพัฒนารัน server logic ในรูป stateless container ที่ถูก trigger ด้วย event และจัดการโดยบุคคลที่สาม (third party) สร้างบนพื้นฐานของ container กับ service mesh technology ทำให้ผู้ใช้โฟกัสแค่ business logic ของตัวเองได้เต็มที่ ผังในสไลด์แสดง API gateway/Event trigger เรียกใช้ Function 1/2/3 ที่เชื่อมกับ RDS (Relational Database Service) คุณค่า 3 ข้อที่สไลด์เน้น: <strong>Lightweight</strong> — โฟกัสที่ service innovation/code development ได้เต็มที่ ไม่ต้องจัดการ infrastructure เอง; <strong>Fast scaling</strong> — ทรัพยากรถูก schedule อัตโนมัติตามจำนวน concurrent request รองรับการ scale ระดับมิลลิวินาที ช่วยรับมือ service peak ได้ดี; <strong>Low costs</strong> — คิดเงินตามจำนวนครั้งที่ function ถูกเรียก, ระยะเวลารัน, และจำนวน state transition ไม่มีค่าใช้จ่ายตอนที่ function ไม่ได้ทำงาน</p>
+<p>สไลด์หน้า 34 นิยาม <strong>serverless architecture</strong> ว่าเป็นสถาปัตยกรรมที่ให้นักพัฒนารัน server logic ในรูป stateless container ที่ถูก trigger ด้วย event และจัดการโดยบุคคลที่สาม (third party) สร้างบนพื้นฐานของ container กับ service mesh technology ทำให้ผู้ใช้โฟกัสแค่ business logic ของตัวเองได้เต็มที่ ผังในสไลด์แสดง API gateway/Event trigger เรียกใช้ Function 1/2/3 ที่เชื่อมกับ RDS (Relational Database Service) คุณค่า 3 ข้อที่สไลด์เน้น:</p>
 
-<p>สไลด์หน้า 35 เปรียบเทียบ microservice กับ serverless และสรุปว่า "Microservices Are Evolving to Serverless but the Two Will Coexist for a Long Time" (ไมโครเซอร์วิสกำลังวิวัฒนาการไปทาง serverless แต่ทั้งสองแบบจะอยู่ร่วมกันไปอีกนาน) จุดต่างสำคัญ: microservice ปล่อยเวอร์ชันเป็นชั่วโมง (release in hours) และ scale ในหลักวินาที (fast scaling in seconds) ที่ granularity ระดับ service ส่วน serverless ปล่อยได้ในหลักนาที (deployed in minutes) และ scale ในหลักมิลลิวินาที (superb scaling in milliseconds) แบบ event-driven ที่ granularity ระดับ function สไลด์สรุปการเปลี่ยนแปลงหลัก (major changes) เมื่อขยับจาก microservice ไป serverless ไว้ 5 ข้อ: scaling เร็วขึ้น, release เร็วขึ้น, O&amp;M ง่ายขึ้น (NoOps), จัดสรรทรัพยากรละเอียดขึ้น, และเป็นสถาปัตยกรรมแบบ event-driven มากขึ้น</p>
+<ul>
+  <li><strong>Lightweight</strong> — โฟกัสที่ service innovation/code development ได้เต็มที่ ไม่ต้องจัดการ infrastructure เอง</li>
+  <li><strong>Fast scaling</strong> — ทรัพยากรถูก schedule อัตโนมัติตามจำนวน concurrent request รองรับการ scale ระดับมิลลิวินาที ช่วยรับมือ service peak ได้ดี</li>
+  <li><strong>Low costs</strong> — คิดเงินตามจำนวนครั้งที่ function ถูกเรียก, ระยะเวลารัน, และจำนวน state transition ไม่มีค่าใช้จ่ายตอนที่ function ไม่ได้ทำงาน</li>
+</ul>
+
+<p>สไลด์หน้า 35 เปรียบเทียบ microservice กับ serverless และสรุปว่า "Microservices Are Evolving to Serverless but the Two Will Coexist for a Long Time" (ไมโครเซอร์วิสกำลังวิวัฒนาการไปทาง serverless แต่ทั้งสองแบบจะอยู่ร่วมกันไปอีกนาน) จุดต่างสำคัญ:</p>
+
+<ul>
+  <li><strong>Microservice</strong> — ปล่อยเวอร์ชันเป็นชั่วโมง (release in hours) และ scale ในหลักวินาที (fast scaling in seconds) ที่ granularity ระดับ service</li>
+  <li><strong>Serverless</strong> — ปล่อยได้ในหลักนาที (deployed in minutes) และ scale ในหลักมิลลิวินาที (superb scaling in milliseconds) แบบ event-driven ที่ granularity ระดับ function</li>
+</ul>
+
+<p>สไลด์สรุปการเปลี่ยนแปลงหลัก (major changes) เมื่อขยับจาก microservice ไป serverless ไว้ 5 ข้อ: scaling เร็วขึ้น, release เร็วขึ้น, O&amp;M ง่ายขึ้น (NoOps), จัดสรรทรัพยากรละเอียดขึ้น, และเป็นสถาปัตยกรรมแบบ event-driven มากขึ้น</p>
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด: Serverless ไม่ได้แปลว่า "ไม่มีเซิร์ฟเวอร์" จริงๆ</p>
@@ -1170,7 +1365,15 @@
 
 <h3 id="s5-1">5.1 บทบาทของ Huawei ในระบบนิเวศ Cloud Native</h3>
 
-<p>สไลด์หน้า 37 แบ่งบทบาทของ Huawei ในวงการ cloud native เป็น 3 ด้าน: <strong>Contributor of key cloud native technologies</strong> (ผู้ร่วมพัฒนาเทคโนโลยีหลัก) — Huawei เป็น founding member ของทั้ง CNCF และมาตรฐาน OCI มีส่วนร่วมพัฒนาโปรเจกต์สำคัญ เช่น <strong>KubeEdge</strong> (โปรเจกต์ edge computing อัจฉริยะตัวแรกของ CNCF), <strong>Volcano</strong> (โปรเจกต์ batch computing ตัวแรกของ CNCF), <strong>Karmada</strong> (โปรเจกต์ multi-cloud container orchestration ตัวแรกของ CNCF) รวมมากกว่า 130 core feature และ 41,000+ pull request; <strong>Practitioner of cloud native</strong> (ผู้ใช้งานจริง) — ใช้ภายในองค์กรเองกับ Huawei BP&amp;IT, consumer cloud, R&amp;D cloud, Huawei Cloud EI, WeLink มี container มากกว่า 30 ล้านตัวรันอยู่จริงตั้งแต่ 2020 H1 และให้บริการลูกค้าภายนอกกว่าพันรายในกว่า 10 อุตสาหกรรม ครองส่วนแบ่งตลาด container software อันดับ 1 ในจีน; <strong>Pioneer in cloud native</strong> (ผู้บุกเบิก) — ออก whitepaper สำคัญร่วมกับ CAICT และ Forrester และร่วมก่อตั้ง Cloud Native Elite Club เพื่อผลักดันการนำ cloud native ไปใช้จริง สไลด์ยังโชว์สถิติที่น่าสนใจ: Huawei เป็น CNCF founding member รายแรกจากเอเชียและเป็น platinum member, มี Kubernetes code contribution อันดับ 1 ในเอเชีย, จำนวน maintainer อันดับ 1 ในเอเชีย, และเป็นผู้ถือที่นั่งเดียวในเอเชียใน Istio Steering Committee</p>
+<p>สไลด์หน้า 37 แบ่งบทบาทของ Huawei ในวงการ cloud native เป็น 3 ด้าน:</p>
+
+<ul>
+  <li><strong>Contributor of key cloud native technologies</strong> (ผู้ร่วมพัฒนาเทคโนโลยีหลัก) — Huawei เป็น founding member ของทั้ง CNCF และมาตรฐาน OCI มีส่วนร่วมพัฒนาโปรเจกต์สำคัญ เช่น KubeEdge (โปรเจกต์ edge computing อัจฉริยะตัวแรกของ CNCF), Volcano (โปรเจกต์ batch computing ตัวแรกของ CNCF), Karmada (โปรเจกต์ multi-cloud container orchestration ตัวแรกของ CNCF) รวมมากกว่า 130 core feature และ 41,000+ pull request</li>
+  <li><strong>Practitioner of cloud native</strong> (ผู้ใช้งานจริง) — ใช้ภายในองค์กรเองกับ Huawei BP&amp;IT, consumer cloud, R&amp;D cloud, Huawei Cloud EI, WeLink มี container มากกว่า 30 ล้านตัวรันอยู่จริงตั้งแต่ 2020 H1 และให้บริการลูกค้าภายนอกกว่าพันรายในกว่า 10 อุตสาหกรรม ครองส่วนแบ่งตลาด container software อันดับ 1 ในจีน</li>
+  <li><strong>Pioneer in cloud native</strong> (ผู้บุกเบิก) — ออก whitepaper สำคัญร่วมกับ CAICT และ Forrester และร่วมก่อตั้ง Cloud Native Elite Club เพื่อผลักดันการนำ cloud native ไปใช้จริง</li>
+</ul>
+
+<p>สไลด์ยังโชว์สถิติที่น่าสนใจ: Huawei เป็น CNCF founding member รายแรกจากเอเชียและเป็น platinum member, มี Kubernetes code contribution อันดับ 1 ในเอเชีย, จำนวน maintainer อันดับ 1 ในเอเชีย, และเป็นผู้ถือที่นั่งเดียวในเอเชียใน Istio Steering Committee</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1230,9 +1433,25 @@
 
 <h3 id="s5-2">5.2 แผนที่บริการ Huawei Cloud กับสี่เสาหลัก</h3>
 
-<p>สไลด์หน้า 38 วางบริการทั้งหมดของ Huawei Cloud native ecosystem ลงในผัง 4 ชั้นตามวงจรชีวิตแอป: <strong>Cloud native infrastructure</strong> (โครงสร้างพื้นฐานที่เน้น container-centric) → <strong>Application development and deployment</strong> (ผ่าน <strong>CodeArts</strong>) → <strong>Application running and governance</strong> (ผ่าน <strong>ServiceStage</strong>) → <strong>Application O&amp;M</strong> (ผ่าน <strong>AOM/APM/LTS</strong>) กระบวนการพัฒนาซอฟต์แวร์ไหลจาก Requirements/Planning → Development → Testing → Release → Hosting and governance → Monitoring and logs โดยมีแถบ "Secure and trustworthy" (ปลอดภัยและเชื่อถือได้) คาดคลุมทุกขั้นตอน ชั้น infrastructure ด้านล่างประกอบด้วย Application Service Mesh (ASM) และ Operator Service Center (OSC) เป็นแถวบน, Intelligent EdgeFabric (IEF) กับ Ubiquitous Cloud Native Service (UCS) เป็นแถวกลาง, และ SoftWare Repository for Container (SWR), CCE Turbo, Cloud Container Instance (CCI) เป็นแถวล่างสุด ทั้งหมดวางอยู่บน Huawei Cloud QingTian architecture</p>
+<p>สไลด์หน้า 38 วางบริการทั้งหมดของ Huawei Cloud native ecosystem ลงในผัง 4 ชั้นตามวงจรชีวิตแอป (รายละเอียดครบในไดอะแกรมด้านล่าง):</p>
 
-<p>สไลด์หน้า 44 ลงรายละเอียดของ <strong>Cloud Service Engine (CSE)</strong> ซึ่งเป็นแพลตฟอร์มบริหารจัดการ microservice ระดับองค์กร เชื่อมระหว่างฝั่ง Development (Spring Cloud, ServiceComb, Dubbo, รองรับหลายภาษา, deploy ผ่าน ServiceStage/CCE/ECS/Local) กับฝั่ง O&amp;M (AOM, APM, LTS) โดย CSE แบ่งความสามารถเป็น 4 กลุ่มเช่นเดียวกับที่พูดถึงในบทที่ 5 (Microservice Architecture) ของวิชานี้: <strong>Registry and discovery</strong> (service registration/discovery, instance management), <strong>Configuration management</strong> (delivery in seconds, configuration/version migration), <strong>Service governance</strong> (scenario-specific rate limiting/retry, isolation/circuit breaker), <strong>Security and reliability</strong> (health checks, security authentication, remote multi-active disaster recovery)</p>
+<ol>
+  <li><strong>Cloud native infrastructure</strong> — โครงสร้างพื้นฐานที่เน้น container-centric</li>
+  <li><strong>Application development and deployment</strong> — ผ่าน CodeArts</li>
+  <li><strong>Application running and governance</strong> — ผ่าน ServiceStage</li>
+  <li><strong>Application O&amp;M</strong> — ผ่าน AOM/APM/LTS</li>
+</ol>
+
+<p>กระบวนการพัฒนาซอฟต์แวร์ไหลจาก Requirements/Planning → Development → Testing → Release → Hosting and governance → Monitoring and logs โดยมีแถบ "Secure and trustworthy" (ปลอดภัยและเชื่อถือได้) คาดคลุมทุกขั้นตอน ชั้น infrastructure ด้านล่างประกอบด้วย ASM/OSC เป็นแถวบน, IEF/UCS เป็นแถวกลาง, และ SWR/CCE Turbo/CCI เป็นแถวล่างสุด ทั้งหมดวางอยู่บน Huawei Cloud QingTian architecture</p>
+
+<p>สไลด์หน้า 44 ลงรายละเอียดของ <strong>Cloud Service Engine (CSE)</strong> ซึ่งเป็นแพลตฟอร์มบริหารจัดการ microservice ระดับองค์กร เชื่อมระหว่างฝั่ง Development (Spring Cloud, ServiceComb, Dubbo, รองรับหลายภาษา, deploy ผ่าน ServiceStage/CCE/ECS/Local) กับฝั่ง O&amp;M (AOM, APM, LTS) โดย CSE แบ่งความสามารถเป็น 4 กลุ่มเช่นเดียวกับที่พูดถึงในบทที่ 5 (Microservice Architecture) ของวิชานี้:</p>
+
+<ul>
+  <li><strong>Registry and discovery</strong> — service registration/discovery, instance management</li>
+  <li><strong>Configuration management</strong> — delivery in seconds, configuration/version migration</li>
+  <li><strong>Service governance</strong> — scenario-specific rate limiting/retry, isolation/circuit breaker</li>
+  <li><strong>Security and reliability</strong> — health checks, security authentication, remote multi-active disaster recovery</li>
+</ul>
 
 <figure>
 <svg viewBox="0 0 900 380" role="img" aria-labelledby="fig-huawei-map">
@@ -1354,11 +1573,25 @@
 
 <h3 id="s5-3">5.3 ความสามารถเสริมของ Huawei Cloud Native Infrastructure</h3>
 
-<p>นอกจากผังหลักในหัวข้อ 5.2 สไลด์หน้า 39-45 ยังลงรายละเอียดความสามารถเสริมอีกหลายด้าน: <strong>Container runtime (หน้า 39)</strong> — Huawei มี container runtime 3 แบบสำหรับสถานการณ์ต่างกัน: <strong>iSula</strong> เน้น ultra-lightweight และ fast concurrency (เหมาะกับ workload จำนวนมากที่ต้องเบาที่สุด), <strong>Yangtse</strong> เน้น hardware passthrough, dynamic queues, warm pool (เหมาะกับงานที่ต้องการประสิทธิภาพเครือข่ายสูง), <strong>Everest</strong> เน้น independent VF (virtual fabric), POSIX uninstallation, NAS volume direct mounting (เหมาะกับงานที่ต้องการ storage หลากหลายรูปแบบ) — ทั้ง 3 แบบคือตัวอย่างจริงของเสาหลัก "immutable infrastructure" ที่พูดถึงในหัวข้อ 2.2</p>
+<p>นอกจากผังหลักในหัวข้อ 5.2 สไลด์หน้า 39-45 ยังลงรายละเอียดความสามารถเสริมอีกหลายด้าน:</p>
 
-<p><strong>Multi-cloud management (หน้า 40)</strong> — <strong>UCS (Ubiquitous Cloud Native Service)</strong> จัดการ Kubernetes cluster และแอปข้ามภูมิภาค/ข้ามคลาวด์แบบรวมศูนย์ด้วยเทคโนโลยี multi-cluster federation ส่วน <strong>ASM (Application Service Mesh)</strong> ช่วยจัดการแอปที่ deploy อยู่ใน Kubernetes cluster ต่างภูมิภาค/ต่างคลาวด์ ครอบคลุมทั้ง on-premises cluster, CCE cluster, และ partner cloud cluster ในผังเดียว — <strong>High-performance compute (หน้า 41)</strong> — CCE (hosted Kubernetes service) และ CCI (serverless Kubernetes service) รองรับงานหนักอย่าง AI training, big data, DNA sequencing ด้วย multi-architecture compute (x86/heterogeneous/accelerated) พร้อมตัวช่วยจัดคิวงานอย่าง Volcano batch scheduling engine — <strong>Edge-cloud synergy (หน้า 42)</strong> — <strong>KubeEdge</strong> (โปรเจกต์ edge computing เดียวที่ CNCF รับรองอย่างเป็นทางการ เปิดโอเพนซอร์สโดย Huawei Cloud ปี 2018) เชื่อม central cloud กับ edge cloud รองรับ edge device ที่มี RAM แค่ 128 MiB ขึ้นไปให้รัน container/function ได้</p>
+<p><strong>Container runtime (หน้า 39)</strong> — Huawei มี container runtime 3 แบบสำหรับสถานการณ์ต่างกัน (ทั้ง 3 แบบคือตัวอย่างจริงของเสาหลัก "immutable infrastructure" ที่พูดถึงในหัวข้อ 2.2):</p>
 
-<p><strong>DevSecOps (หน้า 43)</strong> — ผสาน security เข้าไปทุกขั้นตอนของวงจรพัฒนา: Security solution design → Development security (code quality/security check) → Test security (vulnerability scan, WAF) → O&amp;M security (Cloud Bastion Host, container security) — สอดคล้องกับเสาหลัก DevOps ในหัวข้อ 2.4 แต่เพิ่มมิติความปลอดภัย (Sec) เข้าไปทุกจุด — <strong>Full-Stack O&amp;M (หน้า 45)</strong> — สาม pillar หลัก AOM (monitoring/alarms), LTS (log search/analysis), APM (topology/traces) ทำงานแบบ <strong>non-intrusive</strong> คือเก็บ log/metric/KPI โดยไม่ต้องแก้โค้ดแอปเลยและไม่กระทบการทำงานของแอป สอดคล้องกับแนวคิด non-intrusive ที่พูดถึงในเรื่อง service mesh (หัวข้อ 2.4)</p>
+<ul>
+  <li><strong>iSula</strong> — เน้น ultra-lightweight และ fast concurrency (เหมาะกับ workload จำนวนมากที่ต้องเบาที่สุด)</li>
+  <li><strong>Yangtse</strong> — เน้น hardware passthrough, dynamic queues, warm pool (เหมาะกับงานที่ต้องการประสิทธิภาพเครือข่ายสูง)</li>
+  <li><strong>Everest</strong> — เน้น independent VF (virtual fabric), POSIX uninstallation, NAS volume direct mounting (เหมาะกับงานที่ต้องการ storage หลากหลายรูปแบบ)</li>
+</ul>
+
+<ul>
+  <li><strong>Multi-cloud management (หน้า 40)</strong> — UCS (Ubiquitous Cloud Native Service) จัดการ Kubernetes cluster และแอปข้ามภูมิภาค/ข้ามคลาวด์แบบรวมศูนย์ด้วยเทคโนโลยี multi-cluster federation ส่วน ASM (Application Service Mesh) ช่วยจัดการแอปที่ deploy อยู่ใน Kubernetes cluster ต่างภูมิภาค/ต่างคลาวด์ ครอบคลุมทั้ง on-premises cluster, CCE cluster, และ partner cloud cluster ในผังเดียว</li>
+  <li><strong>High-performance compute (หน้า 41)</strong> — CCE (hosted Kubernetes service) และ CCI (serverless Kubernetes service) รองรับงานหนักอย่าง AI training, big data, DNA sequencing ด้วย multi-architecture compute (x86/heterogeneous/accelerated) พร้อมตัวช่วยจัดคิวงานอย่าง Volcano batch scheduling engine</li>
+  <li><strong>Edge-cloud synergy (หน้า 42)</strong> — KubeEdge (โปรเจกต์ edge computing เดียวที่ CNCF รับรองอย่างเป็นทางการ เปิดโอเพนซอร์สโดย Huawei Cloud ปี 2018) เชื่อม central cloud กับ edge cloud รองรับ edge device ที่มี RAM แค่ 128 MiB ขึ้นไปให้รัน container/function ได้</li>
+</ul>
+
+<p><strong>DevSecOps (หน้า 43)</strong> — ผสาน security เข้าไปทุกขั้นตอนของวงจรพัฒนา: Security solution design → Development security (code quality/security check) → Test security (vulnerability scan, WAF) → O&amp;M security (Cloud Bastion Host, container security) สอดคล้องกับเสาหลัก DevOps ในหัวข้อ 2.4 แต่เพิ่มมิติความปลอดภัย (Sec) เข้าไปทุกจุด</p>
+
+<p><strong>Full-Stack O&amp;M (หน้า 45)</strong> — สาม pillar หลัก AOM (monitoring/alarms), LTS (log search/analysis), APM (topology/traces) ทำงานแบบ <strong>non-intrusive</strong> คือเก็บ log/metric/KPI โดยไม่ต้องแก้โค้ดแอปเลยและไม่กระทบการทำงานของแอป สอดคล้องกับแนวคิด non-intrusive ที่พูดถึงในเรื่อง service mesh (หัวข้อ 2.4)</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1432,9 +1665,19 @@
 
 <h3 id="s6-1">6.1 Kubernetes ขยายบทบาทและ Service Mesh กำลังมาแรง</h3>
 
-<p>สไลด์หน้า 47 อ้างผลสำรวจว่า Kubernetes มี adoption rate สูงถึง <strong>63%</strong> ในกลุ่มผู้ตอบแบบสอบถาม (เทียบกับ Docker Swarm 17%, OpenStack 8%, Cloud Foundry 5%, OpenShift 4%, อื่นๆ 3%) สะท้อนว่า Kubernetes กลายเป็นองค์ประกอบสำคัญของ container orchestration อย่างแท้จริง แนวโน้มที่สไลด์ชี้คือ <strong>Kubernetes orchestration object กำลังถูกขยายให้ครอบคลุมมากขึ้น</strong> — ในทางทฤษฎี วัตถุใดๆ ที่โปรแกรมได้ (programmable object), มี API, หรือ abstract เป็นทรัพยากรได้ ก็สามารถกลายเป็น Kubernetes orchestration object ได้หมด แม้แต่ VM หรือ function ก็ตาม และการใช้งาน Kubernetes-centered technology stack กำลังขยายไปยังสาขาใหม่ๆ เช่น การผสาน Spark เข้ากับ Kubernetes ในวงการ big data หรือการใช้ Kubernetes จัดการ workflow ของ machine learning</p>
+<p>สไลด์หน้า 47 อ้างผลสำรวจว่า Kubernetes มี adoption rate สูงถึง <strong>63%</strong> ในกลุ่มผู้ตอบแบบสอบถาม (เทียบกับ Docker Swarm 17%, OpenStack 8%, Cloud Foundry 5%, OpenShift 4%, อื่นๆ 3%) สะท้อนว่า Kubernetes กลายเป็นองค์ประกอบสำคัญของ container orchestration อย่างแท้จริง แนวโน้มที่สไลด์ชี้คือ <strong>Kubernetes orchestration object กำลังถูกขยายให้ครอบคลุมมากขึ้น</strong>:</p>
 
-<p>สไลด์หน้า 48 พูดถึง <strong>service mesh governance</strong> โดยอ้างข้อมูลจาก CNCF ว่า <strong>38%</strong> ขององค์กรที่สำรวจใช้ service mesh ใน production environment แล้ว, <strong>42%</strong> กำลังพิจารณาจะใช้, และ <strong>11%</strong> วางแผนจะใช้ภายใน 12 เดือนข้างหน้า — รวมกันแล้วมีองค์กรที่ใช้หรือกำลังจะใช้ service mesh สูงถึง 91% ชี้ว่าเทคโนโลยีนี้กำลังเติบโตอย่างรวดเร็ว โดย Istio, Consul, และ Linkerd เป็น 3 โซลูชันยอดนิยมที่สุดในตลาด service mesh สไลด์สรุปว่า service mesh คือ "เส้นทางสำคัญ" (key path) ที่จะทำให้แอปดั้งเดิม (traditional application) เปลี่ยนผ่านไปเป็น cloud native ได้ ผ่าน 2 กลไกหลัก: <strong>Decoupling of service governance from service logic</strong> — ย้ายฟังก์ชันสื่อสาร/จัดการ/ควบคุมออกจากโค้ด service ไปไว้ที่ infrastructure layer แทน ทำให้นักพัฒนาโฟกัสที่ business logic ได้เต็มที่, และ <strong>Unified governance of heterogeneous systems</strong> — service mesh ยก governance capability ไปไว้ที่ infrastructure ทำให้ควบคุม traffic และ monitor ได้แบบรวมศูนย์ ข้ามภาษาโปรแกรมและ protocol ที่ต่างกัน</p>
+<ul>
+  <li>ในทางทฤษฎี วัตถุใดๆ ที่โปรแกรมได้ (programmable object), มี API, หรือ abstract เป็นทรัพยากรได้ ก็สามารถกลายเป็น Kubernetes orchestration object ได้หมด แม้แต่ VM หรือ function ก็ตาม</li>
+  <li>การใช้งาน Kubernetes-centered technology stack กำลังขยายไปยังสาขาใหม่ๆ เช่น การผสาน Spark เข้ากับ Kubernetes ในวงการ big data หรือการใช้ Kubernetes จัดการ workflow ของ machine learning</li>
+</ul>
+
+<p>สไลด์หน้า 48 พูดถึง <strong>service mesh governance</strong> โดยอ้างข้อมูลจาก CNCF ว่า <strong>38%</strong> ขององค์กรที่สำรวจใช้ service mesh ใน production environment แล้ว, <strong>42%</strong> กำลังพิจารณาจะใช้, และ <strong>11%</strong> วางแผนจะใช้ภายใน 12 เดือนข้างหน้า — รวมกันแล้วมีองค์กรที่ใช้หรือกำลังจะใช้ service mesh สูงถึง 91% ชี้ว่าเทคโนโลยีนี้กำลังเติบโตอย่างรวดเร็ว โดย Istio, Consul, และ Linkerd เป็น 3 โซลูชันยอดนิยมที่สุดในตลาด service mesh สไลด์สรุปว่า service mesh คือ "เส้นทางสำคัญ" (key path) ที่จะทำให้แอปดั้งเดิม (traditional application) เปลี่ยนผ่านไปเป็น cloud native ได้ ผ่าน 2 กลไกหลัก:</p>
+
+<ul>
+  <li><strong>Decoupling of service governance from service logic</strong> — ย้ายฟังก์ชันสื่อสาร/จัดการ/ควบคุมออกจากโค้ด service ไปไว้ที่ infrastructure layer แทน ทำให้นักพัฒนาโฟกัสที่ business logic ได้เต็มที่</li>
+  <li><strong>Unified governance of heterogeneous systems</strong> — service mesh ยก governance capability ไปไว้ที่ infrastructure ทำให้ควบคุม traffic และ monitor ได้แบบรวมศูนย์ ข้ามภาษาโปรแกรมและ protocol ที่ต่างกัน</li>
+</ul>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1489,9 +1732,27 @@
 
 <h3 id="s6-2">6.2 Serverless และ Multi-cloud/Hybrid-cloud เป็นทิศทางหลัก</h3>
 
-<p>สไลด์หน้า 49 แสดงกราฟวงกลม adoption ของ serverless technology แบ่งเป็น 4 กลุ่ม: <strong>Core services and applications</strong> (บริการ/แอปหลัก) ประมาณ 36%, <strong>Non-core services and applications</strong> (บริการ/แอปรอง) ประมาณ 17%+11%, <strong>Applications in testing environment</strong> (แอปในสภาพแวดล้อมทดสอบ) ประมาณ 16%+12%, และ <strong>Applications in research/learning environment</strong> (แอปในสภาพแวดล้อมวิจัย/เรียนรู้) ประมาณ 8% สไลด์สรุปว่า serverless กำลังเป็นที่นิยมเพิ่มขึ้นเรื่อยๆ และเป็นอนาคตของเทคโนโลยี cloud native ที่จะปลดปล่อยศักยภาพของ cloud computing เต็มที่ ช่วยให้ผู้ใช้โฟกัสที่ core service logic และเพิ่มประสิทธิภาพการพัฒนาแอปอย่างมาก</p>
+<p>สไลด์หน้า 49 แสดงกราฟวงกลม adoption ของ serverless technology แบ่งเป็น 4 กลุ่ม:</p>
 
-<p>สไลด์หน้า 50 ปิดท้ายด้วยแนวโน้มการ deploy บริการ cloud native แบบ multi-cloud/hybrid-cloud อ้างอิงจาก 2020 China Cloud Native User Survey Report ว่า <strong>74%</strong> ของผู้ใช้ที่สำรวจกำลังใช้หรือวางแผนจะใช้สถาปัตยกรรม multi-cloud หรือ hybrid-cloud ภายในปีถัดไป (แบ่งเป็นใช้ IDC ร่วมกับ public cloud 38%, ใช้ public cloud หลายเจ้า 28%, วางแผนใช้ multi/hybrid cloud 26%, และไม่มีแผนใช้เลยเพียง 8%) เหตุผลหลักคือองค์กรจำนวนมากต้องการคุมข้อมูลของตัวเองไว้ (data control) พร้อมรักษาความปลอดภัยและความเป็นส่วนตัว ขณะเดียวกันบางองค์กรก็ทำงานกับผู้ให้บริการคลาวด์หลายเจ้าเพื่อตอบโจทย์ security compliance, การลดต้นทุน, และการครอบคลุมพื้นที่ทางภูมิศาสตร์ (geographical coverage) สไลด์คาดการณ์ว่าบริการจัดการ multi-cloud แบบ programmatic จะกลายเป็นเทรนด์หลักในอนาคต</p>
+<ul>
+  <li><strong>Core services and applications</strong> (บริการ/แอปหลัก) — ประมาณ 36%</li>
+  <li><strong>Non-core services and applications</strong> (บริการ/แอปรอง) — ประมาณ 17%+11%</li>
+  <li><strong>Applications in testing environment</strong> (แอปในสภาพแวดล้อมทดสอบ) — ประมาณ 16%+12%</li>
+  <li><strong>Applications in research/learning environment</strong> (แอปในสภาพแวดล้อมวิจัย/เรียนรู้) — ประมาณ 8%</li>
+</ul>
+
+<p>สไลด์สรุปว่า serverless กำลังเป็นที่นิยมเพิ่มขึ้นเรื่อยๆ และเป็นอนาคตของเทคโนโลยี cloud native ที่จะปลดปล่อยศักยภาพของ cloud computing เต็มที่ ช่วยให้ผู้ใช้โฟกัสที่ core service logic และเพิ่มประสิทธิภาพการพัฒนาแอปอย่างมาก</p>
+
+<p>สไลด์หน้า 50 ปิดท้ายด้วยแนวโน้มการ deploy บริการ cloud native แบบ multi-cloud/hybrid-cloud อ้างอิงจาก 2020 China Cloud Native User Survey Report ว่า <strong>74%</strong> ของผู้ใช้ที่สำรวจกำลังใช้หรือวางแผนจะใช้สถาปัตยกรรม multi-cloud หรือ hybrid-cloud ภายในปีถัดไป แบ่งเป็น:</p>
+
+<ul>
+  <li>ใช้ IDC ร่วมกับ public cloud — 38%</li>
+  <li>ใช้ public cloud หลายเจ้า — 28%</li>
+  <li>วางแผนใช้ multi/hybrid cloud — 26%</li>
+  <li>ไม่มีแผนใช้เลย — เพียง 8%</li>
+</ul>
+
+<p>เหตุผลหลักคือองค์กรจำนวนมากต้องการคุมข้อมูลของตัวเองไว้ (data control) พร้อมรักษาความปลอดภัยและความเป็นส่วนตัว ขณะเดียวกันบางองค์กรก็ทำงานกับผู้ให้บริการคลาวด์หลายเจ้าเพื่อตอบโจทย์ security compliance, การลดต้นทุน, และการครอบคลุมพื้นที่ทางภูมิศาสตร์ (geographical coverage) สไลด์คาดการณ์ว่าบริการจัดการ multi-cloud แบบ programmatic จะกลายเป็นเทรนด์หลักในอนาคต</p>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์): สรุปคำย่อสำคัญที่ปรากฏทั้งบท (จากสไลด์หน้า 53)</p>
