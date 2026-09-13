@@ -70,7 +70,15 @@
 
 <p>สไลด์เปิดบทด้วยสามคำถามที่ผู้ดูแลระบบมักเจอตอนเริ่มทำงานกับ cloud native infrastructure: <strong>คำถามที่ 1</strong> — จะตั้ง Kubernetes cluster เองยังไง? <strong>คำถามที่ 2</strong> — จะขยายขนาด (expand capacity) ของ Kubernetes cluster ยังไง แล้วถ้าไม่อยากตั้ง cluster เองเลยล่ะ รันเวิร์กโหลด container ได้ไหม? <strong>คำถามที่ 3</strong> — จะตั้ง private container image repository (คลังเก็บ image ส่วนตัว) เองยังไง?</p>
 
-<p>คำถามทั้งสามข้อนี้คือกรอบทั้งบท เพราะ Huawei Cloud ตอบแต่ละคำถามด้วยบริการที่ต่างกัน: คำถามที่ 1 ตอบด้วย <strong>CCE (Cloud Container Engine)</strong> ซึ่งเป็นบริการ Kubernetes cluster แบบ hosted (มีคนดูแล control plane ให้) คำถามที่ 2 ส่วนที่ถามเรื่อง "ไม่ต้องตั้ง cluster" ตอบด้วย <strong>CCI (Cloud Container Instance)</strong> ซึ่งเป็น serverless container engine (ไม่ต้องสร้าง cluster เองเลย) และคำถามที่ 3 ตอบด้วย <strong>SWR (SoftWare Repository for Container)</strong> ซึ่งเป็นบริการ image registry ส่วนตัว การที่ Huawei Cloud แยกเป็น 3 บริการแทนที่จะรวมเป็นตัวเดียว สะท้อนว่าแต่ละบริการถูกออกแบบมาตอบโจทย์ที่ต่างกันจริงๆ ไม่ใช่แค่ชื่อต่างกัน</p>
+<p>คำถามทั้งสามข้อนี้คือกรอบทั้งบท เพราะ Huawei Cloud ตอบแต่ละคำถามด้วยบริการที่ต่างกัน:</p>
+
+<ul>
+  <li><strong>คำถามที่ 1</strong> (ตั้ง K8s cluster เอง) → <strong>CCE (Cloud Container Engine)</strong> บริการ Kubernetes cluster แบบ hosted (มีคนดูแล control plane ให้)</li>
+  <li><strong>คำถามที่ 2</strong> (ไม่อยากตั้ง cluster เอง) → <strong>CCI (Cloud Container Instance)</strong> serverless container engine (ไม่ต้องสร้าง cluster เองเลย)</li>
+  <li><strong>คำถามที่ 3</strong> (ตั้ง private image repository) → <strong>SWR (SoftWare Repository for Container)</strong> บริการ image registry ส่วนตัว</li>
+</ul>
+
+<p>การที่ Huawei Cloud แยกเป็น 3 บริการแทนที่จะรวมเป็นตัวเดียว สะท้อนว่าแต่ละบริการถูกออกแบบมาตอบโจทย์ที่ต่างกันจริงๆ ไม่ใช่แค่ชื่อต่างกัน</p>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 1.1</p>
@@ -243,7 +251,16 @@
 
 <p>ถ้าซูมจากภาพรวมทั้งระบบนิเวศเข้ามาที่การใช้งานจริง สไลด์แสดงไดอะแกรมที่เจาะจงว่า CCE, CCI, SWR เชื่อมกับบริการเครือข่ายและสตอเรจอื่นอย่างไรในการรันแอปพลิเคชันจริงหนึ่งชุด</p>
 
-<p>ภาพรวมคือ: ผู้ใช้ (user) ยิง request เข้ามาทาง Internet ผ่าน <strong>ELB (Elastic Load Balance)</strong> ซึ่งกระจายโหลดเข้าไปยัง pod ที่รันอยู่บน node ภายใน <strong>CCE cluster</strong> (อยู่ใน VPC — Virtual Private Cloud) ส่วน container ที่ต้องการออกไปเข้าถึง Internet (เช่นโหลด dependency) จะออกทาง <strong>NAT Gateway</strong> ที่ผูกกับ <strong>EIP (Elastic IP)</strong> ในอีกฝั่ง <strong>SWR</strong> ทำหน้าที่ส่ง image เข้ามาให้ CCE (และ CCI) ดึงไปรันเป็น container ส่วน <strong>AOM (Application Operations Management)</strong> คอยดึง monitoring/logs ออกมาจาก cluster และ <strong>CTS</strong> เก็บ logs ด้านการตรวจสอบ (audit) ในด้านการเก็บข้อมูลถาวร (persistent data storage) container ต่อกับบริการสตอเรจสามตัว คือ <strong>OBS (Object Storage Service)</strong>, <strong>EVS (Elastic Volume Service)</strong>, และ <strong>SFS (Scalable File Service)</strong> และท้ายภาพยังมี <strong>CCI</strong> วางเป็นกล่องแยกที่เชื่อมกับ node ของ CCE ในเรื่องการรับ image และ logs เหมือนกัน สื่อว่า CCI ใช้ระบบนิเวศบริการเดียวกันกับ CCE แม้จะไม่ต้องมี cluster ของตัวเอง</p>
+<p>ภาพรวมของไดอะแกรมนี้:</p>
+
+<ul>
+  <li>ผู้ใช้ (user) ยิง request เข้ามาทาง Internet ผ่าน <strong>ELB (Elastic Load Balance)</strong> ซึ่งกระจายโหลดเข้าไปยัง pod ที่รันอยู่บน node ภายใน <strong>CCE cluster</strong> (อยู่ใน VPC — Virtual Private Cloud)</li>
+  <li>Container ที่ต้องการออกไปเข้าถึง Internet (เช่นโหลด dependency) จะออกทาง <strong>NAT Gateway</strong> ที่ผูกกับ <strong>EIP (Elastic IP)</strong></li>
+  <li><strong>SWR</strong> ทำหน้าที่ส่ง image เข้ามาให้ CCE (และ CCI) ดึงไปรันเป็น container</li>
+  <li><strong>AOM (Application Operations Management)</strong> คอยดึง monitoring/logs ออกมาจาก cluster และ <strong>CTS</strong> เก็บ logs ด้านการตรวจสอบ (audit)</li>
+  <li>ด้านการเก็บข้อมูลถาวร (persistent data storage) container ต่อกับบริการสตอเรจสามตัว คือ <strong>OBS (Object Storage Service)</strong>, <strong>EVS (Elastic Volume Service)</strong>, และ <strong>SFS (Scalable File Service)</strong></li>
+  <li>ท้ายภาพยังมี <strong>CCI</strong> วางเป็นกล่องแยกที่เชื่อมกับ node ของ CCE ในเรื่องการรับ image และ logs เหมือนกัน สื่อว่า CCI ใช้ระบบนิเวศบริการเดียวกันกับ CCE แม้จะไม่ต้องมี cluster ของตัวเอง</li>
+</ul>
 
 <figure>
 <svg viewBox="0 0 720 340" role="img" aria-labelledby="fig-relate">
@@ -383,7 +400,17 @@
 
 <p><strong>CCE (Cloud Container Engine)</strong> คือบริการ Kubernetes แบบ hosted (มีผู้ให้บริการดูแลส่วนสำคัญให้) ที่ทำให้การ deploy และจัดการแอปพลิเคชันแบบ containerized ง่ายขึ้นมาก บน CCE ผู้ใช้สามารถซื้อ (buy), ขยายขนาด (scale), อัปเกรด (upgrade), พักการทำงาน (hibernate), ปลุกให้กลับมาทำงาน (wake up), ตรวจสอบ (monitor) และลบ (delete) cluster ได้ผ่านคอนโซล ใช้ kubectl จัดการ resource ได้ตามปกติ และจัดการสิทธิ์ของ cluster (cluster permissions) ได้ด้วย พูดง่ายๆ คือ CCE ทำให้ deploy จัดการ และ scale แอปพลิเคชันแบบ containerized บน Huawei Cloud ได้สะดวกขึ้นมาก</p>
 
-<p>สไลด์เปรียบเทียบ on-premises Kubernetes cluster (ที่ต้องดูแลเองทั้งหมด) กับ CCE ผ่านไดอะราม "Relationships Between CCE and Kubernetes" ซึ่งชี้ 7 จุดเด่นที่ CCE เพิ่มเติมให้เหนือกว่า Kubernetes แบบดิบๆ ได้แก่ <strong>(1) High performance</strong> (ประสิทธิภาพสูง) <strong>(2) Out-of-the-box &amp; fast creation</strong> (พร้อมใช้ทันที สร้างเร็ว) <strong>(3) Auto scaling</strong> (ขยาย/หดขนาดอัตโนมัติ) <strong>(4) Stateful containers</strong> (รองรับ container ที่มีสถานะ) <strong>(5) Openness</strong> (เปิดกว้าง ใช้มาตรฐาน Kubernetes เดิม) <strong>(6) High availability</strong> (ความพร้อมใช้งานสูง) และ <strong>(7) Easy O&amp;M</strong> (operations and maintenance — การดูแลรักษาระบบง่ายขึ้น)</p>
+<p>สไลด์เปรียบเทียบ on-premises Kubernetes cluster (ที่ต้องดูแลเองทั้งหมด) กับ CCE ผ่านไดอะแกรม "Relationships Between CCE and Kubernetes" ซึ่งชี้ 7 จุดเด่นที่ CCE เพิ่มเติมให้เหนือกว่า Kubernetes แบบดิบๆ:</p>
+
+<ol>
+  <li><strong>High performance</strong> — ประสิทธิภาพสูง</li>
+  <li><strong>Out-of-the-box &amp; fast creation</strong> — พร้อมใช้ทันที สร้างเร็ว</li>
+  <li><strong>Auto scaling</strong> — ขยาย/หดขนาดอัตโนมัติ</li>
+  <li><strong>Stateful containers</strong> — รองรับ container ที่มีสถานะ</li>
+  <li><strong>Openness</strong> — เปิดกว้าง ใช้มาตรฐาน Kubernetes เดิม</li>
+  <li><strong>High availability</strong> — ความพร้อมใช้งานสูง</li>
+  <li><strong>Easy O&amp;M</strong> — operations and maintenance การดูแลรักษาระบบง่ายขึ้น</li>
+</ol>
 
 <figure>
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-cce-k8s">
@@ -563,7 +590,14 @@
 
 <p>ผู้ใช้เข้าถึง CCE ได้ 3 ทาง: ผ่าน<strong>คอนโซล CCE</strong> (CCE console — สำหรับคลิกจัดการผ่าน GUI), ผ่าน <strong>kubectl</strong> (คำสั่งบรรทัดมาตรฐานของ Kubernetes), หรือผ่าน <strong>Kubernetes API</strong> โดยตรง (สำหรับ automation) — สาม่องทางนี้ล้วนคุยกับ Master (control plane) ของ CCE cluster ซึ่งจัดการ node และ container ที่รันอยู่บน node เหล่านั้นให้ ผู้ใช้ (developer) จะเลือกใช้ทางไหนก็ได้ตามความถนัดหรือ workflow ของทีม</p>
 
-<p>ขั้นตอนเริ่มต้นใช้งาน CCE มี 4 ขั้นตอนหลัก: <strong>(1) ลงทะเบียนบัญชีและล็อกอินเข้าคอนโซล CCE</strong> — รวมถึงต้องให้สิทธิ์ (grant permissions) แก่ IAM users ก่อน <strong>(2) สร้าง cluster</strong> — เลือกได้ระหว่าง CCE standard cluster หรือ CCE Turbo cluster <strong>(3) deploy workload</strong> — ทำได้ 3 แบบ คือเลือก image มา deploy ตรงๆ, เลือก template สำเร็จรูปมา deploy, หรือ deploy ผ่านไฟล์ YAML เอง และ <strong>(4) จัดการ lifecycle</strong> ของเวิร์กโหลดที่ deploy ไปแล้วต่อเนื่อง (เช่น scale, update, monitor)</p>
+<p>ขั้นตอนเริ่มต้นใช้งาน CCE มี 4 ขั้นตอนหลัก:</p>
+
+<ol>
+  <li><strong>ลงทะเบียนบัญชีและล็อกอินเข้าคอนโซล CCE</strong> — รวมถึงต้องให้สิทธิ์ (grant permissions) แก่ IAM users ก่อน</li>
+  <li><strong>สร้าง cluster</strong> — เลือกได้ระหว่าง CCE standard cluster หรือ CCE Turbo cluster</li>
+  <li><strong>Deploy workload</strong> — ทำได้ 3 แบบ คือเลือก image มา deploy ตรงๆ, เลือก template สำเร็จรูปมา deploy, หรือ deploy ผ่านไฟล์ YAML เอง</li>
+  <li><strong>จัดการ lifecycle</strong> ของเวิร์กโหลดที่ deploy ไปแล้วต่อเนื่อง (เช่น scale, update, monitor)</li>
+</ol>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 2.3</p>
@@ -631,9 +665,21 @@
 
 <h3 id="s2-4">2.4 CCE Cluster — concept และการตั้งค่าตอนสร้าง</h3>
 
-<p><strong>CCE cluster</strong> ประกอบด้วย control plane ที่จัดการกลุ่มของ worker node สไลด์แสดงว่า control plane มี 2 องค์ประกอบหลัก คือ <strong>cfe-apiserver</strong> (ตัวรับคำสั่งจาก portal) และ <strong>Cluster-manager</strong> (ตัวจัดการ cluster) และ CCE รองรับหลายชนิด cluster ให้เลือก ทั้งแบบ <strong>x86 (IPv4)</strong>, <strong>Arm</strong>, และ <strong>IPv6</strong> — โดยแต่ละ node ในทุกชนิด cluster จะมี kubelet และ container runtime (Docker) รันอยู่เสมอ นอกจากนี้ยังรองรับการสร้าง cluster/node ได้ทั้งแบบ dynamic (สร้างทันทีตามต้องการ) และ static (กำหนดตายตัวไว้ล่วงหน้า) และ master node ของ CCE รองรับการ deploy แบบ HA (high availability) เพื่อให้ cluster เชื่อถือได้มากขึ้น</p>
+<p><strong>CCE cluster</strong> ประกอบด้วย control plane ที่จัดการกลุ่มของ worker node สไลด์แสดงว่า control plane มี 2 องค์ประกอบหลัก คือ <strong>cfe-apiserver</strong> (ตัวรับคำสั่งจาก portal) และ <strong>Cluster-manager</strong> (ตัวจัดการ cluster)</p>
 
-<p>ตอนสร้าง cluster จริง (ขั้นที่ 1 ใน 4 ขั้นตอนของหน้าตั้งค่า) มีพารามิเตอร์หลักที่ต้องกำหนด 3 ตัว: <strong>Cluster Version</strong> (เวอร์ชัน Kubernetes เช่น v1.25, 1.27, 1.28 — แนะนำให้เลือกเวอร์ชันล่าสุดเสมอ), <strong>Cluster Scale</strong> (จำนวน node สูงสุดที่จัดการได้ เช่น 50, 200, 1000, 2000 — <strong>เลือกแล้วขยายเพิ่มได้อย่างเดียว ลดขนาดกลับไม่ได้</strong>), และ <strong>Master Nodes</strong> (จำนวน master node เช่น 1 หรือ 3 — แนะนำให้ตั้งหลายตัวเพื่อทำ HA เพราะ CCE จะกระจาย master ไปคนละ AZ (Availability Zone — โซนพร้อมใช้งาน) ให้อัตโนมัติ ทำให้ master node ตัวหนึ่งล่มไม่กระทบการทำงานของทั้ง cluster)</p>
+<ul>
+  <li>CCE รองรับหลายชนิด cluster ให้เลือก ทั้งแบบ <strong>x86 (IPv4)</strong>, <strong>Arm</strong>, และ <strong>IPv6</strong> — โดยแต่ละ node ในทุกชนิด cluster จะมี kubelet และ container runtime (Docker) รันอยู่เสมอ</li>
+  <li>รองรับการสร้าง cluster/node ได้ทั้งแบบ <strong>dynamic</strong> (สร้างทันทีตามต้องการ) และ <strong>static</strong> (กำหนดตายตัวไว้ล่วงหน้า)</li>
+  <li>master node ของ CCE รองรับการ deploy แบบ <strong>HA</strong> (high availability) เพื่อให้ cluster เชื่อถือได้มากขึ้น</li>
+</ul>
+
+<p>ตอนสร้าง cluster จริง (ขั้นที่ 1 ใน 4 ขั้นตอนของหน้าตั้งค่า) มีพารามิเตอร์หลักที่ต้องกำหนด 3 ตัว:</p>
+
+<ul>
+  <li><strong>Cluster Version</strong> — เวอร์ชัน Kubernetes เช่น v1.25, 1.27, 1.28 (แนะนำให้เลือกเวอร์ชันล่าสุดเสมอ)</li>
+  <li><strong>Cluster Scale</strong> — จำนวน node สูงสุดที่จัดการได้ เช่น 50, 200, 1000, 2000 (<strong>เลือกแล้วขยายเพิ่มได้อย่างเดียว ลดขนาดกลับไม่ได้</strong>)</li>
+  <li><strong>Master Nodes</strong> — จำนวน master node เช่น 1 หรือ 3 (แนะนำให้ตั้งหลายตัวเพื่อทำ HA เพราะ CCE จะกระจาย master ไปคนละ AZ — Availability Zone/โซนพร้อมใช้งาน — ให้อัตโนมัติ ทำให้ master node ตัวหนึ่งล่มไม่กระทบการทำงานของทั้ง cluster)</li>
+</ul>
 
 <figure>
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-cce-cluster">
@@ -909,7 +955,14 @@
 
 <h3 id="s2-6">2.6 Add-ons ตอนสร้าง cluster</h3>
 
-<p>ขั้นที่ 3 ของการสร้าง cluster (Creating a Cluster 3/4: Add-ons) ให้เลือกติดตั้ง add-on ที่ขยายความสามารถของ cluster แบ่งเป็น 2 กลุ่ม: <strong>Mandatory (บังคับ)</strong> มี 3 ตัว คือ <strong>CoreDNS</strong> (ทำ domain name resolution ภายใน cluster), <strong>Everest</strong> (csi-driver สำหรับเข้าถึง cloud storage — เชื่อมกับ EVS/OBS/SFS ที่จะพูดถึงในหัวข้อ 2.8), และ <strong>Yangtse</strong> (CNI ที่เป็นค่าเริ่มต้น ใช้สำหรับสื่อสารเครือข่ายระหว่างกันภายใน cluster) ส่วน <strong>Optional (เลือกได้)</strong> มีเช่น Log Collection and Audit Agent, Metrics-Server, Autoscaler, cce-hpa-controller และอื่นๆ สไลด์เตือนไว้ว่าหลังติดตั้ง add-on แล้ว จะมี workload และ Service ชุดหนึ่งถูก deploy ลงใน cluster โดยอัตโนมัติ</p>
+<p>ขั้นที่ 3 ของการสร้าง cluster (Creating a Cluster 3/4: Add-ons) ให้เลือกติดตั้ง add-on ที่ขยายความสามารถของ cluster แบ่งเป็น 2 กลุ่ม:</p>
+
+<ul>
+  <li><strong>Mandatory (บังคับ)</strong> มี 3 ตัว — <strong>CoreDNS</strong> (ทำ domain name resolution ภายใน cluster), <strong>Everest</strong> (csi-driver สำหรับเข้าถึง cloud storage เชื่อมกับ EVS/OBS/SFS ที่จะพูดถึงในหัวข้อ 2.8), และ <strong>Yangtse</strong> (CNI ที่เป็นค่าเริ่มต้น ใช้สำหรับสื่อสารเครือข่ายระหว่างกันภายใน cluster)</li>
+  <li><strong>Optional (เลือกได้)</strong> — เช่น Log Collection and Audit Agent, Metrics-Server, Autoscaler, cce-hpa-controller และอื่นๆ</li>
+</ul>
+
+<p>สไลด์เตือนไว้ว่าหลังติดตั้ง add-on แล้ว จะมี workload และ Service ชุดหนึ่งถูก deploy ลงใน cluster โดยอัตโนมัติ</p>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
@@ -977,7 +1030,14 @@
 
 <p><strong>Node</strong> คือเครื่อง worker ที่รันแอปพลิเคชันแบบ containerized จริงๆ อาจเป็นเครื่องเสมือน (VM) หรือเครื่องจริง (physical machine) ก็ได้ตามความต้องการ องค์ประกอบที่จำเป็นบนทุก node เพื่อให้รัน pod ได้ คือ <strong>kubelet</strong> (ตัวจัดการ pod บน node), <strong>kube-proxy</strong> (ตัวจัดการเครือข่ายของ Service) และ <strong>container runtime</strong> (เช่น containerd หรือ Docker) CCE ใช้ ECS หรือ BMS ประสิทธิภาพสูงเป็น node เพื่อสร้าง Kubernetes cluster ที่มี high availability</p>
 
-<p>ตอนสร้าง node จริง มี 4 ขั้นตอนคล้ายกับตอนสร้าง cluster: <strong>(1) Computing Settings</strong> — เลือก Node Type (ECS แบบ VM, ECS แบบ PM หรือ BMS), Specifications (สเปก CPU/memory เช่น general computing-plus, Kunpeng memory-optimized, GPU-accelerated), Container Engine (Docker หรือ containerd), OS (เช่น EulerOS, CentOS, Ubuntu หรือ private image), และ Login Mode (password หรือ key pair) <strong>(2) Storage Settings</strong> — System Disk (ดิสก์ระบบของ OS worker node) และ Data Disk (จำเป็นอย่างน้อย 1 ตัวสำหรับ container runtime กับ kubelet เพิ่มได้อีกสูงสุด 4 ตัวสำหรับ hostPath/PVC/emptyDir volume) <strong>(3) Network Settings</strong> — VPC/Node Subnet, Node IP (สุ่มให้อัตโนมัติหรือกำหนดเองได้), EIP (จะใช้หรือไม่ก็ได้ หรือสร้างใหม่/ใช้ตัวที่มีอยู่) และ <strong>(4) Confirming Specifications</strong> ก่อนสร้างจริง</p>
+<p>ตอนสร้าง node จริง มี 4 ขั้นตอนคล้ายกับตอนสร้าง cluster:</p>
+
+<ol>
+  <li><strong>Computing Settings</strong> — เลือก Node Type (ECS แบบ VM, ECS แบบ PM หรือ BMS), Specifications (สเปก CPU/memory เช่น general computing-plus, Kunpeng memory-optimized, GPU-accelerated), Container Engine (Docker หรือ containerd), OS (เช่น EulerOS, CentOS, Ubuntu หรือ private image), และ Login Mode (password หรือ key pair)</li>
+  <li><strong>Storage Settings</strong> — System Disk (ดิสก์ระบบของ OS worker node) และ Data Disk (จำเป็นอย่างน้อย 1 ตัวสำหรับ container runtime กับ kubelet เพิ่มได้อีกสูงสุด 4 ตัวสำหรับ hostPath/PVC/emptyDir volume)</li>
+  <li><strong>Network Settings</strong> — VPC/Node Subnet, Node IP (สุ่มให้อัตโนมัติหรือกำหนดเองได้), EIP (จะใช้หรือไม่ก็ได้ หรือสร้างใหม่/ใช้ตัวที่มีอยู่)</li>
+  <li><strong>Confirming Specifications</strong> ก่อนสร้างจริง</li>
+</ol>
 
 <p>ส่วน <strong>Node Pool</strong> คือกลุ่มของ node หนึ่งตัวหรือมากกว่าที่มีการตั้งค่าเหมือนกันทุกประการภายใน cluster เดียว สไลด์อธิบายเหตุผลที่ต้องมี node pool ผ่านคำถามเสริม (Extended Question): node pool ช่วยให้ทำ <strong>auto scaling</strong> ได้ — เมื่อ pod ใน cluster ไม่สามารถถูก schedule ได้เพราะทรัพยากรไม่พอ ระบบจะสั่ง scale-out (เพิ่ม node) ให้อัตโนมัติ และเมื่อมี node ว่าง (idle) หรือค่า monitoring metric ถึง threshold ที่ตั้งไว้ ระบบก็จะสั่ง scale-in (ลด node) ให้อัตโนมัติเช่นกัน</p>
 
@@ -1040,9 +1100,26 @@
 
 <h3 id="s2-8">2.8 Workload และ PV (Persistent Volume)</h3>
 
-<p><strong>Workload</strong> คือแบบจำลอง (abstract model) ของกลุ่ม pod ใน Kubernetes สไลด์ระบุว่า workload ที่ Kubernetes จัดประเภทไว้มี <strong>Deployment</strong> (สำหรับแอปไม่มีสถานะ), <strong>StatefulSet</strong> (สำหรับแอปมีสถานะ), <strong>DaemonSet</strong> (รันบนทุก node), <strong>Job</strong> (งานที่รันจบครั้งเดียว) และ <strong>CronJob</strong> (งานที่รันตามตารางเวลา) สไลด์ยกตัวอย่างการ deploy Nginx workload แบบเร็ว ผ่านฟอร์มที่แบ่งเป็น 4 กลุ่ม: <strong>Basic Information</strong> (Workload Type = Deployment, ชื่อ, namespace, จำนวน pod), <strong>Container Settings</strong> (image name เช่น nginx:latest, CPU/memory quota เช่น 0.25 core และ 512 MiB), <strong>Service Settings</strong> (Service Name, Service Type เช่น NodePort, port ที่ map ระหว่าง container กับ Service) และ <strong>Advanced Settings</strong> (scheduling, labels, DNS ฯลฯ ซึ่งเป็นตัวเลือกไม่บังคับ)</p>
+<p><strong>Workload</strong> คือแบบจำลอง (abstract model) ของกลุ่ม pod ใน Kubernetes สไลด์ระบุว่า workload ที่ Kubernetes จัดประเภทไว้มี <strong>Deployment</strong> (สำหรับแอปไม่มีสถานะ), <strong>StatefulSet</strong> (สำหรับแอปมีสถานะ), <strong>DaemonSet</strong> (รันบนทุก node), <strong>Job</strong> (งานที่รันจบครั้งเดียว) และ <strong>CronJob</strong> (งานที่รันตามตารางเวลา)</p>
 
-<p>ในแง่การเก็บข้อมูล นอกจาก local disk ของ node แล้ว CCE ยังรองรับการเก็บข้อมูลของ workload ผ่าน cloud storage service ได้ 3 ตัว คือ <strong>SFS (Scalable File Service — บริการไฟล์แบบขยายขนาดได้)</strong>, <strong>OBS (Object Storage Service — บริการเก็บข้อมูลแบบ object)</strong>, และ <strong>EVS (Elastic Volume Service — บริการดิสก์แบบยืดหยุ่น)</strong> ทั้งสามตัวเชื่อมเข้า CCE ผ่าน <strong>CSI</strong> (Container Storage Interface — ที่ Everest add-on ทำหน้าที่นี้ตามที่กล่าวไปในหัวข้อ 2.6) แบ่งเป็น block storage (EVS), file storage (SFS/SFS Turbo) และ object storage (OBS) นอกจากนี้ยังมี <strong>Kubernetes native storage</strong> ให้ใช้คู่กัน ได้แก่ local storage (emptyDir สำหรับพื้นที่ชั่วคราว, hostPath สำหรับ mount path ของ node เข้า pod ตรงๆ) และ Kubernetes resource object (ConfigMap, Secret)</p>
+<p>สไลด์ยกตัวอย่างการ deploy Nginx workload แบบเร็ว ผ่านฟอร์มที่แบ่งเป็น 4 กลุ่ม:</p>
+
+<ul>
+  <li><strong>Basic Information</strong> — Workload Type = Deployment, ชื่อ, namespace, จำนวน pod</li>
+  <li><strong>Container Settings</strong> — image name เช่น nginx:latest, CPU/memory quota เช่น 0.25 core และ 512 MiB</li>
+  <li><strong>Service Settings</strong> — Service Name, Service Type เช่น NodePort, port ที่ map ระหว่าง container กับ Service</li>
+  <li><strong>Advanced Settings</strong> — scheduling, labels, DNS ฯลฯ ซึ่งเป็นตัวเลือกไม่บังคับ</li>
+</ul>
+
+<p>ในแง่การเก็บข้อมูล นอกจาก local disk ของ node แล้ว CCE ยังรองรับการเก็บข้อมูลของ workload ผ่าน cloud storage service ได้ 3 ตัว ทั้งหมดเชื่อมเข้า CCE ผ่าน <strong>CSI</strong> (Container Storage Interface — ที่ Everest add-on ทำหน้าที่นี้ตามที่กล่าวไปในหัวข้อ 2.6):</p>
+
+<ul>
+  <li><strong>SFS (Scalable File Service)</strong> — บริการไฟล์แบบขยายขนาดได้ (file storage)</li>
+  <li><strong>OBS (Object Storage Service)</strong> — บริการเก็บข้อมูลแบบ object (object storage)</li>
+  <li><strong>EVS (Elastic Volume Service)</strong> — บริการดิสก์แบบยืดหยุ่น (block storage)</li>
+</ul>
+
+<p>นอกจากนี้ยังมี <strong>Kubernetes native storage</strong> ให้ใช้คู่กัน ได้แก่ local storage (emptyDir สำหรับพื้นที่ชั่วคราว, hostPath สำหรับ mount path ของ node เข้า pod ตรงๆ) และ Kubernetes resource object (ConfigMap, Secret)</p>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 2.8</p>
@@ -1115,7 +1192,15 @@
 
 <p><strong>New Experience:</strong> มี GUI ใหม่พร้อม wizard เฉพาะ scenario และรองรับการอัปเกรด cluster หลายเส้นทางแบบคลิกเดียวโดยไม่กระทบบริการ (multi-path and one-click cluster upgrade without service interruption)</p>
 
-<p>สไลด์ยกตัวอย่างเคสจริง — <strong>Use Case: Cloud Native Architecture Upgrade for Customer Q</strong> ที่ย้าย web server, app server และ middleware จากการรันบน EC2 (บน public cloud อื่น) มาเป็น container บน CCE ผลลัพธ์ที่ได้คือ: <strong>resource utilization ดีขึ้น</strong> (container ปรับสเปกยืดหยุ่นได้ ต่างจาก VM ที่สเปกตายตัว) <strong>auto scaling ภายในไม่กี่วินาที</strong> (VM ใช้เวลาระดับนาที) ปริมาณธุรกิจ<strong>เพิ่มขึ้น 20%</strong> แต่ต้นทุน<strong>ลดลง 30%</strong> และการใช้ Spark บน CCE ร่วมกับ Volcano ทำให้บริการ big data ถูกลง <strong>40%</strong> ในด้าน O&amp;M ก็ทำงานอัตโนมัติมากขึ้น (CI/CD, auto scaling) และย่นเวลา rollout/upgrade บริการจากหลักชั่วโมงเหลือหลักนาที</p>
+<p>สไลด์ยกตัวอย่างเคสจริง — <strong>Use Case: Cloud Native Architecture Upgrade for Customer Q</strong> ที่ย้าย web server, app server และ middleware จากการรันบน EC2 (บน public cloud อื่น) มาเป็น container บน CCE ผลลัพธ์ที่ได้:</p>
+
+<ul>
+  <li><strong>Resource utilization ดีขึ้น</strong> — container ปรับสเปกยืดหยุ่นได้ ต่างจาก VM ที่สเปกตายตัว</li>
+  <li><strong>Auto scaling ภายในไม่กี่วินาที</strong> — VM ใช้เวลาระดับนาที</li>
+  <li>ปริมาณธุรกิจ<strong>เพิ่มขึ้น 20%</strong> แต่ต้นทุน<strong>ลดลง 30%</strong></li>
+  <li>ใช้ Spark บน CCE ร่วมกับ Volcano ทำให้บริการ big data ถูกลง <strong>40%</strong></li>
+  <li>ด้าน O&amp;M ทำงานอัตโนมัติมากขึ้น (CI/CD, auto scaling) และย่นเวลา rollout/upgrade บริการจากหลักชั่วโมงเหลือหลักนาที</li>
+</ul>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 2.9</p>
@@ -1197,7 +1282,14 @@
 
 <p><strong>CCI (Cloud Container Instance)</strong> คือ serverless container engine (เอนจิน container ที่ไม่ต้องดูแลเซิร์ฟเวอร์เอง) สไลด์เน้นย้ำว่าในสถาปัตยกรรม serverless นี้ แอปพลิเคชันยังรันอยู่บนเซิร์ฟเวอร์จริงเหมือนเดิม แต่การจัดการเซิร์ฟเวอร์ทั้งหมดถูก CCI ทำให้ ผู้ใช้จึงโฟกัสไปที่การพัฒนาบริการ (service innovation) ได้เต็มที่โดยไม่ต้องเสียเวลาไปกับ server management</p>
 
-<p>สถาปัตยกรรมของ CCI ตามไดอะแกรมในสไลด์ วางซ้อนเป็นชั้น: ชั้นบนสุดคือ scenario การใช้งาน (AI, Web App, Function, CI/CD, Genomics ฯลฯ) ต่อลงมาคือ <strong>Kubernetes cluster federation</strong> ที่ผสาน Kubernetes cluster หลายตัวเข้าด้วยกัน ซึ่งภายในแต่ละ cluster ก็มี node/pod/container ทำงานอยู่เหมือน Kubernetes ทั่วไป ถัดลงมาคือ <strong>Unified resource pool management</strong> ที่บริหารทรัพยากรฮาร์ดแวร์หลายชนิดรวมกัน (x86 server, Arm server, GPU-accelerated server, Ascend-accelerated server) และชั้นล่างสุดคือบริการเครือข่าย/สตอเรจของ Huawei Cloud (EVS, OBS, SFS, VPC, ELB, NAT ฯลฯ)</p>
+<p>สถาปัตยกรรมของ CCI ตามไดอะแกรมในสไลด์ วางซ้อนเป็นชั้น (จากบนลงล่าง):</p>
+
+<ol>
+  <li>Scenario การใช้งาน (AI, Web App, Function, CI/CD, Genomics ฯลฯ)</li>
+  <li><strong>Kubernetes cluster federation</strong> — ผสาน Kubernetes cluster หลายตัวเข้าด้วยกัน ซึ่งภายในแต่ละ cluster ก็มี node/pod/container ทำงานอยู่เหมือน Kubernetes ทั่วไป</li>
+  <li><strong>Unified resource pool management</strong> — บริหารทรัพยากรฮาร์ดแวร์หลายชนิดรวมกัน (x86 server, Arm server, GPU-accelerated server, Ascend-accelerated server)</li>
+  <li>บริการเครือข่าย/สตอเรจของ Huawei Cloud (EVS, OBS, SFS, VPC, ELB, NAT ฯลฯ)</li>
+</ol>
 
 <p>จุดสำคัญคือแม้ภายใน CCI จะมี Kubernetes cluster ทำงานอยู่จริง (เห็นได้จากไดอะแกรม) แต่ผู้ใช้<strong>ไม่ต้องสร้างหรือจัดการ cluster เหล่านั้นเองเลย</strong> — CCI ซ่อนความซับซ้อนของ cluster/node/master ทั้งหมดไว้หลังบ้าน ผู้ใช้แค่ส่ง workload (เช่นเป็น YAML หรือ image) เข้ามาแล้ว CCI จัดสรรทรัพยากรให้วิ่งเอง นี่คือสิ่งที่ทำให้ CCI ตอบคำถามที่ 2 ในหัวข้อ 1.1 ได้ตรงจุดที่สุด คือ "รันเวิร์กโหลด container ได้โดยไม่ต้องตั้ง cluster"</p>
 
@@ -1537,7 +1629,13 @@
 
 <h3 id="s3-5">3.5 CCI Application Scenarios</h3>
 
-<p>สไลด์สรุป application scenario ของ CCI ไว้ 3 กลุ่มหลัก: <strong>AI computing</strong> — เน้น heterogeneous computing ด้วย GPU/Ascend และสถาปัตยกรรมอื่น เทรนโมเดลได้เร็วขึ้นโดยไม่มี overhead จาก virtualization layer เพิ่ม GPU linear acceleration ratio และรองรับ distributed training ลูกค้าตัวอย่างเช่น EI services, Rokid, DeepGlint <strong>High-performance container batch computing (jobs)</strong> — เน้น pay-per-use ที่จัดสรร/ปลดปล่อยทรัพยากรเร็ว บิลตามสเปกและระยะเวลาใช้งานจริงเพื่อลดต้นทุน และ environment consistency (สภาพแวดล้อมสม่ำเสมอ ซ่อนความซับซ้อนของ dependency) ลูกค้าตัวอย่างเช่น Champion Soft, Chuanyi Technology, Zuimeitianqi และ <strong>Routine and burst traffic processing</strong> — ใช้ auto scaling เร็วในหน่วยวินาทีรองรับ traffic ที่พุ่งสูงเป็นช่วงๆ (peak-hour) โดยให้ CCE รับ routine service load ตามปกติ และให้ CCI มารับช่วง peak-hour traffic เสริม ทำให้ไม่ต้องจองทรัพยากรทิ้งไว้เผื่อ peak ตลอดเวลา ลูกค้าตัวอย่างเช่น Xinchao Media</p>
+<p>สไลด์สรุป application scenario ของ CCI ไว้ 3 กลุ่มหลัก:</p>
+
+<ul>
+  <li><strong>AI computing</strong> — เน้น heterogeneous computing ด้วย GPU/Ascend และสถาปัตยกรรมอื่น เทรนโมเดลได้เร็วขึ้นโดยไม่มี overhead จาก virtualization layer เพิ่ม GPU linear acceleration ratio และรองรับ distributed training ลูกค้าตัวอย่างเช่น EI services, Rokid, DeepGlint</li>
+  <li><strong>High-performance container batch computing (jobs)</strong> — เน้น pay-per-use ที่จัดสรร/ปลดปล่อยทรัพยากรเร็ว บิลตามสเปกและระยะเวลาใช้งานจริงเพื่อลดต้นทุน และ environment consistency (สภาพแวดล้อมสม่ำเสมอ ซ่อนความซับซ้อนของ dependency) ลูกค้าตัวอย่างเช่น Champion Soft, Chuanyi Technology, Zuimeitianqi</li>
+  <li><strong>Routine and burst traffic processing</strong> — ใช้ auto scaling เร็วในหน่วยวินาทีรองรับ traffic ที่พุ่งสูงเป็นช่วงๆ (peak-hour) โดยให้ CCE รับ routine service load ตามปกติ และให้ CCI มารับช่วง peak-hour traffic เสริม ทำให้ไม่ต้องจองทรัพยากรทิ้งไว้เผื่อ peak ตลอดเวลา ลูกค้าตัวอย่างเช่น Xinchao Media</li>
+</ul>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 3.5</p>
@@ -1737,9 +1835,21 @@
 
 <h3 id="s4-3">4.3 วิธีใช้ SWR — Flow การ Push/Pull Image และ Image Management</h3>
 
-<p>สไลด์สรุป flow การใช้งาน SWR ไว้ 4 ขั้นตอน: <strong>(1) สร้าง organization</strong> เพื่อกำหนดขอบเขตของทีม/หน่วยงาน <strong>(2) obtain image</strong> (ได้ image มาไม่ว่าจะ build เองแล้ว push เข้าไป หรือ pull base image จาก public repository มาปรับใช้) <strong>(3) deploy applications</strong> (นำ image ไป deploy เป็นแอปพลิเคชันจริงบน CCE หรือ CCI) และ <strong>(4) update images</strong> (อัปเดต image เวอร์ชันใหม่เมื่อโค้ดเปลี่ยน)</p>
+<p>สไลด์สรุป flow การใช้งาน SWR ไว้ 4 ขั้นตอน:</p>
 
-<p>ในแง่วิธี <strong>upload image</strong> เข้า SWR สไลด์ระบุ 2 ทาง: <strong>ผ่าน client</strong> (รันคำสั่ง docker เพื่ออัปโหลด image ผ่าน Docker client — แต่ละ layer ของ image ที่อัปโหลดวิธีนี้ห้ามเกิน 10 GB และ Docker client ต้องเป็นเวอร์ชัน 1.11.2 ขึ้นไป) หรือ <strong>ผ่านคอนโซล SWR</strong> (อัปโหลดไฟล์ image ได้สูงสุด 10 ไฟล์ต่อครั้ง แต่ละไฟล์รวมถึงไฟล์ที่ decompress แล้วห้ามเกิน 2 GB และรองรับเฉพาะไฟล์นามสกุล .tar หรือ .tar.gz เท่านั้น)</p>
+<ol>
+  <li><strong>สร้าง organization</strong> — เพื่อกำหนดขอบเขตของทีม/หน่วยงาน</li>
+  <li><strong>Obtain image</strong> — ได้ image มาไม่ว่าจะ build เองแล้ว push เข้าไป หรือ pull base image จาก public repository มาปรับใช้</li>
+  <li><strong>Deploy applications</strong> — นำ image ไป deploy เป็นแอปพลิเคชันจริงบน CCE หรือ CCI</li>
+  <li><strong>Update images</strong> — อัปเดต image เวอร์ชันใหม่เมื่อโค้ดเปลี่ยน</li>
+</ol>
+
+<p>ในแง่วิธี <strong>upload image</strong> เข้า SWR สไลด์ระบุ 2 ทาง:</p>
+
+<ul>
+  <li><strong>ผ่าน client</strong> — รันคำสั่ง docker เพื่ออัปโหลด image ผ่าน Docker client แต่ละ layer ของ image ที่อัปโหลดวิธีนี้ห้ามเกิน 10 GB และ Docker client ต้องเป็นเวอร์ชัน 1.11.2 ขึ้นไป</li>
+  <li><strong>ผ่านคอนโซล SWR</strong> — อัปโหลดไฟล์ image ได้สูงสุด 10 ไฟล์ต่อครั้ง แต่ละไฟล์รวมถึงไฟล์ที่ decompress แล้วห้ามเกิน 2 GB และรองรับเฉพาะไฟล์นามสกุล .tar หรือ .tar.gz เท่านั้น</li>
+</ul>
 
 <p>เมื่อ push private image เข้า SWR แล้ว ยังทำ <strong>shared private image</strong> ได้ด้วย คือแชร์ image ส่วนตัวให้ผู้ใช้คนอื่นเข้าถึงพร้อมให้สิทธิ์การเข้าถึง ผู้ที่ถูกแชร์จะล็อกอินเข้าคอนโซล SWR แล้วดูภาพที่แชร์มาได้ที่เมนู My Images {'>'} Shared Images จากนั้นดูรายละเอียด image tag และคำสั่ง pull image ได้จากหน้ารายละเอียด image สไลด์เน้นย้ำว่ามีแค่บัญชีหรือ IAM user ที่มีสิทธิ์จัดการ private image เท่านั้นที่แชร์ได้ และผู้ที่ถูกแชร์จะได้สิทธิ์แค่ <strong>อ่านและ pull image เท่านั้น</strong> (ไม่ได้สิทธิ์เขียนหรือลบ)</p>
 
@@ -2018,7 +2128,15 @@
 
 <h3 id="s5-3">5.3 Hybrid Cloud</h3>
 
-<p>แอปพลิเคชันและข้อมูลสามารถย้ายไปมาระหว่างเครือข่ายภายในองค์กร (on-premises network) กับคลาวด์ได้อย่างไร้รอยต่อ (seamlessly) ซึ่งช่วยให้จัดสรรทรัพยากร (resource scheduling) และทำ disaster recovery (DR — การกู้คืนระบบหลังภัยพิบัติ) ได้ดีขึ้น สิ่งนี้เป็นไปได้เพราะ 3 ปัจจัย: <strong>(1)</strong> container เป็นสภาพแวดล้อมอิสระ (environment-independent) ทำให้ย้ายไปที่ไหนก็รันได้เหมือนเดิม <strong>(2)</strong> มีการเชื่อมต่อเครือข่าย (network connectivity) ระหว่าง private cloud กับ public cloud ผ่าน Direct Connect หรือ VPN (Virtual Private Network) และ <strong>(3)</strong> สามารถบริหารจัดการ container บน CCE และ private cloud ของตัวเอง<strong>ร่วมกันเป็นภาพเดียว</strong> ได้ (collectively manage) — ไดอะแกรมแสดงว่า SWR ทำหน้าที่กระจาย image และ template ที่เหมือนกัน (identical images and templates) ไปให้ทั้ง Kubernetes cluster บน Huawei Cloud และ Kubernetes cluster ใน IDC (Internet Data Center — ศูนย์ข้อมูลขององค์กรเอง) โดยมี private image repository เป็นตัวกลางเก็บ image ฝั่ง IDC และ R&amp;D/O&amp;M personnel เป็นผู้บริหารจัดการ unified image/cluster/auto scaling/VPC-based interconnection ทั้งสองฝั่งพร้อมกัน</p>
+<p>แอปพลิเคชันและข้อมูลสามารถย้ายไปมาระหว่างเครือข่ายภายในองค์กร (on-premises network) กับคลาวด์ได้อย่างไร้รอยต่อ (seamlessly) ซึ่งช่วยให้จัดสรรทรัพยากร (resource scheduling) และทำ disaster recovery (DR — การกู้คืนระบบหลังภัยพิบัติ) ได้ดีขึ้น สิ่งนี้เป็นไปได้เพราะ 3 ปัจจัย:</p>
+
+<ol>
+  <li><strong>Environment-independent</strong> — container เป็นสภาพแวดล้อมอิสระ ทำให้ย้ายไปที่ไหนก็รันได้เหมือนเดิม</li>
+  <li><strong>Network connectivity</strong> — มีการเชื่อมต่อเครือข่ายระหว่าง private cloud กับ public cloud ผ่าน Direct Connect หรือ VPN (Virtual Private Network)</li>
+  <li><strong>Collectively manage</strong> — สามารถบริหารจัดการ container บน CCE และ private cloud ของตัวเอง<strong>ร่วมกันเป็นภาพเดียว</strong>ได้</li>
+</ol>
+
+<p>ไดอะแกรมแสดงว่า SWR ทำหน้าที่กระจาย image และ template ที่เหมือนกัน (identical images and templates) ไปให้ทั้ง Kubernetes cluster บน Huawei Cloud และ Kubernetes cluster ใน IDC (Internet Data Center — ศูนย์ข้อมูลขององค์กรเอง) โดยมี private image repository เป็นตัวกลางเก็บ image ฝั่ง IDC และ R&amp;D/O&amp;M personnel เป็นผู้บริหารจัดการ unified image/cluster/auto scaling/VPC-based interconnection ทั้งสองฝั่งพร้อมกัน</p>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 5.3</p>
@@ -2145,7 +2263,11 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่ต้องระวัง — ประเด็นที่ข้อสอบเน้นเป็นพิเศษ</p>
-  <p>จากการวิเคราะห์ตัวอย่างข้อสอบ HCCDA มี 2 จุดในบทนี้ที่ถูกถามตรงๆ และควรจำให้แม่น: <strong>(1)</strong> หลังสร้าง CCE cluster แล้ว <strong>network model แก้ไม่ได้</strong> (เช่นเดียวกับ VPC, Container CIDR Block, Service CIDR Block) ต่างจาก Cluster Scale ที่ยังขยายเพิ่มได้ <strong>(2)</strong> CCI เป็น serverless container engine ที่ <strong>ไม่ต้องสร้าง cluster ก่อน</strong> จึงจะใช้งานได้ — ตัวลวงที่มักปรากฏในข้อสอบคือประโยคที่บอกว่า CCI ต้องสร้าง cluster เหมือน CCE ซึ่งผิด</p>
+  <p>จากการวิเคราะห์ตัวอย่างข้อสอบ HCCDA มี 2 จุดในบทนี้ที่ถูกถามตรงๆ และควรจำให้แม่น:</p>
+  <ul>
+    <li>หลังสร้าง CCE cluster แล้ว <strong>network model แก้ไม่ได้</strong> (เช่นเดียวกับ VPC, Container CIDR Block, Service CIDR Block) ต่างจาก Cluster Scale ที่ยังขยายเพิ่มได้</li>
+    <li>CCI เป็น serverless container engine ที่ <strong>ไม่ต้องสร้าง cluster ก่อน</strong> จึงจะใช้งานได้ — ตัวลวงที่มักปรากฏในข้อสอบคือประโยคที่บอกว่า CCI ต้องสร้าง cluster เหมือน CCE ซึ่งผิด</li>
+  </ul>
 </div>
 
 <div class="quiz" data-quiz>
