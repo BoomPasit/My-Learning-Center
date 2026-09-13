@@ -69,9 +69,19 @@
 
 <p>ก่อนจะรู้จัก container ต้องเข้าใจก่อนว่าองค์กรต่างๆ เคย deploy แอปพลิเคชันกันมาอย่างไร สไลด์แบ่งวิวัฒนาการนี้ออกเป็น 4 วิธี จัดเป็น 2 กลุ่ม คือ <strong>วิธีดั้งเดิม (conventional)</strong> และ <strong>วิธีใหม่ (innovative)</strong></p>
 
-<p><strong>กลุ่มวิธีดั้งเดิม</strong> มี 2 แบบ: <strong>วิธีที่ 1 — deploy บน physical server ที่บริหารจัดการโดยคลาวด์</strong> แต่ละเครื่อง (host) รัน OS แยกกันคนละชุดสำหรับแต่ละแอป ปัญหาคือแอปพลิเคชันย้ายขึ้นคลาวด์ได้ยาก ต้องยกทั้งโครงสร้าง physical infrastructure ไปวางบน resource pool ของคลาวด์เลย และทรัพยากรถูกจัดสรรแบบ static ตาม peak requirement (ความต้องการสูงสุด) ทำให้เปลืองทรัพยากรเวลาที่โหลดต่ำ และไม่มีการบริหารจัดการรวมศูนย์ <strong>วิธีที่ 2 — deploy บน VM บนคลาวด์</strong> แอปพลิเคชันแต่ละตัวยังคงอยู่ใน guest OS ของตัวเอง แต่ย้ายขึ้น IaaS (Infrastructure as a Service) platform ได้ด้วยเทคนิค P2V/V2V (physical-to-virtual / virtual-to-virtual) และเริ่มมีการจัดกลุ่มทรัพยากร (tag) เพื่อบริหารจัดการรวมในคลัสเตอร์ได้</p>
+<p><strong>กลุ่มวิธีดั้งเดิม</strong> มี 2 แบบ:</p>
 
-<p><strong>กลุ่มวิธีใหม่</strong> ก็มี 2 แบบเช่นกัน: <strong>วิธีที่ 1 — deploy ด้วย container</strong> แอปพลิเคชันแทบไม่ต้องแก้ไขเลย (unchanged หรือแก้เพียงเล็กน้อย) เพียงห่อ (package) ใส่ container ก็ rollout ได้เร็วและ scale แบบยืดหยุ่น (elastic scaling) ทรัพยากรจัดการแบบผสม (hybrid orchestration) ระหว่าง VM process กับ containerized application <strong>วิธีที่ 2 — cloud native deployment</strong> คือขั้นสุด ต้อง<em>ออกแบบสถาปัตยกรรมแอปใหม่ทั้งหมด</em> (rearchitecting) ให้เป็น microservice-based application วางอยู่บน PaaS microservice framework และ PaaS middleware platform ทำให้บริการมีความคล่องตัวสูง (agile) และจัดสรรทรัพยากรแบบรวมศูนย์และไดนามิกที่ระดับ application layer โดยตรง</p>
+<ul>
+  <li><strong>วิธีที่ 1 — deploy บน physical server ที่บริหารจัดการโดยคลาวด์</strong> — แต่ละเครื่อง (host) รัน OS แยกกันคนละชุดสำหรับแต่ละแอป ปัญหาคือแอปพลิเคชันย้ายขึ้นคลาวด์ได้ยาก ต้องยกทั้งโครงสร้าง physical infrastructure ไปวางบน resource pool ของคลาวด์เลย และทรัพยากรถูกจัดสรรแบบ static ตาม peak requirement (ความต้องการสูงสุด) ทำให้เปลืองทรัพยากรเวลาที่โหลดต่ำ และไม่มีการบริหารจัดการรวมศูนย์</li>
+  <li><strong>วิธีที่ 2 — deploy บน VM บนคลาวด์</strong> — แอปพลิเคชันแต่ละตัวยังคงอยู่ใน guest OS ของตัวเอง แต่ย้ายขึ้น IaaS (Infrastructure as a Service) platform ได้ด้วยเทคนิค P2V/V2V (physical-to-virtual / virtual-to-virtual) และเริ่มมีการจัดกลุ่มทรัพยากร (tag) เพื่อบริหารจัดการรวมในคลัสเตอร์ได้</li>
+</ul>
+
+<p><strong>กลุ่มวิธีใหม่</strong> ก็มี 2 แบบเช่นกัน:</p>
+
+<ul>
+  <li><strong>วิธีที่ 1 — deploy ด้วย container</strong> — แอปพลิเคชันแทบไม่ต้องแก้ไขเลย (unchanged หรือแก้เพียงเล็กน้อย) เพียงห่อ (package) ใส่ container ก็ rollout ได้เร็วและ scale แบบยืดหยุ่น (elastic scaling) ทรัพยากรจัดการแบบผสม (hybrid orchestration) ระหว่าง VM process กับ containerized application</li>
+  <li><strong>วิธีที่ 2 — cloud native deployment</strong> — คือขั้นสุด ต้อง<em>ออกแบบสถาปัตยกรรมแอปใหม่ทั้งหมด</em> (rearchitecting) ให้เป็น microservice-based application วางอยู่บน PaaS microservice framework และ PaaS middleware platform ทำให้บริการมีความคล่องตัวสูง (agile) และจัดสรรทรัพยากรแบบรวมศูนย์และไดนามิกที่ระดับ application layer โดยตรง</li>
+</ul>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 1.1</p>
@@ -476,7 +486,16 @@
 
 <h3 id="s3-2">3.2 Container Runtime</h3>
 
-<p><strong>Runtime (รันไทม์)</strong> คือส่วนที่ทำงานใกล้ชิดกับ OS kernel ที่สุด มีหน้าที่จัดเตรียมสภาพแวดล้อมการทำงานจริงให้ container สไลด์ยกตัวอย่าง runtime ที่ใช้กันจริง 4 ตัว: <strong>runC</strong> — runtime ที่ Docker ปล่อยออกมาในปี 2015 ใช้โดย Docker Engine ในการจัดการ container โดยตรง มีต้นกำเนิดมาจากโปรเจกต์ Libcontainer <strong>rkt</strong> — ทางเลือกยอดนิยมแทน runC พัฒนาโดย CoreOS <strong>Kata Containers</strong> — เกิดจากการรวมโปรเจกต์โอเพนซอร์ส 2 ตัวคือ Intel Clear Containers กับ Hyper runV เปิดตัวปี 2007 และสร้างขึ้นบนพื้นฐานเทคโนโลยี virtualization <strong>gVisor</strong> — ปล่อยโดย Google ในปี 2008 สร้างขึ้นบนพื้นฐาน virtualization เช่นกัน (Kata Containers และ gVisor จึงมีความปลอดภัยด้าน isolation สูงกว่า runtime ทั่วไป เพราะยืมแนวคิดจากโลก VM มาผสม)</p>
+<p><strong>Runtime (รันไทม์)</strong> คือส่วนที่ทำงานใกล้ชิดกับ OS kernel ที่สุด มีหน้าที่จัดเตรียมสภาพแวดล้อมการทำงานจริงให้ container สไลด์ยกตัวอย่าง runtime ที่ใช้กันจริง 4 ตัว:</p>
+
+<ul>
+  <li><strong>runC</strong> — runtime ที่ Docker ปล่อยออกมาในปี 2015 ใช้โดย Docker Engine ในการจัดการ container โดยตรง มีต้นกำเนิดมาจากโปรเจกต์ Libcontainer</li>
+  <li><strong>rkt</strong> — ทางเลือกยอดนิยมแทน runC พัฒนาโดย CoreOS</li>
+  <li><strong>Kata Containers</strong> — เกิดจากการรวมโปรเจกต์โอเพนซอร์ส 2 ตัวคือ Intel Clear Containers กับ Hyper runV เปิดตัวปี 2007 และสร้างขึ้นบนพื้นฐานเทคโนโลยี virtualization</li>
+  <li><strong>gVisor</strong> — ปล่อยโดย Google ในปี 2008 สร้างขึ้นบนพื้นฐาน virtualization เช่นกัน</li>
+</ul>
+
+<p>Kata Containers และ gVisor จึงมีความปลอดภัยด้าน isolation สูงกว่า runtime ทั่วไป เพราะยืมแนวคิดจากโลก VM มาผสม</p>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์) — Docker กับ containerd ต่างกันอย่างไร</p>
@@ -999,13 +1018,20 @@
 
 <h3 id="s5-2">5.2 Cgroups: การจำกัดทรัพยากร</h3>
 
-<p><strong>Cgroup</strong> ย่อมาจาก <strong>Linux Control Group</strong> ทำหน้าที่ตรงข้ามกับ namespace ในแง่ที่ว่า namespace ควบคุม "มองเห็นอะไรได้บ้าง" ส่วน cgroups ควบคุม "ใช้ทรัพยากรได้เท่าไหร่" สไลด์นิยามว่า cgroup จำกัดทรัพยากรระบบ (system resources) ที่ process กลุ่มหนึ่งใช้ได้ โดยยกตัวอย่างทรัพยากรหลักที่คุมได้คือ <strong>CPU, memory (หน่วยความจำ) และ block I/O (blkio, การอ่านเขียนดิสก์)</strong> นอกจากจำกัดปริมาณแล้ว cgroups ยังใช้ควบคุมลำดับความสำคัญ (priority) ของ process รวมถึงสั่งพัก (suspend) หรือคืนสภาพ (restore) process ได้ด้วย</p>
+<p><strong>Cgroup</strong> ย่อมาจาก <strong>Linux Control Group</strong> ทำหน้าที่ตรงข้ามกับ namespace ในแง่ที่ว่า namespace ควบคุม "มองเห็นอะไรได้บ้าง" ส่วน cgroups ควบคุม "ใช้ทรัพยากรได้เท่าไหร่" สไลด์นิยามว่า cgroup จำกัดทรัพยากรระบบ (system resources) ที่ process กลุ่มหนึ่งใช้ได้ โดยยกตัวอย่างทรัพยากรหลักที่คุมได้คือ CPU, memory (หน่วยความจำ) และ block I/O (blkio, การอ่านเขียนดิสก์) นอกจากจำกัดปริมาณแล้ว cgroups ยังใช้ควบคุมลำดับความสำคัญ (priority) ของ process รวมถึงสั่งพัก (suspend) หรือคืนสภาพ (restore) process ได้ด้วย</p>
 
 <p>วิธีใช้งานคือเอา process ที่ต้องการควบคุมไปใส่ไว้ในกลุ่ม cgroup หนึ่ง แล้วกำหนดขีดจำกัดทรัพยากรให้กับกลุ่มนั้นทั้งกลุ่ม ในระดับ Linux จริง cgroups ถูกจัดระเบียบเป็น filesystem ที่ mount ไว้ที่ไดเรกทอรี <code>/sys/fs/cgroup</code> ของ OS — ทรัพยากรทุกชนิดที่ปรากฏอยู่ในไดเรกทอรีนี้สามารถถูกควบคุมผ่าน cgroups ได้ทั้งหมด</p>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์) — ชนิดย่อยของ cgroup ที่ข้อสอบมักถามแยก</p>
-  <p>สไลด์พูดถึง CPU/memory/blkio แบบรวมๆ แต่ข้อสอบ HCCDA มักแยกถามเป็นชนิดย่อยชัดเจน 4 ชนิด: <strong>cpu</strong> — จำกัดสัดส่วนเวลาซีพียู (CPU time) ที่กลุ่ม process ใช้ได้ <strong>cpuset</strong> — ผูก (pin) process ไว้กับ CPU core และ memory node เฉพาะเจาะจง ไม่ให้ scheduler ย้ายไปมา <strong>memory</strong> — จำกัดปริมาณหน่วยความจำสูงสุดที่กลุ่ม process ใช้ได้ ถ้าเกินจะถูก kill (OOM) <strong>blkio</strong> — จำกัดปริมาณการอ่าน/เขียน I/O ต่อดิสก์ ให้กับกลุ่ม process นั้น การจำแนกนี้เป็นจุดที่ข้อสอบชอบถามว่า "cgroup ชนิดไหนควบคุมอะไร" ต้องแยกให้ออกจาก namespace ที่ควบคุมเรื่อง "มองเห็นอะไร" แทน</p>
+  <p>สไลด์พูดถึง CPU/memory/blkio แบบรวมๆ แต่ข้อสอบ HCCDA มักแยกถามเป็นชนิดย่อยชัดเจน 4 ชนิด:</p>
+  <ul>
+    <li><strong>cpu</strong> — จำกัดสัดส่วนเวลาซีพียู (CPU time) ที่กลุ่ม process ใช้ได้</li>
+    <li><strong>cpuset</strong> — ผูก (pin) process ไว้กับ CPU core และ memory node เฉพาะเจาะจง ไม่ให้ scheduler ย้ายไปมา</li>
+    <li><strong>memory</strong> — จำกัดปริมาณหน่วยความจำสูงสุดที่กลุ่ม process ใช้ได้ ถ้าเกินจะถูก kill (OOM)</li>
+    <li><strong>blkio</strong> — จำกัดปริมาณการอ่าน/เขียน I/O ต่อดิสก์ ให้กับกลุ่ม process นั้น</li>
+  </ul>
+  <p>การจำแนกนี้เป็นจุดที่ข้อสอบชอบถามว่า "cgroup ชนิดไหนควบคุมอะไร" ต้องแยกให้ออกจาก namespace ที่ควบคุมเรื่อง "มองเห็นอะไร" แทน</p>
 </div>
 
 <div class="box recap">
@@ -1363,7 +1389,16 @@
 
 <h3 id="s7-1">7.1 Dockerfile คำสั่งหลัก</h3>
 
-<p><strong>Dockerfile</strong> คือเอกสารข้อความ (text document) ที่รวมชุดคำสั่งทั้งหมดที่เรียกผ่าน command line ไว้เพื่อประกอบ (assemble) เป็น image หนึ่งตัว กฎสำคัญที่ต้องจำคือ <strong>ทุกคำสั่งใน Dockerfile จะสร้าง image layer ใหม่ขึ้นมา 1 ชั้นเสมอ</strong> (ตามที่อธิบายไว้ในหัวข้อ 6.2) คอมเมนต์ใน Dockerfile เริ่มต้นด้วยเครื่องหมาย <code>#</code> โครงสร้างพื้นฐานของ Dockerfile อย่างง่ายประกอบด้วย 4 ส่วนหลัก: <strong>base image</strong> (image ตั้งต้น), <strong>maintainer</strong> (ผู้ดูแล image), <strong>image configuration</strong> (การตั้งค่าต่างๆ) และ <strong>คำสั่งที่รันตอน container เริ่มทำงาน</strong> นอกจากนี้ยังมีแนวคิด <strong>build context</strong> คือกลุ่มไฟล์และไดเรกทอรีทั้งหมดที่จะสามารถเข้าถึงได้ระหว่างกระบวนการ build image</p>
+<p><strong>Dockerfile</strong> คือเอกสารข้อความ (text document) ที่รวมชุดคำสั่งทั้งหมดที่เรียกผ่าน command line ไว้เพื่อประกอบ (assemble) เป็น image หนึ่งตัว กฎสำคัญที่ต้องจำคือ <strong>ทุกคำสั่งใน Dockerfile จะสร้าง image layer ใหม่ขึ้นมา 1 ชั้นเสมอ</strong> (ตามที่อธิบายไว้ในหัวข้อ 6.2) คอมเมนต์ใน Dockerfile เริ่มต้นด้วยเครื่องหมาย <code>#</code> โครงสร้างพื้นฐานของ Dockerfile อย่างง่ายประกอบด้วย 4 ส่วนหลัก:</p>
+
+<ul>
+  <li><strong>Base image</strong> — image ตั้งต้น</li>
+  <li><strong>Maintainer</strong> — ผู้ดูแล image</li>
+  <li><strong>Image configuration</strong> — การตั้งค่าต่างๆ</li>
+  <li><strong>คำสั่งที่รันตอน container เริ่มทำงาน</strong></li>
+</ul>
+
+<p>นอกจากนี้ยังมีแนวคิด <strong>build context</strong> คือกลุ่มไฟล์และไดเรกทอรีทั้งหมดที่จะสามารถเข้าถึงได้ระหว่างกระบวนการ build image</p>
 
 <table>
 <caption>คำสั่ง Dockerfile หลัก (เรียบเรียงจากสไลด์หน้า 35)</caption>
@@ -1699,11 +1734,27 @@
 
 <p>นอกจากคำสั่งควบคุมวงจรชีวิตแล้ว สไลด์ยังรวบรวมคำสั่งจัดการ container ที่ใช้บ่อยไว้อีกชุดหนึ่ง แบ่งเป็นกลุ่มตามหน้าที่ได้ดังนี้</p>
 
-<p><strong>กลุ่มรันและตรวจสอบ:</strong> <code>docker run -d -p 8080:80 httpd</code> — รัน container แบบ background (<code>-d</code>) พร้อม map พอร์ต 8080 ของ host เข้ากับพอร์ต 80 ของ container (<code>-p</code>) ถ้ายังไม่มี image ในเครื่อง Docker จะ pull มาจาก registry ให้อัตโนมัติก่อน <code>docker images</code> — แสดงรายการ image ทั้งหมดที่ดาวน์โหลดมาไว้ในเครื่อง <code>docker ps</code> — แสดง container ที่กำลังรันอยู่ ส่วน <code>docker ps -a</code> แสดงทุก container รวมถึงที่หยุดทำงานไปแล้วด้วย</p>
+<p><strong>กลุ่มรันและตรวจสอบ:</strong></p>
+<ul>
+  <li><code>docker run -d -p 8080:80 httpd</code> — รัน container แบบ background (<code>-d</code>) พร้อม map พอร์ต 8080 ของ host เข้ากับพอร์ต 80 ของ container (<code>-p</code>) ถ้ายังไม่มี image ในเครื่อง Docker จะ pull มาจาก registry ให้อัตโนมัติก่อน</li>
+  <li><code>docker images</code> — แสดงรายการ image ทั้งหมดที่ดาวน์โหลดมาไว้ในเครื่อง</li>
+  <li><code>docker ps</code> — แสดง container ที่กำลังรันอยู่ ส่วน <code>docker ps -a</code> แสดงทุก container รวมถึงที่หยุดทำงานไปแล้วด้วย</li>
+</ul>
 
-<p><strong>กลุ่มเข้าถึง container ที่กำลังรัน:</strong> <code>docker attach</code> — เชื่อมต่อ terminal ของผู้ใช้เข้ากับ container ที่กำลังรันอยู่โดยตรง (เหมือนเข้าไปนั่งดูหน้าจอของ container นั้น) <code>docker exec</code> — สั่งรันคำสั่งใหม่ข้างใน container ที่กำลังทำงานอยู่ โดยไม่ต้อง attach ทั้ง session</p>
+<p><strong>กลุ่มเข้าถึง container ที่กำลังรัน:</strong></p>
+<ul>
+  <li><code>docker attach</code> — เชื่อมต่อ terminal ของผู้ใช้เข้ากับ container ที่กำลังรันอยู่โดยตรง (เหมือนเข้าไปนั่งดูหน้าจอของ container นั้น)</li>
+  <li><code>docker exec</code> — สั่งรันคำสั่งใหม่ข้างใน container ที่กำลังทำงานอยู่ โดยไม่ต้อง attach ทั้ง session</li>
+</ul>
 
-<p><strong>กลุ่มตรวจสอบข้อมูลเสริม:</strong> <code>docker inspect</code> — ดึงข้อมูล metadata ของ container หรือ image แบบละเอียด (ใช้ตรวจสอบ PID จริงบน host ได้ตามตัวอย่างในหัวข้อ namespace) <code>docker top</code> — แสดง process ที่กำลังรันอยู่ข้างใน container <code>docker events</code> — ดึง event แบบ real-time จาก host <code>docker port</code> — แสดง port mapping ของ container <code>docker cp</code> — คัดลอกข้อมูลระหว่าง container กับ host</p>
+<p><strong>กลุ่มตรวจสอบข้อมูลเสริม:</strong></p>
+<ul>
+  <li><code>docker inspect</code> — ดึงข้อมูล metadata ของ container หรือ image แบบละเอียด (ใช้ตรวจสอบ PID จริงบน host ได้ตามตัวอย่างในหัวข้อ namespace)</li>
+  <li><code>docker top</code> — แสดง process ที่กำลังรันอยู่ข้างใน container</li>
+  <li><code>docker events</code> — ดึง event แบบ real-time จาก host</li>
+  <li><code>docker port</code> — แสดง port mapping ของ container</li>
+  <li><code>docker cp</code> — คัดลอกข้อมูลระหว่าง container กับ host</li>
+</ul>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 8.2</p>
