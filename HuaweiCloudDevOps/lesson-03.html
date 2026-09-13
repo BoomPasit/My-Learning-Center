@@ -354,6 +354,36 @@
   <p>สไลด์เขียนไว้ว่า "Generally, Docker is used to run containers. rkt can also be used" ซึ่งเป็นข้อมูลค่อนข้างเก่า ปัจจุบัน Kubernetes เวอร์ชันใหม่ (ตั้งแต่ 1.24 เป็นต้นไป) ตัด dockershim (ตัวแปลงให้ Docker คุยกับ CRI ได้) ออกไปแล้ว และหันไปใช้ <strong>containerd</strong> หรือ <strong>CRI-O</strong> เป็น container runtime หลักแทน เพราะทั้งสองตัวคุยผ่าน CRI (Container Runtime Interface) ได้โดยตรงโดยไม่ต้องมีชั้นแปลภาษาเพิ่ม — จุดนี้อาจไม่ได้ออกสอบตรงๆ แต่ถ้าเจอโจทย์เกี่ยวกับ "Docker deprecated" ให้นึกถึงประเด็นนี้</p>
 </div>
 
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.2 — Worker Node Components",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Pod ตัวหนึ่งบน node ควรจะรันอยู่แต่จู่ๆ container ข้างในดับไป component ใดที่คอยตรวจจับและพยายามเริ่ม container นั้นขึ้นใหม่ให้ตรงตามสถานะที่ต้องการ",
+      "options": [
+        {"t": "kubelet เพราะเป็น agent ที่คอยตรวจสอบให้ container ใน Pod รันอยู่จริงตามที่ master สั่งไว้เสมอ", "why": "ถูกต้อง — kubelet ทำหน้าที่นี้โดยตรง มันเฝ้าดู Pod spec ที่ node ของตัวเองต้องรัน แล้วพยายามทำให้สถานะจริงตรงกับที่ต้องการเสมอ รวมถึงเริ่ม container ใหม่เมื่อมันดับไป"},
+        {"t": "kube-proxy เพราะรับผิดชอบเรื่อง load balancing ของ Pod", "why": "ผิด — kube-proxy จัดการเรื่อง network/load balancing ระหว่าง Pod และ Service ไม่ได้มีหน้าที่ restart container ที่ดับไป"},
+        {"t": "Add-on เพราะเป็นส่วนเสริมที่ดูแลสุขภาพของคลัสเตอร์ทั้งหมด", "why": "ผิด — Add-on คือส่วนเสริมทั่วไปอย่าง DNS หรือ dashboard ไม่ใช่ตัวที่ดูแล lifecycle ของ container โดยตรง"},
+        {"t": "Container runtime เพียงอย่างเดียวโดยไม่ต้องมี kubelet เกี่ยวข้อง", "why": "ผิด — container runtime (เช่น containerd) เป็นแค่ตัวรัน container จริงตามคำสั่ง แต่คนตัดสินใจว่าต้อง restart เมื่อไรคือ kubelet ที่สั่งงานผ่าน CRI"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "kube-proxy อยู่ในกลุ่ม Master node component เช่นเดียวกับ kube-apiserver",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุ kube-proxy เป็นหนึ่งใน Worker Node Components ไม่ใช่ Master node component"},
+        {"t": "ผิด", "why": "ถูกต้อง — kube-proxy อยู่ฝั่ง worker node ทำหน้าที่ load balancing และจัดการทางเข้าออกของ Service ส่วน kube-apiserver อยู่ฝั่ง master node (control plane)"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
 <h3 id="s2-3">2.3 CRI, CNI, CSI: ประตูเชื่อมต่อแบบ pluggable</h3>
 
 <p>Kubernetes ถูกออกแบบให้ทำหน้าที่เหมือน "ระบบปฏิบัติการของโลก cloud native" คือเป็นแพลตฟอร์มกลางที่ไม่ผูกติดกับผู้ให้บริการรายใดรายหนึ่ง เพื่อให้ระบบขยายตัวและเปลี่ยน backend ได้ง่าย Kubernetes จึงกำหนดอินเทอร์เฟซมาตรฐาน 3 ตัว:</p>
@@ -592,6 +622,36 @@
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
   <p>รูปแบบที่นิยมมากคือ <strong>sidecar pattern</strong> — Pod หนึ่งมี container หลัก (main container) กับ container เสริมอีก 1-2 ตัวที่ไม่ได้ทำหน้าที่หลักของแอป แต่ช่วยงานเสริม เช่น container ที่คอย sync ไฟล์ log ไปเก็บที่อื่น หรือ container ที่ทำหน้าที่เป็น service mesh proxy (เช่นที่จะเจอในบท Istio ถัดๆ ไป) เพราะ container ในกล่องเดียวกันคุยกันผ่าน localhost ได้ทันที การเขียน sidecar จึงง่ายกว่าการแยกเป็นคนละ Pod มาก</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.1 — Pod",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แอปหลัก (main container) ต้องการ container เสริมที่คอยอ่าน log ไฟล์แล้วส่งออกไปเก็บที่ระบบภายนอกแบบ real-time โดยสื่อสารกันผ่าน localhost ได้ทันทีไม่ต้องตั้งค่าเครือข่ายเพิ่ม ควรออกแบบอย่างไรตามหลักการของ Pod",
+      "options": [
+        {"t": "ใส่ทั้งสอง container ไว้ใน Pod เดียวกัน เพราะ container ในกล่องเดียวกันใช้ network namespace ร่วมกัน คุยผ่าน localhost ได้เลย", "why": "ถูกต้อง — นี่คือเหตุผลหลักข้อหนึ่งที่ Kubernetes ออกแบบให้มี Pod เป็นชั้นกลาง container ที่อยู่ Pod เดียวกันแชร์ network namespace จึงคุยกันผ่าน localhost ได้ทันทีโดยไม่ต้องตั้งค่าเพิ่ม ตรงกับ sidecar pattern พอดี"},
+        {"t": "แยก container ทั้งสองไว้คนละ Pod แล้วตั้งค่า Service เชื่อมกัน", "why": "ผิด — วิธีนี้ทำได้แต่ซับซ้อนกว่ามากและช้ากว่า เพราะต้องผ่านเครือข่ายจริงแทนที่จะคุยผ่าน localhost ในกล่องเดียวกัน ขัดกับเหตุผลที่ Pod ถูกออกแบบมา"},
+        {"t": "รัน container เสริมบน node อื่นเพื่อกระจายโหลด", "why": "ผิด — container ใน Pod เดียวกันจะถูก schedule ไปที่ node เดียวกันเสมอ ไม่แยกกันไปคนละ node การพยายามแยก node จะขัดกับกลไกพื้นฐานของ Pod"},
+        {"t": "ไม่จำเป็นต้องใช้ container แยก เขียนโค้ดอ่าน log ผนวกเข้าไปในแอปหลักโดยตรง", "why": "ผิด — แม้ทำได้แต่ผิดหลักการที่โจทย์ต้องการสาธิต (sidecar pattern) และทำให้โค้ดแอปหลักปนกับ logic ที่ไม่เกี่ยวกับหน้าที่หลักของมัน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Pod กับ container คือสิ่งเดียวกัน เพียงแค่เรียกคนละชื่อในบริบทของ Kubernetes",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — Pod ไม่ใช่ container Pod เป็นกล่องห่อหุ้มที่บรรจุ container ตั้งแต่ 1 ตัวขึ้นไป และเป็นหน่วยที่เล็กที่สุดที่ Kubernetes นำไป schedule/deploy ได้ ไม่ใช่ container โดยตรง"},
+        {"t": "ผิด", "why": "ถูกต้อง — Pod เป็นแนวคิดที่ห่อหุ้ม container ตั้งแต่ 1 ตัวขึ้นไปไว้ด้วยกัน Kubernetes จัดการที่ระดับ Pod ไม่ใช่ระดับ container โดยตรง"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
 </div>
 
 <h3 id="s3-2">3.2 Label และ Selector: ระบบจัดกลุ่มของ Kubernetes</h3>
@@ -1347,6 +1407,36 @@ spec:
 
 <p>พูดให้ชัดคือ Service ทำหน้าที่เป็น "หน้ากาก" ที่คงที่ ปิดบังความผันผวนของ Pod ด้านหลังไว้ ไม่ว่า Pod จะถูกสร้างใหม่กี่ครั้ง ตราบใดที่ label ยังตรงกับ selector ของ Service ผู้ใช้ที่เรียก Service ก็ไม่ต้องรับรู้หรือสนใจความเปลี่ยนแปลงนั้นเลย</p>
 
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.1 — ทำไมต้องมี Service",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Deployment ตัวหนึ่งเพิ่งขยาย (scale) จำนวน Pod จาก 3 เป็น 6 ตัว ทำให้เกิด Pod ใหม่ 3 ตัวที่มี IP ต่างจากเดิมทั้งหมด แอปฝั่ง frontend ที่เรียกใช้งานอยู่จะได้รับผลกระทบอย่างไรถ้ามีการตั้งค่า Service ไว้ถูกต้องแล้ว",
+      "options": [
+        {"t": "ไม่ได้รับผลกระทบเลย เพราะ frontend เรียกผ่าน IP ของ Service ที่คงที่ ส่วน Service จะกระจายโหลดไปยัง Pod ทุกตัว (รวมของใหม่) ให้อัตโนมัติ", "why": "ถูกต้อง — นี่คือจุดประสงค์หลักของ Service คือให้ IP/port คงที่เป็นหน้ากากบัง Pod ที่ผันผวนอยู่ข้างหลัง frontend ไม่ต้องรู้หรือแก้ config เลยเมื่อ Pod เปลี่ยน"},
+        {"t": "frontend ต้องอัปเดต config ให้รู้จัก IP ใหม่ของ Pod ทั้ง 3 ตัวที่เพิ่มเข้ามา", "why": "ผิด — นี่คือปัญหาที่ Service ถูกออกแบบมาเพื่อแก้โดยเฉพาะ ถ้าต้องอัปเดต IP ทุกครั้งที่ Pod เปลี่ยน แสดงว่าไม่ได้ใช้ Service เรียกผ่าน Pod IP ตรงๆ ซึ่งไม่ใช่แนวทางที่ถูกต้อง"},
+        {"t": "ระบบจะปฏิเสธการเชื่อมต่อจนกว่า Pod ใหม่ทั้ง 3 ตัวจะพร้อม", "why": "ผิด — Service จะส่ง traffic ไปยัง Pod ที่พร้อมใช้งาน (ready) เท่านั้นโดยอัตโนมัติ ไม่ใช่ปฏิเสธการเชื่อมต่อทั้งหมด"},
+        {"t": "ต้องสร้าง Service ใหม่ทุกครั้งที่จำนวน Pod เปลี่ยน", "why": "ผิด — Service ใช้ label selector ในการเล็งเป้ากลุ่ม Pod ไม่ใช่ระบุจำนวนหรือ IP ตรงๆ จึงไม่ต้องสร้างใหม่เมื่อจำนวน Pod เปลี่ยน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Service เลือกกลุ่ม Pod เป้าหมายด้วยการระบุ IP address ของแต่ละ Pod โดยตรง",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — Service เลือกกลุ่ม Pod ด้วย label selector ไม่ใช่การระบุ IP ตรงๆ เพราะ IP ของ Pod เปลี่ยนแปลงได้ตลอดเวลา การอิง IP ตรงจะพังทันทีที่ Pod ถูกสร้างใหม่"},
+        {"t": "ผิด", "why": "ถูกต้อง — Service ใช้ label selector (เหมือนที่อธิบายในหัวข้อ 3.2) เพื่อนิยามกลุ่ม Pod เป้าหมายแบบเชิงตรรกะ ไม่ผูกกับ IP ที่เปลี่ยนแปลงได้ของ Pod แต่ละตัว"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
 <h3 id="s5-2">5.2 ClusterIP, NodePort, LoadBalancer, Headless Service</h3>
 
 <p>Kubernetes รองรับ Service หลายรูปแบบ แต่ละแบบตอบโจทย์ "ใครเข้าถึงได้บ้าง" ต่างกัน:</p>
@@ -1526,6 +1616,36 @@ spec:
 <tr><td><strong>ใช้เมื่อไร</strong></td><td>สื่อสารภายในระหว่าง microservice</td><td>เปิดให้เข้าถึงจากภายนอกแบบง่าย/ทดสอบ</td><td>บริการ production ที่ต้องเปิดสู่อินเทอร์เน็ต</td><td>คู่กับ StatefulSet ให้เชื่อมต่อ Pod เจาะจงตัว</td><td>ต้องแยกเส้นทางตาม path/domain หลาย Service</td></tr>
 </tbody>
 </table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.4 — เลือก Service/Ingress ให้ตรงโจทย์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม QA ต้องการทดสอบ backend service ตัวหนึ่งจากเครื่องส่วนตัวนอกคลัสเตอร์แบบเร็วๆ ชั่วคราวโดยไม่ต้องตั้งค่า load balancer หรือ Ingress controller เพิ่ม จากตารางเปรียบเทียบ ควรเลือกชนิดใด",
+      "options": [
+        {"t": "NodePort เพราะเปิดพอร์ตให้เข้าถึงจากภายนอกผ่าน IP ของ node ได้ทันทีโดยไม่ต้องตั้งค่าเพิ่ม เหมาะกับการทดสอบชั่วคราว", "why": "ถูกต้อง — ตามตาราง NodePort ระบุไว้ตรงๆ ว่า 'เปิดให้เข้าถึงจากภายนอกแบบง่าย/ทดสอบ' ไม่ต้องพึ่งตัวกระจายโหลดภายนอกหรือ Ingress controller เหมาะกับสถานการณ์ทดสอบชั่วคราวพอดี"},
+        {"t": "ClusterIP เพราะเป็นค่า default ที่ตั้งค่าง่ายที่สุด", "why": "ผิด — ตามตาราง ClusterIP เข้าถึงได้จากภายในคลัสเตอร์เท่านั้น เครื่องส่วนตัวนอกคลัสเตอร์ของ QA จะเชื่อมต่อไม่ได้เลย"},
+        {"t": "LoadBalancer เพราะเปิดสู่อินเทอร์เน็ตสาธารณะได้", "why": "ผิด — LoadBalancer ใช้ได้จริงแต่ต้องพึ่งตัวกระจายโหลดภายนอก (มักมีค่าใช้จ่ายและตั้งค่านานกว่า) เกินความจำเป็นสำหรับการทดสอบชั่วคราวตามที่โจทย์ระบุว่า 'ไม่ต้องตั้งค่าเพิ่ม'"},
+        {"t": "Headless Service เพราะไม่มี cluster IP จึงเข้าถึงจากภายนอกได้ง่ายกว่า", "why": "ผิด — ตามตาราง Headless เข้าถึงได้จากภายในคลัสเตอร์เท่านั้นเหมือน ClusterIP การไม่มี cluster IP ไม่ได้แปลว่าเข้าถึงจากภายนอกได้"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "จากตาราง Headless Service ทำงานที่ layer 7 เหมือน Ingress เพราะทั้งคู่ไม่มี cluster IP แบบธรรมดา",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ตามตาราง Headless ทำงานที่ layer 4 เหมือน Service แบบอื่นๆ มีแค่ Ingress เท่านั้นที่ทำงานที่ layer 7 การไม่มี cluster IP ของ Headless เป็นคนละประเด็นกับ layer ที่ทำงาน"},
+        {"t": "ผิด", "why": "ถูกต้อง — ตามตาราง Headless อยู่ layer 4 เหมือน ClusterIP/NodePort/LoadBalancer มีแค่ Ingress ตัวเดียวที่อยู่ layer 7 การไม่มี cluster IP ของ Headless เป็นเรื่องของการ resolve DNS ตรงไปที่ Pod ไม่เกี่ยวกับ layer"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
 </div>
 
 <div class="box recap">

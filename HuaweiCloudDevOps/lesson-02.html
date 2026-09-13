@@ -1216,6 +1216,47 @@
 
 <p>สไลด์ระบุด้วยว่ามี UnionFS หลายชนิดในโลก Linux เช่น <strong>AUFS</strong>, <strong>OverlayFS</strong> และ <strong>Btrfs</strong> — Docker เคยใช้ AUFS เป็นค่าเริ่มต้นในยุคแรก แต่ปัจจุบัน <strong>overlay2</strong> เข้ามาแทนที่ aufs กลายเป็น storage engine เริ่มต้น (default) ของ Docker แล้ว OverlayFS ถูกอธิบายว่าเป็น "stacking file system" คือมันไม่ได้จัดการพื้นที่ดิสก์โดยตรง แต่พึ่งพา (depends on) filesystem จริงที่อยู่ข้างใต้อีกที (เช่น ext4fs หรือ xfs) แล้วทำหน้าที่แค่ผสาน (combine) หลายไดเรกทอรีจาก filesystem ข้างใต้นั้นให้แสดงผลรวมกันเป็นภาพเดียว — นี่คือเทคนิคที่สไลด์เรียกว่า "joint mounting technology"</p>
 
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.2 — Image Layers และ UnionFS",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมมี container 50 ตัวที่รันจาก image เดียวกัน (เช่น nginx:1.25) แต่ละตัวมีการเปลี่ยนแปลงไฟล์ config เล็กน้อยต่างกัน เหตุใดเครื่องจึงไม่ต้องเก็บ image เต็มชุด 50 ชุดแยกกัน",
+      "options": [
+        {"t": "เพราะ container ทุกตัวแชร์ read-only image layer ชุดเดียวกัน ต่างกันแค่ writable layer ของตัวเองเท่านั้น", "why": "ถูกต้อง — image layer เป็น read-only และแชร์กันได้ระหว่างหลาย container ผ่าน UnionFS แต่ละ container เพิ่มแค่ writable layer เล็กๆ ของตัวเองไว้บนสุด ไม่ต้องคัดลอก layer ล่างซ้ำ"},
+        {"t": "เพราะ Docker บีบอัด (compress) image ให้เล็กลงอัตโนมัติทุกครั้งที่สร้าง container ใหม่", "why": "ผิด — Docker ไม่ได้บีบอัด image ใหม่ทุกครั้งที่สร้าง container กลไกที่แท้จริงคือการแชร์ read-only layer ร่วมกันผ่าน UnionFS ไม่ใช่การบีบอัด"},
+        {"t": "เพราะ container ทั้ง 50 ตัวใช้ kernel เดียวกัน จึงไม่ต้องมี image แยก", "why": "ผิด — การ share kernel เป็นคนละเรื่องกับการแชร์ image layer การ share kernel คือสิ่งที่ทำให้ container เบากว่า VM แต่ไม่ได้อธิบายว่าทำไม image ไม่ต้องคัดลอกซ้ำ"},
+        {"t": "เพราะแต่ละ container จะดาวน์โหลด image ใหม่จาก registry ทุกครั้งที่ต้องการ", "why": "ผิด — ถ้าต้องดาวน์โหลดใหม่ทุกครั้งจะยิ่งช้าและกินพื้นที่มากกว่าเดิม ตรงข้ามกับสิ่งที่เกิดขึ้นจริงคือ layer ที่มีอยู่แล้วถูกนำมาใช้ซ้ำ"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "แต่ละคำสั่ง (command) ใน Dockerfile จะสร้าง writable layer ใหม่ขึ้นมาหนึ่งชั้นเสมอ",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — แต่ละคำสั่งใน Dockerfile สร้าง read-only image layer ใหม่ ไม่ใช่ writable layer ส่วน writable layer มีแค่ชั้นเดียวและถูกเพิ่มตอน container ถูกรันขึ้นมาจริงเท่านั้น"},
+        {"t": "ผิด", "why": "ถูกต้อง — แต่ละคำสั่งใน Dockerfile สร้าง read-only layer ใหม่หนึ่งชั้น ส่วน writable layer มีเพียงชั้นเดียวและถูกเพิ่มเข้ามาตอนสร้าง container จากภาพนั้น ไม่ใช่ตอน build image"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "Docker ปัจจุบันใช้ storage engine (UnionFS) ใดเป็นค่าเริ่มต้นแทนที่ AUFS ที่เคยใช้ในยุคแรก",
+      "options": [
+        {"t": "overlay2", "why": "ถูกต้อง — สไลด์ระบุว่า overlay2 เข้ามาแทนที่ AUFS กลายเป็น storage engine เริ่มต้นของ Docker ในปัจจุบัน"},
+        {"t": "Btrfs", "why": "ผิด — Btrfs เป็นหนึ่งใน UnionFS ที่สไลด์กล่าวถึงว่ามีอยู่ในโลก Linux แต่ไม่ใช่ค่า default ปัจจุบันของ Docker"},
+        {"t": "AUFS", "why": "ผิด — AUFS คือค่าเริ่มต้นเดิมในยุคแรกที่ถูกแทนที่ไปแล้ว ไม่ใช่ค่าเริ่มต้นปัจจุบัน"},
+        {"t": "ext4fs", "why": "ผิด — ext4fs เป็น filesystem จริงที่อยู่ข้างใต้ที่ OverlayFS พึ่งพา (depends on) ไม่ใช่ตัว UnionFS เอง"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
 <h3 id="s6-3">6.3 OverlayFS: lowerdir, upperdir, merged</h3>
 
 <p>OverlayFS มี 3 บทบาทสำคัญที่ต้องจำ: <strong>lowerdir</strong> คือชั้นที่อ่านได้อย่างเดียว (read-only) ผู้ใช้แก้ไขไฟล์ในชั้นนี้ไม่ได้เลย — นี่คือ image layers ทั้งหมดที่มาจาก Dockerfile <strong>upperdir</strong> คือชั้นที่อ่านและเขียนได้ (readable and writable) ผู้ใช้แก้ไขไฟล์ที่ชั้นนี้ได้ — นี่คือ writable container layer นั่นเอง และ <strong>merged</strong> คือชั้นที่ใช้ผสานไฟล์จากทั้ง lowerdir และ upperdir เข้าด้วยกันเพื่อแสดงผลให้ผู้ใช้เห็นเป็นภาพเดียว</p>

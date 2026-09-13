@@ -131,18 +131,29 @@
 </figure>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 1.1 — วิวัฒนาการ Service Governance",
   "questions": [
     {
       "type": "mc",
       "q": "ทีมหนึ่งใช้ SDK ตัวเดียวกันเพื่อทำ service discovery และ circuit breaking ในทุกบริการของตัวเอง ต่อมาต้องการเพิ่มบริการใหม่ที่ทีมอื่นเขียนด้วยภาษาที่ SDK ตัวนี้ไม่รองรับ ปัญหานี้ตรงกับข้อเสียข้อใดของแนวทาง SDK ตามสไลด์มากที่สุด",
       "options": [
-        {"t": "SDK language binding — SDK ผูกกับภาษาใดภาษาหนึ่ง บริการที่ใช้ภาษาอื่นจึงใช้ SDK ตัวเดิมไม่ได้", "why": "ถูกต้อง — สไลด์หน้า 8 ระบุตรงว่าข้อเสียของแนวทาง SDK คือ 'SDK language binding' บริการที่เขียนด้วยภาษาอื่นจึงต้องหา SDK คนละตัว หรือเขียน governance logic เองใหม่ ซึ่งขัดกับเป้าหมายเดิมที่อยากลดโค้ดซ้ำ"},
-        {"t": "Complex O&M — เพราะการดูแลระบบยากขึ้นเสมอเมื่อมีบริการเพิ่ม", "why": "ผิด — Complex O&M เป็นข้อเสียของยุคที่ 1 (ฝังในโค้ด) ไม่ใช่ยุค SDK และปัญหาในโจทย์เจาะจงเรื่องภาษาโปรแกรมมิงไม่ตรงกัน ไม่ใช่ความยากในการดูแลระบบทั่วไป"},
-        {"t": "Proxy performance and resource overhead — เพราะ SDK กินทรัพยากรเพิ่ม", "why": "ผิด — นี่คือข้อเสียของยุคที่ 3 (sidecar) ไม่ใช่ SDK และปัญหาในโจทย์ไม่เกี่ยวกับทรัพยากร แต่เกี่ยวกับภาษาโปรแกรมมิงที่เข้ากันไม่ได้"},
-        {"t": "Redundant code — เพราะโค้ด governance ซ้ำกันในทุกบริการ", "why": "ผิด — Redundant code เป็นข้อเสียของยุคที่ 1 (ฝังในโค้ด) ซึ่งเป็นปัญหาที่ SDK แก้ไปแล้วบางส่วน ไม่ใช่ปัญหาที่โจทย์อธิบาย"}
+        {
+          "t": "SDK language binding — SDK ผูกกับภาษาใดภาษาหนึ่ง บริการที่ใช้ภาษาอื่นจึงใช้ SDK ตัวเดิมไม่ได้",
+          "why": "ถูกต้อง — สไลด์หน้า 8 ระบุตรงว่าข้อเสียของแนวทาง SDK คือ 'SDK language binding' บริการที่เขียนด้วยภาษาอื่นจึงต้องหา SDK คนละตัว หรือเขียน governance logic เองใหม่ ซึ่งขัดกับเป้าหมายเดิมที่อยากลดโค้ดซ้ำ"
+        },
+        {
+          "t": "Complex O&M — เพราะการดูแลระบบยากขึ้นเสมอเมื่อมีบริการเพิ่ม",
+          "why": "ผิด — Complex O&M เป็นข้อเสียของยุคที่ 1 (ฝังในโค้ด) ไม่ใช่ยุค SDK และปัญหาในโจทย์เจาะจงเรื่องภาษาโปรแกรมมิงไม่ตรงกัน ไม่ใช่ความยากในการดูแลระบบทั่วไป"
+        },
+        {
+          "t": "Proxy performance and resource overhead — เพราะ SDK กินทรัพยากรเพิ่ม",
+          "why": "ผิด — นี่คือข้อเสียของยุคที่ 3 (sidecar) ไม่ใช่ SDK และปัญหาในโจทย์ไม่เกี่ยวกับทรัพยากร แต่เกี่ยวกับภาษาโปรแกรมมิงที่เข้ากันไม่ได้"
+        },
+        {
+          "t": "Redundant code — เพราะโค้ด governance ซ้ำกันในทุกบริการ",
+          "why": "ผิด — Redundant code เป็นข้อเสียของยุคที่ 1 (ฝังในโค้ด) ซึ่งเป็นปัญหาที่ SDK แก้ไปแล้วบางส่วน ไม่ใช่ปัญหาที่โจทย์อธิบาย"
+        }
       ],
       "correct": 0
     },
@@ -150,14 +161,19 @@
       "type": "tf",
       "q": "ตามสไลด์ ข้อดีข้อหนึ่งของการทำ service governance ผ่าน sidecar/service mesh คือบริการต่าง ๆ ไม่ได้รับผลกระทบเมื่อมีการอัปเกรด governance logic",
       "options": [
-        {"t": "ถูก", "why": "ถูกต้อง — สไลด์หน้า 9 ระบุข้อดี 'services not impacted by governance logic upgrades' เพราะ governance logic อยู่ใน sidecar ซึ่งเป็นคนละ process กับแอป การอัปเกรด sidecar จึงไม่ต้อง build/deploy โค้ดแอปใหม่"},
-        {"t": "ผิด", "why": "ผิด — สไลด์ระบุตรงข้ามกับข้อความนี้ นี่คือหนึ่งในข้อดีเด่นของ service mesh เมื่อเทียบกับแนวทาง SDK ที่ต้อง build บริการใหม่ทุกตัวเมื่ออัปเกรด SDK"}
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 9 ระบุข้อดี 'services not impacted by governance logic upgrades' เพราะ governance logic อยู่ใน sidecar ซึ่งเป็นคนละ process กับแอป การอัปเกรด sidecar จึงไม่ต้อง build/deploy โค้ดแอปใหม่"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตรงข้ามกับข้อความนี้ นี่คือหนึ่งในข้อดีเด่นของ service mesh เมื่อเทียบกับแนวทาง SDK ที่ต้อง build บริการใหม่ทุกตัวเมื่ออัปเกรด SDK"
+        }
       ],
       "correct": 0
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -177,33 +193,49 @@
 <p>สไลด์หน้า 12 แนะนำ service mesh ที่มีชื่อเสียง 4 ตัว: <strong>Istio</strong> (พัฒนาร่วมกันโดย Lyft, IBM และ Google ใช้ Envoy เป็น proxy รองรับ fault tolerance, canary deployment, A/B testing และ monitoring), <strong>Linkerd</strong> (service mesh ตัวแรกของโลก เปิดตัวปี 2016 แยกออกมาจาก library ของ Twitter), <strong>Envoy</strong> (สร้างที่ Lyft เป็น data plane ที่ออกแบบมาสำหรับ service mesh โดยเฉพาะ — Istio เองก็ใช้ Envoy เป็น proxy), และ <strong>HashiCorp Consul</strong> (เวอร์ชัน 1.2 มีฟีเจอร์ Connect ที่รองรับ service encryption และ identity-based authorization)</p>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 1.2 — นิยาม Service Mesh",
   "questions": [
     {
       "type": "mc",
       "q": "นักพัฒนาคนหนึ่งเข้าใจผิดว่า 'service mesh คือ library ที่ต้อง import เข้าไปในโค้ดแอปเหมือน SDK' ข้อความใดต่อไปนี้แก้ความเข้าใจผิดนี้ได้ถูกต้องที่สุด",
       "options": [
-        {"t": "ผิด service mesh implement เป็น lightweight network proxy ที่ deploy คู่กับโค้ดแอปโดยแอปไม่ต้องรู้ตัว ไม่ใช่ library ที่ import เข้าโค้ด", "why": "ถูกต้อง — สไลด์หน้า 10 ระบุตรงว่า service mesh 'is typically implemented as an array of lightweight network proxies that are deployed alongside application code, without the application needing to be aware' นี่คือความต่างพื้นฐานจาก SDK ที่ต้อง import เข้าโค้ดโดยตรง"},
-        {"t": "ถูก เพราะ service mesh ก็ต้องเขียนโค้ดเพิ่มในแอปเหมือน SDK ทุกประการ", "why": "ผิด — คำอธิบายนี้ตรงข้ามกับนิยามในสไลด์ ซึ่งเน้นว่า service mesh ทำงานแบบ 'application unawareness' คือแอปไม่รู้ตัวว่ามี proxy อยู่เลย ไม่ต้องแก้โค้ดเพิ่ม"},
-        {"t": "ถูกบางส่วน เพราะต้อง import บางฟังก์ชันเท่านั้น", "why": "ผิด — ไม่มีการ import ใด ๆ เข้าโค้ดแอปเลยตามนิยามของ service mesh คุณสมบัติข้อ 'application unawareness' หมายความตรงตัวว่าแอปไม่ต้องรู้จักหรือแก้ไขอะไรเพื่อให้ mesh ทำงาน"},
-        {"t": "ไม่เกี่ยวกัน เพราะ service mesh เป็นเรื่องของฮาร์ดแวร์เครือข่ายเท่านั้น", "why": "ผิด — service mesh เป็น software infrastructure layer ที่ทำงานระดับ proxy ไม่ใช่ฮาร์ดแวร์เครือข่าย และเกี่ยวข้องโดยตรงกับสถาปัตยกรรมซอฟต์แวร์ของระบบ microservice"}
+        {
+          "t": "ถูก เพราะ service mesh ก็ต้องเขียนโค้ดเพิ่มในแอปเหมือน SDK ทุกประการ",
+          "why": "ผิด — คำอธิบายนี้ตรงข้ามกับนิยามในสไลด์ ซึ่งเน้นว่า service mesh ทำงานแบบ 'application unawareness' คือแอปไม่รู้ตัวว่ามี proxy อยู่เลย ไม่ต้องแก้โค้ดเพิ่ม"
+        },
+        {
+          "t": "ผิด service mesh implement เป็น lightweight network proxy ที่ deploy คู่กับโค้ดแอปโดยแอปไม่ต้องรู้ตัว ไม่ใช่ library ที่ import เข้าโค้ด",
+          "why": "ถูกต้อง — สไลด์หน้า 10 ระบุตรงว่า service mesh 'is typically implemented as an array of lightweight network proxies that are deployed alongside application code, without the application needing to be aware' นี่คือความต่างพื้นฐานจาก SDK ที่ต้อง import เข้าโค้ดโดยตรง"
+        },
+        {
+          "t": "ถูกบางส่วน เพราะต้อง import บางฟังก์ชันเท่านั้น",
+          "why": "ผิด — ไม่มีการ import ใด ๆ เข้าโค้ดแอปเลยตามนิยามของ service mesh คุณสมบัติข้อ 'application unawareness' หมายความตรงตัวว่าแอปไม่ต้องรู้จักหรือแก้ไขอะไรเพื่อให้ mesh ทำงาน"
+        },
+        {
+          "t": "ไม่เกี่ยวกัน เพราะ service mesh เป็นเรื่องของฮาร์ดแวร์เครือข่ายเท่านั้น",
+          "why": "ผิด — service mesh เป็น software infrastructure layer ที่ทำงานระดับ proxy ไม่ใช่ฮาร์ดแวร์เครือข่าย และเกี่ยวข้องโดยตรงกับสถาปัตยกรรมซอฟต์แวร์ของระบบ microservice"
+        }
       ],
-      "correct": 0
+      "correct": 1
     },
     {
       "type": "tf",
       "q": "ตามสไลด์ Envoy เป็น service mesh ที่แยกทำงานอิสระ ไม่เกี่ยวข้องกับ Istio เลย",
       "options": [
-        {"t": "ถูก", "why": "ผิด — สไลด์หน้า 12 ระบุว่า Envoy คือ data plane ที่ Istio ใช้เป็น proxy ('Istio leverages proxies, such as Envoy, to control all traffic') Envoy จึงเป็นส่วนประกอบสำคัญของ Istio ไม่ใช่สิ่งที่แยกขาดจากกัน"},
-        {"t": "ผิด", "why": "ถูกต้อง — Envoy ถูกสร้างที่ Lyft เป็น data plane ที่ออกแบบมาสำหรับ service mesh โดยเฉพาะ และ Istio เองก็นำ Envoy มาใช้เป็น proxy หลักในสถาปัตยกรรมของตัวเอง (ดูรายละเอียดในหัวข้อ 2.2)"}
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 12 ระบุว่า Envoy คือ data plane ที่ Istio ใช้เป็น proxy ('Istio leverages proxies, such as Envoy, to control all traffic') Envoy จึงเป็นส่วนประกอบสำคัญของ Istio ไม่ใช่สิ่งที่แยกขาดจากกัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Envoy ถูกสร้างที่ Lyft เป็น data plane ที่ออกแบบมาสำหรับ service mesh โดยเฉพาะ และ Istio เองก็นำ Envoy มาใช้เป็น proxy หลักในสถาปัตยกรรมของตัวเอง (ดูรายละเอียดในหัวข้อ 2.2)"
+        }
       ],
       "correct": 1
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -238,33 +270,49 @@
 </div>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 1.3 — Service Mesh vs SDK",
   "questions": [
     {
       "type": "mc",
       "q": "ทีม DevOps ต้องการอัปเกรด policy การทำ circuit breaking ของทั้งระบบให้เข้มงวดขึ้น โดยไม่ต้องการให้บริการที่กำลังรันอยู่หยุดทำงานหรือถูก build ใหม่แม้แต่ตัวเดียว ระหว่างแนวทาง SDK กับ service mesh แนวทางใดตอบโจทย์นี้ได้ตรงที่สุด และเพราะอะไร",
       "options": [
-        {"t": "SDK เพราะ SDK รองรับ graceful upgrade ได้ดีกว่า service mesh", "why": "ผิด — ตารางเปรียบเทียบระบุตรงข้าม SDK มีข้อจำกัดว่า 'graceful upgrades hard' (อัปเกรดแบบไม่กระทบบริการทำยาก) ต้อง restart หลังอัปเดต config"},
-        {"t": "Service mesh เพราะรองรับ dynamic configuration และ graceful upgrade ได้ง่าย โดยแก้ที่ sidecar/control plane โดยไม่ต้องแตะโค้ดหรือ build บริการใหม่", "why": "ถูกต้อง — ตารางหน้า 13 ระบุว่า service mesh มี 'flexible and dynamic configuration' และ 'graceful upgrades easy' เพราะ governance logic อยู่ที่ sidecar แยกจากโค้ดแอป การเปลี่ยน policy จึงทำได้โดยไม่กระทบบริการที่กำลังรัน"},
-        {"t": "ทั้งสองแนวทางทำได้เหมือนกันทุกประการ ไม่มีความต่าง", "why": "ผิด — ตารางเปรียบเทียบแสดงความต่างชัดเจนในทุกมิติ ทั้งเรื่อง intrusiveness, ภาษา, flexibility และการอัปเกรด ไม่ใช่ทางเลือกที่ให้ผลเหมือนกัน"},
-        {"t": "ไม่มีแนวทางไหนทำได้ ต้องหยุดระบบทั้งหมดเสมอเมื่ออัปเกรด policy", "why": "ผิด — นี่คือสิ่งที่สไลด์ระบุว่าเป็นข้อจำกัดของ SDK เท่านั้น (ยุคที่ 2) ส่วน service mesh (ยุคที่ 3) ถูกออกแบบมาเพื่อแก้ปัญหานี้โดยเฉพาะ ตามข้อดี 'services not impacted by governance logic upgrades'"}
+        {
+          "t": "SDK เพราะ SDK รองรับ graceful upgrade ได้ดีกว่า service mesh",
+          "why": "ผิด — ตารางเปรียบเทียบระบุตรงข้าม SDK มีข้อจำกัดว่า 'graceful upgrades hard' (อัปเกรดแบบไม่กระทบบริการทำยาก) ต้อง restart หลังอัปเดต config"
+        },
+        {
+          "t": "ทั้งสองแนวทางทำได้เหมือนกันทุกประการ ไม่มีความต่าง",
+          "why": "ผิด — ตารางเปรียบเทียบแสดงความต่างชัดเจนในทุกมิติ ทั้งเรื่อง intrusiveness, ภาษา, flexibility และการอัปเกรด ไม่ใช่ทางเลือกที่ให้ผลเหมือนกัน"
+        },
+        {
+          "t": "Service mesh เพราะรองรับ dynamic configuration และ graceful upgrade ได้ง่าย โดยแก้ที่ sidecar/control plane โดยไม่ต้องแตะโค้ดหรือ build บริการใหม่",
+          "why": "ถูกต้อง — ตารางหน้า 13 ระบุว่า service mesh มี 'flexible and dynamic configuration' และ 'graceful upgrades easy' เพราะ governance logic อยู่ที่ sidecar แยกจากโค้ดแอป การเปลี่ยน policy จึงทำได้โดยไม่กระทบบริการที่กำลังรัน"
+        },
+        {
+          "t": "ไม่มีแนวทางไหนทำได้ ต้องหยุดระบบทั้งหมดเสมอเมื่ออัปเกรด policy",
+          "why": "ผิด — นี่คือสิ่งที่สไลด์ระบุว่าเป็นข้อจำกัดของ SDK เท่านั้น (ยุคที่ 2) ส่วน service mesh (ยุคที่ 3) ถูกออกแบบมาเพื่อแก้ปัญหานี้โดยเฉพาะ ตามข้อดี 'services not impacted by governance logic upgrades'"
+        }
       ],
-      "correct": 1
+      "correct": 2
     },
     {
       "type": "tf",
       "q": "ตามตารางเปรียบเทียบ แนวทาง SDK รองรับภาษาโปรแกรมมิงได้อย่างเท่าเทียมกันทุกภาษา ไม่มีภาษาไหนได้รับการรองรับดีกว่ากัน",
       "options": [
-        {"t": "ถูก", "why": "ผิด — ตารางหน้า 13 ระบุตรงว่า SDK 'strongly related to languages, better support for Java' คือผูกกับภาษาและรองรับ Java ได้ดีกว่าภาษาอื่นอย่างชัดเจน ไม่ได้เท่าเทียมกันทุกภาษา"},
-        {"t": "ผิด", "why": "ถูกต้อง — ตารางระบุชัดว่า SDK 'strongly related to languages, better support for Java' ต่างจาก service mesh ที่ 'flexible and dynamic' รองรับภาษาอะไรก็ได้อย่างเท่าเทียมกันเพราะ sidecar คุยกับแอปผ่านเครือข่ายไม่ใช่ผ่านโค้ด"}
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตารางหน้า 13 ระบุตรงว่า SDK 'strongly related to languages, better support for Java' คือผูกกับภาษาและรองรับ Java ได้ดีกว่าภาษาอื่นอย่างชัดเจน ไม่ได้เท่าเทียมกันทุกภาษา"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ตารางระบุชัดว่า SDK 'strongly related to languages, better support for Java' ต่างจาก service mesh ที่ 'flexible and dynamic' รองรับภาษาอะไรก็ได้อย่างเท่าเทียมกันเพราะ sidecar คุยกับแอปผ่านเครือข่ายไม่ใช่ผ่านโค้ด"
+        }
       ],
       "correct": 1
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -297,16 +345,21 @@
 <p>timeline สำคัญตามสไลด์: <strong>2017.05</strong> Istio 0.1 เปิดตัวร่วมกันโดย Google, IBM และ Lyft → <strong>2018.06</strong> Istio 0.8 เป็น LTS (Long-Term Support) เวอร์ชันแรก → <strong>2018.07.31</strong> Istio 1.0 พร้อมใช้งานจริง (Production Ready) → <strong>2019.03</strong> Istio 1.1 พร้อมสำหรับองค์กร (Enterprise Ready) → <strong>2020.03</strong> Istio 1.5 ปรับสถาปัตยกรรมให้ดีขึ้นและเพิ่มประสิทธิภาพ → <strong>2021.05</strong> Istio 1.10 → <strong>2022.9</strong> Istio Ambient Mesh (รูปแบบใหม่ที่ไม่ต้องใช้ sidecar ต่อ pod) หลังจาก Istio 1.1 พร้อมสำหรับบริษัทใหญ่แล้ว ชุมชนก็ทยอยออกเวอร์ชันหลักทุก ๆ 3 เดือน และมี Steering Committee (คณะกรรมการกำกับทิศทาง) คอยดูแลความโปร่งใสของการบริหารโครงการ</p>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 2.1 — ประวัติ Istio",
   "questions": [
     {
       "type": "tf",
       "q": "Istio ถูกเรียกว่า 'second-generation service mesh' เพราะมันขยาย control plane บนพื้นฐานมาตรฐานของ Kubernetes ทำให้ยืดหยุ่นและขยายตัวได้มากกว่า Linkerd",
       "options": [
-        {"t": "ถูก", "why": "ถูกต้อง — สไลด์หน้า 15 ระบุตรงว่า 'By extending the control plane based on the Kubernetes standard, Istio, a second-generation service mesh, offers unprecedented flexibility and scalability, making it more influential than Linkerd'"},
-        {"t": "ผิด", "why": "ผิด — สไลด์ระบุตรงตามข้อความนี้เป๊ะ Istio ถูกเรียกว่า second-generation service mesh เพราะเหตุผลด้าน control plane ที่อิงมาตรฐาน Kubernetes ตามที่กล่าวมา"}
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 15 ระบุตรงว่า 'By extending the control plane based on the Kubernetes standard, Istio, a second-generation service mesh, offers unprecedented flexibility and scalability, making it more influential than Linkerd'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตรงตามข้อความนี้เป๊ะ Istio ถูกเรียกว่า second-generation service mesh เพราะเหตุผลด้าน control plane ที่อิงมาตรฐาน Kubernetes ตามที่กล่าวมา"
+        }
       ],
       "correct": 0
     },
@@ -320,8 +373,7 @@
       "wrongHint": "ถ้านับเดือนจริง ๆ จะได้ประมาณ 8 เดือน แต่ถ้านับปีเต็ม (2018 ไป 2019) คือห่างกัน 1 ปีตามที่โจทย์ถาม"
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -379,44 +431,72 @@
 <p><strong>Galley</strong> (หน้า 19) รับผิดชอบด้าน configuration management ให้ Istio โดยมี 2 บริการหลัก: <strong>Validation Webhook</strong> (ตรวจสอบความถูกต้องของ configuration ที่ส่งเข้ามาผ่าน Kubernetes API) และ <strong>MCP Sink</strong> (รับ configuration เข้ามาจาก MCP Server แล้วส่งต่อให้ Pilot นำไป cache ไว้ใช้สร้าง xDS configuration ต่อ) พูดสั้น ๆ Galley คือ "ด่านตรวจ + ทางผ่าน" ของ configuration ทั้งหมดก่อนที่มันจะไปถึง Pilot</p>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 2.2 — สถาปัตยกรรม Istio",
   "questions": [
     {
       "type": "mc",
       "q": "ทีมงานพบว่า traffic ระหว่าง Service A กับ Service B ไม่ถูกเข้ารหัสด้วย mTLS ทั้งที่ตั้งค่าไว้แล้ว ควรตรวจสอบองค์ประกอบใดของ istiod เป็นอันดับแรก",
       "options": [
-        {"t": "Pilot เพราะ Pilot ควบคุมเรื่อง routing ของ traffic ทั้งหมด", "why": "ผิด — Pilot รับผิดชอบเรื่อง service discovery และการสร้าง xDS configuration สำหรับ routing ไม่ใช่เรื่องการเข้ารหัสหรือ certificate"},
-        {"t": "Citadel เพราะ Citadel รับผิดชอบ traffic encryption, identity authentication และการออก/หมุนเวียน certificate ที่ทำให้เกิด mTLS", "why": "ถูกต้อง — สไลด์หน้า 18 ระบุชัดว่า Citadel มีหน้าที่ด้าน security functions รวมถึง traffic encryption และทำงานร่วมกับ NodeAgent เพื่อออก certificate ที่ Envoy sidecar ใช้ทำ mTLS ระหว่างกัน ถ้า mTLS ไม่ทำงาน จุดแรกที่ควรตรวจคือ Citadel"},
-        {"t": "Galley เพราะ Galley ตรวจสอบ configuration ทุกชนิดรวมถึงเรื่องความปลอดภัย", "why": "ผิด — Galley รับผิดชอบแค่การตรวจสอบและนำเข้า configuration (Validation Webhook, MCP Sink) ไม่ได้ทำหน้าที่ออก certificate หรือเข้ารหัส traffic โดยตรง"},
-        {"t": "Envoy proxy เพียงอย่างเดียว เพราะการเข้ารหัสเป็นหน้าที่ของ data plane ล้วน ๆ ไม่เกี่ยวกับ control plane เลย", "why": "ผิด — แม้ Envoy จะเป็นตัวที่ทำ mTLS จริงบน data plane แต่ certificate ที่ Envoy ใช้ต้องมาจาก control plane (Citadel) หากมีปัญหาเรื่อง certificate การไล่ตรวจต้องเริ่มจาก Citadel ก่อน ไม่ใช่มองแค่ Envoy อย่างเดียว"}
+        {
+          "t": "Pilot เพราะ Pilot ควบคุมเรื่อง routing ของ traffic ทั้งหมด",
+          "why": "ผิด — Pilot รับผิดชอบเรื่อง service discovery และการสร้าง xDS configuration สำหรับ routing ไม่ใช่เรื่องการเข้ารหัสหรือ certificate"
+        },
+        {
+          "t": "Galley เพราะ Galley ตรวจสอบ configuration ทุกชนิดรวมถึงเรื่องความปลอดภัย",
+          "why": "ผิด — Galley รับผิดชอบแค่การตรวจสอบและนำเข้า configuration (Validation Webhook, MCP Sink) ไม่ได้ทำหน้าที่ออก certificate หรือเข้ารหัส traffic โดยตรง"
+        },
+        {
+          "t": "Envoy proxy เพียงอย่างเดียว เพราะการเข้ารหัสเป็นหน้าที่ของ data plane ล้วน ๆ ไม่เกี่ยวกับ control plane เลย",
+          "why": "ผิด — แม้ Envoy จะเป็นตัวที่ทำ mTLS จริงบน data plane แต่ certificate ที่ Envoy ใช้ต้องมาจาก control plane (Citadel) หากมีปัญหาเรื่อง certificate การไล่ตรวจต้องเริ่มจาก Citadel ก่อน ไม่ใช่มองแค่ Envoy อย่างเดียว"
+        },
+        {
+          "t": "Citadel เพราะ Citadel รับผิดชอบ traffic encryption, identity authentication และการออก/หมุนเวียน certificate ที่ทำให้เกิด mTLS",
+          "why": "ถูกต้อง — สไลด์หน้า 18 ระบุชัดว่า Citadel มีหน้าที่ด้าน security functions รวมถึง traffic encryption และทำงานร่วมกับ NodeAgent เพื่อออก certificate ที่ Envoy sidecar ใช้ทำ mTLS ระหว่างกัน ถ้า mTLS ไม่ทำงาน จุดแรกที่ควรตรวจคือ Citadel"
+        }
       ],
-      "correct": 1
+      "correct": 3
     },
     {
       "type": "mc",
       "q": "ข้อใดอธิบายความสัมพันธ์ระหว่าง data plane กับ control plane ของ Istio ได้ถูกต้องที่สุด",
       "options": [
-        {"t": "Data plane และ control plane ทำงานแยกขาดจากกันโดยสิ้นเชิง ไม่มีการสื่อสารกันเลย", "why": "ผิด — ตามสไลด์หน้า 16 มีเส้นประที่แสดงการส่ง discovery, configuration และ certificates จาก control plane ไปยัง proxy บน data plane อยู่ตลอดเวลา ไม่ได้แยกขาดจากกัน"},
-        {"t": "Data plane (Envoy sidecar) เป็นตัวที่ mediate และควบคุม traffic จริงทุก request ส่วน control plane (istiod) ทำหน้าที่ตั้งค่าและสั่งงาน proxy เหล่านั้นแทนที่จะรับ traffic เอง", "why": "ถูกต้อง — สไลด์หน้า 16 ระบุตรงว่า data plane 'mediate and control all network communications' ส่วน control plane 'acts as the management and configuration layer ... to control the data plane' คือ traffic จริงไหลผ่าน data plane เท่านั้น control plane แค่สั่งงาน"},
-        {"t": "Control plane รับ traffic ของผู้ใช้จริงโดยตรงแล้วส่งต่อให้ data plane ประมวลผลอีกที", "why": "ผิด — ตรงข้ามกับภาพในสไลด์ที่แสดงว่า traffic (ingress → mesh traffic → egress) ไหลผ่านแค่ฝั่ง data plane เท่านั้น ไม่ได้ผ่าน control plane เลย"},
-        {"t": "Istiod เป็นส่วนหนึ่งของ data plane ไม่ใช่ control plane", "why": "ผิด — สไลด์หน้า 16 วาง istiod ไว้ในกล่อง control plane อย่างชัดเจน และอธิบายว่ามันควบคุม data plane ไม่ใช่เป็นส่วนหนึ่งของมัน"}
+        {
+          "t": "Data plane (Envoy sidecar) เป็นตัวที่ mediate และควบคุม traffic จริงทุก request ส่วน control plane (istiod) ทำหน้าที่ตั้งค่าและสั่งงาน proxy เหล่านั้นแทนที่จะรับ traffic เอง",
+          "why": "ถูกต้อง — สไลด์หน้า 16 ระบุตรงว่า data plane 'mediate and control all network communications' ส่วน control plane 'acts as the management and configuration layer ... to control the data plane' คือ traffic จริงไหลผ่าน data plane เท่านั้น control plane แค่สั่งงาน"
+        },
+        {
+          "t": "Data plane และ control plane ทำงานแยกขาดจากกันโดยสิ้นเชิง ไม่มีการสื่อสารกันเลย",
+          "why": "ผิด — ตามสไลด์หน้า 16 มีเส้นประที่แสดงการส่ง discovery, configuration และ certificates จาก control plane ไปยัง proxy บน data plane อยู่ตลอดเวลา ไม่ได้แยกขาดจากกัน"
+        },
+        {
+          "t": "Control plane รับ traffic ของผู้ใช้จริงโดยตรงแล้วส่งต่อให้ data plane ประมวลผลอีกที",
+          "why": "ผิด — ตรงข้ามกับภาพในสไลด์ที่แสดงว่า traffic (ingress → mesh traffic → egress) ไหลผ่านแค่ฝั่ง data plane เท่านั้น ไม่ได้ผ่าน control plane เลย"
+        },
+        {
+          "t": "Istiod เป็นส่วนหนึ่งของ data plane ไม่ใช่ control plane",
+          "why": "ผิด — สไลด์หน้า 16 วาง istiod ไว้ในกล่อง control plane อย่างชัดเจน และอธิบายว่ามันควบคุม data plane ไม่ใช่เป็นส่วนหนึ่งของมัน"
+        }
       ],
-      "correct": 1
+      "correct": 0
     },
     {
       "type": "tf",
       "q": "Galley มีหน้าที่ตรวจสอบความถูกต้องของ configuration ผ่าน Validation Webhook และรับ configuration เข้ามาผ่าน MCP Sink",
       "options": [
-        {"t": "ถูก", "why": "ถูกต้อง — สไลด์หน้า 19 ระบุตรงว่า Galley provides 'Validation Webhook: configuration verification' และ 'MCP Sink: configuration ingestion' ตรงกับข้อความในโจทย์เป๊ะ"},
-        {"t": "ผิด", "why": "ผิด — สไลด์ระบุตรงตามข้อความนี้ Galley ทำหน้าที่ทั้งตรวจสอบ (Validation Webhook) และรับเข้า (MCP Sink) configuration ให้กับ Istio"}
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 19 ระบุตรงว่า Galley provides 'Validation Webhook: configuration verification' และ 'MCP Sink: configuration ingestion' ตรงกับข้อความในโจทย์เป๊ะ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตรงตามข้อความนี้ Galley ทำหน้าที่ทั้งตรวจสอบ (Validation Webhook) และรับเข้า (MCP Sink) configuration ให้กับ Istio"
+        }
       ],
       "correct": 0
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -456,18 +536,29 @@
 </figure>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 2.3 — Use Case ของ Istio",
   "questions": [
     {
       "type": "mc",
       "q": "ทีมงานต้องการปล่อยเวอร์ชันใหม่ของบริการชำระเงิน โดยต้องการทดสอบกับ traffic จริงแค่ 5% ก่อน แล้วค่อย ๆ เพิ่มสัดส่วนทีละน้อยถ้าไม่มีปัญหา เทคนิคใดในสไลด์ตรงกับความต้องการนี้มากที่สุด",
       "options": [
-        {"t": "Blue-green deployment เพราะสลับ traffic ได้ทันทีระหว่าง 0% กับ 100%", "why": "ผิด — blue-green deployment ตามสไลด์เป็นการสลับแบบ all-or-nothing (0% หรือ 100%) ไม่รองรับการค่อย ๆ ปรับสัดส่วนทีละน้อยแบบที่โจทย์ต้องการ"},
-        {"t": "Canary release เพราะปรับสัดส่วน traffic ระหว่างเวอร์ชันได้อย่างยืดหยุ่นและไดนามิกตาม traffic weight", "why": "ถูกต้อง — สไลด์หน้า 20 ระบุตรงว่า canary release คือ 'the percentage of traffic to different service versions can be adjusted flexibly and dynamically based on the traffic weight or request content' ตรงกับความต้องการค่อย ๆ เพิ่มสัดส่วนทีละน้อย"},
-        {"t": "Fault injection เพราะช่วยทดสอบว่าระบบรับมือกับความผิดพลาดได้ดีแค่ไหน", "why": "ผิด — fault injection เป็นเทคนิคจำลองความผิดพลาด (delay, error code) เพื่อทดสอบความทนทานของระบบ ไม่ใช่เทคนิคสำหรับควบคุมสัดส่วนการปล่อยเวอร์ชันใหม่"},
-        {"t": "Rate limiting เพราะจำกัดจำนวน request ที่เข้ามาได้", "why": "ผิด — rate limiting เป็นเทคนิคจำกัดปริมาณ request เพื่อป้องกันระบบล้น ไม่เกี่ยวกับการควบคุมว่า traffic กี่เปอร์เซ็นต์ควรไปเวอร์ชันไหน"}
+        {
+          "t": "Blue-green deployment เพราะสลับ traffic ได้ทันทีระหว่าง 0% กับ 100%",
+          "why": "ผิด — blue-green deployment ตามสไลด์เป็นการสลับแบบ all-or-nothing (0% หรือ 100%) ไม่รองรับการค่อย ๆ ปรับสัดส่วนทีละน้อยแบบที่โจทย์ต้องการ"
+        },
+        {
+          "t": "Canary release เพราะปรับสัดส่วน traffic ระหว่างเวอร์ชันได้อย่างยืดหยุ่นและไดนามิกตาม traffic weight",
+          "why": "ถูกต้อง — สไลด์หน้า 20 ระบุตรงว่า canary release คือ 'the percentage of traffic to different service versions can be adjusted flexibly and dynamically based on the traffic weight or request content' ตรงกับความต้องการค่อย ๆ เพิ่มสัดส่วนทีละน้อย"
+        },
+        {
+          "t": "Fault injection เพราะช่วยทดสอบว่าระบบรับมือกับความผิดพลาดได้ดีแค่ไหน",
+          "why": "ผิด — fault injection เป็นเทคนิคจำลองความผิดพลาด (delay, error code) เพื่อทดสอบความทนทานของระบบ ไม่ใช่เทคนิคสำหรับควบคุมสัดส่วนการปล่อยเวอร์ชันใหม่"
+        },
+        {
+          "t": "Rate limiting เพราะจำกัดจำนวน request ที่เข้ามาได้",
+          "why": "ผิด — rate limiting เป็นเทคนิคจำกัดปริมาณ request เพื่อป้องกันระบบล้น ไม่เกี่ยวกับการควบคุมว่า traffic กี่เปอร์เซ็นต์ควรไปเวอร์ชันไหน"
+        }
       ],
       "correct": 1
     },
@@ -475,16 +566,27 @@
       "type": "mc",
       "q": "ตามสไลด์หน้า 20 ข้อใดต่อไปนี้ไม่ใช่ 'service scenario' (กลุ่มธุรกิจที่ใช้งาน Istio จริง) ที่สไลด์ระบุไว้",
       "options": [
-        {"t": "E-commerce applications", "why": "ผิด (คือ service scenario จริง) — สไลด์ระบุ e-commerce applications เป็นหนึ่งใน service scenarios ตรง ๆ"},
-        {"t": "Government and enterprise services", "why": "ผิด (คือ service scenario จริง) — สไลด์ระบุ government and enterprise services เป็นหนึ่งใน service scenarios ตรง ๆ"},
-        {"t": "Video services", "why": "ผิด (คือ service scenario จริง) — สไลด์ระบุ video services เป็นหนึ่งใน service scenarios ตรง ๆ"},
-        {"t": "Black-box testing (การทดสอบแบบกล่องดำ)", "why": "ถูกต้อง — black-box testing เป็นวิธีการทดสอบซอฟต์แวร์ทั่วไป ไม่ใช่กลุ่มธุรกิจ (service scenario) ที่สไลด์หน้า 20 ระบุไว้เลย สไลด์ระบุแค่ e-commerce, government/enterprise และ video services เท่านั้น"}
+        {
+          "t": "E-commerce applications",
+          "why": "ผิด (คือ service scenario จริง) — สไลด์ระบุ e-commerce applications เป็นหนึ่งใน service scenarios ตรง ๆ"
+        },
+        {
+          "t": "Government and enterprise services",
+          "why": "ผิด (คือ service scenario จริง) — สไลด์ระบุ government and enterprise services เป็นหนึ่งใน service scenarios ตรง ๆ"
+        },
+        {
+          "t": "Black-box testing (การทดสอบแบบกล่องดำ)",
+          "why": "ถูกต้อง — black-box testing เป็นวิธีการทดสอบซอฟต์แวร์ทั่วไป ไม่ใช่กลุ่มธุรกิจ (service scenario) ที่สไลด์หน้า 20 ระบุไว้เลย สไลด์ระบุแค่ e-commerce, government/enterprise และ video services เท่านั้น"
+        },
+        {
+          "t": "Video services",
+          "why": "ผิด (คือ service scenario จริง) — สไลด์ระบุ video services เป็นหนึ่งใน service scenarios ตรง ๆ"
+        }
       ],
-      "correct": 3
+      "correct": 2
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -516,33 +618,49 @@
 <p>ภาพนี้ตอบคำถามสำคัญ: <strong>VirtualService กับ DestinationRule ต่างกันตรงไหน</strong> — VirtualService ควบคุม "จะ route ไปทางไหน" (แบ่ง traffic, ตั้ง fault injection, timeout) ส่วน DestinationRule ควบคุม "เมื่อไปถึงปลายทางแล้วจะจัดการยังไง" (load balancing, mTLS, subset ของเวอร์ชัน) — ทั้งสองตัวมักถูกใช้คู่กันเสมอในทางปฏิบัติ</p>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 3.1 — ภาพรวม Resource Configuration",
   "questions": [
     {
       "type": "mc",
       "q": "จากภาพรวมในสไลด์หน้า 22 ถ้าต้องการตั้งค่าให้ traffic ที่ไปถึง Database ใช้ load balancing algorithm แบบ ROUND_ROBIN ควรตั้งค่าที่ resource ตัวใด",
       "options": [
-        {"t": "VirtualService เพราะควบคุมเรื่อง routing ของ traffic ทั้งหมด", "why": "ผิด — VirtualService ควบคุมเรื่องการแบ่งเส้นทาง (route) เช่น สัดส่วน% ไปแต่ละเวอร์ชัน, fault injection, timeout แต่ไม่ได้ควบคุม load balancing algorithm ที่ปลายทาง"},
-        {"t": "DestinationRule เพราะควบคุมพฤติกรรมเมื่อ traffic ไปถึงปลายทางแล้ว รวมถึง load balancing", "why": "ถูกต้อง — ตามภาพในสไลด์หน้า 22 DestinationRule คือตัวที่ผูกกับ load balancing และ mTLS ของปลายทาง (destination) ไม่ใช่ VirtualService ซึ่งควบคุมแค่การจัดเส้นทาง"},
-        {"t": "Ingress gateway เพราะเป็นจุดแรกที่ traffic เข้ามา", "why": "ผิด — Ingress gateway ทำหน้าที่รับ traffic จากภายนอกเข้าสู่ mesh เท่านั้น ไม่ได้ควบคุม load balancing algorithm ของปลายทางภายใน"},
-        {"t": "Istiod โดยตรง เพราะเป็นศูนย์กลางควบคุมทุกอย่าง", "why": "ผิด — Istiod เป็นตัวกระจาย configuration ที่ผู้ใช้เขียนไว้ (เช่นใน DestinationRule) ไปให้ proxy ไม่ใช่ที่ที่ผู้ใช้ไปตั้งค่า load balancing โดยตรง ต้องตั้งผ่าน resource อย่าง DestinationRule"}
+        {
+          "t": "VirtualService เพราะควบคุมเรื่อง routing ของ traffic ทั้งหมด",
+          "why": "ผิด — VirtualService ควบคุมเรื่องการแบ่งเส้นทาง (route) เช่น สัดส่วน% ไปแต่ละเวอร์ชัน, fault injection, timeout แต่ไม่ได้ควบคุม load balancing algorithm ที่ปลายทาง"
+        },
+        {
+          "t": "Ingress gateway เพราะเป็นจุดแรกที่ traffic เข้ามา",
+          "why": "ผิด — Ingress gateway ทำหน้าที่รับ traffic จากภายนอกเข้าสู่ mesh เท่านั้น ไม่ได้ควบคุม load balancing algorithm ของปลายทางภายใน"
+        },
+        {
+          "t": "Istiod โดยตรง เพราะเป็นศูนย์กลางควบคุมทุกอย่าง",
+          "why": "ผิด — Istiod เป็นตัวกระจาย configuration ที่ผู้ใช้เขียนไว้ (เช่นใน DestinationRule) ไปให้ proxy ไม่ใช่ที่ที่ผู้ใช้ไปตั้งค่า load balancing โดยตรง ต้องตั้งผ่าน resource อย่าง DestinationRule"
+        },
+        {
+          "t": "DestinationRule เพราะควบคุมพฤติกรรมเมื่อ traffic ไปถึงปลายทางแล้ว รวมถึง load balancing",
+          "why": "ถูกต้อง — ตามภาพในสไลด์หน้า 22 DestinationRule คือตัวที่ผูกกับ load balancing และ mTLS ของปลายทาง (destination) ไม่ใช่ VirtualService ซึ่งควบคุมแค่การจัดเส้นทาง"
+        }
       ],
-      "correct": 1
+      "correct": 3
     },
     {
       "type": "tf",
       "q": "ตามภาพรวมในสไลด์ configuration ที่เขียนไว้ในไฟล์ YAML (เช่น VirtualService, DestinationRule) จะถูกส่งผ่าน Istiod ไปกำหนดค่าให้ proxy ทุกตัวในระบบ",
       "options": [
-        {"t": "ถูก", "why": "ถูกต้อง — ตามภาพในสไลด์หน้า 22 ไฟล์ YAML เชื่อมเข้ากับ Istiod (Citadel, Pilot, Galley) ซึ่งเป็นตัวกระจาย configuration ไปให้ proxy ทุกตัวที่เกี่ยวข้องในระบบ ตรงกับหน้าที่ของ control plane ที่อธิบายในหัวข้อ 2.2"},
-        {"t": "ผิด", "why": "ผิด — ภาพในสไลด์แสดงชัดว่า YAML เชื่อมต่อเข้ากับ Istiod โดยตรง ซึ่งเป็นกลไกมาตรฐานของ Istio ในการกระจาย configuration ไปยัง data plane ทั้งหมด"}
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามภาพในสไลด์หน้า 22 ไฟล์ YAML เชื่อมเข้ากับ Istiod (Citadel, Pilot, Galley) ซึ่งเป็นตัวกระจาย configuration ไปให้ proxy ทุกตัวที่เกี่ยวข้องในระบบ ตรงกับหน้าที่ของ control plane ที่อธิบายในหัวข้อ 2.2"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ภาพในสไลด์แสดงชัดว่า YAML เชื่อมต่อเข้ากับ Istiod โดยตรง ซึ่งเป็นกลไกมาตรฐานของ Istio ในการกระจาย configuration ไปยัง data plane ทั้งหมด"
+        }
       ],
       "correct": 0
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -583,29 +701,52 @@
 </table>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 3.2 — CRD หลักของ Istio",
   "questions": [
     {
       "type": "mc",
       "q": "ทีมงานต้องการเปิด port 443 รับ HTTPS traffic เข้าสู่เมช พร้อมตั้งค่า TLS certificate แต่ยังไม่ได้กำหนดว่า traffic นั้นจะถูก route ไปยัง service ไหนต่อ ควรใช้ CRD ตัวใดสำหรับขั้นตอนแรกนี้",
       "options": [
-        {"t": "VirtualService เพราะควบคุมการ route ของ traffic", "why": "ผิด — VirtualService ใช้กำหนดปลายทางของ request หลังจากเข้าเมชแล้ว ไม่ได้ใช้เปิด/ปิด port หรือ ตั้งค่า TLS ที่ทางเข้าเมช"},
-        {"t": "Gateway เพราะควบคุมการเปิด port และตั้งค่า TLS สำหรับ traffic ที่เข้า-ออกเมชในระดับ Layer 4-6", "why": "ถูกต้อง — สไลด์หน้า 23 ระบุชัดว่า Istio Gateway ใช้ configure เฉพาะ Layer 4 ถึง Layer 6 เช่น ports ที่จะเปิดและการตั้งค่า TLS ตรงกับสิ่งที่โจทย์ต้องการทำในขั้นแรก"},
-        {"t": "DestinationRule เพราะควบคุม load balancing และ certificate", "why": "ผิด — DestinationRule ตั้งค่าพฤติกรรมที่ปลายทางภายในเมช (load balancing, subset) ไม่ใช่การเปิด port รับ traffic จากภายนอกเข้าสู่เมช"},
-        {"t": "ServiceEntry เพราะเกี่ยวกับ traffic ที่เข้า-ออกเมช", "why": "ผิด — ServiceEntry ใช้เพิ่ม service ภายนอกเข้า registry ของเมช (traffic ขาออกจากเมชไปหาปลายทางนอกเมช) ไม่ใช่การเปิดรับ traffic ขาเข้าจากภายนอก ซึ่งเป็นหน้าที่ของ Gateway"}
+        {
+          "t": "Gateway เพราะควบคุมการเปิด port และตั้งค่า TLS สำหรับ traffic ที่เข้า-ออกเมชในระดับ Layer 4-6",
+          "why": "ถูกต้อง — สไลด์หน้า 23 ระบุชัดว่า Istio Gateway ใช้ configure เฉพาะ Layer 4 ถึง Layer 6 เช่น ports ที่จะเปิดและการตั้งค่า TLS ตรงกับสิ่งที่โจทย์ต้องการทำในขั้นแรก"
+        },
+        {
+          "t": "VirtualService เพราะควบคุมการ route ของ traffic",
+          "why": "ผิด — VirtualService ใช้กำหนดปลายทางของ request หลังจากเข้าเมชแล้ว ไม่ได้ใช้เปิด/ปิด port หรือ ตั้งค่า TLS ที่ทางเข้าเมช"
+        },
+        {
+          "t": "DestinationRule เพราะควบคุม load balancing และ certificate",
+          "why": "ผิด — DestinationRule ตั้งค่าพฤติกรรมที่ปลายทางภายในเมช (load balancing, subset) ไม่ใช่การเปิด port รับ traffic จากภายนอกเข้าสู่เมช"
+        },
+        {
+          "t": "ServiceEntry เพราะเกี่ยวกับ traffic ที่เข้า-ออกเมช",
+          "why": "ผิด — ServiceEntry ใช้เพิ่ม service ภายนอกเข้า registry ของเมช (traffic ขาออกจากเมชไปหาปลายทางนอกเมช) ไม่ใช่การเปิดรับ traffic ขาเข้าจากภายนอก ซึ่งเป็นหน้าที่ของ Gateway"
+        }
       ],
-      "correct": 1
+      "correct": 0
     },
     {
       "type": "mc",
       "q": "ข้อใดอธิบายความสัมพันธ์ระหว่าง VirtualService กับ DestinationRule ได้ถูกต้องที่สุด ตามที่สไลด์หน้า 25 อธิบาย",
       "options": [
-        {"t": "ทั้งสองตัวทำหน้าที่เหมือนกันทุกประการ ใช้ตัวไหนก็ได้แทนกันได้เสมอ", "why": "ผิด — สไลด์ระบุชัดว่าทั้งสองมักถูกใช้คู่กันแต่ทำหน้าที่ต่างกัน ไม่ใช่ตัวที่ใช้แทนกันได้"},
-        {"t": "VirtualService นิยาม policy ว่าจะ route traffic ไปยัง service ไหน ส่วน DestinationRule กำหนดว่าเมื่อไปถึงบริการนั้นแล้วจะตั้งค่า load balancing/connection pool/certificate อย่างไร รวมถึงนิยาม subset ที่ VirtualService อ้างอิงได้", "why": "ถูกต้อง — สไลด์หน้า 25 ระบุตรงว่า 'A VirtualService defines policies to route traffic to specific services, while a DestinationRule allows users to configure load balancing, exception detection, connection pools, and certificates for those services' และ DestinationRule ยังนิยาม subset ที่ VirtualService ใช้อ้างอิงด้วย"},
-        {"t": "DestinationRule ต้องมาก่อน Gateway เสมอในทุกการตั้งค่า", "why": "ผิด — สไลด์ไม่ได้ระบุลำดับการตั้งค่าที่ตายตัวแบบนี้ และ Gateway ทำหน้าที่คนละส่วน (ทางเข้าเมช) กับ DestinationRule (พฤติกรรมปลายทางภายในเมช) ไม่ได้ขึ้นกับกันโดยตรงในลักษณะ 'ต้องมาก่อน'"},
-        {"t": "VirtualService ใช้ตั้งค่า certificate ส่วน DestinationRule ใช้ตั้งค่า route", "why": "ผิด — สลับหน้าที่กัน ตามสไลด์ DestinationRule เป็นตัวที่ตั้งค่า certificate ของปลายทาง ส่วน VirtualService เป็นตัวกำหนด route"}
+        {
+          "t": "ทั้งสองตัวทำหน้าที่เหมือนกันทุกประการ ใช้ตัวไหนก็ได้แทนกันได้เสมอ",
+          "why": "ผิด — สไลด์ระบุชัดว่าทั้งสองมักถูกใช้คู่กันแต่ทำหน้าที่ต่างกัน ไม่ใช่ตัวที่ใช้แทนกันได้"
+        },
+        {
+          "t": "VirtualService นิยาม policy ว่าจะ route traffic ไปยัง service ไหน ส่วน DestinationRule กำหนดว่าเมื่อไปถึงบริการนั้นแล้วจะตั้งค่า load balancing/connection pool/certificate อย่างไร รวมถึงนิยาม subset ที่ VirtualService อ้างอิงได้",
+          "why": "ถูกต้อง — สไลด์หน้า 25 ระบุตรงว่า 'A VirtualService defines policies to route traffic to specific services, while a DestinationRule allows users to configure load balancing, exception detection, connection pools, and certificates for those services' และ DestinationRule ยังนิยาม subset ที่ VirtualService ใช้อ้างอิงด้วย"
+        },
+        {
+          "t": "DestinationRule ต้องมาก่อน Gateway เสมอในทุกการตั้งค่า",
+          "why": "ผิด — สไลด์ไม่ได้ระบุลำดับการตั้งค่าที่ตายตัวแบบนี้ และ Gateway ทำหน้าที่คนละส่วน (ทางเข้าเมช) กับ DestinationRule (พฤติกรรมปลายทางภายในเมช) ไม่ได้ขึ้นกับกันโดยตรงในลักษณะ 'ต้องมาก่อน'"
+        },
+        {
+          "t": "VirtualService ใช้ตั้งค่า certificate ส่วน DestinationRule ใช้ตั้งค่า route",
+          "why": "ผิด — สลับหน้าที่กัน ตามสไลด์ DestinationRule เป็นตัวที่ตั้งค่า certificate ของปลายทาง ส่วน VirtualService เป็นตัวกำหนด route"
+        }
       ],
       "correct": 1
     },
@@ -613,14 +754,19 @@
       "type": "tf",
       "q": "ServiceEntry เป็น CRD ที่ปรากฏอยู่ในสไลด์บทนี้และถูกอธิบายไว้อย่างละเอียดเหมือน Gateway/VirtualService/DestinationRule",
       "options": [
-        {"t": "ถูก", "why": "ผิด — ตามที่ระบุในกล่องเสริม สไลด์เล่มนี้ไม่มีคำว่า ServiceEntry ปรากฏอยู่เลยแม้แต่ครั้งเดียว เนื้อหาเรื่อง ServiceEntry ในบทเรียนนี้เป็นการเสริมนอกสไลด์ทั้งหมด"},
-        {"t": "ผิด", "why": "ถูกต้อง — ServiceEntry ไม่ปรากฏในสไลด์ต้นฉบับของบทนี้เลย บทเรียนนี้เสริมเรื่อง ServiceEntry ไว้ในกล่อง 'เสริม (นอกสไลด์)' แยกต่างหากเพื่อความครบถ้วนตามหลักสูตร ไม่ใช่เนื้อหาที่มาจากผู้สอนในสไลด์เล่มนี้"}
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตามที่ระบุในกล่องเสริม สไลด์เล่มนี้ไม่มีคำว่า ServiceEntry ปรากฏอยู่เลยแม้แต่ครั้งเดียว เนื้อหาเรื่อง ServiceEntry ในบทเรียนนี้เป็นการเสริมนอกสไลด์ทั้งหมด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ServiceEntry ไม่ปรากฏในสไลด์ต้นฉบับของบทนี้เลย บทเรียนนี้เสริมเรื่อง ServiceEntry ไว้ในกล่อง 'เสริม (นอกสไลด์)' แยกต่างหากเพื่อความครบถ้วนตามหลักสูตร ไม่ใช่เนื้อหาที่มาจากผู้สอนในสไลด์เล่มนี้"
+        }
       ],
       "correct": 1
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -654,43 +800,112 @@
   <p>ทั้ง 4 นโยบายนี้ฟังดูคล้ายกันเพราะเกี่ยวกับ "ความน่าเชื่อถือ" แต่แก้ปัญหาคนละมุม: <strong>circuit breaking</strong> = ตัดการเรียกไปยัง instance ที่พังแล้วชั่วคราวเพื่อป้องกันปัญหาลาม, <strong>retry</strong> = ลองเรียกซ้ำเมื่อล้มเหลวเผื่อเป็นปัญหาชั่วครู่, <strong>rate limiting</strong> = จำกัดจำนวน request ไม่ให้เกินขีดความสามารถของระบบตั้งแต่แรก (ป้องกันไม่ให้ระบบพังเพราะโหลดสูงเกิน ไม่ใช่แก้ตอนพังแล้ว), <strong>fault injection</strong> = จงใจสร้างปัญหาขึ้นมาเพื่อทดสอบ ไม่ใช่กลไกป้องกันจริงที่ใช้ใน production traffic ปกติ</p>
 </div>
 
+<div class="quiz" data-quiz>
+<script type="application/json">{
+  "title": "ตรวจความเข้าใจ 3.3 — Routing, Fault Injection และ Retry",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ทีมงานตั้งค่า VirtualService ให้แบ่ง traffic ระหว่าง App V1 กับ App V2 ตามตัวอย่างในสไลด์หน้า 29 ถ้า App V1 ได้รับ 80% ของ request ทั้งหมด App V2 จะได้รับกี่เปอร์เซ็นต์ของ request",
+      "answer": 20,
+      "tol": 0,
+      "unit": "%",
+      "explain": "สไลด์หน้า 29 ตั้งค่าให้ App V1 ได้ 80% และ App V2 ได้ 20% ผ่าน field route (HTTPRouteDestination) พร้อม weight ใน VirtualService รวมกันแล้วต้องเท่ากับ 100% เสมอ",
+      "wrongHint": "ถ้าตอบ 80 แสดงว่าสลับค่าของ V1 กับ V2 กัน หรือถ้าตอบ 100 แสดงว่าเข้าใจผิดว่า V2 ได้ traffic ทั้งหมดแยกต่างหาก"
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการทดสอบว่าแอปฝั่ง frontend รับมือกับ backend ที่ตอบช้าได้ดีแค่ไหน โดยไม่ต้องแก้โค้ด backend จริงเลยแม้แต่บรรทัดเดียว ควรใช้กลไกใดของ Istio",
+      "options": [
+        {
+          "t": "Circuit breaking เพื่อตัด backend ที่ช้าออกจากระบบทันที",
+          "why": "ผิด — circuit breaking ใช้ป้องกันปัญหาจริงที่เกิดขึ้น ไม่ใช่เครื่องมือจงใจสร้างสถานการณ์ทดสอบแบบที่โจทย์ต้องการ"
+        },
+        {
+          "t": "Rate limiting เพื่อจำกัดจำนวน request ที่ backend รับได้",
+          "why": "ผิด — rate limiting จำกัดปริมาณ request ไม่ได้จำลองอาการตอบช้า จึงไม่ตรงกับสิ่งที่โจทย์ต้องการทดสอบ"
+        },
+        {
+          "t": "Fault injection แบบ HTTP response delays เพื่อจงใจหน่วงเวลาตอบสนองบางเปอร์เซ็นต์ของ request ที่ Envoy proxy",
+          "why": "ถูกต้อง — สไลด์หน้า 31 ระบุว่า fault injection ทำที่ Envoy proxy โดยตรง ไม่ต้องแก้โค้ดแอปเลย รองรับทั้งการหน่วงเวลาตอบสนอง (response delays) และการส่ง error code ปลอม ตรงกับจุดประสงค์ทดสอบความทนทานในโจทย์"
+        },
+        {
+          "t": "Retry เพื่อให้ frontend เรียกซ้ำเมื่อ backend ตอบช้า",
+          "why": "ผิด — retry เป็นกลไกรับมือ ไม่ใช่เครื่องมือจำลองความล่าช้าเพื่อทดสอบ ทีมต้องการ 'สร้าง' สถานการณ์ตอบช้าขึ้นมาก่อน ไม่ใช่แก้ปัญหาที่มีอยู่แล้ว"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}</script>
+</div>
+
 <h3 id="s3-3-lb">3.3.1 Observability — วิธี Istio เก็บข้อมูล Monitoring</h3>
 
 <p>สไลด์หน้า 34 อธิบายว่า Istio มอบ <strong>telemetry (การเก็บข้อมูลระยะไกล)</strong> ให้ 3 ประเภทในแบบ non-intrusive (ไม่ต้องแก้โค้ดแอปเลย เพราะข้อมูลถูกเก็บที่ Envoy sidecar): <strong>(1) Metrics</strong> สำหรับตรวจสอบ traffic (traffic monitoring), <strong>(2) Access logs</strong> ที่บันทึกรายละเอียดของแต่ละ request (สไลด์ยกตัวอย่าง log ที่มีข้อมูลอย่าง response code, latency, upstream/downstream address ครบถ้วน), และ <strong>(3) Distributed traces</strong> สำหรับติดตามเส้นทางของ request ที่วิ่งผ่านหลายบริการ (distributed tracing) — ทั้งสามอย่างนี้คือกลไกเบื้องหลังที่ทำให้ "visualized access" ในหัวข้อ 2.3 เป็นจริงได้</p>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 3.3 — นโยบาย Traffic Management และ Observability",
   "questions": [
     {
       "type": "mc",
       "q": "ระบบหนึ่งพบว่า instance ของบริการ Inventory เริ่มตอบ HTTP 503 ติดต่อกันหลายครั้ง ทีมงานต้องการให้ Envoy หยุดส่ง request ไปยัง instance นั้นชั่วคราวโดยอัตโนมัติ โดยไม่ต้องรอให้ผู้ดูแลเข้ามาปิดเอง ควรใช้กลไกใด และตั้งค่าที่ field ใด",
       "options": [
-        {"t": "Retry โดยตั้งค่า retryOn: 5xx เพื่อให้ระบบลองเรียกใหม่เรื่อย ๆ จนกว่าจะสำเร็จ", "why": "ผิด — retry แค่ลองเรียกซ้ำ ไม่ได้หยุดส่ง request ไปยัง instance ที่มีปัญหา ถ้า instance ยังพังต่อเนื่อง การ retry ซ้ำ ๆ อาจยิ่งเพิ่มโหลดให้ระบบที่กำลังมีปัญหาอยู่แล้ว"},
-        {"t": "Circuit breaking โดยตั้งค่า OutlierDetection เช่น consecutive5xxErrors ให้ดีด instance ที่ error ติดต่อกันออกจาก pool ชั่วคราว", "why": "ถูกต้อง — สไลด์หน้า 30 ระบุว่า OutlierDetection มี field เช่น consecutive5xxErrors ที่ใช้ตรวจจับ error ติดต่อกันแล้วดีด instance ออกจาก load balancing pool โดยอัตโนมัติ ตรงกับความต้องการในโจทย์เป๊ะ"},
-        {"t": "Fault injection โดยตั้งค่าให้ส่ง HTTP 500 กลับไปแทน", "why": "ผิด — fault injection เป็นเครื่องมือจงใจสร้างความผิดพลาดเพื่อทดสอบระบบ ไม่ใช่กลไกป้องกันปัญหาจริงที่เกิดขึ้นใน production"},
-        {"t": "Rate limiting โดยตั้งค่า local rate limiting ให้ Envoy จำกัดจำนวน request", "why": "ผิด — rate limiting จำกัดปริมาณ request ไม่ให้เกินขีดความสามารถ แต่ไม่ได้ตรวจจับหรือดีด instance ที่กำลัง error ออกจาก pool โดยเฉพาะ"}
+        {
+          "t": "Retry โดยตั้งค่า retryOn: 5xx เพื่อให้ระบบลองเรียกใหม่เรื่อย ๆ จนกว่าจะสำเร็จ",
+          "why": "ผิด — retry แค่ลองเรียกซ้ำ ไม่ได้หยุดส่ง request ไปยัง instance ที่มีปัญหา ถ้า instance ยังพังต่อเนื่อง การ retry ซ้ำ ๆ อาจยิ่งเพิ่มโหลดให้ระบบที่กำลังมีปัญหาอยู่แล้ว"
+        },
+        {
+          "t": "Fault injection โดยตั้งค่าให้ส่ง HTTP 500 กลับไปแทน",
+          "why": "ผิด — fault injection เป็นเครื่องมือจงใจสร้างความผิดพลาดเพื่อทดสอบระบบ ไม่ใช่กลไกป้องกันปัญหาจริงที่เกิดขึ้นใน production"
+        },
+        {
+          "t": "Rate limiting โดยตั้งค่า local rate limiting ให้ Envoy จำกัดจำนวน request",
+          "why": "ผิด — rate limiting จำกัดปริมาณ request ไม่ให้เกินขีดความสามารถ แต่ไม่ได้ตรวจจับหรือดีด instance ที่กำลัง error ออกจาก pool โดยเฉพาะ"
+        },
+        {
+          "t": "Circuit breaking โดยตั้งค่า OutlierDetection เช่น consecutive5xxErrors ให้ดีด instance ที่ error ติดต่อกันออกจาก pool ชั่วคราว",
+          "why": "ถูกต้อง — สไลด์หน้า 30 ระบุว่า OutlierDetection มี field เช่น consecutive5xxErrors ที่ใช้ตรวจจับ error ติดต่อกันแล้วดีด instance ออกจาก load balancing pool โดยอัตโนมัติ ตรงกับความต้องการในโจทย์เป๊ะ"
+        }
       ],
-      "correct": 1
+      "correct": 3
     },
     {
       "type": "mc",
       "q": "Load balancing algorithm ใดต่อไปนี้ไม่อยู่ในกลุ่ม SimpleLB ที่ Istio DestinationRule รองรับตามสไลด์หน้า 27",
       "options": [
-        {"t": "ROUND_ROBIN", "why": "ผิด (อยู่ในกลุ่ม SimpleLB จริง) — สไลด์ระบุ ROUND_ROBIN เป็นหนึ่งใน available load balancing algorithms ของ SimpleLB"},
-        {"t": "LEAST_CONN", "why": "ผิด (อยู่ในกลุ่ม SimpleLB จริง) — สไลด์ระบุ LEAST_CONN (least connections) เป็นหนึ่งใน available load balancing algorithms ของ SimpleLB"},
-        {"t": "RANDOM", "why": "ผิด (อยู่ในกลุ่ม SimpleLB จริง) — สไลด์ระบุ RANDOM เป็นหนึ่งใน available load balancing algorithms ของ SimpleLB"},
-        {"t": "CONSISTENT_HASH", "why": "ถูกต้อง — ตามสไลด์หน้า 27 field simple (SimpleLB) รองรับแค่ ROUND_ROBIN, LEAST_CONN, RANDOM และ PASSTHROUGH เท่านั้น ส่วน consistent hashing อยู่คนละ field คือ consistentHash (ConsistentHashLB) ไม่ได้อยู่ในกลุ่ม SimpleLB"}
+        {
+          "t": "CONSISTENT_HASH",
+          "why": "ถูกต้อง — ตามสไลด์หน้า 27 field simple (SimpleLB) รองรับแค่ ROUND_ROBIN, LEAST_CONN, RANDOM และ PASSTHROUGH เท่านั้น ส่วน consistent hashing อยู่คนละ field คือ consistentHash (ConsistentHashLB) ไม่ได้อยู่ในกลุ่ม SimpleLB"
+        },
+        {
+          "t": "ROUND_ROBIN",
+          "why": "ผิด (อยู่ในกลุ่ม SimpleLB จริง) — สไลด์ระบุ ROUND_ROBIN เป็นหนึ่งใน available load balancing algorithms ของ SimpleLB"
+        },
+        {
+          "t": "LEAST_CONN",
+          "why": "ผิด (อยู่ในกลุ่ม SimpleLB จริง) — สไลด์ระบุ LEAST_CONN (least connections) เป็นหนึ่งใน available load balancing algorithms ของ SimpleLB"
+        },
+        {
+          "t": "RANDOM",
+          "why": "ผิด (อยู่ในกลุ่ม SimpleLB จริง) — สไลด์ระบุ RANDOM เป็นหนึ่งใน available load balancing algorithms ของ SimpleLB"
+        }
       ],
-      "correct": 3
+      "correct": 0
     },
     {
       "type": "tf",
       "q": "Rate limiting แบบ local ต้องพึ่งพา Rate limit service (RLS) กลางเสมอ เหมือนกับแบบ centralized",
       "options": [
-        {"t": "ถูก", "why": "ผิด — สไลด์หน้า 32 แยกชัดเจนว่า local rate limiting คือแบบที่ Envoy แต่ละตัวจำกัด rate ด้วยตัวเองโดยไม่ต้องพึ่ง RLS กลาง ต่างจากแบบ centralized ที่ต้องมี RLS"},
-        {"t": "ผิด", "why": "ถูกต้อง — ตามสไลด์ local rate limiting ทำงานที่ Envoy โดยตรงโดยไม่ต้องเรียกออกไปหา Rate limit service กลาง มีแค่แบบ centralized เท่านั้นที่ต้องพึ่ง RLS"}
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 32 แยกชัดเจนว่า local rate limiting คือแบบที่ Envoy แต่ละตัวจำกัด rate ด้วยตัวเองโดยไม่ต้องพึ่ง RLS กลาง ต่างจากแบบ centralized ที่ต้องมี RLS"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ตามสไลด์ local rate limiting ทำงานที่ Envoy โดยตรงโดยไม่ต้องเรียกออกไปหา Rate limit service กลาง มีแค่แบบ centralized เท่านั้นที่ต้องพึ่ง RLS"
+        }
       ],
       "correct": 1
     },
@@ -698,16 +913,27 @@
       "type": "mc",
       "q": "ข้อใดต่อไปนี้ไม่ใช่หนึ่งใน 3 telemetry type ที่ Istio มอบให้แบบ non-intrusive ตามสไลด์หน้า 34",
       "options": [
-        {"t": "Metrics", "why": "ผิด (เป็น telemetry type จริง) — สไลด์ระบุ metrics สำหรับ traffic monitoring เป็นหนึ่งใน 3 telemetry type"},
-        {"t": "Access logs", "why": "ผิด (เป็น telemetry type จริง) — สไลด์ระบุ access logs (ข้อมูลรายละเอียดของ request) เป็นหนึ่งใน 3 telemetry type"},
-        {"t": "Distributed traces", "why": "ผิด (เป็น telemetry type จริง) — สไลด์ระบุ distributed traces สำหรับ distributed tracing เป็นหนึ่งใน 3 telemetry type"},
-        {"t": "Source code coverage report", "why": "ถูกต้อง — Istio ไม่ได้เก็บ source code coverage (ความครอบคลุมของการทดสอบโค้ด) เพราะนั่นเป็นข้อมูลระดับการพัฒนาซอฟต์แวร์ ไม่ใช่ telemetry ระดับ network ที่ sidecar เก็บได้ สไลด์ระบุแค่ metrics, access logs และ distributed traces เท่านั้น"}
+        {
+          "t": "Metrics",
+          "why": "ผิด (เป็น telemetry type จริง) — สไลด์ระบุ metrics สำหรับ traffic monitoring เป็นหนึ่งใน 3 telemetry type"
+        },
+        {
+          "t": "Source code coverage report",
+          "why": "ถูกต้อง — Istio ไม่ได้เก็บ source code coverage (ความครอบคลุมของการทดสอบโค้ด) เพราะนั่นเป็นข้อมูลระดับการพัฒนาซอฟต์แวร์ ไม่ใช่ telemetry ระดับ network ที่ sidecar เก็บได้ สไลด์ระบุแค่ metrics, access logs และ distributed traces เท่านั้น"
+        },
+        {
+          "t": "Access logs",
+          "why": "ผิด (เป็น telemetry type จริง) — สไลด์ระบุ access logs (ข้อมูลรายละเอียดของ request) เป็นหนึ่งใน 3 telemetry type"
+        },
+        {
+          "t": "Distributed traces",
+          "why": "ผิด (เป็น telemetry type จริง) — สไลด์ระบุ distributed traces สำหรับ distributed tracing เป็นหนึ่งใน 3 telemetry type"
+        }
       ],
-      "correct": 3
+      "correct": 1
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -738,16 +964,21 @@
 <p>สไลด์หน้า 37 สรุป key feature ของ ASM ไว้ 6 กลุ่มรอบ ๆ แกนกลาง (ASM key features): <strong>Traffic management</strong> (จัดการ traffic), <strong>Grayscale releases</strong> (canary/blue-green), <strong>Security</strong> (ความปลอดภัย), <strong>Compatibility and extension</strong> (ความเข้ากันได้และการขยาย), <strong>Data plane framework</strong> (กรอบการทำงานของ data plane), และ <strong>Multi-cluster service governance</strong> (กำกับดูแลบริการข้ามหลาย cluster) — 6 กลุ่มนี้ครอบคลุมทุก use case ที่จะอธิบายในหัวข้อถัดไป</p>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 4.1 — ASM คืออะไร",
   "questions": [
     {
       "type": "tf",
       "q": "ASM เป็นผลิตภัณฑ์ที่ Huawei Cloud พัฒนาขึ้นเองทั้งหมดโดยไม่ได้อ้างอิงหรือต่อยอดจาก Istio",
       "options": [
-        {"t": "ถูก", "why": "ผิด — สไลด์หน้า 36 ระบุตรงว่า ASM เป็น 'a service mesh platform developed based on Istio' คือพัฒนาต่อยอดจาก Istio ไม่ใช่สร้างขึ้นเองทั้งหมดโดยไม่อิงอะไรเลย"},
-        {"t": "ผิด", "why": "ถูกต้อง — ASM พัฒนาบนพื้นฐานของ Istio (developed based on Istio) แล้วเพิ่มความสามารถแบบ out-of-the-box และการเชื่อมต่อกับ CCE เข้าไป ไม่ได้เป็นผลิตภัณฑ์ที่แยกขาดจาก Istio เลย"}
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 36 ระบุตรงว่า ASM เป็น 'a service mesh platform developed based on Istio' คือพัฒนาต่อยอดจาก Istio ไม่ใช่สร้างขึ้นเองทั้งหมดโดยไม่อิงอะไรเลย"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ASM พัฒนาบนพื้นฐานของ Istio (developed based on Istio) แล้วเพิ่มความสามารถแบบ out-of-the-box และการเชื่อมต่อกับ CCE เข้าไป ไม่ได้เป็นผลิตภัณฑ์ที่แยกขาดจาก Istio เลย"
+        }
       ],
       "correct": 1
     },
@@ -755,16 +986,27 @@
       "type": "mc",
       "q": "ข้อใดต่อไปนี้ไม่ใช่หนึ่งใน 6 key feature ของ ASM ตามสไลด์หน้า 37",
       "options": [
-        {"t": "Traffic management", "why": "ผิด (เป็น key feature จริง) — traffic management เป็นหนึ่งใน 6 key feature ที่สไลด์ระบุรอบแกน ASM key features"},
-        {"t": "Grayscale releases", "why": "ผิด (เป็น key feature จริง) — grayscale releases เป็นหนึ่งใน 6 key feature ที่สไลด์ระบุ"},
-        {"t": "Multi-cluster service governance", "why": "ผิด (เป็น key feature จริง) — multi-cluster service governance เป็นหนึ่งใน 6 key feature ที่สไลด์ระบุ"},
-        {"t": "Automatic code refactoring (ปรับโครงสร้างโค้ดอัตโนมัติ)", "why": "ถูกต้อง — สไลด์หน้า 37 ไม่ได้ระบุ automatic code refactoring เป็น key feature ของ ASM เลย ยิ่งไปกว่านั้น ASM เป็น non-intrusive จึงไม่ได้เข้าไปแก้หรือ refactor โค้ดแอปใด ๆ ทั้งสิ้น"}
+        {
+          "t": "Traffic management",
+          "why": "ผิด (เป็น key feature จริง) — traffic management เป็นหนึ่งใน 6 key feature ที่สไลด์ระบุรอบแกน ASM key features"
+        },
+        {
+          "t": "Grayscale releases",
+          "why": "ผิด (เป็น key feature จริง) — grayscale releases เป็นหนึ่งใน 6 key feature ที่สไลด์ระบุ"
+        },
+        {
+          "t": "Automatic code refactoring (ปรับโครงสร้างโค้ดอัตโนมัติ)",
+          "why": "ถูกต้อง — สไลด์หน้า 37 ไม่ได้ระบุ automatic code refactoring เป็น key feature ของ ASM เลย ยิ่งไปกว่านั้น ASM เป็น non-intrusive จึงไม่ได้เข้าไปแก้หรือ refactor โค้ดแอปใด ๆ ทั้งสิ้น"
+        },
+        {
+          "t": "Multi-cluster service governance",
+          "why": "ผิด (เป็น key feature จริง) — multi-cluster service governance เป็นหนึ่งใน 6 key feature ที่สไลด์ระบุ"
+        }
       ],
-      "correct": 3
+      "correct": 2
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -795,27 +1037,44 @@
 </div>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "ตรวจความเข้าใจ 4.2 — Application Scenarios ของ ASM",
   "questions": [
     {
       "type": "mc",
       "q": "บริษัทหนึ่งมี cluster ของบริการอยู่ทั้งในภูมิภาคเดียวกันหลาย cluster และอีกส่วนหนึ่งอยู่บน cloud provider อื่น ต้องการให้ทุก service คุยกันด้วย mutual authentication โดยที่ตัวบริการเองไม่ต้องรับรู้หรือแก้โค้ดใด ๆ เลย ตรงกับ ASM scenario ใด",
       "options": [
-        {"t": "Scenario 1: Grayscale Releases", "why": "ผิด — grayscale release เกี่ยวกับการทยอยปล่อยเวอร์ชันใหม่ (canary/blue-green) ไม่เกี่ยวกับการยืนยันตัวตนข้าม cluster/cloud"},
-        {"t": "Scenario 3: End-to-End Transparent Security เพราะครอบคลุม multi-cluster และ multi-cloud ด้วย two-way authentication แบบที่ service ไม่รู้ตัว", "why": "ถูกต้อง — สไลด์หน้า 41 ระบุตรงว่า ASM control plane รองรับ multi-cluster security ทั้งในภูมิภาคเดียวกัน (multiple clusters in a region) และข้าม cloud (multi-cloud) ด้วย two-way authentication และ access authorization โดย service unawareness ตรงกับโจทย์เป๊ะ"},
-        {"t": "Scenario 4: Service Monitoring", "why": "ผิด — service monitoring เกี่ยวกับการเก็บข้อมูล traffic/tracing เพื่อวินิจฉัยปัญหา ไม่ใช่เรื่องการยืนยันตัวตนหรือความปลอดภัยข้าม cluster"},
-        {"t": "Scenario 5: Integration with Traditional Microservice SDKs", "why": "ผิด — scenario นี้เกี่ยวกับการย้ายระบบเดิมที่ใช้ SDK เข้ามาใช้ ASM แบบไม่ต้อง refactor โค้ด ไม่ได้เกี่ยวกับการยืนยันตัวตนข้าม cluster/cloud โดยตรง"}
+        {
+          "t": "Scenario 1: Grayscale Releases",
+          "why": "ผิด — grayscale release เกี่ยวกับการทยอยปล่อยเวอร์ชันใหม่ (canary/blue-green) ไม่เกี่ยวกับการยืนยันตัวตนข้าม cluster/cloud"
+        },
+        {
+          "t": "Scenario 4: Service Monitoring",
+          "why": "ผิด — service monitoring เกี่ยวกับการเก็บข้อมูล traffic/tracing เพื่อวินิจฉัยปัญหา ไม่ใช่เรื่องการยืนยันตัวตนหรือความปลอดภัยข้าม cluster"
+        },
+        {
+          "t": "Scenario 5: Integration with Traditional Microservice SDKs",
+          "why": "ผิด — scenario นี้เกี่ยวกับการย้ายระบบเดิมที่ใช้ SDK เข้ามาใช้ ASM แบบไม่ต้อง refactor โค้ด ไม่ได้เกี่ยวกับการยืนยันตัวตนข้าม cluster/cloud โดยตรง"
+        },
+        {
+          "t": "Scenario 3: End-to-End Transparent Security เพราะครอบคลุม multi-cluster และ multi-cloud ด้วย two-way authentication แบบที่ service ไม่รู้ตัว",
+          "why": "ถูกต้อง — สไลด์หน้า 41 ระบุตรงว่า ASM control plane รองรับ multi-cluster security ทั้งในภูมิภาคเดียวกัน (multiple clusters in a region) และข้าม cloud (multi-cloud) ด้วย two-way authentication และ access authorization โดย service unawareness ตรงกับโจทย์เป๊ะ"
+        }
       ],
-      "correct": 1
+      "correct": 3
     },
     {
       "type": "tf",
       "q": "ตาม Scenario 5 การนำระบบ legacy ที่ใช้ SDK เดิมมาใช้กับ ASM จำเป็นต้อง refactor (เขียนโค้ดใหม่) ทั้งหมดก่อนเสมอ",
       "options": [
-        {"t": "ถูก", "why": "ผิด — สไลด์หน้า 43 ระบุตรงว่า 'No code refactoring is needed' การย้ายระบบทำได้โดยค่อย ๆ เปลี่ยน configuration จาก SDK package เดิมไปเป็น Envoy แทน ไม่ใช่การเขียนโค้ดใหม่ทั้งหมด"},
-        {"t": "ผิด", "why": "ถูกต้อง — สไลด์ระบุชัดว่าการ integrate SDK framework เดิมเข้ากับ service mesh ไม่ต้อง refactor โค้ดเลย (no code refactoring is needed) เป็นจุดขายสำคัญของ scenario นี้สำหรับองค์กรที่มีระบบเก่าอยู่แล้ว"}
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 43 ระบุตรงว่า 'No code refactoring is needed' การย้ายระบบทำได้โดยค่อย ๆ เปลี่ยน configuration จาก SDK package เดิมไปเป็น Envoy แทน ไม่ใช่การเขียนโค้ดใหม่ทั้งหมด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุชัดว่าการ integrate SDK framework เดิมเข้ากับ service mesh ไม่ต้อง refactor โค้ดเลย (no code refactoring is needed) เป็นจุดขายสำคัญของ scenario นี้สำหรับองค์กรที่มีระบบเก่าอยู่แล้ว"
+        }
       ],
       "correct": 1
     },
@@ -823,16 +1082,27 @@
       "type": "mc",
       "q": "ASM ทำงานร่วมกับเครื่องมือใดเพื่อมอบ traffic monitoring ระดับ microservice ตาม Scenario 4",
       "options": [
-        {"t": "APM (Application Performance Management)", "why": "ถูกต้อง — สไลด์หน้า 42 ระบุตรงว่า 'Working with Application Performance Management (APM), ASM provides microservice-level traffic monitoring'"},
-        {"t": "CCE (Cloud Container Engine) เท่านั้น โดยไม่ต้องพึ่งเครื่องมืออื่น", "why": "ผิด — CCE เป็น container engine ที่ ASM เชื่อมต่อด้วย (ตามหน้า 36) แต่การมอบ traffic monitoring ระดับ microservice ตาม Scenario 4 ระบุชัดว่าทำงานร่วมกับ APM ไม่ใช่ CCE โดยตรง"},
-        {"t": "Citadel เท่านั้น", "why": "ผิด — Citadel เป็นองค์ประกอบด้านความปลอดภัยของ Istio ไม่ใช่เครื่องมือ monitoring ที่สไลด์ระบุใน Scenario 4"},
-        {"t": "ServiceStage เท่านั้น", "why": "ผิด — ServiceStage เป็นแพลตฟอร์มจัดการ microservice ของ Huawei Cloud (อยู่ในบทที่ 5) ไม่ใช่เครื่องมือที่สไลด์บทนี้ระบุว่า ASM ทำงานร่วมด้วยเพื่อ traffic monitoring"}
+        {
+          "t": "APM (Application Performance Management)",
+          "why": "ถูกต้อง — สไลด์หน้า 42 ระบุตรงว่า 'Working with Application Performance Management (APM), ASM provides microservice-level traffic monitoring'"
+        },
+        {
+          "t": "CCE (Cloud Container Engine) เท่านั้น โดยไม่ต้องพึ่งเครื่องมืออื่น",
+          "why": "ผิด — CCE เป็น container engine ที่ ASM เชื่อมต่อด้วย (ตามหน้า 36) แต่การมอบ traffic monitoring ระดับ microservice ตาม Scenario 4 ระบุชัดว่าทำงานร่วมกับ APM ไม่ใช่ CCE โดยตรง"
+        },
+        {
+          "t": "Citadel เท่านั้น",
+          "why": "ผิด — Citadel เป็นองค์ประกอบด้านความปลอดภัยของ Istio ไม่ใช่เครื่องมือ monitoring ที่สไลด์ระบุใน Scenario 4"
+        },
+        {
+          "t": "ServiceStage เท่านั้น",
+          "why": "ผิด — ServiceStage เป็นแพลตฟอร์มจัดการ microservice ของ Huawei Cloud (อยู่ในบทที่ 5) ไม่ใช่เครื่องมือที่สไลด์บทนี้ระบุว่า ASM ทำงานร่วมด้วยเพื่อ traffic monitoring"
+        }
       ],
       "correct": 0
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box recap">
@@ -855,38 +1125,67 @@
 <p>ชุดคำถามรวมเพื่อทบทวนทั้งบท ผสมทั้งความเข้าใจแนวคิดและการประยุกต์ใช้สถานการณ์จริง</p>
 
 <div class="quiz" data-quiz>
-<script type="application/json">
-{
+<script type="application/json">{
   "title": "แบบฝึกหัดท้ายบท — บทที่ 6 Istio",
   "questions": [
     {
       "type": "mc",
       "q": "องค์กรหนึ่งมีบริการเก่าที่เขียนด้วยหลายภาษา (Java, Go, Python) ต้องการเพิ่มความสามารถ circuit breaking และ load balancing ให้ทุกบริการ โดยไม่ต้องการแก้โค้ดหรือ import library ใด ๆ เข้าไปในแต่ละบริการเลย แนวทางใดตอบโจทย์นี้ได้ตรงที่สุด",
       "options": [
-        {"t": "ใช้ SDK กลางตัวเดียวที่รองรับทุกภาษา แล้วให้ทุกทีม import เข้าไป", "why": "ผิด — แม้จะมี SDK ที่อ้างว่ารองรับหลายภาษา แต่การ import SDK เข้าโค้ดยังนับเป็น intrusive เสมอ (ต้องแก้โค้ดเพื่อเรียกใช้ SDK) ขัดกับเงื่อนไข 'ไม่ต้อง import library ใด ๆ เข้าไป' ในโจทย์โดยตรง"},
-        {"t": "ฝัง governance logic ไว้ในโค้ดของแต่ละบริการเองตามภาษาที่ใช้", "why": "ผิด — นี่คือยุคที่ 1 ตามสไลด์ (ฝังในโค้ด) ซึ่งต้องเขียนโค้ดเพิ่มโดยตรงในทุกบริการ ขัดกับเงื่อนไขไม่ต้องแก้โค้ดในโจทย์อย่างชัดเจน"},
-        {"t": "ใช้ service mesh (เช่น Istio) โดยติดตั้ง sidecar proxy คู่กับแต่ละบริการ เพื่อจัดการ circuit breaking และ load balancing แบบ non-intrusive", "why": "ถูกต้อง — service mesh คือแนวทางเดียวที่ non-intrusive อย่างแท้จริง ตามสไลด์หน้า 9 sidecar เป็น process แยกต่างหากที่ไม่ต้องแก้โค้ดแอปเลย และรองรับภาษาอะไรก็ได้ (language independence) ตรงกับทุกเงื่อนไขในโจทย์"},
-        {"t": "รวมทุกบริการเป็นโปรเจกต์เดียว (monolith) เพื่อให้จัดการ governance logic ได้ง่ายขึ้น", "why": "ผิด — การรวมเป็น monolith เป็นแนวทางที่ผิดทิศทางไปเลย ไม่เกี่ยวกับการเพิ่ม circuit breaking/load balancing แบบไม่แก้โค้ด และขัดกับการที่ระบบมีหลายภาษาอยู่แล้ว"}
+        {
+          "t": "ใช้ SDK กลางตัวเดียวที่รองรับทุกภาษา แล้วให้ทุกทีม import เข้าไป",
+          "why": "ผิด — แม้จะมี SDK ที่อ้างว่ารองรับหลายภาษา แต่การ import SDK เข้าโค้ดยังนับเป็น intrusive เสมอ (ต้องแก้โค้ดเพื่อเรียกใช้ SDK) ขัดกับเงื่อนไข 'ไม่ต้อง import library ใด ๆ เข้าไป' ในโจทย์โดยตรง"
+        },
+        {
+          "t": "ใช้ service mesh (เช่น Istio) โดยติดตั้ง sidecar proxy คู่กับแต่ละบริการ เพื่อจัดการ circuit breaking และ load balancing แบบ non-intrusive",
+          "why": "ถูกต้อง — service mesh คือแนวทางเดียวที่ non-intrusive อย่างแท้จริง ตามสไลด์หน้า 9 sidecar เป็น process แยกต่างหากที่ไม่ต้องแก้โค้ดแอปเลย และรองรับภาษาอะไรก็ได้ (language independence) ตรงกับทุกเงื่อนไขในโจทย์"
+        },
+        {
+          "t": "ฝัง governance logic ไว้ในโค้ดของแต่ละบริการเองตามภาษาที่ใช้",
+          "why": "ผิด — นี่คือยุคที่ 1 ตามสไลด์ (ฝังในโค้ด) ซึ่งต้องเขียนโค้ดเพิ่มโดยตรงในทุกบริการ ขัดกับเงื่อนไขไม่ต้องแก้โค้ดในโจทย์อย่างชัดเจน"
+        },
+        {
+          "t": "รวมทุกบริการเป็นโปรเจกต์เดียว (monolith) เพื่อให้จัดการ governance logic ได้ง่ายขึ้น",
+          "why": "ผิด — การรวมเป็น monolith เป็นแนวทางที่ผิดทิศทางไปเลย ไม่เกี่ยวกับการเพิ่ม circuit breaking/load balancing แบบไม่แก้โค้ด และขัดกับการที่ระบบมีหลายภาษาอยู่แล้ว"
+        }
       ],
-      "correct": 2
+      "correct": 1
     },
     {
       "type": "mc",
       "q": "จากภาพสถาปัตยกรรม Istio หากมี traffic เข้ามาจากภายนอกไปยัง Service B ต้องผ่านองค์ประกอบใดก่อนถึง Service B จริง ๆ",
       "options": [
-        {"t": "istiod โดยตรง เพราะเป็นศูนย์กลางควบคุมทุก traffic", "why": "ผิด — istiod อยู่บน control plane ทำหน้าที่ตั้งค่าเท่านั้น ไม่ได้อยู่ในเส้นทางที่ traffic จริงไหลผ่านตามภาพในสไลด์หน้า 16"},
-        {"t": "Proxy (Envoy sidecar) ของ Service B", "why": "ถูกต้อง — ตามภาพสถาปัตยกรรมในสไลด์หน้า 16 traffic ทุกอย่างที่จะเข้าถึง Service B ต้องผ่าน Proxy (Envoy) ที่เป็น sidecar ของมันก่อนเสมอ เพราะ data plane คือตัวที่ mediate การสื่อสารทั้งหมด"},
-        {"t": "Citadel โดยตรง เพราะต้องผ่านการตรวจสอบความปลอดภัยก่อนเสมอ", "why": "ผิด — Citadel เป็นองค์ประกอบของ control plane ที่ออก certificate ให้ Envoy ใช้ทำ mTLS แต่ traffic จริงไม่ได้ไหลผ่าน Citadel โดยตรง"},
-        {"t": "Galley โดยตรง เพราะต้องผ่านการตรวจสอบ configuration ก่อนเสมอ", "why": "ผิด — Galley ทำหน้าที่ตรวจสอบและรับ configuration เท่านั้น ไม่ได้อยู่ในเส้นทางที่ traffic จริงไหลผ่านเลย"}
+        {
+          "t": "istiod โดยตรง เพราะเป็นศูนย์กลางควบคุมทุก traffic",
+          "why": "ผิด — istiod อยู่บน control plane ทำหน้าที่ตั้งค่าเท่านั้น ไม่ได้อยู่ในเส้นทางที่ traffic จริงไหลผ่านตามภาพในสไลด์หน้า 16"
+        },
+        {
+          "t": "Citadel โดยตรง เพราะต้องผ่านการตรวจสอบความปลอดภัยก่อนเสมอ",
+          "why": "ผิด — Citadel เป็นองค์ประกอบของ control plane ที่ออก certificate ให้ Envoy ใช้ทำ mTLS แต่ traffic จริงไม่ได้ไหลผ่าน Citadel โดยตรง"
+        },
+        {
+          "t": "Proxy (Envoy sidecar) ของ Service B",
+          "why": "ถูกต้อง — ตามภาพสถาปัตยกรรมในสไลด์หน้า 16 traffic ทุกอย่างที่จะเข้าถึง Service B ต้องผ่าน Proxy (Envoy) ที่เป็น sidecar ของมันก่อนเสมอ เพราะ data plane คือตัวที่ mediate การสื่อสารทั้งหมด"
+        },
+        {
+          "t": "Galley โดยตรง เพราะต้องผ่านการตรวจสอบ configuration ก่อนเสมอ",
+          "why": "ผิด — Galley ทำหน้าที่ตรวจสอบและรับ configuration เท่านั้น ไม่ได้อยู่ในเส้นทางที่ traffic จริงไหลผ่านเลย"
+        }
       ],
-      "correct": 1
+      "correct": 2
     },
     {
       "type": "tf",
       "q": "DestinationRule และ VirtualService สามารถใช้แยกกันเดี่ยว ๆ ได้เสมอโดยไม่จำเป็นต้องพึ่งพาซึ่งกันและกัน ไม่มีสถานการณ์ไหนที่ต้องใช้คู่กัน",
       "options": [
-        {"t": "ถูก", "why": "ผิด — สไลด์หน้า 25 ระบุตรงว่า DestinationRule และ VirtualService 'are often used together' และ VirtualService มักต้องอ้างอิง subset ที่ DestinationRule เป็นผู้นิยามไว้ (เช่นตัวอย่าง subset v1/v2/v3/v4) จึงมักต้องใช้คู่กันในทางปฏิบัติ"},
-        {"t": "ผิด", "why": "ถูกต้อง — ทั้งสองมักถูกใช้คู่กันเสมอในทางปฏิบัติ เพราะ VirtualService ต้องอ้างอิง subset ที่ DestinationRule นิยามไว้เพื่อ route traffic ไปยังเวอร์ชันที่ต้องการได้อย่างถูกต้อง"}
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 25 ระบุตรงว่า DestinationRule และ VirtualService 'are often used together' และ VirtualService มักต้องอ้างอิง subset ที่ DestinationRule เป็นผู้นิยามไว้ (เช่นตัวอย่าง subset v1/v2/v3/v4) จึงมักต้องใช้คู่กันในทางปฏิบัติ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ทั้งสองมักถูกใช้คู่กันเสมอในทางปฏิบัติ เพราะ VirtualService ต้องอ้างอิง subset ที่ DestinationRule นิยามไว้เพื่อ route traffic ไปยังเวอร์ชันที่ต้องการได้อย่างถูกต้อง"
+        }
       ],
       "correct": 1
     },
@@ -894,12 +1193,24 @@
       "type": "mc",
       "q": "ทีมงานต้องการทดสอบว่าระบบ frontend จะรับมืออย่างไรถ้าบริการ backend ตอบสนองช้าลงกะทันหัน 5 วินาที โดยยังไม่ต้องการแก้โค้ดหรือ deploy เวอร์ชันใหม่ใด ๆ ควรใช้กลไกใดของ Istio",
       "options": [
-        {"t": "Circuit breaking เพื่อตัดการเชื่อมต่อกับ backend ทันที", "why": "ผิด — circuit breaking เป็นกลไกป้องกันที่ทำงานอัตโนมัติเมื่อเกิดปัญหาจริง ไม่ใช่เครื่องมือสำหรับ 'จำลอง' ความล่าช้าเพื่อทดสอบระบบตามที่โจทย์ต้องการ"},
-        {"t": "Fault injection แบบ HTTP response delay เพื่อจำลองความล่าช้า 5 วินาทีโดยไม่ต้องแก้โค้ดจริง", "why": "ถูกต้อง — สไลด์หน้า 31 ระบุตรงว่า fault injection รองรับ HTTP response delays และยกตัวอย่างการหน่วง request ไป 5 วินาทีเป๊ะ ตรงกับความต้องการทดสอบระบบโดยไม่ต้องแก้โค้ดหรือ deploy ใหม่"},
-        {"t": "Rate limiting เพื่อจำกัดจำนวน request ที่ backend รับได้", "why": "ผิด — rate limiting จำกัดปริมาณ request ไม่ได้จำลองความล่าช้าของการตอบสนอง ไม่ตรงกับสิ่งที่โจทย์ต้องการทดสอบ"},
-        {"t": "Retry เพื่อให้ frontend ลองเรียกซ้ำเมื่อช้า", "why": "ผิด — retry เป็นกลไกรับมือเมื่อเกิดปัญหาจริงระหว่างใช้งาน ไม่ใช่เครื่องมือสำหรับจำลองความล่าช้าขึ้นมาเพื่อทดสอบระบบ"}
+        {
+          "t": "Circuit breaking เพื่อตัดการเชื่อมต่อกับ backend ทันที",
+          "why": "ผิด — circuit breaking เป็นกลไกป้องกันที่ทำงานอัตโนมัติเมื่อเกิดปัญหาจริง ไม่ใช่เครื่องมือสำหรับ 'จำลอง' ความล่าช้าเพื่อทดสอบระบบตามที่โจทย์ต้องการ"
+        },
+        {
+          "t": "Rate limiting เพื่อจำกัดจำนวน request ที่ backend รับได้",
+          "why": "ผิด — rate limiting จำกัดปริมาณ request ไม่ได้จำลองความล่าช้าของการตอบสนอง ไม่ตรงกับสิ่งที่โจทย์ต้องการทดสอบ"
+        },
+        {
+          "t": "Retry เพื่อให้ frontend ลองเรียกซ้ำเมื่อช้า",
+          "why": "ผิด — retry เป็นกลไกรับมือเมื่อเกิดปัญหาจริงระหว่างใช้งาน ไม่ใช่เครื่องมือสำหรับจำลองความล่าช้าขึ้นมาเพื่อทดสอบระบบ"
+        },
+        {
+          "t": "Fault injection แบบ HTTP response delay เพื่อจำลองความล่าช้า 5 วินาทีโดยไม่ต้องแก้โค้ดจริง",
+          "why": "ถูกต้อง — สไลด์หน้า 31 ระบุตรงว่า fault injection รองรับ HTTP response delays และยกตัวอย่างการหน่วง request ไป 5 วินาทีเป๊ะ ตรงกับความต้องการทดสอบระบบโดยไม่ต้องแก้โค้ดหรือ deploy ใหม่"
+        }
       ],
-      "correct": 1
+      "correct": 3
     },
     {
       "type": "num",
@@ -914,14 +1225,19 @@
       "type": "tf",
       "q": "ตามสไลด์ Huawei Cloud ASM รองรับการ integrate กับระบบ legacy ที่ใช้ microservice SDK เดิมได้ โดยไม่ต้อง refactor โค้ด และค่อย ๆ ย้าย configuration จาก SDK ไปเป็น Envoy แทน",
       "options": [
-        {"t": "ถูก", "why": "ถูกต้อง — สไลด์หน้า 43 (Scenario 5) ระบุตรงว่า 'No code refactoring is needed. Configuration modification is gradually shifted from the original SDK package to Envoy' ตรงกับข้อความในโจทย์เป๊ะ"},
-        {"t": "ผิด", "why": "ผิด — สไลด์ระบุตรงตามข้อความในโจทย์ ASM ออกแบบมาให้ระบบ legacy ที่ใช้ SDK เดิมย้ายมาใช้งานได้แบบค่อยเป็นค่อยไปโดยไม่ต้องเขียนโค้ดใหม่ทั้งหมด"}
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 43 (Scenario 5) ระบุตรงว่า 'No code refactoring is needed. Configuration modification is gradually shifted from the original SDK package to Envoy' ตรงกับข้อความในโจทย์เป๊ะ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตรงตามข้อความในโจทย์ ASM ออกแบบมาให้ระบบ legacy ที่ใช้ SDK เดิมย้ายมาใช้งานได้แบบค่อยเป็นค่อยไปโดยไม่ต้องเขียนโค้ดใหม่ทั้งหมด"
+        }
       ],
       "correct": 0
     }
   ]
-}
-</script>
+}</script>
 </div>
 
 <div class="box note">
