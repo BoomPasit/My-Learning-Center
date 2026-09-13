@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 9: คำแนะนำสำหรับ Lab — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 9</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    บทเสริม — ไม่มีน้ำหนักคะแนนแยก (ครอบคลุมทักษะที่ใช้ในภาค lab 50% ของข้อสอบ)<br>
+    หลักสูตร Huawei HCCDA – Cloud Native<br>
+    <strong>ไม่ได้อิงสไลด์คอร์ส</strong> — อิงความรู้ทั่วไป+เอกสารสาธารณะ
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 9: คำแนะนำสำหรับ Lab</h1>
+<p class="subtitle">เตรียมภาคปฏิบัติของข้อสอบ HCCDA – Cloud Native ให้ลงมือทำได้จริง ไม่ใช่แค่รู้ทฤษฎี</p>
+<p class="srcline">หลักสูตร Huawei HCCDA – Cloud Native · สอบ 17 กันยายน 2026 · เนื้อหาบทนี้<strong>ไม่ได้มาจากสไลด์คอร์สหรือ lab manual ทางการของ Huawei</strong> (ไม่มีเอกสารเหล่านี้ให้ยึดในโปรเจกต์นี้)</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> อ่านก่อน — บทนี้ต่างจากบทที่ 1-8 อย่างไร</p>
+  <p>บทที่ 1-8 ทุกบทเขียนโดยยึดเนื้อหาจากสไลด์คอร์สจริงเป็นหลัก (paraphrase ไม่ copy) แต่บทนี้<strong>ไม่มีสไลด์หรือ lab manual ทางการให้ยึดเลย</strong> เนื้อหาทั้งหมดจึงมาจาก 2 แหล่งแทน: (1) ข้อมูลเกี่ยวกับรูปแบบข้อสอบภาค lab ที่รวบรวมจาก community study guide ของผู้สอบผ่านมาก่อน (ไม่ใช่เอกสารทางการ ระบุแหล่งที่มาไว้ในหัวข้อ 1) และ (2) ความรู้ทั่วไปเรื่อง Kubernetes/kubectl/Huawei Cloud console ที่ประยุกต์มาจากเนื้อหาทฤษฎีในบทที่ 2-4 ของบทเรียนชุดนี้เอง</p>
+  <p><strong>ข้อควรระวังที่สำคัญที่สุด:</strong> ถ้าคุณเคยฝึกทำ lab จริงระหว่างเรียนคอร์ส (เช่นผ่านแพลตฟอร์ม KooLab ที่ Huawei จัดให้) <strong>ให้ยึดสิ่งที่ฝึกมาจริงเป็นหลักเสมอ</strong> เพราะ UI ของ Huawei Cloud console เปลี่ยนแปลงได้ตลอดเวลาและอาจต่างจากที่อธิบายในบทนี้ บทนี้ใช้เป็น checklist ทบทวนทักษะและตัวอย่างคำสั่งอ้างอิงเท่านั้น ไม่ใช่ lab manual ที่ตรงกับข้อสอบจริงเป๊ะ</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>รู้ว่าภาค lab ของข้อสอบ HCCDA มีรูปแบบและเงื่อนไขอย่างไรคร่าวๆ จะได้ไม่ตกใจหน้างาน</li>
+    <li>ไล่ checklist ทักษะปฏิบัติที่ควรฝึกให้คล่องมือก่อนสอบ จับคู่กับทฤษฎีที่เรียนไปแล้วในบทที่ 2-4</li>
+    <li>จำคำสั่ง kubectl/docker พื้นฐานที่ใช้บ่อยที่สุดได้โดยไม่ต้องเปิดเอกสารดู</li>
+    <li>มี checklist เตรียมตัวก่อนวันสอบจริงที่ไม่เกี่ยวกับเนื้อหาวิชา (logistics)</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> รูปแบบข้อสอบภาค Lab (จากข้อมูลที่รวบรวมได้)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> หัวข้อนี้คุณจะ…</p>
+  <ul>
+    <li>รู้สัดส่วนคะแนนและเงื่อนไขเวลาของภาค lab</li>
+    <li>รู้จักแพลตฟอร์ม KooLab ที่ใช้สอบและวิธีเตรียมตัวก่อนเข้าห้องสอบ</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 โครงสร้างคะแนนและเงื่อนไขที่ควรรู้</h3>
+
+<p>จากการรวบรวมข้อมูลของผู้สอบผ่านมาก่อน (ไม่ใช่เอกสารทางการของ Huawei) ข้อสอบ HCCDA แบ่งคะแนนเป็น <strong>theory 50% + lab 50%</strong> รวมกันแล้วต้องได้อย่างน้อย <strong>60%</strong> ถึงจะผ่าน — เงื่อนไขนี้หมายความว่าต่อให้ทำ theory ได้เต็ม 50% แต่ทำ lab ได้ 0% ก็จะสอบตก (รวมได้แค่ 50%) ดังนั้น<strong>ภาค lab สำคัญพอๆ กับ theory ห้ามละเลย</strong> แม้เนื้อหาบทเรียนชุดนี้ (บทที่ 1-8) จะเน้นเตรียม theory เป็นหลักก็ตาม</p>
+
+<p>ภาค lab ทำผ่านแพลตฟอร์มที่เรียกว่า <strong>KooLab</strong> ซึ่งเป็น lab environment ของ Huawei Cloud ที่จำลองสภาพแวดล้อมจริงให้ลงมือทำ แต่ละ exercise (โจทย์ปฏิบัติ) จะมี<strong>คำสั่งงาน (instruction) ระบุมาให้</strong> ว่าต้องสร้าง/ตั้งค่าอะไรบ้าง พร้อมข้อกำหนดเฉพาะที่ต้องทำตามให้ตรงเป๊ะ เช่น region ที่ต้องเลือก, ชื่อ resource ที่ต้องตั้ง, spec ที่ต้องกำหนด — ถ้าทำไม่ตรงตามที่ระบุ (เช่นเลือกผิด region) ระบบตรวจอัตโนมัติอาจให้คะแนนเป็น 0 สำหรับ task นั้น ถึงแม้ผลลัพธ์ทางเทคนิคจะ "ใช้งานได้" ก็ตาม</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ที่มาของข้อมูล (ไม่ใช่เอกสารทางการ)</p>
+  <p>ข้อมูลในหัวข้อ 1.1-1.2 สรุปมาจาก community study guide หลายฉบับที่ผู้สอบผ่านมาก่อนเขียนแชร์ไว้บน Medium และแหล่งอื่น (ค้นด้วยคำว่า "HCCDA exam preparation study guide") เนื้อหาอาจคลาดเคลื่อนจากประสบการณ์จริงของคุณได้ ถ้าคุณได้รับอีเมลยืนยันการสอบจาก Huawei ที่มีรายละเอียดกำหนดการ/รูปแบบชัดเจนกว่านี้ ให้ยึดอีเมลนั้นเป็นหลักเสมอ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{
+  "title": "ตรวจความเข้าใจ 1.1 — โครงสร้างคะแนน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผู้สอบคนหนึ่งทำ theory ได้คะแนนเต็ม 50% แต่ทำ lab ไม่ได้เลย (0%) ผลสอบของเขาจะเป็นอย่างไร",
+      "options": [
+        {
+          "t": "สอบตก เพราะคะแนนรวม 50% ไม่ถึงเกณฑ์ผ่านที่ 60%",
+          "why": "ถูกต้อง — theory และ lab มีน้ำหนักเท่ากันคือ 50% ต่อส่วน รวมกันต้องได้อย่างน้อย 60% การได้ theory เต็มแต่ lab ศูนย์ รวมได้แค่ 50% จึงไม่ผ่าน นี่คือเหตุผลที่ต้องเตรียมภาคปฏิบัติให้ดีพอๆ กับทฤษฎี"
+        },
+        {
+          "t": "สอบผ่าน เพราะ theory เต็มแล้ว",
+          "why": "ผิด — เกณฑ์ผ่านคือรวมคะแนนทั้งสองส่วนแล้วต้องได้อย่างน้อย 60% การได้ theory เต็ม 50% แต่ lab ได้ 0% รวมแล้วได้แค่ 50% ไม่ถึงเกณฑ์ผ่าน"
+        },
+        {
+          "t": "สอบผ่านแบบมีเงื่อนไข ต้องสอบ lab ซ่อม",
+          "why": "ผิด — ไม่มีข้อมูลว่ามีการสอบซ่อมเฉพาะภาค เกณฑ์คือคะแนนรวมต้องถึง 60% ในการสอบครั้งเดียว"
+        },
+        {
+          "t": "ขึ้นอยู่กับดุลยพินิจของผู้ตรวจข้อสอบ",
+          "why": "ผิด — เกณฑ์ 60% เป็นเกณฑ์ตัดสินอัตโนมัติจากคะแนนรวม ไม่ใช่ดุลยพินิจส่วนบุคคล"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าทำ lab สำเร็จและระบบใช้งานได้จริง แต่เลือก region ผิดจากที่โจทย์ระบุไว้ ก็ยังได้คะแนนเต็มเพราะผลลัพธ์ทางเทคนิคถูกต้อง",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ต้องทำตามข้อกำหนดที่โจทย์ระบุให้ตรงเป๊ะ (region, ชื่อ resource, spec) การใช้งานได้จริงทางเทคนิคไม่ได้แปลว่าจะได้คะแนนเต็มถ้าไม่ตรงตามที่โจทย์กำหนด"
+        },
+        {
+          "t": "ถูก",
+          "why": "ผิด — จากข้อมูลที่รวบรวมมา ระบบตรวจให้ตรงตามข้อกำหนดที่โจทย์ระบุ (เช่น region) การทำผิดข้อกำหนดแม้ระบบจะทำงานได้จริงก็อาจไม่ได้คะแนนสำหรับ task นั้น"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}</script>
+</div>
+
+<h3 id="s1-2">1.2 เตรียมตัวก่อนวันสอบ (KooLab)</h3>
+
+<p>สิ่งที่ควรทำก่อนถึงวันสอบจริงตามคำแนะนำที่รวบรวมมา:</p>
+
+<ul>
+  <li><strong>ฝึกทำ lab exercise ที่มีอยู่แล้วซ้ำอย่างน้อย 2 รอบ</strong> — ถ้าระหว่างเรียนคอร์สมี lab ให้ฝึกผ่าน KooLab ให้กลับไปทำซ้ำจนคล่องมือ ไม่ใช่แค่ทำผ่านครั้งเดียวแล้วจำได้ลางๆ เพราะในห้องสอบจริงมีเวลาจำกัดต่อ exercise</li>
+  <li><strong>ทดสอบ environment ล่วงหน้าถ้ามีลิงก์ทดสอบส่งมาให้</strong> — เพื่อให้คุ้นเคยกับหน้าตาของ KooLab จริงก่อนวันสอบ ลดความเสี่ยงเจอปัญหาทางเทคนิคหน้างาน</li>
+  <li><strong>เตรียมโปรแกรมประชุมที่ใช้เข้าห้องสอบ</strong> (เช่น WeLink ตามข้อมูลที่รวบรวมมา) ให้ติดตั้งและทดสอบใช้งานได้ล่วงหน้า</li>
+  <li><strong>วางแผนบริหารเวลา</strong> — เนื่องจากแต่ละ exercise มีเวลาจำกัดและถ้าออกจาก exercise ก่อนเวลา ทรัพยากรที่สร้างไว้อาจถูกลบทิ้ง ควรอ่านโจทย์ทั้งหมดให้เข้าใจก่อนเริ่มลงมือ อย่ารีบพิมพ์คำสั่งทันทีที่เห็นโจทย์ยังไม่จบ</li>
+</ul>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1</p>
+  <ul>
+    <li>lab = 50% ของคะแนนรวม ต้องเตรียมให้ดีพอๆ กับ theory ไม่ใช่แค่ตัวเสริม</li>
+    <li>ทำผ่าน KooLab แต่ละ exercise มีโจทย์ระบุข้อกำหนดเฉพาะที่ต้องทำตามเป๊ะ (region/ชื่อ/spec)</li>
+    <li>ฝึกซ้ำอย่างน้อย 2 รอบ, ทดสอบ environment ล่วงหน้า, เตรียมโปรแกรมประชุม, วางแผนเวลา</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s2"><span class="num">2.</span> Checklist ทักษะปฏิบัติที่ควรฝึกให้คล่อง</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> หัวข้อนี้คุณจะ…</p>
+  <ul>
+    <li>รู้ว่าทักษะปฏิบัติไหนที่มักจำเป็นสำหรับหัวข้อ CCE/kubectl/SWR ตามเนื้อหาบทที่ 2-4</li>
+    <li>ประเมินตัวเองได้ว่าทักษะไหนยังไม่คล่อง ต้องกลับไปฝึกเพิ่ม</li>
+  </ul>
+</div>
+
+<p>เนื้อหาในหัวข้อนี้ประยุกต์มาจากทฤษฎีที่เรียนไปแล้วในบทที่ 2 (Containers), บทที่ 3 (Kubernetes) และบทที่ 4 (Huawei Cloud Container Services) — ถ้าจุดไหนยังไม่คุ้น แนะนำให้กลับไปอ่านบทนั้นทบทวนก่อนฝึกภาคปฏิบัติ</p>
+
+<h3 id="s2-1">2.1 CCE: สร้างและจัดการ Cluster</h3>
+
+<ul>
+  <li>สร้าง CCE cluster ผ่าน console ได้ พร้อมเลือกพารามิเตอร์หลักถูกต้อง: cluster version, cluster scale, จำนวน master node (ตามเนื้อหาบทที่ 4 หัวข้อ 2.4)</li>
+  <li>เลือก network model ให้ตรงกับโจทย์ (VPC network / Tunnel network / Cloud Native 2.0) — <strong>ต้องเลือกให้ถูกตั้งแต่แรก เพราะแก้ทีหลังไม่ได้</strong> (จุดที่ข้อสอบ theory ก็ชอบถามเช่นกัน ตามบทที่ 4 หัวข้อ 2.5)</li>
+  <li>เพิ่ม/จัดการ node หรือ node pool ในคลัสเตอร์ที่สร้างแล้ว</li>
+  <li>แยกความแตกต่างได้ว่าเมื่อไรควรใช้ CCE มาตรฐาน เมื่อไรควรใช้ CCE Turbo หรือ CCI แทน (ตามตารางเปรียบเทียบบทที่ 4)</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{
+  "title": "ตรวจความเข้าใจ 2.1 — CCE Cluster",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระหว่างสร้าง CCE cluster ในห้องสอบ โจทย์ระบุว่าต้องใช้ VPC network model แต่คุณเผลอเลือก Tunnel network ไปแล้วและคลัสเตอร์สร้างเสร็จสมบูรณ์ ควรทำอย่างไร",
+      "options": [
+        {
+          "t": "เข้าไปที่หน้า settings ของ cluster แล้วเปลี่ยน network model ได้ทันที",
+          "why": "ผิด — network model ของ CCE cluster ไม่สามารถเปลี่ยนแปลงได้หลังสร้างเสร็จแล้ว ไม่มีหน้า settings ให้แก้ค่านี้"
+        },
+        {
+          "t": "ลบ cluster ทิ้งแล้วสร้างใหม่ให้เลือก network model ถูกต้องตั้งแต่แรก เพราะ network model แก้ทีหลังไม่ได้",
+          "why": "ถูกต้อง — ตามเนื้อหาบทที่ 4 network model เป็นพารามิเตอร์ที่เลือกได้ครั้งเดียวตอนสร้าง cluster เท่านั้น แก้ไขทีหลังไม่ได้ ทางแก้เดียวคือลบแล้วสร้างใหม่ให้ถูกต้องตั้งแต่ต้น"
+        },
+        {
+          "t": "ปล่อยไว้แบบนั้น เพราะ network model ไม่มีผลต่อการทำงานจริง",
+          "why": "ผิด — network model ส่งผลต่อ performance และวิธีที่ container เชื่อมต่อเครือข่ายจริง ถ้าโจทย์ระบุมาให้ใช้แบบใดแบบหนึ่ง การใช้ผิดอาจทำให้ไม่ผ่านเกณฑ์ตรวจของ task นั้น"
+        },
+        {
+          "t": "สร้าง node pool ใหม่ที่ใช้ network model ที่ถูกต้องแทน",
+          "why": "ผิด — network model เป็นการตั้งค่าระดับ cluster ไม่ใช่ระดับ node pool การเพิ่ม node pool ใหม่ไม่ได้เปลี่ยน network model ของ cluster เดิม"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}</script>
+</div>
+
+<h3 id="s2-2">2.2 kubectl: คำสั่งพื้นฐานที่ต้องคล่องมือ</h3>
+
+<p>คำสั่ง kubectl ที่ควรพิมพ์ได้โดยไม่ต้องเปิดเอกสารดู (อ้างอิงจาก Kubernetes documentation สาธารณะ ใช้ได้กับ CCE เช่นเดียวกับ Kubernetes มาตรฐานทั่วไป):</p>
+
+<div class="tablewrap">
+<table>
+<caption>คำสั่ง kubectl พื้นฐานที่ใช้บ่อยที่สุด</caption>
+<thead>
+<tr><th>งาน</th><th>คำสั่ง</th></tr>
+</thead>
+<tbody>
+<tr><td>สร้าง Deployment แบบเร็วจาก image</td><td><code>kubectl create deployment myapp --image=nginx:1.25</code></td></tr>
+<tr><td>สร้าง/อัปเดต resource จากไฟล์ YAML</td><td><code>kubectl apply -f deployment.yaml</code></td></tr>
+<tr><td>ดูรายการ Pod ทั้งหมด</td><td><code>kubectl get pods</code> (เพิ่ม <code>-o wide</code> เพื่อดู node/IP ด้วย)</td></tr>
+<tr><td>ดูรายละเอียด/เหตุการณ์ของ Pod (เวลา debug)</td><td><code>kubectl describe pod &lt;pod-name&gt;</code></td></tr>
+<tr><td>ดู log ของ container ใน Pod</td><td><code>kubectl logs &lt;pod-name&gt;</code></td></tr>
+<tr><td>เปิด Service จาก Deployment ที่มีอยู่</td><td><code>kubectl expose deployment myapp --port=80 --target-port=8080 --type=NodePort</code></td></tr>
+<tr><td>ขยาย/ลดจำนวน replica</td><td><code>kubectl scale deployment myapp --replicas=3</code></td></tr>
+<tr><td>ตั้งค่า HPA (autoscale ตาม CPU)</td><td><code>kubectl autoscale deployment myapp --cpu-percent=50 --min=1 --max=10</code></td></tr>
+<tr><td>สร้าง ConfigMap จากค่าตรงๆ</td><td><code>kubectl create configmap myconfig --from-literal=key=value</code></td></tr>
+<tr><td>สร้าง Secret จากค่าตรงๆ</td><td><code>kubectl create secret generic mysecret --from-literal=password=1234</code></td></tr>
+<tr><td>ลบ resource</td><td><code>kubectl delete -f deployment.yaml</code> หรือ <code>kubectl delete deployment myapp</code></td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{
+  "title": "ตรวจความเข้าใจ 2.2 — คำสั่ง kubectl",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Pod ตัวหนึ่งค้างอยู่ในสถานะ CrashLoopBackOff (รันแล้วพังวนซ้ำ) ต้องการดูว่า container ข้างในพิมพ์ error อะไรออกมาก่อนจะพัง ควรใช้คำสั่งใด",
+      "options": [
+        {
+          "t": "kubectl get pods",
+          "why": "ผิด — คำสั่งนี้แสดงแค่รายการ Pod และสถานะโดยรวม ไม่แสดงเนื้อหา log ข้างในที่จะช่วยวินิจฉัยสาเหตุของปัญหา"
+        },
+        {
+          "t": "kubectl scale deployment --replicas=0",
+          "why": "ผิด — คำสั่งนี้ปิดการทำงานของ Deployment ทั้งหมด ไม่ได้ช่วยดู error หรือแก้ปัญหาเลย"
+        },
+        {
+          "t": "kubectl logs <pod-name>",
+          "why": "ถูกต้อง — คำสั่งนี้แสดง stdout/stderr ของ container ซึ่งมักมี error message ที่อธิบายว่าทำไม container ถึงพัง เป็นคำสั่งแรกที่ควรรันเมื่อเจอ CrashLoopBackOff"
+        },
+        {
+          "t": "kubectl expose deployment",
+          "why": "ผิด — คำสั่งนี้ใช้เปิด Service ไม่เกี่ยวกับการดู log หรือวินิจฉัยปัญหาของ container"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ต้องการให้ Deployment ชื่อ web ขยายจำนวน Pod อัตโนมัติระหว่าง 2 ถึง 8 ตัวตามการใช้งาน CPU ที่ 60% ควรใช้คำสั่งใด",
+      "options": [
+        {
+          "t": "kubectl scale deployment web --replicas=8",
+          "why": "ผิด — คำสั่งนี้ตั้งจำนวน replica ตายตัวที่ 8 ทันที ไม่ใช่การขยายอัตโนมัติตามการใช้งาน CPU แบบที่โจทย์ต้องการ"
+        },
+        {
+          "t": "kubectl expose deployment web --type=LoadBalancer",
+          "why": "ผิด — คำสั่งนี้เปิด Service ให้เข้าถึงจากภายนอก ไม่เกี่ยวกับการขยายจำนวน Pod อัตโนมัติเลย"
+        },
+        {
+          "t": "kubectl create configmap web-hpa --from-literal=cpu=60",
+          "why": "ผิด — ConfigMap เก็บค่า config ทั่วไป ไม่ใช่กลไกที่ Kubernetes ใช้สร้าง autoscaler จริง ต้องใช้คำสั่ง autoscale หรือสร้าง HPA object โดยตรง"
+        },
+        {
+          "t": "kubectl autoscale deployment web --cpu-percent=60 --min=2 --max=8",
+          "why": "ถูกต้อง — คำสั่งนี้สร้าง HorizontalPodAutoscaler (HPA) ให้ Deployment ชื่อ web ขยาย/หดตัวอัตโนมัติระหว่าง 2 ถึง 8 replica ตามเป้าหมาย CPU 60% ตรงกับสิ่งที่โจทย์ต้องการเป๊ะ"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}</script>
+</div>
+
+<h3 id="s2-3">2.3 Deploy Workload พร้อมเปิด Service/Ingress</h3>
+
+<p>ทักษะที่ควรฝึกให้คล่อง: เขียนไฟล์ YAML ของ Deployment ง่ายๆ ได้เอง (ไม่ต้องท่องจำทุกตัวอักษร แต่ต้องรู้ว่าฟิลด์ไหนอยู่ตรงไหน), apply แล้วตรวจสอบว่า Pod ขึ้นสถานะ Running จริง, เปิด Service ให้เข้าถึงได้ตามชนิดที่โจทย์ต้องการ (ClusterIP/NodePort/LoadBalancer), และถ้าโจทย์ต้องการแยกเส้นทางตาม path/domain ให้ตั้งค่า Ingress เพิ่ม</p>
+
+<pre>apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.25
+        ports:
+        - containerPort: 80</pre>
+
+<p>โครงสร้างนี้คือ Deployment พื้นฐานที่สุด — สังเกตว่า <code>selector.matchLabels</code> ต้องตรงกับ <code>template.metadata.labels</code> เสมอ (ไม่ตรงกัน Deployment จะหา Pod ของตัวเองไม่เจอ) ตามที่อธิบายไว้ในบทที่ 3 หัวข้อ 3.2 เรื่อง label/selector</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{
+  "title": "ตรวจความเข้าใจ 2.3 — YAML ของ Deployment",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ค่าใน spec.selector.matchLabels ของ Deployment ไม่จำเป็นต้องตรงกับ spec.template.metadata.labels เพราะ Kubernetes จะจับคู่ให้อัตโนมัติ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ถ้าค่าทั้งสองไม่ตรงกัน Deployment จะสร้าง Pod ไม่สำเร็จหรือหาที่ Pod ของตัวเองไม่เจอ (validation error) Kubernetes ไม่ได้จับคู่ให้อัตโนมัติแบบเดา ต้องเขียนให้ตรงกันเองเสมอ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — matchLabels กับ template labels ต้องตรงกันเสมอ เพราะ Deployment ใช้ label selector นี้ในการค้นหาและจัดการ Pod ที่ตัวเองสร้างขึ้น ถ้าไม่ตรงกัน Kubernetes จะปฏิเสธหรือทำงานผิดพลาด"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}</script>
+</div>
+
+<h3 id="s2-4">2.4 SWR: Push/Pull Image</h3>
+
+<p>ทักษะที่ควรฝึก: build image ด้วย Docker, tag ให้ตรงรูปแบบของ SWR (<code>swr.&lt;region&gt;.myhuaweicloud.com/&lt;organization&gt;/&lt;repository&gt;:&lt;tag&gt;</code>), login เข้า SWR ด้วยคำสั่ง <code>docker login</code>, แล้ว push ขึ้นไป ตามลำดับที่อธิบายไว้ในบทที่ 4 หัวข้อ 4.3</p>
+
+<pre>docker build -t myapp:1.0 .
+docker login -u &lt;access-key&gt; swr.ap-southeast-1.myhuaweicloud.com
+docker tag myapp:1.0 swr.ap-southeast-1.myhuaweicloud.com/myorg/myapp:1.0
+docker push swr.ap-southeast-1.myhuaweicloud.com/myorg/myapp:1.0</pre>
+
+<p>เมื่อ push สำเร็จแล้ว สามารถอ้างอิง image นี้ใน Deployment YAML ของ CCE/CCI ได้ทันทีโดยใช้ path เต็มของ SWR เป็นค่า <code>image:</code></p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{
+  "title": "ตรวจความเข้าใจ 2.4 — Push Image ขึ้น SWR",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "หลัง build image เสร็จ ทำไมต้อง docker tag ก่อน docker push เสมอเมื่อจะส่งขึ้น SWR",
+      "options": [
+        {
+          "t": "เพราะ push จะส่ง image ไปตาม path ที่ระบุใน tag ชื่อ image ต้องมี path ของ SWR registry ฝังอยู่ก่อนจึงจะรู้ว่าต้อง push ไปที่ไหน",
+          "why": "ถูกต้อง — docker push ใช้ชื่อ image (ที่มาจาก tag) เป็นตัวกำหนดปลายทาง ถ้าไม่ tag ให้มี path ของ SWR (swr.region.myhuaweicloud.com/org/repo) ไว้ก่อน Docker จะไม่รู้ว่าต้องส่งไปที่ registry ไหน"
+        },
+        {
+          "t": "เพราะ docker build ไม่สามารถสร้าง image ได้โดยไม่มี tag",
+          "why": "ผิด — docker build สร้าง image ได้แม้ไม่ระบุ tag (จะได้ image แบบ untagged) ปัญหาอยู่ที่ push ต่างหากที่ต้องรู้ปลายทางจาก tag"
+        },
+        {
+          "t": "เพราะ SWR ไม่รองรับ image ที่ไม่มี tag เวอร์ชัน",
+          "why": "ผิด — เหตุผลหลักไม่ใช่เรื่องเวอร์ชัน แต่เป็นเรื่องที่ tag บอกปลายทาง (registry path) ที่ push จะส่งไป"
+        },
+        {
+          "t": "เพราะต้องใช้ tag แทนการ login ด้วย access key",
+          "why": "ผิด — tag กับ login เป็นคนละขั้นตอน login คือการยืนยันตัวตนกับ registry ส่วน tag คือการตั้งชื่อ image ให้รู้ปลายทาง ทั้งสองขั้นตอนจำเป็นทั้งคู่แยกจากกัน"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2</p>
+  <ul>
+    <li>CCE: สร้าง cluster เลือก network model ให้ถูกตั้งแต่แรก (แก้ทีหลังไม่ได้), จัดการ node/node pool ได้</li>
+    <li>kubectl: create/apply/get/describe/logs/expose/scale/autoscale/delete ต้องคล่องมือ</li>
+    <li>YAML: matchLabels ต้องตรงกับ template labels เสมอ</li>
+    <li>SWR: build → login → tag (ใส่ path ของ registry) → push ตามลำดับ</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s3"><span class="num">3.</span> ตัวอย่าง Workflow แบบครบวงจร</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> หัวข้อนี้คุณจะ…</p>
+  <ul>
+    <li>เห็นภาพรวมว่าขั้นตอนตั้งแต่มีโค้ดแอปจนถึงรันบน CCE จริงต่อเนื่องกันอย่างไร</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 จากโค้ดแอปสู่ Pod ที่รันจริงบน CCE</h3>
+
+<p>ภาพรวมขั้นตอนทั่วไป (ผูกเนื้อหาบทที่ 2, 3, 4 เข้าด้วยกัน) เมื่อโจทย์ lab ให้ "deploy แอปนี้ขึ้น CCE ให้เข้าถึงได้จากภายนอก":</p>
+
+<ol>
+  <li><strong>Build image</strong> จากโค้ดแอปด้วย <code>docker build</code> (เนื้อหาบทที่ 2)</li>
+  <li><strong>Push image ขึ้น SWR</strong> ด้วย tag/push ตามรูปแบบ path ของ SWR (เนื้อหาบทที่ 4)</li>
+  <li><strong>เขียน Deployment YAML</strong> อ้างอิง image จาก SWR ตรงๆ แล้ว <code>kubectl apply -f</code> เข้า CCE cluster ที่เตรียมไว้ (เนื้อหาบทที่ 3)</li>
+  <li><strong>ตรวจสอบว่า Pod รันสำเร็จ</strong> ด้วย <code>kubectl get pods</code> / <code>kubectl describe pod</code> ถ้าสถานะไม่ใช่ Running ให้ดู log และ event ประกอบ</li>
+  <li><strong>เปิด Service</strong> ให้เข้าถึงได้ตามชนิดที่โจทย์ต้องการ (ClusterIP ถ้าใช้แค่ภายใน, NodePort/LoadBalancer ถ้าต้องเข้าจากภายนอก)</li>
+  <li><strong>ถ้าต้องแยกเส้นทางตาม domain/path หลายแอป</strong> ให้เพิ่ม Ingress ครอบอีกชั้น (เนื้อหาบทที่ 3 หัวข้อ 5.3)</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="fig-workflow">
+  <title id="fig-workflow">Workflow จากโค้ดแอปสู่ Pod ที่รันจริงบน CCE</title>
+  <g font-family="inherit" font-size="11" fill="currentColor">
+    <rect x="10" y="60" width="100" height="60" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="60" y="85" text-anchor="middle" font-weight="700">โค้ดแอป</text>
+    <text x="60" y="100" text-anchor="middle" font-size="9">docker build</text>
+
+    <line x1="110" y1="90" x2="146" y2="90" stroke="currentColor" stroke-width="1.6" marker-end="url(#a9)"/>
+
+    <rect x="150" y="60" width="100" height="60" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="200" y="85" text-anchor="middle" font-weight="700">SWR</text>
+    <text x="200" y="100" text-anchor="middle" font-size="9">tag + push</text>
+
+    <line x1="250" y1="90" x2="286" y2="90" stroke="currentColor" stroke-width="1.6" marker-end="url(#a9)"/>
+
+    <rect x="290" y="60" width="100" height="60" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="340" y="85" text-anchor="middle" font-weight="700">Deployment</text>
+    <text x="340" y="100" text-anchor="middle" font-size="9">kubectl apply</text>
+
+    <line x1="390" y1="90" x2="426" y2="90" stroke="currentColor" stroke-width="1.6" marker-end="url(#a9)"/>
+
+    <rect x="430" y="60" width="100" height="60" rx="6" fill="var(--ok-bg)" stroke="var(--ok)" stroke-opacity=".6"/>
+    <text x="480" y="85" text-anchor="middle" font-weight="700">Pod (CCE)</text>
+    <text x="480" y="100" text-anchor="middle" font-size="9">Running</text>
+
+    <line x1="530" y1="90" x2="566" y2="90" stroke="currentColor" stroke-width="1.6" marker-end="url(#a9)"/>
+
+    <rect x="570" y="60" width="140" height="60" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".6"/>
+    <text x="640" y="80" text-anchor="middle" font-weight="700">Service</text>
+    <text x="640" y="95" text-anchor="middle" font-size="9">+ Ingress (ถ้าต้อง</text>
+    <text x="640" y="107" text-anchor="middle" font-size="9">แยก path/domain)</text>
+
+    <text x="360" y="160" text-anchor="middle" font-size="11" fill="var(--fg-soft)">ทุกขั้นตอนตรวจสอบได้ด้วย kubectl get / describe / logs ก่อนไปขั้นถัดไปเสมอ</text>
+    <defs><marker id="a9" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>ภาพรวม workflow ที่ผูกเนื้อหาบทที่ 2 (container/image), บทที่ 4 (SWR) และบทที่ 3 (Kubernetes) เข้าด้วยกัน — วาดขึ้นเองจากความรู้ทั่วไปเรื่อง CI/CD กับ Kubernetes ไม่ได้อิงจากสไลด์คอร์สหรือ lab manual ทางการ</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{
+  "title": "ตรวจความเข้าใจ 3.1 — Workflow ครบวงจร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "หลังรัน kubectl apply -f deployment.yaml แล้ว kubectl get pods แสดงสถานะ ImagePullBackOff ควรตรวจสอบอะไรเป็นอันดับแรก",
+      "options": [
+        {
+          "t": "เพิ่มจำนวน replica ให้มากขึ้นเผื่อบาง Pod จะสำเร็จ",
+          "why": "ผิด — ImagePullBackOff เป็นปัญหาที่จะเกิดกับทุก Pod เหมือนกันเพราะทุกตัวใช้ image เดียวกัน การเพิ่ม replica ไม่ช่วยแก้ปัญหาการดึง image ไม่สำเร็จเลย"
+        },
+        {
+          "t": "ตรวจว่า path/tag ของ image ใน YAML ตรงกับที่ push ขึ้น SWR จริงหรือไม่ และ login SWR ไว้ถูกต้องหรือยัง",
+          "why": "ถูกต้อง — ImagePullBackOff แปลว่า kubelet ดึง image ไม่สำเร็จ สาเหตุที่พบบ่อยที่สุดคือ path/tag ผิด หรือสิทธิ์เข้าถึง registry ไม่ถูกต้อง ต้องตรวจสองจุดนี้ก่อนเป็นอันดับแรก"
+        },
+        {
+          "t": "ลบ Deployment แล้วสร้าง Service ขึ้นมาแทน",
+          "why": "ผิด — Service ไม่เกี่ยวกับการดึง image เลย ปัญหานี้เกิดที่ขั้นตอนก่อนหน้า (image pull) ซึ่งต้องแก้ที่ระดับ image/registry ไม่ใช่เปลี่ยนไปสร้าง Service"
+        },
+        {
+          "t": "ตั้งค่า HPA เพื่อให้ระบบจัดการเอง",
+          "why": "ผิด — HPA จัดการเรื่องขยาย/หด Pod ตามโหลด ไม่เกี่ยวกับปัญหาการดึง image ไม่สำเร็จ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 3</p>
+  <ul>
+    <li>Workflow ครบวงจร: build → push SWR → apply Deployment → ตรวจ Pod → เปิด Service → (Ingress ถ้าต้อง)</li>
+    <li>ตรวจสอบทุกขั้นตอนด้วย kubectl get/describe/logs ก่อนไปขั้นถัดไปเสมอ อย่ารอจนจบแล้วค่อยเช็ค</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s4"><span class="num">4.</span> เช็คลิสต์ก่อนวันสอบจริง</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> หัวข้อนี้คุณจะ…</p>
+  <ul>
+    <li>มี checklist logistics (ไม่เกี่ยวกับเนื้อหาวิชา) ให้ไล่เช็คก่อนวันสอบ</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 Checklist วันก่อนสอบและวันสอบ</h3>
+
+<ul>
+  <li>☐ ทำ lab exercise ที่มีอยู่แล้วซ้ำอย่างน้อย 2 รอบ จนคล่องมือ ไม่ต้องคิดนานว่าคลิกตรงไหน</li>
+  <li>☐ ท่องคำสั่ง kubectl/docker ในตารางหัวข้อ 2.2 และ 2.4 ให้พิมพ์ได้โดยไม่เปิดเอกสารดู</li>
+  <li>☐ ทดสอบ environment ผ่านลิงก์ที่ Huawei ส่งมาให้ (ถ้ามี) อย่างน้อย 1 ครั้งก่อนวันสอบจริง</li>
+  <li>☐ ติดตั้งและทดสอบโปรแกรมประชุมที่ใช้เข้าห้องสอบให้เรียบร้อยล่วงหน้า</li>
+  <li>☐ เตรียมเอกสารยืนยันตัวตนตามที่ Huawei ระบุไว้ในอีเมลนัดสอบ</li>
+  <li>☐ ทบทวนตารางเปรียบเทียบสำคัญในบทที่ 8 (สรุปก่อนสอบ) อีกรอบคืนก่อนสอบ</li>
+  <li>☐ วันสอบ: อ่านโจทย์ lab ให้จบทั้งข้อก่อนเริ่มพิมพ์คำสั่ง อย่ารีบจนพลาดข้อกำหนดเฉพาะ (region/ชื่อ/spec)</li>
+</ul>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 4</p>
+  <ul>
+    <li>Checklist นี้เป็นเรื่อง logistics ไม่ใช่เนื้อหาวิชา แต่พลาดจุดพวกนี้ก็เสียคะแนน/เสียเวลาในห้องสอบได้เหมือนกัน</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s5"><span class="num">📝</span> แบบฝึกหัดท้ายบท</h2>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{
+  "title": "แบบฝึกหัดท้ายบทที่ 9 — คำแนะนำสำหรับ Lab",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใดการเตรียมตัวสำหรับภาค lab จึงสำคัญพอๆ กับการเตรียม theory ทั้งที่บทเรียนชุดนี้ (บทที่ 1-8) เน้นเนื้อหา theory เป็นหลัก",
+      "options": [
+        {
+          "t": "เพราะข้อสอบ lab ยากกว่า theory มาก",
+          "why": "ผิด — ไม่มีข้อมูลยืนยันว่า lab ยากกว่า theory โดยรวม เหตุผลหลักที่ lab สำคัญคือเรื่องสัดส่วนคะแนนและเกณฑ์ผ่านที่นับรวมกัน ไม่ใช่เรื่องระดับความยาก"
+        },
+        {
+          "t": "เพราะถ้าทำ lab ไม่ผ่าน จะถูกตัดสิทธิ์สอบ theory ไปด้วย",
+          "why": "ผิด — ไม่มีข้อมูลว่ามีการตัดสิทธิ์ข้ามส่วนแบบนี้ เกณฑ์คือคะแนนรวมทั้งสองส่วนต้องถึง 60%"
+        },
+        {
+          "t": "เพราะ theory และ lab มีน้ำหนักคะแนนเท่ากันคือ 50% ต่อส่วน และต้องได้คะแนนรวมอย่างน้อย 60% ถึงจะผ่าน ทำ theory เต็มแต่ lab ศูนย์ก็ยังตก",
+          "why": "ถูกต้อง — ตามโครงสร้างคะแนนที่รวบรวมมาในหัวข้อ 1.1 เกณฑ์ผ่านคือคะแนนรวมของทั้งสองส่วน ไม่ใช่แยกกันผ่าน การละเลยภาคปฏิบัติจึงเสี่ยงสอบตกได้แม้ theory จะแน่นแค่ไหนก็ตาม"
+        },
+        {
+          "t": "เพราะ lab ใช้เวลาสอบนานกว่า theory มาก",
+          "why": "ผิด — ไม่ใช่เหตุผลหลักที่อธิบายไว้ในบทนี้ ประเด็นสำคัญคือน้ำหนักคะแนนและเกณฑ์ผ่านรวม ไม่ใช่เรื่องระยะเวลา"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ทีมงานต้องการสร้าง Deployment ชื่อ api จาก image ที่เพิ่ง push ขึ้น SWR เสร็จ (path: swr.ap-southeast-1.myhuaweicloud.com/team/api:v2) แล้วเปิดให้เข้าถึงได้จากภายนอกทันทีแบบง่ายที่สุดเพื่อทดสอบ เรียงลำดับคำสั่งที่ถูกต้อง",
+      "options": [
+        {
+          "t": "docker push แล้วตามด้วย kubectl get pods ทันที",
+          "why": "ผิด — โจทย์บอกว่า push เสร็จแล้ว ขั้นตอนที่เหลือคือสร้าง Deployment ให้ดึง image มารันจริงก่อน kubectl get pods ใช้แค่ดูสถานะ ไม่ได้สร้างอะไรขึ้นมาเลย"
+        },
+        {
+          "t": "kubectl create configmap api --from-literal=image=api:v2 แล้วตามด้วย kubectl apply",
+          "why": "ผิด — ConfigMap ใช้เก็บค่า config ทั่วไป ไม่ใช่วิธีที่ถูกต้องในการสร้าง workload จาก image การจะรัน container ต้องสร้าง Deployment/Pod โดยตรง"
+        },
+        {
+          "t": "kubectl scale deployment api --replicas=1 แล้วตามด้วย kubectl expose",
+          "why": "ผิด — ยังไม่มี Deployment ชื่อ api อยู่เลยในสถานการณ์นี้ คำสั่ง scale ใช้ปรับจำนวน replica ของ Deployment ที่มีอยู่แล้วเท่านั้น ไม่ใช่คำสั่งสร้างใหม่"
+        },
+        {
+          "t": "kubectl create deployment api --image=swr.ap-southeast-1.myhuaweicloud.com/team/api:v2 แล้วตามด้วย kubectl expose deployment api --port=80 --target-port=8080 --type=NodePort",
+          "why": "ถูกต้อง — สร้าง Deployment จาก image ที่อยู่บน SWR โดยตรงได้ทันทีด้วย --image ระบุ path เต็ม จากนั้น expose แบบ NodePort เพื่อเข้าถึงจากภายนอกแบบง่ายและเร็วที่สุดสำหรับการทดสอบ ตรงกับที่อธิบายไว้ในหัวข้อ 2.1/5.4 ของบทที่ 3"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ระหว่างทำ lab สอบ HCCDA คุณพบว่ายังเหลือเวลาโจทย์นี้อีกเล็กน้อยแต่ยังตั้งค่า resource บางตัวไม่เสร็จ ตามคำแนะนำในบทนี้ควรทำอย่างไร",
+      "options": [
+        {
+          "t": "รีบพยายามตั้งค่าที่เหลือให้เสร็จภายในเวลาที่มี และไม่ปิด/ออกจาก exercise ก่อนกำหนดเวลาโดยไม่จำเป็น",
+          "why": "ถูกต้อง — ตามข้อมูลที่รวบรวมมาในหัวข้อ 1.1 การออกจาก exercise ก่อนเวลาอาจทำให้ทรัพยากรที่สร้างไว้แล้วถูกลบทิ้ง จึงควรใช้เวลาที่เหลือทำงานต่อให้มากที่สุดโดยไม่ปิด exercise ก่อนกำหนด"
+        },
+        {
+          "t": "ปิด exercise ทันทีเพื่อประหยัดเวลาไปทำข้อถัดไป",
+          "why": "ผิด — การออกจาก exercise ก่อนเวลาอาจทำให้ทรัพยากรที่สร้างไว้แล้วถูกลบทิ้งไปเลย เสียคะแนนงานที่ทำไปแล้วโดยไม่จำเป็น"
+        },
+        {
+          "t": "ลบทรัพยากรทั้งหมดที่สร้างไว้แล้วเริ่มใหม่ตั้งแต่ต้น",
+          "why": "ผิด — การลบของที่ทำเสร็จแล้วบางส่วนทิ้งไปเสี่ยงเสียคะแนนที่ควรได้อยู่แล้วโดยไม่มีเหตุผล ควรทำงานที่เหลือต่อให้จบมากกว่า"
+        },
+        {
+          "t": "ขอเวลาสอบเพิ่มจากผู้คุมสอบทันที",
+          "why": "ผิด — ไม่มีข้อมูลว่าสามารถขอต่อเวลาต่อ exercise ได้ วิธีที่แนะนำคือบริหารเวลาให้ดีตั้งแต่ต้น (อ่านโจทย์ให้ครบก่อนเริ่มลงมือ) มากกว่าหวังพึ่งการขอเวลาเพิ่ม"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}</script>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📎</span> ที่มา</p>
+  <p>เนื้อหาบทนี้เรียบเรียงจาก 2 แหล่ง: (1) ข้อมูลรูปแบบข้อสอบภาค lab จาก community study guide ของผู้สอบผ่านมาก่อน (หัวข้อ 1) — <strong>ไม่ใช่เอกสารทางการของ Huawei</strong> และ (2) ความรู้ทั่วไปเรื่อง Kubernetes/kubectl/Docker/Huawei Cloud console (หัวข้อ 2-4) ที่ประยุกต์จากเนื้อหาทฤษฎีในบทที่ 2-4 ของบทเรียนชุดนี้เอง ไม่ได้อิงจากสไลด์คอร์สหรือ lab manual ทางการ เพราะไม่มีเอกสารเหล่านี้ให้ยึด — ถ้าคุณมี lab manual จริงของคอร์ส แนะนำให้ยึดของจริงเป็นหลักและใช้บทนี้เป็นแค่ checklist เสริม</p>
+  <p><a href="index.html">← กลับสารบัญรวม</a></p>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
