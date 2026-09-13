@@ -70,11 +70,36 @@
 
 <p>ปัญหาของ microservice ที่ต้องแก้คือ <strong>service governance (การกำกับดูแลบริการ)</strong> — งานอย่าง service discovery (ค้นหาบริการ), load balancing (โหลดบาลานซ์), circuit breaking (ตัดวงจร), fault tolerance (ทนต่อความผิดพลาด), dynamic routing (จัดเส้นทางแบบไดนามิก) ล้วนเป็นสิ่งที่ต้องมีในระบบ microservice ที่สมบูรณ์ สไลด์หน้า 7-9 แสดง 3 ยุคของการทำสิ่งเหล่านี้ ซึ่งเป็นหัวใจของหัวข้อนี้</p>
 
-<p><strong>ยุคที่ 1 — ฝัง logic ไว้ในโค้ดบริการโดยตรง (Capabilities Embedded Into the Service Code, หน้า 7):</strong> ทุก service governance capability (service discovery, load balancing, circuit breaking ฯลฯ) เขียนอยู่ในโค้ดของแต่ละบริการเอง ข้อดีคือ "ง่ายต่อการใช้งานและมี dependency น้อย" (easy to use and less dependency) เพราะไม่ต้องพึ่งอะไรจากภายนอก แต่ข้อเสียหนักมาก: <strong>code coupling</strong> (โค้ด governance ปนกับโค้ด business logic แยกไม่ออก), <strong>redundant code</strong> (ทุกบริการต้องเขียน logic เดียวกันซ้ำ), <strong>complex O&amp;M</strong> (operations and maintenance ยากเพราะแก้ทีต้องแก้ทุกบริการ), และ <strong>high development requirements</strong> (นักพัฒนาแต่ละคนต้องเข้าใจเรื่อง governance ลึกพอจะเขียนเองได้)</p>
+<p><strong>ยุคที่ 1 — ฝัง logic ไว้ในโค้ดบริการโดยตรง (Capabilities Embedded Into the Service Code, หน้า 7):</strong> ทุก service governance capability (service discovery, load balancing, circuit breaking ฯลฯ) เขียนอยู่ในโค้ดของแต่ละบริการเอง ข้อดีคือ "ง่ายต่อการใช้งานและมี dependency น้อย" (easy to use and less dependency) เพราะไม่ต้องพึ่งอะไรจากภายนอก แต่ข้อเสียหนักมาก:</p>
 
-<p><strong>ยุคที่ 2 — ย้าย logic ไปไว้ใน SDK (Capabilities Provided Using SDKs, หน้า 8):</strong> แทนที่จะเขียน governance logic ซ้ำในทุกบริการ ให้บรรจุมันเป็น SDK ที่ทุกบริการ import ไปใช้ ข้อดีคือ <strong>less redundant code</strong> (โค้ดซ้ำน้อยลง) และ <strong>governance logic decoupled from service code</strong> (แยก governance logic ออกจาก business logic ได้ระดับหนึ่ง) แต่ปัญหาใหม่ที่โผล่มาคือ: <strong>SDK language binding</strong> (SDK ผูกกับภาษาโปรแกรมมิงหนึ่งภาษา บริการที่เขียนด้วยภาษาอื่นใช้ไม่ได้), <strong>code intrusion</strong> (ยังต้อง import SDK เข้าไปในโค้ดอยู่ดี = ยังรุกล้ำโค้ด), <strong>SDK-based development is hard to learn</strong> (นักพัฒนาต้องเรียนรู้ API ของ SDK เพิ่ม), <strong>high costs for reconstructing legacy systems</strong> (ระบบเก่าที่ไม่ได้ใช้ SDK ตั้งแต่แรกต้องเขียนใหม่แพงมาก), และ <strong>services impacted during governance upgrades</strong> (อัปเกรด SDK ทีต้อง build/deploy บริการใหม่ทุกตัวที่ใช้ SDK นั้น)</p>
+<ul>
+  <li><strong>Code coupling</strong> — โค้ด governance ปนกับโค้ด business logic แยกไม่ออก</li>
+  <li><strong>Redundant code</strong> — ทุกบริการต้องเขียน logic เดียวกันซ้ำ</li>
+  <li><strong>Complex O&amp;M</strong> — operations and maintenance ยากเพราะแก้ทีต้องแก้ทุกบริการ</li>
+  <li><strong>High development requirements</strong> — นักพัฒนาแต่ละคนต้องเข้าใจเรื่อง governance ลึกพอจะเขียนเองได้</li>
+</ul>
 
-<p><strong>ยุคที่ 3 — ย้าย logic ออกไปเป็น process แยกต่างหาก ด้วย service mesh/sidecar (Capabilities Provided Using Service Meshes, หน้า 9):</strong> นี่คือจุดเปลี่ยนสำคัญ — governance logic ทั้งหมดถูกย้ายออกจากโค้ดแอปไปไว้ใน <strong>sidecar (ไซด์คาร์)</strong> ซึ่งเป็น process อิสระที่รันคู่กับบริการ (ไม่ใช่ library ที่ import เข้าไปในโค้ดเหมือน SDK) ข้อดีตามสไลด์มี 5 ข้อ: <strong>independent processes, non-intrusive user services</strong> (เป็นคนละ process กับโค้ดแอป จึงไม่รุกล้ำโค้ดผู้ใช้เลย), <strong>language independence</strong> (ภาษาอะไรก็ได้ เพราะ sidecar คุยกับแอปผ่าน network ไม่ใช่ผ่านการ import โค้ด), <strong>services not impacted by governance logic upgrades</strong> (อัปเกรด governance logic แค่อัปเกรด sidecar ไม่ต้อง build บริการใหม่), <strong>no reconstruction of legacy systems</strong> (ระบบเก่าเพิ่ม sidecar เข้าไปได้เลยไม่ต้องเขียนโค้ดเดิมใหม่), และ <strong>microservice-based evolution</strong> (รองรับการวิวัฒน์ไปเป็น microservice ได้ต่อเนื่อง) ข้อเสียมีข้อเดียวคือ <strong>proxy performance and resource overhead</strong> (sidecar กิน CPU/memory เพิ่ม และเพิ่ม network hop หนึ่งชั้น)</p>
+<p><strong>ยุคที่ 2 — ย้าย logic ไปไว้ใน SDK (Capabilities Provided Using SDKs, หน้า 8):</strong> แทนที่จะเขียน governance logic ซ้ำในทุกบริการ ให้บรรจุมันเป็น SDK ที่ทุกบริการ import ไปใช้ ข้อดีคือ <strong>less redundant code</strong> (โค้ดซ้ำน้อยลง) และ <strong>governance logic decoupled from service code</strong> (แยก governance logic ออกจาก business logic ได้ระดับหนึ่ง) แต่ปัญหาใหม่ที่โผล่มาคือ:</p>
+
+<ul>
+  <li><strong>SDK language binding</strong> — SDK ผูกกับภาษาโปรแกรมมิงหนึ่งภาษา บริการที่เขียนด้วยภาษาอื่นใช้ไม่ได้</li>
+  <li><strong>Code intrusion</strong> — ยังต้อง import SDK เข้าไปในโค้ดอยู่ดี = ยังรุกล้ำโค้ด</li>
+  <li><strong>SDK-based development is hard to learn</strong> — นักพัฒนาต้องเรียนรู้ API ของ SDK เพิ่ม</li>
+  <li><strong>High costs for reconstructing legacy systems</strong> — ระบบเก่าที่ไม่ได้ใช้ SDK ตั้งแต่แรกต้องเขียนใหม่แพงมาก</li>
+  <li><strong>Services impacted during governance upgrades</strong> — อัปเกรด SDK ทีต้อง build/deploy บริการใหม่ทุกตัวที่ใช้ SDK นั้น</li>
+</ul>
+
+<p><strong>ยุคที่ 3 — ย้าย logic ออกไปเป็น process แยกต่างหาก ด้วย service mesh/sidecar (Capabilities Provided Using Service Meshes, หน้า 9):</strong> นี่คือจุดเปลี่ยนสำคัญ — governance logic ทั้งหมดถูกย้ายออกจากโค้ดแอปไปไว้ใน <strong>sidecar (ไซด์คาร์)</strong> ซึ่งเป็น process อิสระที่รันคู่กับบริการ (ไม่ใช่ library ที่ import เข้าไปในโค้ดเหมือน SDK) ข้อดีตามสไลด์มี 5 ข้อ:</p>
+
+<ul>
+  <li><strong>Independent processes, non-intrusive user services</strong> — เป็นคนละ process กับโค้ดแอป จึงไม่รุกล้ำโค้ดผู้ใช้เลย</li>
+  <li><strong>Language independence</strong> — ภาษาอะไรก็ได้ เพราะ sidecar คุยกับแอปผ่าน network ไม่ใช่ผ่านการ import โค้ด</li>
+  <li><strong>Services not impacted by governance logic upgrades</strong> — อัปเกรด governance logic แค่อัปเกรด sidecar ไม่ต้อง build บริการใหม่</li>
+  <li><strong>No reconstruction of legacy systems</strong> — ระบบเก่าเพิ่ม sidecar เข้าไปได้เลยไม่ต้องเขียนโค้ดเดิมใหม่</li>
+  <li><strong>Microservice-based evolution</strong> — รองรับการวิวัฒน์ไปเป็น microservice ได้ต่อเนื่อง</li>
+</ul>
+
+<p>ข้อเสียมีข้อเดียวคือ <strong>proxy performance and resource overhead</strong> (sidecar กิน CPU/memory เพิ่ม และเพิ่ม network hop หนึ่งชั้น)</p>
 
 <figure>
 <svg viewBox="0 0 1050 260" role="img" aria-labelledby="fig-evolution">
@@ -188,9 +213,25 @@
 
 <p>สไลด์หน้า 10 ให้นิยาม service mesh โดยอ้างอิงคำอธิบายของ William Morgan (ผู้ร่วมก่อตั้ง Buoyant บริษัทที่สร้าง Linkerd) จากบทความชื่อดังของเขา สรุปด้วยคำพูดของตัวเองได้ว่า: <strong>service mesh (เมชบริการ)</strong> คือ infrastructure layer (ชั้นโครงสร้างพื้นฐาน) เฉพาะทางสำหรับจัดการการสื่อสารระหว่างบริการต่อบริการ (service-to-service communication) มีหน้าที่ทำให้ request ถูกส่งไปถึงปลายทางได้อย่างน่าเชื่อถือ แม้ topology (โครงสร้างการเชื่อมต่อ) ของระบบ cloud native จะซับซ้อนแค่ไหนก็ตาม ในทางปฏิบัติ service mesh ถูก implement เป็นกลุ่มของ lightweight network proxy (proxy เครือข่ายน้ำหนักเบา) ที่ deploy คู่กับโค้ดแอปโดยที่แอปไม่จำเป็นต้องรู้ตัวเลย</p>
 
-<p>สไลด์หน้า 11 สรุปคุณสมบัติของ service mesh ไว้ 4 ข้อ: <strong>(1) เป็นชั้นกลางสำหรับการสื่อสารระหว่างแอปพลิเคชัน</strong> (a middle layer for communication between applications), <strong>(2) เป็น lightweight network proxy</strong>, <strong>(3) แอปไม่รู้ตัว</strong> (application unawareness — แอปไม่ต้องรู้เลยว่ามี proxy คั่นอยู่), และ <strong>(4) แยกแอปออกจากงาน retry, timeout, monitoring, tracing และ service discovery</strong> (application decoupling from retries, timeouts, monitoring, tracing, and service discovery) — พูดง่าย ๆ คือแอปทำแค่ business logic ของตัวเอง ส่วนงานเครือข่ายทั้งหมดยกให้ mesh จัดการแทน</p>
+<p>สไลด์หน้า 11 สรุปคุณสมบัติของ service mesh ไว้ 4 ข้อ:</p>
 
-<p>สไลด์หน้า 12 แนะนำ service mesh ที่มีชื่อเสียง 4 ตัว: <strong>Istio</strong> (พัฒนาร่วมกันโดย Lyft, IBM และ Google ใช้ Envoy เป็น proxy รองรับ fault tolerance, canary deployment, A/B testing และ monitoring), <strong>Linkerd</strong> (service mesh ตัวแรกของโลก เปิดตัวปี 2016 แยกออกมาจาก library ของ Twitter), <strong>Envoy</strong> (สร้างที่ Lyft เป็น data plane ที่ออกแบบมาสำหรับ service mesh โดยเฉพาะ — Istio เองก็ใช้ Envoy เป็น proxy), และ <strong>HashiCorp Consul</strong> (เวอร์ชัน 1.2 มีฟีเจอร์ Connect ที่รองรับ service encryption และ identity-based authorization)</p>
+<ol>
+  <li><strong>เป็นชั้นกลางสำหรับการสื่อสารระหว่างแอปพลิเคชัน</strong> (a middle layer for communication between applications)</li>
+  <li><strong>เป็น lightweight network proxy</strong></li>
+  <li><strong>แอปไม่รู้ตัว</strong> (application unawareness — แอปไม่ต้องรู้เลยว่ามี proxy คั่นอยู่)</li>
+  <li><strong>แยกแอปออกจากงาน retry, timeout, monitoring, tracing และ service discovery</strong> (application decoupling from retries, timeouts, monitoring, tracing, and service discovery)</li>
+</ol>
+
+<p>พูดง่าย ๆ คือแอปทำแค่ business logic ของตัวเอง ส่วนงานเครือข่ายทั้งหมดยกให้ mesh จัดการแทน</p>
+
+<p>สไลด์หน้า 12 แนะนำ service mesh ที่มีชื่อเสียง 4 ตัว:</p>
+
+<ul>
+  <li><strong>Istio</strong> — พัฒนาร่วมกันโดย Lyft, IBM และ Google ใช้ Envoy เป็น proxy รองรับ fault tolerance, canary deployment, A/B testing และ monitoring</li>
+  <li><strong>Linkerd</strong> — service mesh ตัวแรกของโลก เปิดตัวปี 2016 แยกออกมาจาก library ของ Twitter</li>
+  <li><strong>Envoy</strong> — สร้างที่ Lyft เป็น data plane ที่ออกแบบมาสำหรับ service mesh โดยเฉพาะ (Istio เองก็ใช้ Envoy เป็น proxy)</li>
+  <li><strong>HashiCorp Consul</strong> — เวอร์ชัน 1.2 มีฟีเจอร์ Connect ที่รองรับ service encryption และ identity-based authorization</li>
+</ul>
 
 <div class="quiz" data-quiz>
 <script type="application/json">{
@@ -342,7 +383,19 @@
 
 <p>สไลด์หน้า 15 เล่าว่า Istio เติบโตเร็วมากเพราะได้แรงหนุนจากการบริหารโครงการที่เป็นระบบและ community governance (การกำกับดูแลชุมชนโอเพนซอร์ส) จากบริษัทเทคโนโลยียักษ์ใหญ่อย่าง Google, IBM และ Red Hat จุดที่น่าสนใจคือ Istio ถูกเรียกว่า "second-generation service mesh" (service mesh รุ่นที่สอง) เพราะมันขยาย control plane บนพื้นฐานมาตรฐานของ Kubernetes ทำให้มีความยืดหยุ่นและขยายตัวได้มากกว่า Linkerd (รุ่นแรก) และเป้าหมายใหญ่ของ Google คือทำให้ Istio กลายเป็นมาตรฐานของ service mesh เหมือนที่ Kubernetes กลายเป็นมาตรฐานของ container orchestration ไปแล้ว</p>
 
-<p>timeline สำคัญตามสไลด์: <strong>2017.05</strong> Istio 0.1 เปิดตัวร่วมกันโดย Google, IBM และ Lyft → <strong>2018.06</strong> Istio 0.8 เป็น LTS (Long-Term Support) เวอร์ชันแรก → <strong>2018.07.31</strong> Istio 1.0 พร้อมใช้งานจริง (Production Ready) → <strong>2019.03</strong> Istio 1.1 พร้อมสำหรับองค์กร (Enterprise Ready) → <strong>2020.03</strong> Istio 1.5 ปรับสถาปัตยกรรมให้ดีขึ้นและเพิ่มประสิทธิภาพ → <strong>2021.05</strong> Istio 1.10 → <strong>2022.9</strong> Istio Ambient Mesh (รูปแบบใหม่ที่ไม่ต้องใช้ sidecar ต่อ pod) หลังจาก Istio 1.1 พร้อมสำหรับบริษัทใหญ่แล้ว ชุมชนก็ทยอยออกเวอร์ชันหลักทุก ๆ 3 เดือน และมี Steering Committee (คณะกรรมการกำกับทิศทาง) คอยดูแลความโปร่งใสของการบริหารโครงการ</p>
+<p>timeline สำคัญตามสไลด์:</p>
+
+<ul>
+  <li><strong>2017.05</strong> — Istio 0.1 เปิดตัวร่วมกันโดย Google, IBM และ Lyft</li>
+  <li><strong>2018.06</strong> — Istio 0.8 เป็น LTS (Long-Term Support) เวอร์ชันแรก</li>
+  <li><strong>2018.07.31</strong> — Istio 1.0 พร้อมใช้งานจริง (Production Ready)</li>
+  <li><strong>2019.03</strong> — Istio 1.1 พร้อมสำหรับองค์กร (Enterprise Ready)</li>
+  <li><strong>2020.03</strong> — Istio 1.5 ปรับสถาปัตยกรรมให้ดีขึ้นและเพิ่มประสิทธิภาพ</li>
+  <li><strong>2021.05</strong> — Istio 1.10</li>
+  <li><strong>2022.9</strong> — Istio Ambient Mesh (รูปแบบใหม่ที่ไม่ต้องใช้ sidecar ต่อ pod)</li>
+</ul>
+
+<p>หลังจาก Istio 1.1 พร้อมสำหรับบริษัทใหญ่แล้ว ชุมชนก็ทยอยออกเวอร์ชันหลักทุก ๆ 3 เดือน และมี Steering Committee (คณะกรรมการกำกับทิศทาง) คอยดูแลความโปร่งใสของการบริหารโครงการ</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">{
@@ -509,9 +562,21 @@
 
 <h3 id="s2-3">2.3 Use Case การใช้งาน Istio</h3>
 
-<p>สไลด์หน้า 20 สรุป application scenario ของ Istio ไว้ 4 กลุ่ม: <strong>(1) Grayscale release (การทยอยปล่อยเวอร์ชันใหม่)</strong> คือแนวทางที่ควบคุมและทำแบบค่อยเป็นค่อยไปมากกว่าการปล่อยทีเดียวทั้งหมด เช่น canary release (การปล่อยแบบคานารี) และ blue-green deployment (การ deploy แบบสลับสี), <strong>(2) Traffic management</strong> ครอบคลุม load balancing, connection pool management (จัดการ pool การเชื่อมต่อ), circuit breaking และ fault injection (การจำลองความผิดพลาด), <strong>(3) Visualized access</strong> คือการเก็บ monitoring data, วิเคราะห์ running metric, แสดง application topology และทำ tracing, และ <strong>(4) Service scenarios</strong> คือกลุ่มธุรกิจที่ใช้งานจริง ได้แก่ e-commerce applications (แอปอีคอมเมิร์ซ), government and enterprise services (บริการภาครัฐและองค์กร) และ video services (บริการวิดีโอ)</p>
+<p>สไลด์หน้า 20 สรุป application scenario ของ Istio ไว้ 4 กลุ่ม:</p>
 
-<p>สไลด์แสดงตัวอย่าง 2 รูปแบบของ grayscale release ให้เห็นชัดเจน: <strong>Blue-green deployment</strong> — traffic เต็มจำนวน (full traffic) สลับได้ระหว่างเวอร์ชันเก่ากับใหม่ตามต้องการ ในภาพคือ Service A ส่ง traffic ไปที่ Service B เวอร์ชัน v1 หรือ v2 ในสัดส่วน 0% หรือ 100% เท่านั้น (all-or-nothing ไม่มีสัดส่วนกลาง ๆ) กับ <strong>Canary release</strong> — สัดส่วน traffic ที่ส่งไปแต่ละเวอร์ชันปรับได้อย่างยืดหยุ่นและไดนามิกตาม traffic weight (น้ำหนักที่กำหนด) หรือ request content (เนื้อหาของ request) ตัวอย่างในภาพแสดง 2 กรณี คือแบ่งตามเปอร์เซ็นต์ (35% ไป v1, 65% ไป v2) และแบ่งตามเงื่อนไขของ request เช่น browser/OS ของผู้ใช้ (Windows+Chrome ไป v1, Linux+Internet Explorer ไป v2)</p>
+<ol>
+  <li><strong>Grayscale release</strong> (การทยอยปล่อยเวอร์ชันใหม่) — คือแนวทางที่ควบคุมและทำแบบค่อยเป็นค่อยไปมากกว่าการปล่อยทีเดียวทั้งหมด เช่น canary release (การปล่อยแบบคานารี) และ blue-green deployment (การ deploy แบบสลับสี)</li>
+  <li><strong>Traffic management</strong> — ครอบคลุม load balancing, connection pool management (จัดการ pool การเชื่อมต่อ), circuit breaking และ fault injection (การจำลองความผิดพลาด)</li>
+  <li><strong>Visualized access</strong> — คือการเก็บ monitoring data, วิเคราะห์ running metric, แสดง application topology และทำ tracing</li>
+  <li><strong>Service scenarios</strong> — คือกลุ่มธุรกิจที่ใช้งานจริง ได้แก่ e-commerce applications (แอปอีคอมเมิร์ซ), government and enterprise services (บริการภาครัฐและองค์กร) และ video services (บริการวิดีโอ)</li>
+</ol>
+
+<p>สไลด์แสดงตัวอย่าง 2 รูปแบบของ grayscale release ให้เห็นชัดเจน:</p>
+
+<ul>
+  <li><strong>Blue-green deployment</strong> — traffic เต็มจำนวน (full traffic) สลับได้ระหว่างเวอร์ชันเก่ากับใหม่ตามต้องการ ในภาพคือ Service A ส่ง traffic ไปที่ Service B เวอร์ชัน v1 หรือ v2 ในสัดส่วน 0% หรือ 100% เท่านั้น (all-or-nothing ไม่มีสัดส่วนกลาง ๆ)</li>
+  <li><strong>Canary release</strong> — สัดส่วน traffic ที่ส่งไปแต่ละเวอร์ชันปรับได้อย่างยืดหยุ่นและไดนามิกตาม traffic weight (น้ำหนักที่กำหนด) หรือ request content (เนื้อหาของ request) ตัวอย่างในภาพแสดง 2 กรณี คือแบ่งตามเปอร์เซ็นต์ (35% ไป v1, 65% ไป v2) และแบ่งตามเงื่อนไขของ request เช่น browser/OS ของผู้ใช้ (Windows+Chrome ไป v1, Linux+Internet Explorer ไป v2)</li>
+</ul>
 
 <figure>
 <svg viewBox="0 0 640 220" role="img" aria-labelledby="fig-canary">
@@ -797,7 +862,13 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> อย่าสับสน: Circuit Breaking vs Retry vs Rate Limiting vs Fault Injection</p>
-  <p>ทั้ง 4 นโยบายนี้ฟังดูคล้ายกันเพราะเกี่ยวกับ "ความน่าเชื่อถือ" แต่แก้ปัญหาคนละมุม: <strong>circuit breaking</strong> = ตัดการเรียกไปยัง instance ที่พังแล้วชั่วคราวเพื่อป้องกันปัญหาลาม, <strong>retry</strong> = ลองเรียกซ้ำเมื่อล้มเหลวเผื่อเป็นปัญหาชั่วครู่, <strong>rate limiting</strong> = จำกัดจำนวน request ไม่ให้เกินขีดความสามารถของระบบตั้งแต่แรก (ป้องกันไม่ให้ระบบพังเพราะโหลดสูงเกิน ไม่ใช่แก้ตอนพังแล้ว), <strong>fault injection</strong> = จงใจสร้างปัญหาขึ้นมาเพื่อทดสอบ ไม่ใช่กลไกป้องกันจริงที่ใช้ใน production traffic ปกติ</p>
+  <p>ทั้ง 4 นโยบายนี้ฟังดูคล้ายกันเพราะเกี่ยวกับ "ความน่าเชื่อถือ" แต่แก้ปัญหาคนละมุม:</p>
+  <ul>
+    <li><strong>Circuit breaking</strong> = ตัดการเรียกไปยัง instance ที่พังแล้วชั่วคราวเพื่อป้องกันปัญหาลาม</li>
+    <li><strong>Retry</strong> = ลองเรียกซ้ำเมื่อล้มเหลวเผื่อเป็นปัญหาชั่วครู่</li>
+    <li><strong>Rate limiting</strong> = จำกัดจำนวน request ไม่ให้เกินขีดความสามารถของระบบตั้งแต่แรก (ป้องกันไม่ให้ระบบพังเพราะโหลดสูงเกิน ไม่ใช่แก้ตอนพังแล้ว)</li>
+    <li><strong>Fault injection</strong> = จงใจสร้างปัญหาขึ้นมาเพื่อทดสอบ ไม่ใช่กลไกป้องกันจริงที่ใช้ใน production traffic ปกติ</li>
+  </ul>
 </div>
 
 <div class="quiz" data-quiz>
@@ -842,7 +913,15 @@
 
 <h3 id="s3-3-lb">3.3.1 Observability — วิธี Istio เก็บข้อมูล Monitoring</h3>
 
-<p>สไลด์หน้า 34 อธิบายว่า Istio มอบ <strong>telemetry (การเก็บข้อมูลระยะไกล)</strong> ให้ 3 ประเภทในแบบ non-intrusive (ไม่ต้องแก้โค้ดแอปเลย เพราะข้อมูลถูกเก็บที่ Envoy sidecar): <strong>(1) Metrics</strong> สำหรับตรวจสอบ traffic (traffic monitoring), <strong>(2) Access logs</strong> ที่บันทึกรายละเอียดของแต่ละ request (สไลด์ยกตัวอย่าง log ที่มีข้อมูลอย่าง response code, latency, upstream/downstream address ครบถ้วน), และ <strong>(3) Distributed traces</strong> สำหรับติดตามเส้นทางของ request ที่วิ่งผ่านหลายบริการ (distributed tracing) — ทั้งสามอย่างนี้คือกลไกเบื้องหลังที่ทำให้ "visualized access" ในหัวข้อ 2.3 เป็นจริงได้</p>
+<p>สไลด์หน้า 34 อธิบายว่า Istio มอบ <strong>telemetry (การเก็บข้อมูลระยะไกล)</strong> ให้ 3 ประเภทในแบบ non-intrusive (ไม่ต้องแก้โค้ดแอปเลย เพราะข้อมูลถูกเก็บที่ Envoy sidecar):</p>
+
+<ol>
+  <li><strong>Metrics</strong> — สำหรับตรวจสอบ traffic (traffic monitoring)</li>
+  <li><strong>Access logs</strong> — ที่บันทึกรายละเอียดของแต่ละ request (สไลด์ยกตัวอย่าง log ที่มีข้อมูลอย่าง response code, latency, upstream/downstream address ครบถ้วน)</li>
+  <li><strong>Distributed traces</strong> — สำหรับติดตามเส้นทางของ request ที่วิ่งผ่านหลายบริการ (distributed tracing)</li>
+</ol>
+
+<p>ทั้งสามอย่างนี้คือกลไกเบื้องหลังที่ทำให้ "visualized access" ในหัวข้อ 2.3 เป็นจริงได้</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">{
@@ -961,7 +1040,18 @@
 
 <p>สไลด์หน้า 36 นิยาม <strong>Application Service Mesh (ASM)</strong> ว่าเป็น service mesh platform ที่ Huawei Cloud พัฒนาต่อยอดจาก Istio (developed based on Istio) และเชื่อมต่อกับ Cloud Container Engine (CCE) ได้แบบไร้รอยต่อ (seamlessly) มอบฟีเจอร์แบบพร้อมใช้ (out-of-the-box) และประสบการณ์ที่ดีกว่า Istio เปล่า ๆ ASM มอบ non-intrusive microservice governance solution รองรับทั้ง lifecycle management (จัดการวงจรชีวิตของบริการ) และ traffic management ด้วยฟังก์ชันอย่าง load balancing, circuit breaking และ rate limiting พร้อม built-in grayscale release process (canary release และ blue-green deployment) แบบ one-stop อัตโนมัติ นอกจากนี้ ASM ยังมอนิเตอร์และเก็บข้อมูลแบบ non-intrusive เพื่อให้ real-time traffic topology และ tracing ทำให้เห็นภาพรวมการทำงานของบริการทั้งหมดแบบพาโนรามา ช่วยให้ตรวจสอบและวินิจฉัยปัญหาประสิทธิภาพได้ง่ายขึ้น</p>
 
-<p>สไลด์หน้า 37 สรุป key feature ของ ASM ไว้ 6 กลุ่มรอบ ๆ แกนกลาง (ASM key features): <strong>Traffic management</strong> (จัดการ traffic), <strong>Grayscale releases</strong> (canary/blue-green), <strong>Security</strong> (ความปลอดภัย), <strong>Compatibility and extension</strong> (ความเข้ากันได้และการขยาย), <strong>Data plane framework</strong> (กรอบการทำงานของ data plane), และ <strong>Multi-cluster service governance</strong> (กำกับดูแลบริการข้ามหลาย cluster) — 6 กลุ่มนี้ครอบคลุมทุก use case ที่จะอธิบายในหัวข้อถัดไป</p>
+<p>สไลด์หน้า 37 สรุป key feature ของ ASM ไว้ 6 กลุ่มรอบ ๆ แกนกลาง (ASM key features):</p>
+
+<ul>
+  <li><strong>Traffic management</strong> — จัดการ traffic</li>
+  <li><strong>Grayscale releases</strong> — canary/blue-green</li>
+  <li><strong>Security</strong> — ความปลอดภัย</li>
+  <li><strong>Compatibility and extension</strong> — ความเข้ากันได้และการขยาย</li>
+  <li><strong>Data plane framework</strong> — กรอบการทำงานของ data plane</li>
+  <li><strong>Multi-cluster service governance</strong> — กำกับดูแลบริการข้ามหลาย cluster</li>
+</ul>
+
+<p>6 กลุ่มนี้ครอบคลุมทุก use case ที่จะอธิบายในหัวข้อถัดไป</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">{
