@@ -136,11 +136,11 @@
 
 <h3 id="s1-2">1.2 จาก Borg สู่ Kubernetes</h3>
 
-<p>Kubernetes ไม่ได้เกิดขึ้นจากศูนย์ แต่มีรากฐานมาจากระบบภายในของ Google ที่ชื่อ <strong>Borg</strong> ซึ่ง Google ใช้บริหารจัดการ container นับพันล้านตัวทั่วศูนย์ข้อมูลของตัวเองมานานหลายปีก่อนที่โลกภายนอกจะรู้จัก container ด้วยซ้ำ Google นำประสบการณ์และแนวคิดจาก Borg มาออกแบบใหม่เป็นซอฟต์แวร์โอเพนซอร์สที่ใครก็ใช้ได้ ชื่อว่า Kubernetes (มาจากภาษากรีกแปลว่า "นายท้ายเรือ" หรือ "ผู้บังคับเรือ" สื่อถึงหน้าที่ควบคุมกองเรือ container) เขียนด้วยภาษา Go ทั้งหมด</p>
+<p>Kubernetes ไม่ได้เกิดขึ้นจากศูนย์ แต่มีรากฐานมาจากระบบภายในของ Google ที่ชื่อ <strong>Borg</strong> ซึ่ง Google ใช้บริหารจัดการ container นับพันล้านตัวทั่วศูนย์ข้อมูลของตัวเองมานานหลายปีก่อนที่โลกภายนอกจะรู้จัก container ด้วยซ้ำ <mark>Google นำประสบการณ์และแนวคิดจาก Borg มาออกแบบใหม่เป็นซอฟต์แวร์โอเพนซอร์สที่ใครก็ใช้ได้ ชื่อว่า Kubernetes</mark> (มาจากภาษากรีกแปลว่า "นายท้ายเรือ" หรือ "ผู้บังคับเรือ" สื่อถึงหน้าที่ควบคุมกองเรือ container) เขียนด้วยภาษา Go ทั้งหมด</p>
 
-<p>Kubernetes เวอร์ชัน 1.0 เปิดตัวอย่างเป็นทางการเมื่อ <strong>22 กรกฎาคม 2015</strong> ในฐานะเครื่องมือจัดการ container cluster ในช่วงเวลาเดียวกันนั้น Google ร่วมกับ Linux Foundation และพันธมิตรอื่นก่อตั้ง <strong>Cloud Native Computing Foundation (CNCF)</strong> ขึ้นมา เพื่อผลักดันระบบนิเวศของเทคโนโลยี container ให้เติบโต และมอบ Kubernetes ให้เป็นโครงการโอเพนซอร์สโครงการแรกที่อยู่ภายใต้การดูแลของ CNCF การที่ Kubernetes อยู่ใต้ CNCF ซึ่งเป็นองค์กรกลางไม่ขึ้นกับบริษัทใดบริษัทหนึ่ง ก็เป็นปัจจัยสำคัญที่ทำให้หลายบริษัท (รวมถึง Huawei, AWS, Microsoft) กล้าเข้าร่วมพัฒนาและใช้งานร่วมกัน จนกลายเป็นมาตรฐานโดยพฤตินัย (de facto standard) ของวงการ container orchestration</p>
+<p>Kubernetes เวอร์ชัน 1.0 เปิดตัวอย่างเป็นทางการเมื่อ <mark>22 กรกฎาคม 2015</mark> ในฐานะเครื่องมือจัดการ container cluster ในช่วงเวลาเดียวกันนั้น Google ร่วมกับ Linux Foundation และพันธมิตรอื่นก่อตั้ง <strong>Cloud Native Computing Foundation (CNCF)</strong> ขึ้นมา เพื่อผลักดันระบบนิเวศของเทคโนโลยี container ให้เติบโต และ<mark>มอบ Kubernetes ให้เป็นโครงการโอเพนซอร์สโครงการแรกที่อยู่ภายใต้การดูแลของ CNCF</mark> การที่ Kubernetes อยู่ใต้ CNCF ซึ่งเป็นองค์กรกลางไม่ขึ้นกับบริษัทใดบริษัทหนึ่ง ก็เป็นปัจจัยสำคัญที่ทำให้หลายบริษัท (รวมถึง Huawei, AWS, Microsoft) กล้าเข้าร่วมพัฒนาและใช้งานร่วมกัน จนกลายเป็นมาตรฐานโดยพฤตินัย (de facto standard) ของวงการ container orchestration</p>
 
-<p>ก่อนหน้าที่ Kubernetes จะกลายเป็นมาตรฐาน วงการเครื่องมือจัดการ container ยังกระจัดกระจาย (diverse frameworks) มีหลายเจ้าแข่งกันอยู่ จุดเปลี่ยนสำคัญคือวันที่ <strong>17 ตุลาคม 2017</strong> เมื่อ Docker Inc. เองประกาศรองรับ Kubernetes อย่างเป็นทางการ (แม้ Docker จะเคยมีเครื่องมือ orchestration ของตัวเองชื่อ Docker Swarm) เหตุการณ์นี้ถือเป็นสัญญาณว่าตลาดยอมรับ Kubernetes เป็นผู้ชนะ และตั้งแต่นั้นมา Kubernetes ก็กลายเป็น unified framework (กรอบงานรวมศูนย์) ที่แทบทุกค่ายคลาวด์ใหญ่รองรับ</p>
+<p>ก่อนหน้าที่ Kubernetes จะกลายเป็นมาตรฐาน วงการเครื่องมือจัดการ container ยังกระจัดกระจาย (diverse frameworks) มีหลายเจ้าแข่งกันอยู่ จุดเปลี่ยนสำคัญคือวันที่ <mark>17 ตุลาคม 2017 เมื่อ Docker Inc. เองประกาศรองรับ Kubernetes อย่างเป็นทางการ</mark> (แม้ Docker จะเคยมีเครื่องมือ orchestration ของตัวเองชื่อ Docker Swarm) เหตุการณ์นี้ถือเป็นสัญญาณว่าตลาดยอมรับ Kubernetes เป็นผู้ชนะ และตั้งแต่นั้นมา Kubernetes ก็กลายเป็น unified framework (กรอบงานรวมศูนย์) ที่แทบทุกค่ายคลาวด์ใหญ่รองรับ</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -233,9 +233,9 @@
 
 <ul>
   <li><strong>kube-apiserver</strong> — เป็นประตูหน้าบ้าน (front-end) ของทั้ง control plane ทุกคำสั่งไม่ว่าจะมาจาก <code>kubectl</code>, dashboard, หรือโปรแกรมอื่นใด ต้องผ่าน api-server เท่านั้น มันเปิด Kubernetes API ให้เรียกใช้ผ่าน REST และถูกออกแบบให้ scale horizontally ได้ (คือเพิ่มจำนวน instance ของ api-server ขนานกันได้เมื่อโหลดสูง)</li>
-  <li><strong>etcd</strong> — ฐานข้อมูล key-value ที่เก็บสถานะทั้งหมดของคลัสเตอร์ ทั้งการตั้งค่าและสถานะปัจจุบันของทุกออบเจกต์ (object) ถือเป็น "ความจำ" เพียงที่เดียวของทั้งคลัสเตอร์ — ถ้า etcd ข้อมูลหาย คลัสเตอร์ก็ลืมว่าเคยมีอะไรอยู่บ้าง</li>
+  <li><strong>etcd</strong> — ฐานข้อมูล key-value ที่เก็บสถานะทั้งหมดของคลัสเตอร์ ทั้งการตั้งค่าและสถานะปัจจุบันของทุกออบเจกต์ (object) <mark>ถือเป็น "ความจำ" เพียงที่เดียวของทั้งคลัสเตอร์ — ถ้า etcd ข้อมูลหาย คลัสเตอร์ก็ลืมว่าเคยมีอะไรอยู่บ้าง</mark></li>
   <li><strong>kube-scheduler</strong> — คอยเฝ้าดู Pod ที่เพิ่งถูกสร้างแต่ยังไม่ได้ถูกกำหนดว่าจะไปลง node ไหน (unassigned) แล้วเลือก node ที่เหมาะสมที่สุดให้ โดยพิจารณาจากทรัพยากรที่ node แต่ละตัวมีเหลือ, ข้อจำกัดที่ผู้ใช้กำหนด (เช่น affinity/taint) และปัจจัยอื่นๆ</li>
-  <li><strong>kube-controller-manager</strong> — เป็นตัวควบคุมนโยบาย (policy control) รันชุด controller ย่อยหลายตัวพร้อมกัน (เช่น replication controller, node controller, service controller) แต่ละตัวคอยเฝ้าดูว่าสถานะปัจจุบันตรงกับสถานะที่ต้องการหรือยัง ถ้าไม่ตรงก็ลงมือแก้ไขให้ตรง — หลักการนี้เรียกว่า <strong>reconciliation loop</strong> (ลูปการปรับสถานะให้ตรงเป้า) ซึ่งเป็นหัวใจของการทำงานแบบ declarative ทั้งหมดใน Kubernetes</li>
+  <li><strong>kube-controller-manager</strong> — เป็นตัวควบคุมนโยบาย (policy control) รันชุด controller ย่อยหลายตัวพร้อมกัน (เช่น replication controller, node controller, service controller) แต่ละตัวคอยเฝ้าดูว่าสถานะปัจจุบันตรงกับสถานะที่ต้องการหรือยัง ถ้าไม่ตรงก็ลงมือแก้ไขให้ตรง — หลักการนี้เรียกว่า <mark>reconciliation loop</mark> (ลูปการปรับสถานะให้ตรงเป้า) ซึ่งเป็นหัวใจของการทำงานแบบ declarative ทั้งหมดใน Kubernetes</li>
 </ul>
 
 <figure>
@@ -286,7 +286,7 @@
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์)</p>
-  <p>จุดที่ข้อสอบชอบเล่นคือ "master ตัวไหนทำอะไร" ให้จำง่ายๆ ว่า <strong>api-server = ประตู</strong>, <strong>etcd = ความจำ</strong>, <strong>scheduler = คนจัดที่นั่ง</strong>, <strong>controller-manager = คนคอยตรวจสอบและแก้ไขให้ตรงเป้า</strong> ทั้ง 4 ตัวนี้ทำงานแยกกันเป็นอิสระ (loosely coupled) สื่อสารกันผ่าน api-server เท่านั้น ไม่มีตัวไหนคุยตรงกับ etcd โดยไม่ผ่าน api-server เลย ยกเว้น api-server เองที่เชื่อมตรงกับ etcd</p>
+  <p>จุดที่ข้อสอบชอบเล่นคือ "master ตัวไหนทำอะไร" ให้จำง่ายๆ ว่า <mark>api-server = ประตู, etcd = ความจำ, scheduler = คนจัดที่นั่ง, controller-manager = คนคอยตรวจสอบและแก้ไขให้ตรงเป้า</mark> ทั้ง 4 ตัวนี้ทำงานแยกกันเป็นอิสระ (loosely coupled) สื่อสารกันผ่าน api-server เท่านั้น <mark>ไม่มีตัวไหนคุยตรงกับ etcd โดยไม่ผ่าน api-server เลย ยกเว้น api-server เองที่เชื่อมตรงกับ etcd</mark></p>
 </div>
 
 <div class="quiz" data-quiz>
@@ -397,8 +397,8 @@
 
 <ul>
   <li><strong>CRI (Container Runtime Interface)</strong> — กำหนดสัญญากลางระหว่าง kubelet กับ container runtime ทำให้สลับ backend ได้ เช่น Docker, rkt, kata-containers โดยไม่ต้องแก้โค้ด Kubernetes เอง</li>
-  <li><strong>CNI (Container Network Interface)</strong> — กำหนดสเปกและไลบรารีสำหรับตั้งค่า network interface ของ container บน Linux รวมถึงปลั๊กอินเสริมต่างๆ CNI สนใจแค่เรื่อง connectivity (การเชื่อมต่อเครือข่าย) ของ container และการล้างทรัพยากรที่จองไว้เมื่อ container ถูกลบ</li>
-  <li><strong>CSI (Container Storage Interface)</strong> — กำหนดสัญญากลางเพื่อให้ Kubernetes เชื่อมกับระบบ storage แบบไหนก็ได้ (SAN, cloud disk, distributed storage) โดยไม่ต้องผูกกับผู้ผลิตรายใดรายหนึ่ง</li>
+  <li><strong>CNI (Container Network Interface)</strong> — <mark>สนใจแค่เรื่อง connectivity (การเชื่อมต่อเครือข่าย)</mark> ของ container กำหนดสเปกและไลบรารีสำหรับตั้งค่า network interface ของ container บน Linux รวมถึงปลั๊กอินเสริมต่างๆ และการล้างทรัพยากรที่จองไว้เมื่อ container ถูกลบ</li>
+  <li><strong>CSI (Container Storage Interface)</strong> — <mark>กำหนดสัญญากลางเพื่อให้ Kubernetes เชื่อมกับระบบ storage แบบไหนก็ได้</mark> (SAN, cloud disk, distributed storage) โดยไม่ต้องผูกกับผู้ผลิตรายใดรายหนึ่ง</li>
 </ul>
 
 <p>สามอินเทอร์เฟซนี้คือเหตุผลที่ Kubernetes ใช้งานได้บนแทบทุกคลาวด์และทุกฮาร์ดแวร์ — ผู้ผลิต network หรือ storage แค่เขียนปลั๊กอินให้ตรงสเปก CNI/CSI ก็เสียบเข้ากับ Kubernetes cluster ไหนก็ได้ทันที ไม่ต้องรอ Kubernetes core อัปเดตให้รองรับเฉพาะเจาะจง</p>
@@ -518,7 +518,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด</p>
-  <p>หลายคนเข้าใจผิดว่า "kube-scheduler เป็นคนสร้าง Pod" แต่จริงๆ แล้ว scheduler แค่<strong>เลือก node</strong>ให้ Pod ที่มีอยู่แล้ว (ในสถานะยังไม่ assign node) ตัวที่<strong>สร้าง</strong> Pod object ขึ้นมาคือ controller (เช่น ReplicaSet controller) ส่วนตัวที่ทำให้ Pod<strong>มีชีวิตจริง</strong>บนเครื่อง (ดึง image, รัน container) คือ kubelet ร่วมกับ container runtime — สามหน้าที่นี้แยกกันชัดเจนและเป็นจุดที่ข้อสอบชอบเอามาสลับกันถามเพื่อลวง</p>
+  <p>หลายคนเข้าใจผิดว่า "kube-scheduler เป็นคนสร้าง Pod" แต่จริงๆ แล้ว <mark>scheduler แค่เลือก node ให้ Pod ที่มีอยู่แล้ว, controller เป็นคน<strong>สร้าง</strong> Pod object, ส่วน kubelet ร่วมกับ container runtime เป็นคนทำให้ Pod<strong>มีชีวิตจริง</strong>บนเครื่อง</mark> — สามหน้าที่นี้แยกกันชัดเจนและเป็นจุดที่ข้อสอบชอบเอามาสลับกันถามเพื่อลวง</p>
 </div>
 
 <div class="quiz" data-quiz>
@@ -617,13 +617,13 @@
 
 <h3 id="s3-1">3.1 Pod: หน่วยที่เล็กที่สุดที่ deploy ได้</h3>
 
-<p><strong>Pod</strong> คือแนวคิดพื้นฐานที่สุดและสำคัญที่สุดใน Kubernetes เป็นหน่วยที่เล็กที่สุดที่สามารถ deploy (นำไปใช้งาน) ได้ ข้อสังเกตสำคัญคือ Pod <strong>ไม่ใช่</strong> container — Pod เป็นกล่องห่อหุ้ม (wrapper) ที่บรรจุ container ตั้งแต่ 1 ตัวขึ้นไป และ Kubernetes จะ schedule container ทั้งหมดในกล่องเดียวกันนี้ไปด้วยกันเสมอ ไม่แยกกันไปคนละ node</p>
+<p><strong>Pod</strong> คือแนวคิดพื้นฐานที่สุดและสำคัญที่สุดใน Kubernetes เป็นหน่วยที่เล็กที่สุดที่สามารถ deploy (นำไปใช้งาน) ได้ <mark>ข้อสังเกตสำคัญคือ Pod ไม่ใช่ container</mark> — Pod เป็นกล่องห่อหุ้ม (wrapper) ที่บรรจุ container ตั้งแต่ 1 ตัวขึ้นไป และ Kubernetes จะ schedule container ทั้งหมดในกล่องเดียวกันนี้ไปด้วยกันเสมอ ไม่แยกกันไปคนละ node</p>
 
 <p>เหตุผลที่ Kubernetes ออกแบบให้มี Pod เป็นชั้นกลาง (แทนที่จะจัดการ container โดยตรง) มีอยู่ 2 ข้อหลัก:</p>
 
 <ul>
   <li><strong>ห่อ container ที่สัมพันธ์กันแน่นไว้ด้วยกัน</strong> เพื่อให้ schedule, ขยาย (scale), และจัดการร่วมกันได้สะดวก เช่น แอปหลักกับ sidecar container (คอนเทนเนอร์ข้างเคียง) ที่ทำหน้าที่เสริม เช่น ส่ง log หรือ proxy เครือข่าย</li>
-  <li><strong>container ทุกตัวในกล่องเดียวกันใช้ network namespace และพื้นที่ storage ร่วมกัน</strong> — พูดให้ชัดคือ container เหล่านี้ใช้ IP address และช่วง port เดียวกัน ติดต่อกันเองผ่าน <code>localhost</code> ได้เลยโดยไม่ต้องผ่านเครือข่ายภายนอก และถ้า mount volume ให้ Pod volume นั้นจะถูก mount เข้าไปในทุก container ภายใน Pod เดียวกันด้วย</li>
+  <li><mark>container ทุกตัวในกล่องเดียวกันใช้ network namespace และพื้นที่ storage ร่วมกัน</mark> — พูดให้ชัดคือ container เหล่านี้ใช้ IP address และช่วง port เดียวกัน ติดต่อกันเองผ่าน <code>localhost</code> ได้เลยโดยไม่ต้องผ่านเครือข่ายภายนอก และถ้า mount volume ให้ Pod volume นั้นจะถูก mount เข้าไปในทุก container ภายใน Pod เดียวกันด้วย</li>
 </ul>
 
 <div class="box extra">
@@ -838,7 +838,7 @@
 
 <h3 id="s4-1">4.1 Deployment และ ReplicaSet: แอปไร้สถานะ (stateless)</h3>
 
-<p><strong>Deployment</strong> คือ workload ที่ใช้บ่อยที่สุดใน Kubernetes จัดการชุด Pod ที่<strong>สามารถใช้แทนกันได้ (interchangeable)</strong> — พูดง่ายๆ คือ Pod A กับ Pod B ในกลุ่มเดียวกันไม่ต่างกันเลย ถ้า Pod ไหนตายไป สร้าง Pod ใหม่มาแทนก็ไม่กระทบระบบ (เหมาะกับเว็บเซิร์ฟเวอร์ที่ไม่เก็บสถานะอะไรไว้ในตัวเอง) Deployment มอบความสามารถหลัก 3 อย่าง:</p>
+<p><strong>Deployment</strong> คือ workload ที่ใช้บ่อยที่สุดใน Kubernetes จัดการชุด Pod ที่<mark>สามารถใช้แทนกันได้ (interchangeable)</mark> — พูดง่ายๆ คือ Pod A กับ Pod B ในกลุ่มเดียวกันไม่ต่างกันเลย ถ้า Pod ไหนตายไป สร้าง Pod ใหม่มาแทนก็ไม่กระทบระบบ (เหมาะกับเว็บเซิร์ฟเวอร์ที่ไม่เก็บสถานะอะไรไว้ในตัวเอง) Deployment มอบความสามารถหลัก 3 อย่าง:</p>
 
 <ul>
   <li>รักษาจำนวน Pod ที่รันอยู่ในคลัสเตอร์ให้ตรงกับที่ต้องการเสมอ (desired number of pods)</li>
@@ -846,7 +846,7 @@
   <li>รองรับการหยุดชั่วคราว (suspension) และกลับมาทำงานต่อ (resumption)</li>
 </ul>
 
-<p>เบื้องหลัง Deployment จริงๆ แล้วไม่ได้จัดการ Pod โดยตรง แต่สร้าง <strong>ReplicaSet</strong> ขึ้นมาอีกชั้นหนึ่งเป็นคนคุม Pod อีกที ReplicaSet มีหน้าที่ง่ายๆ คือรักษาจำนวน replica ของ Pod ให้ตรงตามที่กำหนด เมื่อคุณสั่งอัปเดต image ของ Deployment ระบบจะสร้าง ReplicaSet ชุดใหม่ขึ้นมา แล้วค่อยๆ ลดจำนวน Pod ใน ReplicaSet เก่าพร้อมเพิ่ม Pod ใน ReplicaSet ใหม่ (นี่คือกลไกเบื้องหลัง rolling update ที่จะอธิบายในหัวข้อ 4.6)</p>
+<p><mark>เบื้องหลัง Deployment จริงๆ แล้วไม่ได้จัดการ Pod โดยตรง แต่สร้าง ReplicaSet ขึ้นมาอีกชั้นหนึ่งเป็นคนคุม Pod อีกที</mark> ReplicaSet มีหน้าที่ง่ายๆ คือรักษาจำนวน replica ของ Pod ให้ตรงตามที่กำหนด เมื่อคุณสั่งอัปเดต image ของ Deployment ระบบจะสร้าง ReplicaSet ชุดใหม่ขึ้นมา แล้วค่อยๆ ลดจำนวน Pod ใน ReplicaSet เก่าพร้อมเพิ่ม Pod ใน ReplicaSet ใหม่ (นี่คือกลไกเบื้องหลัง rolling update ที่จะอธิบายในหัวข้อ 4.6)</p>
 
 <figure>
 <svg viewBox="0 0 620 200" role="img" aria-labelledby="fig-deploy">
@@ -931,7 +931,7 @@
 <p>StatefulSet มีคุณสมบัติเด่น 2 ข้อที่ Deployment ไม่มี:</p>
 
 <ul>
-  <li><strong>Pod มี network identity ที่คงที่ (stable network identifiers)</strong> — แม้ Pod จะถูก re-schedule (ย้ายไปรันใหม่) ชื่อ PodName และ HostName ของมันจะยังคงเดิม ไม่เปลี่ยนไปมา ต่างจาก Deployment ที่ Pod ใหม่จะได้ชื่อสุ่มใหม่เสมอ</li>
+  <li><strong>Pod มี network identity ที่คงที่ (stable network identifiers)</strong> — <mark>แม้ Pod จะถูก re-schedule (ย้ายไปรันใหม่) ชื่อ PodName และ HostName ของมันจะยังคงเดิม ไม่เปลี่ยนไปมา</mark> ต่างจาก Deployment ที่ Pod ใหม่จะได้ชื่อสุ่มใหม่เสมอ</li>
   <li><strong>แต่ละ Pod มี storage เป็นของตัวเอง (independent storage)</strong> — ทำให้ข้อมูลเดิมยังกลับมาใช้ได้แม้ Pod จะถูกสร้างใหม่บนเครื่องอื่น</li>
 </ul>
 
@@ -1035,7 +1035,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่สไลด์เตือนไว้ตรงๆ</p>
-  <p>สไลด์ต้นฉบับ (หน้า 36) ใช้ nginx เป็นตัวอย่าง YAML ของ DaemonSet แต่มีหมายเหตุกำกับไว้ชัดเจนว่า <em>"Generally, Nginx is not created using daemonset. This YAML is an example only."</em> — แปลว่า nginx ปกติไม่ใช่ตัวอย่างที่เหมาะกับ DaemonSet ในโลกจริง (เพราะ nginx เป็น web server แบบ stateless ที่ควรใช้ Deployment) สไลด์ใช้ nginx แค่เพื่อความง่ายในการสาธิตโครง YAML เท่านั้น ถ้าเจอโจทย์ถามหา "สถานการณ์จริง" ของ DaemonSet ให้ตอบเป็น log/storage/monitoring daemon แทน อย่าเผลอตอบ nginx</p>
+  <p>สไลด์ต้นฉบับ (หน้า 36) ใช้ nginx เป็นตัวอย่าง YAML ของ DaemonSet แต่มีหมายเหตุกำกับไว้ชัดเจนว่า <em>"Generally, Nginx is not created using daemonset. This YAML is an example only."</em> — แปลว่า nginx ปกติไม่ใช่ตัวอย่างที่เหมาะกับ DaemonSet ในโลกจริง (เพราะ nginx เป็น web server แบบ stateless ที่ควรใช้ Deployment) สไลด์ใช้ nginx แค่เพื่อความง่ายในการสาธิตโครง YAML เท่านั้น <mark>ถ้าเจอโจทย์ถามหา "สถานการณ์จริง" ของ DaemonSet ให้ตอบเป็น log/storage/monitoring daemon แทน อย่าเผลอตอบ nginx</mark></p>
 </div>
 
 <div class="quiz" data-quiz>
@@ -1106,7 +1106,7 @@
 </ul>
 <p>สถานการณ์การใช้งาน ได้แก่ การวิเคราะห์ข้อมูลตามรอบเวลา (periodic data analysis) และการเคลียร์ทรัพยากรตามรอบเวลา (periodical resource reclaim) เช่น ลบไฟล์ log เก่าทุกเที่ยงคืน หรือสร้างรายงานสรุปทุกเช้า</p>
 
-<p>รูปแบบ cron syntax มี 5 ช่องตามลำดับ: <strong>นาที (0-59)</strong>, <strong>ชั่วโมง (0-23)</strong>, <strong>วันที่ (1-31)</strong>, <strong>เดือน (1-12)</strong>, และ <strong>วันในสัปดาห์ (0-6, 0=อาทิตย์ และในบางระบบ 7 ก็หมายถึงอาทิตย์ได้เช่นกัน)</strong> เช่น <code>0 0 * * *</code> หมายถึง "รันทุกวันเวลาเที่ยงคืนพอดี" (นาทีที่ 0 ชั่วโมงที่ 0 ทุกวัน ทุกเดือน ทุกวันในสัปดาห์)</p>
+<p><mark>รูปแบบ cron syntax มี 5 ช่องตามลำดับ: นาที (0-59), ชั่วโมง (0-23), วันที่ (1-31), เดือน (1-12), และวันในสัปดาห์ (0-6, 0=อาทิตย์ และในบางระบบ 7 ก็หมายถึงอาทิตย์ได้เช่นกัน)</mark> เช่น <code>0 0 * * *</code> หมายถึง "รันทุกวันเวลาเที่ยงคืนพอดี" (นาทีที่ 0 ชั่วโมงที่ 0 ทุกวัน ทุกเดือน ทุกวันในสัปดาห์)</p>
 
 <figure>
 <svg viewBox="0 0 620 190" role="img" aria-labelledby="fig-job">
@@ -1135,7 +1135,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่สไลด์พิมพ์คลาดเคลื่อน — apiVersion ของ CronJob</p>
-  <p>สไลด์ต้นฉบับหน้า 39-40 พิมพ์หัวข้อว่า "<strong>CronoJob</strong>" (ตกตัว b ไป น่าจะพิมพ์ผิด ที่ถูกคือ CronJob) และตัวอย่าง YAML ใช้ <code>apiVersion: batch/v1beta1</code> ซึ่งเป็นเวอร์ชัน API ที่<strong>เก่าและถูกถอดออกไปแล้ว</strong> จาก Kubernetes ตั้งแต่เวอร์ชัน 1.25 เป็นต้นไป ปัจจุบัน (Kubernetes 1.21+) CronJob ใช้ <code>apiVersion: batch/v1</code> เหมือนกับ Job ธรรมดา ถ้าข้อสอบถามหา apiVersion ที่ถูกต้องของ CronJob ในระบบปัจจุบัน คำตอบที่ควรเลือกคือ <code>batch/v1</code> ไม่ใช่ <code>batch/v1beta1</code> ตามที่ปรากฏในสไลด์ตรงๆ — เป็นจุดที่ต้องระวังเวลาอ้างอิงสไลด์เก่ากับสถานการณ์ปัจจุบัน</p>
+  <p>สไลด์ต้นฉบับหน้า 39-40 พิมพ์หัวข้อว่า "<strong>CronoJob</strong>" (ตกตัว b ไป น่าจะพิมพ์ผิด ที่ถูกคือ CronJob) และตัวอย่าง YAML ใช้ <code>apiVersion: batch/v1beta1</code> ซึ่งเป็นเวอร์ชัน API ที่<strong>เก่าและถูกถอดออกไปแล้ว</strong> จาก Kubernetes ตั้งแต่เวอร์ชัน 1.25 เป็นต้นไป ปัจจุบัน (Kubernetes 1.21+) CronJob ใช้ <code>apiVersion: batch/v1</code> เหมือนกับ Job ธรรมดา <mark>ถ้าข้อสอบถามหา apiVersion ที่ถูกต้องของ CronJob ในระบบปัจจุบัน คำตอบที่ควรเลือกคือ <code>batch/v1</code> ไม่ใช่ <code>batch/v1beta1</code></mark> ตามที่ปรากฏในสไลด์ตรงๆ — เป็นจุดที่ต้องระวังเวลาอ้างอิงสไลด์เก่ากับสถานการณ์ปัจจุบัน</p>
 </div>
 
 <div class="quiz" data-quiz>
@@ -1337,7 +1337,7 @@ spec:
   <li>ทำ continuous integration และ delivery ได้โดยไม่มี downtime</li>
 </ul>
 
-<p>ย้อนกลับไปที่หัวข้อ 4.1 กลไกเบื้องหลัง rolling update คือการที่ Deployment สร้าง ReplicaSet ใหม่ขึ้นมา แล้วค่อยๆ เพิ่มจำนวน replica ของ ReplicaSet ใหม่พร้อมลดจำนวน replica ของ ReplicaSet เก่าลงพร้อมกัน จนกระทั่ง ReplicaSet เก่าเหลือ 0 และ ReplicaSet ใหม่มีครบตามจำนวนที่ต้องการ ข้อดีของวิธีนี้คือถ้าพบว่าเวอร์ชันใหม่มีบั๊ก การ rollback ก็แค่สลับกลับไปเพิ่ม replica ของ ReplicaSet เก่า (ที่ยังไม่ถูกลบทิ้ง) และลด replica ของ ReplicaSet ใหม่ลง — เป็นเหตุผลที่ทำได้แบบ "กดปุ่มเดียว" อย่างที่กล่าวไว้ในหัวข้อ Deployment</p>
+<p>ย้อนกลับไปที่หัวข้อ 4.1 กลไกเบื้องหลัง rolling update คือการที่ Deployment สร้าง ReplicaSet ใหม่ขึ้นมา แล้วค่อยๆ เพิ่มจำนวน replica ของ ReplicaSet ใหม่พร้อมลดจำนวน replica ของ ReplicaSet เก่าลงพร้อมกัน จนกระทั่ง ReplicaSet เก่าเหลือ 0 และ ReplicaSet ใหม่มีครบตามจำนวนที่ต้องการ <mark>ข้อดีของวิธีนี้คือถ้าพบว่าเวอร์ชันใหม่มีบั๊ก การ rollback ก็แค่สลับกลับไปเพิ่ม replica ของ ReplicaSet เก่า (ที่ยังไม่ถูกลบทิ้ง) และลด replica ของ ReplicaSet ใหม่ลง</mark> — เป็นเหตุผลที่ทำได้แบบ "กดปุ่มเดียว" อย่างที่กล่าวไว้ในหัวข้อ Deployment</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1416,7 +1416,7 @@ spec:
 
 <p>ย้อนกลับไปหัวข้อ 4.1 Deployment มองว่า Pod ใช้แทนกันได้ ผลที่ตามมาคือ Pod ถูกสร้างใหม่/ทำลายตลอดเวลา — เมื่อ Pod ถูกย้าย (migrate) หรือมีการขยายจำนวน (scale) IP address ของมันก็เปลี่ยนไปด้วยทุกครั้ง คำถามคือ ถ้า frontend ต้องคุยกับ backend ที่เป็นกลุ่ม Pod ที่ IP เปลี่ยนไปมาตลอดเวลาแบบนี้ frontend จะรู้ได้อย่างไรว่าต้องส่ง request ไปที่ไหน?</p>
 
-<p><strong>Kubernetes Service</strong> คือคำตอบของปัญหานี้ — เป็นแนวคิดเชิงนามธรรม (abstract concept) ที่นิยามกลุ่ม Pod เชิงตรรกะ (logical set of pods) พร้อมกับนโยบายการเข้าถึงกลุ่มนั้น รูปแบบการใช้งานนี้มักถูกเรียกว่า microservice pattern กลุ่ม Pod ที่ Service เล็งเป้าไปหาถูกกำหนดด้วย label selector (ตามที่อธิบายในหัวข้อ 3.2) ไม่ใช่การระบุ IP ตรงๆ Service แต่ละตัวมี IP address และ port เป็นของตัวเองที่<strong>คงที่ตลอดอายุของ Service</strong> (ต่างจาก Pod ที่ IP เปลี่ยนได้ตลอด) และยังทำหน้าที่กระจายโหลด (load balancing) ให้กับ Pod ที่อยู่เบื้องหลังโดยอัตโนมัติด้วย</p>
+<p><strong>Kubernetes Service</strong> คือคำตอบของปัญหานี้ — เป็นแนวคิดเชิงนามธรรม (abstract concept) ที่นิยามกลุ่ม Pod เชิงตรรกะ (logical set of pods) พร้อมกับนโยบายการเข้าถึงกลุ่มนั้น รูปแบบการใช้งานนี้มักถูกเรียกว่า microservice pattern กลุ่ม Pod ที่ Service เล็งเป้าไปหาถูกกำหนดด้วย label selector (ตามที่อธิบายในหัวข้อ 3.2) ไม่ใช่การระบุ IP ตรงๆ <mark>Service แต่ละตัวมี IP address และ port เป็นของตัวเองที่คงที่ตลอดอายุของ Service</mark> (ต่างจาก Pod ที่ IP เปลี่ยนได้ตลอด) และยังทำหน้าที่กระจายโหลด (load balancing) ให้กับ Pod ที่อยู่เบื้องหลังโดยอัตโนมัติด้วย</p>
 
 <p>พูดให้ชัดคือ Service ทำหน้าที่เป็น "หน้ากาก" ที่คงที่ ปิดบังความผันผวนของ Pod ด้านหลังไว้ ไม่ว่า Pod จะถูกสร้างใหม่กี่ครั้ง ตราบใดที่ label ยังตรงกับ selector ของ Service ผู้ใช้ที่เรียก Service ก็ไม่ต้องรับรู้หรือสนใจความเปลี่ยนแปลงนั้นเลย</p>
 
@@ -1462,7 +1462,7 @@ spec:
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์ — Headless Service ถูกกล่าวถึงเชิงการใช้งานคู่กับ StatefulSet ในหัวข้อ 4.2 เท่านั้น ไม่ได้อยู่ในรายชื่อ Service 3 แบบของสไลด์หน้า 43 โดยตรง)</p>
-  <p><strong>Headless Service</strong> คือ Service พิเศษที่<strong>ไม่มี</strong> cluster IP เลย (ตั้งค่า <code>clusterIP: None</code>) เมื่อ client resolve DNS ของ Headless Service จะไม่ได้ IP กลางตัวเดียวที่กระจายโหลดแบบสุ่มเหมือน ClusterIP ปกติ แต่จะได้รายการ IP ของ Pod ทุกตัวที่ตรง selector กลับมาโดยตรง หรือถ้าคู่กับ StatefulSet จะได้ DNS record เฉพาะของแต่ละ Pod (เช่น <code>web-0.nginx.default.svc.cluster.local</code>) ทำให้ client เชื่อมต่อไปยัง Pod ตัวใดตัวหนึ่งได้ตรงๆ โดยไม่ผ่านการกระจายโหลด นี่คือเหตุผลที่ StatefulSet ต้องใช้ Headless Service เสมอ เพราะแอปแบบ stateful มักต้องการคุยกับ Pod ตัวใดตัวหนึ่งเจาะจง ไม่ใช่ Pod ตัวไหนก็ได้แบบสุ่ม</p>
+  <p><strong>Headless Service</strong> คือ Service พิเศษที่<strong>ไม่มี</strong> cluster IP เลย (ตั้งค่า <code>clusterIP: None</code>) เมื่อ client resolve DNS ของ Headless Service จะไม่ได้ IP กลางตัวเดียวที่กระจายโหลดแบบสุ่มเหมือน ClusterIP ปกติ แต่จะได้รายการ IP ของ Pod ทุกตัวที่ตรง selector กลับมาโดยตรง หรือถ้าคู่กับ StatefulSet จะได้ DNS record เฉพาะของแต่ละ Pod (เช่น <code>web-0.nginx.default.svc.cluster.local</code>) ทำให้ client เชื่อมต่อไปยัง Pod ตัวใดตัวหนึ่งได้ตรงๆ โดยไม่ผ่านการกระจายโหลด <mark>นี่คือเหตุผลที่ StatefulSet ต้องใช้ Headless Service เสมอ เพราะแอปแบบ stateful มักต้องการคุยกับ Pod ตัวใดตัวหนึ่งเจาะจง ไม่ใช่ Pod ตัวไหนก็ได้แบบสุ่ม</mark></p>
 </div>
 
 <figure>
@@ -1561,9 +1561,9 @@ spec:
 
 <h3 id="s5-3">5.3 Ingress: load balancing ระดับ layer 7</h3>
 
-<p>Service ทั้งหมดที่ผ่านมาทำงานที่ <strong>layer 4</strong> ของโมเดลเครือข่าย (transport layer, กระจายโหลดตาม TCP/UDP protocol) ซึ่งมองแค่ IP และ port ไม่รู้จัก HTTP path หรือ domain name ปัญหาคือ layer-4 Service ไม่สามารถให้บริการ HTTP/HTTPS request จำนวนมากในระดับ application layer ได้อย่างมีประสิทธิภาพ (เช่น จะแยก traffic ตาม path <code>/api</code> กับ <code>/admin</code> ไปคนละ Service ไม่ได้ด้วย Service ธรรมดา)</p>
+<p><mark>Service ทั้งหมดที่ผ่านมาทำงานที่ layer 4</mark> ของโมเดลเครือข่าย (transport layer, กระจายโหลดตาม TCP/UDP protocol) ซึ่งมองแค่ IP และ port ไม่รู้จัก HTTP path หรือ domain name ปัญหาคือ layer-4 Service ไม่สามารถให้บริการ HTTP/HTTPS request จำนวนมากในระดับ application layer ได้อย่างมีประสิทธิภาพ (เช่น จะแยก traffic ตาม path <code>/api</code> กับ <code>/admin</code> ไปคนละ Service ไม่ได้ด้วย Service ธรรมดา)</p>
 
-<p><strong>Ingress</strong> คือคำตอบที่ทำงานที่ <strong>layer 7</strong> (application layer) เป็นออบเจกต์อิสระในคลัสเตอร์ที่เปิดเส้นทาง HTTP/HTTPS จากภายนอกเข้าสู่ Service ต่างๆ ภายในคลัสเตอร์ กฎการจัดเส้นทาง (traffic routing) ถูกกำหนดไว้บน Ingress เอง และปรับแต่งได้ตามชื่อโดเมนและ path เช่น กำหนดว่า <code>www.example.com/foo</code> ให้ไปที่ Service A ในขณะที่ <code>www.example.com/bar</code> ไปที่ Service B และ <code>foo.example.com</code> ไปที่ Service C ทั้งหมดนี้ใช้ IP ขาเข้าจุดเดียวแต่แยกปลายทางตามกฎที่ตั้งไว้ องค์ประกอบที่ทำหน้าที่กระจาย traffic ตามกฎจริงๆ เรียกว่า <strong>Ingress Controller</strong> ซึ่งอ่านกฎที่นิยามไว้ในออบเจกต์ Ingress แล้วจัดการ routing ให้</p>
+<p><strong>Ingress</strong> คือคำตอบที่<mark>ทำงานที่ layer 7</mark> (application layer) เป็นออบเจกต์อิสระในคลัสเตอร์ที่เปิดเส้นทาง HTTP/HTTPS จากภายนอกเข้าสู่ Service ต่างๆ ภายในคลัสเตอร์ กฎการจัดเส้นทาง (traffic routing) ถูกกำหนดไว้บน Ingress เอง และปรับแต่งได้ตามชื่อโดเมนและ path เช่น กำหนดว่า <code>www.example.com/foo</code> ให้ไปที่ Service A ในขณะที่ <code>www.example.com/bar</code> ไปที่ Service B และ <code>foo.example.com</code> ไปที่ Service C ทั้งหมดนี้ใช้ IP ขาเข้าจุดเดียวแต่แยกปลายทางตามกฎที่ตั้งไว้ องค์ประกอบที่ทำหน้าที่กระจาย traffic ตามกฎจริงๆ เรียกว่า <strong>Ingress Controller</strong> ซึ่งอ่านกฎที่นิยามไว้ในออบเจกต์ Ingress แล้วจัดการ routing ให้</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1699,7 +1699,7 @@ spec:
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> ข้อควรระวังที่สไลด์ไม่ได้เตือนไว้</p>
-  <p>คำว่า "encrypted" ในสไลด์อาจทำให้เข้าใจผิดว่า Secret ปลอดภัย 100% โดยอัตโนมัติ ในความเป็นจริง ค่าเริ่มต้นของ Kubernetes เก็บ Secret ด้วยการเข้ารหัสแบบ <strong>base64</strong> เท่านั้น ซึ่งเป็นการ<em>เข้ารหัสฐาน (encoding)</em> ที่ถอดกลับเป็นข้อความปกติได้ง่ายมาก <strong>ไม่ใช่การเข้ารหัสเชิงความปลอดภัย (encryption)</strong> — การเข้ารหัสจริงจัง (encryption at rest) ต้องเปิดใช้งานเพิ่มเติมที่ระดับ etcd เอง ข้อสอบอาจเล่นจุดนี้โดยถามว่า "Secret ปลอดภัยกว่า ConfigMap เพราะเข้ารหัสเสมอ" ซึ่งควรตอบอย่างระมัดระวังว่าปลอดภัยกว่าในแง่การควบคุมการเข้าถึงและ default behavior แต่ base64 เพียงอย่างเดียวไม่ใช่การเข้ารหัสที่ปลอดภัยจริงจัง</p>
+  <p>คำว่า "encrypted" ในสไลด์อาจทำให้เข้าใจผิดว่า Secret ปลอดภัย 100% โดยอัตโนมัติ <mark>ในความเป็นจริง ค่าเริ่มต้นของ Kubernetes เก็บ Secret ด้วยการเข้ารหัสแบบ base64 เท่านั้น ซึ่งเป็นการเข้ารหัสฐาน (encoding) ที่ถอดกลับเป็นข้อความปกติได้ง่ายมาก ไม่ใช่การเข้ารหัสเชิงความปลอดภัย (encryption)</mark> — การเข้ารหัสจริงจัง (encryption at rest) ต้องเปิดใช้งานเพิ่มเติมที่ระดับ etcd เอง ข้อสอบอาจเล่นจุดนี้โดยถามว่า "Secret ปลอดภัยกว่า ConfigMap เพราะเข้ารหัสเสมอ" ซึ่งควรตอบอย่างระมัดระวังว่าปลอดภัยกว่าในแง่การควบคุมการเข้าถึงและ default behavior แต่ base64 เพียงอย่างเดียวไม่ใช่การเข้ารหัสที่ปลอดภัยจริงจัง</p>
 </div>
 
 <div class="tablewrap">
@@ -1768,7 +1768,7 @@ spec:
 
 <h3 id="s6-2">6.2 Volume ชนิดต่างๆ</h3>
 
-<p>โดยพื้นฐานแล้ว <strong>volume</strong> คือไดเรกทอรี (อาจมีข้อมูลอยู่แล้วหรือว่างเปล่า) ที่ container ใน Pod เข้าถึงได้ คำถามว่าไดเรกทอรีนี้เกิดขึ้นมาได้อย่างไร ข้อมูลถูกเก็บที่สื่อชนิดไหน และเนื้อหาข้างในเป็นอะไร ขึ้นอยู่กับ<strong>ชนิดของ volume</strong>ที่เลือกใช้ ข้อสังเกตสำคัญคือ volume <strong>ไม่ใช่ออบเจกต์อิสระ</strong> — มันเป็นส่วนหนึ่งของ Pod เสมอ ไม่สามารถสร้างแยกต่างหากได้ ต้องนิยามอยู่ภายใน spec ของ Pod เท่านั้น</p>
+<p>โดยพื้นฐานแล้ว <strong>volume</strong> คือไดเรกทอรี (อาจมีข้อมูลอยู่แล้วหรือว่างเปล่า) ที่ container ใน Pod เข้าถึงได้ คำถามว่าไดเรกทอรีนี้เกิดขึ้นมาได้อย่างไร ข้อมูลถูกเก็บที่สื่อชนิดไหน และเนื้อหาข้างในเป็นอะไร ขึ้นอยู่กับ<strong>ชนิดของ volume</strong>ที่เลือกใช้ <mark>ข้อสังเกตสำคัญคือ volume ไม่ใช่ออบเจกต์อิสระ — มันเป็นส่วนหนึ่งของ Pod เสมอ ไม่สามารถสร้างแยกต่างหากได้ ต้องนิยามอยู่ภายใน spec ของ Pod เท่านั้น</mark></p>
 
 <p>เรื่อง<strong>อายุขัย</strong>ของ volume ก็สำคัญมาก: ถ้า Pod ที่ volume ถูก mount อยู่หายไป volume ก็จะหายไปด้วย แต่ไฟล์ที่อยู่<em>ข้างใน</em> volume อาจอยู่ต่อไปได้นานกว่านั้น ขึ้นอยู่กับชนิดของ volume — Kubernetes จะทำลาย temporary volume (volume ชั่วคราว) เมื่อ Pod หายไป แต่จะ<strong>ไม่</strong>ทำลาย persistent volume (volume แบบถาวร)</p>
 
@@ -1781,7 +1781,7 @@ spec:
   <li><strong>PersistentVolumeClaim (PVC)</strong> — ใช้ mount persistent volume (PV) เพื่อให้บริการ storage แบบถาวร</li>
 </ul>
 
-<p><strong>EmptyDir</strong> ถูกสร้างขึ้นครั้งแรกเมื่อ Pod ถูก assign ไปยัง node และจะมีอยู่ตราบเท่าที่ Pod ยังรันอยู่บน node นั้น เริ่มต้นว่างเปล่าเสมอ container ทุกตัวใน Pod อ่าน/เขียนไฟล์เดียวกันใน emptyDir volume ได้ แม้จะ mount ที่ path ต่างกันในแต่ละ container ก็ตาม เมื่อ Pod ถูกลบออกจาก node ไม่ว่าด้วยเหตุผลใด ข้อมูลใน emptyDir จะถูก<strong>ลบถาวร</strong> จุดสำคัญอีกข้อคือถ้า container ตัวใดตัวหนึ่งใน Pod ล่ม (crash) ข้อมูลใน emptyDir จะ<strong>ไม่</strong>ได้รับผลกระทบ เพราะ volume อยู่ระดับ Pod ไม่ใช่ระดับ container สถานการณ์การใช้งานทั่วไปคือการแชร์ไฟล์ระหว่าง container (เช่น ไฟล์ log ที่ต้องส่งต่อให้ container อื่นประมวลผล)</p>
+<p><strong>EmptyDir</strong> ถูกสร้างขึ้นครั้งแรกเมื่อ Pod ถูก assign ไปยัง node และจะมีอยู่ตราบเท่าที่ Pod ยังรันอยู่บน node นั้น เริ่มต้นว่างเปล่าเสมอ container ทุกตัวใน Pod อ่าน/เขียนไฟล์เดียวกันใน emptyDir volume ได้ แม้จะ mount ที่ path ต่างกันในแต่ละ container ก็ตาม เมื่อ Pod ถูกลบออกจาก node ไม่ว่าด้วยเหตุผลใด ข้อมูลใน emptyDir จะถูก<strong>ลบถาวร</strong> <mark>จุดสำคัญอีกข้อคือถ้า container ตัวใดตัวหนึ่งใน Pod ล่ม (crash) ข้อมูลใน emptyDir จะไม่ได้รับผลกระทบ เพราะ volume อยู่ระดับ Pod ไม่ใช่ระดับ container</mark> สถานการณ์การใช้งานทั่วไปคือการแชร์ไฟล์ระหว่าง container (เช่น ไฟล์ log ที่ต้องส่งต่อให้ container อื่นประมวลผล)</p>
 
 <p><strong>HostPath</strong> คือไฟล์หรือไดเรกทอรีบน node ที่ mount เข้าไปใน Pod โดยตรง สถานการณ์การใช้งาน ได้แก่ การรัน container ที่ต้องเข้าถึงข้อมูลภายในของ Docker เอง โดยใช้ hostPath ที่ <code>/var/lib/docker</code> หรือการรัน cAdvisor (เครื่องมือมอนิเตอร์ container) ที่ต้องเข้าถึง <code>/sys/fs/cgroup</code> ของ host</p>
 
@@ -1963,7 +1963,7 @@ spec:
   <p>สไลด์ต้นฉบับกล่าวถึง Horizontal Pod AutoScaler แค่เป็นชื่อกล่องหนึ่งในแผนผังรวม "Kubernetes Management - Object Types" (หน้า 22) เท่านั้น ไม่มีคำอธิบายกลไกการทำงานเลยแม้แต่บรรทัดเดียว เนื้อหาทั้งหมดในหัวข้อนี้จึงเป็นการอธิบายเพิ่มเติมจากความรู้ทั่วไปเรื่อง Kubernetes เพื่อให้ครอบคลุมหัวข้อที่กำหนดไว้ในขอบเขตของบทเรียนนี้ ไม่ใช่คำอธิบายที่ปรากฏบนสไลด์</p>
 </div>
 
-<p><strong>Horizontal Pod Autoscaler (HPA)</strong> คือกลไกที่ปรับจำนวน replica ของ workload (ปกติคือ Deployment หรือ ReplicaSet) ขึ้นหรือลงโดยอัตโนมัติ ตามภาระงานที่วัดได้จริง คำว่า "horizontal" (แนวนอน) หมายถึงการเพิ่ม/ลด<strong>จำนวน</strong> Pod ไม่ใช่การเพิ่มทรัพยากร (CPU/memory) ให้ Pod แต่ละตัวใหญ่ขึ้น (ซึ่งเรียกว่า vertical scaling และเป็นหน้าที่ของ Vertical Pod Autoscaler ซึ่งเป็นออบเจกต์คนละตัวกัน)</p>
+<p><strong>Horizontal Pod Autoscaler (HPA)</strong> คือกลไกที่ปรับจำนวน replica ของ workload (ปกติคือ Deployment หรือ ReplicaSet) ขึ้นหรือลงโดยอัตโนมัติ ตามภาระงานที่วัดได้จริง <mark>คำว่า "horizontal" (แนวนอน) หมายถึงการเพิ่ม/ลดจำนวน Pod ไม่ใช่การเพิ่มทรัพยากร (CPU/memory) ให้ Pod แต่ละตัวใหญ่ขึ้น</mark> (ซึ่งเรียกว่า vertical scaling และเป็นหน้าที่ของ Vertical Pod Autoscaler ซึ่งเป็นออบเจกต์คนละตัวกัน)</p>
 
 <p>กลไกการทำงานของ HPA มีลำดับคร่าวๆ ดังนี้:</p>
 <ol>
@@ -1977,7 +1977,7 @@ spec:
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> ข้อจำกัดที่มักถูกมองข้าม</p>
-  <p>HPA ทำงานได้ดีกับแอปพลิเคชันแบบ <strong>stateless</strong> ที่ Pod ใช้แทนกันได้ (จึงมักใช้คู่กับ Deployment) แต่ต้องระวังว่า HPA ปรับ<strong>จำนวน</strong> Pod เท่านั้น ไม่ได้แก้ปัญหาคอขวดที่อยู่นอกเหนือ Pod เช่น ถ้า backend ทุก Pod ต้องต่อฐานข้อมูลตัวเดียวกัน การเพิ่มจำนวน Pod มากขึ้นเรื่อยๆ อาจทำให้ฐานข้อมูลรับ connection ไม่ไหวแทน กลายเป็นคอขวดใหม่ที่ HPA แก้ไม่ได้ ต้องแก้ที่ชั้นฐานข้อมูลแยกต่างหาก (เช่น connection pooling หรือ read replica)</p>
+  <p>HPA ทำงานได้ดีกับแอปพลิเคชันแบบ <strong>stateless</strong> ที่ Pod ใช้แทนกันได้ (จึงมักใช้คู่กับ Deployment) แต่ต้องระวังว่า <mark>HPA ปรับจำนวน Pod เท่านั้น ไม่ได้แก้ปัญหาคอขวดที่อยู่นอกเหนือ Pod</mark> เช่น ถ้า backend ทุก Pod ต้องต่อฐานข้อมูลตัวเดียวกัน การเพิ่มจำนวน Pod มากขึ้นเรื่อยๆ อาจทำให้ฐานข้อมูลรับ connection ไม่ไหวแทน กลายเป็นคอขวดใหม่ที่ HPA แก้ไม่ได้ ต้องแก้ที่ชั้นฐานข้อมูลแยกต่างหาก (เช่น connection pooling หรือ read replica)</p>
 </div>
 
 <div class="quiz" data-quiz>
