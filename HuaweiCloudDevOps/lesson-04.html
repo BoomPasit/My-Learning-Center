@@ -255,10 +255,10 @@
 
 <ul>
   <li>ผู้ใช้ (user) ยิง request เข้ามาทาง Internet ผ่าน <strong>ELB (Elastic Load Balance)</strong> ซึ่งกระจายโหลดเข้าไปยัง pod ที่รันอยู่บน node ภายใน <strong>CCE cluster</strong> (อยู่ใน VPC — Virtual Private Cloud)</li>
-  <li>Container ที่ต้องการออกไปเข้าถึง Internet (เช่นโหลด dependency) จะออกทาง <strong>NAT Gateway</strong> ที่ผูกกับ <strong>EIP (Elastic IP)</strong></li>
+  <li><mark>Container ที่ต้องการออกไปเข้าถึง Internet (เช่นโหลด dependency) จะออกทาง NAT Gateway ที่ผูกกับ EIP (Elastic IP)</mark></li>
   <li><strong>SWR</strong> ทำหน้าที่ส่ง image เข้ามาให้ CCE (และ CCI) ดึงไปรันเป็น container</li>
   <li><strong>AOM (Application Operations Management)</strong> คอยดึง monitoring/logs ออกมาจาก cluster และ <strong>CTS</strong> เก็บ logs ด้านการตรวจสอบ (audit)</li>
-  <li>ด้านการเก็บข้อมูลถาวร (persistent data storage) container ต่อกับบริการสตอเรจสามตัว คือ <strong>OBS (Object Storage Service)</strong>, <strong>EVS (Elastic Volume Service)</strong>, และ <strong>SFS (Scalable File Service)</strong></li>
+  <li>ด้านการเก็บข้อมูลถาวร (persistent data storage) container ต่อกับบริการสตอเรจสามตัว คือ <mark>OBS (Object Storage Service), EVS (Elastic Volume Service), และ SFS (Scalable File Service)</mark></li>
   <li>ท้ายภาพยังมี <strong>CCI</strong> วางเป็นกล่องแยกที่เชื่อมกับ node ของ CCE ในเรื่องการรับ image และ logs เหมือนกัน สื่อว่า CCI ใช้ระบบนิเวศบริการเดียวกันกับ CCE แม้จะไม่ต้องมี cluster ของตัวเอง</li>
 </ul>
 
@@ -462,7 +462,7 @@
   <ul>
     <li>CCE = hosted Kubernetes service — ผู้ใช้ buy/scale/upgrade/hibernate/monitor/delete cluster ผ่านคอนโซล ใช้ kubectl ได้ตามปกติ</li>
     <li>7 จุดเด่นของ CCE เทียบ on-premises K8s: high performance, out-of-the-box, auto scaling, stateful containers, openness, high availability, easy O&amp;M</li>
-    <li>CCE ไม่ใช่ Kubernetes เวอร์ชันใหม่ แต่เป็น Kubernetes ที่ผูกเข้ากับโครงสร้างพื้นฐาน Huawei Cloud แล้วเพิ่มความสามารถเข้าไป</li>
+    <li><mark>CCE ไม่ใช่ Kubernetes เวอร์ชันใหม่</mark> แต่เป็น Kubernetes ที่ผูกเข้ากับโครงสร้างพื้นฐาน Huawei Cloud แล้วเพิ่มความสามารถเข้าไป</li>
   </ul>
 </div>
 
@@ -678,7 +678,7 @@
 <ul>
   <li><strong>Cluster Version</strong> — เวอร์ชัน Kubernetes เช่น v1.25, 1.27, 1.28 (แนะนำให้เลือกเวอร์ชันล่าสุดเสมอ)</li>
   <li><strong>Cluster Scale</strong> — จำนวน node สูงสุดที่จัดการได้ เช่น 50, 200, 1000, 2000 (<strong>เลือกแล้วขยายเพิ่มได้อย่างเดียว ลดขนาดกลับไม่ได้</strong>)</li>
-  <li><strong>Master Nodes</strong> — จำนวน master node เช่น 1 หรือ 3 (แนะนำให้ตั้งหลายตัวเพื่อทำ HA เพราะ CCE จะกระจาย master ไปคนละ AZ — Availability Zone/โซนพร้อมใช้งาน — ให้อัตโนมัติ ทำให้ master node ตัวหนึ่งล่มไม่กระทบการทำงานของทั้ง cluster)</li>
+  <li><strong>Master Nodes</strong> — จำนวน master node เช่น 1 หรือ 3 (แนะนำให้ตั้งหลายตัวเพื่อทำ HA เพราะ <mark>CCE จะกระจาย master ไปคนละ AZ ให้อัตโนมัติ ทำให้ master node ตัวหนึ่งล่มไม่กระทบการทำงานของทั้ง cluster</mark>)</li>
 </ul>
 
 <figure>
@@ -870,7 +870,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบออกบ่อยที่สุดของบทนี้</p>
-  <p>สไลด์ระบุตรงๆ ตอน Creating a Cluster (2/4): Network Settings ว่า <strong>ค่า Network Model "cannot be changed after the cluster is created"</strong> เช่นเดียวกับ VPC, Container CIDR Block และ Service CIDR Block ที่ล้วนแก้ไม่ได้หลังสร้าง cluster แล้วทั้งสิ้น ต่างจากพารามิเตอร์อื่นอย่าง Cluster Scale ที่ยังขยายเพิ่มได้ (แม้จะลดไม่ได้) หรือ subnet ของ node ที่แก้ได้ทีหลัง — <strong>นี่คือจุดที่ตัวอย่างข้อสอบ HCCDA เจาะจงถามตรงๆ ว่า "หลังสร้าง CCE cluster แล้วอะไรแก้ไม่ได้" และคำตอบคือ network model</strong> ดังนั้นก่อนสร้าง cluster จริงต้องคิดให้รอบคอบว่าจะใช้ VPC network, Tunnel network หรือ (ถ้าเป็น Turbo) Cloud Native 2.0 network เพราะเลือกผิดแล้วต้องสร้าง cluster ใหม่ทั้งลูกเท่านั้น ไม่มีทางแก้ทีหลัง</p>
+  <p>สไลด์ระบุตรงๆ ตอน Creating a Cluster (2/4): Network Settings ว่า <mark>ค่า Network Model "cannot be changed after the cluster is created" เช่นเดียวกับ VPC, Container CIDR Block และ Service CIDR Block</mark> ที่ล้วนแก้ไม่ได้หลังสร้าง cluster แล้วทั้งสิ้น ต่างจากพารามิเตอร์อื่นอย่าง Cluster Scale ที่ยังขยายเพิ่มได้ (แม้จะลดไม่ได้) หรือ subnet ของ node ที่แก้ได้ทีหลัง — <mark>นี่คือจุดที่ตัวอย่างข้อสอบ HCCDA เจาะจงถามตรงๆ ว่า "หลังสร้าง CCE cluster แล้วอะไรแก้ไม่ได้" และคำตอบคือ network model</mark> ดังนั้นก่อนสร้าง cluster จริงต้องคิดให้รอบคอบว่าจะใช้ VPC network, Tunnel network หรือ (ถ้าเป็น Turbo) Cloud Native 2.0 network เพราะเลือกผิดแล้วต้องสร้าง cluster ใหม่ทั้งลูกเท่านั้น ไม่มีทางแก้ทีหลัง</p>
 </div>
 
 <div class="box recap">
@@ -1184,7 +1184,7 @@
 
 <p><strong>Accelerated Computing:</strong> เอา container storage, networking และ container engine ไป offload ให้การ์ด <strong>QingTian</strong> ทำงานแทน ทำให้ resource utilization ดีขึ้น 20-30%+ และมี passthrough networking/storage ผ่านการ์ด QingTian ทำให้อ่านเขียนเร็วขึ้น</p>
 
-<p><strong>Accelerated Networking:</strong> ใช้ passthrough networking ผ่าน trunk port (สำหรับ VM) หรือ ENI — Elastic Network Interface (สำหรับ BMS) ทำให้ performance สูงขึ้น 40% และ loss เป็นศูนย์ รองรับ container ได้สูงสุด 256 ตัวต่อ node เดียวในโหมด passthrough networking</p>
+<p><strong>Accelerated Networking:</strong> ใช้ passthrough networking ผ่าน trunk port (สำหรับ VM) หรือ ENI — Elastic Network Interface (สำหรับ BMS) ทำให้ performance สูงขึ้น 40% และ loss เป็นศูนย์ <mark>รองรับ container ได้สูงสุด 256 ตัวต่อ node เดียวในโหมด passthrough networking</mark></p>
 
 <p><strong>Accelerated Scheduling:</strong> ใช้ intelligent hybrid scheduling ที่รู้ application topology, จัดสรรทรัพยากรตามช่วงเวลา (time-based) และรองรับ oversubscription — สามารถ schedule ได้เร็วสูงสุดถึง 10,000 pod ต่อวินาที ด้วย cache และ multi-scheduler shared view</p>
 
@@ -1197,7 +1197,7 @@
 <ul>
   <li><strong>Resource utilization ดีขึ้น</strong> — container ปรับสเปกยืดหยุ่นได้ ต่างจาก VM ที่สเปกตายตัว</li>
   <li><strong>Auto scaling ภายในไม่กี่วินาที</strong> — VM ใช้เวลาระดับนาที</li>
-  <li>ปริมาณธุรกิจ<strong>เพิ่มขึ้น 20%</strong> แต่ต้นทุน<strong>ลดลง 30%</strong></li>
+  <li><mark>ปริมาณธุรกิจเพิ่มขึ้น 20% แต่ต้นทุนลดลง 30%</mark></li>
   <li>ใช้ Spark บน CCE ร่วมกับ Volcano ทำให้บริการ big data ถูกลง <strong>40%</strong></li>
   <li>ด้าน O&amp;M ทำงานอัตโนมัติมากขึ้น (CI/CD, auto scaling) และย่นเวลา rollout/upgrade บริการจากหลักชั่วโมงเหลือหลักนาที</li>
 </ul>
@@ -1291,7 +1291,7 @@
   <li>บริการเครือข่าย/สตอเรจของ Huawei Cloud (EVS, OBS, SFS, VPC, ELB, NAT ฯลฯ)</li>
 </ol>
 
-<p>จุดสำคัญคือแม้ภายใน CCI จะมี Kubernetes cluster ทำงานอยู่จริง (เห็นได้จากไดอะแกรม) แต่ผู้ใช้<strong>ไม่ต้องสร้างหรือจัดการ cluster เหล่านั้นเองเลย</strong> — CCI ซ่อนความซับซ้อนของ cluster/node/master ทั้งหมดไว้หลังบ้าน ผู้ใช้แค่ส่ง workload (เช่นเป็น YAML หรือ image) เข้ามาแล้ว CCI จัดสรรทรัพยากรให้วิ่งเอง นี่คือสิ่งที่ทำให้ CCI ตอบคำถามที่ 2 ในหัวข้อ 1.1 ได้ตรงจุดที่สุด คือ "รันเวิร์กโหลด container ได้โดยไม่ต้องตั้ง cluster"</p>
+<p>จุดสำคัญคือแม้ภายใน CCI จะมี Kubernetes cluster ทำงานอยู่จริง (เห็นได้จากไดอะแกรม) แต่<mark>ผู้ใช้ไม่ต้องสร้างหรือจัดการ cluster เหล่านั้นเองเลย</mark> — CCI ซ่อนความซับซ้อนของ cluster/node/master ทั้งหมดไว้หลังบ้าน ผู้ใช้แค่ส่ง workload (เช่นเป็น YAML หรือ image) เข้ามาแล้ว CCI จัดสรรทรัพยากรให้วิ่งเอง นี่คือสิ่งที่ทำให้ CCI ตอบคำถามที่ 2 ในหัวข้อ 1.1 ได้ตรงจุดที่สุด คือ "รันเวิร์กโหลด container ได้โดยไม่ต้องตั้ง cluster"</p>
 
 <figure>
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-cci">
@@ -1404,7 +1404,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบชอบถาม</p>
-  <p>ตัวอย่างข้อสอบ HCCDA มีคำถามแบบ multiple choice ถามว่า "ข้อไหนถูกเกี่ยวกับ CCI" โดยตัวลวงที่ใส่มาเพื่อทดสอบว่าเข้าใจจริงหรือไม่ คือ <strong>ข้อความที่บอกว่า CCI ต้องสร้าง cluster ก่อนถึงจะใช้งานได้</strong> ซึ่งผิด เพราะจุดขายหลักของ CCI คือ serverless — ไม่ต้องสร้าง cluster, master node หรือ worker node เองเลย ต่างจาก CCE ที่ยังต้องสร้าง cluster (แม้ไม่ต้องดูแล master node) ตัวเลือกที่ถูกต้องเกี่ยวกับ CCI ได้แก่: จ่ายค่าใช้จ่ายตามที่ใช้จริง (per-second billing), รองรับ heterogeneous chip อย่าง GPU และ Ascend, และรองรับ Kata Containers — ทั้งหมดนี้จะอธิบายในหัวข้อถัดไป</p>
+  <p>ตัวอย่างข้อสอบ HCCDA มีคำถามแบบ multiple choice ถามว่า "ข้อไหนถูกเกี่ยวกับ CCI" โดยตัวลวงที่ใส่มาเพื่อทดสอบว่าเข้าใจจริงหรือไม่ คือ <mark>ข้อความที่บอกว่า CCI ต้องสร้าง cluster ก่อนถึงจะใช้งานได้ ซึ่งผิด เพราะจุดขายหลักของ CCI คือ serverless — ไม่ต้องสร้าง cluster, master node หรือ worker node เองเลย</mark> ต่างจาก CCE ที่ยังต้องสร้าง cluster (แม้ไม่ต้องดูแล master node) ตัวเลือกที่ถูกต้องเกี่ยวกับ CCI ได้แก่: จ่ายค่าใช้จ่ายตามที่ใช้จริง (per-second billing), รองรับ heterogeneous chip อย่าง GPU และ Ascend, และรองรับ Kata Containers — ทั้งหมดนี้จะอธิบายในหัวข้อถัดไป</p>
 </div>
 
 <div class="box recap">
@@ -1468,7 +1468,7 @@
 
 <p>CCI ให้ผู้ใช้ deploy และรัน workload ได้ผ่านคอนโซล หรือใช้ kubectl/Kubernetes API เหมือน CCE โดยไม่ต้องสร้างหรือจัดการ server cluster เอง และจ่ายเงินตามทรัพยากรที่ใช้จริงเท่านั้น (pay only for the resources consumed) ขั้นตอนใช้งานคร่าวๆ คือ ส่ง workload เข้ามา แล้ว CCI จัดสรรทรัพยากรจาก unified resource pool ให้อัตโนมัติ</p>
 
-<p>Feature เด่นตัวแรกของ CCI คือ <strong>Intelligent Scheduling</strong> ที่รองรับ <strong>Volcano</strong> ซึ่งเป็น batch processing platform บน Kubernetes โดยธรรมชาติ (naturally supports) Volcano ให้บริการ job scheduling, การจัดการ heterogeneous chip และการจัดการงานที่กำลังรันสำหรับ computing framework หลายอุตสาหกรรม เช่น AI, big data, gene sequencing (การจัดลำดับพันธุกรรม), และ rendering สไลด์เปรียบเทียบว่าถ้าใช้ manual scheduling (จัดสรรเอง) cluster ต่างๆ จะมี utilization ไม่เท่ากัน (บางตัว low, บาง medium, บาง high) แต่พอใช้ Volcano เป็น intelligent hybrid scheduling engine ที่คำนึงถึง topology awareness (รู้โครงสร้างแอป), time-based resource scheduling (จัดสรรตามช่วงเวลา) และ queue preemption (แซงคิวได้ตามลำดับความสำคัญ) จะทำให้ cluster ทั้งหมดมี utilization สูงขึ้นเท่ากัน ผลลัพธ์ตามสไลด์คือ schedule ได้เร็วสูงสุด <strong>10,000 container ต่อวินาที</strong> ด้วย distributed scheduling algorithm ร่วมกับ cache acceleration และ algorithm pruning และทำให้ cluster utilization ดีขึ้น <strong>2 เท่า</strong></p>
+<p>Feature เด่นตัวแรกของ CCI คือ <strong>Intelligent Scheduling</strong> ที่รองรับ <strong>Volcano</strong> ซึ่งเป็น batch processing platform บน Kubernetes โดยธรรมชาติ (naturally supports) Volcano ให้บริการ job scheduling, การจัดการ heterogeneous chip และการจัดการงานที่กำลังรันสำหรับ computing framework หลายอุตสาหกรรม เช่น AI, big data, gene sequencing (การจัดลำดับพันธุกรรม), และ rendering สไลด์เปรียบเทียบว่าถ้าใช้ manual scheduling (จัดสรรเอง) cluster ต่างๆ จะมี utilization ไม่เท่ากัน (บางตัว low, บาง medium, บาง high) แต่พอใช้ Volcano เป็น intelligent hybrid scheduling engine ที่คำนึงถึง topology awareness (รู้โครงสร้างแอป), time-based resource scheduling (จัดสรรตามช่วงเวลา) และ queue preemption (แซงคิวได้ตามลำดับความสำคัญ) จะทำให้ cluster ทั้งหมดมี utilization สูงขึ้นเท่ากัน ผลลัพธ์ตามสไลด์คือ<mark>schedule ได้เร็วสูงสุด 10,000 container ต่อวินาที</mark> ด้วย distributed scheduling algorithm ร่วมกับ cache acceleration และ algorithm pruning และทำให้<mark>cluster utilization ดีขึ้น 2 เท่า</mark></p>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 3.3</p>
@@ -1559,7 +1559,7 @@
 <figcaption>วาดใหม่จากแนวคิดของสไลด์หน้า 45 (Key CCI Features: Secure Containers) — Kata Containers ให้ container แต่ละตัวมี OS kernel เป็นของตัวเองผ่าน lightweight hypervisor ต่างจาก container ทั่วไปที่ share kernel เดียวกันของ VM ใหญ่</figcaption>
 </figure>
 
-<p><strong>Billed by Second (จ่ายค่าใช้จ่ายเป็นวินาที):</strong> สไลด์ยกตัวอย่างบริษัทด้านการแพทย์เชิงโมเลกุลที่ใช้ ECS ชนิด C3 (8 vCPU + 32 GiB) จำนวน 200 เครื่อง สำหรับงานคำนวณ โดยเฉลี่ยรันครั้งละ 6 ชั่วโมง ทำ 18 ครั้งต่อเดือน ผลคือ <strong>ราคาแบบ pay-per-use ของ CCI อยู่ที่ประมาณ 33% ของราคา ECS แบบรายเดือน</strong> และ<strong>ราคาแบบ package vCPU-hour ของ CCI อยู่ที่ประมาณ 25% ของราคา ECS แบบรายเดือน</strong> เหตุผลที่ประหยัดได้มากเพราะ container เริ่มทำงานได้ในไม่กี่วินาที (ไม่ต้องจองทรัพยากรทิ้งไว้ล่วงหน้าแบบ ECS) และ concurrency สูงไม่ได้ทำให้ต้นทุนเพิ่มตามไปด้วย</p>
+<p><strong>Billed by Second (จ่ายค่าใช้จ่ายเป็นวินาที):</strong> สไลด์ยกตัวอย่างบริษัทด้านการแพทย์เชิงโมเลกุลที่ใช้ ECS ชนิด C3 (8 vCPU + 32 GiB) จำนวน 200 เครื่อง สำหรับงานคำนวณ โดยเฉลี่ยรันครั้งละ 6 ชั่วโมง ทำ 18 ครั้งต่อเดือน ผลคือ <mark>ราคาแบบ pay-per-use ของ CCI อยู่ที่ประมาณ 33% ของราคา ECS แบบรายเดือน</mark> และ<mark>ราคาแบบ package vCPU-hour ของ CCI อยู่ที่ประมาณ 25% ของราคา ECS แบบรายเดือน</mark> เหตุผลที่ประหยัดได้มากเพราะ container เริ่มทำงานได้ในไม่กี่วินาที (ไม่ต้องจองทรัพยากรทิ้งไว้ล่วงหน้าแบบ ECS) และ concurrency สูงไม่ได้ทำให้ต้นทุนเพิ่มตามไปด้วย</p>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุป 3.4</p>
@@ -1709,7 +1709,7 @@
 
 <p><strong>SWR (SoftWare Repository for Container)</strong> เป็นบริการที่จัดการ container image ตลอดวงจรชีวิต (lifecycle) ได้อย่างง่าย ปลอดภัย และเชื่อถือได้ ช่วยให้การ deploy แอปพลิเคชันแบบ containerized สะดวกขึ้น ผู้ใช้ push, pull และจัดการ Docker image ผ่าน SWR ได้ทั้งทางคอนโซล, Docker API หรือ Docker CLI</p>
 
-<p>concept ที่มักสับสนกันคือ <strong>repository</strong> กับ <strong>registry</strong> สไลด์อธิบายว่า <strong>repository</strong> คือกลุ่มของ image ในเชิงตรรกะ (logical group) เปรียบเหมือนโปรเจกต์หรือไดเรกทอรีหนึ่งอัน ในขณะที่ <strong>registry</strong> คือตำแหน่งทางกายภาพ (physical location) ที่เก็บ repository หลายๆ ตัวไว้ ตัวอย่างที่สไลด์ยกมาชัดเจนมาก: จากที่อยู่ image <code>dl.dockerpool.com/ubuntu</code> ส่วน <code>dl.dockerpool.com</code> คือที่อยู่ของ registry ส่วน <code>ubuntu</code> คือชื่อของ repository นั้นเอง</p>
+<p>concept ที่มักสับสนกันคือ <strong>repository</strong> กับ <strong>registry</strong> สไลด์อธิบายว่า <mark>repository คือกลุ่มของ image ในเชิงตรรกะ (logical group)</mark> เปรียบเหมือนโปรเจกต์หรือไดเรกทอรีหนึ่งอัน ในขณะที่ <mark>registry คือตำแหน่งทางกายภาพ (physical location) ที่เก็บ repository หลายๆ ตัวไว้</mark> ตัวอย่างที่สไลด์ยกมาชัดเจนมาก: จากที่อยู่ image <code>dl.dockerpool.com/ubuntu</code> ส่วน <code>dl.dockerpool.com</code> คือที่อยู่ของ registry ส่วน <code>ubuntu</code> คือชื่อของ repository นั้นเอง</p>
 
 <p>Repository ยังแบ่งเป็น 2 ประเภท: <strong>public repository (สาธารณะ)</strong> คือ repository คุณภาพรับรองจาก vendor ซอฟต์แวร์หรือผู้สนับสนุน (contributor) ที่ image ในนั้นใช้เป็น base image ตั้งต้นสำหรับ build แอป/บริการได้ เช่น Docker Hub ซึ่งเป็น public image ที่ดูแลอย่างเป็นทางการโดย Docker และ <strong>private repository (ส่วนตัว)</strong> คือ repository ที่ผู้ใช้สร้างเอง (bring-your-own) เข้าถึงได้เฉพาะตัวเอง เช่น repository ที่สร้างขึ้นบน Huawei Cloud SWR</p>
 
@@ -1851,7 +1851,7 @@
   <li><strong>ผ่านคอนโซล SWR</strong> — อัปโหลดไฟล์ image ได้สูงสุด 10 ไฟล์ต่อครั้ง แต่ละไฟล์รวมถึงไฟล์ที่ decompress แล้วห้ามเกิน 2 GB และรองรับเฉพาะไฟล์นามสกุล .tar หรือ .tar.gz เท่านั้น</li>
 </ul>
 
-<p>เมื่อ push private image เข้า SWR แล้ว ยังทำ <strong>shared private image</strong> ได้ด้วย คือแชร์ image ส่วนตัวให้ผู้ใช้คนอื่นเข้าถึงพร้อมให้สิทธิ์การเข้าถึง ผู้ที่ถูกแชร์จะล็อกอินเข้าคอนโซล SWR แล้วดูภาพที่แชร์มาได้ที่เมนู My Images {'>'} Shared Images จากนั้นดูรายละเอียด image tag และคำสั่ง pull image ได้จากหน้ารายละเอียด image สไลด์เน้นย้ำว่ามีแค่บัญชีหรือ IAM user ที่มีสิทธิ์จัดการ private image เท่านั้นที่แชร์ได้ และผู้ที่ถูกแชร์จะได้สิทธิ์แค่ <strong>อ่านและ pull image เท่านั้น</strong> (ไม่ได้สิทธิ์เขียนหรือลบ)</p>
+<p>เมื่อ push private image เข้า SWR แล้ว ยังทำ <strong>shared private image</strong> ได้ด้วย คือแชร์ image ส่วนตัวให้ผู้ใช้คนอื่นเข้าถึงพร้อมให้สิทธิ์การเข้าถึง ผู้ที่ถูกแชร์จะล็อกอินเข้าคอนโซล SWR แล้วดูภาพที่แชร์มาได้ที่เมนู My Images {'>'} Shared Images จากนั้นดูรายละเอียด image tag และคำสั่ง pull image ได้จากหน้ารายละเอียด image สไลด์เน้นย้ำว่ามีแค่บัญชีหรือ IAM user ที่มีสิทธิ์จัดการ private image เท่านั้นที่แชร์ได้ และ<mark>ผู้ที่ถูกแชร์จะได้สิทธิ์แค่อ่านและ pull image เท่านั้น</mark> (ไม่ได้สิทธิ์เขียนหรือลบ)</p>
 
 <figure>
 <svg viewBox="0 0 720 300" role="img" aria-labelledby="fig-swr-flow">
@@ -1905,7 +1905,7 @@
 </thead>
 <tbody>
 <tr><td>ผ่าน Docker client (คำสั่ง docker)</td><td>แต่ละ layer ของ image ห้ามเกิน 10 GB</td><td>Docker client ต้องเวอร์ชัน 1.11.2 ขึ้นไป</td></tr>
-<tr><td>ผ่านคอนโซล SWR</td><td>แต่ละไฟล์ (รวมไฟล์ decompress แล้ว) ห้ามเกิน 2 GB</td><td>อัปโหลดได้สูงสุด 10 ไฟล์ต่อครั้ง รองรับเฉพาะ .tar หรือ .tar.gz</td></tr>
+<tr><td>ผ่านคอนโซล SWR</td><td><mark>แต่ละไฟล์ (รวมไฟล์ decompress แล้ว) ห้ามเกิน 2 GB</mark></td><td>อัปโหลดได้สูงสุด 10 ไฟล์ต่อครั้ง รองรับเฉพาะ .tar หรือ .tar.gz</td></tr>
 </tbody>
 </table>
 
