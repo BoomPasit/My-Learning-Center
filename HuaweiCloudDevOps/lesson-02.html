@@ -1969,6 +1969,27 @@
   <p><a href="index.html">กลับสารบัญรวม</a></p>
 </div>
 
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> สรุปทั้งบทแบบ In a Nutshell</p>
+  <p>ถ้าเวลาไม่พอจริงๆ อ่านแค่นี้ก่อนเข้าห้องสอบ:</p>
+  <ul>
+    <li>วิวัฒนาการ deploy 4 แบบเรียงจากเก่าไปใหม่: <mark>physical server → VM บนคลาวด์ → container → cloud native (microservice)</mark></li>
+    <li><strong>container ≠ cloud native</strong> — container แค่ห่อแอปเดิม ส่วน cloud native ต้อง rearchitect แอปใหม่เป็น microservice ทั้งหมด</li>
+    <li>container คือหน่วย <strong>lightweight + portable + self-contained</strong> จุดเด่นหลักคือ "build once, run anywhere"</li>
+    <li>ต่างจาก VM หลักๆ ที่ตำแหน่ง virtualization layer: container <strong>share host OS kernel</strong> ผ่าน namespace/cgroups ไม่มี hypervisor หรือ guest OS แยก จึงเบากว่า เริ่มเร็วกว่า และยัดจำนวน instance ได้มากกว่า VM มาก (ตัวเลขสไลด์: VM สูงสุด <strong>100</strong> ตัว/host เทียบ container <strong>1,000+</strong> ตัว/host)</li>
+    <li>ระบบนิเวศ container แบ่งเป็น: มาตรฐาน <strong>OCI</strong> (runtime spec + image format spec), container runtime (runC/rkt/Kata/gVisor), management tool, definition tool, และ registry</li>
+    <li><strong>Docker ≠ containerd</strong> — Docker คือแพลตฟอร์มเต็มรูปแบบ ส่วน containerd คือ runtime แคบๆ ที่ Docker เรียกใช้เป็นเลเยอร์ภายในอยู่แล้ว (Docker → containerd → runC → kernel) ไม่ใช่คู่แข่งกัน</li>
+    <li>สถาปัตยกรรม Docker 3 ฝั่ง: Client → Docker host (daemon) → Registry และมี Docker object 3 ชนิด: Image (เทมเพลต read-only), Container (instance ที่รันจริง), Repository</li>
+    <li><strong>Namespace</strong> ตอบว่า "เห็นอะไรได้บ้าง" (isolation มุมมอง) มี 6 ชนิดหลัก: PID, Mount, Network, User, UTS, IPC</li>
+    <li><strong>cgroups</strong> ตอบว่า "ใช้ทรัพยากรได้เท่าไหร่" (CPU/memory/block I/O) — namespace กับ cgroups ทำงานคู่กันเสมอ</li>
+    <li>image = read-only layer ซ้อนกันหลายชั้น (1 คำสั่ง Dockerfile = 1 layer) container เพิ่ม writable layer บนสุด ผสานด้วย <strong>UnionFS/OverlayFS</strong></li>
+    <li>ลบไฟล์ใน container = สร้าง <strong>whiteout marker</strong> บังไฟล์ใน upperdir เท่านั้น ไม่ใช่ลบไฟล์จริงใน read-only layer (หลักการ copy-on-write)</li>
+    <li>Dockerfile คำสั่งหลักที่ต้องจำ: FROM, RUN, ADD/COPY, EXPOSE, CMD/ENTRYPOINT — workflow คือ Dockerfile → Build → Image → Run → Container</li>
+    <li>ชื่อ image รูปแบบ <strong>repository:tag</strong> (ไม่ระบุ tag = ได้ latest อัตโนมัติ) ส่วน private registry ใช้ <strong>[Registry-host]:[port]/[username]/[repository:tag]</strong></li>
+    <li>Container lifecycle ครบวงจร: created → running (Up) ↔ paused ↔ stopped (Exited) → deleted (state สุดท้าย ย้อนกลับไม่ได้)</li>
+  </ul>
+</div>
+
 </div>
 </main>
 </div>
