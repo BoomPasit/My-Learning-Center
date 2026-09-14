@@ -83,7 +83,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบชอบสลับ</p>
-  <p><strong>Config (III)</strong> คือ "ค่า" ที่ต่างกันตาม environment (connection string, API key) ส่วน <strong>Backing services (IV)</strong> คือ "ตัวบริการเอง" (database server, queue) ที่ Config ชี้ไปหา — อย่าสลับสองข้อนี้</p>
+  <p><mark>Config (III) คือ "ค่า" ที่ต่างกันตาม environment</mark> (connection string, API key) ส่วน <mark>Backing services (IV) คือ "ตัวบริการเอง"</mark> (database server, queue) ที่ Config ชี้ไปหา — อย่าสลับสองข้อนี้</p>
 </div>
 
 <h3 id="s1-2">1.2 VM เทียบกับ Container (บทที่ 2)</h3>
@@ -120,7 +120,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> ตัวลวงคลาสสิก</p>
-  <p>"CCI ต้องสร้าง cluster ก่อนถึงจะใช้งานได้" — <strong>ผิดเสมอ</strong> จุดขายหลักของ CCI คือ serverless ไม่ต้องสร้าง cluster/master/worker node เลย ต่างจาก CCE และ CCE Turbo ที่ยังต้องสร้าง cluster (แม้ไม่ต้องดูแล master)</p>
+  <p>"CCI ต้องสร้าง cluster ก่อนถึงจะใช้งานได้" — <strong>ผิดเสมอ</strong> <mark>จุดขายหลักของ CCI คือ serverless ไม่ต้องสร้าง cluster/master/worker node เลย</mark> ต่างจาก CCE และ CCE Turbo ที่ยังต้องสร้าง cluster (แม้ไม่ต้องดูแล master)</p>
 </div>
 
 <h3 id="s1-4">1.4 Deployment vs StatefulSet vs DaemonSet vs Job vs CronJob (บทที่ 3)</h3>
@@ -170,7 +170,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> อย่าตอบว่า Secret ปลอดภัยเพราะ "เข้ารหัส" เฉยๆ</p>
-  <p>ค่าเริ่มต้นของ Secret เข้ารหัสฐานแบบ base64 เท่านั้น ถอดกลับได้ง่าย ไม่ใช่ encryption ที่ปลอดภัยจริงจังถ้าไม่เปิดใช้งาน encryption at rest เพิ่มที่ etcd</p>
+  <p><mark>ค่าเริ่มต้นของ Secret เข้ารหัสฐานแบบ base64 เท่านั้น ถอดกลับได้ง่าย</mark> ไม่ใช่ encryption ที่ปลอดภัยจริงจังถ้าไม่เปิดใช้งาน encryption at rest เพิ่มที่ etcd</p>
 </div>
 
 <h3 id="s1-7">1.7 Network Model 3 แบบของ CCE (บทที่ 4)</h3>
@@ -189,7 +189,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่ข้อสอบออกบ่อยที่สุดของบทที่ 4</p>
-  <p>Network model, VPC, Container CIDR Block และ Service CIDR Block <strong>แก้ไม่ได้หลังสร้าง cluster แล้ว</strong> ต้องเลือกให้ถูกตั้งแต่ตอนสร้าง</p>
+  <p><mark>Network model, VPC, Container CIDR Block และ Service CIDR Block แก้ไม่ได้หลังสร้าง cluster แล้ว</mark> ต้องเลือกให้ถูกตั้งแต่ตอนสร้าง</p>
 </div>
 
 <h3 id="s1-8">1.8 Intrusive vs Non-intrusive Service Governance (บทที่ 5 — ออกซ้ำมากที่สุด)</h3>
@@ -240,14 +240,14 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> อย่าสลับ phase</p>
-  <p><strong>PIA อยู่ Planning เสมอ ไม่ใช่ Coding</strong> — เป็นงานประเมินความเสี่ยงที่ต้องทำก่อนเริ่มเขียนโค้ดจริง</p>
+  <p><mark>PIA อยู่ Planning เสมอ ไม่ใช่ Coding</mark> — เป็นงานประเมินความเสี่ยงที่ต้องทำก่อนเริ่มเขียนโค้ดจริง</p>
 </div>
 
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1</p>
   <ul>
     <li>รวมตารางเทียบสำคัญ 10 ชุดจากบทที่ 1-7 ไว้ในที่เดียว — ถ้าจุดไหนยังไม่คุ้นให้กลับไปอ่านบทเต็มของหัวข้อนั้น</li>
-    <li>จุดที่ข้อสอบชอบหลอกซ้ำๆ: CCI ไม่ต้องสร้าง cluster, network model ของ CCE แก้ไม่ได้หลังสร้าง, Secret เข้ารหัสแค่ base64, PIA อยู่ phase Planning</li>
+    <li><mark>จุดที่ข้อสอบชอบหลอกซ้ำๆ: CCI ไม่ต้องสร้าง cluster, network model ของ CCE แก้ไม่ได้หลังสร้าง, Secret เข้ารหัสแค่ base64, PIA อยู่ phase Planning</mark></li>
   </ul>
 </div>
 
