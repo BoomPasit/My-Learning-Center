@@ -217,7 +217,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่มักสับสน: SOA ≠ Microservice</p>
-  <p>ทั้งสองแบบดูคล้ายกันตรงที่ "แยกเป็นบริการย่อย" แต่ต่างกันตรงจุดศูนย์กลาง — SOA <strong>ยังพึ่งพา ESB กลาง</strong> เป็นทางผ่านของทุกการสื่อสาร ส่วน microservice ให้แต่ละบริการสื่อสารกันโดยตรง (หรือผ่าน service gateway แค่ตอนเข้าจากภายนอก ไม่ใช่ทุกการสื่อสารภายใน) ทำให้ไม่มีคอขวดจุดเดียว นี่คือเหตุผลที่ single choice ข้อ 3 ในชุดตัวอย่างถามเรื่อง "วิธี enable service governance มีกี่แบบ" ซึ่งเป็นแนวคิดที่ต่อยอดจากตรงนี้ (ดูหัวข้อ 4)</p>
+  <p>ทั้งสองแบบดูคล้ายกันตรงที่ "แยกเป็นบริการย่อย" แต่ต่างกันตรงจุดศูนย์กลาง — <mark>SOA ยังพึ่งพา ESB กลางเป็นทางผ่านของทุกการสื่อสาร ส่วน microservice ให้แต่ละบริการสื่อสารกันโดยตรง (หรือผ่าน service gateway แค่ตอนเข้าจากภายนอก ไม่ใช่ทุกการสื่อสารภายใน) ทำให้ไม่มีคอขวดจุดเดียว</mark> นี่คือเหตุผลที่ single choice ข้อ 3 ในชุดตัวอย่างถามเรื่อง "วิธี enable service governance มีกี่แบบ" ซึ่งเป็นแนวคิดที่ต่อยอดจากตรงนี้ (ดูหัวข้อ 4)</p>
 </div>
 
 <div class="quiz" data-quiz>
@@ -418,7 +418,7 @@
 
 <p>สไลด์หน้า 18 นิยามสองคำนี้แยกกันชัดเจน: <strong>Service registry (การขึ้นทะเบียนบริการ)</strong> คือขั้นตอนที่ instance ของบริการนำข้อมูลของตัวเอง (IP ของ host, port ที่ให้บริการ, สถานะที่เปิดให้บริการ, protocol ที่ใช้เข้าถึง) ไปลงทะเบียนกับ registry center ส่วน <strong>Service discovery (การค้นหาบริการ)</strong> คือขั้นตอนที่ instance ของบริการหนึ่งขอข้อมูลบริการที่ตัวเองต้องพึ่งพาจาก registry center เพื่อให้รู้ว่าจะเรียกไปที่ไหน</p>
 
-<p>สไลด์หน้า 37 (ในบริบทของ CSE) แสดง flow 3 ขั้นตอนที่รวมสองแนวคิดนี้เข้าด้วยกัน: (1) เมื่อ microservice เริ่มทำงาน จะ register instance ของตัวเองกับ registry center, (2) เมื่อ microservice หนึ่งจะเรียกใช้ API ของอีกบริการ จะ query instance จาก registry center แล้วแคชข้อมูลไว้ในเครื่อง (local cache) เพื่อลดภาระของ registry center, (3) จากนั้นจึง call service ไปยัง instance ที่ได้มา — ฝั่ง O&M (Operations and Maintenance) สามารถดู instance list และความสัมพันธ์การเรียกกัน (calling relationship) เพื่อเข้าใจภาพรวมของระบบได้</p>
+<p>สไลด์หน้า 37 (ในบริบทของ CSE) แสดง flow 3 ขั้นตอนที่รวมสองแนวคิดนี้เข้าด้วยกัน: (1) เมื่อ microservice เริ่มทำงาน จะ register instance ของตัวเองกับ registry center, (2) <mark>เมื่อ microservice หนึ่งจะเรียกใช้ API ของอีกบริการ จะ query instance จาก registry center แล้วแคชข้อมูลไว้ในเครื่อง (local cache) เพื่อลดภาระของ registry center</mark>, (3) จากนั้นจึง call service ไปยัง instance ที่ได้มา — ฝั่ง O&M (Operations and Maintenance) สามารถดู instance list และความสัมพันธ์การเรียกกัน (calling relationship) เพื่อเข้าใจภาพรวมของระบบได้</p>
 
 <figure>
 <svg viewBox="0 0 620 220" role="img" aria-labelledby="fig-registry">
@@ -508,7 +508,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> API gateway ต่างจาก ESB อย่างไร</p>
-  <p>ทั้งสองอยู่ "ตรงกลาง" เหมือนกัน แต่ ESB ใน SOA เป็นทางผ่านของ<strong>ทุกการสื่อสารทั้งภายในและภายนอก</strong>ระหว่างระบบ ส่วน API gateway ใน microservice เป็นทางผ่านของ<strong>เฉพาะ request จากภายนอกเท่านั้น</strong> การเรียกกันเองระหว่างบริการภายในไม่จำเป็นต้องผ่าน gateway จึงไม่กลายเป็นคอขวดแบบ ESB</p>
+  <p>ทั้งสองอยู่ "ตรงกลาง" เหมือนกัน แต่ <mark>ESB ใน SOA เป็นทางผ่านของทุกการสื่อสารทั้งภายในและภายนอกระหว่างระบบ ส่วน API gateway ใน microservice เป็นทางผ่านของเฉพาะ request จากภายนอกเท่านั้น</mark> การเรียกกันเองระหว่างบริการภายในไม่จำเป็นต้องผ่าน gateway จึงไม่กลายเป็นคอขวดแบบ ESB</p>
 </div>
 
 <p><strong>Configuration center (ศูนย์กลางการจัดการ config)</strong> ตามสไลด์หน้า 20 มีหน้าที่บริหารจัดการ configuration, parameter และ switch (feature flag) ต่าง ๆ ของโปรเจกต์ผ่านชุด API มาตรฐาน แต่ละบริการดึงค่า config ผ่าน API เหล่านี้ และเมื่อพารามิเตอร์ใน configuration center ถูกอัปเดต แต่ละบริการจะได้รับการแจ้งเตือนให้ sync ข้อมูลล่าสุดแบบเรียลไทม์ได้ (ผ่านกลไก push หรือ polling ขึ้นกับการ implement) ประโยชน์สำคัญคือไม่ต้อง build/deploy บริการใหม่แค่เพื่อเปลี่ยนค่า config เช่นเปลี่ยน threshold ของ rate limit หรือเปิด/ปิดฟีเจอร์บางอย่าง</p>
@@ -736,7 +736,7 @@
   <li>ใช้โค้ดเพียงเล็กน้อยก็เปิดใช้ฟังก์ชันระดับแพลตฟอร์มอย่าง circuit breaker, load balancing และ service center ได้</li>
 </ul>
 
-<p>ส่วน<strong>ข้อเสีย (Disadvantage) ที่สไลด์ระบุตรง ๆ</strong> คือ <strong>Spring Cloud รองรับแค่ภาษา Java เท่านั้น และไม่เหมาะกับโปรเจกต์อิสระขนาดเล็ก</strong> — ประเด็นนี้สำคัญมากเพราะเชื่อมกับหัวข้อ intrusive/non-intrusive ในหัวข้อ 4</p>
+<p>ส่วน<strong>ข้อเสีย (Disadvantage) ที่สไลด์ระบุตรง ๆ</strong> คือ <mark>Spring Cloud รองรับแค่ภาษา Java เท่านั้น และไม่เหมาะกับโปรเจกต์อิสระขนาดเล็ก</mark> — ประเด็นนี้สำคัญมากเพราะเชื่อมกับหัวข้อ intrusive/non-intrusive ในหัวข้อ 4</p>
 
 <p>สไลด์หน้า 25 (Technical Implementation of Spring Cloud) แสดง layer ทางเทคนิคจากล่างขึ้นบน:</p>
 
@@ -909,9 +909,9 @@
 
 <h3 id="s4-1">4.1 นิยามและหลักฐานจากสไลด์</h3>
 
-<p>คำว่า "intrusive" กับ "non-intrusive" ไม่ได้ปรากฏเป็นคำตรง ๆ บนสไลด์ของบทนี้ แต่<strong>โครงสร้างที่สไลด์แสดงไว้ชี้ไปที่แนวคิดนี้อย่างชัดเจน</strong> สไลด์หน้า 30 (CSE Functions) จัดกลุ่ม framework การกำกับดูแลบริการ (service governance) ไว้เป็นแถวเดียวกัน 4 ช่อง: <strong>Dubbo (Java)</strong>, <strong>ServiceComb (Java/Go)</strong>, <strong>Spring Cloud (Java)</strong> และ <strong>ASM/Istio</strong> สามช่องแรกทั้งหมดเป็น framework ที่ต้อง <em>import เป็น dependency เข้าไปในโค้ดแอปพลิเคชันโดยตรง</em> (ดูตัวอย่างจริงในหัวข้อ 5.3 ที่ต้องเพิ่ม <code>&lt;dependency&gt;</code> ใน pom.xml และเขียนไฟล์ yaml config) — นี่คือแบบ <strong>intrusive (รุกล้ำโค้ด)</strong> ส่วนช่องสุดท้าย ASM/Istio ทำงานผ่าน <strong>sidecar proxy</strong> ที่วางอยู่ข้างแอปพลิเคชันโดยไม่ต้องแก้โค้ดแอปเลย — นี่คือแบบ <strong>non-intrusive (ไม่รุกล้ำโค้ด)</strong></p>
+<p>คำว่า "intrusive" กับ "non-intrusive" ไม่ได้ปรากฏเป็นคำตรง ๆ บนสไลด์ของบทนี้ แต่<strong>โครงสร้างที่สไลด์แสดงไว้ชี้ไปที่แนวคิดนี้อย่างชัดเจน</strong> สไลด์หน้า 30 (CSE Functions) จัดกลุ่ม framework การกำกับดูแลบริการ (service governance) ไว้เป็นแถวเดียวกัน 4 ช่อง: <strong>Dubbo (Java)</strong>, <strong>ServiceComb (Java/Go)</strong>, <strong>Spring Cloud (Java)</strong> และ <strong>ASM/Istio</strong> สามช่องแรกทั้งหมดเป็น framework ที่ต้อง <em>import เป็น dependency เข้าไปในโค้ดแอปพลิเคชันโดยตรง</em> (ดูตัวอย่างจริงในหัวข้อ 5.3 ที่ต้องเพิ่ม <code>&lt;dependency&gt;</code> ใน pom.xml และเขียนไฟล์ yaml config) — นี่คือแบบ <mark>intrusive (รุกล้ำโค้ด)</mark> ส่วนช่องสุดท้าย ASM/Istio ทำงานผ่าน <strong>sidecar proxy</strong> ที่วางอยู่ข้างแอปพลิเคชันโดยไม่ต้องแก้โค้ดแอปเลย — นี่คือแบบ <mark>non-intrusive (ไม่รุกล้ำโค้ด)</mark></p>
 
-<p>Single choice ข้อ 3 ในชุดตัวอย่างถามตรง ๆ ว่า "วิธี enable service governance มีกี่แบบ" คำตอบคือ <strong>2 แบบ</strong>: แบบรุกล้ำโค้ด (intrusive, ผ่าน SDK/framework ที่ฝังในแอป) กับแบบไม่รุกล้ำโค้ด (non-intrusive, ผ่าน service mesh/sidecar) จำหลักการง่าย ๆ ไว้ดังนี้:</p>
+<p>Single choice ข้อ 3 ในชุดตัวอย่างถามตรง ๆ ว่า "วิธี enable service governance มีกี่แบบ" คำตอบคือ <mark>2 แบบ: แบบรุกล้ำโค้ด (intrusive, ผ่าน SDK/framework ที่ฝังในแอป) กับแบบไม่รุกล้ำโค้ด (non-intrusive, ผ่าน service mesh/sidecar)</mark> จำหลักการง่าย ๆ ไว้ดังนี้:</p>
 
 <ul>
   <li><strong>Intrusive (รุกล้ำโค้ด)</strong> — ตัวอย่าง: Spring Cloud, ServiceComb/go-chassis ต้องเพิ่ม dependency ของ SDK เข้าไปในโค้ดแอปพลิเคชันโดยตรง (import library, เขียน annotation, config ไฟล์ yaml) ทุกภาษาที่จะใช้ governance capability (registry, config, circuit breaker ฯลฯ) ต้องมี SDK ของภาษานั้นโดยเฉพาะ — <strong>Spring Cloud Huawei เป็น framework ฝั่ง Java เท่านั้น</strong> ถ้าต้องการใช้กับ Go ต้องเปลี่ยนไปใช้ go-chassis หรือ ServiceComb แทน เพราะ Spring Cloud ไม่มี SDK สำหรับ Go</li>
@@ -1222,7 +1222,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่ต้องแยกให้ออก: ตารางนี้ยังเป็น "intrusive" อยู่</p>
-  <p>อย่าสับสนว่าตารางหน้า 31 นี้คือ non-intrusive เพราะคำว่า "without modifying code" ในตารางหมายถึง <strong>ไม่ต้องแก้โค้ด business logic เดิม</strong> แค่สลับ <em>dependency</em> ในโปรเจกต์จาก Eureka/Ribbon/Consul ไปเป็นของ Spring Cloud Huawei เท่านั้น — แต่นี่ยังคงเป็นการฝัง SDK ในโปรเจกต์ (intrusive) อยู่ดี เพียงแต่เป็น SDK ที่ compatible กับของเดิมจนไม่ต้องเขียน business logic ใหม่ ต่างจาก non-intrusive ที่ไม่ต้องยุ่งกับ dependency ของโปรเจกต์เลยแม้แต่น้อย</p>
+  <p>อย่าสับสนว่าตารางหน้า 31 นี้คือ non-intrusive เพราะคำว่า "without modifying code" ในตารางหมายถึง <strong>ไม่ต้องแก้โค้ด business logic เดิม</strong> แค่สลับ <em>dependency</em> ในโปรเจกต์จาก Eureka/Ribbon/Consul ไปเป็นของ Spring Cloud Huawei เท่านั้น — <mark>แต่นี่ยังคงเป็นการฝัง SDK ในโปรเจกต์ (intrusive) อยู่ดี</mark> เพียงแต่เป็น SDK ที่ compatible กับของเดิมจนไม่ต้องเขียน business logic ใหม่ ต่างจาก non-intrusive ที่ไม่ต้องยุ่งกับ dependency ของโปรเจกต์เลยแม้แต่น้อย</p>
 </div>
 
 <div class="quiz" data-quiz>
