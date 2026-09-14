@@ -1742,6 +1742,27 @@
   <p><a href="lesson-06.html">→ ไปต่อที่บทที่ 6: Istio</a> · <a href="index.html">กลับสารบัญรวม</a></p>
 </div>
 
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> สรุปทั้งบทแบบ In a Nutshell</p>
+  <p>ถ้าเวลาไม่พอจริง ๆ อ่านแค่นี้ก่อนเข้าห้องสอบ:</p>
+  <ul>
+    <li>วิวัฒนาการ 3 ยุค: <strong>Monolith</strong> (ก้อนเดียว database เดียว) → <strong>SOA</strong> (แยกฐานข้อมูลตามระบบ แต่ทุกอย่างต้องผ่าน <strong>ESB</strong> ตัวกลาง) → <strong>Microservice</strong> (ใช้ <strong>service gateway</strong> รับ request จากภายนอกเท่านั้น บริการภายในคุยกันตรง)</li>
+    <li>ข้อจำกัดของ SOA/ESB ที่สไลด์ระบุ 5 ข้อ ตัวที่ถูกถามบ่อยสุดคือ ESB scale เชิงเส้นได้จำกัดและกลายเป็นคอขวด</li>
+    <li>Microservice มีความสามารถแนวขวาง (cross-cutting) 4 กลุ่มคลุมทุกบริการ: service monitoring, service governance, configuration mgmt, log service</li>
+    <li>Service registry = บริการลงทะเบียนตัวเอง, service discovery = บริการอื่นค้นหาตำแหน่งจาก registry center (ไม่ใช่ทุกการเรียกผ่าน registry)</li>
+    <li>API gateway ต่างจาก ESB ตรงที่ครอบคลุมแค่ request จากภายนอก ไม่ใช่ทุกการสื่อสารภายใน</li>
+    <li>Configuration center เปลี่ยนค่า config ได้แบบไดนามิกผ่าน API โดยไม่ต้อง build/deploy บริการใหม่</li>
+    <li>แยก 3 คำให้แม่น: <strong>Load balancing</strong> = กระจายงานเชิงรุกตลอดเวลา, <strong>Fault tolerance</strong> = retry/สลับ instance เมื่อเจอ error, <strong>Circuit breaker</strong> = ตัดขาดชั่วคราวเมื่อบริการปลายทางมีปัญหาต่อเนื่อง</li>
+    <li>Distributed tracing ใช้ trace ID เดียวกันติดตาม request ที่วิ่งผ่านหลายบริการ ยิ่งระบบใหญ่ยิ่งจำเป็น</li>
+    <li>Framework ยอดนิยม: Spring Cloud (Java เท่านั้น), ServiceComb (Java/Go), Apache Dubbo (RPC เบา ประสิทธิภาพสูง)</li>
+    <li><strong>หัวข้อที่ออกสอบบ่อยที่สุด</strong>: enable service governance มี <strong>2 แบบ</strong> คือ <strong>intrusive</strong> (ฝัง SDK ในโค้ด ผูกภาษา เช่น Spring Cloud, ServiceComb) กับ <strong>non-intrusive</strong> (sidecar proxy ข้างแอป ไม่ต้องแก้โค้ด ใช้ได้ทุกภาษา เช่น Istio, ASM)</li>
+    <li>ถ้าโจทย์พูดถึง "หลายภาษาในองค์กรเดียวกัน" หรือ "ไม่ต้องแก้โค้ดแอป" คำตอบมักเป็น non-intrusive/service mesh เสมอ</li>
+    <li>Spring Cloud Huawei = สะพานเชื่อม Spring Cloud (Java) กับ CSE แต่การย้ายมาใช้ CSE ผ่านตารางหน้า 31 ก็ยังนับเป็น intrusive อยู่ดี</li>
+    <li>ServiceStage ครอบ 4 ระยะ (Application development → Continuous delivery → Application hosting → Lifecycle management) และ deploy ได้ 3 ทาง: CCE (K8s), ECS (VM), CCI (serverless)</li>
+    <li>ServiceStage รองรับหลายภาษา/application type (Java, Python, PHP, Node.js ฯลฯ) ไม่ได้จำกัดแค่ Java</li>
+  </ul>
+</div>
+
 </div>
 </main>
 </div>

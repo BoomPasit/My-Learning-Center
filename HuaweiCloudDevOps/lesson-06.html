@@ -1336,6 +1336,27 @@
   <p><a href="index.html">← กลับสารบัญรวม</a></p>
 </div>
 
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> สรุปทั้งบทแบบ In a Nutshell</p>
+  <p>ถ้าเวลาไม่พอจริง ๆ อ่านแค่นี้ก่อนเข้าห้องสอบ:</p>
+  <ul>
+    <li>วิวัฒนาการ 3 ยุค: ฝังโค้ด → SDK (ผูกภาษา, <strong>intrusive</strong>) → sidecar/service mesh (ไม่ผูกภาษา, <strong>non-intrusive</strong>) — คำคู่นี้คือแก่นที่ข้อสอบชอบถามซ้ำที่สุด</li>
+    <li>Service mesh = infrastructure layer จัดการ service-to-service communication ด้วย lightweight proxy ที่แอป "ไม่รู้ตัว" เลย</li>
+    <li>Istio เกิดปี 2017 จาก Google/IBM/Lyft ถือเป็น second-generation service mesh เพราะอิง Kubernetes เป็นมาตรฐาน</li>
+    <li>สถาปัตยกรรม Istio แบ่งเป็น <strong>data plane</strong> (Envoy sidecar คุม traffic จริง) กับ <strong>control plane</strong> (istiod ตั้งค่าให้ data plane)</li>
+    <li>istiod รวม 3 องค์ประกอบ: Pilot (service discovery + xDS), Citadel (security/mTLS/certificate), Galley (ตรวจสอบ+รับ configuration)</li>
+    <li>3 CRD หลักของ Istio: <strong>Gateway</strong> (เปิด port/TLS ที่ทางเข้า-ออกเมช), <strong>VirtualService</strong> (route ไปไหน), <strong>DestinationRule</strong> (ไปถึงแล้วจัดการยังไง + นิยาม subset)</li>
+    <li>Grayscale release มี 2 แบบ: Blue-green (สลับ 0%/100% เต็มจำนวน) กับ Canary (ปรับสัดส่วนยืดหยุ่นตาม weight/header)</li>
+    <li>7 นโยบายจัดการ traffic: registration/discovery, load balancing, routing, circuit breaking, fault injection, rate limiting, retry</li>
+    <li>Load balancing algorithm ใน DestinationRule: ROUND_ROBIN, LEAST_CONN, RANDOM, PASSTHROUGH (อยู่ใน field <code>simple</code>) รวมถึง consistent hashing และ locality-based</li>
+    <li>Circuit breaking ตั้งผ่าน TCPSettings กับ OutlierDetection ใน DestinationRule เพื่อดีด instance ที่มีปัญหาออกจาก pool ชั่วคราว</li>
+    <li>Observability ของ Istio เก็บ metrics, access logs, distributed traces ที่ sidecar แบบ non-intrusive ไม่ต้องแก้โค้ดแอป</li>
+    <li>ASM (Huawei Cloud) คือ service mesh platform ที่พัฒนาต่อยอดจาก Istio เชื่อมกับ CCE ได้ไร้รอยต่อ มี 6 key feature หลัก</li>
+    <li>5 application scenario ของ ASM: grayscale releases, traffic management, end-to-end transparent security (multi-cluster/multi-cloud mTLS), service monitoring (กับ APM), integration กับ SDK เดิมโดยไม่ต้อง refactor โค้ด</li>
+    <li>ทุก scenario ของ ASM ยึดหลัก <strong>non-intrusive</strong> เหมือนกันหมด — นี่คือด้ายที่ร้อยทั้งบทเข้าด้วยกัน</li>
+  </ul>
+</div>
+
 </div>
 </main>
 </div>

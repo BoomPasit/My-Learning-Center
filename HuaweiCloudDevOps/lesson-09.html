@@ -589,6 +589,22 @@ docker push swr.ap-southeast-1.myhuaweicloud.com/myorg/myapp:1.0</pre>
   <p><a href="index.html">← กลับสารบัญรวม</a></p>
 </div>
 
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> สรุปทั้งบทแบบ In a Nutshell</p>
+  <p>ถ้าจำได้แค่บทนี้บทเดียวก่อนเข้าห้องสอบ จำแค่นี้พอ</p>
+  <ul>
+    <li>คะแนนรวม = theory 50% + lab 50% ต้องได้อย่างน้อย 60% ถึงผ่าน — theory เต็มแต่ lab ศูนย์ก็ยังตก อย่าละเลยภาคปฏิบัติ</li>
+    <li>แต่ละ exercise บน KooLab มีข้อกำหนดเฉพาะ (region/ชื่อ resource/spec) ที่ต้องทำตามให้ตรงเป๊ะ — ใช้งานได้จริงทางเทคนิคแต่ตั้งค่าไม่ตรงโจทย์ก็อาจได้ 0 คะแนนสำหรับ task นั้น</li>
+    <li>อย่าออกจาก exercise ก่อนเวลาโดยไม่จำเป็น เพราะทรัพยากรที่สร้างไว้อาจถูกลบทิ้ง — อ่านโจทย์ให้จบก่อนเริ่มพิมพ์คำสั่งเสมอ</li>
+    <li>คำสั่ง kubectl ที่ต้องคล่องมือ: create deployment / apply -f / get pods / describe pod / logs / expose / scale / autoscale / create configmap+secret / delete</li>
+    <li>Workflow SWR: docker build → docker login → docker tag ให้มี path ของ registry ครบ (<code>swr.&lt;region&gt;.myhuaweicloud.com/&lt;org&gt;/&lt;repo&gt;:&lt;tag&gt;</code>) → docker push แล้วค่อยอ้างอิง path นี้ใน Deployment YAML</li>
+    <li>เจอ ImagePullBackOff ให้เช็คก่อนเลยว่า path/tag ของ image ใน YAML ตรงกับที่ push ขึ้น SWR จริงหรือไม่ และ login SWR ไว้ถูกต้องหรือยัง</li>
+    <li>selector.matchLabels ของ Deployment ต้องตรงกับ template.metadata.labels เสมอ ไม่งั้น Deployment จะหา Pod ของตัวเองไม่เจอ</li>
+    <li>network model ของ CCE cluster (VPC/Tunnel/Cloud Native 2.0) เลือกได้ครั้งเดียวตอนสร้าง แก้ทีหลังไม่ได้ ต้องเลือกให้ถูกตั้งแต่แรก</li>
+    <li>ฝึก lab ซ้ำอย่างน้อย 2 รอบ ทดสอบ environment/โปรแกรมประชุมล่วงหน้า จะได้ไม่มาเจอปัญหาทางเทคนิคหน้างานวันสอบจริง</li>
+  </ul>
+</div>
+
 </div>
 </main>
 </div>
