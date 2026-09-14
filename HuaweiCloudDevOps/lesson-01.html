@@ -164,21 +164,67 @@
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1.1</p>
   <ul>
-    <li>Core unit วิวัฒนาการ: server จริง → VM → container (เบาขึ้น เร็วขึ้นเรื่อยๆ)</li>
+    <li>Core unit วิวัฒนาการ: <mark>server จริง → VM → container</mark> (เบาขึ้น เร็วขึ้นเรื่อยๆ)</li>
     <li>Infrastructure: scattered → clustered; Supplier: closed source รายเดียว → open source หลายราย</li>
-    <li>เส้นเวลาสำคัญ: Docker (2013) → cloud native อย่างเป็นทางการ (2015) → Kubernetes เป็นมาตรฐานอุตสาหกรรม (2015-2017)</li>
+    <li>เส้นเวลาสำคัญ: <mark>Docker (2013) → cloud native อย่างเป็นทางการ (2015)</mark> → Kubernetes เป็นมาตรฐานอุตสาหกรรม (2015-2017)</li>
   </ul>
 </div>
 
 <h3 id="s1-2">1.2 การเติบโตของ Cloud Native ในภาคธุรกิจจริง</h3>
 
-<p>สไลด์หน้า 6 นำเสนอผลสำรวจที่แสดงว่าการลงทุนด้าน cloud native ในองค์กรกำลังเติบโตจริง ไม่ใช่แค่กระแส:</p>
+<p>สไลด์หน้า 6 นำเสนอผลสำรวจที่แสดงว่า<mark>การลงทุนด้าน cloud native ในองค์กรกำลังเติบโตจริง ไม่ใช่แค่กระแส</mark>:</p>
 
 <ul>
-  <li><strong>กราฟวงกลม "Proportion of investment in cloud native"</strong> — 28% ขององค์กรลงทุน 5%-10% ของงบ IT ทั้งหมดในคลาวด์เนทีฟ, อีก 28% ลงทุน 10%-30%, และมีถึง 9% ที่ลงทุนมากกว่า 50% ของงบ IT ทั้งหมด (บางองค์กรทุ่มสุดตัวกับ cloud native แล้วจริงๆ)</li>
-  <li><strong>กราฟแท่ง "Cloud native development costs"</strong> — ค่าใช้จ่ายส่วนใหญ่ไปที่ R&amp;D (สูงสุด) และ O&amp;M (Operations and Maintenance, รองลงมา) มากกว่าฮาร์ดแวร์หรือซอฟต์แวร์ สอดคล้องกับธรรมชาติของ cloud native ที่เน้นการพัฒนาและดูแลระบบอย่างต่อเนื่องมากกว่าซื้อของครั้งเดียวจบ</li>
+  <li><strong>กราฟวงกลม "Proportion of investment in cloud native"</strong> — 28% ขององค์กรลงทุน 5%-10% ของงบ IT ทั้งหมดในคลาวด์เนทีฟ, อีก 28% ลงทุน 10%-30%, และมีถึง <mark>9% ที่ลงทุนมากกว่า 50%</mark> ของงบ IT ทั้งหมด (บางองค์กรทุ่มสุดตัวกับ cloud native แล้วจริงๆ)</li>
+  <li><strong>กราฟแท่ง "Cloud native development costs"</strong> — ค่าใช้จ่ายส่วนใหญ่ไปที่ <mark>R&amp;D (สูงสุด) และ O&amp;M (รองลงมา)</mark> มากกว่าฮาร์ดแวร์หรือซอฟต์แวร์ สอดคล้องกับธรรมชาติของ cloud native ที่เน้นการพัฒนาและดูแลระบบอย่างต่อเนื่องมากกว่าซื้อของครั้งเดียวจบ</li>
   <li><strong>กราฟ "Container technology adoption"</strong> — core services and applications (บริการหลักขององค์กร) เป็นกลุ่มที่นำ container ไปใช้งานมากที่สุด สูงกว่ากลุ่ม non-core services, testing หรือ research environment ชัดเจน สัญญาณว่า container ไม่ใช่แค่ของเล่นทดลอง (proof of concept) อีกต่อไป แต่ถูกนำไปใช้กับระบบที่สำคัญที่สุดขององค์กรจริงแล้ว</li>
 </ul>
+
+<figure>
+<svg viewBox="0 0 700 250" role="img" aria-labelledby="fig-investment">
+  <title id="fig-investment">สัดส่วนงบลงทุน cloud native และค่าใช้จ่ายพัฒนา (สไลด์หน้า 6)</title>
+  <g font-family="inherit" font-size="10.5" fill="currentColor">
+    <text x="160" y="16" text-anchor="middle" font-weight="700" font-size="11.5">สัดส่วนงบ IT ที่ลงทุนใน cloud native</text>
+    <g transform="translate(52,28)">
+      <text x="-4" y="10" text-anchor="end" font-size="9.5">&lt;5%</text>
+      <rect x="0" y="0" width="200" height="16" rx="3" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="206" y="12" font-weight="700">28%</text>
+      <text x="-4" y="32" text-anchor="end" font-size="9.5">5-10%</text>
+      <rect x="0" y="22" width="200" height="16" rx="3" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="206" y="34" font-weight="700">28%</text>
+      <text x="-4" y="54" text-anchor="end" font-size="9.5">10-30%</text>
+      <rect x="0" y="44" width="179" height="16" rx="3" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="185" y="56" font-weight="700">25%</text>
+      <text x="-4" y="76" text-anchor="end" font-size="9.5">30-50%</text>
+      <rect x="0" y="66" width="71" height="16" rx="3" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="77" y="78" font-weight="700">10%</text>
+      <text x="-4" y="98" text-anchor="end" font-size="9.5">&gt;50%</text>
+      <rect x="0" y="88" width="64" height="16" rx="3" fill="var(--ok)" fill-opacity=".3" stroke="var(--ok)"/>
+      <text x="70" y="100" font-weight="700">9%</text>
+    </g>
+    <text x="80" y="145" text-anchor="middle" font-size="9" fill="var(--fg-soft)">แกนนอน = % ขององค์กรที่ตอบแบบสอบถาม</text>
+
+    <line x1="360" y1="10" x2="360" y2="240" stroke="currentColor" stroke-opacity=".2"/>
+
+    <text x="530" y="16" text-anchor="middle" font-weight="700" font-size="11.5">ค่าใช้จ่ายพัฒนา cloud native (เชิงเปรียบเทียบ)</text>
+    <g transform="translate(400,30)">
+      <rect x="10"  y="140" width="46" height="10" fill="none"/>
+      <rect x="10"  y="50"  width="46" height="100" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+      <text x="33" y="45" text-anchor="middle" font-weight="700" font-size="10">R&amp;D</text>
+      <rect x="70"  y="70"  width="46" height="80" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" opacity=".8"/>
+      <text x="93" y="65" text-anchor="middle" font-weight="700" font-size="10">O&amp;M</text>
+      <rect x="130" y="105" width="46" height="45" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+      <text x="153" y="100" text-anchor="middle" font-size="10">Hardware</text>
+      <rect x="190" y="115" width="46" height="35" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+      <text x="213" y="110" text-anchor="middle" font-size="10">Software</text>
+      <line x1="0" y1="150" x2="246" y2="150" stroke="currentColor" stroke-opacity=".3"/>
+    </g>
+    <text x="530" y="210" text-anchor="middle" font-size="9" fill="var(--fg-soft)">ความสูงเป็นภาพเปรียบเทียบลำดับจากสไลด์</text>
+    <text x="530" y="224" text-anchor="middle" font-size="9" fill="var(--fg-soft)">(สไลด์ไม่ได้กำกับตัวเลข % ไว้)</text>
+  </g>
+</svg>
+<figcaption>ซ้าย: สัดส่วนองค์กรตามระดับงบ IT ที่ทุ่มให้ cloud native (รวม 5 ช่วง = 100%) — ขวา: ค่าใช้จ่ายพัฒนา cloud native เรียงจากมากไปน้อยตามที่สไลด์แสดง R&amp;D และ O&amp;M สูงกว่า Hardware/Software ชัดเจน (วาดจากข้อมูลสไลด์หน้า 6)</figcaption>
+</figure>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์): ทำไม R&amp;D และ O&amp;M ถึงกินงบมากกว่าฮาร์ดแวร์</p>
@@ -230,8 +276,8 @@
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1.2</p>
   <ul>
-    <li>องค์กรลงทุนคลาวด์เนทีฟจริงจัง บางส่วนทุ่มมากกว่า 50% ของงบ IT ทั้งหมดแล้ว</li>
-    <li>ค่าใช้จ่ายส่วนใหญ่อยู่ที่ R&amp;D และ O&amp;M ไม่ใช่ hardware/software เหมือนยุคก่อน</li>
+    <li>องค์กรลงทุนคลาวด์เนทีฟจริงจัง บางส่วนทุ่ม<mark>มากกว่า 50%</mark> ของงบ IT ทั้งหมดแล้ว</li>
+    <li>ค่าใช้จ่ายส่วนใหญ่อยู่ที่ <mark>R&amp;D และ O&amp;M</mark> ไม่ใช่ hardware/software เหมือนยุคก่อน</li>
     <li>Container ถูกใช้กับ core services ขององค์กรจริงแล้ว ไม่ใช่แค่ proof of concept</li>
     <li>2015-2020: จาก ecosystem building (CNCF/OCI/Kubernetes) → implementation ระดับ enterprise (80%+ containerized) → expansion (whitepaper ระดับประเทศ/องค์กร)</li>
   </ul>
@@ -262,7 +308,7 @@
   <li>การพัฒนาซอฟต์แวร์ยุคใหม่ต้องรองรับทั้ง scale ที่ใหญ่ขึ้นและ speed ที่เร็วขึ้นไปพร้อมกัน (จากเดิมที่ enterprise IT มักช้าและ scale เล็ก ส่วน web-scale startup เร็วแต่ scale เล็ก) การนำซอฟต์แวร์ไปรันบนคลาวด์จึงกลายเป็นเรื่องที่หลีกเลี่ยงไม่ได้ (inevitable)</li>
 </ul>
 
-<p>สไลด์หน้า 10 ระบุว่า <strong>Matt Stine แห่ง Pivotal เป็นคนแรกที่เสนอแนวคิด cloud native ในปี 2013</strong> พร้อมเปิดตัว Pivotal Cloud Foundry และเฟรมเวิร์ก Spring ในปี 2015 Matt Stine นิยามคุณลักษณะของสถาปัตยกรรม cloud native ไว้ในหนังสือ <em>Migrating to Cloud-Native Application Architectures</em> เป็น 5 ข้อ:</p>
+<p>สไลด์หน้า 10 ระบุว่า <mark>Matt Stine แห่ง Pivotal เป็นคนแรกที่เสนอแนวคิด cloud native ในปี 2013</mark> พร้อมเปิดตัว Pivotal Cloud Foundry และเฟรมเวิร์ก Spring ในปี 2015 Matt Stine นิยามคุณลักษณะของสถาปัตยกรรม cloud native ไว้ในหนังสือ <em>Migrating to Cloud-Native Application Architectures</em> เป็น 5 ข้อ:</p>
 
 <ul>
   <li><strong>Twelve-factor applications</strong> — แอปที่ทำตามหลัก 12 ข้อ (จะอธิบายละเอียดในหัวข้อ 3.3)</li>
@@ -280,7 +326,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด: Cloud Native ≠ "ต้องรันบน public cloud เท่านั้น"</p>
-  <p>ชื่อ "cloud native" ทำให้หลายคนเข้าใจผิดว่าต้องรันบน public cloud อย่าง AWS/Huawei Cloud เท่านั้นถึงจะเรียกว่า cloud native แต่นิยามของ Pivotal ในหน้า 11 ระบุชัดว่า cloud native เป็นเรื่องของ "วิธีการพัฒนาและ deploy" ไม่ใช่ "สถานที่รัน" ระบบที่รันบน private cloud หรือ on-premises ก็เป็น cloud native ได้ ถ้าใช้ container, microservice, CI/CD และหลักการอื่นๆ ตามสไลด์ถูกต้อง</p>
+  <p>ชื่อ "cloud native" ทำให้หลายคนเข้าใจผิดว่าต้องรันบน public cloud อย่าง AWS/Huawei Cloud เท่านั้นถึงจะเรียกว่า cloud native แต่นิยามของ Pivotal ในหน้า 11 ระบุชัดว่า <mark>cloud native เป็นเรื่องของ "วิธีการพัฒนาและ deploy" ไม่ใช่ "สถานที่รัน"</mark> ระบบที่รันบน private cloud หรือ on-premises ก็เป็น cloud native ได้ ถ้าใช้ container, microservice, CI/CD และหลักการอื่นๆ ตามสไลด์ถูกต้อง</p>
 </div>
 
 <div class="quiz" data-quiz>
@@ -334,7 +380,7 @@
 <div class="box recap">
   <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2.1</p>
   <ul>
-    <li>Matt Stine (Pivotal) เสนอ cloud native ครั้งแรกปี 2013 นิยาม 5 คุณสมบัติปี 2015: 12-factor app, microservices, self-service agile infra, API-based collaboration, antifragility</li>
+    <li><mark>Matt Stine (Pivotal) เสนอ cloud native ครั้งแรกปี 2013</mark> นิยาม 5 คุณสมบัติปี 2015: 12-factor app, microservices, self-service agile infra, API-based collaboration, antifragility</li>
     <li>นิยามปัจจุบันของ Pivotal เปลี่ยนโฟกัสไปที่ "แนวทาง" ขององค์กร (ทีม+วัฒนธรรม+เทคโนโลยี) ไม่ใช่แค่รายการเทคโนโลยี</li>
     <li>Cloud native คือเรื่อง "วิธีพัฒนา/deploy" ไม่ใช่ "รันที่ไหน" — รันบน private/on-premises ก็เป็น cloud native ได้</li>
   </ul>
@@ -342,7 +388,7 @@
 
 <h3 id="s2-2">2.2 นิยามของ CNCF และสี่เสาหลัก + Declarative API</h3>
 
-<p>สไลด์หน้า 12 ระบุว่า <strong>CNCF (Cloud Native Computing Foundation)</strong> ก่อตั้งในเดือนกรกฎาคม 2015 เป็นองค์กรซอฟต์แวร์โอเพนซอร์สที่มุ่งส่งเสริมการเผยแพร่และพัฒนาเทคโนโลยี cloud native อย่างยั่งยืน นิยามแรกของ CNCF (ช่วงก่อตั้ง) มองว่า cloud native computing ต้องการ open source software stack ที่เป็น 3 อย่าง:</p>
+<p>สไลด์หน้า 12 ระบุว่า <strong>CNCF (Cloud Native Computing Foundation)</strong> ก่อตั้งในเดือน<mark>กรกฎาคม 2015</mark> เป็นองค์กรซอฟต์แวร์โอเพนซอร์สที่มุ่งส่งเสริมการเผยแพร่และพัฒนาเทคโนโลยี cloud native อย่างยั่งยืน นิยามแรกของ CNCF (ช่วงก่อตั้ง) มองว่า cloud native computing ต้องการ open source software stack ที่เป็น 3 อย่าง:</p>
 
 <ul>
   <li><strong>Containerized</strong> — บรรจุเป็น container</li>
@@ -356,7 +402,7 @@
 
 <p><em>"Cloud native technologies empower organizations to build and run scalable applications in modern, dynamic environments such as public, private, and hybrid clouds. Containers, service meshes, microservices, immutable infrastructures, and declarative APIs exemplify this approach."</em></p>
 
-<p>นิยามนี้ระบุ <strong>สี่เสาหลัก + 1 แนวทาง</strong> ที่เป็นตัวอย่าง (exemplify) ของแนวทาง cloud native ได้แก่:</p>
+<p>นิยามนี้ระบุ <mark>สี่เสาหลัก + 1 แนวทาง</mark> ที่เป็นตัวอย่าง (exemplify) ของแนวทาง cloud native ได้แก่:</p>
 
 <ul>
   <li><strong>Container</strong> (คอนเทนเนอร์)</li>
@@ -494,7 +540,7 @@
   <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2.2</p>
   <ul>
     <li>CNCF ก่อตั้งกรกฎาคม 2015 นิยามแรก: containerized, microservices-oriented, dynamically orchestrated</li>
-    <li><strong>นิยาม CNCF ปี 2018 (สำคัญที่สุด)</strong>: สี่เสาหลัก container, microservice, service mesh, immutable infrastructure + declarative API วางอยู่บน Cloud (public/private/hybrid) และรองรับ Cloud native system</li>
+    <li><strong>นิยาม CNCF ปี 2018 (สำคัญที่สุด)</strong>: <mark>สี่เสาหลัก container, microservice, service mesh, immutable infrastructure + declarative API</mark> วางอยู่บน Cloud (public/private/hybrid) และรองรับ Cloud native system</li>
     <li>คุณค่า 4 กลุ่ม: decoupled dev, multi-cloud deployment, non-intrusive platform, higher efficiency</li>
   </ul>
 </div>
@@ -577,7 +623,7 @@
 
 <h3 id="s2-4">2.4 รู้จักแต่ละเสาหลักให้ลึกขึ้น: Container, Declarative API, Service Mesh, Microservice, DevOps</h3>
 
-<p><strong>Container (สไลด์หน้า 16)</strong> — สไลด์เปรียบ container เหมือน "sandbox" (กล่องทราย) ที่แยกโปรแกรมออกจากกันด้วยเหตุผลด้านความปลอดภัย container บรรจุ (package) แอปพลิเคชันพร้อม dependency ทั้งหมดไว้ในหน่วยเดียว ทำให้ "encapsulate ครั้งเดียว รันได้ทุกที่" (encapsulated once but run anywhere) ผังในสไลด์แสดงหลาย container (App A, App B, App C พร้อม Bins/Libs ของตัวเอง) วางซ้อนอยู่บน Docker engine เดียวกัน ซึ่งวางอยู่บน Host OS และ Infrastructure อีกที คุณค่า 3 ข้อที่สไลด์เน้น:</p>
+<p><strong>Container (สไลด์หน้า 16)</strong> — ลองนึกภาพ container เหมือน "กล่องทราย" (sandbox) ที่กันโปรแกรมแต่ละตัวไม่ให้ไปยุ่งกัน เพื่อความปลอดภัย ข้างในกล่องมีทั้งตัวแอปและของที่แอปต้องใช้ (dependency) อยู่ครบ พอห่อเสร็จครั้งเดียวก็เอาไปรันที่ไหนก็ได้ ("encapsulated once but run anywhere") ในผังของสไลด์จะเห็นหลาย container (App A, App B, App C ต่างก็มี Bins/Libs ของตัวเอง) วางซ้อนกันอยู่บน Docker engine ตัวเดียว ซึ่งอยู่บน Host OS และ Infrastructure อีกทีหนึ่ง สไลด์เน้น 3 ข้อดีของ container ไว้ดังนี้:</p>
 
 <ul>
   <li><strong>Portability</strong> — สภาพแวดล้อมมาตรฐานให้แอปรันได้ทุกที่</li>
@@ -585,7 +631,7 @@
   <li><strong>Higher productivity</strong> — ไม่มี dependency หรือความขัดแย้งข้าม service</li>
 </ul>
 
-<p><strong>Kubernetes Declarative API (สไลด์หน้า 17)</strong> — สไลด์อธิบาย declarative API (เอพีไอเชิงประกาศ) ว่าเป็น "ภาษาใหม่สำหรับสถาปัตยกรรมแบบกระจาย" หัวใจสำคัญคือประโยค <strong>"Desired results are declared, not processes"</strong> (ประกาศผลลัพธ์ที่ต้องการ ไม่ใช่สั่งขั้นตอนทีละสเต็ป) ต่างจาก imperative API (เอพีไอเชิงคำสั่ง) ที่ต้องบอกทีละขั้นตอนว่าทำอะไรก่อนหลัง วงจรการทำงานมี 3 จังหวะวนซ้ำ:</p>
+<p><strong>Kubernetes Declarative API (สไลด์หน้า 17)</strong> — สไลด์เรียก declarative API (เอพีไอเชิงประกาศ) ว่าเป็น "ภาษาใหม่สำหรับสถาปัตยกรรมแบบกระจาย" ใจความสำคัญคือ <mark>"Desired results are declared, not processes"</mark> — เราแค่บอกว่า<em>อยากได้ผลลัพธ์อะไร</em> ไม่ต้องสั่งทีละขั้นตอนว่าให้ทำอะไรก่อน-หลัง ต่างจาก imperative API (เอพีไอเชิงคำสั่ง) ที่ต้องบอกทุกสเต็ป การทำงานแบบนี้วนซ้ำเป็น 3 จังหวะ:</p>
 
 <ul>
   <li><strong>Declare</strong> — ประกาศสถานะที่ต้องการ</li>
@@ -593,16 +639,25 @@
   <li><strong>Act</strong> — ลงมือปรับให้ตรงตามที่ประกาศไว้ วนซ้ำแบบนี้ตลอดเวลา</li>
 </ul>
 
-<p>ผังในสไลด์ยังแสดงตัวอย่าง object ของ Kubernetes ที่ใช้ declarative API แบ่งเป็น 4 กลุ่ม: workload ที่คุมจำนวน Pod (Deployment/ReplicaSet/StatefulSet/Job/DaemonSet), routing ที่คุมการเข้าถึง Pod (Service/Ingress), nucleus ที่เก็บข้อมูลให้ container ใช้ (ConfigMap/PersistentVolumeClaim/Secret), และ policy enforcement ที่คุมกฎการ scale/หยุดทำงาน (HorizontalPodAutoscaler/PodDisruptionBudget) — รายละเอียดเชิงลึกของแต่ละ object เหล่านี้จะอยู่ในบทที่ 3 (Kubernetes) ของวิชานี้</p>
+<p>ผังในสไลด์ยังยกตัวอย่าง object ของ Kubernetes ที่ใช้ declarative API โดยแบ่งเป็น 4 กลุ่ม:</p>
 
-<p><strong>Service Mesh (สไลด์หน้า 18)</strong> — service mesh (เซอร์วิสเมช) คือชั้นโครงสร้างพื้นฐานที่แยก "โค้ด logic ของ service" ออกจาก "โค้ดที่จัดการการสื่อสารระหว่าง service" (distributed framework) หัวใจสำคัญที่สไลด์เน้นตัวหนาคือ <strong>non-intrusive management</strong> (การจัดการแบบไม่ต้องยุ่งกับโค้ด service เดิม) ของการสื่อสารระหว่างแอป โดยมี <strong>service mesh control plane</strong> คอยควบคุมทุก instance ผ่าน sidecar proxy (กล่องสี่เหลี่ยมเล็กสีน้ำเงินเข้มติดกับแต่ละ service ในผัง) คุณค่าอื่นๆ ได้แก่:</p>
+<ul>
+  <li><strong>Workload</strong> — คุมจำนวน Pod เช่น Deployment/ReplicaSet/StatefulSet/Job/DaemonSet</li>
+  <li><strong>Routing</strong> — คุมการเข้าถึง Pod เช่น Service/Ingress</li>
+  <li><strong>Nucleus</strong> — เก็บข้อมูลให้ container ใช้ เช่น ConfigMap/PersistentVolumeClaim/Secret</li>
+  <li><strong>Policy enforcement</strong> — คุมกฎการ scale/หยุดทำงาน เช่น HorizontalPodAutoscaler/PodDisruptionBudget</li>
+</ul>
+
+<p>รายละเอียดเชิงลึกของแต่ละ object เหล่านี้จะอยู่ในบทที่ 3 (Kubernetes) ของวิชานี้</p>
+
+<p><strong>Service Mesh (สไลด์หน้า 18)</strong> — service mesh (เซอร์วิสเมช) คือชั้นโครงสร้างพื้นฐานที่แยก "โค้ด logic ของ service" ออกจาก "โค้ดที่จัดการการสื่อสารระหว่าง service" ให้เป็นคนละส่วนกัน จุดเด่นที่สไลด์เน้นตัวหนาคือ <strong>non-intrusive management</strong> — จัดการการสื่อสารระหว่างแอปได้โดยไม่ต้องแตะโค้ด service เดิมเลย ทำได้เพราะมี <strong>service mesh control plane</strong> คอยคุมทุก instance ผ่าน sidecar proxy (กล่องสี่เหลี่ยมเล็กสีน้ำเงินเข้มที่ติดอยู่กับแต่ละ service ในผัง) ข้อดีอื่น ๆ ได้แก่:</p>
 
 <ul>
   <li><strong>Fine-grained traffic governance</strong> — ควบคุม traffic ละเอียด เช่น grayscale release/canary (การทยอยปล่อยเวอร์ชันใหม่), fault injection (การจำลองความล้มเหลวเพื่อทดสอบ), observability (การสังเกตการณ์ระบบ)</li>
   <li><strong>แบ่งความรับผิดชอบชัดเจน</strong> — platform team โฟกัสพัฒนา/optimize framework ส่วน service team โฟกัสพัฒนา business logic อย่างเดียว ไม่ต้องยุ่งกับเรื่องเครือข่าย</li>
 </ul>
 
-<p><strong>Microservices (สไลด์หน้า 19)</strong> — สไลด์เปรียบเทียบ traditional application architecture (ทีมใหญ่ทีมเดียวดูแลทุก function บนฐานข้อมูลก้อนเดียว) กับ microservice architecture (แยกเป็น Team A/B/C ดูแล Service A/B/C ของตัวเอง แต่ละ service มี Database ของตัวเอง สื่อสารกันด้วย lightweight HTTP API) นิยามในสไลด์ระบุว่า "Microservices are an architectural solution ... involves breaking down applications into their core functions, each of which is referred to as a service. These services can be built, deployed, and can run independently from one another. Any issues with one service will not affect the others." หลักการออกแบบ 3 ข้อที่สไลด์เน้น:</p>
+<p><strong>Microservices (สไลด์หน้า 19)</strong> — สไลด์เทียบภาพให้เห็นชัด ๆ: แบบดั้งเดิม (traditional) คือทีมใหญ่ทีมเดียวดูแลทุก function บนฐานข้อมูลก้อนเดียว ส่วนแบบ microservice คือแยกเป็น Team A/B/C ดูแล Service A/B/C ของตัวเอง แต่ละ service มี Database เป็นของตัวเอง แล้วคุยกันด้วย lightweight HTTP API นิยามในสไลด์บอกว่า "Microservices are an architectural solution ... involves breaking down applications into their core functions, each of which is referred to as a service. These services can be built, deployed, and can run independently from one another. Any issues with one service will not affect the others." พูดง่าย ๆ คือแตกแอปใหญ่ออกเป็นชิ้นเล็ก ๆ แต่ละชิ้นแยกอิสระ <mark>ตัวหนึ่งพังอีกตัวไม่ล้มตาม</mark> หลักการออกแบบ 3 ข้อที่สไลด์เน้น:</p>
 
 <ul>
   <li><strong>Single responsibility</strong> — รับผิดชอบหน้าที่เดียว</li>
@@ -612,7 +667,7 @@
 
 <p>บทที่ 5 ของวิชานี้ (Microservice Architecture) จะลงลึกเรื่องนี้อีกที</p>
 
-<p><strong>DevOps (สไลด์หน้า 20)</strong> — สไลด์แสดง DevOps เป็นจุดตัดระหว่าง 3 กลุ่มงาน: <strong>Development</strong> (พัฒนา), <strong>QA (Quality assurance)</strong> (ประกันคุณภาพ), และ <strong>O&amp;M</strong> (ปฏิบัติการและบำรุงรักษา) นิยามสั้นๆ ในสไลด์คือ DevOps ช่วย "streamline IT tool chain" ระหว่างการส่งมอบซอฟต์แวร์ ลดเวลาที่ต้องใช้และเพิ่มประสิทธิภาพการทำงานร่วมกัน โดยรวม coding, build, deployment, operations, monitoring และ feedback เข้าเป็นวงจรต่อเนื่อง (virtuous cycle) วนไม่รู้จบ — DevOps จึงไม่ใช่แค่เครื่องมือหรือตำแหน่งงาน แต่เป็นการรวมขั้นตอนที่เคยแยกเป็นทีมต่างกัน (dev แยกจาก ops) ให้ทำงานเป็นวงจรเดียวกัน</p>
+<p><strong>DevOps (สไลด์หน้า 20)</strong> — สไลด์วาด DevOps เป็นจุดตัดของ 3 กลุ่มงาน: <strong>Development</strong> (พัฒนา), <strong>QA</strong> (ประกันคุณภาพ), และ <strong>O&amp;M</strong> (ปฏิบัติการและบำรุงรักษา) นิยามสั้น ๆ คือ DevOps ช่วย "streamline IT tool chain" — ทำให้การส่งมอบซอฟต์แวร์ใช้เวลาน้อยลงและทีมทำงานร่วมกันลื่นไหลขึ้น โดยรวม coding, build, deployment, operations, monitoring และ feedback ให้กลายเป็นวงจรเดียวที่วนต่อเนื่องไม่รู้จบ พูดง่าย ๆ DevOps ไม่ใช่แค่เครื่องมือหรือตำแหน่งงาน แต่คือการเอาขั้นตอนที่เคยแยกทีมกัน (dev คนละทีมกับ ops) มารวมเป็นวงจรเดียว</p>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> เสริม (นอกสไลด์): Declarative ต่างจาก Imperative อย่างไรในทางปฏิบัติ</p>
@@ -694,8 +749,8 @@
   <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2.4</p>
   <ul>
     <li>Container = sandbox ที่ encapsulate ครั้งเดียวรันได้ทุกที่ (portability, agility, higher productivity)</li>
-    <li>Declarative API = ประกาศผลลัพธ์ที่ต้องการ ไม่ใช่สั่งทีละขั้นตอน วนซ้ำ Declare → Observe &amp; diff → Act</li>
-    <li>Service mesh = แยก service logic ออกจาก distributed framework แบบ non-intrusive ควบคุม traffic ละเอียด (grayscale/fault injection/observability)</li>
+    <li>Declarative API = <mark>ประกาศผลลัพธ์ที่ต้องการ ไม่ใช่สั่งทีละขั้นตอน</mark> วนซ้ำ Declare → Observe &amp; diff → Act</li>
+    <li>Service mesh = แยก service logic ออกจาก distributed framework แบบ <mark>non-intrusive</mark> ควบคุม traffic ละเอียด (grayscale/fault injection/observability)</li>
     <li>Microservice = แยกแอปเป็น service อิสระ ยึด single responsibility, high cohesion, loose coupling</li>
     <li>DevOps = รวม dev+QA+O&amp;M เป็นวงจรต่อเนื่อง (coding→build→deploy→ops→monitor→feedback)</li>
   </ul>
@@ -724,7 +779,7 @@
   </li>
 </ul>
 
-<p>ตัวเลขสถิติในกราฟทั้งสองฝั่งอยู่ในช่วง 80-87% ของผู้ตอบแบบสอบถามที่เห็นด้วยกับคุณค่าแต่ละข้อ ซึ่งถือว่าสูงมาก แสดงว่าคุณค่าเหล่านี้เป็นที่ยอมรับในวงกว้างแล้ว ไม่ใช่แค่ทฤษฎี</p>
+<p>ตัวเลขสถิติในกราฟทั้งสองฝั่งอยู่ในช่วง <mark>80-87%</mark> ของผู้ตอบแบบสอบถามที่เห็นด้วยกับคุณค่าแต่ละข้อ ซึ่งถือว่าสูงมาก แสดงว่าคุณค่าเหล่านี้เป็นที่ยอมรับในวงกว้างแล้ว ไม่ใช่แค่ทฤษฎี</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -802,13 +857,13 @@
 
 <ul>
   <li><strong>Pivotal</strong> — นิยามว่า "built specifically for the cloud model" ถูกสร้างและ deploy อย่างรวดเร็ว (rapid cadence) โดยทีมเล็กที่โฟกัสเฉพาะทาง (small, dedicated teams) บนแพลตฟอร์มที่ scale-out ง่ายและแยก (decouple) ออกจากฮาร์ดแวร์ได้ ทำให้องค์กรได้ประโยชน์ด้าน agility (ความคล่องตัว), resilience (ความยืดหยุ่นทนทาน), และ portability (ความสามารถย้ายข้าม cloud)</li>
-  <li><strong>Red Hat</strong> — นิยามว่าเป็นกลุ่มของ service เล็กๆ ที่อิสระต่อกันและผูกกันหลวมๆ (small, independent, and loosely coupled) ออกแบบมาเพื่อส่งมอบคุณค่าทางธุรกิจที่ชัดเจน เช่น รับ feedback ผู้ใช้มาปรับปรุงต่อได้เร็ว เป้าหมายสุดท้ายคือส่งมอบแอปที่ผู้ใช้ต้องการในจังหวะที่ธุรกิจต้องการ</li>
+  <li><strong>Red Hat</strong> — นิยามว่าเป็นกลุ่มของ service เล็กๆ ที่อิสระต่อกันและผูกกันหลวมๆ <mark>(small, independent, and loosely coupled)</mark> ออกแบบมาเพื่อส่งมอบคุณค่าทางธุรกิจที่ชัดเจน เช่น รับ feedback ผู้ใช้มาปรับปรุงต่อได้เร็ว เป้าหมายสุดท้ายคือส่งมอบแอปที่ผู้ใช้ต้องการในจังหวะที่ธุรกิจต้องการ</li>
 </ul>
 
 <p>สไลด์หน้า 24 สรุปภาพรวมการทำงานเป็นผังชั้นเดียว จากล่างขึ้นบน:</p>
 
 <ol>
-  <li><strong>Cloud platform</strong> — ฐานที่ cloud native application รันอยู่เพื่อใช้ประโยชน์จากคลาวด์ ("run on the cloud to leverage the cloud")</li>
+  <li><strong>Cloud platform</strong> — <mark>ฐานล่างสุด</mark>ที่ cloud native application รันอยู่เพื่อใช้ประโยชน์จากคลาวด์ ("run on the cloud to leverage the cloud")</li>
   <li><strong>Containers</strong> — บรรจุแอปเพื่อการ packaging, distribution, deployment</li>
   <li><strong>Microservices + CI/CD</strong> — ใช้สถาปัตยกรรมไมโครเซอร์วิสเพื่อดึงประโยชน์จาก cloud component service ต่างๆ ควบคู่กับ pipeline CI/CD</li>
   <li><strong>DevOps</strong> — โครงสร้างองค์กรแบบ DevOps ผสานรวมทุกอย่างเข้าด้วยกัน</li>
@@ -1013,7 +1068,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่ต้องแยกให้ออก: Config (ข้อ III) vs Backing services (ข้อ IV)</p>
-  <p>สองข้อนี้มักถูกข้อสอบเอามาสลับกันเพื่อลวง — <strong>Config</strong> พูดถึง "ค่าที่ต่างกันไปตาม environment" เช่น connection string, API key, feature flag ซึ่งต้องแยกออกจากโค้ดไปไว้ใน environment variable ส่วน <strong>Backing services</strong> พูดถึง "ตัวบริการเสริมเอง" เช่น database server, message queue, cache ที่ต้องมองเป็นทรัพยากรที่แนบ (attach) ผ่านเครือข่ายได้ สลับใช้ตัวใหม่แทนตัวเก่าได้โดยไม่ต้องแก้โค้ดแอปเลย ถ้าจำสับสน ให้จำว่า Config คือ "ค่า" ส่วน Backing services คือ "บริการ" ที่ค่าใน Config ชี้ไปหา</p>
+  <p>สองข้อนี้มักถูกข้อสอบเอามาสลับกันเพื่อลวง — <strong>Config</strong> พูดถึง "ค่าที่ต่างกันไปตาม environment" เช่น connection string, API key, feature flag ซึ่งต้องแยกออกจากโค้ดไปไว้ใน environment variable ส่วน <strong>Backing services</strong> พูดถึง "ตัวบริการเสริมเอง" เช่น database server, message queue, cache ที่ต้องมองเป็นทรัพยากรที่แนบ (attach) ผ่านเครือข่ายได้ สลับใช้ตัวใหม่แทนตัวเก่าได้โดยไม่ต้องแก้โค้ดแอปเลย ถ้าจำสับสน ให้จำว่า <mark>Config คือ "ค่า" ส่วน Backing services คือ "บริการ" ที่ค่าใน Config ชี้ไปหา</mark></p>
 </div>
 
 <div class="quiz" data-quiz>
@@ -1092,7 +1147,7 @@
   <ul>
     <li>Heroku เสนอ 12-Factor App ปี 2012 เพื่อสร้างแอป SaaS ที่ reliable, scalable, easy to maintain</li>
     <li>ท่องให้ได้ครบ 12 ข้อ: Codebase, Dependencies, Config, Backing services, Build/release/run, Processes, Port binding, Concurrency, Disposability, Dev/Prod parity, Logs, Admin processes</li>
-    <li>จุดลวงบ่อย: Config (ค่า) vs Backing services (ตัวบริการ) — อย่าสลับกัน</li>
+    <li>จุดลวงบ่อย: <mark>Config (ค่า) vs Backing services (ตัวบริการ)</mark> — อย่าสลับกัน</li>
   </ul>
 </div>
 
@@ -1196,7 +1251,7 @@
   <li><strong>Coarse-grained scale-out</strong> — ถ้าทรัพยากรไม่พอ ต้อง scale-out แบบหยาบ (ใช้ physical machine หรือ VM ทั้งเครื่อง) แม้จะมีแค่บางส่วนที่โหลดสูง ทำให้สิ้นเปลืองทรัพยากรมาก</li>
 </ul>
 
-<p>สไลด์สรุปว่า "ปัญหาของ monolithic architecture ไม่ใช่การแบ่งแยกไม่ได้ แต่คือการแยก (isolate) และทำงานอิสระ (autonomous) ไม่ได้ต่างหาก"</p>
+<p>สไลด์สรุปว่า <mark>"ปัญหาของ monolithic architecture ไม่ใช่การแบ่งแยกไม่ได้ แต่คือการแยก (isolate) และทำงานอิสระ (autonomous) ไม่ได้ต่างหาก"</mark></p>
 
 <p>สไลด์หน้า 33 นำเสนอคำตอบ: <strong>Cloud Native Architecture แบบ Microservices</strong> ผังแสดง Web browser/Mobile app เชื่อมผ่าน Service gateway ไปยัง service ย่อยจำนวนมาก (Recommendations/Comment/Order/User/Product/Payment service) แต่ละตัวมี database ของตัวเอง พร้อมมี Service governance center และ Service registration center คอยดูแล ประโยชน์ 4 ข้อที่แก้ปัญหาของ monolith ได้ตรงจุด:</p>
 
@@ -1264,7 +1319,7 @@
   <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 4.2</p>
   <ul>
     <li>ข้อจำกัด monolith 4 ข้อ: large teams (ประสานงานยาก), slow rollout (deploy ช้า), repeated development (พัฒนาซ้ำ), coarse-grained scale-out (scale ทั้งก้อน)</li>
-    <li>ปัญหาแท้จริงของ monolith คือ "แยกและทำงานอิสระไม่ได้" ไม่ใช่ "แบ่งไม่ได้"</li>
+    <li>ปัญหาแท้จริงของ monolith คือ <mark>"แยกและทำงานอิสระไม่ได้" ไม่ใช่ "แบ่งไม่ได้"</mark></li>
     <li>Microservice ตอบโจทย์ตรงคู่: small teams, fast delivery, effective reuse, fine-grained scale-out</li>
   </ul>
 </div>
@@ -1279,7 +1334,7 @@
   <li><strong>Low costs</strong> — คิดเงินตามจำนวนครั้งที่ function ถูกเรียก, ระยะเวลารัน, และจำนวน state transition ไม่มีค่าใช้จ่ายตอนที่ function ไม่ได้ทำงาน</li>
 </ul>
 
-<p>สไลด์หน้า 35 เปรียบเทียบ microservice กับ serverless และสรุปว่า "Microservices Are Evolving to Serverless but the Two Will Coexist for a Long Time" (ไมโครเซอร์วิสกำลังวิวัฒนาการไปทาง serverless แต่ทั้งสองแบบจะอยู่ร่วมกันไปอีกนาน) จุดต่างสำคัญ:</p>
+<p>สไลด์หน้า 35 เปรียบเทียบ microservice กับ serverless และสรุปว่า <mark>"Microservices Are Evolving to Serverless but the Two Will Coexist for a Long Time"</mark> (ไมโครเซอร์วิสกำลังวิวัฒนาการไปทาง serverless แต่ทั้งสองแบบจะอยู่ร่วมกันไปอีกนาน) จุดต่างสำคัญ:</p>
 
 <ul>
   <li><strong>Microservice</strong> — ปล่อยเวอร์ชันเป็นชั่วโมง (release in hours) และ scale ในหลักวินาที (fast scaling in seconds) ที่ granularity ระดับ service</li>
@@ -1290,7 +1345,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด: Serverless ไม่ได้แปลว่า "ไม่มีเซิร์ฟเวอร์" จริงๆ</p>
-  <p>ชื่อ "serverless" ทำให้เข้าใจผิดได้ง่ายว่าไม่มีเซิร์ฟเวอร์รันโค้ดอยู่เลย ความจริงคือยังมีเซิร์ฟเวอร์รันอยู่เสมอ เพียงแต่ผู้ใช้ "ไม่ต้องเห็นหรือจัดการ" เซิร์ฟเวอร์นั้นเอง (จัดการโดยบุคคลที่สามตามนิยามในสไลด์) นักพัฒนาจึงโฟกัสแค่เขียน business logic เป็น function สั้นๆ ที่ trigger ด้วย event แล้วปล่อยให้แพลตฟอร์ม (เช่น Huawei Cloud) จัดการเรื่อง provisioning, scaling และ billing ตามการใช้งานจริงทั้งหมด</p>
+  <p>ชื่อ "serverless" ทำให้เข้าใจผิดได้ง่ายว่าไม่มีเซิร์ฟเวอร์รันโค้ดอยู่เลย <mark>ความจริงคือยังมีเซิร์ฟเวอร์รันอยู่เสมอ เพียงแต่ผู้ใช้ "ไม่ต้องเห็นหรือจัดการ" เซิร์ฟเวอร์นั้นเอง</mark> (จัดการโดยบุคคลที่สามตามนิยามในสไลด์) นักพัฒนาจึงโฟกัสแค่เขียน business logic เป็น function สั้นๆ ที่ trigger ด้วย event แล้วปล่อยให้แพลตฟอร์ม (เช่น Huawei Cloud) จัดการเรื่อง provisioning, scaling และ billing ตามการใช้งานจริงทั้งหมด</p>
 </div>
 
 <div class="quiz" data-quiz>
@@ -1346,7 +1401,7 @@
   <ul>
     <li>Serverless = รัน server logic ใน stateless container ที่ trigger ด้วย event จัดการโดยบุคคลที่สาม คุณค่า: lightweight, fast scaling, low costs (pay-per-use)</li>
     <li>Serverless ไม่ได้แปลว่าไม่มีเซิร์ฟเวอร์จริง แค่ผู้ใช้ไม่ต้องเห็น/จัดการเอง</li>
-    <li>Microservice (granularity ระดับ service, release เป็นชั่วโมง) กับ Serverless (granularity ระดับ function, release เป็นนาที, scale เป็นมิลลิวินาที) จะอยู่ร่วมกันไปอีกนาน ไม่ใช่แทนที่กันทันที</li>
+    <li>Microservice (granularity ระดับ service, release เป็นชั่วโมง) กับ Serverless (granularity ระดับ function, release เป็นนาที, scale เป็นมิลลิวินาที) <mark>จะอยู่ร่วมกันไปอีกนาน ไม่ใช่แทนที่กันทันที</mark></li>
   </ul>
 </div>
 
@@ -1373,7 +1428,7 @@
   <li><strong>Pioneer in cloud native</strong> (ผู้บุกเบิก) — ออก whitepaper สำคัญร่วมกับ CAICT และ Forrester และร่วมก่อตั้ง Cloud Native Elite Club เพื่อผลักดันการนำ cloud native ไปใช้จริง</li>
 </ul>
 
-<p>สไลด์ยังโชว์สถิติที่น่าสนใจ: Huawei เป็น CNCF founding member รายแรกจากเอเชียและเป็น platinum member, มี Kubernetes code contribution อันดับ 1 ในเอเชีย, จำนวน maintainer อันดับ 1 ในเอเชีย, และเป็นผู้ถือที่นั่งเดียวในเอเชียใน Istio Steering Committee</p>
+<p>สไลด์ยังโชว์สถิติที่น่าสนใจ: <mark>Huawei เป็น CNCF founding member รายแรกจากเอเชียและเป็น platinum member</mark>, มี Kubernetes code contribution อันดับ 1 ในเอเชีย, จำนวน maintainer อันดับ 1 ในเอเชีย, และเป็นผู้ถือที่นั่งเดียวในเอเชียใน Istio Steering Committee</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1665,14 +1720,14 @@
 
 <h3 id="s6-1">6.1 Kubernetes ขยายบทบาทและ Service Mesh กำลังมาแรง</h3>
 
-<p>สไลด์หน้า 47 อ้างผลสำรวจว่า Kubernetes มี adoption rate สูงถึง <strong>63%</strong> ในกลุ่มผู้ตอบแบบสอบถาม (เทียบกับ Docker Swarm 17%, OpenStack 8%, Cloud Foundry 5%, OpenShift 4%, อื่นๆ 3%) สะท้อนว่า Kubernetes กลายเป็นองค์ประกอบสำคัญของ container orchestration อย่างแท้จริง แนวโน้มที่สไลด์ชี้คือ <strong>Kubernetes orchestration object กำลังถูกขยายให้ครอบคลุมมากขึ้น</strong>:</p>
+<p>สไลด์หน้า 47 อ้างผลสำรวจว่า Kubernetes มี adoption rate สูงถึง <mark>63%</mark> ในกลุ่มผู้ตอบแบบสอบถาม (เทียบกับ Docker Swarm 17%, OpenStack 8%, Cloud Foundry 5%, OpenShift 4%, อื่นๆ 3%) สะท้อนว่า Kubernetes กลายเป็นองค์ประกอบสำคัญของ container orchestration อย่างแท้จริง แนวโน้มที่สไลด์ชี้คือ <strong>Kubernetes orchestration object กำลังถูกขยายให้ครอบคลุมมากขึ้น</strong>:</p>
 
 <ul>
   <li>ในทางทฤษฎี วัตถุใดๆ ที่โปรแกรมได้ (programmable object), มี API, หรือ abstract เป็นทรัพยากรได้ ก็สามารถกลายเป็น Kubernetes orchestration object ได้หมด แม้แต่ VM หรือ function ก็ตาม</li>
   <li>การใช้งาน Kubernetes-centered technology stack กำลังขยายไปยังสาขาใหม่ๆ เช่น การผสาน Spark เข้ากับ Kubernetes ในวงการ big data หรือการใช้ Kubernetes จัดการ workflow ของ machine learning</li>
 </ul>
 
-<p>สไลด์หน้า 48 พูดถึง <strong>service mesh governance</strong> โดยอ้างข้อมูลจาก CNCF ว่า <strong>38%</strong> ขององค์กรที่สำรวจใช้ service mesh ใน production environment แล้ว, <strong>42%</strong> กำลังพิจารณาจะใช้, และ <strong>11%</strong> วางแผนจะใช้ภายใน 12 เดือนข้างหน้า — รวมกันแล้วมีองค์กรที่ใช้หรือกำลังจะใช้ service mesh สูงถึง 91% ชี้ว่าเทคโนโลยีนี้กำลังเติบโตอย่างรวดเร็ว โดย Istio, Consul, และ Linkerd เป็น 3 โซลูชันยอดนิยมที่สุดในตลาด service mesh สไลด์สรุปว่า service mesh คือ "เส้นทางสำคัญ" (key path) ที่จะทำให้แอปดั้งเดิม (traditional application) เปลี่ยนผ่านไปเป็น cloud native ได้ ผ่าน 2 กลไกหลัก:</p>
+<p>สไลด์หน้า 48 พูดถึง <strong>service mesh governance</strong> โดยอ้างข้อมูลจาก CNCF ว่า <mark>38%</mark> ขององค์กรที่สำรวจใช้ service mesh ใน production environment แล้ว, <mark>42%</mark> กำลังพิจารณาจะใช้, และ <mark>11%</mark> วางแผนจะใช้ภายใน 12 เดือนข้างหน้า — รวมกันแล้วมีองค์กรที่ใช้หรือกำลังจะใช้ service mesh สูงถึง 91% ชี้ว่าเทคโนโลยีนี้กำลังเติบโตอย่างรวดเร็ว โดย Istio, Consul, และ Linkerd เป็น 3 โซลูชันยอดนิยมที่สุดในตลาด service mesh สไลด์สรุปว่า service mesh คือ "เส้นทางสำคัญ" (key path) ที่จะทำให้แอปดั้งเดิม (traditional application) เปลี่ยนผ่านไปเป็น cloud native ได้ ผ่าน 2 กลไกหลัก:</p>
 
 <ul>
   <li><strong>Decoupling of service governance from service logic</strong> — ย้ายฟังก์ชันสื่อสาร/จัดการ/ควบคุมออกจากโค้ด service ไปไว้ที่ infrastructure layer แทน ทำให้นักพัฒนาโฟกัสที่ business logic ได้เต็มที่</li>
@@ -1743,7 +1798,7 @@
 
 <p>สไลด์สรุปว่า serverless กำลังเป็นที่นิยมเพิ่มขึ้นเรื่อยๆ และเป็นอนาคตของเทคโนโลยี cloud native ที่จะปลดปล่อยศักยภาพของ cloud computing เต็มที่ ช่วยให้ผู้ใช้โฟกัสที่ core service logic และเพิ่มประสิทธิภาพการพัฒนาแอปอย่างมาก</p>
 
-<p>สไลด์หน้า 50 ปิดท้ายด้วยแนวโน้มการ deploy บริการ cloud native แบบ multi-cloud/hybrid-cloud อ้างอิงจาก 2020 China Cloud Native User Survey Report ว่า <strong>74%</strong> ของผู้ใช้ที่สำรวจกำลังใช้หรือวางแผนจะใช้สถาปัตยกรรม multi-cloud หรือ hybrid-cloud ภายในปีถัดไป แบ่งเป็น:</p>
+<p>สไลด์หน้า 50 ปิดท้ายด้วยแนวโน้มการ deploy บริการ cloud native แบบ multi-cloud/hybrid-cloud อ้างอิงจาก 2020 China Cloud Native User Survey Report ว่า <mark>74%</mark> ของผู้ใช้ที่สำรวจกำลังใช้หรือวางแผนจะใช้สถาปัตยกรรม multi-cloud หรือ hybrid-cloud ภายในปีถัดไป แบ่งเป็น:</p>
 
 <ul>
   <li>ใช้ IDC ร่วมกับ public cloud — 38%</li>
