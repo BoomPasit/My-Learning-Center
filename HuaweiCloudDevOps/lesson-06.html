@@ -99,7 +99,7 @@
   <li><strong>Microservice-based evolution</strong> — รองรับการวิวัฒน์ไปเป็น microservice ได้ต่อเนื่อง</li>
 </ul>
 
-<p>ข้อเสียมีข้อเดียวคือ <strong>proxy performance and resource overhead</strong> (sidecar กิน CPU/memory เพิ่ม และเพิ่ม network hop หนึ่งชั้น)</p>
+<p><mark>ข้อเสียมีข้อเดียวคือ proxy performance and resource overhead</mark> (sidecar กิน CPU/memory เพิ่ม และเพิ่ม network hop หนึ่งชั้น)</p>
 
 <figure>
 <svg viewBox="0 0 1050 260" role="img" aria-labelledby="fig-evolution">
@@ -211,7 +211,7 @@
 
 <h3 id="s1-2">1.2 Service Mesh คืออะไร และมีคุณสมบัติอะไรบ้าง</h3>
 
-<p>สไลด์หน้า 10 ให้นิยาม service mesh โดยอ้างอิงคำอธิบายของ William Morgan (ผู้ร่วมก่อตั้ง Buoyant บริษัทที่สร้าง Linkerd) จากบทความชื่อดังของเขา สรุปด้วยคำพูดของตัวเองได้ว่า: <strong>service mesh (เมชบริการ)</strong> คือ infrastructure layer (ชั้นโครงสร้างพื้นฐาน) เฉพาะทางสำหรับจัดการการสื่อสารระหว่างบริการต่อบริการ (service-to-service communication) มีหน้าที่ทำให้ request ถูกส่งไปถึงปลายทางได้อย่างน่าเชื่อถือ แม้ topology (โครงสร้างการเชื่อมต่อ) ของระบบ cloud native จะซับซ้อนแค่ไหนก็ตาม ในทางปฏิบัติ service mesh ถูก implement เป็นกลุ่มของ lightweight network proxy (proxy เครือข่ายน้ำหนักเบา) ที่ deploy คู่กับโค้ดแอปโดยที่แอปไม่จำเป็นต้องรู้ตัวเลย</p>
+<p>สไลด์หน้า 10 ให้นิยาม service mesh โดยอ้างอิงคำอธิบายของ William Morgan (ผู้ร่วมก่อตั้ง Buoyant บริษัทที่สร้าง Linkerd) จากบทความชื่อดังของเขา สรุปด้วยคำพูดของตัวเองได้ว่า: <mark>service mesh (เมชบริการ) คือ infrastructure layer (ชั้นโครงสร้างพื้นฐาน) เฉพาะทางสำหรับจัดการการสื่อสารระหว่างบริการต่อบริการ (service-to-service communication)</mark> มีหน้าที่ทำให้ request ถูกส่งไปถึงปลายทางได้อย่างน่าเชื่อถือ แม้ topology (โครงสร้างการเชื่อมต่อ) ของระบบ cloud native จะซับซ้อนแค่ไหนก็ตาม ในทางปฏิบัติ service mesh ถูก implement เป็นกลุ่มของ lightweight network proxy (proxy เครือข่ายน้ำหนักเบา) ที่ deploy คู่กับโค้ดแอปโดยที่แอปไม่จำเป็นต้องรู้ตัวเลย</p>
 
 <p>สไลด์หน้า 11 สรุปคุณสมบัติของ service mesh ไว้ 4 ข้อ:</p>
 
@@ -307,7 +307,7 @@
 
 <div class="box warn">
   <p class="box-t"><span class="ico">⚠️</span> จำให้แม่น: Intrusive vs Non-intrusive คือแก่นของบทนี้</p>
-  <p>คำถามข้อสอบชอบตั้งสถานการณ์แล้วถามว่า "แนวทางไหนไม่ต้องแก้โค้ดแอป" — คำตอบคือ <strong>service mesh (sidecar)</strong> เสมอ ส่วน SDK framework (เช่น Spring Cloud, ServiceComb) ยังนับเป็น intrusive เพราะต้อง import เข้าโค้ดอยู่ดี แม้จะลดโค้ดซ้ำได้กว่าการฝัง logic ตรง ๆ ก็ตาม อย่าสับสนระหว่าง "ลดโค้ดซ้ำ" (SDK ทำได้บางส่วน) กับ "ไม่รุกล้ำโค้ดเลย" (มีแค่ sidecar/service mesh เท่านั้นที่ทำได้เต็มรูปแบบ)</p>
+  <p>คำถามข้อสอบชอบตั้งสถานการณ์แล้วถามว่า "แนวทางไหนไม่ต้องแก้โค้ดแอป" — <mark>คำตอบคือ service mesh (sidecar) เสมอ ส่วน SDK framework (เช่น Spring Cloud, ServiceComb) ยังนับเป็น intrusive เพราะต้อง import เข้าโค้ดอยู่ดี</mark> แม้จะลดโค้ดซ้ำได้กว่าการฝัง logic ตรง ๆ ก็ตาม อย่าสับสนระหว่าง "ลดโค้ดซ้ำ" (SDK ทำได้บางส่วน) กับ "ไม่รุกล้ำโค้ดเลย" (มีแค่ sidecar/service mesh เท่านั้นที่ทำได้เต็มรูปแบบ)</p>
 </div>
 
 <div class="quiz" data-quiz>
@@ -439,7 +439,7 @@
 
 <h3 id="s2-2">2.2 สถาปัตยกรรม Istio — Data Plane และ Control Plane</h3>
 
-<p>สไลด์หน้า 16 คือหัวใจของทั้งบท: Istio เป็น open-source service mesh ที่ประกอบด้วยสองส่วนหลักคือ <strong>data plane (ระนาบข้อมูล)</strong> และ <strong>control plane (ระนาบควบคุม)</strong> — <strong>data plane</strong> ประกอบด้วย proxy (คือ Envoy) ที่ deploy เป็น sidecar คู่กับทุกบริการ proxy พวกนี้ทำหน้าที่ mediate และควบคุมการสื่อสารเครือข่ายทั้งหมดระหว่าง microservice (พูดง่าย ๆ คือทุก request ที่ไหลเข้า-ออกจากบริการ ต้องผ่าน Envoy sidecar ก่อนเสมอ) ส่วน <strong>control plane</strong> ทำหน้าที่เป็นชั้นบริหารจัดการและตั้งค่า (management and configuration layer) คอยควบคุมทั้ง data plane และองค์ประกอบอื่น ๆ บน control plane เอง — control plane ในภาพคือ <strong>istiod</strong> ซึ่งรวม 3 องค์ประกอบไว้ในตัว: <strong>Pilot, Citadel, Galley</strong></p>
+<p>สไลด์หน้า 16 คือหัวใจของทั้งบท: Istio เป็น open-source service mesh ที่ประกอบด้วยสองส่วนหลักคือ <strong>data plane (ระนาบข้อมูล)</strong> และ <strong>control plane (ระนาบควบคุม)</strong> — <strong>data plane</strong> ประกอบด้วย proxy (คือ Envoy) ที่ deploy เป็น sidecar คู่กับทุกบริการ proxy พวกนี้ทำหน้าที่ mediate และควบคุมการสื่อสารเครือข่ายทั้งหมดระหว่าง microservice (พูดง่าย ๆ คือทุก request ที่ไหลเข้า-ออกจากบริการ ต้องผ่าน Envoy sidecar ก่อนเสมอ) ส่วน <strong>control plane</strong> ทำหน้าที่เป็นชั้นบริหารจัดการและตั้งค่า (management and configuration layer) คอยควบคุมทั้ง data plane และองค์ประกอบอื่น ๆ บน control plane เอง — <mark>control plane ในภาพคือ istiod ซึ่งรวม 3 องค์ประกอบไว้ในตัว: Pilot, Citadel, Galley</mark></p>
 
 <p>ภาพในสไลด์แสดง flow ชัดเจน: traffic ไหลเข้าจาก ingress (ทางเข้า) ผ่าน Proxy ของ Service A แล้วไปยัง Service A เอง จากนั้น mesh traffic (การจราจรภายในเมช) วิ่งจาก Proxy ของ A ไปยัง Proxy ของ Service B แล้วออกไปเป็น egress traffic (ทางออก) — ทุกจุดที่ลูกศรเขียววิ่งผ่านคือ data plane ส่วนลูกศรประเปิดจาก control plane (istiod) วิ่งขึ้นไปหา proxy ทั้งสองฝั่งเพื่อส่ง discovery (การค้นพบบริการ), configuration (การตั้งค่า) และ certificates (ใบรับรอง) ให้ — นี่คือกลไกที่ทำให้ proxy รู้ว่าจะ route traffic ไปที่ไหน ต้องเข้ารหัสอย่างไร โดยไม่ต้องมี logic เหล่านี้ฝังอยู่ในตัว Envoy เอง</p>
 
@@ -680,7 +680,7 @@
 
 <p>สไลด์หน้า 22 วาดภาพรวมที่ผูกทุกแนวคิดของหัวข้อนี้เข้าด้วยกัน: traffic เข้ามาจาก <strong>Ingress gateway</strong> ผ่านไปยัง Frontend Proxy แล้วถูกแบ่ง (โดย <strong>VirtualService</strong>) ไปยัง Ad:v1 หรือ Ad:v2 ในสัดส่วน 80%/20% — เส้นทางที่ VirtualService ควบคุมยังรวมถึง fault injection และ timeout ด้วย จากนั้น traffic จาก Ad:v1/v2 จะไหลต่อไปยัง Database Proxy โดยมี retry และ circuit breaking คอยดูแลความน่าเชื่อถือ ส่วน <strong>DestinationRule</strong> ควบคุม load balancing กับ mTLS ระหว่างทาง ทั้งหมดนี้ configuration ถูกเขียนเป็นไฟล์ YAML แล้วส่งผ่าน <strong>Istiod</strong> (ซึ่งรวม Citadel, Pilot, Galley ตามที่อธิบายไปในหัวข้อ 2.2) ไปกำหนดค่าให้กับทุก proxy ในระบบ</p>
 
-<p>ภาพนี้ตอบคำถามสำคัญ: <strong>VirtualService กับ DestinationRule ต่างกันตรงไหน</strong> — VirtualService ควบคุม "จะ route ไปทางไหน" (แบ่ง traffic, ตั้ง fault injection, timeout) ส่วน DestinationRule ควบคุม "เมื่อไปถึงปลายทางแล้วจะจัดการยังไง" (load balancing, mTLS, subset ของเวอร์ชัน) — ทั้งสองตัวมักถูกใช้คู่กันเสมอในทางปฏิบัติ</p>
+<p>ภาพนี้ตอบคำถามสำคัญ: <strong>VirtualService กับ DestinationRule ต่างกันตรงไหน</strong> — <mark>VirtualService ควบคุม "จะ route ไปทางไหน" (แบ่ง traffic, ตั้ง fault injection, timeout) ส่วน DestinationRule ควบคุม "เมื่อไปถึงปลายทางแล้วจะจัดการยังไง" (load balancing, mTLS, subset ของเวอร์ชัน)</mark> — ทั้งสองตัวมักถูกใช้คู่กันเสมอในทางปฏิบัติ</p>
 
 <div class="quiz" data-quiz>
 <script type="application/json">{
@@ -848,7 +848,7 @@
 
 <p><strong>1) Service Registration and Discovery</strong> (หน้า 26) — Services ที่มีอยู่จะ register (ลงทะเบียน) กับ registry ภายนอกได้หลายตัว เช่น Kubernetes, Consul, Eureka หรือ ZooKeeper จากนั้น Pilot จะทำ service discovery ดึงข้อมูลจาก registry เหล่านี้มาแปลงเป็น xDS แล้วส่งให้ Envoy sidecar ใช้งาน — นี่คือกลไกพื้นฐานที่สุดที่ทำให้ Istio รู้จักว่ามี service อะไรอยู่ในระบบบ้าง</p>
 
-<p><strong>2) Load Balancing</strong> (หน้า 27-28) — ตั้งค่าผ่าน field <code>trafficPolicy.loadBalancer</code> ใน DestinationRule รองรับ algorithm หลายแบบ: <strong>ROUND_ROBIN</strong> (weighted round robin, วนส่งตามลำดับพร้อมถ่วงน้ำหนัก), <strong>LEAST_CONN</strong> (least connections, ส่งไปยัง instance ที่มีการเชื่อมต่อค้างอยู่น้อยที่สุด), <strong>RANDOM</strong> (สุ่มเลือก), และ <strong>PASSTHROUGH</strong> (ส่งตรงไม่ผ่านการปรับสมดุลใด ๆ) ซึ่งทั้งหมดนี้อยู่ใน field <code>simple</code> ของ SimpleLB นอกจากนี้ยังมี <code>consistentHash</code> (ConsistentHashLB, ทำ consistent hashing load balancing โดยอิงจาก HTTP header, HTTP cookie, source address หรือ query parameter) และ <code>localityLbSetting</code> (LocalityLoadBalancerSetting สำหรับทำ geographic load balancing เช่น <strong>distribute</strong> กระจายน้ำหนักตาม availability zone ที่ต่างกัน หรือ <strong>failover</strong> กำหนด region สำรองเมื่อ endpoint ใน locality หนึ่งใช้งานไม่ได้ เช่นตัวอย่างในสไลด์ที่ตั้งให้ traffic ล้นจาก beijing ไปยัง shanghai)</p>
+<p><strong>2) Load Balancing</strong> (หน้า 27-28) — ตั้งค่าผ่าน field <code>trafficPolicy.loadBalancer</code> ใน DestinationRule รองรับ algorithm หลายแบบ: <strong>ROUND_ROBIN</strong> (weighted round robin, วนส่งตามลำดับพร้อมถ่วงน้ำหนัก), <strong>LEAST_CONN</strong> (least connections, ส่งไปยัง instance ที่มีการเชื่อมต่อค้างอยู่น้อยที่สุด), <strong>RANDOM</strong> (สุ่มเลือก), และ <strong>PASSTHROUGH</strong> (ส่งตรงไม่ผ่านการปรับสมดุลใด ๆ) <mark>ซึ่งทั้งหมดนี้อยู่ใน field <code>simple</code> ของ SimpleLB</mark> นอกจากนี้ยังมี <code>consistentHash</code> (ConsistentHashLB, ทำ consistent hashing load balancing โดยอิงจาก HTTP header, HTTP cookie, source address หรือ query parameter) และ <code>localityLbSetting</code> (LocalityLoadBalancerSetting สำหรับทำ geographic load balancing เช่น <strong>distribute</strong> กระจายน้ำหนักตาม availability zone ที่ต่างกัน หรือ <strong>failover</strong> กำหนด region สำรองเมื่อ endpoint ใน locality หนึ่งใช้งานไม่ได้ เช่นตัวอย่างในสไลด์ที่ตั้งให้ traffic ล้นจาก beijing ไปยัง shanghai)</p>
 
 <p><strong>3) Routing (Traffic Splitting and Grayscale Release)</strong> (หน้า 29) — ใช้ field <code>match</code> (HTTPMatchRequest[], เงื่อนไขที่ทำให้ rule นี้ทำงาน เช่น URL, header, scheme, method, query parameter) และ <code>route</code> (HTTPRouteDestination[], ปลายทางของ traffic พร้อม weight ที่ตั้งได้) ใน VirtualService ตัวอย่างในสไลด์คือ 80% ของ request ไปยัง App V1 และ 20% ไปยัง App V2 — นี่คือกลไกเดียวกับที่ทำให้ canary release และ grayscale release ในหัวข้อ 2.3 เป็นจริงขึ้นมาได้</p>
 
@@ -1119,7 +1119,7 @@
 
 <p><strong>Scenario 4: Service Monitoring</strong> (หน้า 42) — ASM ทำงานร่วมกับ Application Performance Management (APM) เพื่อมอบ traffic monitoring ระดับ microservice ถ้ามี response ผิดปกติ ทีมงานสามารถดู traffic report และ tracing information เพื่อหาสาเหตุได้อย่างรวดเร็วและแม่นยำ ฝั่ง ASM มอบ real-time traffic visualization พร้อม tracing health status, response latency, tracing requests และ abnormal tracing response ส่วนฝั่ง APM มอบ traffic management visualization พร้อม route management, rate limiting/circuit breaking และ fault injection</p>
 
-<p><strong>Scenario 5: Integration with Traditional Microservice SDKs</strong> (หน้า 43) — เป็น quick migration solution (ทางออกสำหรับการย้ายระบบอย่างรวดเร็ว) สำหรับ legacy microservice framework ที่ยังใช้ SDK อยู่ ให้ integrate เข้ากับ Istio/ASM ได้โดยไม่ต้อง refactor โค้ดเลย — configuration จะค่อย ๆ ย้ายจาก SDK package เดิมไปเป็น Envoy แทน โดยฝั่ง <strong>control plane</strong> ASM ใช้ discover services และจัดการ governance rule (ไม่ต้องมี registration center หรือ configuration center แยกต่างหากสำหรับ SDK อีกต่อไป) ส่วนฝั่ง <strong>data plane</strong> service discovery, load balancing และ governance ทั้งหมดทำผ่าน Envoy โดย SDK เดิมยังคงมีหน้าที่แค่เป็น service development framework และ service protocol เท่านั้น</p>
+<p><strong>Scenario 5: Integration with Traditional Microservice SDKs</strong> (หน้า 43) — เป็น quick migration solution (ทางออกสำหรับการย้ายระบบอย่างรวดเร็ว) สำหรับ legacy microservice framework ที่ยังใช้ SDK อยู่ <mark>ให้ integrate เข้ากับ Istio/ASM ได้โดยไม่ต้อง refactor โค้ดเลย</mark> — configuration จะค่อย ๆ ย้ายจาก SDK package เดิมไปเป็น Envoy แทน โดยฝั่ง <strong>control plane</strong> ASM ใช้ discover services และจัดการ governance rule (ไม่ต้องมี registration center หรือ configuration center แยกต่างหากสำหรับ SDK อีกต่อไป) ส่วนฝั่ง <strong>data plane</strong> service discovery, load balancing และ governance ทั้งหมดทำผ่าน Envoy โดย SDK เดิมยังคงมีหน้าที่แค่เป็น service development framework และ service protocol เท่านั้น</p>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> ทำไม Scenario 5 ถึงสำคัญกับข้อสอบ</p>
