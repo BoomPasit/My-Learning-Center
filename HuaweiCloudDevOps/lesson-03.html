@@ -2198,6 +2198,25 @@ spec:
   <p><a href="index.html">กลับสารบัญรวม</a></p>
 </div>
 
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> สรุปทั้งบทแบบ In a Nutshell</p>
+  <p>ถ้าเวลาไม่พอจริง ๆ อ่านแค่นี้ก่อนเข้าห้องสอบ:</p>
+  <ul>
+    <li>Kubernetes มาจาก Borg ของ Google เปิดตัว v1.0 วันที่ 22 กรกฎาคม 2015 และเป็นโครงการแรกของ CNCF</li>
+    <li>Control plane (master node) มี 4 ตัว: <strong>kube-apiserver</strong> (ประตูเข้าออก), etcd (ความจำ), kube-scheduler (เลือก node), kube-controller-manager (คอยเช็คให้ตรงเป้า)</li>
+    <li>Worker node มี kubelet, kube-proxy, container runtime — เชื่อมกับระบบภายนอกผ่านมาตรฐาน CRI/CNI/CSI</li>
+    <li><strong>Pod ไม่ใช่ container</strong> — เป็นหน่วยเล็กที่สุดที่ deploy ได้ ห่อ container ที่ใช้ network namespace และ storage ร่วมกัน</li>
+    <li>Namespace เริ่มต้นมี 4 ตัว: default, kube-public, kube-system, kube-node-lease</li>
+    <li>เลือก workload ให้ตรงงาน: Deployment/ReplicaSet (stateless), StatefulSet (stateful ต้องมี Headless Service คู่), DaemonSet (ครบทุก node ไม่ต้องตั้ง replicas), Job/CronJob (งานจบครั้งเดียว/ตามตาราง)</li>
+    <li>Service ให้ IP/port คงที่แก้ปัญหา Pod ที่ IP เปลี่ยนตลอด: ClusterIP (ภายใน, default), NodePort (เปิดพอร์ตทุก node), LoadBalancer (ผ่านตัวกระจายโหลดภายนอก), Headless (ไม่มี cluster IP ชี้ตรง Pod)</li>
+    <li>Ingress ทำงานที่ <strong>layer 7</strong> แยกเส้นทางตาม domain/path ได้ ต่างจาก Service ที่ทำงานแค่ layer 4</li>
+    <li>ConfigMap เก็บคอนฟิกทั่วไปเป็น plain text · Secret เก็บข้อมูลอ่อนไหวเป็น base64 เท่านั้น (ไม่ได้เข้ารหัสจริงถ้าไม่เปิด encryption at rest เอง)</li>
+    <li>Volume ผูกกับ Pod เสมอ: emptyDir (ชั่วคราว), hostPath (ผูกกับ node), PVC (ถาวร) · PV = พื้นที่จริง, PVC = คำขอ, StorageClass = ตัวจัดเตรียม PV แบบไดนามิกผ่าน CSI</li>
+    <li>HPA ปรับ<strong>จำนวน</strong> replica อัตโนมัติตาม metric (แนวนอน) ทำงานคู่กับ Deployment เสมอ ไม่ใช่ตัวแทนที่ — คนละกลไกกับ Vertical Pod Autoscaler ที่ปรับขนาดทรัพยากรต่อ Pod</li>
+    <li>ลำดับ <code>kubectl apply</code> จนเกิด Pod จริง: apiserver ตรวจสอบ → บันทึก etcd → controller สร้าง Pod spec → scheduler เลือก node → kubelet + container runtime ลงมือรันจริง</li>
+  </ul>
+</div>
+
 </div>
 </main>
 </div>

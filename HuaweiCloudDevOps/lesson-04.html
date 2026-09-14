@@ -2394,6 +2394,27 @@
   <p><a href="index.html">กลับสารบัญรวม</a></p>
 </div>
 
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> สรุปทั้งบทแบบ In a Nutshell</p>
+  <p>ถ้าเวลาไม่พอจริง ๆ อ่านแค่นี้ก่อนเข้าห้องสอบ:</p>
+  <ul>
+    <li>3 บริการหลัก: <strong>CCE</strong> = hosted Kubernetes ต้องสร้าง cluster เอง (Huawei ดูแล master), <strong>CCI</strong> = serverless ไม่ต้องสร้าง cluster เลย, <strong>SWR</strong> = private image registry</li>
+    <li>CCE คิดค่าใช้จ่ายหน่วยชั่วโมง ส่วน CCI คิดหน่วยวินาที (core-hour + GiB-hour) — CCI เหมาะ batch/HPC/burst scale-out, CCE เหมาะแอประยะยาวขนาดใหญ่</li>
+    <li>หลังสร้าง CCE cluster แล้ว <strong>Network Model, VPC, Container CIDR Block, Service CIDR Block แก้ไม่ได้เด็ดขาด</strong> ส่วน Cluster Scale ขยายเพิ่มได้อย่างเดียว</li>
+    <li>3 network model ของ CCE: VPC network (ผูก route quota), Tunnel network (encapsulate ผ่าน OVS/TUN), Cloud Native 2.0 network (เฉพาะ CCE Turbo)</li>
+    <li>Mandatory add-on ของ CCE มี 3 ตัว: CoreDNS (DNS), Everest (csi-driver), Yangtse (CNI ค่าเริ่มต้น)</li>
+    <li>CCE Turbo เร่งความเร็ว 4 ด้าน (computing/networking/scheduling/security) ด้วย QingTian offload, passthrough, Kata containers</li>
+    <li>CCI มี Kubernetes cluster federation ทำงานอยู่จริงข้างใน แต่ผู้ใช้ไม่ต้องสร้าง/จัดการ cluster เอง รองรับ x86, Arm, GPU, Ascend</li>
+    <li>Volcano = batch scheduling platform ที่ CCI รองรับโดยธรรมชาติ, schedule ได้ถึง 10,000 container/วินาที</li>
+    <li>Secure containers ของ CCI ใช้ <strong>Kata Containers</strong> ให้แต่ละ pod มี micro-VM + kernel แยกกัน เบาเร็วแบบ container แต่ปลอดภัยแบบ VM</li>
+    <li>SWR: Repository = กลุ่ม image เชิงตรรกะ, Registry = ตำแหน่งกายภาพที่เก็บหลาย repository, Organization = หน่วยแยก repository ตามบริษัท/แผนก</li>
+    <li>Upload image ผ่าน Docker client จำกัด <strong>10 GB/layer</strong> ส่วนผ่านคอนโซล จำกัด 2 GB/ไฟล์ สูงสุด 10 ไฟล์ เฉพาะ .tar/.tar.gz</li>
+    <li>Shared private image ให้สิทธิ์แค่อ่าน/pull เท่านั้น ไม่ใช่เขียนหรือลบ</li>
+    <li>Container-based cloud migration solution มี 4 ด้าน: Auto Scaling, Traffic Management (Istio sidecar), Hybrid Cloud, DevOps (CI/CD ผ่าน SWR)</li>
+    <li>Hybrid cloud ทำได้เพราะ container เป็น environment-independent + มี network connectivity (Direct Connect/VPN) + จัดการ CCE กับ private cloud ร่วมกันได้</li>
+  </ul>
+</div>
+
 </div>
 </main>
 </div>
