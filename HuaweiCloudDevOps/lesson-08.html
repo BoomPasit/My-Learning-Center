@@ -58,6 +58,56 @@
 
 <h3 id="s1-1">1.1 บทที่ 1 — Cloud Native Overview</h3>
 
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-s1-1">
+  <title id="fig-s1-1">แผนที่ความคิดบทที่ 1 — เชื่อมโยงแนวคิด Cloud Native Overview</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <rect x="20" y="20" width="160" height="42" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="100" y="38" text-anchor="middle" font-weight="700">วิวัฒนาการ</text>
+    <text x="100" y="52" text-anchor="middle" font-size="9">Server → VM → Container</text>
+
+    <path d="M180,41 L216,41" stroke="currentColor" marker-end="url(#s1a)"/>
+
+    <rect x="220" y="14" width="230" height="54" rx="6" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="335" y="34" text-anchor="middle" font-weight="700" fill="var(--info)">CNCF 2018</text>
+    <text x="335" y="48" text-anchor="middle" font-size="9">4 เสาหลัก + Declarative API</text>
+    <text x="335" y="61" text-anchor="middle" font-size="9">(container/microservice/mesh/immutable)</text>
+
+    <path d="M450,41 L486,41" stroke="currentColor" marker-end="url(#s1a)"/>
+
+    <rect x="490" y="10" width="250" height="62" rx="6" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="615" y="28" text-anchor="middle" font-weight="700" fill="var(--ok)">5 หลักการที่ได้</text>
+    <text x="615" y="42" text-anchor="middle" font-size="9">Elasticity · Distribution · HA</text>
+    <text x="615" y="55" text-anchor="middle" font-size="9">Automation · Self-service</text>
+
+    <path d="M335,68 L335,104" stroke="currentColor" stroke-opacity=".5" marker-end="url(#s1a)"/>
+    <rect x="220" y="108" width="230" height="40" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="335" y="126" text-anchor="middle" font-weight="700">12-Factor App</text>
+    <text x="335" y="140" text-anchor="middle" font-size="9">Heroku 2012 · วิธี "อย่างไร" ที่ควรทำ</text>
+
+    <path d="M615,72 L615,104" stroke="currentColor" stroke-opacity=".5" marker-end="url(#s1a)"/>
+    <rect x="500" y="108" width="230" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="615" y="126" text-anchor="middle" font-weight="700">วิวัฒนาการสถาปัตยกรรมแอป</text>
+    <text x="615" y="140" text-anchor="middle" font-size="9">Monolith → Microservice → Serverless</text>
+    <text x="615" y="150" text-anchor="middle" font-size="8.5">(granularity คนละระดับ อยู่ร่วมกันได้)</text>
+
+    <path d="M100,62 L100,190" stroke="currentColor" stroke-opacity=".4" marker-end="url(#s1a)"/>
+    <rect x="20" y="194" width="440" height="44" rx="6" fill="var(--extra-bg)" stroke="var(--extra)"/>
+    <text x="240" y="212" text-anchor="middle" font-weight="700" fill="var(--extra)">สถิติการยอมรับ (adoption)</text>
+    <text x="240" y="226" text-anchor="middle" font-size="9">Kubernetes 63% · Service mesh ใช้จริง 38% · Multi/hybrid-cloud 74%</text>
+
+    <path d="M335,72 L335,190" stroke="currentColor" stroke-opacity=".3"/>
+    <path d="M480,215 L500,215" stroke="currentColor" stroke-opacity=".4" marker-end="url(#s1a)"/>
+    <rect x="504" y="194" width="230" height="44" rx="6" fill="var(--warn-bg)" stroke="var(--warn)"/>
+    <text x="619" y="212" text-anchor="middle" font-weight="700" fill="var(--warn)">บทบาทของ Huawei</text>
+    <text x="619" y="226" text-anchor="middle" font-size="9">Contributor · Practitioner · Pioneer</text>
+
+    <defs><marker id="s1a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>แผนภาพนี้ผมวาดขึ้นเองเพื่อเชื่อมโยงภาพรวมทั้งบท ไม่ได้อิงจากสไลด์หน้าใดหน้าหนึ่งโดยเฉพาะ — วิวัฒนาการนำไปสู่นิยาม CNCF ซึ่งให้ทั้ง "วิธีทำ" (12-factor) และ "ผลลัพธ์เชิงคุณภาพ" (5 หลักการ) ที่แสดงออกผ่านวิวัฒนาการสถาปัตยกรรมแอป และเห็นผลจริงจากสถิติ adoption รวมถึงบทบาทของ Huawei ในระบบนิเวศ</figcaption>
+</figure>
+
 <p>เริ่มจากภาพใหญ่ที่สุดของทั้งคอร์สก่อน: นิยาม CNCF ปี 2018 ประกอบด้วย<strong>สี่เสาหลัก</strong> — container, microservice, service mesh, immutable infrastructure (โครงสร้างพื้นฐานที่ไม่แก้ไขหลัง deploy) — ควบคู่กับ <strong>declarative API</strong> (บอกสถานะปลายทางที่ต้องการ ไม่สั่งทีละขั้นตอน) ทั้งหมดนี้วางอยู่บนชั้น Cloud (public/private/hybrid) เพื่อให้ได้ระบบที่ scalable, manageable, observable, automated และ fault-tolerant</p>
 
 <ul>
@@ -99,6 +149,56 @@
 
 <h3 id="s1-2">1.2 บทที่ 2 — Containers</h3>
 
+<figure>
+<svg viewBox="0 0 760 240" role="img" aria-labelledby="fig-s1-2">
+  <title id="fig-s1-2">แผนที่ความคิดบทที่ 2 — เชื่อมโยงแนวคิด Containers</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <rect x="20" y="16" width="180" height="50" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="110" y="36" text-anchor="middle" font-weight="700">VM vs Container</text>
+    <text x="110" y="50" text-anchor="middle" font-size="9">ตำแหน่ง virtualization layer</text>
+
+    <path d="M200,41 L236,41" stroke="currentColor" marker-end="url(#s2a)"/>
+
+    <rect x="240" y="10" width="210" height="62" rx="6" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="345" y="30" text-anchor="middle" font-weight="700" fill="var(--info)">มาตรฐาน OCI</text>
+    <text x="345" y="44" text-anchor="middle" font-size="9">runtime spec + image format spec</text>
+    <text x="345" y="57" text-anchor="middle" font-size="8.5">runC/rkt/Kata/gVisor, registry</text>
+
+    <path d="M450,41 L486,41" stroke="currentColor" marker-end="url(#s2a)"/>
+
+    <rect x="490" y="10" width="250" height="62" rx="6" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="615" y="30" text-anchor="middle" font-weight="700" fill="var(--ok)">Docker</text>
+    <text x="615" y="44" text-anchor="middle" font-size="9">Client → Daemon → Registry</text>
+    <text x="615" y="57" text-anchor="middle" font-size="8.5">Image · Container · Repository</text>
+
+    <path d="M615,72 L615,104" stroke="currentColor" stroke-opacity=".5" marker-end="url(#s2a)"/>
+    <rect x="490" y="108" width="250" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="615" y="126" text-anchor="middle" font-weight="700">กลไก isolation ของ kernel</text>
+    <text x="615" y="140" text-anchor="middle" font-size="9">Namespace (เห็นอะไร) + cgroups (ใช้เท่าไหร่)</text>
+    <text x="615" y="150" text-anchor="middle" font-size="8.5">ทำงานคู่กันเสมอ</text>
+
+    <path d="M345,72 L345,104" stroke="currentColor" stroke-opacity=".5" marker-end="url(#s2a)"/>
+    <rect x="230" y="108" width="230" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="345" y="126" text-anchor="middle" font-weight="700">Image layers</text>
+    <text x="345" y="140" text-anchor="middle" font-size="9">UnionFS/OverlayFS ผสานชั้น</text>
+    <text x="345" y="150" text-anchor="middle" font-size="8.5">ลบไฟล์ = whiteout marker เท่านั้น</text>
+
+    <path d="M345,154 L345,190" stroke="currentColor" stroke-opacity=".4" marker-end="url(#s2a)"/>
+    <rect x="20" y="194" width="330" height="40" rx="6" fill="var(--warn-bg)" stroke="var(--warn)"/>
+    <text x="185" y="212" text-anchor="middle" font-weight="700" fill="var(--warn)">Dockerfile</text>
+    <text x="185" y="226" text-anchor="middle" font-size="9">FROM/RUN/ADD/COPY/EXPOSE/CMD → Build → Image</text>
+
+    <path d="M360,214 L380,214" stroke="currentColor" stroke-opacity=".4" marker-end="url(#s2a)"/>
+    <rect x="384" y="194" width="356" height="40" rx="6" fill="var(--extra-bg)" stroke="var(--extra)"/>
+    <text x="562" y="212" text-anchor="middle" font-weight="700" fill="var(--extra)">Container lifecycle</text>
+    <text x="562" y="226" text-anchor="middle" font-size="9">created → running ↔ paused ↔ stopped → deleted</text>
+
+    <defs><marker id="s2a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>แผนภาพนี้ผมวาดขึ้นเองเพื่อเชื่อมโยงภาพรวมทั้งบท ไม่ได้อิงจากสไลด์หน้าใดหน้าหนึ่งโดยเฉพาะ — เริ่มจากคำถาม "container ต่างจาก VM ยังไง" นำไปสู่มาตรฐาน OCI ที่ Docker implement โดยใช้กลไก kernel (namespace+cgroups) จัดการ isolation และ image layer จัดการการเก็บข้อมูล ก่อนไล่ตามลำดับ Dockerfile → build → lifecycle</figcaption>
+</figure>
+
 <p>container ≠ cloud native — container แค่ห่อแอปเดิม ส่วน cloud native ต้อง rearchitect แอปใหม่เป็น microservice ทั้งหมด container คือหน่วย lightweight + portable + self-contained จุดเด่นหลักคือ "build once, run anywhere"</p>
 
 <div class="tablewrap">
@@ -128,6 +228,54 @@
 </ul>
 
 <h3 id="s1-3">1.3 บทที่ 3 — Kubernetes</h3>
+
+<figure>
+<svg viewBox="0 0 780 270" role="img" aria-labelledby="fig-s1-3">
+  <title id="fig-s1-3">แผนที่ความคิดบทที่ 3 — เชื่อมโยงแนวคิด Kubernetes</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <rect x="20" y="14" width="230" height="58" rx="6" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="135" y="34" text-anchor="middle" font-weight="700" fill="var(--info)">Control Plane</text>
+    <text x="135" y="48" text-anchor="middle" font-size="9">apiserver · etcd · scheduler</text>
+    <text x="135" y="60" text-anchor="middle" font-size="9">controller-manager</text>
+
+    <path d="M250,43 L286,43" stroke="currentColor" marker-end="url(#s3a)"/>
+    <path d="M286,50 L250,50" stroke="currentColor" marker-end="url(#s3a)"/>
+
+    <rect x="290" y="14" width="200" height="58" rx="6" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="390" y="34" text-anchor="middle" font-weight="700" fill="var(--ok)">Worker Node</text>
+    <text x="390" y="48" text-anchor="middle" font-size="9">kubelet · kube-proxy</text>
+    <text x="390" y="60" text-anchor="middle" font-size="9">container runtime (CRI/CNI/CSI)</text>
+
+    <path d="M390,72 L390,104" stroke="currentColor" marker-end="url(#s3a)"/>
+    <rect x="310" y="108" width="160" height="36" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="390" y="130" text-anchor="middle" font-weight="700">Pod</text>
+
+    <path d="M470,126 L506,126" stroke="currentColor" stroke-opacity=".5" marker-end="url(#s3a)"/>
+    <rect x="510" y="104" width="230" height="44" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="625" y="122" text-anchor="middle" font-weight="700">Workload</text>
+    <text x="625" y="136" text-anchor="middle" font-size="8.5">Deployment/StatefulSet/DaemonSet/Job/CronJob</text>
+
+    <path d="M390,144 L390,180" stroke="currentColor" stroke-opacity=".5" marker-end="url(#s3a)"/>
+    <rect x="230" y="184" width="200" height="40" rx="6" fill="var(--warn-bg)" stroke="var(--warn)"/>
+    <text x="330" y="202" text-anchor="middle" font-weight="700" fill="var(--warn)">Service / Ingress</text>
+    <text x="330" y="216" text-anchor="middle" font-size="8.5">Layer 4 (ClusterIP/NodePort/LB) · Layer 7</text>
+
+    <path d="M450,204 L470,204" stroke="currentColor" stroke-opacity=".5" marker-end="url(#s3a)"/>
+    <rect x="474" y="184" width="220" height="40" rx="6" fill="var(--extra-bg)" stroke="var(--extra)"/>
+    <text x="584" y="202" text-anchor="middle" font-weight="700" fill="var(--extra)">ConfigMap/Secret/Volume</text>
+    <text x="584" y="216" text-anchor="middle" font-size="8.5">PV/PVC/StorageClass</text>
+
+    <path d="M625,148 L625,180" stroke="currentColor" stroke-opacity=".4" marker-end="url(#s3a)"/>
+    <rect x="20" y="228" width="490" height="36" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="265" y="243" text-anchor="middle" font-weight="700">HPA</text>
+    <text x="265" y="257" text-anchor="middle" font-size="8.5">ปรับจำนวน replica ตาม metric — ทำงานคู่กับ Workload เสมอ</text>
+    <path d="M510,240 L758,240 L758,126 L742,126" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="3,3" marker-end="url(#s3a)"/>
+
+    <defs><marker id="s3a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>แผนภาพนี้ผมวาดขึ้นเองเพื่อเชื่อมโยงภาพรวมทั้งบท ไม่ได้อิงจากสไลด์หน้าใดหน้าหนึ่งโดยเฉพาะ — Control plane สั่งงาน worker node ให้รัน Pod ซึ่งถูกครอบด้วย Workload ชนิดต่างๆ, เปิดให้เข้าถึงผ่าน Service/Ingress, ผูกข้อมูล/คอนฟิกผ่าน ConfigMap/Secret/Volume และปรับขนาดอัตโนมัติด้วย HPA</figcaption>
+</figure>
 
 <p>Kubernetes มาจาก Borg ของ Google เปิดตัว v1.0 วันที่ 22 กรกฎาคม 2015 และเป็นโครงการแรกของ CNCF — Control plane (master node) มี 4 ตัว: kube-apiserver (ประตูเข้าออก), etcd (ความจำ), kube-scheduler (เลือก node), kube-controller-manager (คอยเช็คให้ตรงเป้า) ส่วน Worker node มี kubelet, kube-proxy, container runtime เชื่อมกับระบบภายนอกผ่านมาตรฐาน CRI/CNI/CSI</p>
 
@@ -187,6 +335,60 @@
 
 <h3 id="s1-4">1.4 บทที่ 4 — Huawei Cloud Container Services</h3>
 
+<figure>
+<svg viewBox="0 0 760 240" role="img" aria-labelledby="fig-s1-4">
+  <title id="fig-s1-4">แผนที่ความคิดบทที่ 4 — เชื่อมโยงแนวคิด Huawei Cloud Container Services</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <rect x="20" y="16" width="150" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="95" y="36" text-anchor="middle" font-weight="700">SWR</text>
+    <text x="95" y="50" text-anchor="middle" font-size="8.5">image registry</text>
+
+    <path d="M170,39 L200,39" stroke="currentColor" marker-end="url(#s4a)"/>
+
+    <rect x="204" y="10" width="150" height="56" rx="6" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="279" y="30" text-anchor="middle" font-weight="700" fill="var(--info)">CCE</text>
+    <text x="279" y="44" text-anchor="middle" font-size="8.5">hosted K8s</text>
+    <text x="279" y="56" text-anchor="middle" font-size="8.5">ต้องสร้าง cluster</text>
+
+    <path d="M354,39 L384,39" stroke="currentColor" stroke-opacity=".4"/>
+    <rect x="204" y="76" width="150" height="46" rx="6" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="279" y="96" text-anchor="middle" font-weight="700" fill="var(--ok)">CCE Turbo</text>
+    <text x="279" y="110" text-anchor="middle" font-size="8.5">เร่ง compute/net/sched/security</text>
+
+    <rect x="388" y="10" width="180" height="56" rx="6" fill="var(--warn-bg)" stroke="var(--warn)"/>
+    <text x="478" y="30" text-anchor="middle" font-weight="700" fill="var(--warn)">CCI</text>
+    <text x="478" y="44" text-anchor="middle" font-size="8.5">serverless — ไม่ต้องสร้าง cluster</text>
+    <text x="478" y="56" text-anchor="middle" font-size="8.5">Volcano scheduling, Kata containers</text>
+
+    <path d="M279,66 L279,90" stroke="currentColor" stroke-opacity=".4"/>
+    <path d="M279,122 L279,150" stroke="currentColor" marker-end="url(#s4a)"/>
+    <path d="M478,66 L478,150" stroke="currentColor" marker-end="url(#s4a)"/>
+
+    <rect x="204" y="154" width="150" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="279" y="174" text-anchor="middle" font-weight="700">Network Model</text>
+    <text x="279" y="188" text-anchor="middle" font-size="8.5">VPC/Tunnel/Cloud Native 2.0</text>
+
+    <rect x="388" y="154" width="180" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="478" y="174" text-anchor="middle" font-weight="700">Mandatory Add-ons</text>
+    <text x="478" y="188" text-anchor="middle" font-size="8.5">CoreDNS · Everest · Yangtse</text>
+
+    <path d="M568,177 L600,177" stroke="currentColor" stroke-opacity=".4" marker-end="url(#s4a)"/>
+    <rect x="604" y="94" width="136" height="106" rx="6" fill="var(--extra-bg)" stroke="var(--extra)"/>
+    <text x="672" y="114" text-anchor="middle" font-weight="700" fill="var(--extra)">Migration</text>
+    <text x="672" y="128" text-anchor="middle" font-size="8.5">Auto Scaling</text>
+    <text x="672" y="142" text-anchor="middle" font-size="8.5">Traffic Mgmt</text>
+    <text x="672" y="156" text-anchor="middle" font-size="8.5">Hybrid Cloud</text>
+    <text x="672" y="170" text-anchor="middle" font-size="8.5">DevOps (SWR)</text>
+
+    <rect x="20" y="204" width="720" height="26" rx="4" fill="none" stroke="currentColor" stroke-opacity=".35"/>
+    <text x="380" y="221" text-anchor="middle" font-size="9.5">CCE/CCE Turbo ต้องเลือก Network Model ตอนสร้าง cluster — แก้ทีหลังไม่ได้เด็ดขาด</text>
+
+    <defs><marker id="s4a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>แผนภาพนี้ผมวาดขึ้นเองเพื่อเชื่อมโยงภาพรวมทั้งบท ไม่ได้อิงจากสไลด์หน้าใดหน้าหนึ่งโดยเฉพาะ — SWR เก็บ image ให้ CCE/CCE Turbo/CCI ดึงไปใช้ CCE/CCE Turbo ต้องตั้ง network model + add-on ตอนสร้าง cluster ส่วน CCI ไม่ต้องสร้าง cluster เลย ทั้งหมดถูกนำไปใช้จริงผ่าน migration solution</figcaption>
+</figure>
+
 <p>3 บริการหลัก: CCE = hosted Kubernetes ต้องสร้าง cluster เอง (Huawei ดูแล master), CCI = serverless ไม่ต้องสร้าง cluster เลย, SWR = private image registry — CCE คิดค่าใช้จ่ายหน่วยชั่วโมง ส่วน CCI คิดหน่วยวินาที (core-hour + GiB-hour)</p>
 
 <div class="tablewrap">
@@ -235,6 +437,52 @@
 
 <h3 id="s1-5">1.5 บทที่ 5 — Microservice Architecture (ออกซ้ำมากที่สุด)</h3>
 
+<figure>
+<svg viewBox="0 0 760 240" role="img" aria-labelledby="fig-s1-5">
+  <title id="fig-s1-5">แผนที่ความคิดบทที่ 5 — เชื่อมโยงแนวคิด Microservice Architecture</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <rect x="20" y="20" width="130" height="42" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="85" y="38" text-anchor="middle" font-weight="700">Monolith</text>
+    <text x="85" y="52" text-anchor="middle" font-size="8.5">ก้อนเดียว</text>
+
+    <path d="M150,41 L180,41" stroke="currentColor" marker-end="url(#s5a)"/>
+    <rect x="184" y="20" width="130" height="42" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="249" y="38" text-anchor="middle" font-weight="700">SOA</text>
+    <text x="249" y="52" text-anchor="middle" font-size="8.5">ESB เป็นคอขวด</text>
+
+    <path d="M314,41 L344,41" stroke="currentColor" marker-end="url(#s5a)"/>
+    <rect x="348" y="14" width="180" height="54" rx="6" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="438" y="34" text-anchor="middle" font-weight="700" fill="var(--info)">Microservice</text>
+    <text x="438" y="48" text-anchor="middle" font-size="8.5">service gateway รับจากนอก</text>
+    <text x="438" y="59" text-anchor="middle" font-size="8.5">ภายในคุยกันตรง</text>
+
+    <path d="M438,68 L438,100" stroke="currentColor" marker-end="url(#s5a)"/>
+    <rect x="300" y="104" width="280" height="42" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="440" y="122" text-anchor="middle" font-weight="700">Cross-cutting capabilities</text>
+    <text x="440" y="136" text-anchor="middle" font-size="8.5">registry/discovery · gateway · config center · LB/circuit-breaker · tracing</text>
+
+    <path d="M440,146 L440,178" stroke="currentColor" marker-end="url(#s5a)"/>
+    <rect x="150" y="182" width="230" height="46" rx="6" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="265" y="200" text-anchor="middle" font-weight="700" fill="var(--ok)">Intrusive</text>
+    <text x="265" y="214" text-anchor="middle" font-size="8.5">ฝัง SDK — Spring Cloud/ServiceComb/Dubbo</text>
+
+    <text x="440" y="205" text-anchor="middle" font-size="10">vs</text>
+
+    <rect x="500" y="182" width="230" height="46" rx="6" fill="var(--warn-bg)" stroke="var(--warn)"/>
+    <text x="615" y="200" text-anchor="middle" font-weight="700" fill="var(--warn)">Non-intrusive</text>
+    <text x="615" y="214" text-anchor="middle" font-size="8.5">sidecar — Istio/ASM (ดูบทที่ 6)</text>
+
+    <path d="M265,182 L265,150" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="3,3"/>
+    <path d="M20,80 L20,205 L148,205" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-dasharray="3,3" marker-end="url(#s5a)"/>
+    <text x="20" y="76" font-size="8.5">ServiceStage</text>
+    <text x="20" y="90" font-size="8.5">(deploy CCE/ECS/CCI)</text>
+
+    <defs><marker id="s5a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>แผนภาพนี้ผมวาดขึ้นเองเพื่อเชื่อมโยงภาพรวมทั้งบท ไม่ได้อิงจากสไลด์หน้าใดหน้าหนึ่งโดยเฉพาะ — วิวัฒนาการจาก monolith ผ่าน SOA มาถึง microservice ทำให้ต้องมี cross-cutting capabilities แล้วเลือกระหว่าง intrusive กับ non-intrusive governance (จุดที่ข้อสอบชอบถามซ้ำที่สุดของบทนี้) ก่อนนำไป deploy จริงผ่าน ServiceStage</figcaption>
+</figure>
+
 <p>วิวัฒนาการ 3 ยุค: Monolithic (ก้อนเดียว database เดียว) → SOA (แยกฐานข้อมูลตามระบบ แต่ทุกอย่างต้องผ่าน ESB ตัวกลาง — ESB scale เชิงเส้นได้จำกัดและกลายเป็นคอขวด) → Microservice (ใช้ service gateway รับ request จากภายนอกเท่านั้น บริการภายในคุยกันตรง)</p>
 
 <ul>
@@ -269,6 +517,48 @@
 
 <h3 id="s1-6">1.6 บทที่ 6 — Istio</h3>
 
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-s1-6">
+  <title id="fig-s1-6">แผนที่ความคิดบทที่ 6 — เชื่อมโยงแนวคิด Istio</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <rect x="20" y="20" width="200" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="120" y="38" text-anchor="middle" font-weight="700">วิวัฒนาการ (บทที่ 5)</text>
+    <text x="120" y="52" text-anchor="middle" font-size="8.5">SDK (intrusive) → sidecar</text>
+
+    <path d="M220,43 L256,43" stroke="currentColor" marker-end="url(#s6a)"/>
+    <rect x="260" y="14" width="210" height="58" rx="6" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="365" y="34" text-anchor="middle" font-weight="700" fill="var(--info)">Service Mesh</text>
+    <text x="365" y="48" text-anchor="middle" font-size="8.5">infra layer จัดการ traffic</text>
+    <text x="365" y="60" text-anchor="middle" font-size="8.5">แอปไม่รู้ตัวเลย (non-intrusive)</text>
+
+    <path d="M470,43 L500,43" stroke="currentColor" marker-end="url(#s6a)"/>
+    <rect x="504" y="10" width="236" height="66" rx="6" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="622" y="28" text-anchor="middle" font-weight="700" fill="var(--ok)">Istio Architecture</text>
+    <text x="622" y="42" text-anchor="middle" font-size="8.5">Data plane: Envoy sidecar</text>
+    <text x="622" y="54" text-anchor="middle" font-size="8.5">Control plane: istiod</text>
+    <text x="622" y="66" text-anchor="middle" font-size="8.5">(Pilot · Citadel · Galley)</text>
+
+    <path d="M622,76 L622,108" stroke="currentColor" marker-end="url(#s6a)"/>
+    <rect x="440" y="112" width="300" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="590" y="130" text-anchor="middle" font-weight="700">CRD หลัก</text>
+    <text x="590" y="144" text-anchor="middle" font-size="8.5">Gateway → VirtualService → DestinationRule (+ ServiceEntry)</text>
+
+    <path d="M590,158 L590,190" stroke="currentColor" marker-end="url(#s6a)"/>
+    <rect x="340" y="194" width="230" height="46" rx="6" fill="var(--warn-bg)" stroke="var(--warn)"/>
+    <text x="455" y="212" text-anchor="middle" font-weight="700" fill="var(--warn)">7 Traffic Policies</text>
+    <text x="455" y="226" text-anchor="middle" font-size="8.5">LB · routing · circuit breaking · grayscale</text>
+
+    <path d="M574,217 L604,217" stroke="currentColor" stroke-opacity=".5" marker-end="url(#s6a)"/>
+    <rect x="608" y="194" width="132" height="46" rx="6" fill="var(--extra-bg)" stroke="var(--extra)"/>
+    <text x="674" y="212" text-anchor="middle" font-weight="700" fill="var(--extra)">ASM</text>
+    <text x="674" y="226" text-anchor="middle" font-size="8.5">Huawei ต่อยอด Istio</text>
+
+    <defs><marker id="s6a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>แผนภาพนี้ผมวาดขึ้นเองเพื่อเชื่อมโยงภาพรวมทั้งบท ไม่ได้อิงจากสไลด์หน้าใดหน้าหนึ่งโดยเฉพาะ — ต่อจากวิวัฒนาการ non-intrusive ในบทที่ 5 มาสู่แนวคิด service mesh ที่ Istio implement ด้วย data/control plane ตั้งค่าผ่าน CRD เพื่อเปิดใช้ traffic policy ต่างๆ และ Huawei นำไปต่อยอดเป็น ASM</figcaption>
+</figure>
+
 <p>วิวัฒนาการ 3 ยุค: ฝังโค้ด → SDK (ผูกภาษา, intrusive) → sidecar/service mesh (ไม่ผูกภาษา, non-intrusive) — คำคู่นี้คือแก่นที่ข้อสอบชอบถามซ้ำที่สุด Istio เกิดปี 2017 จาก Google/IBM/Lyft สถาปัตยกรรมแบ่งเป็น <strong>data plane</strong> (Envoy sidecar คุม traffic จริง) กับ <strong>control plane</strong> (istiod ตั้งค่าให้ data plane — รวม Pilot/Citadel/Galley)</p>
 
 <div class="tablewrap">
@@ -292,6 +582,49 @@
 </ul>
 
 <h3 id="s1-7">1.7 บทที่ 7 — Cloud Native DevSecOps</h3>
+
+<figure>
+<svg viewBox="0 0 760 250" role="img" aria-labelledby="fig-s1-7">
+  <title id="fig-s1-7">แผนที่ความคิดบทที่ 7 — เชื่อมโยงแนวคิด Cloud Native DevSecOps</title>
+  <g font-family="inherit" fill="currentColor" font-size="10.5">
+    <rect x="20" y="20" width="170" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="105" y="38" text-anchor="middle" font-weight="700">Agile/DevOps</text>
+    <text x="105" y="52" text-anchor="middle" font-size="8.5">สืบทอดจาก TQM/Kaizen/lean/ITIL</text>
+
+    <path d="M190,43 L226,43" stroke="currentColor" marker-end="url(#s7a)"/>
+    <rect x="230" y="14" width="210" height="58" rx="6" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="335" y="34" text-anchor="middle" font-weight="700" fill="var(--info)">DevOps Lifecycle</text>
+    <text x="335" y="48" text-anchor="middle" font-size="8.5">Planning → ... → O&amp;M</text>
+    <text x="335" y="60" text-anchor="middle" font-size="8.5">CI ⊂ CD (CD ครอบคลุมกว้างกว่า)</text>
+
+    <path d="M440,43 L470,43" stroke="currentColor" marker-end="url(#s7a)"/>
+    <rect x="474" y="10" width="266" height="66" rx="6" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="607" y="28" text-anchor="middle" font-weight="700" fill="var(--ok)">HE2E Framework</text>
+    <text x="607" y="42" text-anchor="middle" font-size="8.5">CodeArts (dev/deploy)</text>
+    <text x="607" y="54" text-anchor="middle" font-size="8.5">+ ServiceStage (governance)</text>
+    <text x="607" y="66" text-anchor="middle" font-size="8.5">+ AOM/LTS (O&amp;M)</text>
+
+    <path d="M607,76 L607,108" stroke="currentColor" marker-end="url(#s7a)"/>
+    <rect x="440" y="112" width="300" height="46" rx="6" fill="var(--warn-bg)" stroke="var(--warn)"/>
+    <text x="590" y="130" text-anchor="middle" font-weight="700" fill="var(--warn)">Shift-left Security</text>
+    <text x="590" y="144" text-anchor="middle" font-size="8.5">Planning(PIA) → Coding → Verification → Release</text>
+
+    <path d="M440,135 L410,135" stroke="currentColor" stroke-opacity=".4" marker-end="url(#s7a)"/>
+    <rect x="240" y="112" width="164" height="46" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="322" y="130" text-anchor="middle" font-weight="700">DevOps O&amp;M</text>
+    <text x="322" y="144" text-anchor="middle" font-size="8.5">HA · success rate · efficiency (AOM)</text>
+
+    <path d="M322,158 L322,190" stroke="currentColor" stroke-opacity=".4" marker-end="url(#s7a)"/>
+    <path d="M590,158 L590,190" stroke="currentColor" stroke-opacity=".4" marker-end="url(#s7a)"/>
+    <rect x="180" y="194" width="440" height="44" rx="6" fill="var(--extra-bg)" stroke="var(--extra)"/>
+    <text x="400" y="212" text-anchor="middle" font-weight="700" fill="var(--extra)">Serverless (วิวัฒนาการล่าสุด)</text>
+    <text x="400" y="226" text-anchor="middle" font-size="8.5">event-driven, NoOps, BaaS/FaaS (FunctionGraph)</text>
+
+    <defs><marker id="s7a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="currentColor"/></marker></defs>
+  </g>
+</svg>
+<figcaption>แผนภาพนี้ผมวาดขึ้นเองเพื่อเชื่อมโยงภาพรวมทั้งบท ไม่ได้อิงจากสไลด์หน้าใดหน้าหนึ่งโดยเฉพาะ — วัฒนธรรม Agile/DevOps ขับเคลื่อน DevOps lifecycle ที่ Huawei ทำให้เป็นจริงผ่าน HE2E framework พร้อมฝัง security ทุก phase (shift-left) และดูแลระบบต่อเนื่องด้วย DevOps O&amp;M ก่อนปิดท้ายด้วยวิวัฒนาการล่าสุดคือ serverless</figcaption>
+</figure>
 
 <p>Agile/DevOps ไม่ได้เกิดลอย ๆ แต่สืบทอดจาก TQM, Kaizen, lean, ITIL — DevOps lifecycle วนต่อเนื่อง Planning → Coding → Build → Verification → Release → Deployment → O&amp;M และ <strong>CD ครอบคลุมกว้างกว่า CI เสมอ</strong> เพราะ CD เป็นส่วนขยายของ CI</p>
 
