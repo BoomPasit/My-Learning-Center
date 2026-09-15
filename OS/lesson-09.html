@@ -1,0 +1,1610 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 9: Main Memory — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 9</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจาก <code>ch9.pdf</code> 67 หน้า + <code>Extra 9.X: Main Memory.pdf</code> 39 หน้า (รวม 106 หน้า)<br>
+    Silberschatz, Galvin &amp; Gagne, 10th Ed. ©2018
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 9: Main Memory</h1>
+<p class="subtitle">การจัดการหน่วยความจำหลัก — จาก base/limit ตัวเดียว ไปจนถึง paging หลายระดับที่ใช้จริงใน Intel และ ARM</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>ch9.pdf</code> ทั้ง 67 หน้า และ <code>01204332 Extra 9.X: Main Memory.pdf</code> ทั้ง 39 หน้า (โดย อ.ชวนัส นาคะสรรค์) รวมเนื้อหาทั้งสองแหล่งเข้าด้วยกันเป็นเนื้อเรื่องเดียว · อ้างอิง Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018 · วิชา 01204332 Operating Systems</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p>
+  <p>บทนี้เขียนแบบ <strong>กระชับกว่าบทก่อนหน้า</strong> — อธิบายครบทุกสไลด์แต่ตัดคำซ้ำออก เน้นสูตร ตัวอย่างคำนวณ และไดอะแกรมที่วาดใหม่ทั้งหมด (ไม่แปะภาพสไลด์) เนื้อหาจากเอกสารเสริม (Extra 9.X) ถูกผสมเข้าเนื้อเรื่องหลักตรงจุดที่เกี่ยวข้อง ไม่ได้แยกกล่องต่างหาก เพราะเป็นเนื้อหาเสริมความเข้าใจเรื่องเดียวกัน</p>
+  <p>กล่องสี: <span style="color:var(--info)"><strong>ฟ้า</strong></span> = เป้าหมายการเรียนรู้ · <span style="color:var(--ok)"><strong>เขียว</strong></span> = สรุปท้ายหัวข้อ · <span style="color:var(--warn)"><strong>เหลือง</strong></span> = จุดที่มักเข้าใจผิดหรือสไลด์คลุมเครือ</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบาย base/limit register, address binding และ MMU ได้</li>
+    <li>คำนวณ internal fragmentation, effective access time (EAT), และเวลา context switch ที่มี swapping ได้</li>
+    <li>อธิบายกลไก paging ตั้งแต่ address translation พื้นฐาน ไปจนถึง multilevel/hashed/inverted page table</li>
+    <li>อธิบาย TLB และคำนวณขนาด TLB ได้</li>
+    <li>เปรียบเทียบการจัดการหน่วยความจำของ Intel IA-32/x86-64 และ ARM ได้</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> พื้นฐานของการจัดการหน่วยความจำ</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไมต้องมี memory protection และ base/limit register ทำงานอย่างไร</li>
+    <li>แยกความแตกต่างของ address binding ทั้ง 3 ช่วงเวลาได้</li>
+    <li>อธิบาย MMU, dynamic loading และ dynamic linking ได้</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 ทำไมต้องมีการจัดการหน่วยความจำ</h3>
+
+<p>สไลด์ 9.3–9.4 เริ่มจากข้อเท็จจริงพื้นฐาน: โปรแกรมต้องถูกโหลดจากดิสก์เข้าหน่วยความจำก่อนจึงจะรันได้ เพราะ <strong>CPU เข้าถึงได้โดยตรงแค่ registers กับ main memory</strong> เท่านั้น — คำสั่งอ้างอิง disk หรืออุปกรณ์อื่นล้วนต้องผ่าน I/O ก่อน register เข้าถึงได้ในเวลาไม่เกิน 1 clock cycle แต่ main memory ช้ากว่ามาก (หลาย cycle จนเกิด <em>stall</em>) จึงมี <strong>cache</strong> คั่นกลางเพื่อลดช่องว่างความเร็วนี้</p>
+
+<p>ปัญหาที่ตามมาคือ: ถ้าหลายโพรเซสอยู่ในหน่วยความจำพร้อมกัน จะป้องกันไม่ให้โพรเซสหนึ่งไปยุ่งกับพื้นที่ของอีกโพรเซสหรือของ OS เองได้อย่างไร? เอกสารเสริมอธิบายภาพนี้ตรงไปตรงมา: ถ้าไม่มีการป้องกันเลย (naive memory) โค้ดของ Process 2 ที่คำนวณ physical address ผิดพลาดหรือจงใจ ก็สามารถเขียนทับ Process อื่นหรือแม้แต่ OS ได้ตรง ๆ โดยไม่มีอะไรทัดทาน — นี่คือเหตุผลที่ต้องมีกลไกป้องกันในหัวข้อถัดไป</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.1",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใด CPU จึงต้องมี cache คั่นระหว่าง register กับ main memory",
+      "options": [
+        {
+          "t": "เพราะ main memory เข้าถึงช้ากว่า register มาก การรอทุกครั้งจะทำให้ CPU เกิด stall บ่อย",
+          "why": "ถูกต้อง — สไลด์ 9.3 ระบุว่า register access ใช้ 1 clock หรือน้อยกว่า ส่วน main memory ใช้หลาย cycle จนเกิด stall cache จึงช่วยลดจำนวนครั้งที่ต้องรอ main memory"
+        },
+        {
+          "t": "เพราะ CPU ไม่สามารถเข้าถึง main memory ได้โดยตรงเลย ต้องผ่าน cache เท่านั้น",
+          "why": "ผิด — สไลด์ระบุว่า register กับ main memory คือสิ่งที่ CPU เข้าถึงได้โดยตรง cache เป็นตัวช่วยเรื่องความเร็ว ไม่ใช่ทางผ่านบังคับ"
+        },
+        {
+          "t": "เพราะ main memory มีขนาดเล็กเกินไปสำหรับเก็บโปรแกรมทั้งหมด",
+          "why": "ผิด — ขนาดไม่ใช่เหตุผลที่สไลด์กล่าวถึง ประเด็นคือความเร็วในการเข้าถึง ไม่ใช่ความจุ"
+        },
+        {
+          "t": "เพราะกฎการออกแบบสถาปัตยกรรมกำหนดให้ทุกระบบต้องมี cache",
+          "why": "ผิด — ไม่มีข้อความเชิงกฎเกณฑ์แบบนี้ในสไลด์ เหตุผลคือประสิทธิภาพล้วน ๆ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าไม่มีกลไกป้องกันหน่วยความจำใด ๆ เลย โพรเซสหนึ่งสามารถคำนวณ physical address แล้วเขียนทับข้อมูลของโพรเซสอื่นหรือของ OS ได้โดยตรง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามภาพ naive memory ในเอกสารเสริม เมื่อไม่มี base/limit หรือ MMU คอย check เลย ที่อยู่ที่คำนวณผิดหรือจงใจจะไปเขียนทับพื้นที่อื่นได้ทันทีโดยไม่มีการ trap"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — กรณีไม่มีการป้องกันเลย (naive memory) คือสถานการณ์ที่อันตรายที่สุด เพราะไม่มีกลไกใดตรวจสอบขอบเขตของ address เลย"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 Base and Limit Registers</h3>
+
+<p>สไลด์ 9.4–9.6 เสนอทางแก้ขั้นแรก: ใช้ <strong>base register</strong> (ที่อยู่เริ่มต้นของโพรเซส) คู่กับ <strong>limit register</strong> (ขนาดของพื้นที่ที่โพรเซสใช้ได้) ทุกครั้งที่ CPU สร้าง address ในโหมดผู้ใช้ ฮาร์ดแวร์จะเช็คว่า <code>base ≤ address &lt; base + limit</code> หรือไม่ ถ้าไม่ผ่านจะ trap เป็น illegal addressing error ทันที คำสั่งที่โหลดค่าลงใน base/limit register เป็นคำสั่ง<strong>สิทธิพิเศษ</strong> (privileged) ที่โปรแกรมผู้ใช้เรียกเองไม่ได้</p>
+
+<p>เอกสารเสริมเพิ่มรายละเอียดที่สไลด์หลักไม่ได้พูดถึง: ค่า base และ limit ของแต่ละโพรเซสถูกเก็บไว้ใน <strong>PCB</strong> (Process Control Block) ของโพรเซสนั้น ซึ่งหมายความว่า <em>การป้องกันนี้เองก็กินพื้นที่หน่วยความจำ</em> (เก็บ PCB) — เป็นต้นทุนที่มักถูกมองข้าม วงจรตรวจสอบมี 2 จุดเปรียบเทียบ: <code>address ≥ base</code> และ <code>address &lt; base + limit</code> ถ้าไม่ผ่านข้อใดข้อหนึ่งจะ trap ทั้งคู่</p>
+
+<figure>
+<svg viewBox="0 0 720 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="blT blD">
+  <title id="blT">วงจรตรวจสอบ Base และ Limit Register</title>
+  <desc id="blD">CPU ส่ง address เข้าวงจรเปรียบเทียบสองจุด: address มากกว่าหรือเท่ากับ base หรือไม่ และ address น้อยกว่า base บวก limit หรือไม่ ถ้าผ่านทั้งสองจะเข้าถึง memory ได้ ถ้าไม่ผ่านจะ trap error</desc>
+  <rect x="10" y="100" width="90" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+  <text x="55" y="130" text-anchor="middle" font-size="14" fill="var(--fg)">CPU</text>
+  <line x1="100" y1="125" x2="180" y2="125" stroke="currentColor" stroke-width="2" marker-end="url(#ar9)"/>
+  <text x="140" y="115" text-anchor="middle" font-size="11" fill="var(--fg-soft)">address</text>
+
+  <polygon points="180,95 250,125 180,155 110,125" fill="var(--info-bg)" stroke="var(--info)"/>
+  <text x="180" y="129" text-anchor="middle" font-size="16" fill="var(--info)">≥</text>
+  <text x="180" y="80" text-anchor="middle" font-size="11" fill="var(--fg-soft)">base</text>
+
+  <line x1="250" y1="125" x2="330" y2="125" stroke="currentColor" stroke-width="2" marker-end="url(#ar9)"/>
+  <text x="290" y="115" text-anchor="middle" font-size="11" fill="var(--ok)">yes</text>
+
+  <polygon points="330,95 400,125 330,155 260,125" fill="var(--info-bg)" stroke="var(--info)"/>
+  <text x="330" y="129" text-anchor="middle" font-size="16" fill="var(--info)">&lt;</text>
+  <text x="330" y="80" text-anchor="middle" font-size="11" fill="var(--fg-soft)">base+limit</text>
+
+  <line x1="400" y1="125" x2="480" y2="125" stroke="currentColor" stroke-width="2" marker-end="url(#ar9)"/>
+  <text x="440" y="115" text-anchor="middle" font-size="11" fill="var(--ok)">yes</text>
+  <rect x="480" y="100" width="110" height="50" rx="6" fill="var(--ok-bg)" stroke="var(--ok)"/>
+  <text x="535" y="130" text-anchor="middle" font-size="13" fill="var(--ok)">เข้าถึง memory</text>
+
+  <line x1="180" y1="155" x2="180" y2="215" stroke="var(--bad)" stroke-width="2" marker-end="url(#ar9b)"/>
+  <line x1="330" y1="155" x2="330" y2="215" stroke="var(--bad)" stroke-width="2" marker-end="url(#ar9b)"/>
+  <rect x="130" y="215" width="270" height="35" rx="6" fill="var(--bad-bg)" stroke="var(--bad)"/>
+  <text x="265" y="237" text-anchor="middle" font-size="12" fill="var(--bad)">TRAP: illegal addressing error</text>
+
+  <defs>
+    <marker id="ar9" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="currentColor"/></marker>
+    <marker id="ar9b" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="var(--bad)"/></marker>
+  </defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 9.6: CPU ส่ง address เข้าเช็คสองเงื่อนไขก่อนถึง memory จริง ค่า base/limit มาจาก PCB ของโพรเซสที่กำลังรัน (ตามที่เอกสารเสริมเน้นย้ำ)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.2",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ค่าของ base register และ limit register ของแต่ละโพรเซสถูกเก็บไว้ที่ใด และมีผลอย่างไร",
+      "options": [
+        {
+          "t": "ไม่ถูกเก็บไว้ที่ใดเลย เพราะฮาร์ดแวร์คำนวณขึ้นใหม่ทุกครั้ง",
+          "why": "ผิด — ค่าต้องถูกเก็บไว้เพื่อให้ฮาร์ดแวร์เอามาเทียบได้ทุกครั้งที่เกิดการเข้าถึงหน่วยความจำ และต้องสลับค่าเมื่อ context switch ไปโพรเซสอื่น"
+        },
+        {
+          "t": "เก็บใน PCB ของโพรเซสนั้น ซึ่งหมายความว่ากลไกป้องกันนี้เองก็กินพื้นที่หน่วยความจำเพิ่มเติม",
+          "why": "ถูกต้อง — เอกสารเสริมชี้ว่าค่า base/limit มาจาก PCB2 (ตัวอย่างในภาพ) ซึ่งต้องใช้พื้นที่เก็บ ไม่ใช่กลไกที่ไม่มีต้นทุนเลย"
+        },
+        {
+          "t": "เก็บใน TLB ของ CPU เท่านั้น ไม่เกี่ยวกับโครงสร้างข้อมูลของ OS",
+          "why": "ผิด — TLB เป็นกลไกของ paging ที่จะกล่าวถึงภายหลัง ไม่เกี่ยวกับ base/limit register ซึ่งเป็นกลไกของ contiguous allocation"
+        },
+        {
+          "t": "เก็บในโปรแกรมผู้ใช้เอง ทำให้ผู้ใช้แก้ไขค่าได้อย่างอิสระ",
+          "why": "ผิด — คำสั่งโหลดค่า base/limit เป็นคำสั่งสิทธิพิเศษ (privileged) ผู้ใช้เรียกเองไม่ได้ และไม่ได้เก็บในโปรแกรมผู้ใช้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "วงจร base/limit ตรวจสอบเพียงเงื่อนไขเดียวคือ address ต้องน้อยกว่า limit เท่านั้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — ต้องตรวจสอบสองเงื่อนไข คือ address ≥ base และ address < base+limit ถ้าตรวจแค่เงื่อนไขเดียวจะป้องกัน under-base error ไม่ได้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — ต้องเช็คทั้งขอบล่าง (≥ base) และขอบบน (< base+limit) พร้อมกัน มิฉะนั้นจะพลาด error บางประเภทไป"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 Address Binding: สามช่วงเวลา</h3>
+
+<p>สไลด์ 9.6–9.9 อธิบายว่า address ในโปรแกรมถูกแทนต่างกันไปตามช่วงชีวิตของโปรแกรม: source code ใช้ symbolic address (ชื่อตัวแปร) → compiler แปลงเป็น relocatable address ("14 bytes จากจุดเริ่มโมดูลนี้") → linker/loader แปลงเป็น absolute address จริง (เช่น 74014) การ "bind" คือการแปลง address space หนึ่งไปยังอีก address space หนึ่ง ซึ่งเกิดได้ 3 ช่วง:</p>
+
+<ul>
+  <li><strong>Compile time</strong> — ถ้ารู้ตำแหน่งหน่วยความจำล่วงหน้าแน่นอน จะสร้าง absolute code ได้เลย แต่ถ้าตำแหน่งเริ่มต้นเปลี่ยน ต้อง compile ใหม่ทั้งหมด</li>
+  <li><strong>Load time</strong> — ถ้าไม่รู้ตำแหน่งตอน compile ต้องสร้าง relocatable code แล้วค่อยผูกตำแหน่งตอนโหลด</li>
+  <li><strong>Execution time</strong> — ผูกช้าที่สุด เผื่อโพรเซสถูกย้ายระหว่างรัน (ต้องมีฮาร์ดแวร์อย่าง base/limit register ช่วย)</li>
+</ul>
+
+<p>เอกสารเสริมขยายเรื่อง linking ให้ชัดขึ้น: <strong>compile-time relocation</strong> แปลงชื่อเป็น relative address แต่สิ่งที่ประกาศเป็น <code>extern</code> ยังไม่ถูก resolve — ทำให้ link ได้ แต่ <em>ยังไม่ทำให้โปรแกรม relocatable</em> ส่วน <strong>link-time relocation</strong> คล้ายกันแต่ทำงานข้ามหลายไฟล์ (เป็นจุดที่ตัวแปร <code>extern</code> ถูก resolve จริง) ผลลัพธ์คือ <strong>load module</strong> (เช่น ไฟล์ EXE, ELF) ที่อาจสร้างด้วย static หรือ relocatable address ก็ได้ ขั้นตอนทั้งหมดนี้แสดงเป็นไดอะแกรม multistep ในสไลด์ 9.9</p>
+
+<figure>
+<svg viewBox="0 0 480 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="msT msD">
+  <title id="msT">Multistep Processing ของโปรแกรม</title>
+  <desc id="msD">Source program ผ่าน compiler/assembler ได้ object module ผ่าน linkage editor รวมกับ object module อื่นได้ load module ผ่าน loader รวมกับ system library ได้ in-memory binary image ช่วง compile time, load time และ execution time (dynamic linking) กำกับไว้ข้างขวา</desc>
+  <g font-size="12" text-anchor="middle" fill="var(--fg)">
+    <rect x="150" y="10" width="140" height="34" rx="17" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="220" y="31">source program</text>
+    <line x1="220" y1="44" x2="220" y2="70" stroke="currentColor" marker-end="url(#ar9c)"/>
+
+    <rect x="150" y="70" width="140" height="34" rx="6" fill="var(--card)" stroke="var(--line)"/>
+    <text x="220" y="91">compiler/assembler</text>
+    <line x1="220" y1="104" x2="220" y2="130" stroke="currentColor" marker-end="url(#ar9c)"/>
+
+    <rect x="150" y="130" width="140" height="34" rx="17" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="220" y="151">object module</text>
+    <line x1="220" y1="164" x2="220" y2="190" stroke="currentColor" marker-end="url(#ar9c)"/>
+    <line x1="70" y1="190" x2="150" y2="164" stroke="currentColor" marker-end="url(#ar9c)"/>
+    <text x="55" y="180" font-size="11">static library</text>
+
+    <rect x="150" y="190" width="140" height="34" rx="6" fill="var(--card)" stroke="var(--line)"/>
+    <text x="220" y="211">linkage editor</text>
+    <line x1="220" y1="224" x2="220" y2="250" stroke="currentColor" marker-end="url(#ar9c)"/>
+
+    <rect x="150" y="250" width="140" height="34" rx="17" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="220" y="271">load module</text>
+    <line x1="220" y1="284" x2="220" y2="310" stroke="currentColor" marker-end="url(#ar9c)"/>
+    <line x1="70" y1="310" x2="150" y2="284" stroke="currentColor" marker-end="url(#ar9c)"/>
+    <text x="50" y="300" font-size="11">system library</text>
+
+    <rect x="150" y="310" width="140" height="34" rx="6" fill="var(--card)" stroke="var(--line)"/>
+    <text x="220" y="331">loader</text>
+    <line x1="220" y1="344" x2="220" y2="360" stroke="currentColor" marker-end="url(#ar9c)"/>
+    <line x1="70" y1="360" x2="150" y2="344" stroke="currentColor" marker-end="url(#ar9c)"/>
+    <text x="46" y="350" font-size="11">dynamic library</text>
+
+    <rect x="150" y="360" width="140" height="16" rx="6" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="220" y="372" font-size="11" fill="var(--ok)">in-memory image</text>
+  </g>
+  <g font-size="11" fill="var(--fg-soft)" text-anchor="start">
+    <text x="310" y="60">compile time</text>
+    <text x="310" y="220">load time</text>
+    <text x="310" y="368">execution time</text>
+  </g>
+  <defs><marker id="ar9c" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="currentColor"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 9.9 — เส้นทางจาก source program ถึง in-memory binary image ผ่าน 3 ช่วงเวลาของ address binding</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.3",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "compile-time relocation ต่างจาก link-time relocation อย่างไร ตามที่เอกสารเสริมอธิบาย",
+      "options": [
+        {
+          "t": "compile-time relocation เกิดหลัง link-time relocation เสมอ",
+          "why": "ผิด — ลำดับที่ถูกต้องคือ compile-time เกิดก่อน (ตอน compiler/assembler ทำงาน) แล้วจึงตามด้วย link-time (ตอน linker ทำงาน)"
+        },
+        {
+          "t": "link-time relocation ใช้ได้เฉพาะกับ dynamic library เท่านั้น",
+          "why": "ผิด — link-time relocation เกี่ยวกับการ resolve extern ข้ามไฟล์ objects ทั่วไป ไม่ได้จำกัดเฉพาะ dynamic library"
+        },
+        {
+          "t": "compile-time relocation แปลงชื่อเป็น relative address ภายในไฟล์เดียว แต่ยังไม่ resolve ตัวแปร extern ส่วน link-time relocation ทำงานข้ามหลายไฟล์และ resolve extern ให้เสร็จ",
+          "why": "ถูกต้อง — ตามที่เอกสารเสริมอธิบาย compile-time relocation ทำให้ link ได้แต่ยังไม่ relocatable เต็มที่ ส่วน link-time relocation คือจุดที่ extern ถูก resolve จริงข้ามไฟล์"
+        },
+        {
+          "t": "ทั้งสองแบบทำสิ่งเดียวกันทุกประการ ต่างกันแค่ชื่อเรียก",
+          "why": "ผิด — เอกสารเสริมแยกความแตกต่างชัดเจนว่า compile-time ทำงานในระดับไฟล์เดียวและยังไม่ resolve extern ส่วน link-time ทำงานข้ามไฟล์"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "การ bind address แบบ execution time ต้องอาศัยฮาร์ดแวร์ช่วย (เช่น base/limit register) เพราะโพรเซสอาจถูกย้ายระหว่างรัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 9.7 ระบุว่า execution-time binding ต้องมี hardware support สำหรับ address map เช่น base/limit register เพราะโพรเซสอาจถูกย้าย segment ระหว่างทำงาน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — สไลด์ระบุชัดว่า execution-time binding ต้องการ hardware support สำหรับ address maps การย้ายโพรเซสระหว่างรันโดยไม่มีฮาร์ดแวร์ช่วยจะทำให้ address ผิดพลาดทันที"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-4">1.4 Logical vs Physical Address และ MMU</h3>
+
+<p>สไลด์ 9.10–9.13 แยกคำสองคำที่มักสับสน: <strong>logical address</strong> (หรือ virtual address) คือ address ที่ CPU สร้างขึ้น ส่วน <strong>physical address</strong> คือ address จริงที่หน่วยความจำเห็น ถ้า binding เกิดตอน compile time หรือ load time ทั้งสองจะเหมือนกัน แต่ถ้า binding เกิดตอน execution time ทั้งสองจะต่างกัน — และนี่คือกรณีทั่วไปของระบบสมัยใหม่</p>
+
+<p>ตัวแปลงที่ทำหน้าที่นี้ตอน runtime คือ <strong>MMU (Memory-Management Unit)</strong> รูปแบบง่ายที่สุดคือ generalization ของ base register เรียกว่า <strong>relocation register</strong>: ค่าที่อยู่ในนั้นจะถูกบวกเข้ากับทุก address ที่โพรเซสสร้างขึ้นก่อนส่งไปหน่วยความจำจริง โปรแกรมผู้ใช้เห็นแต่ logical address เท่านั้น ไม่เคยเห็น physical address จริง ตัวอย่างในสไลด์: relocation register = 14000, CPU ส่ง logical address 346 → physical address ที่ได้ = 14000+346 = <strong>14346</strong></p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.4",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้า relocation register มีค่า 20000 และ CPU ส่ง logical address 555 physical address ที่ MMU คำนวณได้คือเท่าไร",
+      "answer": 20555,
+      "tol": 0,
+      "unit": "",
+      "explain": "MMU บวกค่า relocation register เข้ากับ logical address เสมอ: 20000 + 555 = 20555 ตามหลักการเดียวกับตัวอย่างในสไลด์ 9.13 (14000+346=14346)",
+      "wrongHint": "อย่าลืมว่า MMU แค่บวกตรง ๆ ไม่ได้คูณหรือมีการแปลงซับซ้อนแบบ paging"
+    },
+    {
+      "type": "mc",
+      "q": "ในกรณีใดที่ logical address และ physical address มีค่าเท่ากัน",
+      "options": [
+        {
+          "t": "เมื่อระบบมี MMU ที่ทำงานเร็วมากเท่านั้น",
+          "why": "ผิด — ความเร็วของ MMU ไม่เกี่ยวกับว่า logical และ physical address จะเท่ากันหรือไม่ ประเด็นอยู่ที่ช่วงเวลาของการ bind"
+        },
+        {
+          "t": "ไม่มีกรณีใดที่ address ทั้งสองเท่ากันได้เลยในระบบจริง",
+          "why": "ผิด — สไลด์ระบุชัดว่ามีกรณีที่เท่ากันได้ (compile-time และ load-time binding) แม้ในระบบสมัยใหม่ส่วนใหญ่จะใช้ execution-time binding ก็ตาม"
+        },
+        {
+          "t": "เมื่อ address binding เกิดตอน execution time เสมอ",
+          "why": "ผิด — execution-time binding คือกรณีที่ logical กับ physical address ต่าง กันตามสไลด์ ไม่ใช่กรณีที่เหมือนกัน"
+        },
+        {
+          "t": "เมื่อ address binding เกิดตอน compile time หรือ load time",
+          "why": "ถูกต้อง — สไลด์ 9.10 ระบุว่า logical และ physical address เหมือนกันในสองกรณีนี้ ต่างกันเฉพาะกรณี execution-time binding เท่านั้น"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-5">1.5 Dynamic Loading และ Dynamic Linking</h3>
+
+<p>สไลด์ 9.14 เสนอ <strong>dynamic loading</strong>: ไม่จำเป็นต้องโหลดทั้งโปรแกรมเข้าหน่วยความจำตั้งแต่ต้น รูทีนแต่ละตัวจะถูกโหลดก็ต่อเมื่อถูกเรียกใช้จริงเท่านั้น ทำให้ใช้พื้นที่คุ้มค่าขึ้น (รูทีนที่ไม่เคยถูกเรียกจะไม่ถูกโหลดเลย) เหมาะกับกรณีที่มีโค้ดจำนวนมากแต่ใช้น้อยครั้ง (เช่น error handler) วิธีนี้ไม่ต้องพึ่ง OS เลย เป็นเรื่องของการออกแบบโปรแกรม แต่ OS ช่วยได้ผ่าน library</p>
+
+<p>สไลด์ 9.15 เสนอ <strong>dynamic linking</strong>: เลื่อนการ link ไปจนถึง execution time ใช้โค้ดชิ้นเล็ก ๆ เรียกว่า <strong>stub</strong> เพื่อหา library routine ที่ต้องการในหน่วยความจำ เมื่อเจอแล้ว stub จะแทนที่ตัวเองด้วย address จริงของรูทีนนั้นแล้วรันต่อ ระบบนี้รู้จักกันในชื่อ <strong>shared libraries</strong> ข้อดีคือถ้า patch library กลาง ทุกโปรแกรมที่ใช้ library นั้นได้ประโยชน์ทันทีโดยไม่ต้อง compile ใหม่ (แต่ต้องระวังเรื่อง versioning)</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1</p>
+  <ul>
+    <li>Base/limit register ป้องกันการเข้าถึงนอกขอบเขต ค่าทั้งสองเก็บใน PCB — ทำ trap ถ้าหลุดขอบเขต</li>
+    <li>Address binding มี 3 ช่วง: compile time, load time, execution time — ยิ่งช้ายิ่งยืดหยุ่นแต่ต้องมีฮาร์ดแวร์ช่วย</li>
+    <li>MMU แปลง logical → physical address ด้วย relocation register (บวกตรง ๆ ในรูปแบบพื้นฐาน)</li>
+    <li>Dynamic loading โหลดรูทีนเมื่อถูกเรียกใช้ · Dynamic linking เลื่อนการ link ไปตอนรัน ผ่าน stub</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s2"><span class="num">2.</span> Contiguous Memory Allocation</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายกลไก variable partition และวิธีจัดสรรแบบ first/best/worst fit ได้</li>
+    <li>คำนวณและอธิบาย internal/external fragmentation รวมถึง 50-percent rule ได้</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 Partition แบบตายตัวและแบบผันแปร</h3>
+
+<p>สไลด์ 9.16–9.18 แบ่งหน่วยความจำเป็นสองส่วนหลัก: OS อยู่ใน low memory (พร้อม interrupt vector) ส่วนโพรเซสผู้ใช้อยู่ใน high memory แต่ละโพรเซสครองพื้นที่ต่อเนื่องกันเป็นก้อนเดียว (contiguous) ในรูปแบบ <strong>variable partition</strong> ขนาดของแต่ละ partition ปรับตามความต้องการของโพรเซสนั้นจริง ๆ พื้นที่ว่างที่ยังไม่ได้จัดสรรเรียกว่า <strong>hole</strong> ซึ่งกระจายอยู่ทั่วหน่วยความจำ เมื่อโพรเซสจบงาน hole ที่ติดกันจะถูกรวมเป็นก้อนใหญ่ขึ้น OS ต้องเก็บข้อมูลทั้ง allocated partition และ hole ตลอดเวลา</p>
+
+<p>เอกสารเสริมย้ำอีกครั้งว่าการป้องกันแบบ relocation register (คูณด้วยการบวก ไม่ใช่ paging) <strong>ไม่ป้องกัน over-limit error เอง</strong> ถ้าไม่มี limit register คู่กันไว้ตรวจสอบ — เช่น ถ้า limit=9000 แต่ logical address ที่ส่งมาคือ 9001 (มากกว่าหรือเท่ากับ limit) ต้อง trap ทันทีโดยไม่ส่งไปบวกกับ relocation register เลย</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.1",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในการจัดสรรแบบ variable partition เมื่อโพรเซสหนึ่งจบการทำงานและคืนพื้นที่ ระบบควรทำอย่างไรกับ hole ที่ติดกัน",
+      "options": [
+        {
+          "t": "รวม hole ที่ติดกันเป็นก้อนเดียวกัน เพื่อให้พร้อมรองรับโพรเซสใหม่ที่มีขนาดใหญ่ขึ้น",
+          "why": "ถูกต้อง — สไลด์ 9.18 ระบุว่า \"adjacent free partitions combined\" เพื่อลดปัญหา hole เล็ก ๆ กระจัดกระจาย"
+        },
+        {
+          "t": "ลบ hole นั้นทิ้งจากรายการทันที ไม่ต้องติดตามต่อ",
+          "why": "ผิด — hole ที่ว่างต้องถูกติดตามไว้ในรายการ free partition เพื่อใช้จัดสรรให้โพรเซสถัดไป ไม่ใช่ลบทิ้ง"
+        },
+        {
+          "t": "ปล่อย hole แต่ละก้อนแยกจากกันเสมอ ไม่รวมกัน เพื่อความง่ายในการติดตาม",
+          "why": "ผิด — สไลด์ระบุชัดว่าต้องรวม (combine) hole ที่ติดกัน ไม่ใช่ปล่อยแยกไว้เฉย ๆ"
+        },
+        {
+          "t": "ย้ายโพรเซสทุกตัวมาชิดกันทันทีโดยอัตโนมัติทุกครั้ง",
+          "why": "ผิด — การย้ายโพรเซสมาชิดกัน (compaction) เป็นเทคนิคแยกต่างหากที่ทำเป็นครั้งคราว ไม่ใช่การรวม hole ที่ติดกันธรรมดา และ compaction มีต้นทุนสูงจึงไม่ทำ \"ทุกครั้ง\""
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "การมี relocation register เพียงอย่างเดียว (ไม่มี limit register ตรวจสอบ) เพียงพอที่จะป้องกัน over-limit error ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — relocation register ทำหน้าที่บวกค่าอย่างเดียว ไม่ได้ตรวจสอบขอบเขต ต้องมี limit register แยกต่างหากคอยเช็คว่า address ไม่เกินขนาดที่กำหนดไว้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — ตามเอกสารเสริม ถ้า logical address เกิน limit (เช่น limit=9000 แต่ address=9001) ต้องมี limit register ตรวจจับและ trap ก่อนที่จะส่งไปบวกกับ relocation register"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 First-Fit, Best-Fit, Worst-Fit</h3>
+
+<p>สไลด์ 9.19 ตั้งคำถามคลาสสิก: มีคำขอขนาด <code>n</code> จะเลือก hole ไหนจากรายการ hole ว่างทั้งหมด? มี 3 กลยุทธ์:</p>
+
+<ul>
+  <li><strong>First-fit</strong> — จัดสรร hole แรกที่ใหญ่พอ (เร็วสุด ไม่ต้องค้นทั้งลิสต์)</li>
+  <li><strong>Best-fit</strong> — จัดสรร hole ที่เล็กที่สุดแต่ยังใหญ่พอ ต้องค้นทั้งลิสต์ (เว้นแต่เรียงตามขนาดไว้แล้ว) ได้ hole เหลือเล็กที่สุด</li>
+  <li><strong>Worst-fit</strong> — จัดสรร hole ที่ใหญ่ที่สุด ต้องค้นทั้งลิสต์เช่นกัน ได้ hole เหลือใหญ่ที่สุด</li>
+</ul>
+
+<p>สไลด์สรุปว่า first-fit และ best-fit ให้ผลดีกว่า worst-fit ทั้งด้านความเร็วและการใช้พื้นที่ แต่เอกสารเสริมชี้ปัญหาที่ซ่อนอยู่ของแต่ละแบบ: <strong>best-fit</strong> มักทิ้ง hole เศษเล็ก ๆ แทบมองไม่เห็นไว้ (เพราะเลือก hole ที่พอดีที่สุด) ซึ่งเล็กเกินกว่าจะใช้ประโยชน์อะไรได้อีก ส่วน <strong>worst-fit</strong> มีปัญหากลับกัน: มันลด hole ที่ใหญ่ที่สุดในระบบลงทุกครั้งที่จัดสรร แม้โพรเซสที่มาขอจะไม่ต้องการพื้นที่ใหญ่ขนาดนั้นเลยก็ตาม ตัวอย่างตัวเลข: มี hole ขนาด [1000, 500, 400, 300] ถ้า worst-fit จัดสรรให้โพรเซสขนาด 200 มันจะหักจาก hole ใหญ่สุด (1000) กลายเป็น [800, 500, 400, 300] — ทำให้ความสามารถ "รับโพรเซสก้อนใหญ่" ของระบบลดลงโดยไม่จำเป็น</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.2",
+  "questions": [
+    {
+      "type": "num",
+      "q": "มี hole ว่างขนาด [1000, 500, 400, 300] ถ้าใช้ worst-fit จัดสรรให้โพรเซสขนาด 150 hole ที่เหลือจากก้อนที่ถูกจัดสรรจะมีขนาดเท่าไร",
+      "answer": 850,
+      "tol": 0,
+      "unit": "",
+      "explain": "worst-fit เลือก hole ที่ใหญ่ที่สุดเสมอ คือ 1000 หักลบขนาดที่ขอ (150) เหลือ 1000-150=850 ตามแนวทางเดียวกับตัวอย่างในเอกสารเสริม (1000-200=800)",
+      "wrongHint": "อย่าลืมว่า worst-fit เลือกจาก hole ที่ใหญ่ที่สุดในลิสต์เสมอ (1000) ไม่ใช่ hole อื่น"
+    },
+    {
+      "type": "mc",
+      "q": "ปัญหาของ best-fit ที่เอกสารเสริมชี้ให้เห็นคืออะไร",
+      "options": [
+        {
+          "t": "มันทำงานช้าที่สุดในบรรดาสามกลยุทธ์เสมอ ไม่มีข้อยกเว้น",
+          "why": "ผิด — ความเร็วของ best-fit และ worst-fit ใกล้เคียงกัน (ต้องค้นทั้งลิสต์เหมือนกัน) สไลด์ระบุว่า first-fit และ best-fit ดีกว่า worst-fit ทั้งด้านความเร็วและการใช้พื้นที่ ไม่ได้บอกว่า best-fit ช้าที่สุด"
+        },
+        {
+          "t": "มันมักทิ้ง hole เศษเล็ก ๆ ที่แทบใช้ประโยชน์ไม่ได้ไว้ เพราะเลือก hole ที่พอดีกับขนาดคำขอที่สุด",
+          "why": "ถูกต้อง — เอกสารเสริมแสดงภาพว่าหลัง best-fit จัดสรร จะเหลือ hole บาง ๆ แทบมองไม่เห็น ซึ่งเล็กเกินกว่าจะรองรับโพรเซสอื่นได้อีก"
+        },
+        {
+          "t": "มันลด hole ที่ใหญ่ที่สุดในระบบลงทุกครั้งโดยไม่จำเป็น",
+          "why": "ผิด — นี่คือปัญหาของ worst-fit ไม่ใช่ best-fit best-fit เลือก hole เล็กสุดที่ยังพอดี ไม่ใช่ hole ใหญ่สุด"
+        },
+        {
+          "t": "มันไม่สามารถใช้ได้กับระบบที่มี hole มากกว่า 4 ก้อน",
+          "why": "ผิด — ไม่มีข้อจำกัดเรื่องจำนวน hole ในทั้งสามกลยุทธ์ เอกสารเสริมใช้ตัวอย่าง 4 hole เพื่อความง่ายในการอธิบาย ไม่ใช่ข้อจำกัดของอัลกอริทึม"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 Fragmentation และ Compaction</h3>
+
+<p>สไลด์ 9.20 แยก fragmentation เป็น 2 แบบ: <strong>External fragmentation</strong> — พื้นที่ว่างรวมกันพอสำหรับคำขอ แต่ไม่ต่อเนื่องกัน (กระจัดกระจายเป็น hole เล็ก ๆ) กับ <strong>Internal fragmentation</strong> — พื้นที่ที่จัดสรรให้ใหญ่กว่าที่ขอจริงเล็กน้อย ส่วนต่างนั้นอยู่ภายใน partition แต่ไม่ได้ถูกใช้ วิเคราะห์ทางสถิติของ first-fit พบว่า จาก N บล็อกที่จัดสรร จะสูญเสียไปกับ fragmentation ราว 0.5N บล็อก และในจำนวนนั้น 1 ใน 3 อาจใช้งานไม่ได้เลย — เรียกกฎนี้ว่า <strong>50-percent rule</strong></p>
+
+<p>วิธีลด external fragmentation คือ <strong>compaction</strong>: ย้ายเนื้อหาในหน่วยความจำให้ hole ทั้งหมดมารวมเป็นก้อนเดียว แต่ทำได้เฉพาะเมื่อ relocation เป็นแบบ dynamic (ทำตอน execution time) เท่านั้น เพราะต้องปรับ address ระหว่างรัน ปัญหาที่ตามมาคือ I/O: ถ้าโพรเซสกำลังทำ I/O ค้างอยู่ ต้อง "ล็อก" โพรเซสนั้นไว้กับที่ก่อน หรือให้ I/O เกิดกับ OS buffer เท่านั้นแล้วค่อยคัดลอกไปที่โพรเซส (backing store เองก็มีปัญหา fragmentation แบบเดียวกันนี้ได้เช่นกัน)</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.3",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม compaction จึงทำได้เฉพาะเมื่อ relocation เป็นแบบ dynamic เท่านั้น",
+      "options": [
+        {
+          "t": "เพราะ compaction ใช้ได้เฉพาะกับระบบที่ไม่มี I/O เท่านั้น",
+          "why": "ผิด — ระบบที่มี I/O ก็ compact ได้ เพียงแต่ต้องจัดการปัญหา I/O เพิ่มเติม (เช่น latch job หรือ double buffering) ไม่ใช่ว่าห้ามมี I/O เลย"
+        },
+        {
+          "t": "เพราะ dynamic relocation ไม่ต้องใช้ base register เลย",
+          "why": "ผิด — dynamic relocation ยังคงใช้กลไกอย่าง relocation register อยู่ เพียงแต่ค่าที่อยู่ในนั้นสามารถเปลี่ยนได้เมื่อโพรเซสถูกย้าย"
+        },
+        {
+          "t": "เพราะ compaction ต้องย้ายตำแหน่งจริงของโพรเซสในหน่วยความจำ ซึ่งต้องปรับ address ให้ถูกต้องระหว่างรัน — ทำได้ก็ต่อเมื่อ address ยังไม่ถูกผูกตายตัวตั้งแต่ compile/load time",
+          "why": "ถูกต้อง — สไลด์ 9.21 ระบุว่า compaction ทำได้เฉพาะกรณี dynamic relocation และทำตอน execution time เพราะต้องปรับตำแหน่งจริงที่เปลี่ยนไปได้"
+        },
+        {
+          "t": "เพราะ static relocation ทำงานเร็วกว่าจนไม่จำเป็นต้อง compact เลย",
+          "why": "ผิด — ความเร็วไม่ใช่เหตุผลของข้อจำกัดนี้ ประเด็นคือ static relocation ผูก address ตายตัวแล้วตั้งแต่ compile/load time ทำให้ไม่สามารถย้ายตำแหน่งจริงในหน่วยความจำได้อีก"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "ตาม 50-percent rule ถ้ามีการจัดสรร (allocate) ไปแล้ว 80 บล็อกด้วยวิธี first-fit จะสูญเสียไปกับ fragmentation โดยประมาณกี่บล็อก",
+      "answer": 40,
+      "tol": 2,
+      "unit": "บล็อก",
+      "explain": "กฎ 50-percent rule ระบุว่า จาก N บล็อกที่จัดสรร จะสูญเสียไปประมาณ 0.5N บล็อก ดังนั้น 0.5 × 80 = 40 บล็อก",
+      "wrongHint": "สูตรคือ 0.5 คูณกับจำนวนบล็อกที่จัดสรรไปแล้ว (N) ไม่ใช่คูณกับขนาดหน่วยความจำทั้งหมด"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2</p>
+  <ul>
+    <li>Variable partition ปรับขนาดตามโพรเซส hole ที่ติดกันต้องถูกรวมเมื่อโพรเซสจบงาน</li>
+    <li>First-fit เร็ว · Best-fit เหลือ hole เล็กสุดแต่มักเป็นเศษใช้ไม่ได้ · Worst-fit เหลือ hole ใหญ่สุดแต่ลดความสามารถรับโพรเซสใหญ่</li>
+    <li>External fragmentation = พื้นที่รวมพอแต่ไม่ต่อเนื่อง · Internal fragmentation = จัดสรรเกินความต้องการจริง</li>
+    <li>50-percent rule: จาก N บล็อก จะสูญเสียประมาณ 0.5N ให้ fragmentation · แก้ external fragmentation ด้วย compaction (ต้องเป็น dynamic relocation)</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s3"><span class="num">3.</span> Paging</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบาย address translation scheme ของ paging และคำนวณ physical address จาก page table ได้</li>
+    <li>คำนวณ internal fragmentation และ effective access time (EAT) ได้</li>
+    <li>อธิบาย TLB, memory protection แบบ valid/invalid bit และ shared pages ได้</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 แนวคิดและ Address Translation</h3>
+
+<p>สไลด์ 9.22 เสนอทางแก้ปัญหา external fragmentation แบบถอนรากถอนโคน: แทนที่จะบังคับให้แต่ละโพรเซสอยู่ในพื้นที่ต่อเนื่องกัน <strong>paging</strong> อนุญาตให้ physical address space ของโพรเซสไม่ต่อเนื่องกันก็ได้ หน่วยความจำจริงถูกแบ่งเป็นบล็อกขนาดคงที่เรียก <strong>frame</strong> ส่วนหน่วยความจำเชิงตรรกะถูกแบ่งเป็นบล็อกขนาดเท่ากันเรียก <strong>page</strong> (ขนาดเป็นเลขยกกำลัง 2 เสมอ เพื่อให้ทำ bitwise operation ได้ง่าย) การรันโปรแกรมขนาด N page ต้องหา frame ว่าง N frame แล้วโหลดเข้าไป — ไม่จำเป็นต้องติดกันเลย วิธีนี้กำจัด external fragmentation ได้ แต่ยังมี internal fragmentation เหลืออยู่ (เศษพื้นที่ในหน้าสุดท้าย)</p>
+
+<p>Address ที่ CPU สร้างขึ้นถูกแบ่งเป็น 2 ส่วน: <strong>page number (p)</strong> ใช้เป็น index เข้า page table เพื่อหา base address ของ frame และ <strong>page offset (d)</strong> ใช้รวมกับ base address นั้นเพื่อได้ physical address จริง ถ้า logical address space มีขนาด 2<sup>m</sup> และ page มีขนาด 2<sup>n</sup> ไบต์ address จะมี m−n บิตสำหรับ page number และ n บิตสำหรับ offset เอกสารเสริมใช้สัญลักษณ์เดียวกันนี้และย้ำว่า <strong>จำนวนหน้า (pages) ไม่จำเป็นต้องเท่ากับจำนวนเฟรม (frames)</strong> — ทั้งสองเป็นคนละระบบตัวเลขกัน มีแต่ขนาด page/offset เท่านั้นที่ต้องเท่ากันเสมอ</p>
+
+<figure>
+<svg viewBox="0 0 620 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="pagT pagD">
+  <title id="pagT">Address Translation ของ Paging</title>
+  <desc id="pagD">Logical address แบ่งเป็น page number p และ offset d นำ p ไปค้นใน page table ได้ frame number f แล้วนำ f มาต่อกับ offset d เดิมได้ physical address ชี้ไปยัง frame ใน physical memory</desc>
+  <g font-size="12" fill="var(--fg)">
+    <rect x="10" y="90" width="70" height="40" fill="var(--card)" stroke="var(--line)"/>
+    <text x="45" y="114" text-anchor="middle">CPU</text>
+    <line x1="80" y1="110" x2="130" y2="110" stroke="currentColor" marker-end="url(#ar9d)"/>
+
+    <rect x="130" y="90" width="35" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="147" y="114" text-anchor="middle">p</text>
+    <rect x="165" y="90" width="35" height="40" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="182" y="114" text-anchor="middle">d</text>
+    <text x="147" y="80" text-anchor="middle" font-size="10" fill="var(--fg-soft)">page #</text>
+    <text x="182" y="80" text-anchor="middle" font-size="10" fill="var(--fg-soft)">offset</text>
+
+    <line x1="147" y1="130" x2="147" y2="160" stroke="currentColor" marker-end="url(#ar9d)"/>
+    <rect x="105" y="160" width="90" height="80" fill="var(--card)" stroke="var(--line)"/>
+    <text x="150" y="152" text-anchor="middle" font-size="10">page table</text>
+    <rect x="105" y="188" width="60" height="16" fill="var(--accent-soft)"/>
+    <text x="135" y="200" text-anchor="middle" font-size="10">frame f</text>
+
+    <line x1="195" y1="196" x2="330" y2="110" stroke="currentColor" marker-end="url(#ar9d)"/>
+
+    <rect x="330" y="90" width="35" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="347" y="114" text-anchor="middle">f</text>
+    <rect x="365" y="90" width="35" height="40" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="382" y="114" text-anchor="middle">d</text>
+    <text x="347" y="80" text-anchor="middle" font-size="10" fill="var(--fg-soft)">frame #</text>
+    <line x1="182" y1="130" x2="382" y2="130" stroke="var(--line)" stroke-dasharray="3 3"/>
+    <text x="280" y="145" text-anchor="middle" font-size="10" fill="var(--fg-soft)">offset d เดิมไม่เปลี่ยน</text>
+
+    <line x1="400" y1="110" x2="440" y2="110" stroke="currentColor" marker-end="url(#ar9d)"/>
+    <rect x="440" y="30" width="100" height="200" fill="var(--card)" stroke="var(--line)"/>
+    <text x="490" y="20" text-anchor="middle" font-size="10">physical memory</text>
+    <rect x="440" y="110" width="100" height="30" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="490" y="130" text-anchor="middle" font-size="10">frame f</text>
+  </g>
+  <defs><marker id="ar9d" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="currentColor"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 9.24–9.25: page number p ใช้ค้น page table ได้ frame number f ส่วน offset d คงเดิมและถูกต่อเข้ากับ f เป็น physical address</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.1",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม paging จึงกำจัดปัญหา external fragmentation ได้ ต่างจาก contiguous allocation",
+      "options": [
+        {
+          "t": "เพราะ page table เก็บสำเนาของข้อมูลทั้งหมดไว้ล่วงหน้า",
+          "why": "ผิด — page table เก็บแค่ mapping ระหว่าง page number กับ frame number ไม่ได้เก็บสำเนาข้อมูลใด ๆ"
+        },
+        {
+          "t": "เพราะ CPU สามารถข้าม page table ไปอ่านข้อมูลได้โดยตรง",
+          "why": "ผิด — ตรงข้ามกับความจริง ทุกการเข้าถึงต้องผ่าน page table เพื่อแปล page number เป็น frame number เสมอ"
+        },
+        {
+          "t": "เพราะ paging ไม่มีการแบ่งหน่วยความจำเป็นบล็อกเลย ใช้พื้นที่แบบต่อเนื่องทั้งหมด",
+          "why": "ผิด — ตรงข้ามกับความจริง paging แบ่งหน่วยความจำเป็น frame ขนาดคงที่ และ page ไม่ต้องอยู่ติดกัน นี่คือกลไกหลักที่ทำให้กำจัด external fragmentation ได้"
+        },
+        {
+          "t": "เพราะ page ของโพรเซสหนึ่งไม่จำเป็นต้องอยู่ใน frame ที่ติดกันเลย ขอแค่หา frame ว่างได้ครบจำนวนก็พอ",
+          "why": "ถูกต้อง — สไลด์ 9.22 ระบุว่า physical address space ของโพรเซสสามารถไม่ต่อเนื่อง (noncontiguous) ได้ ทำให้ไม่ต้องหาพื้นที่ก้อนใหญ่ต่อเนื่องเหมือน contiguous allocation"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "จำนวนหน้า (pages) ของ logical memory ต้องเท่ากับจำนวนเฟรม (frames) ของ physical memory เสมอในระบบ paging",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — เอกสารเสริมเน้นย้ำว่าจำนวน page และจำนวน frame เป็นคนละระบบตัวเลขกัน ไม่จำเป็นต้องเท่ากัน มีแต่ขนาด page และขนาด frame (offset) เท่านั้นที่ต้องเท่ากัน"
+        },
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — ระบบสามารถมีจำนวน page มากกว่าหรือน้อยกว่าจำนวน frame ก็ได้ (เช่นในระบบ virtual memory ที่จะเรียนบทถัดไป) สิ่งที่ต้องเท่ากันคือขนาดของ page กับขนาดของ frame เท่านั้น"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 ตัวอย่างการคำนวณ Paging</h3>
+
+<p>สไลด์ 9.26 ให้ตัวอย่าง: n=2, m=4 → page size = 2<sup>2</sup> = 4 ไบต์ physical memory = 2<sup>4</sup> = 16... แต่โจทย์ระบุ physical memory 32 ไบต์ (8 pages) ซึ่งหมายความว่า physical address ยาวกว่า logical address 1 บิต (logical 4 บิต, physical 5 บิต) — เป็นเรื่องปกติที่ physical address space อาจใหญ่กว่า logical address space ของโพรเซสเดียว ตาม page table ตัวอย่าง (page 0→frame 5, page 1→frame 6, page 2→frame 1, page 3→frame 2) logical address 0 (page 0, offset 0) จะแปลเป็น physical address = 5×4+0 = <strong>20</strong> ซึ่งตรงกับตัวอักษร 'a' ในแผนภาพจริง</p>
+
+<p>สไลด์ 9.27 ให้ตัวอย่างคำนวณ internal fragmentation ที่ตรวจสอบได้จริง: page size = 2,048 ไบต์ process size = 72,766 ไบต์ หารได้ 72766 ÷ 2048 = 35.529… ⇒ ใช้ 35 หน้าเต็ม + เศษ 72766 − 35×2048 = 72766 − 71680 = <strong>1,086 ไบต์</strong> ในหน้าที่ 36 internal fragmentation ของหน้าสุดท้ายนี้คือ 2048 − 1086 = <strong>962 ไบต์</strong> กรณีเลวร้ายสุด (worst case) fragmentation คือ 1 frame ลบ 1 ไบต์ ส่วนค่าเฉลี่ยคือครึ่งหนึ่งของขนาด frame — ดังนั้น page เล็กจะช่วยลด internal fragmentation แต่ก็ทำให้ page table มีจำนวนรายการมากขึ้น (แต่ละรายการก็กินหน่วยความจำเช่นกัน) เป็นการแลกกันเสมอ ระบบจริงอย่าง Solaris จึงรองรับหลายขนาด page พร้อมกัน (8 KB และ 4 MB)</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.2",
+  "questions": [
+    {
+      "type": "num",
+      "q": "page size = 1,024 ไบต์ process size = 5,000 ไบต์ internal fragmentation ของหน้าสุดท้ายมีกี่ไบต์ (5000 ÷ 1024 = 4 หน้าเต็ม เศษ 904 ไบต์)",
+      "answer": 120,
+      "tol": 0,
+      "unit": "ไบต์",
+      "explain": "5000 ÷ 1024 = 4 หน้าเต็ม (4×1024=4096) เศษ 5000−4096=904 ไบต์ internal fragmentation = 1024−904 = 120 ไบต์ ตามวิธีเดียวกับตัวอย่างสไลด์ 9.27 (2048−1086=962)",
+      "wrongHint": "ขั้นแรกหาเศษที่เหลือในหน้าสุดท้ายก่อน (process size mod page size) แล้วค่อยเอา page size ลบเศษนั้นจึงจะได้ internal fragmentation"
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมการลดขนาด page ให้เล็กลงจึงไม่ใช่ทางแก้ที่ดีที่สุดเสมอไป แม้จะลด internal fragmentation ได้",
+      "options": [
+        {
+          "t": "เพราะ page ที่เล็กลงทำให้จำนวนรายการใน page table มากขึ้น ซึ่งแต่ละรายการก็กินหน่วยความจำเพิ่มเช่นกัน",
+          "why": "ถูกต้อง — สไลด์ 9.27 ชี้ว่า \"each page table entry takes memory to track\" การลดขนาด page ลดการสูญเสียจาก internal fragmentation แต่แลกกับต้นทุนของ page table ที่ใหญ่ขึ้น"
+        },
+        {
+          "t": "เพราะระบบปฏิบัติการสมัยใหม่ทุกระบบห้ามใช้ page ขนาดเล็กกว่า 4 MB",
+          "why": "ผิด — ไม่มีข้อจำกัดแบบนี้ ตัวอย่างเช่น Solaris รองรับ page ขนาด 8 KB ซึ่งเล็กกว่า 4 MB มาก"
+        },
+        {
+          "t": "เพราะ page ที่เล็กลงทำให้ CPU คำนวณ offset ไม่ได้อีกต่อไป",
+          "why": "ผิด — ไม่ว่า page จะเล็กหรือใหญ่ ตราบใดที่เป็นเลขยกกำลัง 2 การคำนวณ offset ด้วย bitwise operation ยังทำได้ปกติ"
+        },
+        {
+          "t": "เพราะ page ที่เล็กลงทำให้ external fragmentation กลับมาเกิดขึ้นอีก",
+          "why": "ผิด — ขนาด page ไม่เกี่ยวกับ external fragmentation ซึ่ง paging กำจัดไปแล้วโดยหลักการ ปัญหาที่เกี่ยวข้องกับขนาด page คือ internal fragmentation และขนาด page table"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 Page Table และ Free Frames</h3>
+
+<p>OS ต้องติดตาม frame ว่างทั้งหมดด้วย <strong>free-frame list</strong> เมื่อโพรเซสใหม่ต้องการ N frame ระบบจะดึง N frame จากลิสต์นี้มาสร้าง page table ให้ (สไลด์ 9.28) page table เองถูกเก็บใน main memory เช่นกัน โดยมี <strong>Page-Table Base Register (PTBR)</strong> ชี้ตำแหน่งเริ่มต้น และ <strong>Page-Table Length Register (PTLR)</strong> บอกขนาด ปัญหาคือ scheme นี้ทำให้การเข้าถึงข้อมูล/คำสั่งทุกครั้งต้องผ่านหน่วยความจำ <strong>สองรอบ</strong> (รอบแรกอ่าน page table รอบสองอ่านข้อมูลจริง) — นี่คือที่มาของ TLB ในหัวข้อถัดไป</p>
+
+<p>เอกสารเสริมให้ตัวอย่างคำนวณขนาด page table ที่ตรวจสอบได้จริง: สมมติ page ขนาด 1 kB (offset 10 บิต) โพรเซส P1 มี virtual memory 4 page (จากรูป) × 1 kB = 4 kB ต่อโพรเซส physical memory มี 8 frame × 1 kB = 8 kB รวม ส่วน page table มี 4 entry ต่อตาราง (เท่ากับจำนวน page) และถ้าสมมติแต่ละ entry ใช้ 4 ไบต์ ⇒ page table size = 4 × 4 = <strong>16 ไบต์ต่อตาราง</strong> (คนละเรื่องกับจำนวนบิต offset ที่ใช้ระบุตำแหน่งภายใน page)</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด</p>
+  <p>เอกสารเสริมเตือนสองจุด: (1) <strong>ขนาด entry ของ page table ไม่ใช่จำนวนบิตของ offset</strong> — ถึงระบบจะใช้ offset 4 บิต ก็ไม่ได้แปลว่า entry แต่ละตัวมีขนาด 4 บิต ขนาด entry จริงขึ้นกับสถาปัตยกรรม (มักเป็น 32 หรือ 64 บิต) (2) <strong>จำนวนหน้าไม่จำเป็นต้องเท่ากับจำนวนเฟรม</strong> ตามที่กล่าวไปแล้วในหัวข้อ 3.1</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.3",
+  "questions": [
+    {
+      "type": "num",
+      "q": "จากตัวอย่าง: page table มี 4 entry ต่อตาราง แต่ละ entry ใช้ 4 ไบต์ ถ้ามีโพรเซสทั้งหมด 2 โพรเซสในระบบ (แต่ละโพรเซสมี page table ของตัวเอง) รวมพื้นที่ page table ทั้งหมดกี่ไบต์",
+      "answer": 32,
+      "tol": 0,
+      "unit": "ไบต์",
+      "explain": "แต่ละ page table = 4 entry × 4 ไบต์ = 16 ไบต์ เมื่อมี 2 โพรเซส แต่ละโพรเซสมี page table แยกของตัวเอง รวมเป็น 16×2 = 32 ไบต์",
+      "wrongHint": "แต่ละโพรเซสมี page table เป็นของตัวเอง ไม่ได้ใช้ตารางร่วมกัน ต้องคูณด้วยจำนวนโพรเซสด้วย"
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมการเข้าถึงข้อมูลในระบบ paging พื้นฐาน (ไม่มี TLB) จึงต้องเข้าหน่วยความจำสองรอบต่อการเข้าถึงข้อมูลหนึ่งครั้ง",
+      "options": [
+        {
+          "t": "เพราะทุกระบบต้องอ่านข้อมูลซ้ำสองครั้งเพื่อตรวจสอบความถูกต้อง",
+          "why": "ผิด — ไม่ใช่การอ่านซ้ำเพื่อตรวจสอบ แต่เป็นสองรอบที่ทำหน้าที่ต่างกัน: รอบแรกแปล address รอบสองอ่านข้อมูลจริง"
+        },
+        {
+          "t": "เพราะต้องอ่าน page table ในหน่วยความจำก่อนหนึ่งรอบเพื่อแปล page number เป็น frame number แล้วจึงอ่านข้อมูล/คำสั่งจริงอีกหนึ่งรอบ",
+          "why": "ถูกต้อง — สไลด์ 9.29 ระบุตรง ๆ ว่า \"every data/instruction access requires two memory accesses\" คือหนึ่งรอบสำหรับ page table และอีกหนึ่งรอบสำหรับข้อมูลจริง"
+        },
+        {
+          "t": "เพราะ CPU ต้องอ่านค่าจาก PTBR และ PTLR แยกกันคนละรอบเสมอ",
+          "why": "ผิด — PTBR และ PTLR เป็น register ภายใน CPU ไม่ใช่การเข้าถึงหน่วยความจำ (memory access) การอ่านสองรอบที่สไลด์กล่าวถึงคือรอบอ่าน page table กับรอบอ่านข้อมูลจริง"
+        },
+        {
+          "t": "เพราะ frame มีขนาดใหญ่กว่า page เสมอจึงต้องอ่านสองรอบ",
+          "why": "ผิด — ขนาด frame กับ page เท่ากันเสมอ (ต่างกันแค่ frame อยู่ใน physical memory ส่วน page อยู่ใน logical memory) ไม่เกี่ยวกับจำนวนรอบการเข้าถึงหน่วยความจำ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 TLB และ Effective Access Time</h3>
+
+<p>ทางแก้ปัญหา "เข้าหน่วยความจำสองรอบ" คือ <strong>Translation Look-Aside Buffer (TLB)</strong> — แคชฮาร์ดแวร์แบบ associative memory ที่ค้นหาแบบขนาน (parallel search) เก็บคู่ page number–frame number ที่เพิ่งใช้ล่าสุด เมื่อ CPU ส่ง (p, d): ถ้า p อยู่ใน TLB (<strong>TLB hit</strong>) จะได้ frame number ทันที ถ้าไม่อยู่ (<strong>TLB miss</strong>) ต้องไปค้น page table ในหน่วยความจำแล้วนำผลมาใส่ TLB ไว้ใช้ครั้งถัดไป TLB มีขนาดเล็ก (64–1,024 entries) จึงต้องมี replacement policy บาง entry อาจถูก "wire down" ไว้ถาวรสำหรับการเข้าถึงที่ต้องเร็วเป็นพิเศษ</p>
+
+<p>เพื่อไม่ให้ต้อง flush TLB ทุกครั้งที่ context switch บาง TLB จะเก็บ <strong>Address-Space Identifier (ASID)</strong> กำกับแต่ละ entry ไว้ด้วย เพื่อแยกว่า entry นั้นเป็นของโพรเซสไหน เอกสารเสริมเตือนว่า <strong>ASID ไม่ใช่ PID</strong> — แม้ทั้งคู่ทำหน้าที่เป็นตัวระบุ (identifier) คล้ายกัน แต่ ASID ใช้จัดการ MMU ส่วน PID ใช้จัดการโพรเซส และในบางกรณี 1 ASID อาจแมปกับหลาย PID ได้ (เช่นในรูปแบบ shared memory)</p>
+
+<p>ตัวชี้วัดประสิทธิภาพ TLB คือ <strong>hit ratio</strong> (สัดส่วนที่ page number หาเจอใน TLB) สมมติเข้าถึง memory ใช้เวลา 10 ns ถ้าเจอใน TLB ใช้เวลารวม 10 ns ถ้าไม่เจอต้องเข้าถึง 2 รอบ = 20 ns <strong>Effective Access Time (EAT)</strong> คำนวณจาก:</p>
+
+<p style="text-align:center"><code>EAT = hit_ratio × 10 + (1 − hit_ratio) × 20</code></p>
+
+<p>ที่ hit ratio 80%: EAT = 0.80×10 + 0.20×20 = 8+4 = <strong>12 ns</strong> (ช้าลง 20%) ที่ hit ratio ที่สมจริงกว่าคือ 99%: EAT = 0.99×10 + 0.01×20 = 9.9+0.2 = <strong>10.1 ns</strong> (ช้าลงแค่ 1%) — ยิ่ง hit ratio สูง ผลกระทบจาก TLB miss ยิ่งเล็กลงมาก</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.4",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้า memory access ใช้เวลา 10 ns และ TLB hit ratio = 90% (TLB miss ต้องเข้าถึง 2 รอบ = 20 ns) EAT มีค่ากี่ ns",
+      "answer": 11,
+      "tol": 0.1,
+      "unit": "ns",
+      "explain": "EAT = 0.90×10 + 0.10×20 = 9 + 2 = 11 ns ตามสูตรเดียวกับสไลด์ 9.34",
+      "wrongHint": "ใช้สูตร EAT = hit_ratio × (เวลา hit) + (1−hit_ratio) × (เวลา miss) แทนค่า hit=10ns, miss=20ns, hit_ratio=0.9"
+    },
+    {
+      "type": "mc",
+      "q": "ASID ในแต่ละ entry ของ TLB มีประโยชน์อย่างไร",
+      "options": [
+        {
+          "t": "ทำให้ TLB มีขนาดใหญ่ขึ้นโดยอัตโนมัติเพื่อรองรับทุกโพรเซส",
+          "why": "ผิด — ASID ไม่ได้เพิ่มขนาด TLB แต่เป็นข้อมูลกำกับที่ทำให้ entry เดิมของโพรเซสอื่นยังอยู่ได้โดยไม่ต้อง flush ขนาด TLB ยังคงจำกัดเท่าเดิม"
+        },
+        {
+          "t": "เป็นสิ่งเดียวกับ Process ID (PID) ที่ใช้จัดการโพรเซสในระบบปฏิบัติการ",
+          "why": "ผิด — เอกสารเสริมเตือนชัดเจนว่า ASID กับ PID เป็นคนละสิ่งกัน แม้จะทำหน้าที่เป็นตัวระบุคล้ายกัน ASID ใช้เพื่อการจัดการ MMU เท่านั้น"
+        },
+        {
+          "t": "ทำให้ระบุได้ว่า entry นั้นเป็นของโพรเซสใด จึงไม่ต้อง flush TLB ทั้งหมดทุกครั้งที่ context switch",
+          "why": "ถูกต้อง — สไลด์ 9.31 ระบุว่า ASID ให้ address-space protection แก่แต่ละโพรเซส \"Otherwise need to flush at every context switch\""
+        },
+        {
+          "t": "ทำให้ TLB ไม่ต้องมี replacement policy อีกต่อไป",
+          "why": "ผิด — TLB ยังคงต้องมี replacement policy อยู่ (เช่น LRU) ASID แค่ช่วยไม่ให้ entry ของโพรเซสอื่นถูกล้างทิ้งทั้งหมดเมื่อ context switch เท่านั้น"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 Memory Protection และ Shared Pages</h3>
+
+<p>สไลด์ 9.35 เพิ่ม <strong>protection bit</strong> ให้แต่ละ frame เพื่อระบุว่าเป็น read-only หรือ read-write (หรือเพิ่มบิตอื่นเช่น execute-only) และเพิ่ม <strong>valid–invalid bit</strong> ในแต่ละรายการของ page table: "valid" หมายถึงหน้านั้นอยู่ใน logical address space จริงของโพรเซส ส่วน "invalid" หมายถึงไม่ใช่ — การเข้าถึงหน้าที่ invalid จะ trap เข้า kernel ทันที (หรืออีกทางคือใช้ PTLR ควบคุมขอบเขตแทน)</p>
+
+<p>สไลด์ 9.36–9.38 แสดงการใช้ <strong>shared pages</strong>: โค้ดที่เป็น read-only และ reentrant (เช่น text editor, compiler, window system) สามารถมีสำเนาเดียวใน physical memory แต่ให้หลายโพรเซสแมปมาที่ frame เดียวกันผ่าน page table ของตัวเองได้ ประหยัดหน่วยความจำมาก และยังใช้เพื่อสื่อสารระหว่างโพรเซส (IPC) ได้ถ้าอนุญาตให้แชร์หน้าที่เขียนได้ด้วย ส่วนโค้ด/ข้อมูลส่วนตัว (private) แต่ละโพรเซสยังคงมีสำเนาของตัวเอง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3.5",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "การแชร์ page ระหว่างหลายโพรเซส (shared pages) เหมาะกับโค้ดประเภทใดมากที่สุด และเพราะเหตุใด",
+      "options": [
+        {
+          "t": "โค้ดที่มีขนาดเล็กกว่า 1 page เท่านั้น",
+          "why": "ผิด — ไม่มีข้อจำกัดเรื่องขนาดในการแชร์ page เงื่อนไขสำคัญคือต้องเป็น read-only/reentrant ไม่ใช่เรื่องขนาด"
+        },
+        {
+          "t": "โค้ดของ kernel เท่านั้น ห้ามใช้กับโปรแกรมผู้ใช้",
+          "why": "ผิด — สไลด์ยกตัวอย่าง shared code ที่เป็นโปรแกรมผู้ใช้ทั่วไป เช่น text editor และ compiler ไม่ได้จำกัดเฉพาะ kernel"
+        },
+        {
+          "t": "โค้ดที่แต่ละโพรเซสต้องแก้ไขข้อมูลของตัวเองตลอดเวลา",
+          "why": "ผิด — โค้ด/ข้อมูลที่แต่ละโพรเซสต้องแก้ไขเป็นของตัวเองควรเป็น private code and data ไม่ใช่ shared เพราะการแชร์ frame ที่ถูกแก้ไขพร้อมกันจะทำให้ข้อมูลของโพรเซสอื่นเสียหาย"
+        },
+        {
+          "t": "โค้ดแบบ read-only และ reentrant เช่น text editor หรือ compiler เพราะทุกโพรเซสอ่านเนื้อหาเดียวกันได้โดยไม่ขัดแย้งกัน",
+          "why": "ถูกต้อง — สไลด์ 9.36 ระบุชัดว่า shared code ต้องเป็น read-only (reentrant) เพื่อไม่ให้โพรเซสหนึ่งแก้ไขแล้วกระทบโพรเซสอื่นที่ใช้ frame เดียวกันอยู่"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "valid-invalid bit ในแต่ละรายการของ page table ใช้บอกว่าหน้านั้นอยู่ใน logical address space ของโพรเซสหรือไม่",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — ตามสไลด์ 9.35 valid-invalid bit ใช้บอกสถานะนี้โดยตรง การเข้าถึงหน้าที่มีบิตเป็น invalid จะทำให้เกิด trap ไปยัง kernel"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 9.35 ระบุว่า valid หมายถึงหน้านั้นอยู่ใน logical address space ของโพรเซส (legal page) ส่วน invalid หมายถึงไม่ได้อยู่ในนั้น"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 3</p>
+  <ul>
+    <li>Paging: address แบ่งเป็น (page number p, offset d) — p ค้น page table ได้ frame f แล้วต่อกับ d เดิม</li>
+    <li>Internal fragmentation คำนวณจากเศษที่เหลือในหน้าสุดท้าย: page size − (process size mod page size)</li>
+    <li>TLB ลดปัญหา "อ่านหน่วยความจำสองรอบ" — EAT = hit_ratio×t_hit + (1−hit_ratio)×t_miss</li>
+    <li>Valid/invalid bit ป้องกันการเข้าถึงหน้านอก address space · Shared pages ประหยัดหน่วยความจำสำหรับโค้ด read-only</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s4"><span class="num">4.</span> Structure of the Page Table</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไม page table แบบตรงไปตรงมาจึงมีปัญหาเรื่องขนาด</li>
+    <li>เปรียบเทียบ hierarchical, hashed และ inverted page table ได้</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 ปัญหาตารางเพจขนาดใหญ่</h3>
+
+<p>สไลด์ 9.39 ชี้ปัญหา: ระบบ 32 บิตทั่วไปที่มี page ขนาด 4 KB (2<sup>12</sup>) จะมี page table ถึง 2<sup>32</sup>/2<sup>12</sup> = 2<sup>20</sup> = <strong>1,048,576 รายการ</strong> ถ้าแต่ละรายการใช้ 4 ไบต์ ⇒ page table เดียวกินพื้นที่ถึง 4 MB <em>ต่อโพรเซส</em> — เอกสารเสริมคำนวณผลกระทบเพิ่มเติม: ถ้าระบบมี 500 โพรเซสพร้อมกัน (เป็นไปได้จริงในปัจจุบัน) จะใช้ RAM ไปกับ page table อย่างเดียวถึง <strong>2 GB</strong> ซึ่งไม่สมเหตุสมผลเลย ทางแก้คือแบ่ง page table เองให้เป็นชิ้นเล็กลง มี 3 แนวทางหลัก: hierarchical paging, hashed page tables และ inverted page tables</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.1",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ระบบ 32 บิต page ขนาด 4 KB (2^12) แต่ละ entry ใช้ 4 ไบต์ page table เต็มของ 1 โพรเซสมีขนาดกี่ MB",
+      "answer": 4,
+      "tol": 0,
+      "unit": "MB",
+      "explain": "จำนวน entry = 2^32/2^12 = 2^20 ≈ 1,048,576 รายการ แต่ละรายการ 4 ไบต์ ⇒ 2^20×4 = 2^22 ไบต์ = 4 MB ตรงกับสไลด์ 9.39",
+      "wrongHint": "หาจำนวน entry ก่อน (2^m/2^n) แล้วคูณด้วยขนาด entry (4 ไบต์) จึงแปลงหน่วยเป็น MB"
+    },
+    {
+      "type": "mc",
+      "q": "เหตุใดการมี page table ขนาด 4 MB ต่อโพรเซสจึงเป็นปัญหาใหญ่กว่าที่ตัวเลขเดียวจะบอกได้",
+      "options": [
+        {
+          "t": "เพราะเมื่อมีหลายร้อยโพรเซสพร้อมกัน (เรื่องปกติในระบบจริง) ต้นทุนนี้จะคูณขึ้นเป็นหลาย GB ของ RAM ที่ใช้ไปกับ page table อย่างเดียว ไม่ใช่ข้อมูลจริงของโปรแกรม",
+          "why": "ถูกต้อง — เอกสารเสริมคำนวณให้เห็นว่า 500 โพรเซส × 4 MB = 2 GB ซึ่งเป็นต้นทุนที่สูงมากเมื่อเทียบกับ RAM ทั้งหมดของเครื่อง"
+        },
+        {
+          "t": "เพราะ 4 MB มากกว่าขนาดของ RAM ทั้งหมดในคอมพิวเตอร์ทุกเครื่อง",
+          "why": "ผิด — 4 MB ไม่ได้มากกว่า RAM ทั้งเครื่องในคอมพิวเตอร์สมัยใหม่ (ซึ่งมักมีหลาย GB) ปัญหาอยู่ที่การคูณด้วยจำนวนโพรเซสจำนวนมาก ไม่ใช่ตัวเลข 4 MB เดี่ยว ๆ"
+        },
+        {
+          "t": "เพราะ page table 4 MB ทำให้ CPU คำนวณ offset ผิดพลาด",
+          "why": "ผิด — ขนาดของ page table ไม่กระทบความถูกต้องของการคำนวณ offset เป็นเรื่องของการใช้พื้นที่หน่วยความจำ ไม่ใช่ความถูกต้องของการแปล address"
+        },
+        {
+          "t": "เพราะกฎหมายกำหนดขนาดสูงสุดของ page table ไว้ที่ 1 MB",
+          "why": "ผิด — ไม่มีข้อกำหนดทางกฎหมายเกี่ยวกับขนาด page table ปัญหาเป็นเรื่องทางวิศวกรรมเรื่องการใช้ทรัพยากรอย่างมีประสิทธิภาพเท่านั้น"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 Hierarchical (Multilevel) Paging</h3>
+
+<p>สไลด์ 9.40–9.44 เสนอ "page the page table" — แบ่ง page table ออกเป็นหลายระดับ ระบบ 32 บิต page 4 KB ตัวอย่างเช่น: page number 20 บิตถูกแบ่งเป็น outer page (p<sub>1</sub>, 10 บิต) และ inner page (p<sub>2</sub>, 10 บิต) ส่วน offset 12 บิตคงเดิม logical address จึงมีรูปแบบ <code>p1 | p2 | d</code> — p<sub>1</sub> ใช้ index เข้า outer page table เพื่อหา inner page table แล้ว p<sub>2</sub> ใช้ index เข้า inner table เพื่อหา frame number จริง เรียกว่า <strong>forward-mapped page table</strong></p>
+
+<p>เอกสารเสริมคำนวณต้นทุนของ two-level scheme ให้ชัดเจนขึ้น: outer page table มี 2<sup>10</sup>=1024 entry แต่ละ entry เป็น pointer 4 ไบต์ ⇒ outer table = 4 KB ส่วน inner page table แต่ละตารางก็มี 1024 entry × 4 ไบต์ = 4 KB เท่ากัน แต่มี <strong>inner table ถึง 1024 ตาราง</strong> ⇒ ถ้าทุก inner table ถูกสร้างครบ (worst case) จะใช้พื้นที่รวม 1024×4KB = 4 MB + 4 KB — เท่ากับ single-level page table เดิม! ข้อดีจริงคือ <em>ไม่ต้องสร้าง inner table ที่ไม่ได้ใช้งาน</em> (page ที่ยังไม่ถูก map ไม่จำเป็นต้องมี inner table) ทำให้ในทางปฏิบัติประหยัดพื้นที่กว่ามาก ไม่ใช่ garantee ว่าจะเล็กกว่าเสมอในทางทฤษฎี</p>
+
+<p>สำหรับระบบ 64 บิต แม้แต่ two-level ก็ยังไม่พอ: ถ้า page ขนาด 4 KB (2<sup>12</sup>) จะมี page table ถึง 2<sup>52</sup> entry ถ้าแบ่งเป็น inner table ละ 2<sup>10</sup> entry จะเหลือ outer page table ถึง 2<sup>42</sup> entry (2<sup>44</sup> ไบต์) — ใหญ่เกินจะจัดการง่าย ๆ จึงต้องเพิ่มระดับที่สอง (2nd outer page table) กลายเป็น scheme 3–4 ระดับ ซึ่งหมายความว่าการเข้าถึงหน่วยความจำ 1 ตำแหน่งอาจต้องผ่านการอ้างอิงถึง 4 รอบ (นี่คือเหตุผลสำคัญอีกข้อที่ TLB จำเป็นมาก ยิ่งมีหลายระดับยิ่งได้ประโยชน์จาก TLB hit มากขึ้น)</p>
+
+<figure>
+<svg viewBox="0 0 560 240" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hierT hierD">
+  <title id="hierT">Two-Level Page Table</title>
+  <desc id="hierD">Logical address แบ่งเป็น p1, p2, d โดย p1 ชี้เข้า outer page table เพื่อหาตำแหน่งของ inner page table แล้ว p2 ชี้เข้า inner table เพื่อหา frame number สุดท้ายนำ d มาต่อเป็น physical address</desc>
+  <g font-size="12" fill="var(--fg)">
+    <rect x="10" y="10" width="60" height="30" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="40" y="30" text-anchor="middle">p1</text>
+    <rect x="70" y="10" width="60" height="30" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="100" y="30" text-anchor="middle">p2</text>
+    <rect x="130" y="10" width="60" height="30" fill="var(--card)" stroke="var(--line)"/>
+    <text x="160" y="30" text-anchor="middle">d</text>
+
+    <line x1="40" y1="40" x2="40" y2="80" stroke="currentColor" marker-end="url(#ar9e)"/>
+    <rect x="10" y="80" width="60" height="90" fill="var(--card)" stroke="var(--line)"/>
+    <text x="40" y="72" text-anchor="middle" font-size="10">outer page table</text>
+    <rect x="10" y="110" width="60" height="14" fill="var(--accent-soft)"/>
+
+    <line x1="70" y1="117" x2="210" y2="117" stroke="currentColor" marker-end="url(#ar9e)"/>
+    <line x1="100" y1="40" x2="240" y2="117" stroke="currentColor" marker-end="url(#ar9e)"/>
+    <rect x="210" y="80" width="60" height="90" fill="var(--card)" stroke="var(--line)"/>
+    <text x="240" y="72" text-anchor="middle" font-size="10">inner page table</text>
+    <rect x="210" y="130" width="60" height="14" fill="var(--info-bg)"/>
+    <text x="240" y="141" text-anchor="middle" font-size="9">f</text>
+
+    <line x1="270" y1="137" x2="360" y2="137" stroke="currentColor" marker-end="url(#ar9e)"/>
+    <rect x="360" y="30" width="90" height="180" fill="var(--card)" stroke="var(--line)"/>
+    <text x="405" y="20" text-anchor="middle" font-size="10">physical memory</text>
+    <rect x="360" y="130" width="90" height="20" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="405" y="144" text-anchor="middle" font-size="10">frame</text>
+  </g>
+  <defs><marker id="ar9e" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="currentColor"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 9.42: p1 หาตำแหน่ง inner page table จาก outer table แล้ว p2 หา frame number จาก inner table นั้น</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.2",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใด two-level page table จึงมักประหยัดพื้นที่กว่า single-level page table ในทางปฏิบัติ แม้ในกรณีเลวร้ายสุด (worst case) จะใช้พื้นที่เท่ากัน",
+      "options": [
+        {
+          "t": "เพราะ CPU เข้าถึง two-level page table ได้เร็วกว่า single-level เสมอ",
+          "why": "ผิด — ตรงข้ามกัน two-level table ต้องเข้าถึงหน่วยความจำเพิ่มอีกหนึ่งรอบเมื่อเทียบกับ single-level (ต้องผ่าน outer แล้วค่อย inner) จึงช้ากว่าถ้าไม่มี TLB ช่วย"
+        },
+        {
+          "t": "เพราะไม่จำเป็นต้องสร้าง inner page table สำหรับช่วง page number ที่โพรเซสไม่ได้ใช้งานเลย ต่างจาก single-level table ที่ต้องมีทุกรายการครบตั้งแต่แรก",
+          "why": "ถูกต้อง — เอกสารเสริมชี้ว่าในทางปฏิบัติ ไม่ใช่ทุก inner table จะถูกสร้างครบ 1024 ตาราง โพรเซสทั่วไปใช้ address space เพียงบางส่วน จึงประหยัดกว่ามาก"
+        },
+        {
+          "t": "เพราะ two-level page table ไม่จำเป็นต้องมี offset อีกต่อไป",
+          "why": "ผิด — offset (d) ยังคงมีอยู่เสมอไม่ว่าจะเป็น single-level หรือ multi-level paging เพื่อระบุตำแหน่งภายใน frame"
+        },
+        {
+          "t": "เพราะ inner page table แต่ละตารางมีขนาดเล็กกว่า single-level page table เสมอ",
+          "why": "ผิด — ในตัวอย่างที่คำนวณไว้ inner table แต่ละตารางมีขนาด 4 KB เท่ากับ outer table และรวมกันแล้ว (ถ้าสร้างครบ) จะเท่ากับ single-level table เดิมพอดี"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ในระบบ 64 บิต two-level paging เพียงพอสำหรับจัดการ page table ได้อย่างมีประสิทธิภาพเสมอ",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — สไลด์ 9.43 ระบุว่า \"Even two-level paging scheme not sufficient\" สำหรับ 64-bit address space ต้องเพิ่มเป็น 3–4 ระดับ (เช่นเพิ่ม 2nd outer page table)"
+        },
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — สไลด์ระบุชัดเจนว่า two-level ไม่พอสำหรับ 64-bit เพราะ outer page table เองก็ยังใหญ่เกินไป (2^42 entries) ต้องแบ่งเพิ่มอีกระดับ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 Hashed และ Inverted Page Table</h3>
+
+<p>สไลด์ 9.45–9.46 เสนอ <strong>hashed page table</strong> ซึ่งพบบ่อยในระบบ address space มากกว่า 32 บิต: virtual page number ถูก hash เข้า page table ที่แต่ละช่องเก็บ chain ของ element ที่ hash มาตำแหน่งเดียวกัน แต่ละ element เก็บ (1) virtual page number (2) frame ที่ map ไว้ (3) pointer ไปยัง element ถัดไปในสาย ค้นหาโดยเทียบ virtual page number ไปตามสาย ถ้าเจอตรงกันจะดึง frame ออกมา ตัวแปรสำหรับ 64 บิตเรียก <strong>clustered page table</strong> ซึ่งคล้ายกันแต่ 1 entry ครอบคลุมหลาย page พร้อมกัน (เช่น 16 page) เหมาะกับ sparse address space ที่การอ้างอิงหน่วยความจำกระจัดกระจายไม่ต่อเนื่อง</p>
+
+<p>สไลด์ 9.47–9.48 เสนอแนวทางตรงข้าม: <strong>inverted page table</strong> — แทนที่จะให้แต่ละโพรเซสมี page table ของตัวเอง (ที่ต้องเก็บทุก logical page ที่เป็นไปได้) ระบบเก็บตารางเดียวที่ไล่ตาม <strong>physical frame</strong> จริงแทน หนึ่ง entry ต่อหนึ่ง frame จริงเท่านั้น แต่ละ entry เก็บ virtual address ของ page ที่อยู่ใน frame นั้น พร้อมข้อมูลว่าเป็นของโพรเซสไหน (pid) ข้อดีคือลดพื้นที่เก็บ page table ลงมาก (เพราะจำนวน entry ผูกกับจำนวน frame จริง ไม่ใช่จำนวน page ที่เป็นไปได้ทั้งหมด) แต่แลกกับเวลาค้นหาที่นานขึ้น (ต้องค้นทั้งตารางเมื่อเกิดการอ้างอิง page) แก้ด้วยการใช้ hash table จำกัดการค้นให้เหลือแค่ 1 หรือไม่กี่ entry และใช้ TLB ช่วยเร่งความเร็วได้เช่นกัน — ปัญหาที่ตามมาคือการทำ shared memory ยากขึ้น เพราะปกติ 1 physical frame มี entry เดียว แต่ shared memory ต้องการให้หลาย virtual address ชี้มาที่ frame เดียวกันได้</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.3",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อแตกต่างหลักระหว่าง hashed page table กับ inverted page table คืออะไร",
+      "options": [
+        {
+          "t": "hashed page table ใช้ได้กับระบบ 32 บิตเท่านั้น ส่วน inverted page table ใช้ได้กับ 64 บิตเท่านั้น",
+          "why": "ผิด — สไลด์ระบุว่า hashed page table \"common in address spaces > 32 bits\" ไม่ใช่จำกัดเฉพาะ 32 บิต และ inverted page table ก็ไม่ได้จำกัดเฉพาะ 64 บิต"
+        },
+        {
+          "t": "ทั้งสองแบบเป็นชื่อเรียกต่างกันของกลไกเดียวกันทุกประการ",
+          "why": "ผิด — ทั้งสองมีแนวคิดพื้นฐานต่างกันชัดเจนตามที่อธิบายในตัวเลือกที่ถูก ไม่ใช่กลไกเดียวกัน"
+        },
+        {
+          "t": "hashed page table ยังคงมีหนึ่งตารางต่อหนึ่งโพรเซสและแมปจาก virtual page ไปหา frame ส่วน inverted page table มีตารางเดียวทั้งระบบที่ไล่ตาม physical frame แทน",
+          "why": "ถูกต้อง — hashed page table (สไลด์ 9.45) ยังทำงานในแนวคิดเดิมคือแมปจาก page ไปหา frame เพียงแต่ใช้ hash ช่วยค้น ส่วน inverted page table (สไลด์ 9.47) พลิกแนวคิดให้ตารางมีขนาดผูกกับจำนวน physical frame แทน"
+        },
+        {
+          "t": "hashed page table ไม่ต้องมี offset ในขณะที่ inverted page table ต้องมี",
+          "why": "ผิด — ทั้งสองแบบยังคงต้องมี offset (d) เพื่อระบุตำแหน่งภายใน frame เหมือนกัน ไม่มีความแตกต่างในจุดนี้"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "inverted page table ทำให้การ implement shared memory ยากขึ้น เพราะโดยปกติ 1 physical frame จะมี entry เดียวในตาราง แต่ shared memory ต้องการให้หลาย virtual address ชี้มาที่ frame เดียวกัน",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — สไลด์ยกเป็นข้อจำกัดที่ต้องแก้ไขเป็นพิเศษจริง ๆ (one mapping of a virtual address to the shared physical address) ไม่ใช่เรื่องที่ inverted page table รองรับได้ง่ายอยู่แล้ว"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 9.47 ระบุคำถามทิ้งท้ายว่า \"how to implement shared memory?\" เพราะโครงสร้างพื้นฐานของ inverted page table ผูก 1 entry กับ 1 physical frame ทำให้ต้องหาวิธีพิเศษเพื่อรองรับการแชร์"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 ตัวอย่างจริง: Oracle SPARC Solaris</h3>
+
+<p>สไลด์ 9.49–9.50 ยกตัวอย่างระบบ 64 บิตจริงที่เน้นประสิทธิภาพและ overhead ต่ำ: Solaris ใช้ hash table 2 ตาราง (หนึ่งสำหรับ kernel หนึ่งสำหรับโพรเซสผู้ใช้ทั้งหมด) แต่ละ entry แทน <strong>ช่วง</strong> ของ virtual memory ที่ต่อเนื่องกัน (มี base address และ span บอกจำนวน page ที่ entry นั้นครอบคลุม) แทนที่จะมี entry แยกทีละ page — มีประสิทธิภาพกว่ามาก TLB เก็บ <strong>Translation Table Entry (TTE)</strong> สำหรับการ lookup ที่รวดเร็ว โดยมี cache ของ TTE เรียกว่า <strong>Translation Storage Buffer (TSB)</strong> คั่นอยู่อีกชั้น ลำดับการทำงาน: ถ้า TLB miss ฮาร์ดแวร์จะไปเดิน (walk) TSB ในหน่วยความจำ ถ้าเจอจะคัดลอกเข้า TLB ทันที ถ้าไม่เจอเลย kernel จะถูก interrupt ให้ไปค้น hash table แล้วสร้าง TTE ใหม่เก็บลง TSB ก่อนคืนควบคุมกลับให้ MMU ทำงานต่อ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.4",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมแต่ละ entry ในตาราง hash ของ Solaris จึงแทนช่วง (span) ของ virtual memory แทนที่จะแทนทีละ page เดียว",
+      "options": [
+        {
+          "t": "เพราะฮาร์ดแวร์ของ SPARC ไม่รองรับการแมปทีละ page เลย",
+          "why": "ผิด — ไม่ใช่ข้อจำกัดของฮาร์ดแวร์ แต่เป็นการออกแบบเพื่อประสิทธิภาพ (efficiency) ตามที่สไลด์ระบุไว้ชัดเจน"
+        },
+        {
+          "t": "เพราะกฎการออกแบบสถาปัตยกรรม 64 บิตทุกระบบบังคับให้ใช้ span",
+          "why": "ผิด — ไม่มีข้อบังคับสากลแบบนี้ นี่คือการออกแบบเฉพาะของ Solaris ที่เน้น efficiency และ low overhead ตามเป้าหมายที่สไลด์ระบุ"
+        },
+        {
+          "t": "เพราะ Solaris ไม่มี TLB จึงต้องพึ่ง hash table เพียงอย่างเดียว",
+          "why": "ผิด — สไลด์ 9.49 ระบุชัดว่า Solaris มี TLB ที่เก็บ TTE ปกติ การใช้ span เป็นการออกแบบ hash table ให้มีประสิทธิภาพ ไม่ใช่เพราะไม่มี TLB"
+        },
+        {
+          "t": "เพราะมีประสิทธิภาพกว่าการมี hash-table entry แยกต่างหากสำหรับทุกหน้าที่ถูกแมปแบบต่อเนื่องกัน",
+          "why": "ถูกต้อง — สไลด์ 9.48 ระบุตรง ๆ ว่า \"More efficient than having a separate hash-table entry for each page\" การรวมช่วงที่ต่อเนื่องเป็น entry เดียวลดจำนวน entry ที่ต้องเก็บและค้นหา"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "เมื่อเกิด TLB miss ใน Solaris ฮาร์ดแวร์จะเดิน (walk) TSB ในหน่วยความจำก่อน โดยยังไม่ต้อง interrupt kernel ทันที",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 9.50 ระบุลำดับชัดเจน: TLB miss → hardware walks the in-memory TSB ก่อน ถ้าเจอ (match found) ก็คัดลอกเข้า TLB ได้เลยโดยไม่ต้อง interrupt kernel เลย จะ interrupt ก็ต่อเมื่อไม่เจอใน TSB เท่านั้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — ตามลำดับในสไลด์ 9.50 ฮาร์ดแวร์จะลองเดิน TSB ก่อนเสมอเมื่อ TLB miss การ interrupt kernel เกิดขึ้นเฉพาะกรณีที่ค้นใน TSB แล้วไม่เจอเท่านั้น"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 4</p>
+  <ul>
+    <li>Page table เดี่ยวของระบบ 32 บิต page 4 KB มีขนาดถึง 4 MB/โพรเซส — ต้องแบ่งให้เล็กลง</li>
+    <li>Hierarchical (multilevel): แบ่งเป็น outer/inner table — ประหยัดจริงเมื่อไม่ต้องสร้าง inner table ที่ไม่ใช้</li>
+    <li>Hashed page table: hash virtual page number แล้วไล่สาย (chain) หา frame · Inverted: 1 entry ต่อ 1 physical frame แทน</li>
+    <li>Solaris ใช้ hash table แบบ span + TLB/TSB สองชั้นเพื่อความเร็วและ overhead ต่ำ</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s5"><span class="num">5.</span> Swapping</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายแนวคิด swapping และคำนวณเวลา context switch ที่มี swapping ได้</li>
+    <li>อธิบายข้อจำกัดของ swapping และการจัดการหน่วยความจำบนมือถือได้</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 แนวคิด Swapping และ Backing Store</h3>
+
+<p>สไลด์ 9.51–9.52 อธิบาย <strong>swapping</strong>: โพรเซสสามารถถูกย้ายออกจากหน่วยความจำหลักไปพักไว้ที่ <strong>backing store</strong> (ดิสก์ที่เร็วพอและใหญ่พอจะเก็บสำเนา memory image ของผู้ใช้ทุกคน) ชั่วคราว แล้วค่อยย้ายกลับมารันต่อได้ ทำให้ memory ที่โพรเซสทั้งหมดต้องการรวมกันเกินกว่า physical memory จริงได้ รูปแบบที่ใช้กับ priority-based scheduling เรียก <strong>roll out, roll in</strong>: โพรเซส priority ต่ำถูก swap ออกเพื่อให้โพรเซส priority สูงกว่าเข้ามาแทนที่ได้ ต้นทุนหลักของการ swap คือเวลาโอนย้ายข้อมูล (transfer time) ซึ่งแปรผันตรงกับขนาดหน่วยความจำที่ swap ระบบยังคงมี <strong>ready queue</strong> ของโพรเซสที่พร้อมรันแต่ image อยู่บนดิสก์</p>
+
+<h3 id="s5-2">5.2 เวลา Context Switch เมื่อมี Swapping</h3>
+
+<p>สไลด์ 9.54 ให้ตัวอย่างคำนวณที่ตรวจสอบได้จริง: โพรเซสขนาด 100 MB, อัตราโอนของดิสก์ 50 MB/วินาที เวลา swap out = 100/50 = <strong>2,000 ms</strong> บวกเวลา swap in ของโพรเซสอีกตัวขนาดเดียวกันอีก 2,000 ms รวมเป็น context switch component ทั้งหมด <strong>4,000 ms (4 วินาที)</strong> — ช้ามากเมื่อเทียบกับ context switch ปกติที่ใช้ไม่กี่ไมโครวินาที วิธีลดเวลานี้คือลดขนาดหน่วยความจำที่ต้อง swap จริง (รู้ว่าโพรเซสใช้เท่าไรจริง) ผ่าน system call เช่น <code>request_memory()</code> และ <code>release_memory()</code></p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.1–5.2",
+  "questions": [
+    {
+      "type": "num",
+      "q": "โพรเซสขนาด 150 MB ดิสก์มีอัตราโอน 50 MB/วินาที เวลารวมของ swap out + swap in (โพรเซสขนาดเดียวกัน) มีกี่ ms",
+      "answer": 6000,
+      "tol": 0,
+      "unit": "ms",
+      "explain": "swap out = 150/50 = 3 วินาที = 3000 ms swap in ขนาดเดียวกันอีก 3000 ms รวม = 6000 ms ตามวิธีเดียวกับตัวอย่างสไลด์ 9.54 (2000+2000=4000)",
+      "wrongHint": "หาเวลา swap out ก่อน (ขนาด÷อัตราโอน) แล้วคูณสอง (เพราะต้อง swap in โพรเซสอีกตัวขนาดเท่ากันด้วย) และอย่าลืมแปลงหน่วยเป็น ms"
+    },
+    {
+      "type": "mc",
+      "q": "roll out, roll in ในบริบทของ priority-based scheduling หมายถึงอะไร",
+      "options": [
+        {
+          "t": "โพรเซส priority ต่ำถูก swap ออกจากหน่วยความจำ เพื่อให้โพรเซส priority สูงกว่าถูกโหลดเข้ามารันแทน",
+          "why": "ถูกต้อง — สไลด์ 9.51 ระบุว่า \"lower-priority process is swapped out so higher-priority process can be loaded and executed\""
+        },
+        {
+          "t": "การย้าย page table จาก single-level ไปเป็น multi-level",
+          "why": "ผิด — นี่เป็นเรื่องของ structure of page table ในหัวข้อก่อนหน้า ไม่เกี่ยวกับ swapping"
+        },
+        {
+          "t": "การเพิ่ม priority ให้ทุกโพรเซสที่ถูก swap out โดยอัตโนมัติ",
+          "why": "ผิด — สไลด์ไม่ได้กล่าวถึงการปรับ priority อัตโนมัติแบบนี้ roll out/roll in เป็นแค่กลไกการสลับโพรเซสเข้า-ออกหน่วยความจำตาม priority ที่มีอยู่แล้ว"
+        },
+        {
+          "t": "การสลับโพรเซสสองตัวที่มี priority เท่ากันไปมาแบบสุ่ม",
+          "why": "ผิด — roll out/roll in เกี่ยวข้องกับความแตกต่างของ priority โดยตรง ไม่ใช่การสลับแบบสุ่มระหว่างโพรเซสที่ priority เท่ากัน"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 ข้อจำกัดและ Swapping บนมือถือ</h3>
+
+<p>สไลด์ 9.55 ชี้ข้อจำกัดเพิ่มเติม: ถ้าโพรเซสมี I/O ค้างอยู่ จะ swap out ไม่ได้เลย (เพราะ I/O จะไปเกิดกับโพรเซสผิดตัวถ้าย้ายไปแล้ว) ทางแก้คือให้ I/O ผ่าน kernel space ก่อนเสมอแล้วค่อยส่งต่อไปอุปกรณ์จริง เรียกว่า <strong>double buffering</strong> ซึ่งเพิ่ม overhead ด้วยเหตุผลเหล่านี้ swapping แบบมาตรฐาน (สลับทั้งโพรเซส) จึงไม่ค่อยถูกใช้ในระบบปฏิบัติการสมัยใหม่ แต่รูปแบบดัดแปลง (swap เฉพาะตอนหน่วยความจำว่างต่ำมากจริง ๆ) ยังพบได้ทั่วไป</p>
+
+<p>สไลด์ 9.56 อธิบายว่าอุปกรณ์มือถือมักไม่รองรับ swapping แบบดั้งเดิมเลย เพราะพื้นที่จัดเก็บเป็น flash memory ที่มีพื้นที่จำกัด จำนวนรอบเขียนจำกัด และ throughput ระหว่าง flash กับ CPU ต่ำ แทนที่จะ swap ทั้งโพรเซส ระบบมือถือใช้กลยุทธ์ต่างกัน: <strong>iOS</strong> ขอให้แอปคืนหน่วยความจำที่ยึดไว้โดยสมัครใจ (voluntary) ข้อมูลแบบ read-only จะถูกทิ้งแล้วโหลดใหม่จาก flash เมื่อจำเป็น ถ้าแอปไม่ยอมคืนอาจถูก terminate <strong>Android</strong> เลือก terminate แอปเลยเมื่อหน่วยความจำว่างต่ำ แต่จะบันทึก application state ลง flash ก่อนเพื่อให้ restart ได้เร็ว ทั้งสองระบบยังคงรองรับ paging ตามปกติ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.3",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "iOS และ Android จัดการหน่วยความจำต่ำต่างกันอย่างไร",
+      "options": [
+        {
+          "t": "ทั้งสองระบบไม่รองรับ paging เลย ใช้แค่การจัดการหน่วยความจำแบบ contiguous เท่านั้น",
+          "why": "ผิด — สไลด์ระบุชัดว่า \"Both OSes support paging as discussed below\" ทั้งสองระบบยังใช้กลไก paging ตามปกติ"
+        },
+        {
+          "t": "iOS ขอให้แอปคืนหน่วยความจำโดยสมัครใจก่อน ส่วน Android terminate แอปเลยแต่บันทึก application state ไว้ก่อนเพื่อ restart เร็ว",
+          "why": "ถูกต้อง — สไลด์ 9.56 ระบุตรงตัว: iOS \"asks apps to voluntarily relinquish allocated memory\" ส่วน Android \"terminates apps if low free memory, but first writes application state to flash\""
+        },
+        {
+          "t": "ทั้งสองระบบใช้วิธี swap ทั้งโพรเซสไปยัง backing store แบบเดียวกับระบบเดสก์ท็อปทุกประการ",
+          "why": "ผิด — สไลด์ระบุชัดว่า swapping แบบดั้งเดิม \"not typically supported\" บนมือถือ เพราะข้อจำกัดของ flash memory"
+        },
+        {
+          "t": "Android ขอความยินยอมจากผู้ใช้ก่อนปิดแอปทุกครั้ง ส่วน iOS ปิดทันทีโดยไม่แจ้งเตือน",
+          "why": "ผิด — สไลด์ไม่ได้กล่าวถึงการขอความยินยอมจากผู้ใช้ Android เป็นฝ่ายจัดการเองด้วยการ terminate แอปตามความจำเป็น"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "double buffering (ส่ง I/O ผ่าน kernel space ก่อนเสมอ) เป็นวิธีหนึ่งที่ช่วยให้ swap โพรเซสที่มี I/O ค้างอยู่ได้ปลอดภัยขึ้น แม้จะเพิ่ม overhead",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — double buffering เป็นวิธีที่สไลด์ระบุไว้จริงสำหรับแก้ปัญหา I/O ระหว่าง swapping แม้จะมีต้นทุนเพิ่ม (overhead) ก็ตาม"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 9.55 ระบุว่าอีกทางเลือกหนึ่งนอกจาก latch job ไว้คือ \"always transfer I/O to kernel space, then to I/O device\" เรียกว่า double buffering ซึ่งเพิ่ม overhead แต่ทำให้จัดการ I/O ระหว่าง swap ได้"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 5</p>
+  <ul>
+    <li>Swapping ย้ายโพรเซสทั้งตัวไป backing store ชั่วคราว — ต้นทุนหลักคือเวลาโอนย้าย (แปรผันตรงกับขนาด)</li>
+    <li>Context switch time = swap out + swap in (คำนวณจากขนาด ÷ อัตราโอนของดิสก์)</li>
+    <li>I/O ค้างอยู่เป็นข้อจำกัดสำคัญของ swapping — แก้ด้วย latch job หรือ double buffering</li>
+    <li>มือถือไม่รองรับ swapping แบบดั้งเดิม (ข้อจำกัดของ flash) ใช้กลยุทธ์คืนหน่วยความจำ/terminate แทน แต่ยังรองรับ paging</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s6"><span class="num">6.</span> ตัวอย่างสถาปัตยกรรมจริง: Intel และ ARM</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายเส้นทาง address translation ของ Intel IA-32 (segmentation + paging) ได้</li>
+    <li>อธิบาย PAE, x86-64 และการจัดการหน่วยความจำของ ARM ได้</li>
+  </ul>
+</div>
+
+<h3 id="s6-1">6.1 Intel IA-32: Segmentation + Paging</h3>
+
+<p>สไลด์ 9.57–9.63 อธิบาย IA-32 (Pentium 32 บิต) ว่ารองรับทั้ง pure segmentation และ segmentation-with-paging แต่ละ segment มีขนาดได้ถึง 4 GB สูงสุด 16K segment ต่อโพรเซส แบ่งเป็น 2 กลุ่ม: 8K segment แรกเป็นของส่วนตัวโพรเซส (เก็บใน Local Descriptor Table — LDT) และ 8K segment หลังแชร์ร่วมกันทุกโพรเซส (เก็บใน Global Descriptor Table — GDT)</p>
+
+<p>เส้นทางแปล address มี 2 ขั้น: CPU สร้าง logical address ที่มี <strong>selector</strong> (ส่งให้ segmentation unit) และ <strong>offset</strong> — segmentation unit ใช้ selector ค้นใน descriptor table หา segment descriptor แล้วบวกกับ offset ได้ <strong>linear address</strong> 32 บิต จากนั้น linear address ถูกส่งให้ <strong>paging unit</strong> (ทำหน้าที่เทียบเท่า MMU) เพื่อแปลงเป็น physical address สุดท้าย page มีขนาดได้ทั้ง 4 KB หรือ 4 MB linear address แบบ 4 KB page ถูกแบ่งเป็น page directory (10 บิต) + page table (10 บิต) + offset (12 บิต) ผ่าน register <strong>CR3</strong> ที่ชี้ไปยัง page directory</p>
+
+<figure>
+<svg viewBox="0 0 560 140" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="iaT iaD">
+  <title id="iaT">เส้นทาง Address Translation ของ Intel IA-32</title>
+  <desc id="iaD">CPU สร้าง logical address ส่งให้ segmentation unit แปลงเป็น linear address แล้วส่งให้ paging unit แปลงเป็น physical address สุดท้ายส่งไปยัง physical memory</desc>
+  <g font-size="12" fill="var(--fg)">
+    <rect x="10" y="45" width="70" height="40" fill="var(--card)" stroke="var(--line)"/>
+    <text x="45" y="69" text-anchor="middle">CPU</text>
+    <line x1="80" y1="65" x2="130" y2="65" stroke="currentColor" marker-end="url(#ar9f)"/>
+    <text x="105" y="55" text-anchor="middle" font-size="10" fill="var(--fg-soft)">logical</text>
+
+    <rect x="130" y="45" width="110" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="185" y="69" text-anchor="middle" font-size="11">segmentation unit</text>
+    <line x1="240" y1="65" x2="290" y2="65" stroke="currentColor" marker-end="url(#ar9f)"/>
+    <text x="265" y="55" text-anchor="middle" font-size="10" fill="var(--fg-soft)">linear</text>
+
+    <rect x="290" y="45" width="90" height="40" fill="var(--info-bg)" stroke="var(--info)"/>
+    <text x="335" y="69" text-anchor="middle" font-size="11">paging unit</text>
+    <line x1="380" y1="65" x2="430" y2="65" stroke="currentColor" marker-end="url(#ar9f)"/>
+    <text x="405" y="55" text-anchor="middle" font-size="10" fill="var(--fg-soft)">physical</text>
+
+    <rect x="430" y="45" width="110" height="40" fill="var(--ok-bg)" stroke="var(--ok)"/>
+    <text x="485" y="69" text-anchor="middle" font-size="11">physical memory</text>
+  </g>
+  <defs><marker id="ar9f" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="currentColor"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 9.60–9.61: logical address ผ่าน segmentation unit ก่อนได้ linear address แล้วจึงผ่าน paging unit ได้ physical address สุดท้าย</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.1",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ใน Intel IA-32 linear address เกิดขึ้นจากขั้นตอนใด และถูกส่งไปที่ไหนต่อ",
+      "options": [
+        {
+          "t": "เกิดจาก LDT และ GDT รวมกันโดยไม่ต้องผ่าน descriptor table",
+          "why": "ผิด — LDT และ GDT คือ descriptor table สองประเภทที่ segmentation unit ใช้ค้นหา segment descriptor นั่นเอง ไม่ใช่ขั้นตอนที่แยกออกไป"
+        },
+        {
+          "t": "เกิดจาก CR3 register คำนวณโดยตรงโดยไม่ผ่าน segmentation unit",
+          "why": "ผิด — CR3 register ใช้ชี้ไปยัง page directory ในขั้นตอนของ paging unit เท่านั้น ไม่ได้เป็นตัวสร้าง linear address"
+        },
+        {
+          "t": "เกิดจาก segmentation unit นำ selector ไปหา segment descriptor แล้วบวกกับ offset จากนั้นส่งต่อให้ paging unit แปลงเป็น physical address",
+          "why": "ถูกต้อง — สไลด์ 9.59–9.61 ระบุลำดับนี้ชัดเจน: selector → segmentation unit → linear address → paging unit → physical address"
+        },
+        {
+          "t": "เกิดจาก paging unit โดยตรง ไม่เกี่ยวข้องกับ segmentation เลย",
+          "why": "ผิด — ตรงข้ามกับลำดับจริง linear address เกิดจาก segmentation unit ก่อน แล้วจึงถูกส่งต่อให้ paging unit ทำงานต่อ ไม่ใช่ paging unit สร้างขึ้นเอง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "IA-32 แบ่ง segment เป็นสองกลุ่มกลุ่มละ 8K segment รวมสูงสุดกี่ segment ต่อโพรเซส",
+      "answer": 16384,
+      "tol": 0,
+      "unit": "segment",
+      "explain": "สไลด์ 9.58 ระบุ \"Up to 16 K segments per process\" แบ่งเป็นส่วนตัว 8K (LDT) และแชร์ร่วมกัน 8K (GDT) รวม 16K = 16,384 segment",
+      "wrongHint": "16K ในที่นี้หมายถึง 16×1024 = 16,384 ไม่ใช่ 16,000"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 Page Address Extension (PAE) และ x86-64</h3>
+
+<p>สไลด์ 9.63–9.64: ข้อจำกัด 32 บิตทำให้เข้าถึงหน่วยความจำได้สูงสุด 4 GB ซึ่งไม่พอสำหรับระบบสมัยใหม่ Intel จึงเพิ่ม <strong>Page Address Extension (PAE)</strong> ให้แอป 32 บิตเข้าถึงหน่วยความจำได้มากกว่า 4 GB โดยเปลี่ยน paging เป็น 3 ระดับ บิตบนสุด 2 บิตชี้ไปยัง page directory pointer table และขยายขนาด page-directory/page-table entry เป็น 64 บิต ผลลัพธ์คือ address space ขยายเป็น 36 บิต (สูงสุด 64 GB ของ physical memory)</p>
+
+<p>สถาปัตยกรรมปัจจุบันคือ <strong>Intel x86-64</strong>: ในทางทฤษฎี 64 บิตรองรับพื้นที่ได้มหาศาล (มากกว่า 16 exabyte) แต่ในทางปฏิบัติใช้แค่ 48 บิต page มีขนาดได้ 4 KB, 2 MB หรือ 1 GB ใช้ paging 4 ระดับ และยังใช้ PAE ร่วมได้เพื่อให้ virtual address 48 บิต แต่ physical address ขยายเป็น 52 บิต</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.2",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "PAE (Page Address Extension) แก้ปัญหาอะไรของ IA-32 และทำอย่างไร",
+      "options": [
+        {
+          "t": "แก้ปัญหาความปลอดภัยของ segment descriptor ใน GDT/LDT",
+          "why": "ผิด — ไม่มีความเกี่ยวข้องกับความปลอดภัยของ descriptor table PAE มุ่งขยายขนาดหน่วยความจำที่เข้าถึงได้เท่านั้น"
+        },
+        {
+          "t": "แก้ปัญหา external fragmentation ในระบบ segmentation",
+          "why": "ผิด — PAE เกี่ยวกับการขยายขนาด address space ที่เข้าถึงได้ ไม่เกี่ยวกับ fragmentation ซึ่งเป็นคนละประเด็นกัน"
+        },
+        {
+          "t": "แก้ปัญหาความเร็วของ TLB โดยเพิ่มจำนวน entry ใน TLB ให้มากขึ้น",
+          "why": "ผิด — PAE ไม่เกี่ยวกับขนาดหรือจำนวน entry ของ TLB โดยตรง เป็นเรื่องของการขยายขอบเขตของ physical address space ที่เข้าถึงได้"
+        },
+        {
+          "t": "แก้ข้อจำกัดที่ address 32 บิตเข้าถึงได้แค่ 4 GB โดยเปลี่ยน paging เป็น 3 ระดับและขยาย entry เป็น 64 บิต ทำให้เข้าถึงได้ถึง 64 GB",
+          "why": "ถูกต้อง — สไลด์ 9.63 ระบุว่า PAE \"allowing 32-bit apps access to more than 4GB of memory space\" ผ่านการเพิ่มระดับ paging และขยาย entry เป็น 64 บิต ได้ address space 36 บิต (64 GB)"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "x86-64 ในทางทฤษฎีรองรับ address 64 บิตเต็ม แต่ในทางปฏิบัติปัจจุบันใช้จริงเพียง 48 บิต",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 9.64 ระบุว่า \"64 bits is ginormous... In practice only implement 48 bit addressing\" นี่คือแนวปฏิบัติจริงของสถาปัตยกรรมปัจจุบัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — สไลด์ระบุชัดเจนว่าแม้ในทางทฤษฎี 64 บิตจะรองรับพื้นที่มหาศาล (มากกว่า 16 exabyte) แต่การ implement จริงใช้แค่ 48 บิตเท่านั้น"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 ARM Architecture</h3>
+
+<p>สไลด์ 9.65–9.66 ปิดท้ายด้วยชิปที่ครองตลาดมือถือ (ใช้ใน Apple iOS และ Google Android) ARM เป็น CPU 32 บิตที่เน้นประหยัดพลังงาน รองรับ page ขนาด 4 KB และ 16 KB รวมถึงขนาดใหญ่ 1 MB และ 16 MB ที่เรียกว่า <strong>section</strong> ใช้ <strong>one-level paging สำหรับ section</strong> (เร็ว เพราะไม่ต้องมีสองชั้น) และ <strong>two-level paging สำหรับ page เล็ก</strong> (4 KB/16 KB)</p>
+
+<p>ARM มี TLB สองชั้น: ชั้นนอกมี <strong>micro TLB สองตัว</strong> (แยก data กับ instruction) เพื่อความเร็ว ชั้นในเป็น <strong>main TLB</strong> ตัวเดียว ลำดับการค้น: ตรวจ inner (main) TLB ก่อน ถ้า miss จึงตรวจ outer (micro) TLB ถ้ายัง miss อีกจึงให้ CPU ทำ page table walk เอง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.3",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม ARM จึงใช้ one-level paging สำหรับ section (1 MB/16 MB) แต่ใช้ two-level paging สำหรับ page เล็ก (4 KB/16 KB)",
+      "options": [
+        {
+          "t": "เพราะ section มีขนาดใหญ่มาก จำนวน section ที่ต้องแมปจึงน้อยกว่าจำนวน page เล็กมาก ทำให้ตารางระดับเดียวก็เพียงพอและเร็วกว่า ในขณะที่ page เล็กมีจำนวนมากจึงต้องแบ่งเป็นสองระดับเพื่อจัดการขนาดตาราง",
+          "why": "ถูกต้อง — หลักการเดียวกับที่อธิบายในหัวข้อ 4.2: ยิ่งหน่วยความจำถูกแบ่งเป็นชิ้นเล็ก จำนวนรายการที่ต้องแมปยิ่งมาก จึงต้องมีลำดับชั้นมากขึ้นเพื่อควบคุมขนาดตาราง ส่วน section ที่ใหญ่มีจำนวนรายการน้อยกว่ามาก ระดับเดียวก็จัดการไหว"
+        },
+        {
+          "t": "เพราะ section ใช้กับโปรแกรมผู้ใช้เท่านั้น ส่วน page เล็กใช้กับ kernel เท่านั้น",
+          "why": "ผิด — สไลด์ไม่ได้แบ่งการใช้งานตามผู้ใช้/kernel แบบนี้ ประเด็นคือขนาดของหน่วยความจำที่แมปและจำนวนรายการที่ต้องจัดการ"
+        },
+        {
+          "t": "เพราะกฎหมายลิขสิทธิ์ของ ARM กำหนดให้ section ใช้ระดับเดียวเท่านั้น",
+          "why": "ผิด — ไม่มีข้อกำหนดทางกฎหมายเกี่ยวกับเรื่องนี้ เป็นการออกแบบทางวิศวกรรมล้วน ๆ เพื่อความเหมาะสมกับขนาดของหน่วยความจำแต่ละประเภท"
+        },
+        {
+          "t": "เพราะ ARM ไม่มี TLB สำหรับ section เลย ต้องพึ่ง page table อย่างเดียว",
+          "why": "ผิด — ARM มี TLB สองชั้น (micro TLB + main TLB) ที่ใช้ได้ทั้งกับ section และ page เล็ก ไม่ได้แยกว่า section ไม่มี TLB"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "เมื่อ ARM ค้นหาการแปล address จะตรวจ main TLB (inner) ก่อน แล้วจึงตรวจ micro TLB (outer) ถ้ายัง miss อีกจึงทำ page table walk",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — สไลด์ 9.66 ระบุลำดับนี้ไว้ตรง ๆ ว่าตรวจ inner (main TLB) ก่อนเสมอ แล้วจึงตรวจ outer (micro TLB) และสุดท้ายจึงทำ page table walk"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 9.66 ระบุลำดับชัดเจน: \"First inner is checked, on miss outers are checked, and on miss page table walk performed by CPU\""
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 6</p>
+  <ul>
+    <li>IA-32: logical address → segmentation unit (selector+offset) → linear address → paging unit → physical address</li>
+    <li>PAE ขยาย 32-bit ให้เข้าถึงได้ถึง 64 GB ด้วย paging 3 ระดับ · x86-64 ใช้จริง 48 บิต (จาก 64 บิตทางทฤษฎี) paging 4 ระดับ</li>
+    <li>ARM: one-level paging สำหรับ section ใหญ่ (1/16 MB) two-level สำหรับ page เล็ก (4/16 KB) มี TLB สองชั้น (micro+main)</li>
+  </ul>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📎</span> ที่มา</p>
+  <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>ch9.pdf</code> ครบทั้ง 67 หน้า และเอกสารเสริม <code>01204332 Extra 9.X: Main Memory.pdf</code> ครบทั้ง 39 หน้า (โดย อ.ชวนัส นาคะสรรค์) หลอมรวมเป็นเนื้อเรื่องเดียว · อ้างอิงตาม Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018</p>
+  <p><strong>ไดอะแกรมทุกภาพวาดขึ้นใหม่</strong>เป็น inline SVG ตามโครงสร้าง/ตัวเลขจริงบนสไลด์ ไม่ได้แปะภาพจากสไลด์ · ตัวเลขในตัวอย่างคำนวณทุกจุดตรวจทานซ้ำแล้ว</p>
+</div>
+
+<hr>
+
+<h2 id="final"><span class="num">✏️</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ทบทวนภาพรวมทั้งบท: base/limit register, paging, TLB, multilevel page table, swapping และตัวอย่างสถาปัตยกรรมจริง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท — บทที่ 9",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ระบบมี page size = 4 KB (2^12) และ logical address ยาว 24 บิต จำนวนหน้า (pages) ทั้งหมดที่เป็นไปได้มีกี่หน้า",
+      "answer": 4096,
+      "tol": 0,
+      "unit": "หน้า",
+      "explain": "จำนวนบิตของ page number = m − n = 24 − 12 = 12 บิต จำนวนหน้า = 2^12 = 4,096 หน้า ใช้หลักการเดียวกับ address scheme ในหัวข้อ 3.1",
+      "wrongHint": "หาจำนวนบิตของ page number ก่อน (บิตรวมทั้งหมดลบด้วยบิตของ offset) แล้วคำนวณ 2 ยกกำลังจำนวนบิตนั้น"
+    },
+    {
+      "type": "mc",
+      "q": "ทำไม TLB จึงช่วยลดผลกระทบของ multilevel page table ได้มากเป็นพิเศษ เมื่อเทียบกับ single-level page table",
+      "options": [
+        {
+          "t": "เพราะ multilevel page table มีขนาดเล็กกว่า single-level เสมอทำให้ TLB จำง่ายกว่า",
+          "why": "ผิด — ในกรณีเลวร้ายสุด multilevel page table อาจมีขนาดรวมเท่ากับ single-level (ดังที่คำนวณในหัวข้อ 4.2) ไม่ใช่เล็กกว่าเสมอ และไม่เกี่ยวกับการที่ TLB \"จำง่าย\""
+        },
+        {
+          "t": "เพราะ multilevel page table ต้องเข้าถึงหน่วยความจำหลายรอบต่อการแปล address หนึ่งครั้ง (เช่น 3–4 รอบ) TLB hit จึงประหยัดรอบการเข้าถึงได้มากกว่าเมื่อเทียบกับ single-level ที่เข้าถึงแค่รอบเดียว",
+          "why": "ถูกต้อง — ตามหัวข้อ 4.2 ระบบ 64 บิตอาจต้องเข้าถึงหน่วยความจำถึง 4 รอบเพื่อแปล address หนึ่งตำแหน่ง TLB hit จึงตัดรอบเหล่านั้นออกไปทั้งหมด ประหยัดกว่าการตัดแค่ 1 รอบใน single-level มาก"
+        },
+        {
+          "t": "เพราะ TLB ทำงานได้เฉพาะกับ multilevel page table เท่านั้น ใช้กับ single-level ไม่ได้",
+          "why": "ผิด — TLB ใช้ได้กับทั้ง single-level และ multilevel page table เพียงแต่ประโยชน์ที่ได้จาก multilevel มีมากกว่าเพราะรอบการเข้าถึงหน่วยความจำที่ต้องประหยัดมีมากกว่า"
+        },
+        {
+          "t": "เพราะ multilevel page table ไม่มี offset จึง TLB ทำงานง่ายกว่า",
+          "why": "ผิด — multilevel page table ยังคงมี offset เสมอ ไม่ต่างจาก single-level เหตุผลที่ TLB ช่วยได้มากคือจำนวนรอบการเข้าถึงหน่วยความจำที่ต้องประหยัดมีมากกว่า"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "external fragmentation เป็นปัญหาที่เกิดกับ paging เช่นเดียวกับ contiguous allocation",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — paging กำจัด external fragmentation ได้เพราะ page ไม่ต้องอยู่ใน frame ที่ติดกัน (หัวข้อ 3.1) ปัญหาที่ paging ยังคงมีคือ internal fragmentation เท่านั้น"
+        },
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — external fragmentation เป็นปัญหาของ contiguous allocation เท่านั้น (หัวข้อ 2.3) paging แก้ปัญหานี้ได้โดยตรงตามที่อธิบายในหัวข้อ 3.1 เพราะ page ไม่จำเป็นต้องอยู่ต่อเนื่องกัน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "โพรเซสขนาด 200 MB สลับ (swap) กับดิสก์ที่มีอัตราโอน 40 MB/วินาที เวลา swap out เพียงอย่างเดียวใช้กี่วินาที",
+      "answer": 5,
+      "tol": 0.1,
+      "unit": "วินาที",
+      "explain": "เวลา swap out = ขนาดโพรเซส ÷ อัตราโอน = 200 ÷ 40 = 5 วินาที ตามหลักการเดียวกับตัวอย่างในหัวข้อ 5.2",
+      "wrongHint": "สูตรคือ ขนาดโพรเซส (MB) หารด้วยอัตราโอนของดิสก์ (MB/วินาที) เท่านั้น โจทย์นี้ถามแค่ swap out ไม่ต้องบวก swap in"
+    },
+    {
+      "type": "mc",
+      "q": "เหตุใด inverted page table จึงประหยัดพื้นที่หน่วยความจำสำหรับเก็บ page table ได้มากกว่า scheme ที่ให้แต่ละโพรเซสมี page table ของตัวเองตามปกติ",
+      "options": [
+        {
+          "t": "เพราะ inverted page table ค้นหาได้เร็วกว่าเสมอโดยไม่ต้องพึ่ง hash table หรือ TLB",
+          "why": "ผิด — ตรงข้ามกัน inverted page table มีปัญหาเรื่องเวลาค้นหาที่นานขึ้น ต้องพึ่ง hash table จำกัดการค้นหาและ TLB ช่วยเร่งความเร็ว ไม่ใช่เร็วกว่าโดยธรรมชาติ"
+        },
+        {
+          "t": "เพราะ inverted page table ไม่ต้องเก็บข้อมูลของโพรเซสที่เป็นเจ้าของ page เลย",
+          "why": "ผิด — ตรงข้ามกับความจริง สไลด์ 9.47 ระบุว่าแต่ละ entry ต้องเก็บข้อมูลเกี่ยวกับโพรเซสที่เป็นเจ้าของ page นั้นด้วย (พร้อม virtual address) ไม่ใช่ไม่เก็บเลย"
+        },
+        {
+          "t": "เพราะจำนวน entry ในตารางผูกกับจำนวน physical frame ที่มีอยู่จริงในระบบเท่านั้น ไม่ใช่ผูกกับจำนวน logical page ที่เป็นไปได้ทั้งหมดของทุกโพรเซสรวมกัน",
+          "why": "ถูกต้อง — ตามหัวข้อ 4.3 inverted page table มี 1 entry ต่อ 1 physical frame จริงเท่านั้น (จำนวนจำกัดตามฮาร์ดแวร์) ต่างจาก scheme ปกติที่แต่ละโพรเซสต้องมีที่ว่างสำหรับทุก logical page ที่เป็นไปได้"
+        },
+        {
+          "t": "เพราะระบบที่ใช้ inverted page table ไม่มีการทำ shared memory เลยจึงประหยัดพื้นที่ได้มากกว่า",
+          "why": "ผิด — การไม่มี shared memory ไม่ใช่เหตุผลที่ทำให้ประหยัดพื้นที่ อันที่จริง shared memory กลับเป็นปัญหาที่ implement ยากขึ้นใน inverted page table (ตามที่กล่าวในหัวข้อ 4.3) ไม่ใช่ข้อดี"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ในระบบ IA-32 (Intel) linear address ที่ได้จาก segmentation unit จะถูกใช้เป็น physical address ทันทีโดยไม่ต้องผ่าน paging unit อีก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — เส้นทางที่ถูกต้องคือ logical address → segmentation unit → linear address → paging unit → physical address linear address ยังไม่ใช่ physical address สุดท้าย"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — ตามหัวข้อ 6.1 linear address จาก segmentation unit ยังต้องถูกส่งต่อให้ paging unit แปลงเป็น physical address อีกขั้นหนึ่งเสมอ ไม่ใช่ใช้เป็น physical address ได้ทันที"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box note">
+  <p><a href="lesson-08.html">← กลับไปบทที่ 8</a> · <a href="index.html">กลับสารบัญรวม</a> · <a href="lesson-10.html">ไปบทที่ 10 →</a></p>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+
+</body>
+</html>

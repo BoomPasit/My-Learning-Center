@@ -1,0 +1,1768 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 8: Deadlocks — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 8</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ <code>ch8.pdf</code> 43 หน้า + <code>Extra 6.3 Deadlocks.pdf</code> 33 หน้า (รวม 76 หน้า)<br>
+    Silberschatz, Galvin &amp; Gagne, 10th Ed. ©2018
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 8: Deadlocks</h1>
+<p class="subtitle">เมื่อโพรเซสรอกันเป็นวงกลมจนไม่มีใครไปต่อได้ — สาเหตุ การป้องกัน การหลีกเลี่ยง การตรวจจับ และการกู้คืน</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>ch8 (1).pdf</code> ทั้ง 43 หน้า รวมกับเอกสารเสริม <code>01204332 Extra 6.3: Deadlocks</code> ทั้ง 33 หน้า (โดย อ.ชวนัสถ์ นาคะสรรค์) · เนื้อหาจากเอกสารเสริมถูกผสานเข้ากับเนื้อหาหลักโดยตรงตามลำดับที่เหมาะสม ไม่ได้แยกกล่อง · อ้างอิง Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018 · วิชา 01204332 Operating Systems</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p>
+  <p>บทนี้พูดเรื่อง <strong>deadlock</strong> (ภาวะติดตาย) — สถานการณ์ที่โพรเซส/เธรดหลายตัวรอทรัพยากรที่กันและกันถืออยู่จนไม่มีใครไปต่อได้เลย เนื้อหาแบ่งเป็น 4 แนวทางหลักตามที่สไลด์วางไว้: <strong>ป้องกัน (prevention)</strong>, <strong>หลีกเลี่ยง (avoidance)</strong>, <strong>ตรวจจับ (detection)</strong> และ <strong>กู้คืน (recovery)</strong> ทุกที่ที่อ้างถึงสไลด์จะระบุเลขไว้ เช่น "สไลด์ 8.5" คือหน้า 8.5 ในสไลด์หลัก ส่วนที่มาจากเอกสารเสริมจะระบุว่า "เอกสารเสริม" กำกับไว้</p>
+  <p>ไดอะแกรมทุกภาพ (resource-allocation graph, wait-for graph ฯลฯ) วาดขึ้นใหม่เป็น SVG ตามโครงสร้างจริงในสไลด์ ไม่ได้แปะภาพต้นฉบับ · ตารางตัวเลขทุกตารางคำนวณตรวจซ้ำเองแล้วว่าตรงกับสไลด์</p>
+  <p>กล่องสี: <span style="color:var(--info)"><strong>ฟ้า</strong></span> = เป้าหมายการเรียนรู้ · <span style="color:var(--ok)"><strong>เขียว</strong></span> = สรุปประเด็นสำคัญ · <span style="color:var(--warn)"><strong>เหลือง</strong></span> = จุดที่คนมักเข้าใจผิด</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ… (Objectives จากสไลด์ 8.3)</p>
+  <ul>
+    <li>อธิบายได้ว่า deadlock เกิดขึ้นได้อย่างไรเมื่อใช้ mutex lock</li>
+    <li>บอกเงื่อนไขจำเป็น 4 ข้อที่ต้องเกิดพร้อมกันจึงจะเป็น deadlock ได้</li>
+    <li>ระบุสถานการณ์ deadlock จาก resource-allocation graph ได้</li>
+    <li>ประเมินแนวทางป้องกัน deadlock ทั้ง 4 แบบได้</li>
+    <li>ใช้ banker's algorithm ตรวจสอบ safe state และอนุมัติ/ปฏิเสธคำขอทรัพยากรได้</li>
+    <li>ใช้อัลกอริทึมตรวจจับ deadlock ได้</li>
+    <li>ประเมินแนวทางกู้คืนจาก deadlock ได้</li>
+  </ul>
+</div>
+
+<h4>โครงเรื่องของบท (Outline จากสไลด์ 8.2)</h4>
+<p>สไลด์ 8.2 วางลำดับหัวข้อไว้ 7 เรื่อง: System Model → Deadlock Characterization → Methods for Handling Deadlocks → Deadlock Prevention → Deadlock Avoidance → Deadlock Detection → Recovery from Deadlock บทเรียนนี้เดินตามลำดับเดิม และแทรกเนื้อหาจากเอกสารเสริม (ตัวอย่างการไล่อ่าน resource-allocation graph ทีละขั้น, ตาราง Coffman Conditions, บทเปรียบเทียบ Banker's กับ Detection) เข้าไปในจุดที่เหมาะสมของแต่ละหัวข้อ</p>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> ระบบทรัพยากรและ Deadlock คืออะไร</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายได้ว่าระบบมองทรัพยากรเป็นอะไร และโพรเซสใช้ทรัพยากรผ่านขั้นตอนใดบ้าง</li>
+    <li>ยกตัวอย่าง deadlock ที่เกิดจาก mutex lock/semaphore ธรรมดาได้</li>
+    <li>ท่องเงื่อนไขจำเป็น 4 ข้อของ deadlock ได้ และอธิบายแต่ละข้อด้วยคำพูดตัวเอง</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 ระบบมองทรัพยากรอย่างไร</h3>
+
+<p>สไลด์ 8.4 นิยามว่าระบบประกอบด้วย <strong>ทรัพยากร (resources)</strong> หลายประเภท เรียกว่า resource type <code>R1, R2, …, Rm</code> เช่น รอบการทำงานของ CPU, พื้นที่หน่วยความจำ, อุปกรณ์ I/O แต่ละประเภททรัพยากร <code>Ri</code> มีจำนวนชิ้น (instances) ได้ <code>Wi</code> ชิ้น เช่น เครื่องพิมพ์อาจมี 1 เครื่อง แต่แรม (memory) มีหลายพันบล็อก</p>
+
+<p>ทุกโพรเซสที่จะใช้ทรัพยากรต้องผ่าน 3 ขั้นตอนเสมอ: <strong>request</strong> (ขอ) → <strong>use</strong> (ใช้งาน) → <strong>release</strong> (คืน) ลำดับนี้สำคัญมากเพราะเป็นจุดที่ deadlock เกิดขึ้นได้ — ถ้าโพรเซส A ขอทรัพยากรที่โพรเซส B ถืออยู่ และ B ก็ขอทรัพยากรที่ A ถืออยู่พร้อมกัน ทั้งคู่จะติดอยู่ที่ขั้นตอน <em>request</em> ตลอดกาล ไม่มีใครไปถึงขั้น <em>use</em> หรือ <em>release</em> ได้เลย</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.1 — ระบบทรัพยากร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โพรเซสที่ต้องการใช้ทรัพยากรหนึ่งชิ้น ต้องผ่านขั้นตอนใดตามลำดับในสไลด์ 8.4",
+      "options": [
+        {
+          "t": "request → use → release",
+          "why": "ถูกต้อง — สไลด์ 8.4 ระบุลำดับ request, use, release เป็นวงจรมาตรฐานของการใช้ทรัพยากรทุกครั้ง"
+        },
+        {
+          "t": "release → use → request",
+          "why": "ผิด — release คือขั้นตอนสุดท้ายที่คืนทรัพยากรกลับ ไม่ใช่ขั้นตอนแรก"
+        },
+        {
+          "t": "use → request → release",
+          "why": "ผิด — ลำดับที่ถูกต้องคือขอก่อนถึงจะใช้ได้ ไม่ใช่ใช้ก่อนแล้วค่อยขอย้อนหลัง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ทรัพยากรแต่ละประเภท (resource type) ในระบบมีได้แค่ 1 instance เท่านั้น",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — ทรัพยากรหนึ่งประเภทมีได้หลาย instance เช่น CPU cycles หรือหน่วยความจำ ต่างจากทรัพยากรบางชนิดที่มีแค่ 1 ชิ้น เช่น เครื่องพิมพ์บางรุ่น"
+        },
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — สไลด์ 8.4 ระบุว่าแต่ละ resource type Ri มี Wi instances ซึ่งอาจมากกว่า 1 ได้ เช่น หน่วยความจำมีหลายบล็อก"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 ตัวอย่าง deadlock ง่ายๆ ด้วย semaphore</h3>
+
+<p>สไลด์ 8.5 ยกตัวอย่างที่กระชับที่สุด: มี semaphore สองตัว <code>S1</code> และ <code>S2</code> ต่างตั้งต้นที่ 1 และมีสองเธรด <code>T1</code>, <code>T2</code> ที่เขียนโค้ดขอ semaphore สลับลำดับกัน:</p>
+
+<pre><code>T1:  wait(s1)
+     wait(s2)
+
+T2:  wait(s2)
+     wait(s1)</code></pre>
+
+<p>ถ้า T1 คว้า <code>s1</code> ได้ก่อน พร้อมกันนั้น T2 คว้า <code>s2</code> ได้ก่อน ผลคือ T1 จะไปติดที่ <code>wait(s2)</code> (เพราะ T2 ถือ <code>s2</code> อยู่) และ T2 จะไปติดที่ <code>wait(s1)</code> (เพราะ T1 ถือ <code>s1</code> อยู่) — ทั้งคู่รอกันเป็นวงกลมตลอดกาล นี่คือ deadlock ที่เกิดจากการล็อกทรัพยากรสองชิ้นด้วยลำดับที่สลับกัน ซึ่งเป็นรูปแบบเดียวกับที่บทที่ 7 เคยเตือนไว้ตอนพูดถึงลำดับ <code>wait</code> ใน bounded-buffer</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.2 — Deadlock ด้วย Semaphore",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ในตัวอย่างสไลด์ 8.5 semaphore S1 และ S2 แต่ละตัวตั้งค่าเริ่มต้นเป็นเท่าไร",
+      "answer": 1,
+      "tol": 0,
+      "unit": "",
+      "explain": "สไลด์ 8.5 ระบุ \"A semaphore S1 initialized to 1\" และ \"A semaphore S2 initialized to 1\" ทั้งสองตัวเป็น binary semaphore",
+      "wrongHint": "อย่าสับสนกับจำนวนเธรด (2 เธรด) — โจทย์ถามค่าเริ่มต้นของ semaphore แต่ละตัว"
+    },
+    {
+      "type": "mc",
+      "q": "เหตุใดตัวอย่างในสไลด์ 8.5 จึงเกิด deadlock ได้",
+      "options": [
+        {
+          "t": "เพราะมีแค่ 2 เธรดเท่านั้น ถ้ามีมากกว่านี้จะไม่เกิด deadlock",
+          "why": "ผิด — จำนวนเธรดไม่ใช่ปัจจัยหลัก ปัญหาคือลำดับการขอทรัพยากรที่สลับกัน ซึ่งเกิดได้ไม่ว่าจะมีกี่เธรดก็ตาม"
+        },
+        {
+          "t": "เพราะ T1 กับ T2 ขอ semaphore สองตัวเดียวกันแต่เรียงลำดับ wait สลับกัน ทำให้เกิดโอกาสที่ต่างฝ่ายต่างถือตัวหนึ่งไว้แล้วรออีกตัวที่อีกฝ่ายถือ",
+          "why": "ถูกต้อง — T1 ทำ wait(s1) ก่อน wait(s2) ส่วน T2 ทำ wait(s2) ก่อน wait(s1) ถ้าจังหวะไม่ดีต่างฝ่ายจะถือ semaphore ตัวหนึ่งไว้แล้วไปรออีกตัวที่อีกฝ่ายถือ เกิดการรอเป็นวงกลม"
+        },
+        {
+          "t": "เพราะ semaphore ตั้งค่าเริ่มต้นผิด ควรตั้งเป็น 0 ไม่ใช่ 1",
+          "why": "ผิด — ค่าเริ่มต้น 1 ถูกต้องสำหรับ binary semaphore ทั่วไป ปัญหาไม่ได้อยู่ที่ค่าเริ่มต้นแต่อยู่ที่ลำดับการขอที่สลับกัน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 เงื่อนไขจำเป็น 4 ข้อของ Deadlock (Coffman Conditions)</h3>
+
+<p>สไลด์ 8.6 ระบุว่า deadlock จะเกิดขึ้นได้ก็ต่อเมื่อ <strong>เงื่อนไขทั้ง 4 ข้อนี้เกิดขึ้นพร้อมกัน</strong> (เรียกกันทั่วไปว่า Coffman Conditions):</p>
+
+<ul>
+  <li><strong>Mutual Exclusion</strong> (กีดกันกัน) — มีเธรดเดียวเท่านั้นที่ใช้ทรัพยากรชิ้นนั้นได้ในเวลาหนึ่ง</li>
+  <li><strong>Hold and Wait</strong> (ถือไว้แล้วรอ) — เธรดที่ถือทรัพยากรอย่างน้อย 1 ชิ้นอยู่แล้ว กำลังรอขอทรัพยากรเพิ่มที่เธรดอื่นถืออยู่</li>
+  <li><strong>No Preemption</strong> (ไม่มีการแย่งคืน) — ทรัพยากรจะถูกปล่อยคืนได้ก็ต่อเมื่อเธรดที่ถืออยู่ปล่อยเองเท่านั้น (หลังทำงานเสร็จ) ไม่มีใครมาแย่งคืนได้</li>
+  <li><strong>Circular Wait</strong> (รอเป็นวงกลม) — มีกลุ่มเธรด <code>{T0, T1, …, Tn}</code> ที่ T0 รอทรัพยากรที่ T1 ถือ, T1 รอทรัพยากรที่ T2 ถือ, … จนถึง Tn รอทรัพยากรที่ T0 ถือ วนกลับมาครบวง</li>
+</ul>
+
+<p>ทั้ง 4 ข้อนี้คือ<strong>เงื่อนไขจำเป็น</strong> ไม่ใช่เงื่อนไขที่พบแยกกันได้ — ถ้าขาดข้อใดข้อหนึ่งไป deadlock จะเกิดไม่ได้เลย นี่คือหลักการที่ทุกแนวทาง "ป้องกัน" (prevention) ในหัวข้อ 4 ใช้เป็นฐาน: แค่ทำลายเงื่อนไขข้อใดข้อหนึ่งให้ไม่มีวันเกิด ก็ป้องกัน deadlock ได้ทั้งระบบ</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด</p>
+  <p>Circular wait <strong>ไม่ใช่แค่ "สองเธรดรอกัน"</strong> เท่านั้น แต่หมายถึงวงจรการรอที่ปิดสนิท ไม่ว่าจะมีกี่เธรดก็ตาม (2 เธรดขึ้นไป) ขอแค่ให้จุดเริ่มต้นกับจุดสิ้นสุดของสายการรอวนกลับมาบรรจบกัน ก็นับเป็น circular wait แล้ว</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1.3 — เงื่อนไข 4 ข้อ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เงื่อนไขใดใน 4 ข้อของ deadlock ที่อธิบายว่า \"ทรัพยากรจะถูกปล่อยคืนได้ต่อเมื่อผู้ถือปล่อยเองเท่านั้น\"",
+      "options": [
+        {
+          "t": "No Preemption",
+          "why": "ถูกต้อง — no preemption ระบุตรง ๆ ว่าทรัพยากรถูกปล่อยคืนได้โดยสมัครใจของผู้ถือเท่านั้น ไม่มีใครมาแย่งคืนได้ก่อน"
+        },
+        {
+          "t": "Mutual Exclusion",
+          "why": "ผิด — mutual exclusion พูดถึงการมีผู้ใช้ได้ทีละคน ไม่ได้พูดถึงว่าใครเป็นคนปล่อยทรัพยากรคืน"
+        },
+        {
+          "t": "Hold and Wait",
+          "why": "ผิด — hold and wait พูดถึงการถือทรัพยากรไว้แล้วไปรอเพิ่ม ไม่ได้พูดถึงกลไกการปล่อยคืน"
+        },
+        {
+          "t": "Circular Wait",
+          "why": "ผิด — circular wait พูดถึงรูปแบบการรอเป็นวงกลมระหว่างกลุ่มเธรด ไม่ได้พูดถึงกลไกการปล่อยทรัพยากร"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าระบบมีเงื่อนไข mutual exclusion, hold-and-wait และ no preemption ครบ แต่ไม่มี circular wait เกิดขึ้น ระบบนั้นยังเสี่ยง deadlock ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — deadlock ต้องอาศัยเงื่อนไขทั้ง 4 ข้อพร้อมกัน ถ้าขาด circular wait ไป จะไม่เกิด deadlock แม้อีก 3 ข้อจะครบก็ตาม"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — เงื่อนไขทั้ง 4 ข้อเป็นเงื่อนไข \"จำเป็น\" ที่ต้องเกิดพร้อมกันทั้งหมด ขาดข้อใดข้อหนึ่งไป (รวมถึง circular wait) deadlock จะเกิดไม่ได้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาออกแบบระบบให้ทรัพยากรทุกชิ้นถูกแย่งคืนได้ทันที (forced preemption) หากผู้ถือไม่ยอมปล่อยเองภายในเวลาที่กำหนด การออกแบบนี้ทำลายเงื่อนไขข้อใด",
+      "options": [
+        {
+          "t": "Hold and Wait",
+          "why": "ผิด — hold and wait เกี่ยวกับการถือทรัพยากรไว้แล้วขอเพิ่ม ไม่เกี่ยวกับกลไกการแย่งคืน"
+        },
+        {
+          "t": "Mutual Exclusion",
+          "why": "ผิด — การแย่งคืนไม่ได้เปลี่ยนเรื่องว่าใช้ได้ทีละคนหรือไม่ ยังคงมีการกีดกันการใช้งานพร้อมกันอยู่"
+        },
+        {
+          "t": "No Preemption",
+          "why": "ถูกต้อง — no preemption หมายถึงห้ามแย่งคืนทรัพยากรจากผู้ถือ การออกแบบให้แย่งคืนได้จึงทำลายเงื่อนไขนี้โดยตรง"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1</p>
+  <ul>
+    <li>ทรัพยากรมีหลายประเภท แต่ละประเภทมีได้หลาย instance · โพรเซสใช้ทรัพยากรตามลำดับ request → use → release เสมอ</li>
+    <li>Deadlock เกิดได้แม้จากแค่ semaphore/mutex สองตัวที่ถูกขอสลับลำดับกันระหว่างสองเธรด</li>
+    <li><strong>เงื่อนไขจำเป็น 4 ข้อ</strong> ที่ต้องเกิดพร้อมกัน: Mutual Exclusion, Hold and Wait, No Preemption, Circular Wait — ทำลายข้อใดข้อหนึ่งก็ป้องกัน deadlock ได้</li>
+  </ul>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> Resource-Allocation Graph (RAG)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อ่านสัญลักษณ์ของ resource-allocation graph ได้ (request edge, assignment edge)</li>
+    <li>บอกได้ว่ากราฟที่ไม่มี cycle รับประกันว่าไม่มี deadlock เสมอ แต่กราฟที่มี cycle ไม่ได้รับประกันว่ามี deadlock เสมอไป</li>
+    <li>ไล่อ่านกราฟทีละขั้นตอนด้วยวิธีอย่างเป็นระบบ (non-waiting → allocate → repeat) เพื่อสรุปว่ามี deadlock หรือไม่</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 นิยามและสัญลักษณ์ของ RAG</h3>
+
+<p>สไลด์ 8.7 นิยาม RAG เป็นกราฟที่มีชุดจุดยอด (vertices) <code>V</code> และชุดเส้นเชื่อม (edges) <code>E</code> โดย <code>V</code> แบ่งเป็นสองกลุ่ม: <code>T = {T1, …, Tn}</code> คือเธรดทั้งหมดในระบบ (วาดเป็นวงกลม) และ <code>R = {R1, …, Rm}</code> คือทรัพยากรทุกประเภท (วาดเป็นสี่เหลี่ยม มีจุดข้างในแทนจำนวน instance) ส่วนเส้นเชื่อมมี 2 แบบ: <strong>request edge</strong> <code>Ti → Rj</code> (เธรด <code>Ti</code> กำลังขอทรัพยากร <code>Rj</code>) และ <strong>assignment edge</strong> <code>Rj → Ti</code> (ทรัพยากร <code>Rj</code> ถูกจัดสรรให้ <code>Ti</code> แล้ว)</p>
+
+<figure>
+<svg viewBox="0 0 480 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ragT1 ragD1">
+  <title id="ragT1">ตัวอย่าง Resource-Allocation Graph</title>
+  <desc id="ragD1">R1 มี 1 instance ถูกจัดสรรให้ T2 ส่วน T1 กำลังขอ R1 · R2 มี 2 instance ถูกจัดสรรให้ T1 และ T2 · R3 มี 1 instance ถูกจัดสรรให้ T3 ส่วน T2 กำลังขอ R3 · R4 มี 3 instance ว่างทั้งหมดไม่มีใครใช้</desc>
+  <defs>
+    <marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-size="13" font-weight="700">
+    <rect x="130" y="35" width="70" height="46" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="152" cy="58" r="4" fill="currentColor"/>
+    <text x="165" y="27" text-anchor="middle" fill="var(--fg)">R1 (1)</text>
+    <rect x="290" y="35" width="70" height="46" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="312" cy="58" r="4" fill="currentColor"/>
+    <text x="325" y="27" text-anchor="middle" fill="var(--fg)">R3 (1)</text>
+    <circle cx="60" cy="190" r="27" fill="var(--pA)"/><text x="60" y="195" text-anchor="middle" fill="#fff">T1</text>
+    <circle cx="230" cy="190" r="27" fill="var(--pB)"/><text x="230" y="195" text-anchor="middle" fill="#fff">T2</text>
+    <circle cx="400" cy="190" r="27" fill="var(--pC)"/><text x="400" y="195" text-anchor="middle" fill="#fff">T3</text>
+    <rect x="130" y="300" width="70" height="46" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="152" cy="315" r="4" fill="currentColor"/><circle cx="152" cy="333" r="4" fill="currentColor"/>
+    <text x="165" y="365" text-anchor="middle" fill="var(--fg)">R2 (2)</text>
+    <rect x="290" y="300" width="70" height="46" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="312" cy="315" r="4" fill="currentColor"/><circle cx="312" cy="333" r="4" fill="currentColor"/><circle cx="330" cy="324" r="4" fill="currentColor"/>
+    <text x="325" y="365" text-anchor="middle" fill="var(--fg)">R4 (3, ว่าง)</text>
+  </g>
+  <g stroke="currentColor" stroke-width="2" fill="none">
+    <line x1="80" y1="168" x2="145" y2="82" marker-end="url(#ar1)"/>
+    <line x1="200" y1="60" x2="248" y2="172" marker-end="url(#ar1)"/>
+    <line x1="212" y1="205" x2="155" y2="298" marker-end="url(#ar1)"/>
+    <line x1="248" y1="208" x2="312" y2="298" marker-end="url(#ar1)"/>
+    <line x1="248" y1="172" x2="315" y2="65" marker-end="url(#ar1)"/>
+    <line x1="382" y1="205" x2="330" y2="300"/>
+    <line x1="330" y1="300" x2="380" y2="207" marker-end="url(#ar1)"/>
+  </g>
+  <g font-size="11" fill="var(--fg-soft)">
+    <text x="90" y="115">request</text>
+    <text x="245" y="115">assign</text>
+    <text x="160" y="255">assign</text>
+    <text x="305" y="255">assign</text>
+    <text x="300" y="120">assign</text>
+    <text x="368" y="255">request</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 8.8 — T1 กำลังขอ (request) R1 ซึ่งถูกจัดสรรให้ T2 อยู่แล้ว ขณะที่ T2 เองก็ถือ R2 หนึ่ง instance และกำลังขอ R3 ซึ่งถูกจัดสรรให้ T3 · R4 มี 3 instance แต่ยังไม่มีใครแตะเลย</figcaption>
+</figure>
+
+<p>สังเกตว่าสี่เหลี่ยมของทรัพยากรมี "จุด" ข้างในแทนจำนวน instance — ถ้ามีจุดเดียว (เช่น R1, R3) แปลว่ามีทรัพยากรชนิดนั้นแค่ 1 ชิ้น เส้นออกจากจุดใดจุดหนึ่งก็พอ ถ้ามีหลายจุด (เช่น R2 มี 2, R4 มี 3) แต่ละจุดคือ 1 instance แยกกัน จะถูกจัดสรรให้เธรดต่างกันได้พร้อมกัน</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.1 — สัญลักษณ์ RAG",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เส้นเชื่อมแบบ Rj → Ti (จากทรัพยากรไปยังเธรด) ในสัญลักษณ์ RAG แทนความหมายว่าอะไร",
+      "options": [
+        {
+          "t": "assignment edge — ทรัพยากร Rj ถูกจัดสรรให้เธรด Ti แล้ว",
+          "why": "ถูกต้อง — สไลด์ 8.7 นิยาม assignment edge เป็น Rj → Ti หมายถึงทรัพยากรถูกจัดสรรให้เธรดนั้นแล้ว"
+        },
+        {
+          "t": "แปลว่าทรัพยากร Rj กับเธรด Ti ทำงานร่วมกันแบบขนาน",
+          "why": "ผิด — RAG ไม่มีเส้นประเภทนี้ มีแค่ request edge กับ assignment edge เท่านั้น"
+        },
+        {
+          "t": "request edge — เธรด Ti กำลังขอทรัพยากร Rj",
+          "why": "ผิด — request edge คือ Ti → Rj (ทิศทางกลับกัน) ไม่ใช่ Rj → Ti"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "จากรูปในหัวข้อ 2.1 (สไลด์ 8.8) ทรัพยากร R4 มีทั้งหมดกี่ instance",
+      "answer": 3,
+      "tol": 0,
+      "unit": "instance",
+      "explain": "สไลด์ 8.8 ระบุ \"Three instance of R4\" — R4 มี 3 instance แต่ยังไม่ถูกจัดสรรให้ใครเลยในสถานะนี้",
+      "wrongHint": "อย่าสับสนกับ R2 ที่มี 2 instance — แต่ละทรัพยากรมีจำนวนต่างกัน ต้องดูให้ตรงตัว"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 อ่านกราฟ: มี cycle แล้วมี deadlock เสมอไหม</h3>
+
+<p>ถ้านำกราฟในหัวข้อ 2.1 มาต่อเงื่อนไขเพิ่ม — สไลด์ 8.9 ให้ T3 ขอ R2 เพิ่ม (นอกจากที่ถือ R3 อยู่) จะเกิด cycle ทันที: T1→R1→T2→R3→T3→R2→T1 เพราะทุกทรัพยากรในวงนี้มีแค่ 1 instance (R1, R3) หรือ instance ทั้งหมดถูกใช้ครบพอดี (R2 ทั้ง 2 instance ถูกถือโดย T1 และ T2) ทำให้ไม่มีทางขยับได้เลย นี่คือ <strong>deadlock จริง</strong></p>
+
+<p>แต่สไลด์ 8.10 แสดงกราฟอีกแบบที่ <strong>มี cycle แต่ไม่มี deadlock</strong>: R1 และ R2 มี 2 instance เท่ากัน T1 ขอ R1 (ที่ถูกถือโดย T2 และ T3 อยู่), T3 ขอ R2 (ที่ถูกถือโดย T1 และ T4 อยู่) เกิด cycle T1→R1→T3→R2→T1 แต่เนื่องจาก <strong>T2 และ T4 ถือทรัพยากรอยู่โดยไม่ได้ขอเพิ่มอะไรเลย</strong> (ไม่มีเส้นออกจากพวกเขา) สักวันหนึ่งพวกเขาจะทำงานเสร็จแล้วปล่อยทรัพยากรคืน ทำให้ T1 หรือ T3 ได้ instance ที่ว่างไปใช้ต่อได้ วงจรจึงคลายออกเองได้ ไม่ใช่ deadlock ถาวร</p>
+
+<figure>
+<svg viewBox="0 0 480 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ragT2 ragD2">
+  <title id="ragT2">RAG ที่มี cycle แต่ไม่มี deadlock</title>
+  <desc id="ragD2">R1 มี 2 instance ถูกจัดสรรให้ T2 และ T3 ส่วน T1 กำลังขอ R1 · R2 มี 2 instance ถูกจัดสรรให้ T1 และ T4 ส่วน T3 กำลังขอ R2 · เกิด cycle T1-R1-T3-R2-T1 แต่ T2 กับ T4 ไม่ได้ขอทรัพยากรเพิ่ม จึงไม่ใช่ deadlock ถาวร</desc>
+  <defs>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-size="13" font-weight="700">
+    <rect x="205" y="30" width="70" height="46" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="227" cy="45" r="4" fill="currentColor"/><circle cx="227" cy="63" r="4" fill="currentColor"/>
+    <text x="240" y="22" text-anchor="middle" fill="var(--fg)">R1 (2)</text>
+    <rect x="205" y="300" width="70" height="46" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="227" cy="315" r="4" fill="currentColor"/><circle cx="227" cy="333" r="4" fill="currentColor"/>
+    <text x="240" y="365" text-anchor="middle" fill="var(--fg)">R2 (2)</text>
+    <circle cx="60" cy="190" r="27" fill="var(--pA)"/><text x="60" y="195" text-anchor="middle" fill="#fff">T1</text>
+    <circle cx="400" cy="70" r="27" fill="var(--pB)"/><text x="400" y="75" text-anchor="middle" fill="#fff">T2</text>
+    <circle cx="400" cy="190" r="27" fill="var(--pC)"/><text x="400" y="195" text-anchor="middle" fill="#fff">T3</text>
+    <circle cx="400" cy="310" r="27" fill="var(--pD)"/><text x="400" y="315" text-anchor="middle" fill="#fff">T4</text>
+  </g>
+  <g stroke="currentColor" stroke-width="2" fill="none">
+    <line x1="80" y1="168" x2="210" y2="65" marker-end="url(#ar2)"/>
+    <line x1="270" y1="55" x2="373" y2="70" marker-end="url(#ar2)"/>
+    <line x1="270" y1="65" x2="378" y2="178" marker-end="url(#ar2)"/>
+    <line x1="378" y1="200" x2="270" y2="315" marker-end="url(#ar2)"/>
+    <line x1="205" y1="320" x2="87" y2="205" marker-end="url(#ar2)"/>
+    <line x1="270" y1="335" x2="378" y2="315" marker-end="url(#ar2)"/>
+  </g>
+  <g font-size="11" fill="var(--fg-soft)">
+    <text x="120" y="105">request</text>
+    <text x="330" y="52">assign</text>
+    <text x="345" y="140">assign</text>
+    <text x="320" y="270">request</text>
+    <text x="120" y="280">assign</text>
+    <text x="330" y="333">assign</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 8.10 — เห็น cycle T1→R1→T3→R2→T1 ชัดเจน แต่ T2 กับ T4 ไม่มีเส้นออกเลย (ไม่ได้ขออะไรเพิ่ม) พวกเขาจะทำงานเสร็จและปล่อยทรัพยากรคืนในที่สุด ทำให้ T1/T3 ได้ทรัพยากรไปใช้ต่อ</figcaption>
+</figure>
+
+<p>สไลด์ 8.11 สรุปเป็น <strong>Basic Facts</strong> 2 ข้อ: (1) ถ้ากราฟ <strong>ไม่มี cycle เลย รับประกันได้ 100% ว่าไม่มี deadlock</strong> และ (2) ถ้ากราฟ <strong>มี cycle</strong> — กรณีที่ทุกทรัพยากรในวงมี instance เดียว จะเป็น deadlock แน่นอน แต่ถ้าทรัพยากรบางตัวในวงมีหลาย instance จะเป็นแค่ "ความเป็นไปได้" ที่จะ deadlock เท่านั้น ต้องดูรายละเอียดเพิ่มเหมือนตัวอย่างข้างต้น</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.2 — Cycle กับ Deadlock",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "กราฟ resource-allocation ที่ไม่มี cycle เลย รับประกันได้ว่าไม่มี deadlock เสมอ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 8.11 ระบุ \"If graph contains no cycles → no deadlock\" เป็นข้อเท็จจริงที่รับประกันได้เสมอ ไม่มีข้อยกเว้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — การไม่มี cycle รับประกันว่าไม่มี deadlock เสมอ ตามสไลด์ 8.11 นี่เป็นทิศทางเดียวที่รับประกันได้แน่นอน (ต่างจากทิศทาง \"มี cycle\" ที่รับประกันไม่ได้เสมอไปถ้ามีหลาย instance)"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "เหตุใดกราฟในสไลด์ 8.10 ที่มี cycle จึงไม่เป็น deadlock ถาวร",
+      "options": [
+        {
+          "t": "เพราะมี cycle แค่วงเดียว ถ้ามี 2 วงขึ้นไปถึงจะเป็น deadlock",
+          "why": "ผิด — จำนวนวง cycle ไม่ใช่ปัจจัยตัดสิน ปัจจัยคือมีเธรดในวงที่ไม่ได้ติดรอ (T2, T4) ซึ่งทำให้ทรัพยากรถูกปล่อยคืนได้ในที่สุด"
+        },
+        {
+          "t": "เพราะ T2 และ T4 ไม่ได้ขอทรัพยากรเพิ่มเลย สุดท้ายจะทำงานเสร็จและปล่อย R1/R2 คืน ทำให้ T1 หรือ T3 ได้ instance ไปใช้ต่อได้",
+          "why": "ถูกต้อง — T2 และ T4 ไม่มีเส้น request ออกไปเลย แปลว่าไม่ได้ติดรออะไร สุดท้ายจะทำงานเสร็จตามปกติและคืนทรัพยากร ทำให้วงจรคลายออกได้"
+        },
+        {
+          "t": "เพราะ T1 กับ T3 มีลำดับความสำคัญ (priority) สูงกว่า T2 กับ T4",
+          "why": "ผิด — สไลด์ไม่ได้กล่าวถึงเรื่อง priority ในตัวอย่างนี้เลย เหตุผลอยู่ที่โครงสร้างการรอ ไม่ใช่ลำดับความสำคัญ"
+        },
+        {
+          "t": "เพราะ R1 และ R2 เป็นทรัพยากรประเภทเดียวกัน จึงใช้แทนกันได้เสมอ",
+          "why": "ผิด — R1 และ R2 เป็นทรัพยากรคนละประเภท ใช้แทนกันไม่ได้ เหตุผลที่แท้จริงคือ T2/T4 ไม่ได้ติดรอ จึงคืนทรัพยากรได้ในที่สุด"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าทรัพยากรทุกตัวในวง cycle มี instance เดียว (เช่นเดียวกับสไลด์ 8.9) การมี cycle เท่ากับมี deadlock เสมอ",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — ในกรณีที่ทุกทรัพยากรมี instance เดียว สไลด์ 8.11 ระบุชัดว่า cycle = deadlock เสมอ ไม่มีทางคลายวงจรออกได้เอง เพราะไม่มี instance สำรองให้ใครยืมใช้"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — เมื่อทุกทรัพยากรในวงมีแค่ 1 instance ไม่มี instance สำรองเหลือให้ใครยืมเลย cycle จึงเท่ากับ deadlock เสมอ ต่างจากกรณีหลาย instance ที่อาจคลายออกได้"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 ฝึกไล่อ่าน RAG ทีละขั้น (เอกสารเสริม): ตัวอย่างที่ 1</h3>
+
+<p>เอกสารเสริมเสนอวิธีไล่อ่านกราฟอย่างเป็นระบบ 4 ขั้นตอน แทนการเดาด้วยสายตาอย่างเดียว: (1) <strong>ไม่มี cycle → ไม่มี deadlock</strong> จบเลย (2) <strong>เคลียร์เธรดที่ไม่ได้รอ</strong> (ไม่มีเส้น request ออก) ออกจากการพิจารณาก่อน เพราะพวกเขาจะทำงานเสร็จแน่นอน (3) <strong>ลองจัดสรร (allocate)</strong> ทรัพยากรที่พวกเขาปล่อยคืนให้เธรดที่กำลังรออยู่ (4) <strong>ทำซ้ำ</strong> ขั้น 2–3 ไปเรื่อย ๆ จนกว่าทุกเธรดจะทำงานเสร็จหมด (ไม่มี deadlock) หรือจนกว่าจะเจอ deadlock ที่ชัดเจน (ไม่มีใครขยับได้อีก)</p>
+
+<p>นำวิธีนี้ไปใช้กับกราฟแบบเดียวกับสไลด์ 8.10 (T1, T2, T3, T4 กับ R1, R2 ที่มี 2 instance เท่ากัน): ขั้นแรกเคลียร์ T2 และ T4 ออกก่อน (ไม่มีเส้น request) เมื่อพวกเขาทำงานเสร็จ instance ของ R1 และ R2 ที่เคยถูกถือไว้จะว่างลง ขั้นต่อมาลองจัดสรร instance ที่ว่างให้ T1 (รับ R1 ได้) และ T3 (รับ R2 ได้) สำเร็จทั้งคู่ — เมื่อ T1 และ T3 ทำงานเสร็จและปล่อยทรัพยากรคืนหมดแล้ว ทุกเธรดจบงานครบ <strong>สรุปว่าไม่มี deadlock</strong> ตรงกับข้อสรุปในหัวข้อ 2.2</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.3 — วิธีไล่อ่าน RAG",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามวิธี 4 ขั้นตอนของเอกสารเสริม เหตุใดต้อง \"เคลียร์เธรดที่ไม่ได้รอ\" ออกก่อนเป็นขั้นที่สอง",
+      "options": [
+        {
+          "t": "เพราะกฎของระบบปฏิบัติการกำหนดให้ต้องจัดการเธรดที่ไม่รอก่อนเสมอ",
+          "why": "ผิด — ไม่มีกฎตายตัวแบบนี้ในสไลด์ วิธีนี้เป็นเทคนิคการวิเคราะห์กราฟด้วยมือ ไม่ใช่กฎการทำงานจริงของ OS"
+        },
+        {
+          "t": "เพราะเธรดเหล่านี้ไม่มีเส้น request ออกเลย แปลว่าไม่ได้ติดรออะไร จึงมั่นใจได้ว่าจะทำงานเสร็จและปล่อยทรัพยากรคืนแน่นอน ทำให้วิเคราะห์เธรดที่เหลือได้ง่ายขึ้น",
+          "why": "ถูกต้อง — เธรดที่ไม่มีเส้น request ออกไม่ได้ติดค้างรอทรัพยากรใด ๆ จึงรับประกันได้ว่าจะเสร็จงานและปล่อยทรัพยากรคืน การเคลียร์ออกก่อนช่วยลดความซับซ้อนของกราฟที่เหลือ"
+        },
+        {
+          "t": "เพราะเธรดเหล่านี้มีความสำคัญน้อยกว่าเธรดอื่นในระบบ",
+          "why": "ผิด — ไม่มีเรื่อง priority เกี่ยวข้องในวิธีนี้เลย เหตุผลที่แท้จริงคือเธรดเหล่านี้ไม่ได้ติดรอ ไม่ใช่เพราะสำคัญน้อยกว่า"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "จากตัวอย่างในหัวข้อ 2.3 หลังจากเคลียร์ T2 และ T4 ออกแล้ว T1 และ T3 สามารถได้รับ instance ที่ว่างและทำงานจนเสร็จได้ทั้งคู่",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — เมื่อ T2 ปล่อย R1 คืนและ T4 ปล่อย R2 คืน ทำให้มี instance ว่างพอสำหรับ T1 (ขอ R1) และ T3 (ขอ R2) ทั้งคู่ได้รับจัดสรรและทำงานจนเสร็จ สรุปว่าไม่มี deadlock"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — หลังเคลียร์ T2 กับ T4 แล้ว instance ที่ว่างเพียงพอสำหรับ T1 และ T3 ทั้งคู่จริง ๆ ทำให้ทุกเธรดทำงานจบได้หมดโดยไม่ติด deadlock"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-4">2.4 ฝึกไล่อ่าน RAG ทีละขั้น (เอกสารเสริม): ตัวอย่างที่ 2 — deadlock จริง</h3>
+
+<p>เอกสารเสริมยกตัวอย่างที่สองซึ่งทุกทรัพยากรมี <strong>instance เดียว</strong>: T1 ถือ R1 อยู่และขอ R2 เพิ่ม, T2 ถือ R2 อยู่และขอ R3 เพิ่ม, T3 ถือ R3 อยู่และขอ R1 เพิ่ม (วนกลับมาที่ T1) เกิด cycle ปิดสนิท T1→R2→T2→R3→T3→R1→T1</p>
+
+<figure>
+<svg viewBox="0 0 460 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ragT3 ragD3">
+  <title id="ragT3">RAG ที่เป็น deadlock จริง — วงจร 3 เธรด</title>
+  <desc id="ragD3">T1 ถือ R1 และขอ R2 · T2 ถือ R2 และขอ R3 · T3 ถือ R3 และขอ R1 · เกิดวงจรปิดสนิทเพราะทุกทรัพยากรมี instance เดียว จึงเป็น deadlock แน่นอน</desc>
+  <defs>
+    <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-size="13" font-weight="700">
+    <circle cx="80" cy="70" r="27" fill="var(--pA)"/><text x="80" y="75" text-anchor="middle" fill="#fff">T1</text>
+    <rect x="330" y="45" width="70" height="46" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="352" cy="68" r="4" fill="currentColor"/>
+    <text x="365" y="37" text-anchor="middle" fill="var(--fg)">R1 (1)</text>
+    <circle cx="80" cy="200" r="27" fill="var(--pB)"/><text x="80" y="205" text-anchor="middle" fill="#fff">T2</text>
+    <rect x="330" y="175" width="70" height="46" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="352" cy="198" r="4" fill="currentColor"/>
+    <text x="365" y="167" text-anchor="middle" fill="var(--fg)">R2 (1)</text>
+    <circle cx="80" cy="330" r="27" fill="var(--pC)"/><text x="80" y="335" text-anchor="middle" fill="#fff">T3</text>
+    <rect x="330" y="305" width="70" height="46" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <circle cx="352" cy="328" r="4" fill="currentColor"/>
+    <text x="365" y="297" text-anchor="middle" fill="var(--fg)">R3 (1)</text>
+  </g>
+  <g stroke="currentColor" stroke-width="2" fill="none">
+    <line x1="352" y1="91" x2="93" y2="90" marker-end="url(#ar3)"/>
+    <line x1="107" y1="82" x2="335" y2="182" marker-end="url(#ar3)"/>
+    <line x1="352" y1="221" x2="93" y2="215" marker-end="url(#ar3)"/>
+    <line x1="107" y1="212" x2="335" y2="312" marker-end="url(#ar3)"/>
+    <line x1="352" y1="351" x2="120" y2="345" marker-end="url(#ar3)"/>
+    <path d="M67,317 C -35,220 -35,120 67,83" marker-end="url(#ar3)"/>
+  </g>
+  <g font-size="11" fill="var(--fg-soft)">
+    <text x="220" y="82">assign R1→T1</text>
+    <text x="255" y="150">request T1→R2</text>
+    <text x="220" y="212">assign R2→T2</text>
+    <text x="255" y="280">request T2→R3</text>
+    <text x="220" y="342">assign R3→T3</text>
+    <text x="-120" y="200" transform="rotate(-90 -120 200)" text-anchor="middle">request T3→R1</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากเอกสารเสริม (Deadlock RAG Example 2) — T1, T2, T3 ต่างถือทรัพยากรของตัวเองแต่ขอทรัพยากรของเพื่อนถัดไป วนเป็นวงกลมปิดสนิท เนื่องจากทุกทรัพยากรมี 1 instance จึงไม่มีทางคลายวงจรออกได้เอง = deadlock แน่นอน</figcaption>
+</figure>
+
+<p>ลองไล่ตามวิธี 4 ขั้นตอนจากหัวข้อ 2.3: ขั้นแรกมี cycle แน่นอน (ข้าม) ขั้นสองเคลียร์เธรดที่ไม่ได้รอ — แต่ในกรณีนี้<strong>ไม่มีเธรดไหนเลยที่ไม่ได้รอ</strong> ทั้ง T1, T2, T3 ต่างมีเส้น request ออกทั้งหมด ขั้นสามลองจัดสรร — ทำไม่ได้เลยสักตัวเพราะทรัพยากรที่แต่ละคนต้องการถูกถือครบโดยคนอื่นในวงเดียวกัน ขั้นสี่ไม่มีอะไรขยับได้อีกแล้ว <strong>สรุปว่า T1, T2, T3 ติด deadlock ทั้งหมด</strong></p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2.4 — ตัวอย่าง Deadlock จริง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใดตัวอย่างในหัวข้อ 2.4 จึงสรุปได้ทันทีว่าเป็น deadlock โดยไม่ต้องไล่ขั้นตอนจัดสรรซ้ำหลายรอบ",
+      "options": [
+        {
+          "t": "เพราะมีเธรดแค่ 3 ตัวเท่านั้น จำนวนน้อยจึงตัดสินง่าย",
+          "why": "ผิด — จำนวนเธรดไม่ใช่ปัจจัยตัดสิน ปัจจัยจริงคือไม่มีเธรดไหนเลยที่ไม่ได้ติดรอ (ขั้นเคลียร์เธรดที่ไม่รอทำไม่ได้เลย)"
+        },
+        {
+          "t": "เพราะ T1 เริ่มทำงานก่อน T2 และ T3 จึงมีสิทธิ์ตัดสินก่อน",
+          "why": "ผิด — ลำดับการเริ่มทำงานไม่เกี่ยวกับการสรุปผล deadlock เหตุผลอยู่ที่โครงสร้างการรอและจำนวน instance ของทรัพยากร"
+        },
+        {
+          "t": "เพราะทุกเธรดในวง cycle ต่างมีเส้น request ออกทั้งหมด (ไม่มีใครไม่รอ) และทรัพยากรทุกตัวมี 1 instance ทำให้ไม่มีทางจัดสรรอะไรเพิ่มได้เลย",
+          "why": "ถูกต้อง — ขั้นเคลียร์เธรดที่ไม่รอทำไม่ได้เพราะทุกเธรดติดรอหมด และทรัพยากรมี instance เดียวทำให้ไม่มี instance สำรองให้จัดสรร จึงสรุป deadlock ได้ทันทีตามหลักการในสไลด์ 8.11"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ถ้า R1, R2, R3 ในหัวข้อ 2.4 แต่ละตัวมี 2 instance แทนที่จะเป็น 1 instance สถานการณ์เดิมจะยังคงเป็น deadlock แน่นอนเหมือนเดิม",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — ถ้าแต่ละทรัพยากรมี 2 instance ตามหลักการในสไลด์ 8.11 การมี cycle จะเป็นแค่ \"ความเป็นไปได้\" ไม่ใช่ deadlock แน่นอน เพราะอาจมี instance สำรองให้เธรดอื่นใช้ขณะที่บางเธรดยังรอได้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — การมี instance มากกว่า 1 ต่อทรัพยากรเปลี่ยนสถานการณ์ไปมาก เพราะอาจมี instance สำรองที่ทำให้บางเธรดได้รับจัดสรรและคลายวงจรได้ ไม่ใช่ deadlock แน่นอนเหมือนกรณี 1 instance"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2</p>
+  <ul>
+    <li>RAG มี 2 ชนิดจุดยอด (เธรด T, ทรัพยากร R) และ 2 ชนิดเส้น (request edge Ti→Rj, assignment edge Rj→Ti)</li>
+    <li><strong>ไม่มี cycle → ไม่มี deadlock เสมอ</strong> · มี cycle + ทุกทรัพยากร 1 instance → deadlock เสมอ · มี cycle + มีหลาย instance → แค่ "เป็นไปได้" ต้องตรวจเพิ่ม</li>
+    <li>วิธีไล่อ่านกราฟอย่างเป็นระบบ: เคลียร์เธรดที่ไม่รอ → ลองจัดสรร → ทำซ้ำจนจบหรือเจอ deadlock ชัดเจน</li>
+  </ul>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> วิธีจัดการ Deadlock: ภาพรวม 4 แนวทาง</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>บอกชื่อและแนวคิดหลักของทั้ง 4 แนวทางจัดการ deadlock ได้</li>
+    <li>แยกได้ว่าแนวทางไหน "ป้องกันไม่ให้เกิดเลย" กับแนวทางไหน "ยอมให้เกิดแล้วค่อยจัดการ"</li>
+  </ul>
+</div>
+
+<p>สไลด์ 8.12 แบ่งวิธีจัดการ deadlock ออกเป็น 3 แนวใหญ่: (1) <strong>ทำให้ระบบไม่มีวันเข้าสู่ deadlock state เลย</strong> ซึ่งย่อยเป็น <em>prevention</em> (ป้องกัน) กับ <em>avoidance</em> (หลีกเลี่ยง), (2) <strong>ยอมให้ระบบเข้าสู่ deadlock ได้แล้วค่อยกู้คืน</strong> (detection + recovery), และ (3) <strong>เพิกเฉยไปเลย</strong> สมมติว่า deadlock ไม่เกิดขึ้นในระบบ (แนวทางนี้เรียกเล่น ๆ ว่า Ostrich Algorithm — ทำตัวเหมือนนกกระจอกเทศที่ซุกหัวในทรายไม่มองปัญหา แต่ระบบปฏิบัติการทั่วไปอย่าง Linux/Windows ก็ใช้แนวทางนี้เป็นหลักในทางปฏิบัติ เพราะการป้องกัน/หลีกเลี่ยงเข้มงวดเกินไปทำให้ระบบทำงานช้าลงมาก)</p>
+
+<table>
+<caption>สรุป 4 กลยุทธ์จัดการ deadlock (เรียบเรียงจากเอกสารเสริม)</caption>
+<thead>
+<tr><th>กลยุทธ์</th><th>แนวคิดหลัก</th><th>ตัวอย่าง</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Prevent</strong> (ป้องกัน)</td><td>ออกแบบระบบให้เงื่อนไขจำเป็นข้อใดข้อหนึ่งไม่มีวันเกิดขึ้นได้เลย</td><td>บังคับให้โพรเซสขอทรัพยากรทั้งหมดพร้อมกันครั้งเดียว (ทำลาย hold-and-wait)</td></tr>
+<tr><td><strong>Avoid</strong> (หลีกเลี่ยง)</td><td>จัดสรรทรัพยากรเฉพาะตอนที่ทำแล้วระบบยังอยู่ใน safe state เท่านั้น</td><td>Banker's Algorithm</td></tr>
+<tr><td><strong>Detect</strong> (ตรวจจับ)</td><td>ปล่อยให้ deadlock เกิดได้ แล้วค่อยตรวจจับภายหลัง จากนั้นค่อยกู้คืน</td><td>ตรวจหา cycle ในกราฟ แล้วยุติโพรเซสหรือดึงทรัพยากรคืน</td></tr>
+<tr><td><strong>Ignore</strong> (เพิกเฉย)</td><td>สมมติว่า deadlock เกิดขึ้นน้อยมากจนไม่คุ้มจัดการ</td><td>Ostrich Algorithm — วิธีที่ระบบปฏิบัติการทั่วไปใช้จริง</td></tr>
+</tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3 — ภาพรวม 4 แนวทาง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แนวทางใดที่ \"ยอมให้ระบบเข้าสู่ deadlock ได้ก่อน แล้วค่อยจัดการภายหลัง\" แทนที่จะป้องกันไม่ให้เกิดตั้งแต่แรก",
+      "options": [
+        {
+          "t": "Detection และ Recovery",
+          "why": "ถูกต้อง — สไลด์ 8.12 จัดกลุ่ม detection+recovery เป็นแนวทาง \"allow the system to enter a deadlock state and then recover\" ยอมให้เกิดก่อนแล้วค่อยจัดการ"
+        },
+        {
+          "t": "Ignore เพียงอย่างเดียว",
+          "why": "ผิด — ignore ไม่ได้จัดการอะไรเลยแม้จะเกิด deadlock จริง ต่างจาก detection+recovery ที่มีขั้นตอนตรวจจับและกู้คืนจริง"
+        },
+        {
+          "t": "Prevention และ Avoidance",
+          "why": "ผิด — ทั้งสองแนวทางนี้ออกแบบมาเพื่อไม่ให้ระบบเข้าสู่ deadlock state เลยตั้งแต่ต้น ไม่ใช่ยอมให้เกิดก่อน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ระบบปฏิบัติการทั่วไปอย่าง Linux และ Windows ใช้ Ostrich Algorithm (เพิกเฉย) เป็นแนวทางหลักในทางปฏิบัติ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามที่อธิบายไว้ในเนื้อหา การป้องกัน/หลีกเลี่ยงอย่างเข้มงวดทำให้ระบบช้าลงมาก ระบบทั่วไปจึงเลือกเพิกเฉยเป็นหลักและให้ผู้ดูแลระบบ/ผู้ใช้จัดการเองเมื่อเจอปัญหาจริง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — ระบบปฏิบัติการทั่วไปใช้ Ostrich Algorithm เป็นหลักจริง เพราะการบังคับใช้ prevention/avoidance อย่างเข้มงวดทำให้ประสิทธิภาพลดลงมาก ซึ่งไม่คุ้มกับความเสี่ยง deadlock ที่เกิดน้อยในทางปฏิบัติ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> Deadlock Prevention</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายวิธีทำลายเงื่อนไข mutual exclusion, hold-and-wait, no preemption ได้อย่างละข้อ</li>
+    <li>อธิบายวิธีทำลาย circular wait ด้วยการจัดลำดับทรัพยากร (resource ordering) และอ่านโค้ดตัวอย่างที่ถูก/ผิดได้</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 ทำลายเงื่อนไข 3 ข้อแรก</h3>
+
+<p>สไลด์ 8.13–8.14 พร้อมตาราง Coffman Conditions จากเอกสารเสริมสรุปวิธีทำลายแต่ละเงื่อนไขได้ดังนี้:</p>
+
+<table>
+<caption>วิธีป้องกัน deadlock ตามเงื่อนไข Coffman แต่ละข้อ (รวมสไลด์ 8.13–8.14 กับตารางเอกสารเสริม)</caption>
+<thead>
+<tr><th>เงื่อนไข</th><th>ลักษณะ</th><th>วิธีป้องกัน/บรรเทา</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>Mutual Exclusion</strong></td><td>มีผู้ใช้ทรัพยากรได้ทีละคน</td><td>ไม่จำเป็นสำหรับทรัพยากรที่แชร์กันได้ (เช่นไฟล์อ่านอย่างเดียว) แต่ทรัพยากรที่แชร์ไม่ได้ยังต้องคงเงื่อนไขนี้ไว้เสมอ · ใช้โหมด read-only เมื่อทำได้ และปล่อย (signal) mutex ทันทีที่ใช้เสร็จเพื่อลดเวลาที่ถือครอง</td></tr>
+<tr><td><strong>Hold and Wait</strong></td><td>ถือทรัพยากรอยู่แล้วยังรอขอเพิ่ม</td><td>บังคับให้โพรเซสขอและได้รับทรัพยากร<strong>ทั้งหมด</strong>ก่อนเริ่มทำงาน หรือให้ขอได้เฉพาะตอนที่ยังไม่ถือทรัพยากรใดเลย (all-or-nothing) · ข้อเสีย: ใช้ทรัพยากรได้ไม่เต็มประสิทธิภาพ (low utilization) และยังเสี่ยง starvation ได้</td></tr>
+<tr><td><strong>No Preemption</strong></td><td>ต้องปล่อยทรัพยากรด้วยความสมัครใจเท่านั้น</td><td>ถ้าโพรเซสที่ถือทรัพยากรอยู่ขอเพิ่มแล้วไม่ได้ทันที ให้ปล่อยทรัพยากรที่ถืออยู่ทั้งหมดคืนไปก่อน แล้วเริ่มใหม่เมื่อได้ทั้งของเก่าและของใหม่ครบ (release on failed hold-and-wait / preempt on overtime)</td></tr>
+</tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.1 — ทำลายเงื่อนไข 3 ข้อแรก",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อเสียหลักของการทำลายเงื่อนไข Hold-and-Wait ด้วยวิธี \"บังคับขอทรัพยากรทั้งหมดก่อนเริ่มทำงาน\" คืออะไร",
+      "options": [
+        {
+          "t": "ทำให้ circular wait เกิดง่ายขึ้นกว่าเดิม",
+          "why": "ผิด — การขอทรัพยากรทั้งหมดก่อนเริ่มทำงานไม่ได้เพิ่มโอกาส circular wait แต่กลับช่วยลดได้ (เพราะไม่มีการถือบางส่วนแล้วรอเพิ่ม) ข้อเสียจริงคือ utilization ต่ำ"
+        },
+        {
+          "t": "ทำให้ระบบใช้ทรัพยากรได้ไม่เต็มประสิทธิภาพ และยังเสี่ยง starvation ได้",
+          "why": "ถูกต้อง — สไลด์ 8.13 ระบุตรง ๆ ว่า \"Low resource utilization; starvation possible\" เพราะโพรเซสต้องจองทรัพยากรจำนวนมากไว้ล่วงหน้าทั้งที่ยังไม่ได้ใช้จริงในทันที"
+        },
+        {
+          "t": "ทำให้เกิด mutual exclusion เพิ่มขึ้นโดยไม่ตั้งใจ",
+          "why": "ผิด — วิธีนี้ไม่เกี่ยวกับ mutual exclusion เลย เป็นการจัดการเรื่องจังหวะเวลาที่ขอทรัพยากรเท่านั้น"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "เงื่อนไข Mutual Exclusion จำเป็นต้องคงไว้เสมอสำหรับทรัพยากรทุกประเภทโดยไม่มีข้อยกเว้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — สไลด์ระบุชัดเจนว่า mutual exclusion ไม่จำเป็นสำหรับทรัพยากรที่แชร์กันได้ (sharable resources) เช่นไฟล์อ่านอย่างเดียว มีข้อยกเว้นอยู่จริง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — สไลด์ 8.13 ระบุว่า mutual exclusion ไม่จำเป็นสำหรับทรัพยากรที่แชร์กันได้ เช่น read-only file แต่ยังจำเป็นสำหรับทรัพยากรที่แชร์ไม่ได้"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 ทำลาย Circular Wait ด้วยการจัดลำดับทรัพยากร</h3>
+
+<p>สไลด์ 8.14–8.15 ระบุว่าการทำลาย <strong>circular wait</strong> เป็นวิธีที่นิยมใช้ที่สุดในทางปฏิบัติ หลักการง่ายมาก: <strong>กำหนดหมายเลขไม่ซ้ำ (unique number)</strong> ให้ทรัพยากรทุกชิ้น (เช่น mutex lock ทุกตัว) แล้วบังคับให้โพรเซสต้องขอทรัพยากรเรียงตามลำดับหมายเลขจากน้อยไปมากเท่านั้น ถ้าทุกโพรเซสทำตามกฎนี้ จะไม่มีทางเกิดวงจรการรอแบบปิดสนิทได้เลย เพราะการรอจะไหลไปทิศทางเดียว (จากหมายเลขน้อยไปมาก) เสมอ ไม่มีทางวนกลับ</p>
+
+<pre><code>/* first_mutex = 1, second_mutex = 5 */
+
+/* thread_one — ถูกต้อง: ล็อกตามลำดับหมายเลข */
+void *do_work_one(void *param) {
+    pthread_mutex_lock(&first_mutex);
+    pthread_mutex_lock(&second_mutex);
+    /* ทำงาน */
+    pthread_mutex_unlock(&second_mutex);
+    pthread_mutex_unlock(&first_mutex);
+    pthread_exit(0);
+}
+
+/* thread_two — ผิดกฎ: ล็อกสลับลำดับ (ห้ามเขียนแบบนี้) */
+void *do_work_two(void *param) {
+    pthread_mutex_lock(&second_mutex);  /* ผิด! second_mutex=5 มาก่อน first_mutex=1 */
+    pthread_mutex_lock(&first_mutex);
+    /* ทำงาน */
+    pthread_mutex_unlock(&first_mutex);
+    pthread_mutex_unlock(&second_mutex);
+    pthread_exit(0);
+}</code></pre>
+
+<p>ถ้า <code>first_mutex = 1</code> และ <code>second_mutex = 5</code> โค้ด <code>thread_two</code> ที่ล็อก <code>second_mutex</code> (เลข 5) ก่อน <code>first_mutex</code> (เลข 1) <strong>ถือว่าผิดกฎ</strong> เพราะสลับลำดับจากมากไปน้อย สไลด์ 8.15 เน้นว่า "code for thread_two could not be written as follows" — ห้ามเขียนแบบนี้เด็ดขาด ทั้งสองเธรดต้องล็อกเรียงจากหมายเลขน้อยไปมากเสมอ (<code>first_mutex</code> ก่อน <code>second_mutex</code> ทั้งคู่) นี่คือหลักการเดียวกับที่บทที่ 7 อธิบายไว้เรื่องลำดับ <code>wait</code> ที่ต้องสอดคล้องกันทุกเธรด เพียงแต่ที่นี่ใช้การกำหนดหมายเลขแทนการจำลำดับด้วยตัวเอง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4.2 — Resource Ordering",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามหลักการ resource ordering ในสไลด์ 8.15 ถ้า mutex A มีหมายเลข 3 และ mutex B มีหมายเลข 8 เธรดที่ต้องการทั้งสองตัวควรล็อกตามลำดับใด",
+      "options": [
+        {
+          "t": "ล็อกตัวไหนก่อนก็ได้ ขอแค่ปล่อยคืนให้ครบทั้งสองตัว",
+          "why": "ผิด — ลำดับการล็อกสำคัญมากตามหลักการนี้ ถ้าสลับลำดับกันได้อย่างอิสระจะเปิดช่องให้เกิด circular wait ได้เหมือนเดิม"
+        },
+        {
+          "t": "ล็อก B (8) ก่อนเสมอ แล้วค่อยล็อก A (3)",
+          "why": "ผิด — กฎคือต้องล็อกเรียงจากหมายเลขน้อยไปมาก ดังนั้นต้องล็อก A (3) ก่อน B (8) เสมอ ไม่ใช่กลับกัน"
+        },
+        {
+          "t": "ล็อก A (3) ก่อนเสมอ แล้วค่อยล็อก B (8)",
+          "why": "ถูกต้อง — หลักการคือขอทรัพยากรเรียงจากหมายเลขน้อยไปมากเสมอ (increasing order of enumeration) A มีหมายเลขน้อยกว่าจึงต้องล็อกก่อน"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าทุกเธรดในระบบล็อก mutex ตามลำดับหมายเลขที่กำหนดไว้ล่วงหน้าอย่างเคร่งครัดเสมอ จะไม่มีทางเกิด circular wait ได้เลย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — เมื่อทุกเธรดล็อกเรียงจากหมายเลขน้อยไปมากเสมอ ทิศทางการรอจะไหลไปทางเดียวตลอด (น้อยไปมาก) ไม่มีทางวนกลับมาสร้างวงจรปิดได้ ทำลายเงื่อนไข circular wait ได้จริง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — การบังคับล็อกตามลำดับหมายเลขอย่างเคร่งครัดทำลายเงื่อนไข circular wait ได้จริงตามหลักการในสไลด์ 8.15 เพราะทิศทางการรอไหลทางเดียวเสมอ ไม่มีทางวนกลับ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 3–4</p>
+  <ul>
+    <li>4 แนวทางจัดการ deadlock: Prevent (ป้องกันไม่ให้เกิด), Avoid (หลีกเลี่ยง unsafe state), Detect+Recover (ปล่อยเกิดแล้วกู้คืน), Ignore (เพิกเฉย — ที่ระบบจริงส่วนใหญ่ใช้)</li>
+    <li>Prevention ทำลายเงื่อนไข 4 ข้อทีละข้อ: mutual exclusion (ใช้ sharable resource เมื่อได้), hold-and-wait (all-or-nothing), no preemption (แย่งคืนได้ในเงื่อนไขพิเศษ)</li>
+    <li><strong>Circular wait</strong> ทำลายด้วย <strong>resource ordering</strong> — กำหนดหมายเลขทรัพยากร บังคับล็อกเรียงจากน้อยไปมากเสมอ เป็นวิธีที่นิยมที่สุด</li>
+  </ul>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> Deadlock Avoidance</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายนิยามของ safe state และความสัมพันธ์กับ deadlock ได้</li>
+    <li>อธิบาย resource-allocation graph scheme สำหรับ avoidance (claim edge) และบอกได้ว่าทำไมการอนุมัติ request บางอันถึงถูกปฏิเสธทั้งที่ทรัพยากรว่างอยู่</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 แนวคิด Avoidance และ Safe State</h3>
+
+<p>สไลด์ 8.16 อธิบายว่าโมเดลที่ง่ายและใช้บ่อยที่สุดสำหรับ avoidance คือให้แต่ละเธรด<strong>ประกาศล่วงหน้า</strong>ว่าตัวเองต้องการทรัพยากรแต่ละประเภทสูงสุดกี่ชิ้น (maximum demand) จากนั้นอัลกอริทึม avoidance จะตรวจสอบสถานะการจัดสรรทรัพยากรแบบไดนามิกทุกครั้งที่มีการร้องขอ เพื่อรับประกันว่า<strong>จะไม่มีวันเกิด circular-wait condition</strong> ได้เลย — ต่างจาก prevention ที่ทำลายเงื่อนไขทิ้งถาวร avoidance ยอมให้เงื่อนไขทั้ง 4 ข้อเกิดได้ แต่ควบคุมจังหวะการจัดสรรอย่างระมัดระวังแทน วิธีนี้ต้องการ "ข้อมูลล่วงหน้า" (a priori information) เพิ่มเติมจากระบบ ซึ่งเป็นต้นทุนที่ prevention ไม่ต้องมี</p>
+
+<p>สไลด์ 8.17 นิยาม <strong>safe state</strong>: ระบบอยู่ใน safe state ถ้ามีลำดับ <code>&lt;T1, T2, …, Tn&gt;</code> ของ<strong>เธรดทั้งหมด</strong>ในระบบ ที่ทำให้แต่ละ <code>Ti</code> สามารถได้รับทรัพยากรที่ยังต้องการเพิ่มได้ครบ โดยรวมทรัพยากรที่ว่างอยู่ตอนนี้ กับทรัพยากรที่ <code>Tj</code> ทุกตัวที่ <code>j &lt; i</code> ถืออยู่ (ซึ่งจะถูกปล่อยคืนเมื่อ <code>Tj</code> ทำงานเสร็จ) พูดง่าย ๆ คือ: มี "แผนลำดับ" ที่ถ้าทำตามแล้วทุกเธรดจะได้ทรัพยากรครบและทำงานจนจบได้หมดทีละตัว ไม่มีใครติดค้าง</p>
+
+<figure>
+<svg viewBox="0 0 420 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="safeT safeD">
+  <title id="safeT">แผนภาพ Safe / Unsafe / Deadlock State</title>
+  <desc id="safeD">พื้นที่สถานะทั้งหมดแบ่งเป็นสองส่วนใหญ่ด้วยเส้นทแยง: ส่วน safe (ล่างขวา) กับส่วน unsafe (บนซ้าย) ภายในส่วน unsafe มีพื้นที่ deadlock ซ้อนอยู่เป็นเซตย่อย แสดงว่า deadlock state ทุกอันเป็น unsafe แต่ unsafe state ไม่ได้แปลว่าต้อง deadlock เสมอไป</desc>
+  <rect x="20" y="20" width="380" height="260" fill="var(--info-bg)" stroke="var(--line)" stroke-width="2"/>
+  <path d="M20,280 L400,120 L400,280 Z" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1.5"/>
+  <rect x="55" y="55" width="150" height="90" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="2"/>
+  <text x="130" y="105" text-anchor="middle" font-size="17" font-weight="700" fill="var(--bad)">deadlock</text>
+  <text x="330" y="55" text-anchor="middle" font-size="17" font-weight="700" fill="var(--info)">unsafe</text>
+  <text x="340" y="240" text-anchor="middle" font-size="17" font-weight="700" fill="var(--fg-soft)">safe</text>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 8.19 — พื้นที่สถานะทั้งหมดของระบบแบ่งเป็น safe กับ unsafe เซต deadlock เป็นเซตย่อยที่อยู่ในฝั่ง unsafe เสมอ (deadlock ทุกอันคือ unsafe แต่ unsafe ไม่ใช่ deadlock เสมอไป — อาจแค่ "เสี่ยง" เท่านั้น)</figcaption>
+</figure>
+
+<p>สไลด์ 8.18 สรุป Basic Facts: (1) <strong>ถ้าระบบอยู่ใน safe state จะไม่มีวัน deadlock</strong> (2) ถ้าระบบอยู่ใน unsafe state <strong>มีความเป็นไปได้</strong>ที่จะเกิด deadlock (ไม่ใช่แน่นอนเสมอไป) (3) เป้าหมายของ avoidance คือทำให้ระบบไม่มีวันเข้าสู่ unsafe state เลย — สังเกตจากภาพว่า deadlock เป็นเซตย่อยของ unsafe เท่านั้น ระบบอาจอยู่ใน unsafe state ได้นานโดยไม่เกิด deadlock จริงเลยก็ได้ แต่ avoidance เลือกความปลอดภัยไว้ก่อนโดยไม่เสี่ยงเข้า unsafe เลยแม้แต่น้อย</p>
+
+<p>สไลด์ 8.20 บอกว่าอัลกอริทึม avoidance มี 2 แบบตามจำนวน instance ของทรัพยากร: ถ้าทรัพยากรทุกประเภทมี <strong>instance เดียว</strong> ใช้ <strong>resource-allocation graph scheme</strong> (หัวข้อ 5.2) แต่ถ้ามี <strong>หลาย instance</strong> ต้องใช้ <strong>Banker's Algorithm</strong> (หัวข้อ 6) ที่ซับซ้อนกว่า</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.1 — Safe State",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ทุก unsafe state จะนำไปสู่ deadlock เสมอ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — unsafe state ไม่ได้การันตีว่าจะ deadlock เสมอ เป็นแค่ความเสี่ยงที่เพิ่มขึ้น สังเกตจากแผนภาพว่า deadlock เป็นแค่เซตย่อยเล็ก ๆ ภายใน unsafe เท่านั้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — สไลด์ 8.18 ระบุว่า unsafe state มีแค่ \"ความเป็นไปได้\" (possibility) ที่จะเกิด deadlock เท่านั้น ไม่ใช่แน่นอนเสมอไป ระบบอาจอยู่ใน unsafe state ได้นานโดยไม่ deadlock จริงเลยก็ได้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทำไม avoidance algorithm ถึงต้องการให้เธรดประกาศ maximum demand ล่วงหน้า",
+      "options": [
+        {
+          "t": "เพื่อให้ระบบคำนวณได้ว่าถ้าจัดสรรทรัพยากรตามคำขอปัจจุบันแล้ว ยังมีลำดับการทำงานที่ทำให้ทุกเธรดได้ทรัพยากรครบจนจบงานได้หรือไม่ (ตรวจสอบ safe state)",
+          "why": "ถูกต้อง — สไลด์ 8.16-8.17 ระบุว่าต้องมีข้อมูล maximum demand ล่วงหน้าเพื่อคำนวณว่าการจัดสรรที่กำลังจะทำจะยังคงเป็น safe state อยู่หรือไม่ ถ้าไม่รู้ demand สูงสุดจะคำนวณลำดับความปลอดภัยไม่ได้เลย"
+        },
+        {
+          "t": "เพื่อให้ระบบปฏิเสธเธรดที่ขอทรัพยากรเกินจำนวนที่มีในระบบทั้งหมดตั้งแต่แรก",
+          "why": "ผิด — แม้จะมีผลพลอยได้บ้าง แต่เป้าหมายหลักของ maximum demand คือการคำนวณ safe state ไม่ใช่แค่ตรวจสอบว่าเกินจำนวนรวมหรือไม่"
+        },
+        {
+          "t": "เพื่อให้ระบบจัดลำดับความสำคัญ (priority) ของเธรดตามขนาดทรัพยากรที่ขอ",
+          "why": "ผิด — avoidance ไม่เกี่ยวกับการจัดลำดับความสำคัญ เป้าหมายคือตรวจสอบความปลอดภัยของสถานะ ไม่ใช่จัดคิวตาม priority"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 RAG Scheme สำหรับ Avoidance (Claim Edge)</h3>
+
+<p>สไลด์ 8.21 เพิ่มเส้นเชื่อมแบบใหม่เข้าไปใน RAG: <strong>claim edge</strong> <code>Ti → Rj</code> วาดเป็นเส้นประ หมายถึง "เธรด <code>Ti</code> <em>อาจจะ</em>ขอทรัพยากร <code>Rj</code> ในอนาคต" (ไม่ใช่ขอจริงตอนนี้) กติกาการแปลงเส้นมี 3 ขั้น: (1) claim edge (เส้นประ) จะแปลงเป็น <strong>request edge</strong> (เส้นทึบ) เมื่อเธรดขอทรัพยากรนั้นจริง ๆ (2) request edge แปลงเป็น <strong>assignment edge</strong> เมื่อได้รับจัดสรรจริง (3) เมื่อเธรดปล่อยทรัพยากรคืน assignment edge จะแปลงกลับเป็น claim edge อีกครั้ง (ไม่ใช่หายไปเฉย ๆ เพราะเธรดอาจขอใหม่ได้อีกในอนาคต) — ข้อกำหนดสำคัญคือ<strong>ทุกทรัพยากรที่จะใช้ต้องถูกประกาศเป็น claim edge ไว้ล่วงหน้าทั้งหมด</strong> ก่อนเริ่มทำงาน</p>
+
+<figure>
+<svg viewBox="0 0 460 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ragAvT ragAvD">
+  <title id="ragAvT">RAG Avoidance Scheme — Claim Edge นำไปสู่ Unsafe State</title>
+  <desc id="ragAvD">ซ้าย: สถานะเริ่มต้น T1 ถือ R1 และมี claim edge (เส้นประ) ไป R2 · T2 ถือ R2 และมี claim edge ไป R1 · ขวา: ถ้าอนุมัติคำขอของ T2 ให้ claim edge กลายเป็น assignment edge R1→T2 จะเกิด cycle ทันที (T1 รอ R2 ที่ T2 ถือ, T2 ได้ R1 ที่ T1 ถืออยู่และรอ) ระบบจึงต้องปฏิเสธคำขอนี้เพื่อไม่ให้เข้า unsafe state</desc>
+  <defs>
+    <marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+    <marker id="arB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="var(--bad)"/>
+    </marker>
+  </defs>
+  <text x="105" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="var(--fg-soft)">ก่อนอนุมัติคำขอ (ปลอดภัย)</text>
+  <g font-size="13" font-weight="700">
+    <rect x="70" y="45" width="70" height="42" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="105" y="40" text-anchor="middle" fill="var(--fg)">R1</text>
+    <circle cx="40" cy="150" r="25" fill="var(--pA)"/><text x="40" y="155" text-anchor="middle" fill="#fff">T1</text>
+    <circle cx="170" cy="150" r="25" fill="var(--pB)"/><text x="170" y="155" text-anchor="middle" fill="#fff">T2</text>
+    <rect x="70" y="210" width="70" height="42" rx="4" fill="var(--bg-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="105" y="270" text-anchor="middle" fill="var(--fg)">R2</text>
+  </g>
+  <g stroke="currentColor" stroke-width="2" fill="none">
+    <line x1="90" y1="87" x2="52" y2="128" marker-end="url(#arA)"/>
+    <line x1="62" y1="163" x2="95" y2="212" stroke-dasharray="5 4" marker-end="url(#arA)"/>
+    <line x1="120" y1="87" x2="158" y2="128" marker-end="url(#arA)"/>
+    <line x1="150" y1="163" x2="115" y2="212" stroke-dasharray="5 4" marker-end="url(#arA)"/>
+  </g>
+  <line x1="220" y1="150" x2="255" y2="150" stroke="currentColor" stroke-width="2" marker-end="url(#arA)"/>
+  <text x="237" y="140" text-anchor="middle" font-size="11" fill="var(--fg-soft)">T2 ขอ R1</text>
+
+  <text x="365" y="24" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bad)">ถ้าอนุมัติ → unsafe!</text>
+  <g font-size="13" font-weight="700">
+    <rect x="330" y="45" width="70" height="42" rx="4" fill="var(--bg-soft)" stroke="var(--bad)" stroke-width="2"/>
+    <text x="365" y="40" text-anchor="middle" fill="var(--fg)">R1</text>
+    <circle cx="300" cy="150" r="25" fill="var(--pA)"/><text x="300" y="155" text-anchor="middle" fill="#fff">T1</text>
+    <circle cx="430" cy="150" r="25" fill="var(--pB)"/><text x="430" y="155" text-anchor="middle" fill="#fff">T2</text>
+    <rect x="330" y="210" width="70" height="42" rx="4" fill="var(--bg-soft)" stroke="var(--bad)" stroke-width="2"/>
+    <text x="365" y="270" text-anchor="middle" fill="var(--fg)">R2</text>
+  </g>
+  <g stroke="var(--bad)" stroke-width="2.5" fill="none">
+    <line x1="350" y1="87" x2="312" y2="128" marker-end="url(#arB)"/>
+    <line x1="322" y1="163" x2="355" y2="212" stroke-dasharray="5 4" marker-end="url(#arB)"/>
+    <line x1="398" y1="87" x2="418" y2="128" marker-end="url(#arB)"/>
+    <line x1="410" y1="163" x2="375" y2="212" marker-end="url(#arB)"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 8.21–8.23 และตัวอย่าง RAG Avoidance ในเอกสารเสริม — ซ้าย: T1 ถือ R1 (assignment ทึบ) และมี claim edge (ประ) ไป R2 · T2 ถือ R2 และมี claim edge ไป R1 · ขวา: ถ้า T2 ขอ R1 จริงและระบบอนุมัติ (แปลง claim edge T2→R1 เป็น assignment R1→T2) จะเกิด cycle R1→T2...T2 มี claim ไป R2 ที่ T1 ถือ วนกลับมา T1 รอ R2 → unsafe ทันที ระบบจึงต้องปฏิเสธคำขอนี้แม้ R1 จะว่างอยู่ตอนนั้นก็ตาม</figcaption>
+</figure>
+
+<p>สไลด์ 8.24 สรุปกฎการอนุมัติ: สมมติเธรด <code>Ti</code> ขอทรัพยากร <code>Rj</code> — คำขอนี้จะได้รับอนุมัติ<strong>ก็ต่อเมื่อ</strong>การแปลง request edge เป็น assignment edge นั้น<strong>ไม่ทำให้เกิด cycle ในกราฟ</strong> เท่านั้น ถ้าแปลงแล้วเกิด cycle (ต่อให้ทรัพยากรว่างอยู่จริงตอนนั้น) ระบบจะ<strong>ปฏิเสธ</strong>คำขอและให้เธรดนั้นรอไปก่อน นี่คือตัวอย่างที่ตรงกับสไลด์ 8.22–8.23 (Resource-Allocation Graph / Unsafe State) ที่แสดงให้เห็นว่าทำไมบางครั้งคำขอทรัพยากรที่ดูเหมือนจะให้ได้ก็ยังถูกปฏิเสธ — เพราะระบบมองไปข้างหน้าถึงผลกระทบระยะยาว ไม่ใช่แค่ตรวจว่าทรัพยากรว่างตอนนี้หรือไม่</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5.2 — RAG Avoidance",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "claim edge (เส้นประ) ใน RAG avoidance scheme หมายถึงอะไร",
+      "options": [
+        {
+          "t": "ทรัพยากรนั้นถูกจัดสรรให้เธรดแล้วแต่ยังไม่ได้เริ่มใช้งาน",
+          "why": "ผิด — ทรัพยากรที่จัดสรรแล้วใช้ assignment edge (เส้นทึบจากทรัพยากรไปเธรด) ไม่ใช่ claim edge"
+        },
+        {
+          "t": "เธรดอาจจะขอทรัพยากรนั้นในอนาคต (ประกาศไว้ล่วงหน้า) แต่ยังไม่ได้ขอจริงตอนนี้",
+          "why": "ถูกต้อง — สไลด์ 8.21 นิยาม claim edge ว่าบ่งบอกว่าเธรดอาจขอทรัพยากรนั้นในอนาคต เป็นการประกาศล่วงหน้าตามที่ avoidance scheme กำหนด"
+        },
+        {
+          "t": "เธรดกำลังขอทรัพยากรนั้นอยู่จริงตอนนี้ ต้องรอการอนุมัติ",
+          "why": "ผิด — นั่นคือความหมายของ request edge (เส้นทึบ) ไม่ใช่ claim edge เส้นประหมายถึงแค่ \"อาจจะขอในอนาคต\" เท่านั้น"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ระบบอาจปฏิเสธคำขอทรัพยากรของเธรดหนึ่ง แม้ทรัพยากรนั้นจะว่างอยู่จริงตอนนั้นก็ตาม",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามสไลด์ 8.24 คำขอจะได้รับอนุมัติก็ต่อเมื่อการแปลงเป็น assignment edge ไม่ทำให้เกิด cycle เท่านั้น ถ้าแปลงแล้วเกิด cycle (นำไปสู่ unsafe state) ระบบจะปฏิเสธแม้ทรัพยากรจะว่างอยู่จริงในขณะนั้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — avoidance มองไปข้างหน้าถึงผลกระทบระยะยาว ไม่ใช่แค่ดูว่าทรัพยากรว่างตอนนี้หรือไม่ ระบบสามารถปฏิเสธคำขอที่จะนำไปสู่ unsafe state ได้แม้ทรัพยากรจะว่างจริงตามที่อธิบายในสไลด์ 8.22-8.24"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 5</p>
+  <ul>
+    <li><strong>Safe state</strong> = มีลำดับเธรดที่ทำให้ทุกตัวได้ทรัพยากรครบจนจบงานได้หมด · safe → ไม่มีวัน deadlock, unsafe → แค่ "เสี่ยง" deadlock เท่านั้น</li>
+    <li>Avoidance มี 2 แบบ: RAG scheme (ทรัพยากร instance เดียว) กับ Banker's Algorithm (หลาย instance)</li>
+    <li>RAG scheme ใช้ <strong>claim edge</strong> (เส้นประ) ประกาศล่วงหน้า · อนุมัติคำขอก็ต่อเมื่อไม่ทำให้เกิด cycle เท่านั้น แม้ทรัพยากรจะว่างจริงก็ปฏิเสธได้ถ้าจะนำไปสู่ unsafe state</li>
+  </ul>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> Banker's Algorithm</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายโครงสร้างข้อมูล 4 ตัวของ Banker's Algorithm ได้ (Available, Max, Allocation, Need)</li>
+    <li>รัน Safety Algorithm ด้วยมือเพื่อตรวจสอบว่าสถานะปัจจุบันเป็น safe state หรือไม่</li>
+    <li>รัน Resource-Request Algorithm เพื่อตัดสินใจอนุมัติ/ปฏิเสธคำขอทรัพยากรได้</li>
+  </ul>
+</div>
+
+<h3 id="s6-1">6.1 แนวคิดและโครงสร้างข้อมูล</h3>
+
+<p>สไลด์ 8.25 อธิบายว่า Banker's Algorithm ใช้กับกรณีที่ทรัพยากรมี<strong>หลาย instance</strong> โดยยึดหลัก 3 ข้อ: (1) แต่ละเธรดต้องประกาศการใช้งานสูงสุด (maximum use) ล่วงหน้าเสมอ (2) เมื่อเธรดขอทรัพยากร อาจต้องรอได้ถ้าอนุมัติแล้วจะไม่ปลอดภัย (3) เมื่อเธรดได้รับทรัพยากรครบตามต้องการแล้ว จะต้องคืนทั้งหมดภายในเวลาจำกัด (finite amount of time) — ชื่อ "Banker's" มาจากการเปรียบเทียบกับธนาคารที่ปล่อยกู้โดยต้องมั่นใจก่อนเสมอว่ามีเงินสำรองพอให้ลูกค้าทุกคนถอนได้ครบตามที่ขอ ไม่ปล่อยกู้จนสำรองหมดจนลูกค้าติดค้าง</p>
+
+<p>สไลด์ 8.26 กำหนดโครงสร้างข้อมูล 4 ตัว (ให้ <code>n</code> = จำนวนเธรด, <code>m</code> = จำนวนประเภททรัพยากร):</p>
+<ul>
+  <li><strong>Available</strong> — เวกเตอร์ยาว <code>m</code>: <code>Available[j] = k</code> แปลว่ามีทรัพยากร <code>Rj</code> ว่างอยู่ <code>k</code> ชิ้น</li>
+  <li><strong>Max</strong> — เมทริกซ์ <code>n×m</code>: <code>Max[i,j] = k</code> แปลว่าเธรด <code>Ti</code> อาจขอ <code>Rj</code> ได้สูงสุด <code>k</code> ชิ้น</li>
+  <li><strong>Allocation</strong> — เมทริกซ์ <code>n×m</code>: <code>Allocation[i,j] = k</code> แปลว่า <code>Ti</code> ถือ <code>Rj</code> อยู่ตอนนี้ <code>k</code> ชิ้น</li>
+  <li><strong>Need</strong> — เมทริกซ์ <code>n×m</code>: <code>Need[i,j] = k</code> แปลว่า <code>Ti</code> ยังต้องการ <code>Rj</code> เพิ่มอีก <code>k</code> ชิ้นจึงจะทำงานจนจบได้ คำนวณจาก <code>Need[i,j] = Max[i,j] − Allocation[i,j]</code></li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">💡</span> เทียบกับชีวิตจริง: Safe State คืออะไร (เอกสารเสริม)</p>
+  <p>เอกสารเสริมเปรียบ safe state กับเกณฑ์ผ่านวิชา: <strong>Safe State</strong> ก็เหมือนสถานการณ์ที่ "คะแนน quiz ทุกตัว ≥ 50 และ assignment ทุกตัว ≥ 50 และสอบทุกตัว ≥ 50" — มีเส้นทางที่ทำให้ผ่านได้แน่นอนถ้าทำตามแผน ส่วน <strong>Unsafe State</strong> คือมีบางตัว < 50 อยู่ — ยังไม่ได้แปลว่าสอบตกแน่นอน (อาจยังกู้สถานการณ์ได้) แต่ความเสี่ยงสูงขึ้นชัดเจน คล้ายกับที่ unsafe state ไม่ได้แปลว่า deadlock แน่นอน แต่เสี่ยงกว่ามาก</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.1 — โครงสร้างข้อมูล Banker's",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้า Max[T2, B] = 5 และ Allocation[T2, B] = 2 แล้ว Need[T2, B] มีค่าเท่าไร",
+      "options": [
+        {
+          "t": "2",
+          "why": "ผิด — นั่นคือค่า Allocation ไม่ใช่ Need ต้องคำนวณ Max ลบ Allocation ก่อน"
+        },
+        {
+          "t": "7",
+          "why": "ผิด — Need คำนวณจาก Max ลบ Allocation ไม่ใช่บวกกัน 5+2=7 ไม่ตรงกับสูตร"
+        },
+        {
+          "t": "3",
+          "why": "ถูกต้อง — Need[i,j] = Max[i,j] − Allocation[i,j] = 5 − 2 = 3 คือจำนวนที่ T2 ยังต้องการ B เพิ่มอีกจึงจะครบตามที่ประกาศสูงสุด"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "เธรดต้องประกาศจำนวนทรัพยากรสูงสุดที่อาจต้องใช้ (Max) ไว้ล่วงหน้าก่อนที่ Banker's Algorithm จะทำงานได้",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — Banker's Algorithm ต้องการให้เธรดประกาศ maximum use ล่วงหน้าเสมอ (a priori) ตามสไลด์ 8.25 ถ้าไม่มีข้อมูลนี้จะคำนวณ Need และตรวจสอบความปลอดภัยไม่ได้เลย"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 8.25 ระบุว่า \"Each thread must a priori claim maximum use\" การประกาศล่วงหน้านี้เป็นข้อมูลตั้งต้นที่จำเป็นสำหรับคำนวณ Need และตรวจสอบ safe state"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 Safety Algorithm — ตรวจสอบว่าปลอดภัยหรือไม่</h3>
+
+<p>สไลด์ 8.27 ให้ขั้นตอนตรวจสอบ safe state 4 ขั้น: (1) กำหนด <code>Work = Available</code> และ <code>Finish[i] = false</code> ทุกตัว (2) หา <code>i</code> ที่ <code>Finish[i] = false</code> และ <code>Needi ≤ Work</code> (เธรดที่ยังไม่เสร็จ และสิ่งที่ต้องการเพิ่มมีเพียงพอใน Work) — ถ้าไม่มี <code>i</code> แบบนี้เลยให้ข้ามไปขั้น 4 (3) ถ้าเจอ ให้ทำ <code>Work = Work + Allocationi</code> แล้วตั้ง <code>Finish[i] = true</code> แล้ววนกลับไปขั้น 2 (4) ถ้า <code>Finish[i] = true</code> ทุกตัว แปลว่าระบบอยู่ใน <strong>safe state</strong> เอกสารเสริมสรุปเป็นซูโดโค้ดสั้น ๆ แบบเดียวกัน: ไล่หาโพรเซสที่ <code>available ≥ need</code> ทุกทรัพยากร ทำเครื่องหมายเสร็จ แล้วคืนทรัพยากรที่ถือกลับเข้า pool ทำซ้ำจนกว่าจะไม่มีโพรเซสเหลือ (safe) หรือหาไม่เจอเลย (deadlock)</p>
+
+<p>ลองคำนวณตามตัวอย่างสไลด์ 8.29: มี 5 เธรด T0–T4 และทรัพยากร 3 ประเภท A (10 instance), B (5 instance), C (7 instance) สแนปช็อตตอน T0:</p>
+
+<table>
+<caption>ตัวอย่าง Banker's Algorithm — สแนปช็อตเริ่มต้น (สไลด์ 8.29–8.30)</caption>
+<thead>
+<tr><th rowspan="2">เธรด</th><th colspan="3">Allocation</th><th colspan="3">Max</th><th colspan="3">Need</th></tr>
+<tr><th>A</th><th>B</th><th>C</th><th>A</th><th>B</th><th>C</th><th>A</th><th>B</th><th>C</th></tr>
+</thead>
+<tbody>
+<tr><td>T0</td><td>0</td><td>1</td><td>0</td><td>7</td><td>5</td><td>3</td><td>7</td><td>4</td><td>3</td></tr>
+<tr><td>T1</td><td>2</td><td>0</td><td>0</td><td>3</td><td>2</td><td>2</td><td>1</td><td>2</td><td>2</td></tr>
+<tr><td>T2</td><td>3</td><td>0</td><td>2</td><td>9</td><td>0</td><td>2</td><td>6</td><td>0</td><td>0</td></tr>
+<tr><td>T3</td><td>2</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>T4</td><td>0</td><td>0</td><td>2</td><td>4</td><td>3</td><td>3</td><td>4</td><td>3</td><td>1</td></tr>
+<tr class="avg"><td>Available</td><td colspan="9">A=3, B=3, C=2</td></tr>
+</tbody>
+</table>
+
+<p>ไล่ตาม Safety Algorithm: <code>Work = (3,3,2)</code> เริ่มหาเธรดที่ <code>Need ≤ Work</code> — <code>T1</code> ต้องการ <code>(1,2,2) ≤ (3,3,2)</code> ✓ ผ่าน จึง <code>Work = (3,3,2)+(2,0,0) = (5,3,2)</code> ต่อมา <code>T3</code> ต้องการ <code>(0,1,1) ≤ (5,3,2)</code> ✓ ผ่าน <code>Work = (5,3,2)+(2,1,1) = (7,4,3)</code> ต่อมา <code>T4</code> ต้องการ <code>(4,3,1) ≤ (7,4,3)</code> ✓ ผ่าน <code>Work = (7,4,3)+(0,0,2) = (7,4,5)</code> ต่อมา <code>T2</code> ต้องการ <code>(6,0,0) ≤ (7,4,5)</code> ✓ ผ่าน <code>Work = (7,4,5)+(3,0,2) = (10,4,7)</code> สุดท้าย <code>T0</code> ต้องการ <code>(7,4,3) ≤ (10,4,7)</code> ✓ ผ่าน ทุกเธรดผ่านหมด <strong>ระบบอยู่ใน safe state</strong> ตามลำดับ <code>&lt;T1, T3, T4, T2, T0&gt;</code> ตรงกับที่สไลด์ 8.30 ระบุไว้พอดี</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.2 — Safety Algorithm",
+  "questions": [
+    {
+      "type": "num",
+      "q": "จากตารางในหัวข้อ 6.2 เธรด T2 มี Need เท่ากับเท่าไรสำหรับทรัพยากร A (คำนวณจาก Max − Allocation)",
+      "answer": 6,
+      "tol": 0,
+      "unit": "instance",
+      "explain": "T2: Max[A]=9, Allocation[A]=3 → Need[A] = 9−3 = 6 ตรงกับตารางในสไลด์ 8.30",
+      "wrongHint": "อย่าลืมว่า Need = Max − Allocation ไม่ใช่ Max อย่างเดียวหรือ Allocation อย่างเดียว"
+    },
+    {
+      "type": "mc",
+      "q": "ทำไม Safety Algorithm ถึงเลือกพิจารณา T1 เป็นตัวแรกในตัวอย่างสไลด์ 8.29 ไม่ใช่ T0",
+      "options": [
+        {
+          "t": "เพราะ Need ของ T1 คือ (1,2,2) ซึ่งน้อยกว่าหรือเท่ากับ Work เริ่มต้น (3,3,2) ทุกตัว ขณะที่ Need ของ T0 คือ (7,4,3) เกิน Work เริ่มต้นในทรัพยากร A และ C",
+          "why": "ถูกต้อง — Safety Algorithm หาเธรดใดก็ได้ที่ Need ≤ Work เพื่อดำเนินการก่อน T1 มี Need (1,2,2) ผ่านเงื่อนไขได้ทันทีตั้งแต่ Work=(3,3,2) ขณะที่ T0 ต้องการ A ถึง 7 และ C ถึง 3 ซึ่งเกิน Work ที่มีตอนนั้น"
+        },
+        {
+          "t": "เพราะ T1 ถือทรัพยากรน้อยที่สุดในบรรดาเธรดทั้งหมด",
+          "why": "ผิด — เกณฑ์การเลือกไม่ใช่จำนวนที่ถืออยู่ (Allocation) แต่เป็นจำนวนที่ \"ยังต้องการเพิ่ม\" (Need) เทียบกับ Work ที่มีอยู่ ณ ขณะนั้น"
+        },
+        {
+          "t": "เพราะ T1 มีหมายเลขน้อยกว่า T0 อยู่แล้วตามธรรมชาติของอัลกอริทึม",
+          "why": "ผิด — อัลกอริทึมไม่ได้ไล่ตามหมายเลขเธรดเสมอ แต่ไล่หา \"เธรดใดก็ได้\" ที่ Need ≤ Work ในขณะนั้น T0 มี Need (7,4,3) ที่เกิน Work เริ่มต้น (3,3,2) จึงยังผ่านไม่ได้ก่อน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ลำดับ safe sequence ที่หาได้จาก Safety Algorithm มีคำตอบเดียวเท่านั้นเสมอ ไม่มีทางมีลำดับอื่นที่ปลอดภัยเหมือนกัน",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — ระบบอาจมี safe sequence ได้มากกว่า 1 แบบ (ในหลายกรณี) สไลด์แค่ยกตัวอย่างลำดับหนึ่งที่ใช้ได้ ไม่ได้แปลว่าเป็นลำดับเดียวที่เป็นไปได้เสมอ"
+        },
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — ระบบสามารถมี safe sequence ได้มากกว่าหนึ่งแบบ ขึ้นอยู่กับว่ามีเธรดหลายตัวที่ผ่านเงื่อนไข Need ≤ Work พร้อมกันในบางขั้นตอนหรือไม่ ไม่จำเป็นต้องมีคำตอบเดียว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 Resource-Request Algorithm — อนุมัติหรือปฏิเสธคำขอ</h3>
+
+<p>สไลด์ 8.28 ให้ขั้นตอนตัดสินใจเมื่อเธรด <code>Ti</code> ยื่นคำขอ <code>Requesti</code> (เวกเตอร์บอกว่าต้องการทรัพยากรแต่ละประเภทเพิ่มกี่ชิ้น): (1) ถ้า <code>Requesti ≤ Needi</code> ไปขั้น 2 ไม่งั้นแจ้ง error เพราะเธรดขอเกินที่เคยประกาศ maximum ไว้ (2) ถ้า <code>Requesti ≤ Available</code> ไปขั้น 3 ไม่งั้นเธรดต้องรอเพราะทรัพยากรไม่พอ (3) <strong>ลองจัดสรร (pretend to allocate)</strong> ก่อน: <code>Available -= Requesti</code>, <code>Allocationi += Requesti</code>, <code>Needi -= Requesti</code> แล้วรัน Safety Algorithm ตรวจสอบ — ถ้าผลลัพธ์ยัง<strong>ปลอดภัย</strong> ก็อนุมัติจริง แต่ถ้า<strong>ไม่ปลอดภัย</strong> ต้องย้อนสถานะเดิมกลับคืนทั้งหมด แล้วให้ <code>Ti</code> รอต่อไป</p>
+
+<p>ตัวอย่างสไลด์ 8.31: <code>T1</code> ขอ <code>(1,0,2)</code> เพิ่ม จากสถานะในหัวข้อ 6.2 — ตรวจก่อนว่า <code>Request ≤ Available</code>: <code>(1,0,2) ≤ (3,3,2)</code> ✓ ผ่าน จากนั้นลองจัดสรร: <code>Available = (3,3,2)−(1,0,2) = (2,3,0)</code>, <code>Allocation[T1] = (2,0,0)+(1,0,2) = (3,0,2)</code>, <code>Need[T1] = (1,2,2)−(1,0,2) = (0,2,0)</code> รัน Safety Algorithm ใหม่กับสถานะนี้ พบว่าลำดับ <code>&lt;T1, T3, T4, T0, T2&gt;</code> ยังผ่านครบ — <strong>ปลอดภัย จึงอนุมัติคำขอนี้ได้จริง</strong></p>
+
+<table>
+<caption>สถานะหลังอนุมัติคำขอ T1 request (1,0,2) — สไลด์ 8.31</caption>
+<thead>
+<tr><th rowspan="2">เธรด</th><th colspan="3">Allocation</th><th colspan="3">Need</th></tr>
+<tr><th>A</th><th>B</th><th>C</th><th>A</th><th>B</th><th>C</th></tr>
+</thead>
+<tbody>
+<tr><td>T0</td><td>0</td><td>1</td><td>0</td><td>7</td><td>4</td><td>3</td></tr>
+<tr><td>T1</td><td>3</td><td>0</td><td>2</td><td>0</td><td>2</td><td>0</td></tr>
+<tr><td>T2</td><td>3</td><td>0</td><td>2</td><td>6</td><td>0</td><td>0</td></tr>
+<tr><td>T3</td><td>2</td><td>1</td><td>1</td><td>0</td><td>1</td><td>1</td></tr>
+<tr><td>T4</td><td>0</td><td>0</td><td>2</td><td>4</td><td>3</td><td>1</td></tr>
+<tr class="avg"><td>Available</td><td colspan="6">A=2, B=3, C=0</td></tr>
+</tbody>
+</table>
+
+<p>สไลด์ 8.31 ยังตั้งคำถามทิ้งท้ายให้ลองคิดต่อ: "คำขอ <code>(3,3,0)</code> โดย <code>T4</code> จะได้รับอนุมัติไหม" และ "คำขอ <code>(0,2,0)</code> โดย <code>T0</code> จะได้รับอนุมัติไหม" — ลองตรวจด้วยตัวเองจากตารางข้างต้น: คำขอของ <code>T4</code> คือ <code>(3,3,0)</code> แต่ <code>Available</code> มีแค่ <code>(2,3,0)</code> ทรัพยากร A ไม่พอ (3 > 2) จึง<strong>ถูกปฏิเสธทันทีตั้งแต่ขั้นตรวจ Available</strong> ไม่ต้องรัน Safety Algorithm เลยด้วยซ้ำ ส่วนคำขอของ <code>T0</code> คือ <code>(0,2,0)</code> ผ่านขั้น <code>Available</code> ได้ (2≤2,3≤3,0≤0) แต่ต้องลองจัดสรรแล้วรัน Safety Algorithm ต่อเพื่อสรุปผลจริง (ทิ้งไว้เป็นแบบฝึกหัดตามที่สไลด์ตั้งใจ)</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด</p>
+  <p>Banker's Algorithm <strong>ไม่ใช่</strong>อัลกอริทึมตรวจจับ deadlock (deadlock detection) แม้จะดูคล้ายกันเพราะใช้ Safety Algorithm ร่วมด้วย — Banker's ใช้ <strong>ก่อน</strong>อนุมัติคำขอเพื่อ<strong>ป้องกัน</strong>ไม่ให้เข้าสู่สถานะเสี่ยงตั้งแต่แรก (ตอบคำถาม "ถ้าอนุมัติจะยังปลอดภัยไหม") ส่วนอัลกอริทึมตรวจจับ (หัวข้อ 7) ใช้<strong>หลังจาก</strong>ทรัพยากรถูกจัดสรรไปแล้ว เพื่อตรวจว่าตอนนี้ติด deadlock อยู่หรือไม่ (ตอบคำถาม "ตอนนี้ deadlock หรือยัง") รายละเอียดเปรียบเทียบดูหัวข้อ 7.3</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6.3 — Resource-Request Algorithm",
+  "questions": [
+    {
+      "type": "num",
+      "q": "จากตัวอย่างในหัวข้อ 6.3 หลังจากอนุมัติคำขอ (1,0,2) ของ T1 แล้ว Available ของทรัพยากร A เหลือเท่าไร",
+      "answer": 2,
+      "tol": 0,
+      "unit": "instance",
+      "explain": "Available เดิม A=3 ลบด้วย Request A=1 เหลือ 3−1=2 ตรงกับตารางสถานะหลังอนุมัติ",
+      "wrongHint": "คำนวณจาก Available เดิม (3,3,2) ลบด้วย Request (1,0,2) ทีละตำแหน่ง ไม่ใช่ลบทั้งหมดรวมกัน"
+    },
+    {
+      "type": "mc",
+      "q": "เหตุใดคำขอ (3,3,0) ของ T4 ในหัวข้อ 6.3 จึงถูกปฏิเสธได้ทันทีโดยไม่ต้องรัน Safety Algorithm เลย",
+      "options": [
+        {
+          "t": "เพราะ T4 เคยขอทรัพยากรผิดพลาดมาก่อนหน้านี้แล้ว ระบบจึงขึ้นบัญชีดำ",
+          "why": "ผิด — ไม่มีกลไก \"บัญชีดำ\" แบบนี้ในอัลกอริทึม การปฏิเสธมาจากการตรวจสอบตัวเลขล้วน ๆ"
+        },
+        {
+          "t": "เพราะ Request (3,3,0) เกิน Available ที่มีอยู่ (2,3,0) ในทรัพยากร A (3 > 2) จึงติดที่ขั้นตอนตรวจสอบ Requesti ≤ Available ตั้งแต่ต้น ไม่ผ่านไปถึงขั้นรัน Safety Algorithm",
+          "why": "ถูกต้อง — ขั้นตอนที่ 2 ของ Resource-Request Algorithm ตรวจว่า Requesti ≤ Available หรือไม่ก่อนเสมอ ในที่นี้ A ขอ 3 แต่มีแค่ 2 จึงไม่ผ่านและต้องรอทันที ไม่จำเป็นต้องรัน Safety Algorithm เพิ่ม"
+        },
+        {
+          "t": "เพราะคำขอนี้เกิน Need ที่ T4 เคยประกาศไว้ตั้งแต่แรก",
+          "why": "ผิด — โจทย์ไม่ได้ระบุว่าขั้นตอนนี้ล้มเหลว การปฏิเสธเกิดจากขั้นตรวจ Available ไม่พอ ไม่ใช่ Need เกิน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าการลองจัดสรร (pretend to allocate) แล้วพบว่าระบบเข้าสู่ unsafe state อัลกอริทึมจะอนุมัติคำขอไปก่อนแล้วค่อยแก้ไขภายหลัง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — อัลกอริทึมจะคืนสถานะเดิมทันทีถ้าผลลัพธ์เป็น unsafe (old resource-allocation state is restored) ไม่มีการอนุมัติไปก่อนแล้วแก้ทีหลังตามที่สไลด์ 8.28 ระบุ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — สไลด์ 8.28 ระบุชัดว่าถ้าผลลัพธ์เป็น unsafe ต้องคืนสถานะเดิม (restore) ทั้งหมดและให้เธรดรอต่อไป ไม่ใช่อนุมัติไปก่อนแล้วค่อยแก้ทีหลัง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 6</p>
+  <ul>
+    <li>โครงสร้างข้อมูล 4 ตัว: Available (ว่างอยู่), Max (ขอสูงสุดได้), Allocation (ถืออยู่ตอนนี้), Need = Max−Allocation</li>
+    <li><strong>Safety Algorithm</strong>: ไล่หาเธรดที่ Need ≤ Work ทำเสร็จแล้วคืนทรัพยากรเข้า Work ทำซ้ำจนครบทุกตัว (safe) หรือหาไม่เจอ (unsafe)</li>
+    <li><strong>Resource-Request Algorithm</strong>: ตรวจ Request≤Need → ตรวจ Request≤Available → ลองจัดสรรแล้วรัน Safety Algorithm ซ้ำ → อนุมัติถ้ายัง safe เท่านั้น ไม่ safe ต้องคืนสถานะเดิม</li>
+    <li>Banker's ≠ Detection — Banker's ใช้<strong>ก่อน</strong>อนุมัติเพื่อป้องกัน, Detection ใช้<strong>หลัง</strong>จัดสรรเพื่อตรวจว่า deadlock แล้วหรือยัง</li>
+  </ul>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> Deadlock Detection</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบาย wait-for graph สำหรับกรณี instance เดียวได้ และบอกความสัมพันธ์กับ RAG</li>
+    <li>รัน detection algorithm สำหรับกรณีหลาย instance ด้วยมือได้ และสรุปได้ว่าเธรดไหนติด deadlock</li>
+    <li>ตัดสินใจได้ว่าควรเรียก detection algorithm บ่อยแค่ไหน และแยกความต่างจาก Banker's ได้ชัดเจน</li>
+  </ul>
+</div>
+
+<h3 id="s7-1">7.1 กรณี Instance เดียว: Wait-for Graph</h3>
+
+<p>สไลด์ 8.33 อธิบายว่าเมื่อทรัพยากรทุกประเภทมี <strong>instance เดียว</strong> เราลดรูป RAG ให้เหลือแค่ <strong>wait-for graph</strong> ได้ — กราฟที่มีแค่จุดยอดเป็นเธรดเท่านั้น (ตัดจุดยอดทรัพยากรออกไป) โดยมีเส้น <code>Ti → Tj</code> ถ้า <code>Ti</code> กำลังรอทรัพยากรที่ <code>Tj</code> ถืออยู่ (สร้างได้จากการ "เดินลัด" ผ่านทรัพยากรใน RAG เดิม) จากนั้นแค่รันอัลกอริทึมหา cycle ในกราฟเป็นระยะ ๆ — ถ้าเจอ cycle แปลว่ามี deadlock แน่นอน อัลกอริทึมตรวจ cycle มาตรฐานใช้เวลา <code>O(n²)</code> โดย <code>n</code> คือจำนวนจุดยอด (เธรด) ในกราฟ</p>
+
+<figure>
+<svg viewBox="0 0 420 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="wfgT wfgD">
+  <title id="wfgT">Wait-for Graph จาก RAG ที่มี T1..T5 และ R1..R5</title>
+  <desc id="wfgD">T1 รอ T2, T2 รอ T3 และรอ T5, T4 รอ T1 และรอ T2, T3 รอ T4 — เกิดวงจร T1-T2-T3-T4-T1 ปิดสนิท ส่วน T5 เป็นแค่ปลายทางไม่มีเส้นออก จึงไม่ได้อยู่ในวงจร deadlock</desc>
+  <defs>
+    <marker id="arW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+  <g font-size="14" font-weight="700">
+    <circle cx="90" cy="60" r="27" fill="var(--pA)"/><text x="90" y="65" text-anchor="middle" fill="#fff">T1</text>
+    <circle cx="220" cy="60" r="27" fill="var(--pB)"/><text x="220" y="65" text-anchor="middle" fill="#fff">T2</text>
+    <circle cx="350" cy="60" r="27" fill="var(--pC)"/><text x="350" y="65" text-anchor="middle" fill="#fff">T3</text>
+    <circle cx="220" cy="230" r="27" fill="var(--pD)"/><text x="220" y="235" text-anchor="middle" fill="#fff">T4</text>
+    <circle cx="220" cy="150" r="22" fill="var(--idle)"/><text x="220" y="155" text-anchor="middle" fill="var(--fg)">T5</text>
+  </g>
+  <g stroke="currentColor" stroke-width="2" fill="none">
+    <line x1="117" y1="60" x2="193" y2="60" marker-end="url(#arW)"/>
+    <line x1="247" y1="60" x2="323" y2="60" marker-end="url(#arW)"/>
+    <line x1="220" y1="87" x2="220" y2="128" marker-end="url(#arW)"/>
+    <line x1="335" y1="86" x2="240" y2="207" marker-end="url(#arW)"/>
+    <line x1="205" y1="208" x2="108" y2="83" marker-end="url(#arW)"/>
+    <line x1="197" y1="212" x2="235" y2="86" marker-end="url(#arW)"/>
+  </g>
+  <g font-size="11" fill="var(--fg-soft)">
+    <text x="153" y="50">รอ</text>
+    <text x="283" y="50">รอ</text>
+    <text x="228" y="110">รอ</text>
+    <text x="300" y="150">รอ</text>
+    <text x="130" y="150">รอ</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 8.34 (แบบย่อเฉพาะ wait-for graph) — ตัดจุดยอดทรัพยากรออกจาก RAG เดิม (ที่มี T1..T5 และ R1..R5 instance เดียว) เหลือแค่เส้นเธรดรอเธรด พบวงจร T1→T2→T3→T4→T1 ปิดสนิท (deadlock) ส่วน T2→T5 เป็นเส้นที่ไม่ได้อยู่ในวงจร (T5 ไม่มีเส้นออก จึงไม่ deadlock)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 7.1 — Wait-for Graph",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "wait-for graph ต่างจาก resource-allocation graph (RAG) อย่างไร",
+      "options": [
+        {
+          "t": "wait-for graph ไม่มีเส้นเชื่อมเลย มีแค่จุดยอดอย่างเดียว",
+          "why": "ผิด — wait-for graph มีเส้นเชื่อม Ti→Tj แสดงความสัมพันธ์การรอ ไม่ใช่แค่จุดยอดลอย ๆ"
+        },
+        {
+          "t": "wait-for graph ใช้ได้เฉพาะกรณีทรัพยากรหลาย instance เท่านั้น",
+          "why": "ผิด — ตรงกันข้าม wait-for graph ใช้ได้เฉพาะกรณีทรัพยากร instance เดียวเท่านั้น กรณีหลาย instance ต้องใช้ detection algorithm แบบเมทริกซ์ในหัวข้อ 7.2 แทน"
+        },
+        {
+          "t": "wait-for graph มีจุดยอดแค่เธรดเท่านั้น (ตัดจุดยอดทรัพยากรออก) ส่วน RAG มีทั้งจุดยอดเธรดและทรัพยากร",
+          "why": "ถูกต้อง — สไลด์ 8.33 นิยาม wait-for graph ว่ามีแค่โหนดเธรด โดยเส้น Ti→Tj หมายถึง Ti รอทรัพยากรที่ Tj ถืออยู่ (ตัดทรัพยากรออกจากภาพ) ต่างจาก RAG ที่มีทั้งสองประเภทจุดยอด"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ในตัวอย่างหัวข้อ 7.1 เธรด T5 ติด deadlock ร่วมกับ T1, T2, T3, T4 ด้วย",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — T5 ไม่มีเส้นออกเลย (ไม่ได้รออะไร) จึงไม่ได้อยู่ในวงจร deadlock วงจรปิดสนิทมีเฉพาะ T1→T2→T3→T4→T1 เท่านั้น"
+        },
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — T5 เป็นแค่ปลายทางที่ T2 รออยู่ (T2→T5) แต่ T5 เองไม่มีเส้นออกไปรอใคร จึงไม่อยู่ในวงจรปิด และไม่ deadlock"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-2">7.2 กรณีหลาย Instance: Detection Algorithm</h3>
+
+<p>สไลด์ 8.35 กำหนดโครงสร้างข้อมูลคล้าย Banker's แต่เปลี่ยนตัวหนึ่ง: <strong>Available</strong> และ <strong>Allocation</strong> เหมือนเดิม แต่แทนที่จะใช้ <code>Max</code>/<code>Need</code> จะใช้ <strong>Request</strong> แทน — เมทริกซ์ <code>n×m</code> ที่ <code>Request[i,j] = k</code> หมายถึงเธรด <code>Ti</code> กำลังขอ <code>Rj</code> เพิ่มอีก <code>k</code> ชิ้น<strong>ตอนนี้จริง ๆ</strong> (ไม่ใช่ maximum ที่ประกาศไว้ล่วงหน้าแบบ Banker's)</p>
+
+<p>สไลด์ 8.36–8.37 ให้ขั้นตอน Detection Algorithm: (1) <code>Work = Available</code>, ส่วน <code>Finish[i] = false</code> ถ้า <code>Ti</code> ยังถือทรัพยากรอยู่ (<code>Allocationi ≠ 0</code>) หรือ <code>Finish[i] = true</code> ถ้า <code>Ti</code> ไม่ถืออะไรเลย (2) หา <code>i</code> ที่ <code>Finish[i]=false</code> และ <code>Requesti ≤ Work</code> ถ้าไม่มีให้ไปขั้น 4 (3) ถ้าเจอ ให้ <code>Work += Allocationi</code>, <code>Finish[i]=true</code> แล้ววนกลับขั้น 2 (4) ถ้ามี <code>i</code> ใดที่ <code>Finish[i]</code> ยังเป็น <code>false</code> แปลว่าระบบอยู่ในสถานะ <strong>deadlock</strong> และเธรดที่ <code>Finish[i]=false</code> ทุกตัวคือเธรดที่ติด deadlock อัลกอริทึมนี้ใช้เวลา <code>O(m×n²)</code></p>
+
+<p>ตัวอย่างสไลด์ 8.38: 5 เธรด T0–T4, ทรัพยากร A (7 instance), B (2 instance), C (6 instance) สแนปช็อตแรก:</p>
+
+<table>
+<caption>ตัวอย่าง Detection Algorithm — สแนปช็อตแรก (สไลด์ 8.38, ไม่มี deadlock)</caption>
+<thead>
+<tr><th rowspan="2">เธรด</th><th colspan="3">Allocation</th><th colspan="3">Request</th></tr>
+<tr><th>A</th><th>B</th><th>C</th><th>A</th><th>B</th><th>C</th></tr>
+</thead>
+<tbody>
+<tr><td>T0</td><td>0</td><td>1</td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>T1</td><td>2</td><td>0</td><td>0</td><td>2</td><td>0</td><td>2</td></tr>
+<tr><td>T2</td><td>3</td><td>0</td><td>3</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>T3</td><td>2</td><td>1</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+<tr><td>T4</td><td>0</td><td>0</td><td>2</td><td>0</td><td>0</td><td>2</td></tr>
+<tr class="avg"><td>Available</td><td colspan="6">A=0, B=0, C=0</td></tr>
+</tbody>
+</table>
+
+<p>ไล่ตามอัลกอริทึม: <code>T0</code> ไม่ถือทรัพยากรเลย → <code>Finish[T0]=true</code> ตั้งแต่ต้น เมื่อ "ปล่อย" ทรัพยากรของ T0 (แม้จะเป็น 0 ก็ตาม) ลำดับที่ทำให้ทุกตัวผ่านได้คือ <code>&lt;T0, T2, T3, T1, T4&gt;</code> — <code>T2</code> ต้องการ <code>(0,0,0) ≤ Work</code> เสมอผ่านได้ทันที คืน Allocation <code>(3,0,3)</code> เข้า Work, ตามด้วย <code>T3</code> ต้องการ <code>(1,0,0)</code> ผ่านได้เมื่อ Work มี A พอ คืน <code>(2,1,1)</code> ต่อด้วย <code>T1</code> ต้องการ <code>(2,0,2)</code> ผ่านได้ คืน <code>(2,0,0)</code> สุดท้าย <code>T4</code> ต้องการ <code>(0,0,2)</code> ผ่านได้ คืน <code>(0,0,2)</code> — ทุกเธรด <code>Finish=true</code> หมด <strong>ไม่มี deadlock</strong> ตรงกับที่สไลด์ 8.38 สรุปไว้</p>
+
+<p>สไลด์ 8.39 เปลี่ยนสถานการณ์: <strong><code>T2</code> ขอ C เพิ่มอีก 1 instance</strong> (Request ของ T2 กลายเป็น <code>(0,0,1)</code> จากเดิม <code>(0,0,0)</code>) ลองไล่ใหม่: ยังคืนทรัพยากรของ <code>T0</code> ได้ก่อน (ไม่ถืออะไรอยู่แล้ว) แต่หลังจากนั้น <strong>ทรัพยากรที่เหลือไม่พอสำหรับใครอีกเลย</strong> — <code>T1</code> ต้องการ <code>(2,0,2)</code>, <code>T2</code> ต้องการ <code>(0,0,1)</code>, <code>T3</code> ต้องการ <code>(1,0,0)</code>, <code>T4</code> ต้องการ <code>(0,0,2)</code> ล้วนติดขัดเพราะ <code>Work</code> ที่เหลือ (หลังคืนจาก T0) ยังไม่พอให้ใครขยับได้เลยแม้แต่ตัวเดียว — <strong>เกิด deadlock ในกลุ่ม T1, T2, T3, T4</strong> ตรงกับที่สไลด์ 8.39 สรุปไว้ว่า "Deadlock exists, consisting of processes T1, T2, T3, and T4"</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 7.2 — Detection Algorithm",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ในขั้นตอนเริ่มต้นของ Detection Algorithm เธรดที่ไม่ได้ถือทรัพยากรใดเลย (Allocationi = 0) จะถูกตั้ง Finish[i] = true ตั้งแต่แรกทันที",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — ตามสไลด์ 8.36 เธรดที่ Allocationi = 0 (ไม่ถือทรัพยากรใดเลย) จะถูกตั้ง Finish[i] = true ตั้งแต่ขั้นตอนเริ่มต้นทันที เพราะไม่มีอะไรให้เธรดอื่นต้องรอจากเธรดนี้"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 8.36 ระบุว่า \"For i = 1,2,…,n, if Allocationi ≠ 0, then Finish[i] = false; otherwise Finish[i] = true\" เธรดที่ไม่ถืออะไรเลยไม่มีทางเป็นส่วนหนึ่งของวงจร deadlock จึงถือว่าเสร็จตั้งแต่ต้น"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "จากตัวอย่างในหัวข้อ 7.2 อะไรคือจุดเปลี่ยนที่ทำให้สถานการณ์จากไม่มี deadlock กลายเป็นมี deadlock",
+      "options": [
+        {
+          "t": "T2 ยื่นคำขอทรัพยากร C เพิ่มอีก 1 instance ทำให้ Available ที่เหลือหลังคืนจาก T0 ไม่พอให้เธรดใดขยับได้อีกเลย",
+          "why": "ถูกต้อง — สไลด์ 8.39 ระบุว่า T2 ขอ C เพิ่มอีก 1 instance การเปลี่ยนแปลงนี้ทำให้ไม่มีเธรดใดในกลุ่ม T1-T4 ที่ Request ≤ Work ได้อีกเลย เกิด deadlock ทันที"
+        },
+        {
+          "t": "T0 ถือทรัพยากรเพิ่มขึ้นกะทันหัน",
+          "why": "ผิด — T0 ไม่ได้เปลี่ยนแปลงอะไรเลย ยังคง Allocation (0,1,0) เหมือนเดิม จุดเปลี่ยนอยู่ที่เธรดอื่น"
+        },
+        {
+          "t": "Available ของทรัพยากร A ลดลงจาก 7 เหลือ 0 กะทันหัน",
+          "why": "ผิด — Available เริ่มต้นก็เป็น (0,0,0) อยู่แล้วตั้งแต่สแนปช็อตแรก ไม่ได้เปลี่ยนแปลงจาก 7 มาเป็น 0 จุดเปลี่ยนที่แท้จริงคือคำขอเพิ่มของ T2"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "จากตัวอย่างในหัวข้อ 7.2 หลังพบ deadlock มีเธรดกี่ตัวที่ติด deadlock ร่วมกัน",
+      "answer": 4,
+      "tol": 0,
+      "unit": "เธรด",
+      "explain": "สไลด์ 8.39 ระบุว่า deadlock ประกอบด้วย T1, T2, T3, และ T4 รวม 4 เธรด ส่วน T0 ไม่ติดเพราะไม่ถือทรัพยากรใดเลยตั้งแต่แรก",
+      "wrongHint": "อย่านับ T0 รวมด้วย เพราะ T0 ไม่ถือทรัพยากรใดเลยจึงไม่มีทางติด deadlock ได้"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-3">7.3 เมื่อไรควรเรียก Detection Algorithm และ Banker's vs Detection</h3>
+
+<p>สไลด์ 8.40 ชี้ว่าการตัดสินใจว่าจะเรียก detection algorithm บ่อยแค่ไหนขึ้นกับ 2 ปัจจัย: <strong>deadlock มีโอกาสเกิดบ่อยแค่ไหน</strong> และ <strong>ถ้าเจอแล้วต้องย้อนกลับ (roll back) กี่โพรเซส</strong> (อย่างน้อย 1 ตัวต่อ 1 วงจรที่แยกจากกัน) ถ้าเรียกอัลกอริทึมแบบสุ่มบ่อยเกินไปโดยไม่มีจังหวะที่แน่นอน อาจเจอหลาย cycle พร้อมกันในกราฟทรัพยากรจนบอกไม่ได้ว่าเธรดตัวไหน "เป็นต้นเหตุ" ของ deadlock จริง ๆ ทำให้การกู้คืนยุ่งยากขึ้น</p>
+
+<table>
+<caption>เปรียบเทียบ Banker's Algorithm กับ Detection Algorithm (เอกสารเสริม)</caption>
+<thead>
+<tr><th></th><th>Banker's / Avoidance</th><th>Detection</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>ใช้ตอนไหน</strong></td><td>ก่อนอนุมัติคำขอ (before granting)</td><td>หลังจากจัดสรรทรัพยากรไปแล้ว (after allocated)</td></tr>
+<tr><td><strong>คำถามที่ตอบ</strong></td><td>"ถ้าอนุมัติคำขอนี้ ระบบจะยังปลอดภัยไหม?"</td><td>"จากสถานะตอนนี้ ระบบติด deadlock อยู่หรือยัง?"</td></tr>
+<tr><td><strong>เมทริกซ์ที่ใช้</strong></td><td>Available, Max, Allocation, Need</td><td>Available, Allocation, Request</td></tr>
+<tr><td><strong>ผลลัพธ์</strong></td><td>Safe / Unsafe state</td><td>เธรดไหนติด deadlock บ้าง (ถ้ามี)</td></tr>
+<tr><td><strong>จุดประสงค์</strong></td><td>หลีกเลี่ยง deadlock ไม่ให้เกิด</td><td>ตรวจจับ deadlock ที่เกิดไปแล้ว</td></tr>
+</tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 7.3 — Usage และเปรียบเทียบ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดสรุปความแตกต่างระหว่าง Banker's Algorithm กับ Detection Algorithm ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "ทั้งสองอัลกอริทึมทำงานเหมือนกันทุกประการ ต่างกันแค่ชื่อเรียก",
+          "why": "ผิด — ทั้งสองใช้เมทริกซ์ข้อมูลต่างกัน (Max/Need เทียบกับ Request) และตอบคำถามคนละแบบ ไม่ใช่แค่ชื่อต่างกัน"
+        },
+        {
+          "t": "Banker's ใช้ Available, Max, Allocation, Need เพื่อตอบว่าคำขอนี้อนุมัติได้อย่างปลอดภัยไหม (ใช้ก่อนจัดสรร) ส่วน Detection ใช้ Available, Allocation, Request เพื่อตอบว่าตอนนี้ deadlock อยู่หรือยัง (ใช้หลังจัดสรร)",
+          "why": "ถูกต้อง — ตรงกับตารางเปรียบเทียบในเอกสารเสริม: Banker's ทำงานก่อนอนุมัติเพื่อหลีกเลี่ยง unsafe state ส่วน Detection ทำงานหลังจัดสรรไปแล้วเพื่อตรวจว่ามี deadlock จริงหรือไม่"
+        },
+        {
+          "t": "Detection ใช้ก่อนอนุมัติคำขอเสมอ ส่วน Banker's ใช้หลังจัดสรรไปแล้ว",
+          "why": "ผิด — สลับกัน! Banker's ต่างหากที่ใช้ก่อนอนุมัติ ส่วน Detection ใช้หลังจากจัดสรรทรัพยากรไปแล้ว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "การเรียก detection algorithm บ่อยเกินไปโดยไม่มีจังหวะที่เหมาะสม อาจทำให้ระบุไม่ได้ว่าเธรดไหนเป็น \"ต้นเหตุ\" ของ deadlock จริง ๆ เพราะเจอหลาย cycle พร้อมกัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 8.40 ระบุว่าถ้าเรียกอัลกอริทึมแบบสุ่มบ่อยเกินไป อาจเจอหลาย cycle ในกราฟทรัพยากรพร้อมกัน จนไม่สามารถบอกได้ว่าเธรดตัวไหนเป็นต้นเหตุที่แท้จริงของ deadlock แต่ละกลุ่ม"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — สไลด์ 8.40 เตือนตรง ๆ ว่าการเรียกแบบสุ่มบ่อยเกินไปจะทำให้เจอหลาย cycle จนแยกไม่ออกว่าเธรดไหนเป็นต้นเหตุจริง จึงควรเลือกจังหวะเรียกให้เหมาะสม ไม่ใช่บ่อยพร่ำเพรื่อ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 7</p>
+  <ul>
+    <li>Instance เดียว → ใช้ <strong>wait-for graph</strong> (เธรดต่อเธรด) หา cycle ด้วยเวลา O(n²)</li>
+    <li>หลาย instance → ใช้ <strong>Detection Algorithm</strong> คล้าย Safety Algorithm แต่ใช้ Request แทน Need เวลา O(m×n²) เธรดที่ Finish=false คือเธรดที่ deadlock</li>
+    <li>Banker's ใช้<strong>ก่อน</strong>อนุมัติเพื่อหลีกเลี่ยง unsafe state · Detection ใช้<strong>หลัง</strong>จัดสรรเพื่อตรวจว่า deadlock เกิดแล้วหรือยัง</li>
+  </ul>
+</div>
+
+<h2 id="s8"><span class="num">8.</span> Recovery from Deadlock</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบายวิธีกู้คืนด้วยการยุติโพรเซส (process termination) และปัจจัยที่ใช้เลือกว่ายุติตัวไหนก่อนได้</li>
+    <li>อธิบายวิธีกู้คืนด้วยการแย่งทรัพยากรคืน (resource preemption) และความเสี่ยง starvation ที่ตามมาได้</li>
+  </ul>
+</div>
+
+<h3 id="s8-1">8.1 กู้คืนด้วยการยุติโพรเซส (Process Termination)</h3>
+
+<p>สไลด์ 8.41 เสนอ 2 ทางเลือก: <strong>ยุติเธรดที่ติด deadlock ทั้งหมดพร้อมกัน</strong> (รับประกันว่าวงจรขาดแน่นอน แต่เสียงานที่ทำค้างไปมากที่สุด) หรือ <strong>ยุติทีละตัวจนกว่าวงจรจะหลุด</strong> (เสียงานน้อยกว่า แต่ต้องรันอัลกอริทึมตรวจจับซ้ำทุกครั้งหลังยุติแต่ละตัวเพื่อดูว่าวงจรขาดหรือยัง ทำให้มี overhead เพิ่ม)</p>
+
+<p>ถ้าเลือกยุติทีละตัว คำถามคือ "ยุติตัวไหนก่อน" — สไลด์ 8.41 ให้ปัจจัยประกอบการตัดสินใจ 6 ข้อ: (1) <strong>priority</strong> ของเธรด (2) เธรดทำงานมานานแค่ไหนแล้ว และเหลืออีกเท่าไรจะเสร็จ (3) ใช้ทรัพยากรประเภทไหนไปแล้วบ้าง (4) ยังต้องการทรัพยากรอะไรอีกจึงจะเสร็จ (5) ต้องยุติกี่เธรดจึงจะพอ (6) เป็นเธรดแบบโต้ตอบ (interactive) หรือแบบกลุ่ม (batch) — เธรด interactive ที่ผู้ใช้กำลังรอผลอยู่มักถูกเว้นไว้ก่อน เพราะยุติแล้วผู้ใช้จะรู้สึกได้ทันที ต่างจาก batch job ที่รันเบื้องหลังไม่มีใครรอ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 8.1 — Process Termination",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อดีของการยุติเธรดที่ติด deadlock \"ทีละตัว\" แทนที่จะยุติพร้อมกันทั้งหมดคืออะไร",
+      "options": [
+        {
+          "t": "ไม่ต้องรันอัลกอริทึมตรวจจับ deadlock ซ้ำอีกเลย",
+          "why": "ผิด — ตรงกันข้าม การยุติทีละตัวต้องรันอัลกอริทึมตรวจจับซ้ำทุกครั้งหลังยุติแต่ละตัว เพื่อตรวจว่าวงจรขาดหรือยัง ซึ่งเป็น overhead เพิ่มขึ้น ไม่ใช่ข้อดี"
+        },
+        {
+          "t": "รับประกันว่าวงจร deadlock จะขาดแน่นอนภายในครั้งเดียว",
+          "why": "ผิด — การรับประกันว่าวงจรขาดแน่นอนในครั้งเดียวคือข้อดีของการยุติทั้งหมดพร้อมกัน ไม่ใช่การยุติทีละตัว"
+        },
+        {
+          "t": "เสียงานที่ทำค้างไว้น้อยกว่า เพราะยุติเฉพาะเท่าที่จำเป็นจนกว่าวงจรจะหลุด",
+          "why": "ถูกต้อง — การยุติทีละตัวช่วยรักษางานของเธรดที่ไม่จำเป็นต้องยุติไว้ได้ ลดความสูญเสียโดยรวม แม้จะต้องตรวจจับซ้ำหลายรอบก็ตาม"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "เธรดแบบ interactive (ที่ผู้ใช้กำลังรอผลอยู่) มักถูกพิจารณาเป็นตัวเลือกท้าย ๆ ที่จะยุติ เมื่อเทียบกับเธรดแบบ batch",
+      "options": [
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — สไลด์ 8.41 ระบุว่าประเภทของเธรด (interactive หรือ batch) เป็นหนึ่งในปัจจัยตัดสินใจจริง โดยทั่วไป interactive job มักถูกเว้นไว้เป็นตัวเลือกท้าย ๆ เพราะกระทบผู้ใช้โดยตรง"
+        },
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 8.41 ระบุปัจจัย \"interactive or batch\" เป็นหนึ่งในเกณฑ์ตัดสินใจ โดยทั่วไป interactive job ที่ผู้ใช้รอผลอยู่จะถูกเว้นไว้ก่อน เพราะยุติแล้วผู้ใช้จะรู้สึกถึงผลกระทบทันที"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s8-2">8.2 กู้คืนด้วยการแย่งทรัพยากรคืน (Resource Preemption)</h3>
+
+<p>สไลด์ 8.42 เสนอทางเลือกที่สอง: แทนที่จะยุติโพรเซสทั้งตัว ให้ <strong>แย่งทรัพยากรบางส่วนคืน</strong> จากเธรดที่ติด deadlock มาให้เธรดอื่นใช้แทน จนกว่าวงจรจะขาด วิธีนี้ต้องจัดการ 3 ประเด็น: (1) <strong>เลือกเหยื่อ (selecting a victim)</strong> — เลือกว่าจะแย่งทรัพยากรจากเธรดไหน โดยพยายาม<strong>ลดต้นทุนรวมให้น้อยที่สุด</strong> (เช่น เลือกเธรดที่ถือทรัพยากรเยอะแต่ทำงานมาน้อย) (2) <strong>Rollback</strong> — พาเธรดที่ถูกแย่งทรัพยากรย้อนกลับไปยัง safe state ก่อนหน้า แล้วเริ่มทำงานใหม่จากจุดนั้น (3) <strong>Starvation</strong> — ถ้าเลือกเธรดเดิมเป็นเหยื่อซ้ำ ๆ ตลอด เธรดนั้นอาจไม่มีวันได้ทำงานจนจบเลย ทางแก้คือ<strong>นับจำนวนครั้งที่เคยถูก rollback</strong> รวมเข้าไปเป็นปัจจัยหนึ่งในการคำนวณ "ต้นทุน" ด้วย เพื่อไม่ให้เธรดเดิมถูกเลือกเป็นเหยื่อซ้ำตลอดไป</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่มักเข้าใจผิด</p>
+  <p>Resource preemption ในหัวข้อกู้คืนนี้<strong>ต่างจาก</strong> no-preemption condition ในหัวข้อ 1.3 — ที่นี่คือการ "ยอมทำลาย" no-preemption condition โดยตั้งใจ<strong>หลังจาก</strong>เกิด deadlock ไปแล้วเพื่อกู้สถานการณ์ ไม่ใช่การป้องกันไม่ให้เกิดตั้งแต่แรกแบบในหัวข้อ 4.1</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 8.2 — Resource Preemption",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใด resource preemption สำหรับกู้คืนจาก deadlock จึงต้องนับจำนวนครั้งที่เธรดหนึ่งเคยถูกเลือกเป็นเหยื่อ (rollback count) เข้าไปในต้นทุนด้วย",
+      "options": [
+        {
+          "t": "เพื่อป้องกันไม่ให้เธรดเดิมถูกเลือกเป็นเหยื่อซ้ำ ๆ ตลอดไปจนไม่มีวันได้ทำงานจนจบ (starvation)",
+          "why": "ถูกต้อง — สไลด์ 8.42 ระบุตรง ๆ ว่าต้องรวม number of rollback เข้าไปในปัจจัยต้นทุน เพื่อป้องกันไม่ให้เธรดเดิมถูกเลือกเป็นเหยื่อซ้ำแล้วซ้ำเล่าจนอดตาย"
+        },
+        {
+          "t": "เพื่อให้ตรงตามกฎหมายคุ้มครองข้อมูลของผู้ใช้",
+          "why": "ผิด — ไม่มีประเด็นกฎหมายเกี่ยวข้องในหัวข้อนี้เลย เป็นเรื่องทางเทคนิคของการจัดการทรัพยากรล้วน ๆ"
+        },
+        {
+          "t": "เพื่อให้ระบบทำงานเร็วขึ้นโดยรวม ไม่เกี่ยวกับความเป็นธรรม",
+          "why": "ผิด — เป้าหมายหลักของการนับจำนวนครั้งที่ถูก rollback คือป้องกัน starvation ไม่ใช่เพื่อความเร็วโดยตรง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "การเลือก \"เหยื่อ\" (victim) ในขั้นตอน resource preemption ควรเลือกโดยพยายามลดต้นทุนรวมให้น้อยที่สุด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 8.42 ระบุ \"Selecting a victim – minimize cost\" การเลือกเธรดที่แย่งทรัพยากรคืนควรพิจารณาต้นทุนรวมที่เกิดขึ้น (เช่น งานที่จะเสียไป) ให้น้อยที่สุด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — สไลด์ 8.42 ระบุชัดว่าการเลือกเหยื่อต้อง \"minimize cost\" คือพยายามลดต้นทุนรวมให้น้อยที่สุดเสมอ ไม่ใช่เลือกแบบสุ่มหรือไม่สนใจต้นทุน"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 8</p>
+  <ul>
+    <li><strong>Process Termination</strong>: ยุติทั้งหมดพร้อมกัน (แน่นอนแต่เสียงานมาก) หรือทีละตัว (เสียงานน้อยกว่าแต่ต้องตรวจจับซ้ำ) — เลือกตัวที่ยุติจากปัจจัย priority, เวลาทำงาน, ทรัพยากรที่ใช้/ต้องการ, จำนวนที่ต้องยุติ, interactive/batch</li>
+    <li><strong>Resource Preemption</strong>: เลือกเหยื่อโดยลดต้นทุนรวม → rollback เธรดนั้นกลับไป safe state → ต้องนับจำนวนครั้งที่เคย rollback เพื่อป้องกัน starvation</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s9"><span class="num">9.</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>โจทย์ชุดนี้ผสมสถานการณ์จำลองจากทุกหัวข้อของบท เน้นการประยุกต์และคำนวณ ไม่ใช่การท่องนิยาม มีโจทย์คำนวณ Banker's Algorithm รวมอยู่ด้วย ลองคิดให้ครบก่อนกดดูเฉลย</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 8",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบฐานข้อมูลหนึ่งบังคับให้ทุกทรานแซกชันต้องขอ lock ของทุกตารางที่จะแตะทั้งหมดพร้อมกันตั้งแต่ต้นทรานแซกชัน ห้ามขอ lock เพิ่มระหว่างทางเด็ดขาด การออกแบบนี้ทำลายเงื่อนไขข้อใดของ deadlock และมีข้อเสียตรงกับที่สไลด์เตือนไว้อย่างไร",
+      "options": [
+        {
+          "t": "ทำลาย Circular Wait — ข้อเสียคือระบบต้องคำนวณลำดับ lock ใหม่ทุกครั้ง",
+          "why": "ผิด — การขอ lock ทั้งหมดพร้อมกันตั้งแต่ต้นคือการทำลาย hold-and-wait ไม่ใช่ circular wait (ซึ่งทำลายด้วยการจัดลำดับทรัพยากรต่างหาก)"
+        },
+        {
+          "t": "ทำลาย Hold and Wait — ข้อเสียคือใช้ทรัพยากรได้ไม่เต็มประสิทธิภาพ (low utilization) และยังเสี่ยง starvation ได้ตามที่สไลด์ 8.13 เตือนไว้",
+          "why": "ถูกต้อง — การบังคับขอทรัพยากรทั้งหมดก่อนเริ่มทำงานคือวิธีทำลาย hold-and-wait ตามสไลด์ 8.13 ซึ่งมีข้อเสียชัดเจนคือ utilization ต่ำ (ต้องจองไว้ล่วงหน้าทั้งที่ยังไม่ได้ใช้จริง) และยังเสี่ยง starvation"
+        },
+        {
+          "t": "ทำลาย No Preemption — ข้อเสียคือทำให้ทรานแซกชันถูกแย่ง lock คืนบ่อยเกินไป",
+          "why": "ผิด — การขอ lock ทั้งหมดพร้อมกันไม่เกี่ยวกับการแย่งคืน (preemption) เลย เป็นเรื่องของจังหวะเวลาที่ขอ ไม่ใช่กลไกการปล่อยคืน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ระบบหนึ่งมีเธรด T1, T2, T3 และทรัพยากร R1, R2, R3 แต่ละชนิดมี 1 instance โดย T1 ถือ R1 และขอ R2, T2 ถือ R2 แต่ไม่ได้ขออะไรเพิ่มเลย, T3 ถือ R3 และขอ R1 สถานการณ์นี้เป็น deadlock",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — กราฟนี้ไม่มี cycle ปิดสนิท: T1→R2 (ไป T2), T3→R1 (ไป T1) แต่ T2 ไม่มีเส้นออกเลย (ไม่ได้ขออะไร) ดังนั้น T2 จะทำงานเสร็จและปล่อย R2 คืนได้ ทำให้ T1 ได้ R2 ไปใช้ต่อ ไม่ใช่ deadlock"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — ไม่มี cycle ปิดสนิทในกราฟนี้ เพราะ T2 ไม่มีเส้น request ออกเลย (ถือ R2 เฉย ๆ ไม่ได้ขอเพิ่ม) T2 จะทำงานเสร็จและปล่อย R2 คืนให้ T1 ได้ในที่สุด ไม่ใช่ deadlock ตามหลักการในสไลด์ 8.11 (ไม่มี cycle → ไม่มี deadlock)"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ระบบหนึ่งมี 3 เธรด T0, T1, T2 และทรัพยากร 2 ประเภท X (6 instance ทั้งหมด) และ Y (4 instance ทั้งหมด) ด้วย Allocation: T0=(1,1), T1=(2,1), T2=(1,1) — Available ของทรัพยากร X ในขณะนี้เท่ากับเท่าไร",
+      "answer": 2,
+      "tol": 0,
+      "unit": "instance",
+      "explain": "Available[X] = จำนวนทั้งหมด (6) ลบผลรวม Allocation ของทุกเธรดในคอลัมน์ X (1+2+1=4) = 6−4 = 2 หลักการเดียวกับที่ใช้คำนวณ Available ในตัวอย่างสไลด์ 8.29",
+      "wrongHint": "อย่าลืมรวม Allocation ของทุกเธรด (T0+T1+T2) ก่อนค่อยลบออกจากจำนวนทั้งหมด ไม่ใช่ลบแค่ของเธรดเดียว"
+    },
+    {
+      "type": "mc",
+      "q": "จากโจทย์ข้อก่อนหน้า (T0=(1,1), T1=(2,1), T2=(1,1), Available X=2, Y=4−(1+1+1)=1) ถ้า Max คือ T0=(3,2), T1=(3,2), T2=(2,2) ลำดับใดต่อไปนี้เป็น safe sequence ที่ถูกต้อง",
+      "options": [
+        {
+          "t": "ไม่มีลำดับใดปลอดภัยเลย ระบบอยู่ใน deadlock ทันที",
+          "why": "ผิด — Need ของ T1 คือ Max(3,2)−Allocation(2,1)=(1,1) ซึ่ง ≤ Available (2,1) ผ่านได้ทันที ระบบจึงไม่ได้ deadlock"
+        },
+        {
+          "t": "<T0, T1, T2> เท่านั้น ลำดับอื่นใช้ไม่ได้",
+          "why": "ผิด — T0 ต้องการ Need (2,1) แต่ Work เริ่มต้นมีแค่ (2,1) ซึ่งพอดีผ่านได้จริง แต่ลำดับนี้ไม่ใช่ลำดับเดียวที่เป็นไปได้ และโจทย์นี้ต้องตรวจดูว่า T1 หรือ T2 ก็ผ่านได้ตั้งแต่ต้นเช่นกัน"
+        },
+        {
+          "t": "<T1, T2, T0> — T1 ต้องการ (1,1) ผ่านได้ก่อน ตามด้วย T2 ต้องการ (1,1) แล้วสุดท้าย T0 ต้องการ (2,1)",
+          "why": "ถูกต้อง — Need: T0=(2,1), T1=(1,1), T2=(1,1) เริ่ม Work=(2,1): T1 ผ่านก่อน (Need 1,1 ≤ Work 2,1) → Work=(4,2); ตามด้วย T2 (Need 1,1 ≤ 4,2) → Work=(5,3); สุดท้าย T0 (Need 2,1 ≤ 5,3) → ผ่านครบทุกตัว เป็น safe sequence ที่ถูกต้อง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ผู้ดูแลระบบตรวจพบว่าเธรด A, B, C ในระบบ deadlock detection มี Finish[A]=true, Finish[B]=false, Finish[C]=false หลังรัน Detection Algorithm จบ ข้อสรุปใดถูกต้อง",
+      "options": [
+        {
+          "t": "เธรด B และ C ติด deadlock ส่วน A ทำงานได้ตามปกติ (ไม่ติด deadlock)",
+          "why": "ถูกต้อง — สไลด์ 8.37 ระบุว่า \"If Finish[i]==false, for some i, then Ti is deadlocked\" ดังนั้น B และ C ที่ Finish=false คือเธรดที่ติด deadlock ส่วน A ที่ Finish=true ทำงานได้ตามปกติ"
+        },
+        {
+          "t": "เธรด A ติด deadlock ส่วน B และ C ทำงานได้ตามปกติ",
+          "why": "ผิด — สลับกัน! Finish[i]=false คือสัญญาณว่าเธรดนั้นติด deadlock ตามสไลด์ 8.37 ไม่ใช่ Finish[i]=true"
+        },
+        {
+          "t": "ทั้ง A, B, และ C ติด deadlock ทั้งหมด เพราะมีอย่างน้อยหนึ่งตัวที่ Finish=false",
+          "why": "ผิด — การมี Finish=false บางตัวไม่ได้แปลว่าทุกเธรดติด deadlock เฉพาะเธรดที่ Finish=false เท่านั้นที่ติด (ในที่นี้คือ B และ C) ส่วน A ที่ Finish=true ไม่ติด"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ระบบปฏิบัติการทั่วไป (เช่น Linux, Windows) เลือกใช้ Ostrich Algorithm (เพิกเฉยต่อ deadlock) เป็นแนวทางหลัก เพราะการบังคับใช้ prevention หรือ avoidance อย่างเข้มงวดทำให้ประสิทธิภาพโดยรวมลดลงมากเกินไป",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามที่อธิบายในหัวข้อ 3 ระบบปฏิบัติการทั่วไปยอมรับความเสี่ยง deadlock ที่เกิดขึ้นน้อยในทางปฏิบัติ แทนที่จะแบกรับต้นทุนประสิทธิภาพจากการบังคับใช้ prevention/avoidance อย่างเข้มงวดตลอดเวลา"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — ระบบปฏิบัติการทั่วไปใช้ Ostrich Algorithm เป็นหลักจริงตามที่อธิบายในหัวข้อ 3 เพราะการป้องกัน/หลีกเลี่ยงอย่างเข้มงวดมีต้นทุนด้านประสิทธิภาพสูงเกินไปเมื่อเทียบกับความเสี่ยงที่เกิดขึ้นจริง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📎</span> ที่มา</p>
+  <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>ch8 (1).pdf</code> ครบทั้ง 43 หน้า ผสานกับเอกสารเสริม <code>01204332 Extra 6.3: Deadlocks</code> ครบทั้ง 33 หน้า (โดย อ.ชวนัสถ์ นาคะสรรค์) · อ้างอิงตาม Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018</p>
+  <p><strong>ไดอะแกรมทุกภาพวาดขึ้นใหม่</strong>เป็น inline SVG ตามโครงสร้างจริงบนสไลด์ทั้งสองไฟล์ ไม่ได้แปะภาพต้นฉบับ · ตารางตัวเลขทุกตารางคำนวณตรวจซ้ำเองแล้วว่าตรงกับสไลด์ต้นฉบับ · โค้ดตัวอย่างพิมพ์ใหม่ให้อ่านง่ายขึ้นโดยตรรกะตรงกับต้นฉบับทุกจุด</p>
+  <p><a href="lesson-07.html">← กลับไปบทที่ 7: Synchronization Examples</a> · <a href="lesson-09.html">ไปต่อที่บทที่ 9: Main Memory →</a> · <a href="index.html">กลับสารบัญรวม</a></p>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+
+</body>
+</html>
