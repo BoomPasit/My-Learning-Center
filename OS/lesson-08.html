@@ -1750,6 +1750,21 @@ void *do_work_two(void *param) {
 </script>
 </div>
 
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> สรุปทั้งบทแบบ In a Nutshell</p>
+  <p>ถ้าเวลาไม่พอจริง ๆ อ่านแค่นี้ก่อนเข้าห้องสอบ:</p>
+  <ul>
+    <li>Deadlock เกิดเมื่อโพรเซส/เธรดหลายตัว<strong>รอทรัพยากรกันเป็นวงกลม</strong>ตลอดไป — เกิดได้แม้แค่ semaphore/mutex สองตัวที่ถูกขอสลับลำดับกัน</li>
+    <li><strong>เงื่อนไขจำเป็น 4 ข้อ (Coffman Conditions)</strong> ต้องเกิดพร้อมกันหมด: Mutual Exclusion, Hold and Wait, No Preemption, Circular Wait — ทำลายข้อใดข้อหนึ่งก็ป้องกันได้</li>
+    <li><strong>Resource-Allocation Graph (RAG):</strong> ไม่มี cycle → ไม่มี deadlock เสมอ · มี cycle + instance เดียวทุกตัว → deadlock เสมอ · มี cycle + หลาย instance → แค่ "เป็นไปได้" ต้องตรวจเพิ่ม</li>
+    <li>4 แนวทางจัดการ: <strong>Prevent</strong> (ทำลายเงื่อนไข 4 ข้อ, circular wait นิยมแก้ด้วย resource ordering), <strong>Avoid</strong> (RAG scheme/Banker's), <strong>Detect+Recover</strong> (ปล่อยเกิดแล้วกู้), <strong>Ignore</strong> (Ostrich Algorithm — ที่ระบบจริงส่วนใหญ่ใช้)</li>
+    <li><strong>Safe state</strong> = มีลำดับเธรดที่ทำให้ทุกตัวได้ทรัพยากรครบจนจบงานได้หมด · safe → ไม่มีวัน deadlock, unsafe → แค่เสี่ยงเท่านั้น (ไม่ใช่ deadlock แน่นอน)</li>
+    <li><strong>Banker's Algorithm</strong> ใช้ 4 โครงสร้าง Available/Max/Allocation/Need (Need=Max−Allocation): <strong>Safety Algorithm</strong> ไล่หาเธรดที่ Need≤Work ทำซ้ำจนครบ (safe) หรือหาไม่เจอ (unsafe) · <strong>Resource-Request Algorithm</strong> ตรวจ Request≤Need และ ≤Available แล้วลองจัดสรรจำลองรัน Safety Algorithm ซ้ำก่อนอนุมัติจริง</li>
+    <li><strong>Detection:</strong> instance เดียวใช้ wait-for graph หา cycle (O(n²)) · หลาย instance ใช้ Detection Algorithm คล้าย Safety Algorithm แต่ใช้ Request แทน Need (O(m×n²)) — <strong>Banker's ใช้ก่อนอนุมัติเพื่อป้องกัน ส่วน Detection ใช้หลังจัดสรรเพื่อตรวจว่า deadlock แล้วหรือยัง</strong></li>
+    <li><strong>Recovery:</strong> Process Termination (ยุติทั้งหมดพร้อมกันหรือทีละตัว เลือกเหยื่อจาก priority/เวลาทำงาน/ทรัพยากรที่ใช้) หรือ Resource Preemption (เลือกเหยื่อ → rollback → นับจำนวนครั้งกันไม่ให้ starvation)</li>
+  </ul>
+</div>
+
 <div class="box note">
   <p class="box-t"><span class="ico">📎</span> ที่มา</p>
   <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>ch8 (1).pdf</code> ครบทั้ง 43 หน้า ผสานกับเอกสารเสริม <code>01204332 Extra 6.3: Deadlocks</code> ครบทั้ง 33 หน้า (โดย อ.ชวนัสถ์ นาคะสรรค์) · อ้างอิงตาม Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018</p>

@@ -1479,6 +1479,20 @@
   </ul>
 </div>
 
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> สรุปทั้งบทแบบ In a Nutshell</p>
+  <p>ถ้าเวลาไม่พอจริง ๆ อ่านแค่นี้ก่อนเข้าห้องสอบ:</p>
+  <ul>
+    <li>Base/limit register ป้องกันการเข้าถึงนอกขอบเขต (ค่าอยู่ใน PCB, trap ถ้าหลุด) · Address binding มี 3 ช่วง compile/load/execution time — ยิ่งช้ายิ่งยืดหยุ่นแต่ต้องมีฮาร์ดแวร์ช่วย</li>
+    <li>MMU แปล logical → physical address ด้วย relocation register · Dynamic loading โหลดรูทีนเมื่อถูกเรียกใช้ Dynamic linking เลื่อน link ไปตอนรันผ่าน stub</li>
+    <li><strong>Contiguous allocation:</strong> First-fit เร็ว, Best-fit เหลือ hole เล็กสุดแต่มักใช้ไม่ได้, Worst-fit เหลือ hole ใหญ่สุด · External fragmentation (พื้นที่พอแต่ไม่ต่อเนื่อง) แก้ด้วย compaction · 50-percent rule: N บล็อกสูญเสียประมาณ 0.5N</li>
+    <li><strong>Paging:</strong> address แบ่งเป็น (page number p, offset d) — p ค้น page table ได้ frame f · internal fragmentation = page size − (process size mod page size) · <strong>TLB</strong> ลดปัญหาอ่านหน่วยความจำสองรอบ, EAT = hit_ratio×t_hit + (1−hit_ratio)×t_miss</li>
+    <li>ตารางเพจเดี่ยวของระบบ 32-bit page 4KB ใหญ่ถึง 4MB/โพรเซส → ต้องแบ่ง: <strong>Hierarchical</strong> (outer/inner table), <strong>Hashed</strong> (hash VPN แล้วไล่ chain), <strong>Inverted</strong> (1 entry ต่อ 1 physical frame)</li>
+    <li>Swapping ย้ายโพรเซสทั้งตัวไป backing store ชั่วคราว — ต้นทุนหลักคือเวลาโอนย้าย (context switch time = swap out + swap in) · มือถือไม่รองรับ swapping แบบดั้งเดิม แต่ยังรองรับ paging</li>
+    <li><strong>Intel IA-32:</strong> logical → segmentation unit → linear address → paging unit → physical · <strong>PAE</strong> ขยาย 32-bit ให้ถึง 64GB (paging 3 ระดับ) · <strong>x86-64</strong> ใช้จริง 48 บิต (paging 4 ระดับ) · <strong>ARM:</strong> one-level สำหรับ section ใหญ่, two-level สำหรับ page เล็ก, TLB สองชั้น</li>
+  </ul>
+</div>
+
 <div class="box note">
   <p class="box-t"><span class="ico">📎</span> ที่มา</p>
   <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>ch9.pdf</code> ครบทั้ง 67 หน้า และเอกสารเสริม <code>01204332 Extra 9.X: Main Memory.pdf</code> ครบทั้ง 39 หน้า (โดย อ.ชวนัส นาคะสรรค์) หลอมรวมเป็นเนื้อเรื่องเดียว · อ้างอิงตาม Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018</p>

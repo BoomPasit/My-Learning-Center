@@ -1678,6 +1678,21 @@
 </script>
 </div>
 
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> สรุปทั้งบทแบบ In a Nutshell</p>
+  <p>ถ้าเวลาไม่พอจริง ๆ อ่านแค่นี้ก่อนเข้าห้องสอบ:</p>
+  <ul>
+    <li><strong>Virtual memory</strong> แยก logical memory ของโพรเซสออกจาก physical memory จริง — โปรแกรมไม่ต้องโหลดเข้า RAM ทั้งหมดก่อนรัน; MMU แปล virtual→physical ทุกครั้งที่เข้าถึงหน่วยความจำ</li>
+    <li><strong>Demand paging:</strong> โหลดเพจเฉพาะตอนใช้จริงผ่าน valid-invalid bit · page fault: trap → หาเฟรมว่าง → โหลดจากดิสก์ → รีสตาร์ทคำสั่ง · <strong>EAT = (1−p)×memory access + p×page fault overhead</strong> — p เล็กมากก็ทำ EAT พุ่งสูงได้เพราะ overhead ต่างกันหลายหมื่นเท่า</li>
+    <li><strong>Copy-on-Write:</strong> โพรเซสแม่-ลูกแชร์เพจเดียวกันก่อน คัดลอกเฉพาะเพจที่ถูกแก้จริง — ทำให้ <code>fork()</code>+<code>exec()</code> (<code>vfork()</code>) มีประสิทธิภาพสูง</li>
+    <li><strong>Page Replacement</strong> (reference string ตัวอย่าง 3 เฟรม): <strong>FIFO=15 fault</strong> (แย่สุด, เกิด Belady's Anomaly ได้), <strong>LRU=12 fault</strong> (ใช้จริงบ่อยสุด), <strong>Optimal=9 fault</strong> (ดีที่สุดแต่ทำจริงไม่ได้) — LRU/Optimal เป็น stack algorithm ไม่เกิด anomaly; ที่ใช้จริงคือ second-chance (clock) และ enhanced second-chance</li>
+    <li><strong>Frame Allocation:</strong> equal vs proportional (a<sub>i</sub>=(s<sub>i</sub>/S)×m) · Global replacement (throughput สูงกว่า นิยมกว่า) vs Local (เสถียรต่อโพรเซส) · NUMA ควรจัดสรรใกล้ CPU ที่ใช้งาน</li>
+    <li><strong>Thrashing:</strong> เฟรมไม่พอ → fault สูง → CPU util ต่ำ → OS เพิ่มโพรเซสผิดพลาด → ยิ่งแย่ลง; <strong>Working-Set Model:</strong> ถ้า D=ΣWSS<sub>i</sub> &gt; m ⇒ กำลังจะเกิด thrashing ต้อง suspend โพรเซส; ทางเลือกคือวัด Page-Fault Frequency (PFF) โดยตรง</li>
+    <li>หน่วยความจำเคอร์เนล: <strong>Buddy System</strong> (แบ่งครึ่งตาม power of 2 รวมกลับเร็วแต่มี internal fragmentation) vs <strong>Slab Allocator</strong> (แคชต่อ object ขนาดพอดี ไม่มี fragmentation, Linux มีทั้ง SLOB/SLUB)</li>
+    <li>Virtual address space ต้องใหญ่กว่า physical เสมอ (รองรับ remap) · page size/TLB reach ต้องชั่งน้ำหนักหลายปัจจัย · Memory Compression บีบอัดแทน swap ลด I/O; ตัวอย่างจริง: Windows ใช้ working set min/max + trimming, Solaris ใช้ threshold lotsfree&gt;desfree&gt;minfree ควบคุม pageout</li>
+  </ul>
+</div>
+
 <div class="box note">
   <p class="box-t"><span class="ico">📎</span> ที่มา</p>
   <p>เนื้อหาทั้งหมดในหน้านี้เรียบเรียงจากสไลด์ <code>ch10.pdf</code> ครบทั้ง 86 หน้า รวมกับเอกสารเสริม <code>Extra 10.X_ Virtual Memory.pdf</code> ครบทั้ง 13 หน้า (โดย อ.ชวนัสถ์ นาคะสรรค์) · อ้างอิงตาม Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018</p>
