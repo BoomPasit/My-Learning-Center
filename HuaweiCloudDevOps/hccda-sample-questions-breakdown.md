@@ -16,7 +16,7 @@
 | 1 | SWR ใช้งานเดี่ยว ๆ ได้ไหม | False | SWR เป็น image registry ที่ใช้แยกเดี่ยวได้ ไม่ได้บังคับว่าต้องคู่กับ CCE/CCI |
 | 2 | DevOps = ชุดเครื่องมือ | False | DevOps เป็นวัฒนธรรมและแนวปฏิบัติ เครื่องมือเป็นแค่ตัวช่วย — **ข้อนี้ออกบ่อยมาก** |
 | 3 | monolith มีข้อจำกัด เลยควรใช้ microservice เสมอ | False | ขึ้นกับขนาดทีมและความซับซ้อน ระบบเล็กใช้ monolith ดีกว่า |
-| 4 | ServiceComb เป็นองค์ประกอบสำคัญของ ServiceStage | True | |
+| 4 | ServiceComb เป็นองค์ประกอบสำคัญ (crucial) ของ ServiceStage | **False** | ยืนยันจากเฉลยจริงในหน้าเว็บ — ServiceComb เป็นแค่หนึ่งใน microservice framework ที่ ServiceStage/CSE รองรับ (ร่วมกับ Spring Cloud, Dubbo, go-chassis) ไม่ใช่องค์ประกอบที่ขาดไม่ได้ |
 | 5 | ASM ไม่รุกล้ำโค้ด ทำ lifecycle + traffic management เข้ากับ K8s/Istio | True | |
 | 6 | service mesh โปร่งใสต่อแอป ทำเป็น proxy เบา ๆ วางข้างโค้ด | True | นี่คือนิยาม sidecar |
 | 7 | Spring Cloud Huawei เขียนด้วย Go ได้ | False | เป็น framework ฝั่ง Java ถ้าจะใช้ Go ต้อง go-chassis / ServiceComb |
