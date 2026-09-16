@@ -119,6 +119,10 @@
   <li>Serverless กับ Microservice granularity คนละระดับ (function vs service) อยู่ร่วมกันไปอีกนาน ไม่ได้แทนที่กัน</li>
   <li>สถิติที่ชอบถาม: Kubernetes adoption 63%, Service mesh ใช้จริงแล้ว 38%, Multi-cloud/hybrid-cloud 74%</li>
   <li>Huawei มี 3 บทบาทใน cloud native ecosystem: Contributor, Practitioner, Pioneer</li>
+  <li>Cloud Native Technology Stack แบ่ง 4 ชั้น: Application definition/dev → Orchestration/management (service discovery, API gateway, service mesh อยู่ชั้นนี้ ไม่ใช่ Underlying tech) → Underlying technologies → Toolchain</li>
+  <li>คุณค่าทางธุรกิจจากผลสำรวจ Forrester (ตัวเลขผู้เห็นด้วย 80-87%): Technical value (compute efficiency, scalability, DevOps, ความเปิดกว้าง) + Service value (นวัตกรรมคล่องตัว, ใช้ทรัพยากรคุ้มค่า, workload ไดนามิก, ส่งมอบเร็ว)</li>
+  <li>ตารางเทียบ cloud native app vs traditional app 8 มิติ: predictable vs unpredictable, OS abstraction vs dependency, flexible scheduling vs redundant resources, DevOps vs silo, agile vs waterfall, microservice vs monolith, automatic vs manual O&amp;M, fast vs slow recovery</li>
+  <li>Container runtime ของ Huawei 3 แบบ: iSula (เบาสุด), Yangtse (เครือข่ายแรง), Everest (storage หลากหลาย) · Multi-cloud: UCS จัดการ cluster ข้ามคลาวด์ + ASM จัดการแอปข้าม cluster · Edge: KubeEdge เชื่อม central cloud กับ edge device ที่ RAM ต่ำได้ถึง 128 MiB</li>
 </ul>
 
 <div class="tablewrap">
@@ -282,6 +286,9 @@
 <ul>
   <li>Pod ไม่ใช่ container — เป็นหน่วยเล็กที่สุดที่ deploy ได้ ห่อ container ที่ใช้ network namespace และ storage ร่วมกัน</li>
   <li>ลำดับ <code>kubectl apply</code> จนเกิด Pod จริง: apiserver ตรวจสอบ → บันทึก etcd → controller สร้าง Pod spec → scheduler เลือก node → kubelet + container runtime ลงมือรันจริง</li>
+  <li>Label/Selector = ระบบจับคู่ออบเจกต์ผ่าน key-value: equality-based (<code>=</code>, <code>==</code>, <code>!=</code>) และ set-based (<code>in</code>, <code>notin</code>, <code>exists</code>, <code>!key</code>)</li>
+  <li>Kubernetes Namespace (คนละเรื่องกับ container namespace ในบทที่ 2) — แบ่งพื้นที่ในคลัสเตอร์เดียว มี 4 ตัวเริ่มต้น: <code>default</code>, <code>kube-public</code>, <code>kube-system</code>, <code>kube-node-lease</code></li>
+  <li>Rolling Update = อัปเดต Pod ทีละส่วนแทนที่จะปิดทั้งหมดพร้อมกัน ลด downtime · Rollback = ย้อนกลับไปใช้ revision ก่อนหน้าได้ทันทีถ้าเวอร์ชันใหม่มีปัญหา</li>
 </ul>
 
 <div class="tablewrap">
@@ -433,6 +440,8 @@
   <li>Secure containers ของ CCI ใช้ Kata Containers ให้แต่ละ pod มี micro-VM + kernel แยกกัน เบาเร็วแบบ container แต่ปลอดภัยแบบ VM</li>
   <li>SWR: Repository = กลุ่ม image เชิงตรรกะ, Registry = ตำแหน่งกายภาพที่เก็บหลาย repository, Organization = หน่วยแยก repository ตามบริษัท/แผนก</li>
   <li>Container-based cloud migration solution มี 4 ด้าน: Auto Scaling, Traffic Management (Istio sidecar), Hybrid Cloud, DevOps (CI/CD ผ่าน SWR)</li>
+  <li>Huawei Cloud Native 2.0 Solution 5 ชั้น (บนลงล่าง): Scenarios (Apps/Microservices/Big data & AI/Edge) → Solutions (enterprise governance/serverless/traffic mgmt) → Fundamental products (CCE/CCI/SWR/ASM/UCS) → Technical platforms (Karmada/Volcano/KubeEdge) → Infrastructure (Compute/Storage/Network บน QingTian architecture)</li>
+  <li>On-premises Kubernetes vs CCE สรุปแก่นเดียว: on-premises ต้องทำเองทุกขั้นตอน (compatibility, scaling, security, cost) ส่วน CCE เอาภาระเหล่านั้นไปดูแลให้ — จุดที่ถามซ้ำคือเรื่อง network: CCE ใช้ passthrough networking latency ต่ำกว่า ไม่ต้องผ่าน node port แบบ on-premises</li>
 </ul>
 
 <h3 id="s1-5">1.5 บทที่ 5 — Microservice Architecture (ออกซ้ำมากที่สุด)</h3>
@@ -491,6 +500,7 @@
   <li>Microservice มีความสามารถแนวขวาง (cross-cutting) 4 กลุ่มคลุมทุกบริการ: service monitoring, service governance, configuration management, log service</li>
   <li>Service registry = บริการลงทะเบียนตัวเอง, service discovery = บริการอื่นค้นหาตำแหน่งจาก registry center (ไม่ใช่ทุกการเรียกผ่าน registry) — API gateway ต่างจาก ESB ตรงที่ครอบคลุมแค่ request จากภายนอก</li>
   <li>แยก 3 คำให้แม่น: Load balancing = กระจายงานเชิงรุกตลอดเวลา, Fault tolerance = retry/สลับ instance เมื่อเจอ error, Circuit breaker = ตัดขาดชั่วคราวเมื่อบริการปลายทางมีปัญหาต่อเนื่อง</li>
+  <li>Distributed tracing = ใช้ trace ID เดียวกันติดตาม request ที่วิ่งผ่านหลายบริการ ยิ่งระบบใหญ่ยิ่งจำเป็น (ช่วยหาจุดที่ช้า/พังในระบบที่กระจายเป็นหลาย microservice)</li>
   <li>Framework ยอดนิยม: Spring Cloud (Java เท่านั้น), ServiceComb (Java/Go), Apache Dubbo (RPC เบา ประสิทธิภาพสูง)</li>
 </ul>
 
