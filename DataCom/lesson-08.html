@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 8: Internet Access Technologies — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ 08-access-anan-aphirak-chaiporn.pdf (41 หน้า)<br>
+    วิชา 01204325 Data Communications and Computer Networks<br>
+    อ. Chaiporn Jaikaeo, Withawat Tangtrongpairoj, Aphirak Jansang, Anan Phonphoem<br>
+    ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 8: เทคโนโลยีการเข้าถึงอินเทอร์เน็ต<br>(Internet Access Technologies)</h1>
+<p class="subtitle">จากบ้านคุณไปจนถึงอินเทอร์เน็ต — เครือข่ายโทรศัพท์ดั้งเดิม สายโทรศัพท์ โมเด็มแบบหมุนสาย DSL และ Cable TV เทคโนโลยีการเข้าถึงยุคเก่าที่ยังเป็นรากฐานของระบบสื่อสารทุกวันนี้</p>
+<p class="srcline">สร้างจากสไลด์ 08-access-anan-aphirak-chaiporn.pdf (41 หน้า) • วิชา 01204325 Data Communications and Computer Networks • อ. Chaiporn Jaikaeo, Withawat Tangtrongpairoj, Aphirak Jansang, Anan Phonphoem ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์ • อ้างอิงเนื้อหาจาก Data Communications and Networking, 5th ed., Behrouz A. Forouzan, McGraw Hill, 2012</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ" ด้านบน)</li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> — กดตอบแล้วเฉลยทันที พร้อมบอกว่าทำไมตัวที่เลือกถึงผิด</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = ตัวอย่างเปรียบเทียบที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์ต้นฉบับ</u> ใส่ไว้ให้เห็นภาพง่ายขึ้นเท่านั้น</li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์คลุมเครือ/ตัวเลขไม่ตรงกันเป๊ะ ต้องอธิบายเพิ่ม</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่า <strong>local loop</strong> คืออะไร และ PSTN พาสัญญาณจากบ้านคุณไปถึงปลายทางผ่านอะไรบ้าง</li>
+    <li>บอกได้ว่าทำไมสายโทรศัพท์ทองแดงถึง "แบ่ง" ช่วงความถี่ให้เสียงกับข้อมูลคนละส่วน</li>
+    <li>อธิบายหลักการมอดูเลต/ดีมอดูเลตของโมเด็ม และคำนวณความเร็วสูงสุดของลิงก์ด้วยสูตรแชนนอนได้</li>
+    <li>อธิบายได้ว่าทำไมโมเด็ม 56K ถึงดาวน์โหลดเร็วกว่าอัปโหลด</li>
+    <li>อธิบายหลักการของ ADSL การแบ่งแบนด์วิดท์ upstream/downstream และรู้จักมาตรฐาน DSL แบบอื่น ๆ</li>
+    <li>อธิบายโครงสร้างเครือข่าย Cable TV แบบเดิมและแบบ HFC และบอกได้ว่า DOCSIS แบ่งแบนด์คลื่นโคแอกเชียลอย่างไร</li>
+  </ul>
+</div>
+
+<h2 id="s1"><span class="num">1.</span> เครือข่ายโทรศัพท์แบบดั้งเดิม (PSTN)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>เข้าใจว่า "access technology" คืออะไร และรู้จักการแบ่ง narrowband/broadband</li>
+    <li>รู้ว่าทำไมสัญญาณที่เดินทางไกลถึงเพี้ยนไปได้ (attenuation, interference, distortion)</li>
+    <li>เห็นภาพโครงสร้างของ PSTN ทั้งระบบ ตั้งแต่บ้านคุณไปจนถึงชุมสายกลาง</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 Access Technology คืออะไร — แล้ว Narrowband/Broadband ต่างกันตรงไหน</h3>
+
+<p><strong>Access technology (เทคโนโลยีการเข้าถึง)</strong> ก็คือระบบสื่อสารที่เชื่อม "คุณ" (ผู้ใช้อินเทอร์เน็ต) เข้ากับ <strong>ISP</strong> (Internet Service Provider — ผู้ให้บริการอินเทอร์เน็ต) เช่น บริษัทโทรศัพท์ที่คุณสมัครเน็ตบ้านด้วย พูดง่าย ๆ คือ "ท่อ" ที่พาข้อมูลจากบ้านคุณออกไปสู่โลกภายนอก</p>
+
+<p>ลองนึกภาพว่า ISP เป็นเหมือน<u>โรงงานผลิตน้ำประปาของเมือง</u> ส่วน access technology ก็คือท่อที่ต่อจากโรงงานนั้นมาถึงก๊อกน้ำในบ้านคุณ — ท่อจะเล็กหรือใหญ่ (ความเร็วเท่าไหร่) ก็กำหนดว่าน้ำ (ข้อมูล) จะไหลแรงแค่ไหน</p>
+
+<p>สไลด์แบ่งเทคโนโลยีเหล่านี้เป็น 2 กลุ่มตามความเร็ว โดย<u>ไม่มีเส้นแบ่งที่ตายตัว</u> (สไลด์เขียนกำกับไว้ชัดว่า "no exact speed boundary"):</p>
+
+<ul>
+  <li><strong>Narrowband (แบนด์แคบ)</strong> — ความเร็วประมาณ <strong>≤ 128 kbps</strong>
+    <ul>
+      <li>Dial-up telephone line (สายโทรศัพท์แบบหมุน)</li>
+      <li>Leased line (สายเช่า)</li>
+      <li>AM/FM radio channel</li>
+    </ul>
+  </li>
+  <li><strong>Broadband (แบนด์กว้าง)</strong> — ความเร็วประมาณ <strong>≥ 1 Mbps</strong>
+    <ul>
+      <li>DSL (Digital Subscriber Line)</li>
+      <li>Cable modem</li>
+      <li>Wireless/Mobile broadband: ดาวเทียม, 3G/4G/5G, LTE, WiFi</li>
+    </ul>
+  </li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>ถ้า narrowband คือ<u>ถนนเลนเดียว</u>ที่พอให้รถวิ่งผ่านได้ทีละคัน broadband ก็คือ<u>ถนนหลายเลน</u>ที่รถวิ่งพร้อมกันได้เยอะ ๆ — จำนวน "เลน" ตรงนี้คือแบนด์วิดท์ ซึ่งเป็นแนวคิดที่จะกลับมาสำคัญมากตอนพูดถึงสูตรแชนนอนในหัวข้อ 3</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Access Technology / Narrowband vs Broadband",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดจัดเป็น broadband access technology ตามสไลด์?",
+      "options": [
+        {
+          "t": "Digital Subscriber Line (DSL)",
+          "why": "ถูกต้อง — DSL อยู่ในกลุ่ม broadband ร่วมกับ cable modem และ wireless/mobile broadband"
+        },
+        {
+          "t": "Dial-up telephone line",
+          "why": "ผิด — dial-up คือตัวอย่างคลาสสิกของ narrowband ความเร็วต่ำ"
+        },
+        {
+          "t": "AM/FM radio channel",
+          "why": "ผิด — เป็นตัวอย่าง narrowband ตามสไลด์ ไม่ใช่ broadband"
+        },
+        {
+          "t": "Leased line (สายเช่า)",
+          "why": "ผิด — สไลด์จัด leased line ไว้ในกลุ่ม narrowband ร่วมกับ dial-up telephone line และ AM/FM radio channel"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ระบุว่าเส้นแบ่งความเร็วระหว่าง narrowband กับ broadband เป็นตัวเลขที่ตายตัวชัดเจน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์เขียนกำกับไว้ชัดเจนว่า 'no exact speed boundary' ตัวเลข 128 kbps / 1 Mbps เป็นแค่ค่าประมาณ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุว่าไม่มีเส้นแบ่งความเร็วที่แน่นอน ตัวเลขที่ให้มาเป็นเพียงค่าโดยประมาณ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "Access technology ตามนิยามในสไลด์ทำหน้าที่อะไร?",
+      "options": [
+        {
+          "t": "เป็นซอฟต์แวร์ที่ ISP ใช้จัดการบัญชีผู้ใช้",
+          "why": "ผิด — ไม่เกี่ยวกับซอฟต์แวร์จัดการบัญชี สไลด์พูดถึงระบบสื่อสารทางกายภาพ"
+        },
+        {
+          "t": "เป็นระบบสื่อสารที่เชื่อมผู้ใช้บริการอินเทอร์เน็ตเข้ากับ ISP",
+          "why": "ถูกต้อง — ตรงกับนิยามในสไลด์: 'a data communications system that connects an Internet subscriber to an ISP'"
+        },
+        {
+          "t": "เป็นอุปกรณ์ที่ใช้วัดความเร็วอินเทอร์เน็ต",
+          "why": "ผิด — ไม่ใช่เครื่องมือวัดความเร็ว แต่เป็นตัวระบบเชื่อมต่อเอง"
+        },
+        {
+          "t": "เป็นมาตรฐานการเข้ารหัสข้อมูลระหว่างส่ง",
+          "why": "ผิด — access technology ไม่ใช่มาตรฐานการเข้ารหัส แต่เป็นระบบเชื่อมต่อ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 ทำไมสัญญาณที่เดินทางไกลถึง "เพี้ยน" — และ Carrier Signal คืออะไร</h3>
+
+<p>ลองนึกภาพตะโกนบอกข้อความเพื่อนที่ยืนอยู่ไกลมาก ๆ — เสียงคุณจะค่อย ๆ เบาลง (attenuation) มีเสียงอื่นแทรก (interference) และบางคำอาจเพี้ยนไปจากที่คุณพูดจริง (distortion) สัญญาณไฟฟ้าที่วิ่งบนสายก็เจอปัญหาแบบเดียวกันตอนเดินทางไกล ๆ:</p>
+
+<ul>
+  <li><strong>Attenuation (การลดทอน)</strong> — สัญญาณค่อย ๆ <u>อ่อนกำลังลง</u>ตามระยะทาง เหมือนเสียงตะโกนที่เบาลงเมื่อไกลขึ้น</li>
+  <li><strong>Interference (การรบกวน)</strong> — มีสัญญาณอื่นแทรกเข้ามาปน ทำให้เกิด<u>ยอดคลื่นแปลกปลอม</u>ที่ไม่ได้มาจากผู้ส่ง</li>
+  <li><strong>Distortion (การผิดเพี้ยน)</strong> — รูปคลื่นสัญญาณ<u>เปลี่ยนรูปทรงไป</u>จากต้นฉบับ ทำให้ปลายทางตีความข้อมูลผิดได้</li>
+</ul>
+
+<p>ปัญหาพวกนี้เป็นเหตุผลที่ระบบสื่อสารระยะไกลไม่ส่งสัญญาณดิบ ๆ ตรง ๆ แต่ใช้เทคนิค <strong>carrier signal (สัญญาณพาหะ)</strong> แทน:</p>
+
+<ul>
+  <li>เป็นสัญญาณ<strong>ความถี่สูง</strong>ที่ผู้ส่งและผู้รับ<u>ตกลงความถี่กันไว้ล่วงหน้า</u></li>
+  <li>ข้อมูลดิจิทัลถูก <strong>modulate (มอดูเลต)</strong> หรือ "แปะ" ลงบน carrier โดยการปรับคุณสมบัติของมัน (เรียกว่า shift keying)</li>
+  <li>คุณสมบัติที่ปรับได้มี 3 อย่าง: <strong>Amplitude (แอมพลิจูด)</strong>, <strong>Frequency (ความถี่)</strong>, <strong>Phase (เฟส)</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบเทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>Carrier signal เหมือน<u>รถบัสประจำทาง</u>ที่วิ่งอยู่แล้วตลอดเวลา — ตัวข้อมูลของคุณคือ "ผู้โดยสาร" ที่ขึ้นรถบัสคันนี้ไปด้วย การมอดูเลตก็คือการ<u>เปลี่ยนป้ายหน้ารถ/สี/จังหวะการวิ่ง</u>ของรถบัส (amplitude/frequency/phase) เพื่อเข้ารหัสว่าผู้โดยสารคนไหนขึ้นตรงไหน โดยตัวรถบัส (ความถี่หลัก) ยังคงเดิม</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 700 220" role="img" aria-labelledby="fig-attn">
+  <title id="fig-attn">แผนภาพผลกระทบของ attenuation, interference, distortion ต่อสัญญาณ</title>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <line x1="20" y1="60" x2="680" y2="60" stroke="currentColor" stroke-opacity=".35"/>
+    <path d="M40 60 C 70 10, 100 110, 130 60 S 190 10, 220 60" fill="none" stroke="var(--pB)" stroke-width="2.5"/>
+    <text x="250" y="42" fill="var(--pB)">สัญญาณต้นทาง (แรง สม่ำเสมอ)</text>
+
+    <line x1="20" y1="170" x2="680" y2="170" stroke="currentColor" stroke-opacity=".35"/>
+    <path d="M40 170 C 60 150, 80 190, 100 170 S 140 155, 160 170 L 180 172 L 200 130 L 220 175 S 260 150, 280 178 S 330 160, 350 175" fill="none" stroke="var(--bad)" stroke-width="2.5"/>
+    <text x="40" y="208" fill="var(--bad)">สัญญาณปลายทาง (อ่อนลง + เพี้ยน)</text>
+
+    <path d="M225 116 L 152 160" stroke="var(--warn)" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="230" y="110" fill="var(--warn)">Attenuation</text>
+    <path d="M560 118 L 205 138" stroke="var(--bad)" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="565" y="121" fill="var(--bad)">Interference</text>
+    <path d="M560 145 L 300 172" stroke="var(--extra)" stroke-width="2" marker-end="url(#ar)"/>
+    <text x="565" y="148" fill="var(--extra)">Distortion</text>
+  </g>
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 5 — สัญญาณต้นทาง (บน) เรียบและแรงสม่ำเสมอ ส่วนสัญญาณที่เดินทางไกล (ล่าง) อ่อนกำลังลง มีสัญญาณแทรก และรูปทรงผิดเพี้ยนไปจากเดิม</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ปัญหาสัญญาณระยะไกล และ Carrier Signal",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "Carrier signal เป็นสัญญาณความถี่ต่ำแค่ไหนก็ได้ และผู้ส่งกับผู้รับไม่จำเป็นต้องตกลงความถี่กันไว้ล่วงหน้า",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุชัดว่า carrier signal ต้องเป็น high frequency (ความถี่สูง) และ sender/receiver ต้อง agree on the frequency กันไว้ก่อนเสมอ ไม่ใช่ความถี่ต่ำแค่ไหนก็ได้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — carrier signal ต้องเป็นความถี่สูง และผู้ส่งกับผู้รับต้องตกลงความถี่กันไว้ล่วงหน้าเสมอ ตามที่สไลด์ระบุ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ปรากฏการณ์ที่ทำให้รูปทรงของสัญญาณเปลี่ยนไปจากต้นฉบับ เรียกว่าอะไร?",
+      "options": [
+        {
+          "t": "Modulation",
+          "why": "ผิด — modulation คือการแปะข้อมูลลงบน carrier signal ซึ่งเป็นกระบวนการที่ตั้งใจทำ ไม่ใช่ปัญหาที่เกิดระหว่างทาง"
+        },
+        {
+          "t": "Attenuation",
+          "why": "ผิด — attenuation คือการที่สัญญาณอ่อนกำลังลง ไม่ใช่การเปลี่ยนรูปทรง"
+        },
+        {
+          "t": "Distortion",
+          "why": "ถูกต้อง — distortion คือการที่รูปคลื่นสัญญาณเปลี่ยนรูปทรงไปจากต้นฉบับ"
+        },
+        {
+          "t": "Interference",
+          "why": "ผิด — interference คือมีสัญญาณอื่นแทรกเข้ามาปน ไม่ใช่การเปลี่ยนรูปทรงของสัญญาณเดิมโดยตรง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "คุณสมบัติของ carrier signal 3 อย่างที่ใช้ปรับเพื่อมอดูเลตข้อมูลคืออะไร?",
+      "options": [
+        {
+          "t": "Bandwidth, Noise, Distance",
+          "why": "ผิด — ทั้ง 3 คำนี้ไม่ใช่คุณสมบัติที่ปรับเพื่อมอดูเลตสัญญาณ เป็นแค่ปัจจัยแวดล้อมของลิงก์"
+        },
+        {
+          "t": "Voltage, Current, Resistance",
+          "why": "ผิด — เป็นปริมาณทางไฟฟ้าพื้นฐาน ไม่ใช่สิ่งที่สไลด์ระบุว่าเป็นคุณสมบัติของ carrier signal"
+        },
+        {
+          "t": "Speed, Latency, Jitter",
+          "why": "ผิด — เป็นตัวชี้วัดประสิทธิภาพเครือข่าย ไม่ใช่คุณสมบัติของสัญญาณพาหะ"
+        },
+        {
+          "t": "Amplitude, Frequency, Phase",
+          "why": "ถูกต้อง — ตรงกับสไลด์ 'Basic concepts' ที่ระบุ 3 characteristics of carrier signal ไว้ 3 ข้อนี้พอดี"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 โครงสร้าง PSTN — จากบ้านคุณไปจนถึงชุมสายกลาง</h3>
+
+<p><strong>PSTN (Public Switched Telephone Network)</strong> คือเครือข่ายโทรศัพท์สาธารณะแบบสลับสาย ในยุคแรกการ "ต่อสาย" ทำด้วยมือจริง ๆ — พนักงานโอเปอเรเตอร์เสียบปลั๊กบนแผงสวิตช์บอร์ดเพื่อเชื่อมสายผู้โทรกับปลายทาง (ภาพเก่าที่เห็นในสไลด์คือ Telephone Switch Board) ทุกวันนี้งานนี้ทำโดยอุปกรณ์อัตโนมัติแล้ว แต่แนวคิด "สลับสายเชื่อมต่อ" ยังเหมือนเดิม</p>
+
+<p>โครงสร้างของ PSTN แบ่งได้เป็น 4 ชั้นเรียงจากบ้านคุณออกไป:</p>
+
+<ol>
+  <li><strong>Customer Premises Equipment (CPE)</strong> — อุปกรณ์ฝั่งลูกค้า เช่น switch, server, PC, router, PBX</li>
+  <li><strong>Local Loop</strong> — สายเชื่อมจากบ้านคุณไปยัง Local Exchange (ใช้ได้ทั้ง POTs, Leased Line, DSL, FTTx)</li>
+  <li><strong>Local Exchange</strong> — ชุมสายท้องถิ่นที่รวบรวมสายจากบ้านหลาย ๆ หลังในย่านนั้น ใช้เทคโนโลยีอย่าง SONET/SDH, MPLS, ATM, Frame Relay</li>
+  <li><strong>Trunk / Internal Exchanges</strong> — ชุมสายหลักที่เชื่อมโยงกันด้วย <strong>Fiber Optic Trunks (สายใยแก้วนำแสงสายหลัก)</strong> ความจุสูงมาก</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="fig-pstn">
+  <title id="fig-pstn">แผนภาพโครงสร้าง PSTN ตั้งแต่ CPE ถึง Trunk Exchange</title>
+  <g font-family="inherit" font-size="12.5" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="90" width="130" height="70" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <text x="75" y="120">Switch, Server,</text>
+    <text x="75" y="136">PCs / Router, PBX</text>
+
+    <path d="M140 125 L 220 125" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#ar2)"/>
+    <text x="180" y="84" fill="var(--accent)" font-size="11">local loop</text>
+
+    <rect x="220" y="90" width="150" height="70" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="295" y="118">Local Exchange</text>
+    <text x="295" y="134" font-size="11">(SONET/SDH, MLPS,</text>
+    <text x="295" y="148" font-size="11">ATM, Frame Relay)</text>
+
+    <path d="M370 110 L 460 40" stroke="var(--pB)" stroke-width="2" marker-end="url(#ar2)"/>
+    <path d="M370 145 L 460 200" stroke="var(--pB)" stroke-width="2" marker-end="url(#ar2)"/>
+    <text x="400" y="62" fill="var(--pB)" font-size="11">fiber trunk</text>
+    <text x="400" y="208" fill="var(--pB)" font-size="11">fiber trunk</text>
+
+    <rect x="460" y="10" width="180" height="60" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <text x="550" y="35">Trunk / Internal</text>
+    <text x="550" y="50">Exchange (เหนือ)</text>
+
+    <rect x="460" y="170" width="180" height="60" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <text x="550" y="195">Trunk / Internal</text>
+    <text x="550" y="210">Exchange (ใต้)</text>
+
+    <text x="75" y="180" font-size="11" fill="var(--fg-soft)">Customer Premises</text>
+    <text x="75" y="194" font-size="11" fill="var(--fg-soft)">Equipment (CPE)</text>
+  </g>
+  <defs>
+    <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์ 8 — สัญญาณจากอุปกรณ์ในบ้าน (CPE) วิ่งผ่าน local loop ไปยัง Local Exchange ของย่านนั้น แล้วต่อไปยัง Trunk Exchange อื่น ๆ ผ่านสายใยแก้วนำแสงความจุสูง</figcaption>
+</figure>
+
+<h4>Local Loop แบบละเอียด — สายเส้นที่บ้านคุณ "เป็นเจ้าของ"</h4>
+
+<p><strong>Local Loop</strong> คือช่วงการเชื่อมต่อทางกายภาพระหว่าง <strong>Central Office (CO)</strong> ของบริษัทโทรศัพท์กับบ้านผู้ใช้บริการ ซึ่งมีรายละเอียดที่ควรรู้:</p>
+
+<ul>
+  <li>ทำจาก <strong>twisted pair (สายคู่บิดเกลียว)</strong></li>
+  <li>รองรับ bandwidth การโทร (dialup call) ได้ <strong>4 KHz</strong></li>
+  <li>มีทิศทางสัญญาณ 2 แบบ: <strong>Downstream</strong> (จากผู้ให้บริการมาบ้านคุณ) และ <strong>Upstream</strong> (จากบ้านคุณไปผู้ให้บริการ)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 260" role="img" aria-labelledby="fig-loop">
+  <title id="fig-loop">แผนภาพ local loop จากบ้านผู้ใช้ถึงชุมสาย</title>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="20" y="170" width="90" height="60" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <polygon points="15,170 65,130 115,170" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <text x="65" y="255" text-anchor="middle">บ้านผู้ใช้ (subscriber)</text>
+
+    <line x1="200" y1="200" x2="200" y2="120" stroke="currentColor" stroke-width="4"/>
+    <line x1="440" y1="200" x2="440" y2="120" stroke="currentColor" stroke-width="4"/>
+    <path d="M110 190 Q 200 150 200 150 Q 300 130 440 150" fill="none" stroke="currentColor" stroke-opacity=".6"/>
+    <path d="M440 150 Q 520 130 590 170" fill="none" stroke="currentColor" stroke-opacity=".6"/>
+
+    <path d="M585 90 L 120 90" stroke="var(--ok)" stroke-width="2.5" marker-end="url(#ar3)"/>
+    <text x="340" y="78" fill="var(--ok)" text-anchor="middle">Downstream (ผู้ให้บริการ → บ้านคุณ)</text>
+
+    <path d="M120 230 L 585 230" stroke="var(--warn)" stroke-width="2.5" marker-end="url(#ar3)"/>
+    <text x="340" y="246" fill="var(--warn)" text-anchor="middle">Upstream (บ้านคุณ → ผู้ให้บริการ)</text>
+
+    <rect x="590" y="60" width="100" height="140" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="640" y="140" text-anchor="middle" font-size="12">Provider's</text>
+    <text x="640" y="156" text-anchor="middle" font-size="12">Facility</text>
+  </g>
+  <defs>
+    <marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor"/>
+    </marker>
+  </defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 9 — local loop เชื่อมบ้านผู้ใช้กับสถานที่ของผู้ให้บริการ ผ่านเสาโทรศัพท์ มีทิศทาง downstream (ขาเข้าบ้าน) และ upstream (ขาออกจากบ้าน) แยกกัน</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 1</p>
+  <ul>
+    <li>Access technology = ท่อเชื่อมบ้านคุณกับ ISP แบ่งคร่าว ๆ เป็น narrowband (≤128 kbps) กับ broadband (≥1 Mbps) โดยไม่มีเส้นแบ่งตายตัว</li>
+    <li>สัญญาณที่เดินทางไกลเจอ 3 ปัญหาหลัก: attenuation (อ่อนลง), interference (มีสัญญาณแทรก), distortion (รูปทรงเพี้ยน) — จึงต้องส่งผ่าน carrier signal แทนการส่งข้อมูลดิบ</li>
+    <li>PSTN มี 4 ชั้น: CPE → Local Loop → Local Exchange → Trunk Exchange โดย local loop คือสายที่ต่อจากบ้านคุณไปชุมสายท้องถิ่น</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โครงสร้าง PSTN",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "อุปกรณ์อย่าง router และ PBX ที่ติดตั้งอยู่ฝั่งบ้าน/ออฟฟิศของลูกค้า จัดอยู่ในชั้นใดของ PSTN?",
+      "options": [
+        {
+          "t": "Customer Premises Equipment (CPE)",
+          "why": "ถูกต้อง — CPE คือกลุ่มอุปกรณ์ฝั่งลูกค้า ซึ่งสไลด์ระบุตัวอย่างไว้รวมถึง router และ PBX"
+        },
+        {
+          "t": "Local Exchange",
+          "why": "ผิด — Local Exchange คือชุมสายท้องถิ่นที่รวบรวมสายจากหลายบ้าน ไม่ใช่อุปกรณ์ที่ติดตั้งในบ้านลูกค้า"
+        },
+        {
+          "t": "Trunk / Internal Exchange",
+          "why": "ผิด — เป็นชุมสายหลักที่เชื่อมชุมสายท้องถิ่นเข้าด้วยกัน อยู่คนละชั้นกับอุปกรณ์บ้านลูกค้า"
+        },
+        {
+          "t": "Fiber Optic Trunks",
+          "why": "ผิด — เป็นสายใยแก้วที่เชื่อมชุมสายหลักเข้าด้วยกัน ไม่ใช่อุปกรณ์ในบ้านลูกค้า"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "local loop รองรับ bandwidth สำหรับ dialup call ได้กี่ KHz ตามที่สไลด์ระบุ?",
+      "answer": 4,
+      "tol": 0,
+      "unit": "KHz",
+      "explain": "สไลด์ระบุตรง ๆ ว่า local loop 'consists of twisted pair and dialup call with 4 KHz of bandwidth'",
+      "wrongHint": "อย่าสับสนกับตัวเลขในหัวข้อ 2 (300-3300 Hz ที่ใช้จริงสำหรับเสียง) — คำถามนี้ถามค่า bandwidth ของ local loop โดยรวมที่สไลด์หน้า 9 ระบุไว้"
+    },
+    {
+      "type": "tf",
+      "q": "Downstream ในบริบทของ local loop หมายถึงทิศทางสัญญาณจากบ้านผู้ใช้ไปยังผู้ให้บริการ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สลับทิศทางกัน Downstream คือจากผู้ให้บริการมายังบ้านผู้ใช้ ส่วนจากบ้านไปผู้ให้บริการเรียก upstream"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Downstream คือทิศทางจากผู้ให้บริการมายังบ้านผู้ใช้ (ขาเข้า) ส่วน upstream คือขาออกจากบ้านไปผู้ให้บริการ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> สายโทรศัพท์ (Telephone Lines)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>รู้ช่วงความถี่ที่สายโทรศัพท์ทองแดงรองรับได้จริง</li>
+    <li>เข้าใจว่าทำไมเสียงกับข้อมูลถึงใช้ช่วงความถี่ไม่เท่ากัน</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 สายโทรศัพท์รองรับความถี่แค่ไหน — และทำไมเสียงกับข้อมูลถึงแบ่งเขตกัน</h3>
+
+<p>สายโทรศัพท์ทองแดงแบบดั้งเดิม <strong>ไม่ได้ส่งได้ทุกความถี่</strong> มันมีช่วงที่ส่งได้ดีอยู่ช่วงเดียว:</p>
+
+<ul>
+  <li>ช่วงความถี่ที่ใช้งานได้จริง: <strong>300 – 3,300 Hz</strong> (กว้าง 3,000 Hz)</li>
+  <li>ทั้งช่วงนี้ถูกใช้สำหรับ<strong>ส่งเสียงพูด (voice)</strong> เป็นหลัก</li>
+  <li>เสียงพูดของมนุษย์ทน<u>สัญญาณรบกวนและความเพี้ยนได้ค่อนข้างมาก</u>โดยที่ยังฟังรู้เรื่อง (สไลด์ใช้คำว่า "without loss of intelligibility") — ต่างจากข้อมูลดิจิทัลที่ผิดแม้แต่บิตเดียวก็อาจตีความผิดหมด</li>
+</ul>
+
+<p>แต่เมื่อจะใช้สายนี้ส่ง<strong>ข้อมูล (data)</strong> ด้วย ระบบจะแบ่งช่วงความถี่ให้แคบลงกว่าที่ใช้ส่งเสียงทั้งหมด เพื่อเว้นระยะกันสัญญาณกวน:</p>
+
+<ul>
+  <li>ช่วงที่ใช้สำหรับข้อมูล: <strong>600 – 3,000 Hz</strong> (กว้าง <strong>2,400 Hz</strong>)</li>
+  <li>ช่วง 300-600 Hz และ 3,000-3,300 Hz ที่เหลือทำหน้าที่เป็น "กันชน" ป้องกันสัญญาณเสียง/ข้อมูลรบกวนกัน</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 260" role="img" aria-labelledby="fig-band">
+  <title id="fig-band">แผนภาพช่วงความถี่ของสายโทรศัพท์ แบ่งเป็นช่วงเสียงและช่วงข้อมูล</title>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <line x1="60" y1="200" x2="660" y2="200" stroke="currentColor" stroke-opacity=".5"/>
+    <path d="M660 200 l -10 -5 v10 z" fill="currentColor" opacity=".5"/>
+
+    <rect x="100" y="80" width="520" height="90" rx="10" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".55"/>
+    <text x="360" y="98" text-anchor="middle" fill="var(--warn)">ใช้สำหรับเสียง (voice)</text>
+
+    <rect x="185" y="105" width="340" height="45" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="355" y="132" text-anchor="middle" fill="var(--accent)">ใช้สำหรับข้อมูล (data)</text>
+
+    <line x1="100" y1="185" x2="100" y2="210" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="100" y="225" text-anchor="middle" font-size="12">300</text>
+    <line x1="185" y1="185" x2="185" y2="210" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="185" y="225" text-anchor="middle" font-size="12">600</text>
+    <line x1="525" y1="185" x2="525" y2="210" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="525" y="225" text-anchor="middle" font-size="12">3000</text>
+    <line x1="620" y1="185" x2="620" y2="210" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="620" y="225" text-anchor="middle" font-size="12">3300</text>
+    <text x="660" y="225" text-anchor="middle" font-size="12">Hz</text>
+
+    <path d="M185 245 L 525 245" stroke="var(--accent)" stroke-width="2" marker-start="url(#arL)" marker-end="url(#arR)"/>
+    <text x="355" y="240" text-anchor="middle" fill="var(--accent)" font-size="12">2,400 Hz สำหรับข้อมูล</text>
+  </g>
+  <defs>
+    <marker id="arL" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M10 0 L0 5 L10 10 z" fill="var(--accent)"/></marker>
+    <marker id="arR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker>
+  </defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 10 — ช่วง 300-3,300 Hz (สีเหลือง) ใช้สำหรับเสียงทั้งหมด ส่วนช่วง 600-3,000 Hz ที่แคบกว่า (สีส้ม กว้าง 2,400 Hz) ถูกกันไว้สำหรับส่งข้อมูล เว้นขอบไว้ทั้งสองด้านกันสัญญาณรบกวน</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>เหมือนถนน 3 เลนที่กว้าง 3,000 Hz เปิดให้รถทุกคันวิ่งได้ (เสียง) แต่พอจะกันเลนพิเศษให้รถบรรทุกข้อมูลวิ่งโดยเฉพาะ วิศวกรกลับ<u>เว้นไหล่ทางทั้งสองข้าง</u>ไว้หน่อย (300-600 Hz กับ 3,000-3,300 Hz) เพื่อไม่ให้รถบรรทุกชนกับรถเลนข้าง ๆ — เลนที่เหลือจริง ๆ จึงแคบกว่าถนนทั้งเส้นเล็กน้อย</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ช่วงความถี่ของสายโทรศัพท์",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ช่วงความถี่ทั้งหมดที่สายโทรศัพท์ทองแดงส่งได้ (300-3,300 Hz) กว้างกี่ Hz?",
+      "answer": 3000,
+      "tol": 0,
+      "unit": "Hz",
+      "explain": "3,300 - 300 = 3,000 Hz ตรงกับที่สไลด์เขียนกำกับไว้ว่า '3000 Hz for voice'",
+      "wrongHint": "อย่าเอาตัวเลขปลายทาง (3,300) มาตอบตรง ๆ — โจทย์ถามความกว้างของช่วง ต้องลบค่าต้น (300) ออกก่อน"
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมช่วงความถี่ที่กันไว้สำหรับข้อมูล (600-3,000 Hz) ถึงแคบกว่าช่วงที่ใช้ส่งเสียงทั้งหมด (300-3,300 Hz)?",
+      "options": [
+        {
+          "t": "เพราะกฎหมายโทรคมนาคมกำหนดสัดส่วนไว้ตายตัว",
+          "why": "ผิด — ไม่มีข้อมูลเรื่องกฎหมายในสไลด์นี้ เหตุผลเป็นเรื่องทางเทคนิคของการเว้นขอบกันสัญญาณรบกวน"
+        },
+        {
+          "t": "เพื่อเว้นขอบทั้งสองด้านของช่วงความถี่ ป้องกันไม่ให้สัญญาณข้อมูลกับขอบของช่วงเสียงรบกวนกัน",
+          "why": "ถูกต้อง — ช่วง 300-600 Hz และ 3,000-3,300 Hz ที่เหลือทำหน้าที่เป็นกันชนป้องกันสัญญาณรบกวนที่ขอบ"
+        },
+        {
+          "t": "เพราะอุปกรณ์โมเด็มรุ่นเก่าเข้ารหัสได้ช้ากว่าความถี่จริง",
+          "why": "ผิด — ไม่เกี่ยวกับความเร็วในการเข้ารหัสของอุปกรณ์ แต่เป็นการออกแบบเว้นช่วงความถี่กันสัญญาณรบกวน"
+        },
+        {
+          "t": "เพราะข้อมูลดิจิทัลต้องการแบนด์วิดท์น้อยกว่าเสียงเสมอ",
+          "why": "ผิด — ไม่มีเหตุผลทางฟิสิกส์ที่ข้อมูลต้องการแบนด์วิดท์น้อยกว่าเสียงเสมอไป เหตุผลจริงคือการเว้นขอบกันสัญญาณรบกวน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> โมเด็มแบบหมุนสาย (Dial-Up Modems)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>เข้าใจว่าโมเด็มทำหน้าที่อะไร และทำไมชื่อ "modem" ถึงมาจาก modulator + demodulator</li>
+    <li>คำนวณความเร็วสูงสุดของลิงก์ด้วยสูตรแชนนอน (Shannon's Formula) ได้</li>
+    <li>เข้าใจ PCM quantization และอธิบายได้ว่าทำไมโมเด็ม 56K ดาวน์โหลดเร็วกว่าอัปโหลด</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 โมเด็มคืออะไร — ทำไมต้องมี "ล่ามแปลงสัญญาณ"</h3>
+
+<p>คอมพิวเตอร์คุยกันด้วย<strong>สัญญาณดิจิทัล</strong> (0 กับ 1 เป็นคลื่นสี่เหลี่ยม) แต่สายโทรศัพท์เดิมถูกออกแบบมาให้ส่ง<strong>สัญญาณอนาล็อก</strong> (คลื่นเสียงต่อเนื่อง) เท่านั้น ปัญหานี้แก้ด้วยอุปกรณ์ที่ชื่อ <strong>Modem</strong> — คำนี้ย่อมาจาก <strong>Mo</strong>dulator/<strong>Dem</strong>odulator นั่นเอง</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>โมเด็มเหมือน<u>ล่ามสองภาษา</u>ที่ยืนอยู่หน้าประตู — ฝั่งในบ้านคุยกันด้วย "ภาษาดิจิทัล" (0/1) ฝั่งสายโทรศัพท์รับได้แค่ "ภาษาอนาล็อก" (คลื่นเสียง) ล่ามคนนี้ต้องแปลสองทาง: แปลงขาออก (digital→analog) เรียกว่า <strong>modulation</strong> และแปลงขาเข้า (analog→digital) เรียกว่า <strong>demodulation</strong></p>
+</div>
+
+<p>แยกหน้าที่ของทั้งสองฝั่งได้ดังนี้:</p>
+
+<ul>
+  <li><strong>Modulator (ตัวมอดูเลต)</strong>
+    <ul>
+      <li>แปลงสัญญาณดิจิทัล → อนาล็อก</li>
+      <li>ใช้เทคนิคมอดูเลตอย่างใดอย่างหนึ่ง: <strong>ASK, FSK, PSK, QAM</strong></li>
+    </ul>
+  </li>
+  <li><strong>Demodulator (ตัวดีมอดูเลต)</strong>
+    <ul>
+      <li>ทำกระบวนการ<u>ย้อนกลับ</u>ของมอดูเลต — <strong>ไม่ใช่ตัวแปลงสัญญาณ</strong>โดยตรง แต่เป็นการถอดรหัสกลับ</li>
+      <li>ไม่มีการสุ่มตัวอย่างสัญญาณ (no signal sampling)</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="-20 0 740 220" role="img" aria-labelledby="fig-modem">
+  <title id="fig-modem">แผนภาพโมเด็มสองฝั่งเชื่อมกันผ่านสายโทรศัพท์</title>
+  <g font-family="inherit" font-size="12.5" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="70" width="80" height="60" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <text x="50" y="150">คอมพิวเตอร์ A</text>
+    <path d="M25 90 h20 v-15 h20 v15 h20" fill="none" stroke="currentColor" stroke-width="2"/>
+
+    <line x1="90" y1="100" x2="120" y2="100" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/>
+    <rect x="120" y="70" width="110" height="60" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="175" y="95">Modulator /</text>
+    <text x="175" y="112">Demodulator</text>
+
+    <path d="M230 100 h20 q 20 -25 40 0 t 40 0 t 40 0 t 40 0 t 40 0 h20" fill="none" stroke="var(--pB)" stroke-width="2.5"/>
+    <text x="350" y="70" fill="var(--pB)">สายโทรศัพท์ (analog carrier)</text>
+
+    <rect x="470" y="70" width="110" height="60" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="525" y="95">Modulator /</text>
+    <text x="525" y="112">Demodulator</text>
+
+    <line x1="580" y1="100" x2="610" y2="100" stroke="currentColor" stroke-opacity=".55" stroke-width="2"/>
+    <rect x="610" y="70" width="80" height="60" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <text x="650" y="150">คอมพิวเตอร์ B</text>
+    <path d="M625 90 h20 v-15 h20 v15 h20" fill="none" stroke="currentColor" stroke-width="2"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 11/13 — คอมพิวเตอร์ทั้งสองฝั่งส่งสัญญาณดิจิทัล (คลื่นสี่เหลี่ยม) ให้โมเด็มของตัวเองแปลงเป็นอนาล็อก (คลื่นไซน์) ก่อนส่งผ่านสายโทรศัพท์ ปลายทางโมเด็มอีกฝั่งแปลงกลับเป็นดิจิทัลให้คอมพิวเตอร์ B อ่านได้</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โมเด็มและการมอดูเลต",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "คำว่า 'Modem' ย่อมาจากอะไร?",
+      "options": [
+        {
+          "t": "Modern Data Modem",
+          "why": "ผิด — เป็นคำที่แต่งขึ้นเอง ไม่ตรงกับที่มาของคำจริง"
+        },
+        {
+          "t": "Modular/Extended Modem",
+          "why": "ผิด — ไม่ตรงกับสไลด์ 'Modem stands for Modulator/Demodulator' เลย"
+        },
+        {
+          "t": "Modulator/Demodulator",
+          "why": "ถูกต้อง — ตรงกับสไลด์ 12 ที่ระบุตรง ๆ ว่า Modem = Modulator/Demodulator"
+        },
+        {
+          "t": "Mobile Demodulator",
+          "why": "ผิด — คำว่า 'Mo' ในสไลด์มาจาก Modulator ไม่ใช่ Mobile"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Demodulator เป็นตัวแปลงสัญญาณ (converter) เช่นเดียวกับ Modulator เพียงแต่ทำงานย้อนทิศทางกัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุชัดว่า demodulator เป็น 'a reverse process of modulation → not a converter' นั่นคือมันไม่ใช่ตัวแปลงสัญญาณโดยตรง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ตามสไลด์ demodulator คือกระบวนการย้อนกลับของมอดูเลต แต่ไม่ใช่ตัวแปลง (converter) และไม่มีการสุ่มตัวอย่างสัญญาณ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดคือเทคนิคการมอดูเลตที่สไลด์ระบุว่า modulator ใช้ได้?",
+      "options": [
+        {
+          "t": "RSA, AES, SHA, MD5",
+          "why": "ผิด — เป็นอัลกอริทึมเข้ารหัส/แฮชข้อมูล ไม่ใช่เทคนิคมอดูเลตสัญญาณ"
+        },
+        {
+          "t": "TCP, UDP, IP, ICMP",
+          "why": "ผิด — เป็นโพรโทคอลเครือข่ายชั้นต่าง ๆ ไม่ใช่เทคนิคการมอดูเลตสัญญาณ"
+        },
+        {
+          "t": "HTTP, FTP, SMTP, DNS",
+          "why": "ผิด — เป็นโพรโทคอลระดับแอปพลิเคชัน ไม่เกี่ยวกับการมอดูเลตสัญญาณทางกายภาพ"
+        },
+        {
+          "t": "ASK, FSK, PSK, QAM",
+          "why": "ถูกต้อง — ตรงกับสไลด์ 14 ที่ระบุ modulation technique ไว้ 4 แบบนี้พอดี"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 สูตรแชนนอน — คำนวณความเร็วสูงสุดของลิงก์ + วิวัฒนาการมาตรฐานโมเด็ม</h3>
+
+<p><strong>Shannon's Formula (สูตรแชนนอน)</strong> ตอบคำถามว่า "ลิงก์นี้ส่งข้อมูลได้เร็วที่สุดกี่ bps" โดยดูจาก 2 ปัจจัย: ความกว้างของช่องสัญญาณ (bandwidth) และความสะอาดของสัญญาณเทียบกับสัญญาณรบกวน (signal-to-noise ratio)</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>คิดเหมือนถนน — <strong>bandwidth (B)</strong> คือ<u>ความกว้างถนน</u> (มีกี่เลน) ส่วน <strong>S/N</strong> คือ<u>ทัศนวิสัย/สภาพถนน</u> (ยิ่งชัดยิ่งขับเร็วได้โดยไม่ชนกัน) สูตรแชนนอนบอกว่าความเร็วสูงสุดที่ปลอดภัยขึ้นกับทั้งสองอย่างรวมกัน ถนนกว้างแต่หมอกลงจัดก็ยังขับเร็วไม่ได้เท่าไหร่</p>
+</div>
+
+<p>สูตร:</p>
+<p style="text-align:center; font-size:1.15rem"><strong>C = B log<sub>2</sub>(1 + S/N)</strong></p>
+
+<p>ลองแทนค่าตามตัวอย่างในสไลด์ สำหรับสายโทรศัพท์ทั่วไป:</p>
+
+<ul>
+  <li>Bandwidth (B) = <strong>3,000 Hz</strong> (ตรงกับช่วงความถี่ที่ใช้ส่งเสียงทั้งหมด จากหัวข้อ 2)</li>
+  <li>S/N = 35 dB ซึ่งแปลงเป็นอัตราส่วนจริงได้ประมาณ <strong>3,126</strong> (สไลด์ระบุไว้เช่นนี้)</li>
+  <li>ดังนั้น C = 3,000 × log<sub>2</sub>(3,127) = 3,000 × 11.61 ≈ <strong>34.8 Kbps</strong></li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ตัวเลขในสไลด์ไม่ตรงกันเป๊ะ</p>
+  <p>ถ้าคำนวณ 35 dB เป็นอัตราส่วนจริงตามสูตร dB = 10 log<sub>10</sub>(S/N) จะได้ S/N = 10<sup>3.5</sup> ≈ <strong>3,162</strong> ไม่ใช่ 3,126 ตามที่สไลด์เขียนไว้ (ตัวเลขสองชุดนี้คล้ายกันมากจนน่าจะเป็นการสลับหลักตัวเลขในต้นฉบับ) แต่ในขั้นคำนวณสุดท้ายสไลด์ใช้ 3,127 (=3,126+1) สอดคล้องกับตัวเลข 3,126 ที่ให้ไว้ก่อนหน้า ดังนั้นผลลัพธ์ 34.8 Kbps ยัง<u>คำนวณถูกต้องภายในตัวมันเอง</u> เพียงแต่ค่า S/N ต้นทางคลาดเคลื่อนจากการแปลงหน่วย dB เล็กน้อย</p>
+</div>
+
+<p>ความเร็ว 34.8 Kbps ที่คำนวณได้นี้คือ<strong>เพดานทางทฤษฎี</strong> ในทางปฏิบัติมาตรฐานโมเด็มจริงพัฒนาไล่ตามเพดานนี้มาเรื่อย ๆ:</p>
+
+<ul>
+  <li><strong>V.32</strong> — มอดูเลต 32-QAM, 9,600 bps ที่ 2,400 baud (ใช้ 4 บิตแทนข้อมูลต่อสัญลักษณ์)</li>
+  <li><strong>V.32 bis</strong> — มอดูเลต 128-QAM, เร็วขึ้นเป็น 14,400 bps ที่ 2,400 baud เท่าเดิม (ใช้ 6 บิตแทนข้อมูลต่อสัญลักษณ์)</li>
+  <li><strong>V.34 bis</strong> — 28,800-33,600 bps เข้าใกล้เพดานทฤษฎี 34.8 Kbps มาก</li>
+  <li><strong>V.90 / V.92</strong> — แหวกเพดานเดิมด้วยเทคนิคพิเศษ ได้ถึง 56 Kbps ขาดาวน์โหลด (รายละเอียดในหัวข้อ 3.3)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> สังเกตแบบเปรียบเทียบ (นอกสไลด์)</p>
+  <p>V.32 กับ V.32 bis ใช้ <strong>baud rate (จำนวนสัญลักษณ์ต่อวินาที) เท่ากันทุกประการ</strong> คือ 2,400 baud แต่ V.32 bis เร็วกว่าเกือบเท่าตัว เพราะใช้เทคนิค QAM ที่ "ยัด" ข้อมูลได้มากขึ้นต่อสัญลักษณ์เดียว (6 บิตแทน 4 บิต) — เหมือนรถบัสวิ่งความถี่เท่าเดิม แต่จุผู้โดยสารต่อเที่ยวได้มากขึ้น</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: สูตรแชนนอนและมาตรฐานโมเด็ม",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้าลิงก์มี bandwidth 3,000 Hz และ S/N (อัตราส่วนจริง ไม่ใช่ dB) เท่ากับ 3,127 ความเร็วสูงสุดตามสูตรแชนนอนคือกี่ Kbps? (ตอบทศนิยม 1 ตำแหน่ง)",
+      "answer": 34.8,
+      "tol": 0.3,
+      "unit": "Kbps",
+      "explain": "C = B log2(1+S/N) = 3000 × log2(3128) ≈ 3000 × 11.61 ≈ 34,830 bps ≈ 34.8 Kbps ตรงกับตัวอย่างในสไลด์",
+      "wrongHint": "อย่าลืมบวก 1 เข้ากับ S/N ก่อนเข้าล็อก (สูตรคือ log2(1+S/N) ไม่ใช่ log2(S/N) เฉย ๆ) และอย่าลืมคูณด้วย B=3000 ตอนท้าย"
+    },
+    {
+      "type": "mc",
+      "q": "V.32 กับ V.32 bis มี baud rate เท่ากันที่ 2,400 baud แต่ V.32 bis ส่งข้อมูลได้เร็วกว่าเกือบเท่าตัว เพราะอะไร?",
+      "options": [
+        {
+          "t": "V.32 bis ใช้เทคนิค QAM ที่แทนข้อมูลได้หลายบิตต่อสัญลักษณ์มากกว่า (128-QAM ให้ 6 บิต เทียบกับ 32-QAM ให้ 4 บิต)",
+          "why": "ถูกต้อง — ตรงกับตารางในสไลด์ 16: V.32 ใช้ 32-QAM (4 บิต/สัญลักษณ์) ส่วน V.32 bis ใช้ 128-QAM (6 บิต/สัญลักษณ์) ที่ baud rate เท่ากัน"
+        },
+        {
+          "t": "V.32 bis ใช้สายโทรศัพท์คนละเส้นที่มีคุณภาพดีกว่า",
+          "why": "ผิด — ทั้งสองมาตรฐานใช้สายโทรศัพท์แบบเดียวกัน ความเร็วต่างกันเป็นเรื่องของเทคนิคมอดูเลต ไม่ใช่คุณภาพสาย"
+        },
+        {
+          "t": "V.32 bis บีบอัดข้อมูลด้วยซอฟต์แวร์ก่อนส่ง",
+          "why": "ผิด — สไลด์ไม่ได้พูดถึงการบีบอัดข้อมูล ความต่างของความเร็วมาจากเทคนิคมอดูเลตที่ต่างกันล้วน ๆ"
+        },
+        {
+          "t": "V.32 bis ส่งสัญญาณเร็วกว่าเป็นจำนวนสัญลักษณ์ต่อวินาทีที่มากกว่า",
+          "why": "ผิด — baud rate ทั้งสองมาตรฐานเท่ากันที่ 2,400 baud ตามตาราง ความต่างอยู่ที่จำนวนบิตต่อสัญลักษณ์ ไม่ใช่จำนวนสัญลักษณ์ต่อวินาที"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ความเร็ว 34.8 Kbps ที่คำนวณจากสูตรแชนนอนคือความเร็วสูงสุดตามทฤษฎีของลิงก์ ไม่ใช่ความเร็วที่โมเด็มรุ่นแรก ๆ ทำได้จริงในทันที",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สูตรแชนนอนให้ 'เพดานทฤษฎี' มาตรฐานโมเด็มจริง (V.32, V.32 bis, V.34 bis) ค่อย ๆ พัฒนาไล่ตามเพดานนี้ทีละขั้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — 34.8 Kbps เป็นเพดานทางทฤษฎีที่คำนวณจากสูตรแชนนอน ไม่ใช่ความเร็วที่มาตรฐานโมเด็มรุ่นแรก ๆ ทำได้ทันที ต้องพัฒนาไล่ตามหลายรุ่นกว่าจะเข้าใกล้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 PCM Quantization และทำไมโมเด็ม 56K อัปโหลด/ดาวน์โหลดไม่เท่ากัน</h3>
+
+<p>ก่อนจะส่งเสียงพูด (อนาล็อก) ผ่านเครือข่ายโทรศัพท์ยุคใหม่ที่เป็นดิจิทัลข้างในแล้ว ระบบต้องแปลงเสียงเป็นตัวเลขก่อนด้วยเทคนิคที่เรียกว่า <strong>PCM (Pulse Code Modulation)</strong> ขั้นตอนสำคัญขั้นหนึ่งคือ <strong>Quantization (การควอนไทซ์)</strong>:</p>
+
+<ul>
+  <li>แปลงค่าต่อเนื่อง (continuous values) ของสัญญาณอนาล็อก ให้เป็น<strong>ค่าไม่ต่อเนื่องจำนวนจำกัด (finite discrete values)</strong></li>
+  <li>เหมือนการ<u>ปัดเศษ</u>ค่าจริงที่มีทศนิยมไม่รู้จบ ให้เหลือเป็น "ขั้นบันได" ที่นับจำนวนได้</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 500 320" role="img" aria-labelledby="fig-quant">
+  <title id="fig-quant">กราฟเปรียบเทียบสัญญาณต่อเนื่อง (เส้นตรง) กับสัญญาณควอนไทซ์ (ขั้นบันได)</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <line x1="60" y1="270" x2="460" y2="270" stroke="currentColor" stroke-opacity=".5"/>
+    <line x1="60" y1="270" x2="60" y2="18" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="260" y="312" text-anchor="middle">Input</text>
+    <text x="25" y="150" text-anchor="middle" transform="rotate(-90 25 150)">Output</text>
+
+    <line x1="60" y1="270" x2="459" y2="25" stroke="var(--fg-soft)" stroke-width="1.5" stroke-dasharray="4 3"/>
+
+    <path d="M60 270
+      L 88 270 L 88 235 L 145 235 L 145 200 L 202 200 L 202 165
+      L 260 165 L 260 130 L 317 130 L 317 95 L 374 95 L 374 60 L 432 60
+      L 432 25 L 459 25"
+      fill="none" stroke="var(--bad)" stroke-width="3"/>
+
+    <text x="55" y="235" text-anchor="end" font-size="11">1</text>
+    <text x="55" y="200" text-anchor="end" font-size="11">2</text>
+    <text x="55" y="165" text-anchor="end" font-size="11">3</text>
+    <text x="55" y="130" text-anchor="end" font-size="11">4</text>
+    <text x="55" y="95" text-anchor="end" font-size="11">5</text>
+    <text x="55" y="60" text-anchor="end" font-size="11">6</text>
+
+    <text x="60" y="290" text-anchor="middle" font-size="11">0</text>
+    <text x="117" y="290" text-anchor="middle" font-size="11">1</text>
+    <text x="174" y="290" text-anchor="middle" font-size="11">2</text>
+    <text x="231" y="290" text-anchor="middle" font-size="11">3</text>
+    <text x="288" y="290" text-anchor="middle" font-size="11">4</text>
+    <text x="345" y="290" text-anchor="middle" font-size="11">5</text>
+    <text x="402" y="290" text-anchor="middle" font-size="11">6</text>
+    <text x="459" y="290" text-anchor="middle" font-size="11">7</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 17 — เส้นประคือค่าจริงที่ต่อเนื่อง (เช่น 3.4, 3.7 ก็มีค่าได้) เส้นทึบสีแดงคือค่าที่ควอนไทซ์แล้ว ถูกปัดให้เหลือเป็นขั้นบันไดจำนวนจำกัด ผลต่างระหว่างเส้นทั้งสองคือ quantization error</figcaption>
+</figure>
+
+<p>ความคลาดเคลื่อนที่เกิดจากการปัดนี้เรียกว่า <strong>Quantization Error</strong> ยิ่งใช้จำนวนบิตต่อตัวอย่าง (n<sub>b</sub>) มาก ยิ่งมีขั้นบันไดละเอียดขึ้น ความคลาดเคลื่อนก็ยิ่งน้อยลง ความสัมพันธ์นี้มีสูตรประมาณเรียกว่า <strong>6 dB/bit approximation</strong>:</p>
+
+<p style="text-align:center; font-size:1.1rem"><strong>SNR<sub>dB</sub> = 6.02 n<sub>b</sub> + 1.76</strong></p>
+
+<p>ลองคำนวณ: ถ้า PCM มาตรฐานใช้ <strong>n<sub>b</sub> = 8 บิตต่อตัวอย่าง</strong> (ค่าที่ใช้จริงในระบบโทรศัพท์ ตามหัวข้อ T-lines ด้านล่าง) จะได้ SNR ≈ 6.02×8 + 1.76 = 48.16 + 1.76 = <strong>49.92 dB</strong> — ยิ่งบิตเยอะ สัญญาณรบกวนจากการปัดยิ่งน้อยลงตามสัดส่วนคงที่ประมาณ 6 dB ต่อบิตที่เพิ่มขึ้น</p>
+
+<h4>ทำไมโมเด็ม 56K ถึง "ไม่สมมาตร" — ดาวน์โหลดเร็วกว่าอัปโหลด</h4>
+
+<p>โมเด็ม 56K รองรับความเร็ว<strong>ขาดาวน์โหลด 56 kbps</strong> แต่<strong>ขาอัปโหลดถูกจำกัดไว้แค่ราว 33.6 kbps เท่านั้น</strong> — ทั้งที่เป็นสายเส้นเดียวกัน! เหตุผลอยู่ที่ว่าสัญญาณสองทิศทางผ่าน PCM quantization ไม่เท่ากัน:</p>
+
+<ul>
+  <li><strong>ขาดาวน์โหลด (ISP → คุณ)</strong> — ฝั่ง ISP เชื่อมต่อกับเครือข่ายโทรศัพท์แบบ<strong>ดิจิทัลล้วน</strong> (ไม่ผ่านการแปลงเป็นอนาล็อกแล้วกลับมาดิจิทัลอีกรอบ) จึง<u>ไม่มี quantization noise</u> เพิ่มเข้ามา</li>
+  <li><strong>ขาอัปโหลด (คุณ → ISP)</strong> — สัญญาณจากบ้านคุณต้องผ่าน<strong>โมเด็มอนาล็อกจริง</strong> ที่ต้องแปลงเป็นดิจิทัลด้วย PCM ซึ่งมี<u>quantization noise เข้ามาจำกัดความเร็วสูงสุดไว้</u></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>เหมือนถนนขาไปเป็น<u>ทางลาดยางเรียบ</u> (ข้อมูลจาก ISP วิ่งเป็นดิจิทัลตลอดทาง ไม่ต้องแปลงสัญญาณ) ส่วนขากลับเป็น<u>ทางลูกรังที่มีหลุมบ่อ</u> (ข้อมูลจากคุณต้องผ่านการแปลงเป็นอนาล็อกแล้วปัดเศษกลับเป็นดิจิทัลอีกที ทำให้มี "หลุมบ่อ" คือ quantization noise) รถ (ข้อมูล) จึงวิ่งขากลับได้ช้ากว่าขาไปเสมอ</p>
+</div>
+
+<h4>T Lines — เมื่อเสียงหลายสายถูกยำรวมเป็นสายเดียวความเร็วสูง</h4>
+
+<p>ในเครือข่ายโทรศัพท์จริง เสียงจากหลายคู่สายถูกแปลงเป็นดิจิทัลด้วย PCM แล้ว<strong>รวมกัน (multiplex)</strong> ส่งผ่านสายความเร็วสูงเส้นเดียว เรียกว่า <strong>T-line</strong> ตัวอย่างที่นิยมที่สุดคือ <strong>T-1</strong>:</p>
+
+<ul>
+  <li>รับเสียงจาก <strong>24 voice channels</strong> พร้อมกัน</li>
+  <li>แต่ละช่องสุ่มตัวอย่างที่ <strong>8,000 samples/s</strong> โดยใช้ <strong>8 bits ต่อตัวอย่าง</strong> → แต่ละช่องได้ 8,000 × 8 = <strong>64,000 bps</strong></li>
+  <li>รวม 24 ช่อง: 24 × 64,000 = 1,536,000 bps บวก <strong>overhead 8,000 bps</strong> (บิตกำกับเฟรม) → ได้ผลรวม <strong>1,544,000 bps = 1.544 Mbps</strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 280" role="img" aria-labelledby="fig-t1">
+  <title id="fig-t1">แผนภาพ T-1 line รวม 24 ช่องเสียงผ่าน TDM</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <g>
+      <text x="30" y="45" font-size="12">ช่อง 1</text>
+      <rect x="90" y="30" width="60" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+      <text x="120" y="48" text-anchor="middle" font-size="11">PCM</text>
+
+      <text x="30" y="115" font-size="12">ช่อง 2</text>
+      <rect x="90" y="100" width="60" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+      <text x="120" y="118" text-anchor="middle" font-size="11">PCM</text>
+
+      <text x="30" y="150" font-size="18">⋮</text>
+
+      <text x="30" y="225" font-size="12">ช่อง 24</text>
+      <rect x="90" y="210" width="60" height="28" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+      <text x="120" y="228" text-anchor="middle" font-size="11">PCM</text>
+    </g>
+
+    <path d="M150 44 L 260 44" stroke="currentColor" stroke-opacity=".5"/>
+    <path d="M150 114 L 260 114" stroke="currentColor" stroke-opacity=".5"/>
+    <path d="M150 224 L 260 224" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="205" y="35" text-anchor="middle" font-size="10">64,000 bps</text>
+
+    <polygon points="260,10 260,250 320,220 320,40" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="290" y="135" text-anchor="middle" fill="var(--accent)" transform="rotate(-90 290 135)">TDM</text>
+
+    <path d="M320 130 L 460 130" stroke="var(--accent)" stroke-width="3" marker-end="url(#ar4)"/>
+    <text x="390" y="115" text-anchor="middle" fill="var(--accent)" font-size="11">T-1 line</text>
+    <text x="390" y="170" text-anchor="middle" font-size="12">1.544 Mbps</text>
+    <text x="390" y="186" text-anchor="middle" font-size="11" fill="var(--fg-soft)">(24×64 kbps + 8 kbps overhead)</text>
+  </g>
+  <defs>
+    <marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/>
+    </marker>
+  </defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 20 — 24 ช่องเสียงแต่ละช่องถูกแปลงเป็นดิจิทัลด้วย PCM (64,000 bps/ช่อง) แล้วรวมกันผ่าน TDM (Time Division Multiplexing) เป็นสาย T-1 เส้นเดียวความเร็ว 1.544 Mbps</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 3</p>
+  <ul>
+    <li>โมเด็ม = Modulator + Demodulator แปลงสัญญาณดิจิทัล↔อนาล็อก โดย modulator ใช้เทคนิค ASK/FSK/PSK/QAM</li>
+    <li>สูตรแชนนอน C = B log₂(1+S/N) ให้เพดานความเร็วทางทฤษฎีของลิงก์ — สำหรับสายโทรศัพท์ทั่วไปคือ ~34.8 Kbps</li>
+    <li>PCM quantization ปัดค่าอนาล็อกต่อเนื่องให้เป็นขั้นบันไดดิจิทัล ยิ่งบิตเยอะยิ่งแม่นยำ (ราว 6 dB ต่อบิต)</li>
+    <li>โมเด็ม 56K ดาวน์โหลดเร็วกว่าอัปโหลด เพราะขาอัปโหลดต้องผ่าน quantization noise จากการแปลงอนาล็อก ส่วนขาดาวน์โหลดเป็นดิจิทัลล้วนจาก ISP</li>
+    <li>T-1 line รวม 24 ช่องเสียง (64 kbps/ช่อง) ผ่าน TDM ได้ความเร็วรวม 1.544 Mbps</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: PCM Quantization, 56K Modem และ T-Lines",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมโมเด็ม 56K ถึงดาวน์โหลด (56 kbps) ได้เร็วกว่าอัปโหลด (~33.6 kbps) ทั้งที่ใช้สายเส้นเดียวกัน?",
+      "options": [
+        {
+          "t": "เพราะ ISP จงใจจำกัดความเร็วขาอัปโหลดเพื่อประหยัดต้นทุน",
+          "why": "ผิด — สไลด์ไม่ได้พูดถึงการจำกัดโดยเจตนาทางธุรกิจ สาเหตุเป็นเรื่องทางเทคนิคของ quantization noise"
+        },
+        {
+          "t": "เพราะขาอัปโหลดต้องผ่านการแปลงเป็นอนาล็อกที่บ้านผู้ใช้ ซึ่งมี quantization noise จำกัดความเร็วไว้ ต่างจากขาดาวน์โหลดที่เป็นดิจิทัลล้วนจาก ISP",
+          "why": "ถูกต้อง — สไลด์ 19 อธิบายตรงนี้ชัดเจน: downlink ไม่มี quantization noise เพราะเป็นดิจิทัลล้วนจาก ISP ส่วน uplink ถูกจำกัดเพราะ quantization noise จากการแปลงสัญญาณที่บ้านผู้ใช้"
+        },
+        {
+          "t": "เพราะเสาสัญญาณโทรศัพท์อยู่ใกล้ ISP มากกว่าบ้านผู้ใช้เสมอ",
+          "why": "ผิด — ไม่เกี่ยวกับระยะทางทางกายภาพ แต่เป็นเรื่องของ quantization noise ที่เกิดจากขั้นตอนแปลงสัญญาณ"
+        },
+        {
+          "t": "เพราะไฟล์ที่ดาวน์โหลดมักมีขนาดเล็กกว่าไฟล์ที่อัปโหลด",
+          "why": "ผิด — ขนาดไฟล์ไม่เกี่ยวกับข้อจำกัดความเร็วสูงสุดของลิงก์ ซึ่งเป็นข้อจำกัดทางกายภาพของสัญญาณ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "T-1 line รวม 24 ช่องเสียง แต่ละช่อง 64,000 bps บวก overhead 8,000 bps รวมเป็นกี่ Mbps?",
+      "answer": 1.544,
+      "tol": 0.005,
+      "unit": "Mbps",
+      "explain": "24 × 64,000 = 1,536,000 บวก overhead 8,000 = 1,544,000 bps = 1.544 Mbps ตรงกับที่สไลด์ระบุ",
+      "wrongHint": "อย่าลืมบวก overhead 8,000 bps เข้าไปหลังคูณ 24×64,000 — ถ้าลืมจะได้ 1.536 Mbps ซึ่งไม่ตรงกับตัวเลขที่สไลด์ให้"
+    },
+    {
+      "type": "tf",
+      "q": "Quantization error เกิดจากการแปลงสัญญาณอนาล็อกต่อเนื่องให้เป็นค่าดิจิทัลจำนวนจำกัด และยิ่งใช้บิตต่อตัวอย่างมากขึ้น ค่าความคลาดเคลื่อนก็ยิ่งน้อยลง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตรงกับนิยาม quantization error และสูตร 6 dB/bit approximation ที่ SNR เพิ่มขึ้นตามจำนวนบิตต่อตัวอย่าง (nb) ที่มากขึ้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — quantization error เกิดจากการปัดค่าต่อเนื่องเป็นค่าจำกัดจริง และสูตร SNR=6.02nb+1.76 แสดงว่ายิ่งบิตเยอะ SNR ยิ่งสูงขึ้น (ความคลาดเคลื่อนยิ่งน้อยลง)"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> Digital Subscriber Line (DSL)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>เข้าใจว่าทำไม ADSL ถึงเรียกว่า "asymmetric" และเหมาะกับใคร</li>
+    <li>รู้ว่าสาย DSL เส้นเดียวแบ่งพื้นที่ความถี่ให้เสียง/อัปโหลด/ดาวน์โหลดอย่างไร</li>
+    <li>รู้จักอุปกรณ์จริงที่ใช้ (splitter, ADSL modem, DSLAM) และตระกูล DSL อื่น ๆ</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 ADSL คืออะไร — ทำไมเรียก "Asymmetric"</h3>
+
+<p>DSL (Digital Subscriber Line) ให้ความเร็วสูงกว่า dial-up มาก โดย<u>ใช้สายทองแดงเส้นเดิม</u> (local loop จากหัวข้อ 1.3) — ต่างจาก dial-up ตรงที่ local loop รองรับ bandwidth ได้ถึง <strong>1.1 MHz</strong> ไม่ใช่แค่ 4 kHz แบบที่ใช้โทรศัพท์ธรรมดา DSL จึงยัดข้อมูลเข้าไปได้เยอะกว่ามาก โดยไม่ต้องเดินสายใหม่เลย</p>
+
+<p>เวอร์ชันที่ใช้ตามบ้านทั่วไปคือ <strong>ADSL (Asymmetric DSL)</strong> ลักษณะสำคัญ:</p>
+
+<ul>
+  <li><strong>Downstream bit rate &gt; upstream bit rate</strong> — ขาดาวน์โหลดเร็วกว่าขาอัปโหลดเสมอ (นี่คือที่มาของคำว่า "asymmetric" แปลว่าไม่สมมาตร)</li>
+  <li>ออกแบบมาสำหรับ<strong>ผู้ใช้ตามบ้าน (residential)</strong> — <u>ไม่เหมาะกับธุรกิจ</u> ที่มักต้องอัปโหลดเยอะพอ ๆ กับดาวน์โหลด</li>
+  <li>ระยะทางจำกัด <strong>~18,000 ฟุต</strong> (ประมาณ 5.5 กม.) จาก Central Office</li>
+  <li>อัตราข้อมูลจริง<strong>ปรับตามสภาพสายจริง</strong> — สายยิ่งไกล/เก่า ยิ่งได้ความเร็วต่ำกว่าตัวเลขสูงสุดตามทฤษฎี</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>ลองนึกถนนเข้า-ออกเมืองใหญ่ช่วงเช้า — <u>ขาเข้าเมือง 4 เลน</u> เพราะคนส่วนใหญ่เข้ามาทำงาน/เรียน ส่วน<u>ขาออกเมือง 1 เลน</u>ก็พอเพราะคนออกน้อยกว่าตอนเช้า ADSL ก็ออกแบบตามพฤติกรรมจริงแบบนี้: คนทั่วไป<strong>โหลดเว็บ ดูวิดีโอ โหลดไฟล์ (downstream)</strong> บ่อยกว่า<strong>อัปโหลดไฟล์ ส่งอีเมลแนบใหญ่ (upstream)</strong> มาก จึงจัดสรร "เลน" ให้ไม่เท่ากันโดยตั้งใจ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ADSL คืออะไร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม ADSL ถึงไม่เหมาะกับธุรกิจตามที่สไลด์ระบุ?",
+      "options": [
+        {
+          "t": "เพราะ ADSL รองรับระยะทางได้ไม่เกิน 100 เมตรเท่านั้น",
+          "why": "ผิด — สไลด์ระบุระยะทางจำกัดไว้ที่ ~18,000 ฟุต (ราว 5.5 กม.) ไม่ใช่ 100 เมตร"
+        },
+        {
+          "t": "เพราะ ADSL ใช้ได้กับโทรศัพท์บ้านรุ่นเก่าเท่านั้น",
+          "why": "ผิด — ไม่มีข้อมูลนี้ในสไลด์ เหตุผลที่แท้จริงคือความไม่สมมาตรของความเร็ว"
+        },
+        {
+          "t": "เพราะ downstream เร็วกว่า upstream มาก ขณะที่ธุรกิจมักต้องการอัปโหลดเยอะพอ ๆ กับดาวน์โหลด",
+          "why": "ถูกต้อง — ตรงกับสไลด์: ADSL เป็น asymmetric (downstream>upstream) ออกแบบมาสำหรับ residential ไม่เหมาะกับ business"
+        },
+        {
+          "t": "เพราะ ADSL ใช้สายไฟเบอร์ซึ่งธุรกิจไม่มีติดตั้งอยู่แล้ว",
+          "why": "ผิด — ADSL ใช้สายทองแดง (local loop) เส้นเดิมที่มีอยู่แล้ว ไม่ใช่ไฟเบอร์"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "ตามสไลด์ ADSL รองรับระยะทางจากบ้านผู้ใช้ถึง Central Office ได้ไกลสุดประมาณกี่ฟุต?",
+      "answer": 18000,
+      "tol": 500,
+      "unit": "ฟุต",
+      "explain": "สไลด์ระบุตรง ๆ ว่า 'The distance limit is ~18,000 feet'",
+      "wrongHint": "อย่าสับสนกับตัวเลข bandwidth (1.1 MHz) ซึ่งเป็นคนละหน่วยกัน คำถามนี้ถามระยะทางเป็นฟุต"
+    },
+    {
+      "type": "tf",
+      "q": "อัตราข้อมูลจริงของ ADSL คงที่เสมอไม่ว่าสายจะยาวหรือเก่าแค่ไหน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่า 'The system uses a data rate based on the condition of the local loop line' คือปรับตามสภาพสายจริง ไม่ใช่ค่าคงที่"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — อัตราข้อมูลจริงของ ADSL ขึ้นกับสภาพสาย (ระยะทาง/คุณภาพ) ไม่คงที่ตามที่สไลด์ระบุ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 แบ่งแบนด์วิดท์อย่างไร — Voice, Upstream, Downstream อยู่คนละโซนความถี่</h3>
+
+<p>ADSL ใช้เทคนิค <strong>DMT (Discrete Multi-Tone Modulation)</strong> ซึ่งอิงหลักการเดียวกับ <strong>OFDM (Orthogonal Frequency-Division Multiplexing)</strong> — แบ่งแบนด์วิดท์ทั้งหมดของสาย (0-1.1 MHz) ออกเป็น <strong>256 ช่องสัญญาณ (channel)</strong> ช่องละ <strong>4.312 kHz</strong> แต่ละช่องมอดูเลตข้อมูลแยกกันด้วย QAM</p>
+
+<p>256 ช่องนี้ถูกจัดสรรเป็น 4 โซนตามหน้าที่:</p>
+
+<ul>
+  <li><strong>Voice</strong> — channel 0 (ใช้สำหรับเสียงเหมือนสายโทรศัพท์ปกติ)</li>
+  <li><strong>Idle (ไม่ใช้งาน)</strong> — channels 1-5 (กันชน ป้องกันเสียง/ข้อมูลรบกวนกัน เหมือนหลักการเว้นขอบในหัวข้อ 2)</li>
+  <li><strong>Upstream</strong> — channels 6-30 (24 data channel + 1 control channel) อัตราสูงสุดตามทฤษฎี 1.44 Mbps จริง 64 Kbps – 1 Mbps</li>
+  <li><strong>Downstream</strong> — channels 31-255 (224 data channel + 1 control channel) อัตราสูงสุดตามทฤษฎี 13.4 Mbps จริง 500 Kbps – 8 Mbps</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-dsl-band">
+  <title id="fig-dsl-band">แผนภาพแบ่งแบนด์วิดท์ของ ADSL ตามความถี่</title>
+  <g font-family="inherit" font-size="12.5" fill="currentColor">
+    <line x1="50" y1="200" x2="720" y2="200" stroke="currentColor" stroke-opacity=".5"/>
+    <path d="M720 200 l -10 -5 v10 z" fill="currentColor" opacity=".5"/>
+
+    <rect x="60" y="150" width="16" height="50" fill="var(--warn)"/>
+    <text x="68" y="130" text-anchor="middle" font-size="11">Voice</text>
+
+    <rect x="90" y="120" width="70" height="80" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="125" y="100" text-anchor="middle" font-size="11" fill="var(--info)">Upstream</text>
+    <text x="125" y="165" text-anchor="middle" font-size="10">ช่อง 6-30</text>
+
+    <rect x="200" y="90" width="480" height="110" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="440" y="72" text-anchor="middle" fill="var(--accent)">Downstream — ช่อง 31-255</text>
+    <text x="440" y="150" text-anchor="middle" font-size="12">224 data channel + 1 control</text>
+
+    <text x="60" y="220" text-anchor="middle" font-size="11">0</text>
+    <text x="76" y="220" text-anchor="middle" font-size="11">4</text>
+    <text x="92" y="220" text-anchor="middle" font-size="11">26</text>
+    <text x="160" y="220" text-anchor="middle" font-size="11">108</text>
+    <text x="200" y="220" text-anchor="middle" font-size="11">138</text>
+    <text x="680" y="220" text-anchor="middle" font-size="11">1104</text>
+    <text x="710" y="220" font-size="11">kHz</text>
+
+    <path d="M76 235 L 90 235" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="83" y="248" text-anchor="middle" font-size="10" fill="var(--fg-soft)">idle</text>
+    <path d="M160 235 L 200 235" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="180" y="248" text-anchor="middle" font-size="10" fill="var(--fg-soft)">idle</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 23/26 — Voice อยู่ต้นสุด (0-4 kHz) ตามด้วยช่วงกันชน แล้วเป็น Upstream (26-108 kHz แคบ) เว้นกันชนอีกครั้ง แล้วเป็น Downstream (138-1104 kHz กว้างกว่า upstream มาก) — ความกว้างของโซน downstream ที่มากกว่าคือเหตุผลที่ดาวน์โหลดเร็วกว่าอัปโหลด</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ลองคำนวณเทียบสัดส่วน (นอกสไลด์)</p>
+  <p>Upstream กว้าง 108-26 = <strong>82 kHz</strong> ส่วน Downstream กว้าง 1104-138 = <strong>966 kHz</strong> — downstream กว้างกว่า upstream ถึง<u>ประมาณ 11.8 เท่า</u> ตัวเลขนี้แหละคือรากของความไม่สมมาตร (asymmetric) ที่พูดถึงในหัวข้อ 4.1 ไม่ใช่แค่ชื่อเรียกลอย ๆ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การแบ่งแบนด์วิดท์ ADSL",
+  "questions": [
+    {
+      "type": "num",
+      "q": "โซน downstream ของ ADSL กว้างกี่ kHz (จาก 138 kHz ถึง 1104 kHz)?",
+      "answer": 966,
+      "tol": 2,
+      "unit": "kHz",
+      "explain": "1104 - 138 = 966 kHz",
+      "wrongHint": "ระวังอย่าลบผิดทิศ (1104-138 ไม่ใช่ 138-1104) และอย่าลืมว่าจุดเริ่มต้นคือ 138 ไม่ใช่ 0"
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดคือเหตุผลที่ทำให้ ADSL เรียกว่า 'Asymmetric' — เลือกได้มากกว่า 1 ข้อ",
+      "options": [
+        {
+          "t": "ใช้เทคนิคมอดูเลตคนละแบบระหว่างขาขึ้นกับขาลง",
+          "why": "ผิด — ทั้ง upstream และ downstream ใช้เทคนิค DMT/QAM แบบเดียวกันทั้งคู่ ต่างกันแค่จำนวนช่องสัญญาณที่จัดสรรให้"
+        },
+        {
+          "t": "ออกแบบมาสำหรับผู้ใช้ residential ที่ดาวน์โหลดเยอะกว่าอัปโหลดตามพฤติกรรมการใช้งานจริง",
+          "why": "ถูก — ตรงกับเหตุผลเชิงการออกแบบที่อธิบายไว้ในหัวข้อ 4.1"
+        },
+        {
+          "t": "โซน downstream (ช่อง 31-255) กว้างกว่าโซน upstream (ช่อง 6-30) มาก ทำให้ดาวน์โหลดได้เร็วกว่าโดยธรรมชาติ",
+          "why": "ถูก — คำนวณได้จริงว่า downstream กว้างกว่า upstream เกือบ 12 เท่า"
+        },
+        {
+          "t": "ระยะทางสายของขาอัปโหลดกับขาดาวน์โหลดยาวไม่เท่ากัน",
+          "why": "ผิด — เป็นสายเส้นเดียวกัน (local loop เดียวกัน) ระยะทางเท่ากันทั้งสองทิศทาง ความไม่สมมาตรมาจากการแบ่งความถี่ ไม่ใช่ระยะทาง"
+        }
+      ],
+      "correct": [
+        1,
+        2
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ช่องสัญญาณ (channel) หมายเลข 0 ใน DMT ของ ADSL ถูกใช้สำหรับอะไร?",
+      "options": [
+        {
+          "t": "Control channel ของฝั่ง downstream",
+          "why": "ผิด — control channel ของ downstream อยู่ในช่วง 31-255 ไม่ใช่ channel 0"
+        },
+        {
+          "t": "Idle channel สำหรับกันชน",
+          "why": "ผิด — idle channel อยู่ที่ channel 1-5 ไม่ใช่ channel 0"
+        },
+        {
+          "t": "Upstream data channel แรก",
+          "why": "ผิด — upstream เริ่มที่ channel 6 ไม่ใช่ channel 0"
+        },
+        {
+          "t": "Voice (เสียงพูด)",
+          "why": "ถูกต้อง — สไลด์ระบุ 'Voice - Channel 0' ตรงตัว"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 อุปกรณ์จริงที่บ้าน — Splitter, ADSL Modem, DSLAM + ตระกูล DSL อื่น ๆ</h3>
+
+<p>ที่บ้านผู้ใช้ ต้องมีอุปกรณ์แยกสัญญาณ voice กับ data ออกจากกัน เพราะสายเข้าบ้านเป็น local loop เส้นเดียว:</p>
+
+<ul>
+  <li><strong>Splitter</strong> — แยกสัญญาณจาก local loop เป็น 2 ทาง ด้วย <strong>low-pass filter</strong> (ปล่อยความถี่ต่ำผ่าน → ไปโทรศัพท์) และ <strong>high-pass filter</strong> (ปล่อยความถี่สูงผ่าน → ไป ADSL modem)</li>
+  <li><strong>ADSL modem</strong> — แปลงสัญญาณ data จาก splitter ให้คอมพิวเตอร์/router ใช้งานได้</li>
+</ul>
+
+<p>ฝั่งผู้ให้บริการที่ Central Office ก็มีอุปกรณ์คู่กัน คือ <strong>DSLAM (DSL Access Multiplexer)</strong> — อุปกรณ์ที่<u>รวมสัญญาณ DSL จากผู้ใช้หลายรายเข้าด้วยกัน</u> แล้วแยกส่งต่อ: เสียงกลับเข้าเครือข่ายโทรศัพท์ปกติ ส่วนข้อมูล (packetized data) ส่งต่อไปยังอินเทอร์เน็ต — พูดง่าย ๆ DSLAM คือ splitter เวอร์ชันฝั่งผู้ให้บริการ ที่ทำหน้าที่รวมคนหลายคนด้วย</p>
+
+<p>นอกจาก ADSL แล้ว ยังมีตระกูล DSL แบบอื่นที่ออกแบบมาต่างจุดประสงค์กัน:</p>
+
+<ul>
+  <li><strong>HDSL</strong> (High-bit-rate DSL) — เน้นความเร็วสูง</li>
+  <li><strong>VDSL</strong> (Very-high-bit-rate DSL) — เร็วกว่า HDSL อีก แต่ระยะทางสั้นกว่า</li>
+  <li><strong>SDSL</strong> (Symmetric DSL) — <u>ข้อยกเว้นของตระกูลนี้</u>: upstream กับ downstream เร็วเท่ากัน เหมาะกับธุรกิจที่ต้องอัปโหลดเยอะ (ตรงข้ามกับ ADSL ที่ asymmetric)</li>
+  <li><strong>ADSL2 / ADSL2+</strong> — พัฒนาต่อจาก ADSL เดิม ขยายช่วงความถี่ downstream ออกไปถึง 2.2 MHz (จากเดิม 1.1 MHz) ทำให้เร็วขึ้นอีก</li>
+</ul>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 4</p>
+  <ul>
+    <li>ADSL = Asymmetric DSL ใช้สายทองแดงเดิมแต่ยัดข้อมูลได้เยอะกว่า dial-up มาก (bandwidth ถึง 1.1 MHz) downstream เร็วกว่า upstream เพราะออกแบบมาสำหรับผู้ใช้บ้าน + โซนความถี่ downstream กว้างกว่าจริง</li>
+    <li>แบ่งแบนด์วิดท์ด้วย DMT เป็น 256 ช่อง: voice (ช่อง 0) → idle → upstream (ช่อง 6-30) → idle → downstream (ช่อง 31-255)</li>
+    <li>ที่บ้านใช้ splitter + ADSL modem ที่ CO ใช้ DSLAM รวมสัญญาณจากผู้ใช้หลายคน</li>
+    <li>ตระกูล DSL อื่น: HDSL, VDSL, SDSL (สมมาตร — ข้อยกเว้น), ADSL2/ADSL2+</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: อุปกรณ์ DSL และตระกูล DSL อื่น ๆ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ที่บ้านผู้ใช้ อุปกรณ์ใดทำหน้าที่แยกสัญญาณ voice ออกจาก data ก่อนส่งต่อไปยังโทรศัพท์และ ADSL modem?",
+      "options": [
+        {
+          "t": "Splitter (ใช้ low-pass filter กับ high-pass filter)",
+          "why": "ถูกต้อง — splitter ที่บ้านแยกสัญญาณด้วย low-pass filter (ไปโทรศัพท์) และ high-pass filter (ไป ADSL modem)"
+        },
+        {
+          "t": "CMTS",
+          "why": "ผิด — CMTS เป็นอุปกรณ์ของระบบ Cable TV/cable modem ไม่ใช่ของ DSL"
+        },
+        {
+          "t": "Combiner",
+          "why": "ผิด — Combiner เป็นอุปกรณ์รวมสัญญาณของระบบ cable modem ไม่ใช่ของ DSL"
+        },
+        {
+          "t": "DSLAM",
+          "why": "ผิด — DSLAM อยู่ฝั่งผู้ให้บริการที่ Central Office ไม่ใช่อุปกรณ์ที่บ้านผู้ใช้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "SDSL (Symmetric DSL) ให้ความเร็ว upstream และ downstream เท่ากัน ซึ่งต่างจาก ADSL ที่ downstream เร็วกว่า",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — SDSL คือ 'Symmetric DSL' เป็นข้อยกเว้นของตระกูล DSL ที่ upstream/downstream เท่ากัน ต่างจาก ADSL ที่ asymmetric"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ชื่อ Symmetric DSL บ่งบอกตรงตัวว่า upstream กับ downstream เท่ากัน ซึ่งต่างจาก ADSL (Asymmetric) ที่ downstream เร็วกว่า"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "DSLAM ทำหน้าที่อะไรตามที่สไลด์อธิบาย?",
+      "options": [
+        {
+          "t": "ขยายสัญญาณให้แรงขึ้นทุกระยะ 500 เมตรตามสาย",
+          "why": "ผิด — เป็นหน้าที่ของ amplifier ในระบบ cable TV (หัวข้อ 5) ไม่ใช่ DSLAM"
+        },
+        {
+          "t": "รวบรวมการเชื่อมต่อ DSL จากผู้ใช้หลายรายและเชื่อมต่อเข้ากับเครือข่ายของ ISP",
+          "why": "ถูกต้อง — ตรงกับนิยามในสไลด์: 'A DSLAM is a device that aggregates DSL connections from multiple users and connects them to the ISP's network'"
+        },
+        {
+          "t": "แปลงสัญญาณ FDM เป็น TDM",
+          "why": "ผิด — ไม่มีการแปลงประเภทมัลติเพล็กซ์แบบนี้ในหน้าที่ของ DSLAM ตามสไลด์"
+        },
+        {
+          "t": "แปลงสัญญาณดิจิทัลเป็นอนาล็อกสำหรับโมเด็มหมุนสายโดยเฉพาะ",
+          "why": "ผิด — เป็นหน้าที่ของโมเด็มหมุนสาย (หัวข้อ 3) ไม่ใช่ DSLAM"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> เครือข่าย Cable TV (Cable TV Networks)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>รู้โครงสร้างเครือข่าย Cable TV แบบเดิม และปัญหา "สื่อสารทางเดียว"</li>
+    <li>เข้าใจว่า HFC แก้ปัญหานั้นได้อย่างไร</li>
+    <li>รู้ว่า DOCSIS แบ่งแบนด์คลื่นโคแอกเชียลให้ video/data upstream/downstream อย่างไร</li>
+    <li>เชื่อมโยงไปถึงมือถือ/5G ในฐานะ broadband access technology อีกแบบที่ใช้กันอยู่ทุกวันนี้</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 จากเสาอากาศทีวีสู่สายโคแอกเชียลที่บ้านคุณ</h3>
+
+<p>เครือข่าย Cable TV เดิมทีถูกสร้างมาเพื่อ<strong>ส่งสัญญาณโทรทัศน์ (video)</strong> อย่างเดียว — ภายหลังผู้ให้บริการเห็นว่าโครงสร้างสายที่วางไว้แล้วนำมาทำอินเทอร์เน็ตได้ด้วย จึงขยายธุรกิจมาเป็นผู้ให้บริการอินเทอร์เน็ตควบคู่ไปด้วย</p>
+
+<p>โครงสร้างเครือข่าย Cable TV แบบดั้งเดิม เรียงจากต้นทางถึงบ้านคุณ:</p>
+
+<ol>
+  <li><strong>Picking antenna</strong> — เสารับสัญญาณโทรทัศน์จากดาวเทียม/สถานีส่ง</li>
+  <li><strong>Head end</strong> — ศูนย์กลางที่รวบรวมและกระจายสัญญาณ</li>
+  <li><strong>Coaxial cable</strong> — สายหลักที่พาสัญญาณออกไป ผ่าน <strong>Amplifier (ตัวขยายสัญญาณ)</strong> เป็นระยะ ๆ เพราะสัญญาณอ่อนกำลังลงเมื่อเดินทางไกล (attenuation — เหมือนที่เจอในหัวข้อ 1.2)</li>
+  <li><strong>Splitter</strong> — แยกสายออกเป็นหลายทิศทางเพื่อกระจายไปยังย่านต่าง ๆ</li>
+  <li><strong>Drop cable</strong> ผ่าน <strong>Tap</strong> — สายแยกเข้าบ้านแต่ละหลังจากสายหลักในซอย</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 760 260" role="img" aria-labelledby="fig-catv">
+  <title id="fig-catv">แผนภาพโครงสร้างเครือข่าย Cable TV แบบดั้งเดิม</title>
+  <g font-family="inherit" font-size="11.5" fill="currentColor">
+    <rect x="10" y="90" width="70" height="70" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <text x="45" y="175" text-anchor="middle">เสารับสัญญาณ</text>
+    <path d="M45 90 l-15 -20 M45 90 l15 -20" stroke="currentColor" stroke-opacity=".5"/>
+
+    <rect x="110" y="105" width="90" height="40" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <text x="155" y="130" text-anchor="middle">Head end</text>
+
+    <path d="M80 125 L 110 125" stroke="currentColor" stroke-opacity=".5" marker-end="url(#arc)"/>
+    <path d="M200 125 L 420 125" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arc)"/>
+    <text x="310" y="88" text-anchor="middle" fill="var(--accent)">Coaxial cable</text>
+    <polygon points="255,118 267,125 255,132" fill="var(--warn)"/>
+    <text x="261" y="105" text-anchor="middle" font-size="10" fill="var(--warn)">amp</text>
+    <polygon points="345,118 357,125 345,132" fill="var(--warn)"/>
+    <text x="351" y="105" text-anchor="middle" font-size="10" fill="var(--warn)">amp</text>
+
+    <rect x="420" y="110" width="30" height="30" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="435" y="155" text-anchor="middle" fill="var(--info)">Splitter</text>
+
+    <path d="M450 120 L 540 60" stroke="currentColor" stroke-opacity=".5" marker-end="url(#arc)"/>
+    <path d="M450 130 L 540 190" stroke="currentColor" stroke-opacity=".5" marker-end="url(#arc)"/>
+
+    <path d="M540 60 L 683 60" stroke="currentColor" stroke-opacity=".5"/>
+    <path d="M540 190 L 683 190" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="620" y="48" text-anchor="middle" font-size="10">drop cable</text>
+    <text x="620" y="178" text-anchor="middle" font-size="10">drop cable</text>
+
+    <rect x="600" y="50" width="6" height="20" fill="var(--fg-soft)"/>
+    <rect x="670" y="50" width="6" height="20" fill="var(--fg-soft)"/>
+    <text x="603" y="88" text-anchor="middle" font-size="9">tap</text>
+    <rect x="600" y="180" width="6" height="20" fill="var(--fg-soft)"/>
+    <rect x="670" y="180" width="6" height="20" fill="var(--fg-soft)"/>
+
+    <polygon points="705,40 725,55 725,70 685,70 685,55" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <polygon points="705,170 725,185 725,200 685,200 685,185" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+  </g>
+  <defs>
+    <marker id="arc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="currentColor" opacity=".6"/>
+    </marker>
+  </defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 33 — สัญญาณจากเสารับสัญญาณไหลทางเดียวผ่าน head end → coaxial cable (ขยายเป็นระยะด้วย amplifier) → splitter → drop cable เข้าบ้านแต่ละหลังผ่าน tap</figcaption>
+</figure>
+
+<p>ข้อจำกัดสำคัญของโครงสร้างแบบนี้ที่สไลด์เน้นไว้ตรง ๆ คือ <strong>"Communication is simplex"</strong> — สัญญาณไหล<u>ทางเดียว</u>จาก head end ไปหาบ้านผู้ใช้เท่านั้น ไม่มีทางส่งข้อมูลย้อนกลับ ซึ่งเหมาะกับการส่งทีวี (ผู้ชมแค่รับ ไม่ต้องส่งอะไรกลับ) แต่<strong>ใช้ทำอินเทอร์เน็ตไม่ได้</strong> เพราะอินเทอร์เน็ตต้องส่ง request กลับไปด้วย (เช่นกดคลิกลิงก์ พิมพ์ค้นหา)</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โครงสร้าง Cable TV แบบดั้งเดิม",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมเครือข่าย Cable TV แบบดั้งเดิมถึงใช้ทำอินเทอร์เน็ตไม่ได้?",
+      "options": [
+        {
+          "t": "เพราะสายโคแอกเชียลรับน้ำหนักข้อมูลได้น้อยเกินไป",
+          "why": "ผิด — ปัญหาไม่ใช่เรื่องความจุ แต่เป็นเรื่องทิศทางการสื่อสาร"
+        },
+        {
+          "t": "เพราะ tap รองรับได้แค่บ้านเดียวต่อจุด",
+          "why": "ผิด — ไม่เกี่ยวกับจำนวนบ้านต่อ tap ปัญหาคือทิศทางการสื่อสาร"
+        },
+        {
+          "t": "เพราะสื่อสารได้ทางเดียว (simplex) จาก head end ไปบ้านผู้ใช้เท่านั้น ไม่มีทางส่งข้อมูลย้อนกลับ",
+          "why": "ถูกต้อง — ตรงกับที่สไลด์เน้นไว้ตรง ๆ ว่า 'Communication is simplex' อินเทอร์เน็ตต้องสื่อสาร 2 ทาง"
+        },
+        {
+          "t": "เพราะ amplifier ทำงานเฉพาะกับสัญญาณวิดีโอเท่านั้น",
+          "why": "ผิด — ไม่มีข้อมูลนี้ในสไลด์ ปัญหาหลักคือทิศทางการสื่อสารแบบทางเดียว"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Amplifier ถูกใส่ไว้เป็นระยะตามสายโคแอกเชียล เพราะสัญญาณอ่อนกำลังลงเมื่อเดินทางไกล เช่นเดียวกับปัญหา attenuation ที่เจอในสายโทรศัพท์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — amplifier ทำหน้าที่ขยายสัญญาณที่อ่อนลงจาก attenuation ระหว่างทาง เหมือนหลักการที่อธิบายไว้ในหัวข้อ 1.2"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — amplifier มีไว้แก้ปัญหา attenuation (สัญญาณอ่อนลงตามระยะทาง) ซึ่งเป็นปัญหาเดียวกับที่อธิบายไว้ในหัวข้อ 1.2"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "Tap ในโครงสร้าง Cable TV ทำหน้าที่อะไร?",
+      "options": [
+        {
+          "t": "แปลงสัญญาณวิดีโอเป็นสัญญาณข้อมูล",
+          "why": "ผิด — ไม่มีการแปลงสัญญาณที่ tap เป็นแค่จุดแยกสายเข้าบ้าน"
+        },
+        {
+          "t": "รับสัญญาณจากดาวเทียมโดยตรง",
+          "why": "ผิด — เป็นหน้าที่ของ picking antenna ที่ต้นทาง ไม่ใช่ tap ที่ปลายทาง"
+        },
+        {
+          "t": "ขยายสัญญาณให้แรงขึ้นก่อนเข้าบ้าน",
+          "why": "ผิด — หน้าที่ขยายสัญญาณเป็นของ amplifier ไม่ใช่ tap"
+        },
+        {
+          "t": "แยกสาย drop cable ออกจากสายหลักในซอยเพื่อเข้าบ้านแต่ละหลัง",
+          "why": "ถูกต้อง — ตามแผนภาพในสไลด์ tap คือจุดที่ดึงสัญญาณจากสายหลักแยกเป็น drop cable เข้าบ้านแต่ละหลัง"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 HFC แก้ปัญหา "ทางเดียว" ได้อย่างไร</h3>
+
+<p><strong>HFC (Hybrid Fiber-Coaxial)</strong> คือทางออกของปัญหา simplex — ผสมสื่อกลาง 2 แบบเข้าด้วยกัน:</p>
+
+<ul>
+  <li><strong>Fiber (ไฟเบอร์)</strong> — ใช้เป็นสายหลักช่วงจาก head end/distribution hub ไปจนเกือบถึงย่านบ้าน (แบนด์วิดท์สูงมาก รองรับข้อมูล 2 ทางได้สบาย)</li>
+  <li><strong>Coaxial cable</strong> — ยังใช้เฉพาะช่วงสั้น ๆ สุดท้ายจาก <strong>fiber node</strong> เข้าบ้านผู้ใช้เท่านั้น</li>
+</ul>
+
+<p>จุดเปลี่ยนสำคัญที่ทำให้สื่อสาร 2 ทางได้จริงคือการเปลี่ยน amplifier ธรรมดาเป็น <strong>Bidirectional amplifier (ตัวขยายสัญญาณสองทิศทาง)</strong> — ขยายสัญญาณได้ทั้งขาไป (จาก head end) และขาย้อนกลับ (จากบ้านผู้ใช้) ต่างจาก amplifier เดิมในหัวข้อ 5.1 ที่ขยายได้ทางเดียว</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>เครือข่ายเดิมเหมือน<u>แม่น้ำไหลทางเดียวจากเขื่อนลงสู่ทะเล</u> — จะพายเรือทวนน้ำกลับไม่ได้เลย HFC เหมือนเปลี่ยนบางช่วงของแม่น้ำ (ช่วงหลักที่ไกลสุด) ให้กลายเป็น<u>คลองส่งน้ำสองทาง</u>แทน (fiber) ส่วนช่วงสุดท้ายที่เข้าบ้าน (coaxial) ยังเป็นแม่น้ำเดิม แต่ก็สั้นพอที่จะพายทวนได้ด้วย bidirectional amplifier</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: HFC",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ในเครือข่าย HFC สายโคแอกเชียลยังคงถูกใช้อยู่ แต่จำกัดเฉพาะช่วงสั้น ๆ จาก fiber node เข้าบ้านผู้ใช้เท่านั้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — HFC ใช้ไฟเบอร์เป็นสายหลักระยะไกล และใช้โคแอกเชียลเฉพาะช่วงสุดท้ายจาก fiber node เข้าบ้าน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — HFC ยังใช้สายโคแอกเชียลอยู่จริง เพียงแต่จำกัดเฉพาะช่วงสั้น ๆ สุดท้ายเข้าบ้าน ส่วนสายหลักเปลี่ยนเป็นไฟเบอร์แล้ว"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "อะไรคือปัจจัยหลักที่ทำให้ HFC สื่อสาร 2 ทางได้ ต่างจากเครือข่าย Cable TV แบบดั้งเดิม?",
+      "options": [
+        {
+          "t": "เปลี่ยน amplifier ธรรมดาเป็น bidirectional amplifier ที่ขยายสัญญาณได้ทั้งสองทิศทาง",
+          "why": "ถูกต้อง — ตรงกับสไลด์ที่ระบุ 'Bidirectional amplifier' เป็นองค์ประกอบสำคัญของ HFC"
+        },
+        {
+          "t": "เพิ่มจำนวน tap ให้มากขึ้นต่อบ้านหนึ่งหลัง",
+          "why": "ผิด — จำนวน tap ไม่เกี่ยวกับทิศทางการสื่อสาร"
+        },
+        {
+          "t": "เปลี่ยนเสารับสัญญาณให้รับได้จากดาวเทียมหลายดวงพร้อมกัน",
+          "why": "ผิด — ไม่เกี่ยวกับทิศทางการสื่อสารของเครือข่าย เป็นแค่การรับสัญญาณต้นทาง"
+        },
+        {
+          "t": "ลดจำนวน splitter ลงเพื่อลดการสูญเสียสัญญาณ",
+          "why": "ผิด — ไม่ใช่ปัจจัยหลักที่ทำให้สื่อสาร 2 ทางได้ตามที่สไลด์อธิบาย"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ในโครงสร้าง HFC ตามสไลด์ 'Fiber node' ทำหน้าที่อะไร?",
+      "options": [
+        {
+          "t": "จุดรับสัญญาณดาวเทียมต้นทางแทน picking antenna",
+          "why": "ผิด — fiber node อยู่ปลายทางใกล้บ้านผู้ใช้ ไม่ใช่ต้นทางรับสัญญาณ"
+        },
+        {
+          "t": "จุดที่แปลงสัญญาณจากไฟเบอร์กลับเป็นสัญญาณบนสายโคแอกเชียลก่อนเข้าบ้านผู้ใช้",
+          "why": "ถูกต้อง — fiber node เป็นจุดเชื่อมต่อระหว่างสายไฟเบอร์หลักกับสายโคแอกเชียลที่แยกเข้าบ้านแต่ละหลัง"
+        },
+        {
+          "t": "อุปกรณ์ที่บ้านผู้ใช้สำหรับแปลง video เป็น data",
+          "why": "ผิด — เป็นหน้าที่ของ filter/cable modem ที่บ้านผู้ใช้ ไม่ใช่ fiber node ซึ่งอยู่นอกบ้าน"
+        },
+        {
+          "t": "อุปกรณ์รวมสัญญาณ video กับ data เข้าด้วยกันฝั่งผู้ให้บริการ",
+          "why": "ผิด — นั่นคือหน้าที่ของ Combiner ใน CMTS (หัวข้อ 5.3) ไม่ใช่ fiber node"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 DOCSIS — มาตรฐานแบ่งแบนด์วิดท์คลื่นโคแอกเชียล</h3>
+
+<p><strong>DOCSIS (Data Over Cable Service Interface Specification)</strong> คือมาตรฐานที่กำหนดว่า สายโคแอกเชียล (ซึ่งรองรับ bandwidth ทั้งหมด <strong>5-750 MHz</strong>) จะถูกแบ่งพื้นที่ความถี่ให้ video กับ data อย่างไร — หลักการเดียวกับที่ ADSL แบ่งพื้นที่ให้ voice/upstream/downstream ในหัวข้อ 4.2 เลย เพียงแต่ตัวเลขคนละชุด:</p>
+
+<ul>
+  <li><strong>Data upstream</strong> — 5-42 MHz</li>
+  <li><strong>Video band</strong> — 54-550 MHz (แบ่งเป็น 80 ช่องสัญญาณทีวี ช่องละ 6 MHz)</li>
+  <li><strong>Data downstream</strong> — 550-750 MHz</li>
+</ul>
+
+<p>ด้วยการแบ่งแบบนี้ ทำให้ได้อัตราข้อมูลตามทฤษฎี: <strong>downstream สูงสุดถึง 10 Gbps</strong> และ <strong>upstream สูงสุด 1-2 Gbps</strong> — สังเกตว่า downstream เร็วกว่า upstream มาก ด้วยเหตุผลแบบเดียวกับ ADSL: โซนความถี่ downstream (550-750 = 200 MHz) กว้างกว่าโซน upstream (5-42 = 37 MHz) หลายเท่า</p>
+
+<figure>
+<svg viewBox="0 0 760 220" role="img" aria-labelledby="fig-docsis">
+  <title id="fig-docsis">แผนภาพแบ่งแบนด์คลื่นโคแอกเชียลตามมาตรฐาน DOCSIS</title>
+  <g font-family="inherit" font-size="12.5" fill="currentColor">
+    <line x1="50" y1="170" x2="720" y2="170" stroke="currentColor" stroke-opacity=".5"/>
+    <path d="M720 170 l -10 -5 v10 z" fill="currentColor" opacity=".5"/>
+
+    <rect x="60" y="120" width="60" height="50" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-opacity=".6"/>
+    <text x="90" y="100" text-anchor="middle" fill="var(--info)" font-size="11">Data</text>
+    <text x="90" y="113" text-anchor="middle" fill="var(--info)" font-size="11">upstream</text>
+
+    <rect x="140" y="90" width="380" height="80" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-opacity=".6"/>
+    <text x="330" y="72" text-anchor="middle" fill="var(--warn)">Video band — 80 Ch (6 MHz ea.)</text>
+
+    <rect x="520" y="70" width="170" height="100" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-opacity=".7"/>
+    <text x="605" y="52" text-anchor="middle" fill="var(--accent)">Data downstream</text>
+
+    <text x="60" y="190" text-anchor="middle" font-size="11">5</text>
+    <text x="120" y="190" text-anchor="middle" font-size="11">42</text>
+    <text x="140" y="190" text-anchor="middle" font-size="11">54</text>
+    <text x="520" y="190" text-anchor="middle" font-size="11">550</text>
+    <text x="690" y="190" text-anchor="middle" font-size="11">750</text>
+    <text x="710" y="190" font-size="11">MHz</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 35 — โซน data upstream (5-42 MHz) แคบสุด ตามด้วย video band (54-550 MHz กว้างที่สุด แบ่งเป็น 80 ช่อง) และ data downstream (550-750 MHz) ปิดท้าย — สังเกตว่า downstream (200 MHz) กว้างกว่า upstream (37 MHz) มาก</figcaption>
+</figure>
+
+<p>อุปกรณ์จริงที่เกี่ยวข้อง:</p>
+
+<ul>
+  <li><strong>ที่บ้านผู้ใช้:</strong> <strong>Filter</strong> แยกสัญญาณจากสาย tap เป็น video (ไปทีวี) กับ data (ไป <strong>Cable modem</strong> แล้วต่อไปคอมพิวเตอร์)</li>
+  <li><strong>ฝั่งผู้ให้บริการ:</strong> <strong>CMTS (Cable Modem Transmission System)</strong> — มี <strong>Combiner</strong> ที่รวมสัญญาณ video (จาก head end) กับ data (จาก CMTS เอง) เข้าด้วยกัน แล้วส่งออกทางไฟเบอร์ต่อไป</li>
+</ul>
+
+<p>สุดท้าย ระบบ Cable TV ยุคใหม่จำนวนมากกำลังขยับไปใช้ <strong>FTTx (Fiber To The x)</strong> ซึ่งเป็นแนวคิดที่ดึงไฟเบอร์เข้าใกล้บ้านผู้ใช้มากขึ้นเรื่อย ๆ แทนที่จะพึ่งสายทองแดง/โคแอกเชียลแบบเดิม:</p>
+
+<ul>
+  <li><strong>FTTN</strong> (Fiber-to-the-node) — ไฟเบอร์ไปสุดที่ตู้กระจายสัญญาณในย่าน (ระยะสายทองแดงที่เหลือ &gt;1,000 ฟุต)</li>
+  <li><strong>FTTC</strong> (Fiber-to-the-curb) — ไฟเบอร์ไปใกล้ขึ้นถึงขอบถนนหน้าบ้าน (&lt;1,000 ฟุต)</li>
+  <li><strong>FTTB</strong> (Fiber-to-the-building) — ไฟเบอร์ไปถึงตัวอาคาร</li>
+  <li><strong>FTTH</strong> (Fiber-to-the-home) — ไฟเบอร์ไปถึงในบ้านโดยตรง (ระยะสายทองแดงที่เหลือแทบไม่มี)</li>
+</ul>
+
+<p><strong>หลักจำง่าย ๆ: ยิ่งไฟเบอร์เข้าใกล้บ้านมากเท่าไหร่ (FTTH ใกล้สุด) ความเร็วยิ่งสูงและเสถียรขึ้นเท่านั้น</strong> เพราะสายทองแดง/โคแอกเชียลที่เหลือ (ซึ่งเป็นคอขวดตามที่เห็นมาตลอดบทนี้) ยิ่งสั้นลง</p>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 5</p>
+  <ul>
+    <li>Cable TV เดิมสื่อสารทางเดียว (simplex) ผ่าน head end → coaxial + amplifier → splitter → tap/drop cable</li>
+    <li>HFC แก้ปัญหาด้วยการผสมไฟเบอร์ (สายหลัก) กับโคแอกเชียล (ช่วงสุดท้ายเข้าบ้าน) และเปลี่ยนเป็น bidirectional amplifier</li>
+    <li>DOCSIS แบ่งแบนด์คลื่นโคแอกเชียล (5-750 MHz) เป็น data upstream (5-42) / video (54-550) / data downstream (550-750) — downstream กว้างกว่าจึงเร็วกว่า</li>
+    <li>FTTx (FTTN/FTTC/FTTB/FTTH) คือแนวโน้มดึงไฟเบอร์เข้าใกล้บ้านมากขึ้นเรื่อย ๆ เพื่อความเร็วที่สูงขึ้น</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: DOCSIS และ FTTx",
+  "questions": [
+    {
+      "type": "num",
+      "q": "โซน data downstream ตาม DOCSIS (550-750 MHz) กว้างกี่ MHz?",
+      "answer": 200,
+      "tol": 1,
+      "unit": "MHz",
+      "explain": "750 - 550 = 200 MHz",
+      "wrongHint": "ระวังอย่าใช้ตัวเลขของโซน video band (54-550 = 496 MHz) แทน คำถามนี้ถามเฉพาะโซน data downstream"
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้จัดเป็นสถาปัตยกรรม FTTx ตามสไลด์ — เลือกได้มากกว่า 1 ข้อ",
+      "options": [
+        {
+          "t": "FTTC (Fiber-to-the-curb)",
+          "why": "ถูก — เป็นหนึ่งใน 4 สถาปัตยกรรม FTTx ที่สไลด์ระบุ"
+        },
+        {
+          "t": "FTTP (Fiber-to-the-provider)",
+          "why": "ผิด — ไม่มีคำนี้ในสไลด์ เป็นชื่อที่แต่งขึ้นเลียนแบบรูปแบบคำ FTTx"
+        },
+        {
+          "t": "FTTH (Fiber-to-the-home)",
+          "why": "ถูก — เป็นหนึ่งใน 4 สถาปัตยกรรม FTTx ที่สไลด์ระบุ และเป็นแบบที่ไฟเบอร์เข้าใกล้บ้านที่สุด"
+        },
+        {
+          "t": "FTTN (Fiber-to-the-node)",
+          "why": "ถูก — เป็นหนึ่งใน 4 สถาปัตยกรรม FTTx ที่สไลด์ระบุ"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "อุปกรณ์ 'Combiner' ในฝั่งผู้ให้บริการ (CMTS) ทำหน้าที่อะไร?",
+      "options": [
+        {
+          "t": "ขยายสัญญาณให้แรงขึ้นก่อนถึงบ้านผู้ใช้",
+          "why": "ผิด — เป็นหน้าที่ของ (bidirectional) amplifier ไม่ใช่ Combiner"
+        },
+        {
+          "t": "แปลงสัญญาณดิจิทัลเป็นอนาล็อกสำหรับโทรทัศน์รุ่นเก่า",
+          "why": "ผิด — ไม่มีข้อมูลนี้ในสไลด์ หน้าที่ของ Combiner คือรวมสัญญาณ ไม่ใช่แปลงสัญญาณ"
+        },
+        {
+          "t": "รวมสัญญาณ video (จาก head end) กับ data (จาก CMTS) เข้าด้วยกันก่อนส่งออกทางไฟเบอร์",
+          "why": "ถูกต้อง — ตรงกับแผนภาพในสไลด์ที่ Combiner รับสัญญาณ video และ data มารวมกันก่อนส่งผ่าน fiber"
+        },
+        {
+          "t": "แยกสัญญาณ video ออกจาก data ก่อนส่งเข้าบ้านผู้ใช้",
+          "why": "ผิด — เป็นหน้าที่ตรงข้าม (แยก ไม่ใช่รวม) และเป็นหน้าที่ของ Filter ที่บ้านผู้ใช้ ไม่ใช่ Combiner"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 เชื่อมโยงถึงปัจจุบัน: มือถือ/5G ก็เป็น Broadband Access Technology เหมือนกัน</h3>
+
+<p>ย้อนกลับไปตารางในหัวข้อ 1.1 — <strong>Wireless/Mobile broadband (3G/4G/5G, LTE, WiFi)</strong> ก็จัดเป็น broadband access technology เช่นเดียวกับ DSL และ Cable modem เพียงแต่ใช้<u>คลื่นวิทยุ</u>แทนสายทองแดง/โคแอกเชียล/ไฟเบอร์ สไลด์ท้ายบท (ฉบับปรับปรุง 2025) แนบข้อมูลย่านความถี่ 5G ที่ใช้ในประเทศไทยไว้เป็นตัวอย่างร่วมสมัย:</p>
+
+<table>
+<caption>ย่านความถี่ที่ใช้งานในประเทศไทย และการใช้งานที่เหมาะสม</caption>
+<thead>
+<tr><th>ย่านความถี่</th><th>หมวด</th><th>เหมาะกับการใช้งาน</th><th>ข้อดี</th></tr>
+</thead>
+<tbody>
+<tr><td>850 MHz</td><td>Low Band</td><td>พื้นที่ชนบท/ชายฝั่งห่างไกล</td><td>ครอบคลุมกว้าง ทะลุทะลวงดี</td></tr>
+<tr><td>1500 MHz</td><td>Mid Band</td><td>เพิ่มความหนาแน่นเครือข่ายในเมือง, IoT</td><td>สมดุลระหว่างความครอบคลุมกับความเร็ว</td></tr>
+<tr><td>2100 MHz</td><td>Mid Band</td><td>บริการ 3G/4G เพิ่มความจุเครือข่าย</td><td>มาตรฐานสากลสำหรับการสื่อสารมือถือ</td></tr>
+<tr><td>2300 MHz</td><td>Mid-High Band</td><td>อินเทอร์เน็ตความเร็วสูงในเขตเมือง</td><td>อัตราข้อมูลสูง เหมาะกับ 5G</td></tr>
+</tbody>
+</table>
+
+<p>สังเกตรูปแบบที่<u>ซ้ำกับที่เจอมาตลอดบทนี้</u>: ความถี่ต่ำ (850 MHz) ครอบคลุมพื้นที่กว้างแต่ความเร็วจำกัด ส่วนความถี่สูง (2300 MHz) ให้ความเร็วสูงแต่ครอบคลุมแคบกว่า — trade-off แบบเดียวกับที่เห็นใน DSL/Cable TV คือยิ่งอยากได้ความเร็วสูง ยิ่งต้องการโครงสร้างพื้นฐาน (เสาสัญญาณ/fiber node) ที่ถี่และใกล้ผู้ใช้มากขึ้น</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ข้อมูลร่วมสมัย (นอกสไลด์หลัก แต่ต่อยอดจากสไลด์ปิดท้ายที่อาจารย์แนบมา)</p>
+  <p>สไลด์ยังแนบข้อมูลการประมูลคลื่นความถี่สำหรับกิจการโทรคมนาคมปี 2568 (2025) ของไทยไว้ด้วย เช่น คลื่น 850 MHz แบบ FDD (2×5 MHz) ราคาขั้นต่ำต่อชุดอยู่ที่ประมาณ 6,609 ล้านบาท และคลื่น 26 GHz แบบ TDD (100 MHz) ราคาขั้นต่ำประมาณ 423 ล้านบาท — ตัวเลขราคาที่ต่างกันมากสะท้อนว่าคลื่นความถี่ต่ำ (ครอบคลุมกว้าง ใช้ได้กับผู้ใช้จำนวนมาก) มีมูลค่าทางเศรษฐกิจสูงกว่าคลื่นความถี่สูงมาก แม้คลื่นความถี่สูงจะให้ความเร็วดิบที่สูงกว่าก็ตาม</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 5G และย่านความถี่มือถือ",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ตามตารางความถี่ในสไลด์ ย่าน 850 MHz (low band) ให้อัตราข้อมูลสูงกว่าและครอบคลุมพื้นที่กว้างกว่าย่าน 2300 MHz (mid-high band) ในทุกด้าน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตารางแสดง trade-off ไม่ใช่ 850 MHz ดีกว่าทุกด้าน: 850 MHz ครอบคลุมกว้างกว่าจริง แต่ 2300 MHz ให้อัตราข้อมูลสูงกว่า (เหมาะกับ 5G) ไม่ใช่ 850 MHz ดีกว่าทั้งสองด้าน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ตารางความถี่แสดง trade-off: ความถี่ต่ำ (850 MHz) ครอบคลุมกว้างกว่าแต่ความเร็วจำกัดกว่า ความถี่สูง (2300 MHz) ความเร็วสูงกว่าแต่ครอบคลุมแคบกว่า ไม่มีย่านไหนดีกว่าทุกด้าน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "Wireless/Mobile broadband (3G/4G/5G) เกี่ยวข้องกับหัวข้อ 1.1 (Narrowband vs Broadband) ในบทนี้อย่างไร?",
+      "options": [
+        {
+          "t": "เป็นเทคโนโลยีที่แทนที่ narrowband/broadband ไปแล้วโดยสิ้นเชิง",
+          "why": "ผิด — สไลด์ไม่ได้บอกว่าเทคโนโลยีเก่าถูกแทนที่ไปหมด เพียงจัดมือถือ/5G เป็นอีกตัวอย่างหนึ่งของ broadband access technology"
+        },
+        {
+          "t": "ไม่เกี่ยวข้องกัน เป็นคนละหมวดเทคโนโลยี",
+          "why": "ผิด — สไลด์หัวข้อ 1.1 จัด Wireless/Mobile broadband ไว้ในกลุ่มเดียวกับ DSL และ cable modem"
+        },
+        {
+          "t": "เป็นตัวอย่าง narrowband เหมือน dial-up และ leased line",
+          "why": "ผิด — จัดอยู่ในกลุ่ม broadband ไม่ใช่ narrowband ตามสไลด์"
+        },
+        {
+          "t": "เป็นหนึ่งในตัวอย่าง broadband access technology ตามตารางเดียวกับ DSL และ cable modem",
+          "why": "ถูกต้อง — สไลด์หัวข้อ 1.1 ระบุ 'Wireless/Mobile broadband: Satellite, 3G/4G/5G, LTE, WiFi' ไว้ในกลุ่ม broadband access technologies"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="sf"><span class="num">✳</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ชุดใหญ่ทบทวนภาพรวมทั้งบท — ผสมทั้ง 5 หัวข้อ ลองตอบให้ครบก่อนไปบทถัดไป</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 8: Internet Access Technologies",
+  "questions": [
+    {
+      "type": "num",
+      "q": "สายโทรศัพท์ทั่วไปมี bandwidth 3,000 Hz และ S/N (อัตราส่วนจริง) เท่ากับ 511 ความเร็วสูงสุดตามสูตรแชนนอน C=B·log₂(1+S/N) คือกี่ Kbps? (ตอบทศนิยม 1 ตำแหน่ง)",
+      "answer": 27,
+      "tol": 0.5,
+      "unit": "Kbps",
+      "explain": "C = 3000 × log2(1+511) = 3000 × log2(512) = 3000 × 9 = 27,000 bps = 27 Kbps (512 = 2^9 พอดี คำนวณง่ายกว่าตัวอย่างในหัวข้อ 3.2 เพราะเลือกให้ลงตัว)",
+      "wrongHint": "log2(512) = 9 พอดี (เพราะ 2^9=512) อย่าลืมบวก 1 เข้ากับ S/N ก่อน แล้วค่อยคูณด้วย B=3000"
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายความสัมพันธ์ระหว่าง local loop (หัวข้อ 1) กับ ADSL (หัวข้อ 4) ได้ถูกต้องที่สุด?",
+      "options": [
+        {
+          "t": "ADSL ใช้ local loop เส้นเดิม แต่ใช้ bandwidth ได้มากกว่าที่ dial-up ใช้ (สูงสุดถึง 1.1 MHz แทนที่จะเป็น 4 kHz)",
+          "why": "ถูกต้อง — ตรงกับที่อธิบายในหัวข้อ 4.1: ADSL 'operates on existing local loops' ซึ่งรองรับ bandwidth ได้ถึง 1.1 MHz"
+        },
+        {
+          "t": "ADSL ใช้ local loop แต่จำกัด bandwidth ไว้เท่ากับ dial-up เป๊ะ ๆ ที่ 4 kHz",
+          "why": "ผิด — ADSL ใช้ bandwidth ได้มากกว่า dial-up มาก (ถึง 1.1 MHz) ไม่ใช่แค่ 4 kHz"
+        },
+        {
+          "t": "ADSL ต้องเดินสายใหม่ทั้งหมด ไม่เกี่ยวกับ local loop เดิม",
+          "why": "ผิด — ตรงข้ามกับที่สไลด์อธิบาย ADSL ใช้ local loop (สายทองแดง) เส้นเดิมที่มีอยู่แล้ว"
+        },
+        {
+          "t": "local loop ใช้ได้กับ ADSL เท่านั้น ใช้กับ dial-up ไม่ได้",
+          "why": "ผิด — local loop เส้นเดียวกันใช้ได้ทั้ง dial-up และ ADSL เพียงแต่ ADSL ใช้ bandwidth ของสายได้มากกว่า"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ทั้ง ADSL และ DOCSIS (cable modem) ต่างก็มีอัตรา downstream สูงกว่า upstream เพราะจัดสรรช่วงความถี่ให้ downstream กว้างกว่า",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ADSL: downstream 138-1104 MHz (966 kHz) กว้างกว่า upstream 26-108 kHz (82 kHz); DOCSIS: downstream 550-750 MHz (200 MHz) กว้างกว่า upstream 5-42 MHz (37 MHz) ทั้งคู่ใช้หลักการเดียวกัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ทั้งสองระบบใช้หลักการเดียวกันจริง ๆ คือจัดสรรช่วงความถี่ downstream ให้กว้างกว่า upstream ทำให้ดาวน์โหลดเร็วกว่าอัปโหลด"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นอุปกรณ์ที่ทำหน้าที่ 'รวมสัญญาณจากผู้ใช้หลายคน/หลายประเภทเข้าด้วยกัน' ฝั่งผู้ให้บริการ — เลือกได้มากกว่า 1 ข้อ",
+      "options": [
+        {
+          "t": "Demodulator ในโมเด็มหมุนสาย (แปลงสัญญาณอนาล็อกกลับเป็นดิจิทัล)",
+          "why": "ผิด — demodulator แปลงสัญญาณของผู้ใช้คนเดียว ไม่ได้รวมสัญญาณจากผู้ใช้หลายคน"
+        },
+        {
+          "t": "DSLAM (รวมสัญญาณ DSL จากผู้ใช้หลายรายก่อนส่งต่อ ISP)",
+          "why": "ถูก — ตรงกับนิยาม DSLAM ในหัวข้อ 4.3"
+        },
+        {
+          "t": "Splitter ที่บ้านผู้ใช้ (แยกสัญญาณ voice กับ data)",
+          "why": "ผิด — Splitter ที่บ้านทำหน้าที่ 'แยก' สัญญาณออกจากกัน ไม่ใช่ 'รวม' สัญญาณจากหลายคน"
+        },
+        {
+          "t": "Combiner ใน CMTS (รวมสัญญาณ video กับ data ก่อนส่งผ่านไฟเบอร์)",
+          "why": "ถูก — ตรงกับหน้าที่ Combiner ในหัวข้อ 5.3"
+        }
+      ],
+      "correct": [
+        1,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดเรียงลำดับ 'ระยะทางที่ไฟเบอร์เข้าใกล้บ้านผู้ใช้' จากไกลสุดไปใกล้สุดได้ถูกต้อง?",
+      "options": [
+        {
+          "t": "FTTC → FTTN → FTTH → FTTB",
+          "why": "ผิด — สลับตำแหน่ง FTTC กับ FTTN และ FTTH กับ FTTB ไม่ตรงกับระยะทางจริงตามสไลด์"
+        },
+        {
+          "t": "FTTN → FTTC → FTTB → FTTH",
+          "why": "ถูกต้อง — FTTN (ไฟเบอร์ไปสุดที่ node ในย่าน ไกลสุด) → FTTC (ไปถึงขอบถนน) → FTTB (ไปถึงอาคาร) → FTTH (ไปถึงในบ้าน ใกล้สุด) ตรงกับลำดับระยะสายทองแดงที่เหลือจากมากไปน้อยในสไลด์"
+        },
+        {
+          "t": "FTTH → FTTB → FTTC → FTTN",
+          "why": "ผิด — เรียงกลับด้าน อันนี้คือใกล้สุดไปไกลสุด ไม่ใช่ไกลสุดไปใกล้สุดตามที่โจทย์ถาม"
+        },
+        {
+          "t": "ทั้งสี่แบบมีระยะทางไฟเบอร์เท่ากันหมด ต่างกันแค่ชื่อเรียก",
+          "why": "ผิด — สไลด์ระบุระยะทางต่างกันชัดเจน เช่น FTTN ระบุ '>1000ft' และ FTTC ระบุ '<1000ft'"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "โซน video band ของ DOCSIS (54-550 MHz) แบ่งเป็น 80 ช่อง ช่องละ 6 MHz รวมเป็นกี่ MHz? (เทียบว่าใกล้เคียงกับความกว้างจริงของโซนหรือไม่)",
+      "answer": 480,
+      "tol": 2,
+      "unit": "MHz",
+      "explain": "80 × 6 = 480 MHz ซึ่งใกล้เคียงกับความกว้างจริงของโซน (550-54 = 496 MHz) ส่วนต่าง ~16 MHz เป็นช่องว่างกันชนระหว่างโซน คล้ายหลักการเว้นขอบที่เจอในหัวข้อ 2 และ 4.2",
+      "wrongHint": "คำถามนี้ให้คูณ 80×6 ไม่ใช่ลบ 550-54 (นั่นคือความกว้างจริงของโซนที่ใช้เทียบคำตอบ ไม่ใช่คำตอบที่ต้องการ)"
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
