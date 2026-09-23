@@ -1,0 +1,575 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>บทที่ 9: การตรวจจับและแก้ไขข้อผิดพลาด (Error Detection & Correction) — บทเรียนแบบอ่านเอง</title><link rel="stylesheet" href="_shared/style.css"></head><body><div id="progress-wrap"><div id="progress"></div></div><div class="shell"><nav id="toc"><a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a><button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button><h2 id="toc-title">สารบัญ</h2><ol id="toclist"></ol><div class="toc-meta">สร้างจาก 09-error.pdf (45 หน้า)<br>วิชา 01204325 Data Communications and Computer Networks</div></nav><main><div class="wrap">
+<h1>บทที่ 9: การตรวจจับและแก้ไขข้อผิดพลาด (Error Detection & Correction)</h1><p class="subtitle">จาก redundancy และ Hamming distance ไปถึง Parity, CRC, Checksum และ Hamming code</p><p class="srcline">สร้างจากสไลด์ 09-error.pdf (45 หน้า) • ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์</p>
+<div class="box note"><p class="box-t"><span class="ico">📘</span> วิธีอ่านแบบไม่เหนื่อย</p><ul><li>อ่านทีละหัวข้อ แล้วทำ quiz สั้นทันที</li><li><strong><u>ข้อความขีดเส้นใต้</u></strong> คือแก่นที่ควรจำ</li><li>กล่องสีม่วงคืออุปมาหรือตัวอย่างเสริมเพื่อช่วยให้เห็นภาพ</li></ul></div>
+<h2 id="s1"><span class="num">1.</span> เนื้อหาหลักของบท</h2><h3 id="s1-1" data-slides="1-10">1.1 Error control: ทำไมต้องมีบิตสำรอง</h3>
+<figure><svg viewBox="0 0 760 210" role="img" aria-labelledby="fcoding"><title id="fcoding">เส้นทาง dataword ผ่าน encoder เป็น codeword และตรวจที่ปลายทาง</title><defs><marker id="a9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="2"><rect x="40" y="70" width="130" height="70" rx="10"/><rect x="260" y="70" width="150" height="70" rx="10"/><rect x="510" y="70" width="160" height="70" rx="10"/><path d="M170 105H255M410 105H505" marker-end="url(#a9)"/></g><g text-anchor="middle" fill="currentColor" font-size="18"><text x="105" y="99">dataword k bits</text><text x="105" y="123">ข้อมูลเดิม</text><text x="335" y="99">Encoder</text><text x="335" y="123">เติม r bits</text><text x="590" y="99">codeword n=k+r</text><text x="590" y="123">ส่งผ่านช่องสัญญาณ</text></g></svg><figcaption>Redundancy ทำให้ปลายทางตรวจพบหรือแก้ error ได้ โดยแลกกับจำนวนบิตที่เพิ่มขึ้น</figcaption></figure><ul><li><strong>Error detection</strong> บอกว่าข้อมูลเสีย แล้วใช้ ARQ ขอส่งใหม่</li><li><strong>Error correction / FEC</strong> ใช้ redundancy มากพอให้ผู้รับกู้ข้อมูลได้เอง</li><li><strong>BER</strong> = จำนวนบิตผิด ÷ จำนวนบิตที่ส่ง; modulation ที่ทน noise มากมักแลกกับอัตราข้อมูล</li><li>Error อาจเป็น <strong>single-bit</strong> หรือ <strong>burst</strong>; ไม่มี code ใดตรวจรูปแบบผิดพลาดได้ทุกแบบ</li><li>Block code แบ่งข้อมูลเป็นก้อน ส่วน convolutional code พิจารณาลำดับบิตต่อเนื่อง</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนส่งพัสดุพร้อมซีลตรวจแกะ: ซีลไม่ได้ทำให้ของหายไม่ได้ แต่ช่วยให้รู้ว่าระหว่างทางมีปัญหา</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.1 Error control: ทำไมต้องมีบิตสำรอง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "วิธีใดให้ผู้รับแก้ข้อมูลได้โดยไม่รอการส่งซ้ำ?",
+      "options": [
+        {
+          "t": "FEC ที่มี redundancy เพียงพอ",
+          "why": "ถูก — แก้ที่ปลายทางได้"
+        },
+        {
+          "t": "ARQ อย่างเดียว",
+          "why": "ผิด — ARQ ขอส่งใหม่"
+        },
+        {
+          "t": "ลดจำนวนบิตตรวจสอบ",
+          "why": "ผิด — ความสามารถลดลง"
+        },
+        {
+          "t": "เพิ่ม BER ของลิงก์",
+          "why": "ผิด — ทำให้ผิดมากขึ้น"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Burst error วัดช่วงตั้งแต่บิตผิดตัวแรกถึงบิตผิดตัวสุดท้าย โดยบิตภายในบางตำแหน่งอาจยังถูก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "นี่คือนิยามของ burst error; ไม่จำเป็นว่าทุกบิตภายในช่วงต้องผิด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — นี่คือนิยามของ burst error; ไม่จำเป็นว่าทุกบิตภายในช่วงต้องผิด"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นแนวทางควบคุม error",
+      "options": [
+        {
+          "t": "ARQ ขอส่งซ้ำ",
+          "why": "ถูก"
+        },
+        {
+          "t": "FEC แก้จาก redundancy",
+          "why": "ถูก"
+        },
+        {
+          "t": "Framing อย่างเดียว",
+          "why": "ผิด"
+        },
+        {
+          "t": "ลดระยะลิงก์โดยไม่ใช้ code",
+          "why": "ไม่ใช่วิธี coding"
+        }
+      ],
+      "correct": [
+        0,
+        1
+      ]
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-2" data-slides="11-20">1.2 Block coding และ Hamming distance</h3>
+<ul><li>นำ dataword ขนาด <em>k</em> บิต เติม redundancy <em>r</em> บิต ได้ codeword <strong>n=k+r</strong></li><li><strong>Hamming distance</strong> คือจำนวนตำแหน่งบิตที่ต่างกัน; <em>d<sub>min</sub></em> คือค่าต่ำสุดระหว่าง codeword ที่ถูกต้องทุกคู่</li><li>รับประกันตรวจได้ไม่เกิน <em>s</em> บิต ต้องมี <strong><u>d<sub>min</sub> ≥ s+1</u></strong></li><li>รับประกันแก้ได้ไม่เกิน <em>t</em> บิต ต้องมี <strong><u>d<sub>min</sub> ≥ 2t+1</u></strong></li><li>ถ้าต้องตรวจ <em>s</em> และแก้ <em>t</em> พร้อมกัน ใช้ d<sub>min</sub> อย่างน้อย <strong>s+t+1</strong></li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>มอง codeword เป็นบ้านบนแผนที่ ยิ่งบ้านแต่ละหลังอยู่ห่างกัน รถที่หลงทางเพราะ error ก็ยังเดาได้ว่าตั้งใจไปบ้านไหน</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.2 Block coding และ Hamming distance",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ต้องการตรวจ error ได้สูงสุด 2 บิต ต้องมี d_min เท่าไร",
+      "answer": 3,
+      "tol": 0,
+      "unit": "",
+      "explain": "d_min=s+1=3",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "Code ที่มี d_min=5 รับประกันแก้ error ได้กี่บิต?",
+      "options": [
+        {
+          "t": "4 บิต",
+          "why": "ใช้เกณฑ์ผิด"
+        },
+        {
+          "t": "2 บิต",
+          "why": "ถูก เพราะ 2t+1=5"
+        },
+        {
+          "t": "1 บิต",
+          "why": "ต่ำกว่าความสามารถ"
+        },
+        {
+          "t": "3 บิต",
+          "why": "ต้อง d_min อย่างน้อย 7"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ถ้า d_min=4 จะรับประกันตรวจ error ได้สูงสุด 4 บิต",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตรวจได้สูงสุด d_min−1 = 3 บิต"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ตรวจได้สูงสุด d_min−1 = 3 บิต"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-3" data-slides="21-26">1.3 Parity check: ง่าย เร็ว แต่มีขอบเขต</h3>
+<ul><li>เพิ่ม parity bit เพื่อให้จำนวนเลข 1 เป็นคู่ (even) หรือคี่ (odd)</li><li>ผู้รับนับ parity ซ้ำ ถ้ากฎไม่ตรงแปลว่าพบ error</li><li>Parity มี d<sub>min</sub>=2 จึงตรวจ single-bit error ได้</li><li><strong><u>ตรวจจำนวน error คี่ได้ แต่ error จำนวนคู่บางแบบหลุดได้</u></strong></li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนนับนักเรียนให้จับคู่ ถ้าคนเกินหนึ่งรู้ทันที แต่ถ้าหายพร้อมกันสองคน จำนวนยังเป็นคู่จึงอาจไม่รู้</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.3 Parity check: ง่าย เร็ว แต่มีขอบเขต",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อจำกัดสำคัญของ single parity คืออะไร?",
+      "options": [
+        {
+          "t": "แก้ burst error ได้เสมอ",
+          "why": "ผิด"
+        },
+        {
+          "t": "ใช้กับข้อมูลดิจิทัลไม่ได้",
+          "why": "ผิด"
+        },
+        {
+          "t": "error จำนวนคู่บางแบบตรวจไม่พบ",
+          "why": "ถูก"
+        },
+        {
+          "t": "ต้องส่ง codeword ซ้ำสองรอบ",
+          "why": "ผิด"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Even parity บังคับให้จำนวนบิต 1 รวม parity bit เป็นจำนวนคู่",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "นี่คือนิยามของ even parity"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — นี่คือนิยามของ even parity"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-4" data-slides="27-33">1.4 CRC: มองบิตเป็นพหุนามแล้วหาร</h3>
+<ul><li>ผู้ส่งเติมศูนย์ท้ายข้อมูลตามดีกรีของ generator แล้วหารแบบ modulo-2</li><li>เศษจากการหารคือ <strong>CRC/FCS</strong> นำไปแทนศูนย์ท้าย</li><li>ผู้รับหาร codeword ด้วย generator เดิม: เศษ 0 หมายถึงผ่านการตรวจ</li><li>Modulo-2 ใช้ XOR จึงไม่มีการทดหรือยืม</li><li>คุณภาพขึ้นกับ polynomial; CRC ตรวจ burst error ได้ดีและใช้แพร่หลายในลิงก์ข้อมูล</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนแม่พิมพ์กุญแจ: ผู้ส่งตัดร่อง CRC ด้วยแม่พิมพ์หนึ่ง ผู้รับลองแม่พิมพ์เดียวกัน ถ้าลงตัวจึงยอมรับ</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.4 CRC: มองบิตเป็นพหุนามแล้วหาร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ขั้นตอนใดใช้แทนการลบใน CRC long division?",
+      "options": [
+        {
+          "t": "AND",
+          "why": "ผิด"
+        },
+        {
+          "t": "บวกฐานสิบ",
+          "why": "ผิด"
+        },
+        {
+          "t": "เลื่อนจุดทศนิยม",
+          "why": "ผิด"
+        },
+        {
+          "t": "XOR",
+          "why": "ถูก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ผู้รับได้เศษศูนย์จาก CRC แล้วพิสูจน์ได้ว่าข้อมูลไม่มี error ทุกกรณี",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — CRC ลดโอกาส error หลุดอย่างมาก แต่ไม่ตรวจได้ทุก pattern"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — CRC ลดโอกาส error หลุดอย่างมาก แต่ไม่ตรวจได้ทุก pattern"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "องค์ประกอบใดต้องตกลงตรงกันเพื่อใช้ CRC",
+      "options": [
+        {
+          "t": "วิธีแทนบิตเป็น polynomial",
+          "why": "ถูก"
+        },
+        {
+          "t": "สีสายสัญญาณ",
+          "why": "ไม่เกี่ยว"
+        },
+        {
+          "t": "ชื่อเครื่องผู้ส่ง",
+          "why": "ไม่เกี่ยว"
+        },
+        {
+          "t": "generator polynomial",
+          "why": "ถูก"
+        }
+      ],
+      "correct": [
+        0,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-5" data-slides="34">1.5 Checksum แบบ one’s complement</h3>
+<ul><li>แบ่งข้อมูลเป็น word ขนาดเท่ากัน แล้วบวกแบบ one’s-complement</li><li>ถ้ามี carry ล้น ให้พับกลับมาบวกด้านขวา (end-around carry)</li><li>กลับบิตของผลรวมเป็น checksum; ผู้รับรวมทุก word รวม checksum แล้วควรได้บิต 1 ทั้งหมด</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>คล้ายรวมยอดใบเสร็จแล้วแนบยอดตรวจ ถ้าตัวเลขระหว่างทางเปลี่ยน ยอดรวมปลายทางมักไม่ตรง</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.5 Checksum แบบ one’s complement",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เมื่อบวก one’s complement แล้วมี carry ล้น ต้องทำอย่างไร?",
+      "options": [
+        {
+          "t": "นำ carry กลับมาบวกที่บิตต่ำสุด",
+          "why": "ถูก"
+        },
+        {
+          "t": "ทิ้ง carry",
+          "why": "ไม่ใช่ checksum นี้"
+        },
+        {
+          "t": "กลับบิตข้อมูลก่อนบวก",
+          "why": "ลำดับไม่ถูก"
+        },
+        {
+          "t": "เพิ่ม word ศูนย์",
+          "why": "ไม่จำเป็น"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Checksum และ CRC ใช้อัลกอริทึมเดียวกันทุกขั้นตอน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — checksum ใช้ one’s-complement addition ส่วน CRC ใช้ polynomial division/XOR"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — checksum ใช้ one’s-complement addition ส่วน CRC ใช้ polynomial division/XOR"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-6" data-slides="35-41">1.6 Hamming code: วาง parity ที่กำลังของสอง</h3>
+<ul><li>เลือก r ให้ <strong>2<sup>r</sup> ≥ k+r+1</strong>; ช่อง parity อยู่ตำแหน่ง 1,2,4,8,16,…</li><li>เขียนเลขตำแหน่งเป็นฐานสอง: parity แต่ละตัวตรวจตำแหน่งที่บิตของเลขตำแหน่งนั้นเป็น 1</li><li>ผลตรวจรวมกันเป็น <strong>syndrome</strong>; ถ้าไม่เป็นศูนย์ ค่าฐานสองชี้ตำแหน่งบิตผิด</li><li>ตัวอย่างในสไลด์: data <code>1001101</code> เข้ารหัสได้ <code>10011100101</code>; ตัวอย่างรับผิดให้ syndrome ชี้ตำแหน่ง 7 แล้วกลับบิตนั้น</li><li>Hamming ปกติมี d<sub>min</sub>=3: แก้ 1 บิต; เพิ่ม overall parity เป็น SECDED มี d<sub>min</sub>=4 เพื่อตรวจ 2 บิตและแก้ 1 บิต</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>parity แต่ละตัวเหมือนกล้องวงจรปิดที่ครอบคลุมห้องคนละชุด เมื่อดูว่ากล้องชุดไหนแจ้งเตือน เราระบุตำแหน่งห้องที่มีปัญหาได้</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.6 Hamming code: วาง parity ที่กำลังของสอง",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ข้อมูล 16 บิตต้องใช้ parity bit อย่างน้อยกี่บิต",
+      "answer": 5,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "2^5=32 ≥ 16+5+1",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "ตำแหน่งใดเป็น parity bit ใน Hamming code?",
+      "options": [
+        {
+          "t": "3,6,9",
+          "why": "ผิด"
+        },
+        {
+          "t": "1,2,4,8",
+          "why": "ถูก"
+        },
+        {
+          "t": "0,1,2",
+          "why": "ตำแหน่งเริ่มนับที่ 1"
+        },
+        {
+          "t": "2,4,6,8",
+          "why": "ไม่ใช่กำลังของสองทั้งหมด"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Syndrome ที่ไม่เป็นศูนย์ของ Hamming code แบบ single-error correction ใช้ชี้ตำแหน่งบิตผิดได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ค่า syndrome ฐานสองระบุตำแหน่งบิตที่ต้องกลับค่า"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ค่า syndrome ฐานสองระบุตำแหน่งบิตที่ต้องกลับค่า"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-7" data-slides="ภาพเสริม 1-3">1.7 แบบฝึกหัดจากภาพที่เพิ่มเข้ามา</h3>
+<div class="box note"><p class="box-t"><span class="ico">🧩</span> ชุดฝึกจาก screenshot ประกอบบท 9</p><ul><li>Codebook 00→11111, 01→11000, 10→00110, 11→00001 มี d<sub>min</sub>=3: รับประกันตรวจ 2 บิตหรือแก้ 1 บิต</li><li>ถ้าส่ง 11111 แล้วรับ 10101: ห่างจากคำที่ส่ง 2 บิต จึงตรวจพบ แต่ห้ามแก้แบบ nearest-codeword โดยอ้างว่ารับประกัน</li><li>ถ้ารับ 10110 อาจอยู่ใกล้ codeword อื่นกว่าและถูกแก้ผิด แสดงขอบเขตของ single-error correction</li><li>โจทย์ d<sub>min</sub>: ตรวจ≤2 →3; ตรวจและแก้≤2 →5; ตรวจ≤4 และแก้≤2 →7</li><li>โจทย์ Hamming 16-bit: วาง r<sub>1</sub>, r<sub>2</sub>, r<sub>4</sub>, r<sub>8</sub>, r<sub>16</sub> จากขวา แล้วได้ codeword <code>011101000001010111111</code></li><li>โจทย์รับ <code>111111101001010100110</code> เมื่อคำนวณ syndrome และกลับบิตที่ผิด จะได้ <code>111111101001010000110</code></li></ul></div><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>อย่าจำเฉลยเป็นสายบิตยาว ให้ทำเป็นสามขั้น: ใส่หมายเลขตำแหน่ง → เติม parity → ตรวจ syndrome</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.7 แบบฝึกหัดจากภาพที่เพิ่มเข้ามา",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "codebook ที่ d_min=3 รับประกันอะไร?",
+      "options": [
+        {
+          "t": "ตรวจ 3 และแก้ 2 บิต",
+          "why": "เกินความสามารถ"
+        },
+        {
+          "t": "ตรวจ 1 บิตเท่านั้น",
+          "why": "ต่ำไป"
+        },
+        {
+          "t": "ตรวจ 2 บิตหรือแก้ 1 บิต",
+          "why": "ถูก"
+        },
+        {
+          "t": "แก้ 2 บิต",
+          "why": "ต้อง d_min=5"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "ต้องตรวจได้ 4 บิตและแก้ได้ 2 บิต ต้องมี d_min อย่างน้อยเท่าไร",
+      "answer": 7,
+      "tol": 0,
+      "unit": "",
+      "explain": "s+t+1=4+2+1",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "msq",
+      "q": "ขั้นตอนที่ถูกในการทำ Hamming exercise มีอะไรบ้าง",
+      "options": [
+        {
+          "t": "ใช้ syndrome ระบุตำแหน่งผิด",
+          "why": "ถูก"
+        },
+        {
+          "t": "เปลี่ยน parity เป็นตำแหน่งเลขคี่ทั้งหมด",
+          "why": "ผิด"
+        },
+        {
+          "t": "กำหนดตำแหน่ง parity เป็นกำลังของสอง",
+          "why": "ถูก"
+        },
+        {
+          "t": "นับตำแหน่งตามทิศที่โจทย์กำหนด",
+          "why": "ถูก"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-8" data-slides="42-45">1.8 Beyond Hamming: Turbo, LDPC, Polar และ interleaving</h3>
+<ul><li><strong>Turbo code</strong> ใช้ decoder วนซ้ำแลกกับการคำนวณมากขึ้น</li><li><strong>LDPC</strong> ใช้ parity-check matrix แบบ sparse เหมาะกับอัตราข้อมูลสูง</li><li><strong>Polar code</strong> ใช้ channel polarization และถูกใช้ในระบบสื่อสารสมัยใหม่</li><li><strong>Interleaving</strong> กระจาย burst error ให้กลายเป็น error กระจัดกระจายที่ code แก้ได้ง่ายกว่า</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>interleaving เหมือนสับไพ่ก่อนส่ง ถ้าน้ำหกโดนไพ่ติดกันหลายใบ เมื่อเรียงคืนความเสียหายจะกระจายไปคนละกลุ่ม</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.8 Beyond Hamming: Turbo, LDPC, Polar และ interleaving",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Interleaving ช่วยรับมือ burst error อย่างไร?",
+      "options": [
+        {
+          "t": "เพิ่มกำลังส่ง",
+          "why": "ไม่ใช่หน้าที่"
+        },
+        {
+          "t": "ลบ parity ทั้งหมด",
+          "why": "ตรงข้าม"
+        },
+        {
+          "t": "ทำให้ BER เป็นศูนย์",
+          "why": "รับประกันไม่ได้"
+        },
+        {
+          "t": "กระจายบิตที่ติดกันไปคนละ codeword",
+          "why": "ถูก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "LDPC ใช้โครงสร้าง parity-check matrix ที่มีสมาชิกไม่เป็นศูนย์เพียงบางส่วน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "คำว่า low-density หมายถึงเมทริกซ์แบบ sparse"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — คำว่า low-density หมายถึงเมทริกซ์แบบ sparse"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h2 id="final"><span class="num">✓</span> แบบทดสอบท้ายบท</h2><div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "แบบทดสอบท้ายบท",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ต้องแก้ error 3 บิต ต้องมี d_min อย่างน้อยเท่าไร?",
+      "options": [
+        {
+          "t": "7",
+          "why": "ถูก"
+        },
+        {
+          "t": "5",
+          "why": "พอแก้ 2"
+        },
+        {
+          "t": "6",
+          "why": "ยังไม่ถึง 2t+1"
+        },
+        {
+          "t": "8",
+          "why": "มากเกินค่าต่ำสุด"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "CRC long division มีการทดเหมือนการลบฐานสิบ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — CRC ใช้ XOR ไม่มีการทด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — CRC ใช้ XOR ไม่มีการทด"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ข้อมูล k=11 บิตต้องใช้ Hamming parity อย่างน้อยกี่บิต",
+      "answer": 4,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "2^4=16 ≥ 11+4+1",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "วิธีใดเหมาะกับการกระจาย burst error?",
+      "options": [
+        {
+          "t": "Checksum",
+          "why": "ตรวจรวม"
+        },
+        {
+          "t": "Interleaving",
+          "why": "ถูก"
+        },
+        {
+          "t": "ลด d_min",
+          "why": "ทำให้อ่อนลง"
+        },
+        {
+          "t": "ตัด FCS",
+          "why": "ตรวจไม่ได้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็น error-detection code",
+      "options": [
+        {
+          "t": "Manchester encoding",
+          "why": "เป็น line coding"
+        },
+        {
+          "t": "Parity",
+          "why": "ใช่"
+        },
+        {
+          "t": "CRC",
+          "why": "ใช่"
+        },
+        {
+          "t": "Checksum",
+          "why": "ใช่"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+</div></main></div><button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button><script src="_shared/quiz-engine.js"></script></body></html>

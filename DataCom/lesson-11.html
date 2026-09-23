@@ -1,0 +1,538 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>บทที่ 11: การควบคุมการเข้าถึงสื่อ (Media Access Control) — บทเรียนแบบอ่านเอง</title><link rel="stylesheet" href="_shared/style.css"></head><body><div id="progress-wrap"><div id="progress"></div></div><div class="shell"><nav id="toc"><a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a><button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button><h2 id="toc-title">สารบัญ</h2><ol id="toclist"></ol><div class="toc-meta">สร้างจาก 11-mac-edited.pdf (55 หน้า)<br>วิชา 01204325 Data Communications and Computer Networks</div></nav><main><div class="wrap">
+<h1>บทที่ 11: การควบคุมการเข้าถึงสื่อ (Media Access Control)</h1><p class="subtitle">ALOHA, CSMA/CD, CSMA/CA, controlled access และ channelization/CDMA</p><p class="srcline">สร้างจากสไลด์ 11-mac-edited.pdf (55 หน้า) • ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์</p>
+<div class="box note"><p class="box-t"><span class="ico">📘</span> วิธีอ่านแบบไม่เหนื่อย</p><ul><li>อ่านทีละหัวข้อ แล้วทำ quiz สั้นทันที</li><li><strong><u>ข้อความขีดเส้นใต้</u></strong> คือแก่นที่ควรจำ</li><li>กล่องสีม่วงคืออุปมาหรือตัวอย่างเสริมเพื่อช่วยให้เห็นภาพ</li></ul></div>
+<h2 id="s1"><span class="num">1.</span> เนื้อหาหลักของบท</h2><h3 id="s1-1" data-slides="1-4">1.1 ภาพรวม MAC: แข่ง ประสาน หรือแบ่ง</h3>
+<figure><svg viewBox="0 0 760 230" role="img" aria-labelledby="fmac"><title id="fmac">สามแนวทางแบ่งสื่อร่วมใน MAC</title><g stroke="currentColor" stroke-width="2" fill="none"><rect x="25" y="60" width="210" height="125" rx="12"/><rect x="275" y="60" width="210" height="125" rx="12"/><rect x="525" y="60" width="210" height="125" rx="12"/></g><g text-anchor="middle" fill="currentColor"><text x="130" y="92" font-size="21">Random access</text><text x="130" y="124">แข่งกันใช้ช่องสัญญาณ</text><text x="130" y="150">ALOHA / CSMA</text><text x="380" y="92" font-size="21">Controlled access</text><text x="380" y="124">ประสานคิวก่อนส่ง</text><text x="380" y="150">Reservation / Poll / Token</text><text x="630" y="92" font-size="21">Channelization</text><text x="630" y="124">แบ่งทรัพยากรให้คนละส่วน</text><text x="630" y="150">FDMA / TDMA / CDMA</text></g></svg><figcaption>โจทย์เดียวกันคือ “ใครส่งได้ เมื่อไร” แต่แต่ละกลุ่มแก้ด้วยวิธีต่างกัน</figcaption></figure><ul><li>Data Link Layer แบ่งเป็น data link control และ <strong>multiple-access resolution</strong></li><li>Random access ให้สถานีแข่งขันกัน; controlled access จัดคิว; channelization แบ่งความถี่ เวลา หรือ code</li><li>คำถามหลักคือ <strong><u>ใครส่งได้ และส่งเมื่อไร</u></strong></li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนคนหลายคนใช้ไมค์ตัวเดียว: จะยกมือแข่งกัน มีพิธีกรเรียกทีละคน หรือแจกไมค์คนละช่องก็ได้</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.1 ภาพรวม MAC: แข่ง ประสาน หรือแบ่ง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "วิธีใดอยู่ใน controlled access?",
+      "options": [
+        {
+          "t": "Polling",
+          "why": "ถูก"
+        },
+        {
+          "t": "CSMA",
+          "why": "random"
+        },
+        {
+          "t": "FDMA",
+          "why": "channelization"
+        },
+        {
+          "t": "ALOHA",
+          "why": "random"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "MAC ทำหน้าที่ตัดสินการใช้ transmission medium ร่วมกัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "นี่คือแก่นของ multiple access"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — นี่คือแก่นของ multiple access"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-2" data-slides="5-13">1.2 Pure ALOHA และ binary exponential backoff</h3>
+<ul><li>Pure ALOHA: มีเฟรมเมื่อไรก็ส่ง หากไม่ได้ ACK ภายใน 2T<sub>p</sub> ให้สุ่ม backoff แล้วส่งซ้ำ</li><li>รอบที่ K เลือก R ใน 0…2<sup>K</sup>−1 และ T<sub>B</sub>=R×T<sub>p</sub> (ตามแบบในสไลด์); ตัวอย่างระยะ 600 km ให้ T<sub>p</sub>=2 ms</li><li>Vulnerable time = <strong>2T<sub>fr</sub></strong></li><li>Throughput <strong>S=Ge<sup>−2G</sup></strong>; สูงสุด 1/(2e)≈0.184 เมื่อ G=0.5</li><li>เฟรม 200 บิตบน 200 kbps มี T<sub>fr</sub>=1 ms; ถ้าสร้าง 1000/500/250 fps จะได้ throughput สำเร็จประมาณ 135/184/152 fps ตามลำดับ</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>ALOHA เหมือนทุกคนพูดทันทีที่นึกได้ ถ้าชนกันจึงถอยไปสุ่มรอ ไม่อย่างนั้นทุกคนจะเริ่มซ้ำพร้อมกันอีก</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.2 Pure ALOHA และ binary exponential backoff",
+  "questions": [
+    {
+      "type": "num",
+      "q": "เฟรม 200 บิตบนลิงก์ 200 kbps ใช้เวลาส่งกี่ ms",
+      "answer": 1,
+      "tol": 0,
+      "unit": "ms",
+      "explain": "200/200000=0.001 s",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "Pure ALOHA ให้ throughput สูงสุดประมาณเท่าไร?",
+      "options": [
+        {
+          "t": "0.368",
+          "why": "ของ Slotted"
+        },
+        {
+          "t": "0.184",
+          "why": "ถูก"
+        },
+        {
+          "t": "0.5",
+          "why": "ค่า G ไม่ใช่ S"
+        },
+        {
+          "t": "1.0",
+          "why": "เป็นไปไม่ได้สำหรับวิธีนี้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Vulnerable time ของ Pure ALOHA เท่ากับหนึ่ง frame time",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — Pure ALOHA มี vulnerable time 2T_fr"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Pure ALOHA มี vulnerable time 2T_fr"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-3" data-slides="14-17">1.3 Slotted ALOHA: เพิ่มจังหวะเวลา ลดช่วงเสี่ยง</h3>
+<ul><li>แบ่งเวลาเป็น slot ขนาด T<sub>fr</sub> และอนุญาตให้เริ่มส่งเฉพาะต้น slot</li><li>Vulnerable time ลดเหลือ <strong>T<sub>fr</sub></strong></li><li>Throughput <strong>S=Ge<sup>−G</sup></strong>; สูงสุด 1/e≈0.368 เมื่อ G=1</li><li>สำหรับตัวอย่างเดิม 1000/500/250 fps จะส่งสำเร็จประมาณ 368/303/195 fps</li><li>ได้ประสิทธิภาพราวสองเท่าของ Pure ALOHA แต่ต้อง synchronize เวลา</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนให้ทุกคนเริ่มวิ่งเมื่อเสียงนกหวีดเท่านั้น จึงลดกรณีที่คนหนึ่งออกตัวกลางคันแล้วชนอีกคน</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.3 Slotted ALOHA: เพิ่มจังหวะเวลา ลดช่วงเสี่ยง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใด Slotted ALOHA จึงดีกว่า Pure ALOHA?",
+      "options": [
+        {
+          "t": "ใช้ frame ใหญ่กว่า",
+          "why": "ไม่จำเป็น"
+        },
+        {
+          "t": "ไม่มี collision",
+          "why": "ยังมี"
+        },
+        {
+          "t": "ลด vulnerable time เหลือ T_fr",
+          "why": "ถูก"
+        },
+        {
+          "t": "ไม่ต้อง synchronize",
+          "why": "ต้องทำ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Slotted ALOHA มี S_max≈0.368 ที่ G=1",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ตรงจาก S=Ge^-G"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตรงจาก S=Ge^-G"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-4" data-slides="18-22">1.4 CSMA และ persistence methods</h3>
+<ul><li>CSMA “listen before talk” ลด collision แต่กำจัดไม่ได้เพราะ propagation delay</li><li>Vulnerable time โดยประมาณ = T<sub>p</sub></li><li><strong>1-persistent</strong>: ว่างแล้วส่งทันที; <strong>nonpersistent</strong>: busy แล้วสุ่มรอก่อนฟังใหม่; <strong>p-persistent</strong>: ใน slotted channel ส่งด้วยความน่าจะเป็น p</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>แม้ฟังแล้วเงียบ คนที่อยู่ไกลอาจเริ่มพูดไปแล้วแต่เสียงยังเดินทางมาไม่ถึง จึงยังชนกันได้</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.4 CSMA และ persistence methods",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "วิธีใดเมื่อเจอ busy แล้วสุ่มรอก่อนตรวจใหม่?",
+      "options": [
+        {
+          "t": "1-persistent",
+          "why": "ฟังต่อเนื่อง"
+        },
+        {
+          "t": "p-persistent",
+          "why": "ตัดสินราย slot"
+        },
+        {
+          "t": "ALOHA",
+          "why": "ไม่ฟังก่อน"
+        },
+        {
+          "t": "nonpersistent",
+          "why": "ถูก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "CSMA กำจัด collision ได้สมบูรณ์เพราะฟังก่อนส่ง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — propagation delay ยังเปิดโอกาสให้หลายสถานีเริ่มพร้อมกัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — propagation delay ยังเปิดโอกาสให้หลายสถานีเริ่มพร้อมกัน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-5" data-slides="23-27">1.5 CSMA/CD: ตรวจ collision ระหว่างส่ง</h3>
+<ul><li>สถานีฟังก่อนส่งและ monitor ช่องสัญญาณระหว่างส่ง</li><li>Collision ทำให้ระดับพลังงานผิดปกติ; เมื่อตรวจพบให้ส่ง jam signal, หยุด และ binary exponential backoff</li><li>เฟรมต้องยาวพอให้ผู้ส่งยังส่งอยู่เมื่อสัญญาณ collision เดินทางกลับ: <strong>minimum frame time ≥ 2T<sub>p</sub></strong></li><li>ตัวอย่าง 10 Mbps, T<sub>p</sub>=25.6 μs → 10M×51.2μs = <strong>512 bits</strong></li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนพูดผ่านสายยาวและต้องพูดนานพอจะได้ยินเสียงสะท้อนว่ามีคนพูดทับ ถ้าหยุดก่อนจะไม่รู้ว่าเกิดชน</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.5 CSMA/CD: ตรวจ collision ระหว่างส่ง",
+  "questions": [
+    {
+      "type": "num",
+      "q": "10 Mbps และ T_p=25.6 µs ต้องมี minimum frame กี่บิต",
+      "answer": 512,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "10×10^6 × 2×25.6×10^-6 = 512",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "หลัง CSMA/CD ตรวจ collision ควรทำอะไร?",
+      "options": [
+        {
+          "t": "ส่ง jam แล้ว backoff",
+          "why": "ถูก"
+        },
+        {
+          "t": "ส่งต่อให้จบ",
+          "why": "สิ้นเปลือง"
+        },
+        {
+          "t": "เพิ่ม receive window",
+          "why": "คนละชั้น"
+        },
+        {
+          "t": "เปลี่ยน MAC address",
+          "why": "ไม่เกี่ยว"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "minimum frame time ของ CSMA/CD ผูกกับ round-trip propagation time",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ต้องครอบคลุม 2T_p"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ต้องครอบคลุม 2T_p"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-6" data-slides="28-34">1.6 CSMA/CA, hidden terminal และ RTS/CTS</h3>
+<ul><li>Wireless ตรวจ collision ขณะส่งได้ยาก จึงใช้ carrier sensing + IFS + random backoff + ACK เพื่อหลีกเลี่ยง</li><li>Hidden terminal: A และ C ไม่ได้ยินกัน แต่ทั้งคู่ส่งถึง B จึงชนที่ B</li><li>802.11 DCF ใช้ contention; PCF ใช้ polling แบบรวมศูนย์</li><li>RTS/CTS มี Duration; สถานีอื่นตั้ง <strong>NAV</strong> เป็น virtual carrier sensing และรอจนหมดเวลา</li><li>SIFS ใช้กับการตอบที่มี priority เช่น CTS/ACK; DIFS ใช้ก่อนเริ่ม contention ใหม่</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>NAV เหมือนป้ายหน้าห้องว่า “จองถึง 10:30” แม้ในห้องจะเงียบ คนอื่นก็รู้ว่ายังไม่ควรเข้าใช้</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.6 CSMA/CA, hidden terminal และ RTS/CTS",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "NAV บอกอะไรกับสถานีอื่น?",
+      "options": [
+        {
+          "t": "จำนวน bit error",
+          "why": "ไม่ใช่"
+        },
+        {
+          "t": "เวลาที่ medium ถูกจอง",
+          "why": "ถูก"
+        },
+        {
+          "t": "MAC address ของ AP",
+          "why": "ไม่ใช่"
+        },
+        {
+          "t": "ขนาด checksum",
+          "why": "ไม่ใช่"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "RTS/CTS ช่วยลด hidden-terminal collision โดยให้สถานีรอบข้างตั้ง NAV",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "Duration ทำให้ผู้อื่นเลี่ยงช่วงจอง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — Duration ทำให้ผู้อื่นเลี่ยงช่วงจอง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "องค์ประกอบของ CSMA/CA มีอะไรบ้าง",
+      "options": [
+        {
+          "t": "IFS",
+          "why": "มี"
+        },
+        {
+          "t": "random backoff",
+          "why": "มี"
+        },
+        {
+          "t": "ACK",
+          "why": "มี"
+        },
+        {
+          "t": "collision detection ขณะส่ง",
+          "why": "ไม่ใช่กลไกหลัก"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ]
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-7" data-slides="35-39">1.7 Controlled access</h3>
+<ul><li><strong>Reservation</strong>: มี reservation frame ให้สถานีจอง slot ก่อนส่ง data</li><li><strong>Polling</strong>: primary ใช้ Select ให้ secondary รับ และ Poll เชิญ secondary ส่ง</li><li><strong>Token passing</strong>: เฉพาะสถานีถือ token เท่านั้นที่ส่งได้ ใช้ได้กับ physical/logical ring</li><li>ข้อดีคือ predictable และ collision ต่ำ ข้อแลกเปลี่ยนคือ control overhead และจุดควบคุม/token อาจล้มเหลว</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนห้องประชุมที่จองคิว พิธีกรเรียก หรือส่งไม้พูดวนไป คนไม่ต้องแย่งไมค์แต่เสียเวลาจัดคิว</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.7 Controlled access",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ใน polling คำสั่งใดเชิญ secondary ให้ส่งข้อมูล?",
+      "options": [
+        {
+          "t": "Select",
+          "why": "ให้รับ"
+        },
+        {
+          "t": "ACK",
+          "why": "ยืนยัน"
+        },
+        {
+          "t": "Poll",
+          "why": "ถูก"
+        },
+        {
+          "t": "Token",
+          "why": "คนละวิธี"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Token passing อนุญาตให้ทุกสถานีส่งพร้อมกันเมื่อช่องว่าง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ส่งได้เฉพาะผู้ถือ token"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ส่งได้เฉพาะผู้ถือ token"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-8" data-slides="40-55">1.8 Channelization และ CDMA</h3>
+<ul><li>FDMA แบ่งความถี่, TDMA แบ่งเวลาและต้อง synchronize, CDMA ใช้ code ต่างกันในเวลา/ความถี่เดียวกัน</li><li>CDMA แทน data bit 0=-1, bit 1=+1, silence=0 แล้วคูณ chip sequence ของสถานี</li><li>Chip sequences ต้อง orthogonal: C<sub>i</sub>·C<sub>j</sub>=0 เมื่อ i≠j และ C<sub>i</sub>·C<sub>i</sub>=N</li><li>สัญญาณบนช่องคือผลรวมทุกสถานี; ถอดสถานี i โดย dot product กับ C<sub>i</sub> แล้วหาร N</li><li>Walsh table สร้างลำดับขนาดกำลังสอง; 80 สถานีต้องใช้ขนาดถัดไปคือ 128</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>CDMA เหมือนหลายคนพูดพร้อมกันคนละภาษา ผู้ฟังที่รู้ “ภาษา code” ของคนหนึ่งจะแยกเสียงคนนั้นออกจากผลรวมได้</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.8 Channelization และ CDMA",
+  "questions": [
+    {
+      "type": "num",
+      "q": "Walsh table สำหรับ 80 สถานีต้องมี sequence length อย่างน้อยเท่าไร",
+      "answer": 128,
+      "tol": 0,
+      "unit": "chips",
+      "explain": "กำลังสองถัดไปหลัง 80 คือ 128",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "CDMA ถอดข้อมูลของสถานีหนึ่งด้วยอะไร?",
+      "options": [
+        {
+          "t": "แบ่งความถี่ออกครึ่งหนึ่ง",
+          "why": "FDMA"
+        },
+        {
+          "t": "รอ slot ของสถานี",
+          "why": "TDMA"
+        },
+        {
+          "t": "นับจำนวน packet",
+          "why": "ไม่ใช่"
+        },
+        {
+          "t": "dot product กับ chip sequence ของสถานีนั้น",
+          "why": "ถูก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Chip sequences ต่างสถานีในตัวอย่าง CDMA ควรมี inner product เป็นศูนย์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "orthogonality ทำให้แยกผู้ใช้ได้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — orthogonality ทำให้แยกผู้ใช้ได้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h2 id="final"><span class="num">✓</span> แบบทดสอบท้ายบท</h2><div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "แบบทดสอบท้ายบท",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Pure ALOHA S_max เท่าไร?",
+      "options": [
+        {
+          "t": "0.184",
+          "why": "ถูก"
+        },
+        {
+          "t": "0.368",
+          "why": "Slotted"
+        },
+        {
+          "t": "0.5",
+          "why": "ค่า G"
+        },
+        {
+          "t": "1",
+          "why": "ไม่ใช่"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "CSMA/CD เหมาะกับ wireless hidden-terminal โดยตรง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — wireless ใช้ CSMA/CA"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — wireless ใช้ CSMA/CA"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ขั้นต่ำ frame ที่ 10 Mbps, Tp=25.6µs",
+      "answer": 512,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "คำนวณ 2Tp×rate",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดแบ่งช่องตามเวลา?",
+      "options": [
+        {
+          "t": "FDMA",
+          "why": "ความถี่"
+        },
+        {
+          "t": "TDMA",
+          "why": "ถูก"
+        },
+        {
+          "t": "CDMA",
+          "why": "code"
+        },
+        {
+          "t": "Polling",
+          "why": "controlled"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "Controlled access มีวิธีใด",
+      "options": [
+        {
+          "t": "Polling",
+          "why": "ใช่"
+        },
+        {
+          "t": "Token passing",
+          "why": "ใช่"
+        },
+        {
+          "t": "Pure ALOHA",
+          "why": "random"
+        },
+        {
+          "t": "Reservation",
+          "why": "ใช่"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+</div></main></div><button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button><script src="_shared/quiz-engine.js"></script></body></html>

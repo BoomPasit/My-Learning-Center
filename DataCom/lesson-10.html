@@ -1,0 +1,520 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>บทที่ 10: การควบคุมลิงก์ข้อมูล (Data Link Control) — บทเรียนแบบอ่านเอง</title><link rel="stylesheet" href="_shared/style.css"></head><body><div id="progress-wrap"><div id="progress"></div></div><div class="shell"><nav id="toc"><a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a><button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button><h2 id="toc-title">สารบัญ</h2><ol id="toclist"></ol><div class="toc-meta">สร้างจาก 10-datalink-v2.pdf (75 หน้า)<br>วิชา 01204325 Data Communications and Computer Networks</div></nav><main><div class="wrap">
+<h1>บทที่ 10: การควบคุมลิงก์ข้อมูล (Data Link Control)</h1><p class="subtitle">Framing, flow/error control, Stop-and-Wait, Go-Back-N, Selective Repeat, HDLC และ PPP</p><p class="srcline">สร้างจากสไลด์ 10-datalink-v2.pdf (75 หน้า) • ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์</p>
+<div class="box note"><p class="box-t"><span class="ico">📘</span> วิธีอ่านแบบไม่เหนื่อย</p><ul><li>อ่านทีละหัวข้อ แล้วทำ quiz สั้นทันที</li><li><strong><u>ข้อความขีดเส้นใต้</u></strong> คือแก่นที่ควรจำ</li><li>กล่องสีม่วงคืออุปมาหรือตัวอย่างเสริมเพื่อช่วยให้เห็นภาพ</li></ul></div>
+<h2 id="s1"><span class="num">1.</span> เนื้อหาหลักของบท</h2><h3 id="s1-1" data-slides="1-7">1.1 Framing: หาเส้นแบ่งของเฟรมให้เจอ</h3>
+<ul><li>Data Link Layer แบ่ง bit stream เป็น <strong>frame</strong> เพื่อใส่ address, control และ error check</li><li><strong>Byte-oriented</strong> ใช้ flag เป็น byte; ถ้า flag โผล่ใน payload ต้องทำ byte stuffing ด้วย escape byte</li><li><strong>Bit-oriented</strong> ใช้ flag 01111110; ผู้ส่งเติม 0 หลังเลข 1 ติดกันห้าตัว และผู้รับเอา 0 นั้นออก</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนแบ่งประโยคด้วยเครื่องหมายคำพูด ถ้าในเนื้อหามีเครื่องหมายแบบเดียวกัน ต้องใส่อักขระ escape บอกว่าอันนี้เป็นข้อมูล</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.1 Framing: หาเส้นแบ่งของเฟรมให้เจอ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Bit stuffing เติม 0 เมื่อพบเหตุการณ์ใด?",
+      "options": [
+        {
+          "t": "พบ 1 ติดกันห้าตัว",
+          "why": "ถูก"
+        },
+        {
+          "t": "พบ 0 ห้าตัว",
+          "why": "ผิด"
+        },
+        {
+          "t": "ทุก 8 บิต",
+          "why": "ไม่ใช่"
+        },
+        {
+          "t": "ก่อนทุก flag เท่านั้น",
+          "why": "ไม่ครบ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Byte stuffing ใช้ escape byte ป้องกันข้อมูลใน payload ถูกเข้าใจเป็น delimiter",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "escape ทำให้แยก data byte จาก flag ได้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — escape ทำให้แยก data byte จาก flag ได้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-2" data-slides="8-19">1.2 Flow control และ protocol บนช่องสัญญาณไร้ noise</h3>
+<ul><li><strong>Flow control</strong> กัน sender ส่งเร็วจน receiver รับไม่ทัน; <strong>Error control</strong> จัดการเฟรมเสียหรือหาย</li><li>Simplest protocol สมมติช่องสัญญาณสมบูรณ์และ receiver พร้อมตลอด จึงส่งต่อเนื่องได้</li><li>Stop-and-Wait แบบไร้ noise ให้ส่งหนึ่งเฟรมแล้วรอ ACK ก่อนส่งถัดไป</li><li>Stop-and-Wait คือ sliding window ขนาด 1</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนคนตักอาหารให้เพื่อน ถ้าไม่ดูว่าเพื่อนกินทันไหม จานจะล้น; ACK คือสัญญาณว่า “พร้อมจานต่อไป”</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.2 Flow control และ protocol บนช่องสัญญาณไร้ noise",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Stop-and-Wait จำกัด outstanding frame กี่เฟรม?",
+      "options": [
+        {
+          "t": "สองเฟรม",
+          "why": "เกิน window"
+        },
+        {
+          "t": "หนึ่งเฟรม",
+          "why": "ถูก"
+        },
+        {
+          "t": "เท่ากับ bandwidth",
+          "why": "คนละหน่วย"
+        },
+        {
+          "t": "ไม่จำกัด",
+          "why": "ผิดหลัก"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Flow control และ error control แก้ปัญหาเดียวกันทุกประการ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — flow control เน้นความเร็วผู้ส่ง/ผู้รับ ส่วน error control เน้นความเสียหายหรือสูญหาย"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — flow control เน้นความเร็วผู้ส่ง/ผู้รับ ส่วน error control เน้นความเสียหายหรือสูญหาย"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-3" data-slides="20-30">1.3 Stop-and-Wait ARQ บนช่องสัญญาณมี noise</h3>
+<ul><li>เพิ่ม sequence number 0/1, ACK และ timer เพื่อแยกเฟรมใหม่จากเฟรมซ้ำ</li><li>Frame หาย → timeout → ส่งซ้ำ; ACK หาย → sender ส่งเฟรมเดิมซ้ำและ receiver ต้องทิ้งสำเนา</li><li>Delayed ACK ต้องไม่ทำให้ sender เข้าใจ ACK เก่าเป็นของเฟรมใหม่</li><li>สื่อสารสองทิศทางอาจทำ <strong>piggybacking</strong> โดยแนบ ACK ไปกับ data frame</li><li>Utilization โดยประมาณของ Stop-and-Wait คือ T<sub>frame</sub>/(T<sub>frame</sub>+2T<sub>prop</sub>+T<sub>ack</sub>)</li><li>ตัวอย่าง 1 Mbps, propagation 10 ms, frame 1000 bits: T<sub>frame</sub>=1 ms, round trip≈20 ms จึงใช้ช่องเพียงประมาณ 1/21=4.76%; sliding window ทำให้มีหลายเฟรมค้างระหว่างทางและใช้ลิงก์คุ้มขึ้น</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เลข sequence 0/1 เหมือนบัตรคิวสองสี สลับสีทุกครั้ง ทำให้รู้ว่าพัสดุที่มาถึงเป็นของใหม่หรือสำเนาจาก timeout</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.3 Stop-and-Wait ARQ บนช่องสัญญาณมี noise",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้า ACK หาย receiver ควรทำอย่างไรเมื่อเฟรมเดิมมาซ้ำ?",
+      "options": [
+        {
+          "t": "ส่งข้อมูลขึ้นชั้นบนซ้ำ",
+          "why": "ทำให้ข้อมูลซ้ำ"
+        },
+        {
+          "t": "ปิดลิงก์",
+          "why": "เกินเหตุ"
+        },
+        {
+          "t": "ทิ้งสำเนาและตอบ ACK อีกครั้ง",
+          "why": "ถูก"
+        },
+        {
+          "t": "เปลี่ยน sequence เอง",
+          "why": "ผิดบทบาท"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Piggybacking คือการแนบ ACK ไปกับ data frame ที่วิ่งกลับอีกทิศหนึ่ง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ช่วยลด overhead เมื่อมีข้อมูลสองทิศทาง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ช่วยลด overhead เมื่อมีข้อมูลสองทิศทาง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ลิงก์ 1 Mbps ส่งเฟรม 1000 บิต ใช้ transmission time กี่ ms",
+      "answer": 1,
+      "tol": 0,
+      "unit": "ms",
+      "explain": "1000/1,000,000 วินาที = 1 ms",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-4" data-slides="31-44">1.4 Go-Back-N: ส่งต่อเนื่อง แต่ย้อนกลับเป็นชุด</h3>
+<figure><svg viewBox="0 0 760 220" role="img" aria-labelledby="fwin"><title id="fwin">เปรียบเทียบ Stop-and-Wait, Go-Back-N และ Selective Repeat</title><g fill="none" stroke="currentColor" stroke-width="2"><path d="M80 35V195M680 35V195"/><path d="M80 60L680 100M680 115L80 145"/><path d="M80 160L680 190" stroke-dasharray="7 6"/></g><g fill="currentColor" font-size="18"><text x="40" y="28">Sender</text><text x="635" y="28">Receiver</text><text x="300" y="68">Frame n</text><text x="360" y="132">ACK n+1</text><text x="300" y="180">หลายเฟรมอยู่ระหว่างทางได้</text></g></svg><figcaption>Sliding window เพิ่ม utilization เพราะไม่ต้องหยุดรอ ACK หลังทุกเฟรม</figcaption></figure><ul><li>ใช้ sequence number m บิต มีเลข 0 ถึง 2<sup>m</sup>−1 แบบวนรอบ</li><li>Sending window สูงสุด <strong>2<sup>m</sup>−1</strong>; receiving window = 1</li><li>Receiver รับเฉพาะเฟรมที่คาดไว้ และใช้ <strong>cumulative ACK</strong></li><li>ถ้าเฟรมหนึ่งหาย sender ส่งเฟรมนั้นและเฟรมถัด ๆ ที่ยังไม่ ACK ใหม่ทั้งหมด</li><li>ห้ามใช้ window=2<sup>m</sup> เพราะเมื่อ ACK หาย ลำดับหนึ่งรอบเต็มอาจทำให้เฟรมเก่าถูกเข้าใจเป็นเฟรมใหม่</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนขบวนรถไฟหลายตู้ ถ้าตู้หนึ่งหลุด สถานีปลายทางไม่เก็บตู้ที่มาผิดลำดับ และขอให้ย้อนส่งตั้งแต่ตู้ที่ขาด</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.4 Go-Back-N: ส่งต่อเนื่อง แต่ย้อนกลับเป็นชุด",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้า sequence number มี 3 บิต Go-Back-N ใช้ send window สูงสุดเท่าไร",
+      "answer": 7,
+      "tol": 0,
+      "unit": "เฟรม",
+      "explain": "2^3−1=7",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "Receiver ของ Go-Back-N เก็บเฟรมนอกลำดับหรือไม่?",
+      "options": [
+        {
+          "t": "เก็บทุกเฟรม",
+          "why": "เป็น SR"
+        },
+        {
+          "t": "เก็บเฉพาะเลขคู่",
+          "why": "ไม่มีหลักนี้"
+        },
+        {
+          "t": "เก็บเท่ากับ send window",
+          "why": "ผิด"
+        },
+        {
+          "t": "ไม่เก็บ รับเฉพาะเฟรมที่คาด",
+          "why": "ถูก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Stop-and-Wait มองได้ว่าเป็นกรณีพิเศษของ Go-Back-N ที่ window=1",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "หลักการตรงกันเมื่อส่งได้ทีละเฟรม"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — หลักการตรงกันเมื่อส่งได้ทีละเฟรม"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-5" data-slides="45-50">1.5 Selective Repeat: ส่งซ้ำเฉพาะที่หาย</h3>
+<ul><li>Receiver รับและ buffer เฟรมนอกลำดับได้ จึงมี receive window มากกว่า 1</li><li>ใช้ ACK/NAK รายเฟรม; เมื่อเฟรมหาย ส่งซ้ำเฉพาะเฟรมนั้น</li><li>เพื่อไม่ให้รอบเลขเก่าปนรอบใหม่ ทั้ง send และ receive window ต้องไม่เกิน <strong>2<sup>m−1</sup></strong></li><li>มีประสิทธิภาพบนลิงก์ noise สูง แต่ต้องใช้ buffer และ logic มากกว่า GBN</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนตามหนังสือที่ส่งมาไม่ครบชุด: GBN ขอส่งใหม่ตั้งแต่เล่มที่หาย ส่วน SR โทรขอเฉพาะเล่มที่ขาด</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.5 Selective Repeat: ส่งซ้ำเฉพาะที่หาย",
+  "questions": [
+    {
+      "type": "num",
+      "q": "Selective Repeat ใช้ sequence number 4 บิต window สูงสุดเท่าไร",
+      "answer": 8,
+      "tol": 0,
+      "unit": "เฟรม",
+      "explain": "2^(4−1)=8",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นลักษณะของ SR?",
+      "options": [
+        {
+          "t": "receiver buffer เฟรมนอกลำดับ",
+          "why": "ถูก"
+        },
+        {
+          "t": "receive window เท่ากับ 1 เสมอ",
+          "why": "เป็น GBN"
+        },
+        {
+          "t": "ไม่ใช้ sequence number",
+          "why": "ต้องใช้"
+        },
+        {
+          "t": "ส่งซ้ำทุกเฟรมหลังเฟรมหาย",
+          "why": "เป็น GBN"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "SR ใช้พื้นที่ buffer น้อยกว่า GBN receiver เพราะไม่เก็บเฟรมนอกลำดับ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — SR ต้อง buffer เฟรมนอกลำดับ จึงซับซ้อนกว่า"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — SR ต้อง buffer เฟรมนอกลำดับ จึงซับซ้อนกว่า"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-6" data-slides="51-61">1.6 HDLC: I-frame, S-frame และ U-frame</h3>
+<ul><li>Data Link Control รวม framing, flow control, error control และ link management</li><li>HDLC เป็น bit-oriented รองรับ point-to-point และ multipoint</li><li>NRM มี primary ควบคุม secondary; ABM เป็น point-to-point และแต่ละฝั่งมีสถานะสมดุล</li><li><strong>I-frame</strong> ขนข้อมูลและ N(S)/N(R); <strong>S-frame</strong> ควบคุม/ACK; <strong>U-frame</strong> จัดการลิงก์</li><li>P/F bit หมายถึง Poll เมื่อคำสั่งจาก primary และ Final เมื่อคำตอบจาก secondary</li><li>U-frame สำคัญ: SNRM/SNRME ตั้ง NRM, SABM/SABME ตั้ง ABM, UI ส่ง unnumbered information, DISC/RD ขอเลิก, UA ตอบรับ, RSET รีเซ็ต, XID แลก identification และ FRMR แจ้ง frame reject</li><li>ลำดับเปิดลิงก์ ABM ใช้ SABM → UA; ปิดลิงก์ใช้ DISC → UA; กรณี error ใช้ supervisory response แล้ว resend</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>I/S/U เหมือนซองสามชนิด: ซองงานจริง ซองใบตอบรับ และซองคำสั่งเปิด–ปิดระบบ</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.6 HDLC: I-frame, S-frame และ U-frame",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "HDLC frame ชนิดใดใช้ขน user information?",
+      "options": [
+        {
+          "t": "S-frame",
+          "why": "ควบคุม"
+        },
+        {
+          "t": "I-frame",
+          "why": "ถูก"
+        },
+        {
+          "t": "U-frame",
+          "why": "จัดการ"
+        },
+        {
+          "t": "FCS-frame",
+          "why": "ไม่มีชนิดนี้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ABM ให้สถานีทั้งสองฝั่งทำหน้าที่ command/response ได้แบบสมดุล",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "แต่ละสถานีเป็น combined station"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — แต่ละสถานีเป็น combined station"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ฟิลด์หลักที่พบใน HDLC frame มีอะไรบ้าง",
+      "options": [
+        {
+          "t": "Flag",
+          "why": "มี"
+        },
+        {
+          "t": "Address",
+          "why": "มี"
+        },
+        {
+          "t": "Control",
+          "why": "มี"
+        },
+        {
+          "t": "FCS",
+          "why": "มี"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-7" data-slides="62-75">1.7 PPP: ตั้งลิงก์ ยืนยันตัวตน ตั้งค่าเครือข่าย</h3>
+<ul><li>PPP เป็น byte-oriented สำหรับ point-to-point; frame มี Flag <code>01111110</code>, Address, Control, Protocol, Payload, FCS และใช้ escape byte <code>01111101</code></li><li>Protocol field ทำ multiplexing: 0xC021=LCP, 0xC023=PAP, 0xC223=CHAP, 0x8021=IPCP และ 0x0021=IPv4 data</li><li>สถานะหลัก: Dead → Establish → Authenticate (ถ้ามี) → Network → Open → Terminate</li><li><strong>LCP</strong> ตั้งค่า/รักษา/ยุติลิงก์; packet มี Code, ID, Length, Information</li><li><strong>PAP</strong> ใช้ authenticate-request แล้ว ack/nak และส่งชื่อ/รหัสผ่าน; <strong>CHAP</strong> ใช้ Challenge → Response → Success/Failure</li><li><strong>NCP</strong> ตั้งค่า network-layer protocol; IPCP ใช้กับ IP</li><li>Session จริงเริ่ม LCP, ตามด้วย authentication, IPCP, data transfer แล้วจบด้วย LCP terminate-request/ack</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>PPP เหมือนเข้าโรงแรม: LCP ตกลงห้อง, PAP/CHAP ตรวจตัวตน, NCP แจกข้อมูลใช้งานเครือข่าย แล้วจึงเริ่มส่งข้อมูล</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.7 PPP: ตั้งลิงก์ ยืนยันตัวตน ตั้งค่าเครือข่าย",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ส่วนใดของ PPP ใช้เจรจาค่าระดับลิงก์?",
+      "options": [
+        {
+          "t": "IPCP",
+          "why": "ตั้ง IP"
+        },
+        {
+          "t": "PAP",
+          "why": "ยืนยันตัวตน"
+        },
+        {
+          "t": "LCP",
+          "why": "ถูก"
+        },
+        {
+          "t": "FCS",
+          "why": "ตรวจ error"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "CHAP ส่ง password ตรง ๆ ใน authenticate-request แบบเดียวกับ PAP",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — CHAP ใช้ challenge–response จึงไม่ส่งรหัสผ่านตรง ๆ แบบ PAP"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — CHAP ใช้ challenge–response จึงไม่ส่งรหัสผ่านตรง ๆ แบบ PAP"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ลำดับงานที่อาจพบใน PPP session คือข้อใด",
+      "options": [
+        {
+          "t": "Authentication",
+          "why": "อาจมี"
+        },
+        {
+          "t": "NCP configuration",
+          "why": "มี"
+        },
+        {
+          "t": "Data transfer",
+          "why": "มี"
+        },
+        {
+          "t": "LCP establish",
+          "why": "มี"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+<h2 id="final"><span class="num">✓</span> แบบทดสอบท้ายบท</h2><div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "แบบทดสอบท้ายบท",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "GBN m=4 มี send window สูงสุดเท่าไร?",
+      "options": [
+        {
+          "t": "8",
+          "why": "เป็น SR"
+        },
+        {
+          "t": "14",
+          "why": "ขาดหนึ่ง"
+        },
+        {
+          "t": "16",
+          "why": "ทำให้กำกวม"
+        },
+        {
+          "t": "15",
+          "why": "ถูก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "SR receiver ทิ้งเฟรมนอกลำดับทุกเฟรม",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — SR buffer เฟรมนอกลำดับ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — SR buffer เฟรมนอกลำดับ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "PPP protocol ใดตั้งค่าระดับ network?",
+      "options": [
+        {
+          "t": "NCP",
+          "why": "ถูก"
+        },
+        {
+          "t": "FCS",
+          "why": "ตรวจ error"
+        },
+        {
+          "t": "LCP",
+          "why": "ระดับ link"
+        },
+        {
+          "t": "SFD",
+          "why": "Ethernet"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "SR ที่ m=5 มี window สูงสุดเท่าไร",
+      "answer": 16,
+      "tol": 0,
+      "unit": "เฟรม",
+      "explain": "2^(5−1)",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "msq",
+      "q": "กลไก ARQ ใช้องค์ประกอบใด",
+      "options": [
+        {
+          "t": "timer",
+          "why": "ใช้"
+        },
+        {
+          "t": "สีของ frame",
+          "why": "ไม่เกี่ยว"
+        },
+        {
+          "t": "sequence number",
+          "why": "ใช้"
+        },
+        {
+          "t": "ACK/NAK",
+          "why": "ใช้"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+</div></main></div><button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button><script src="_shared/quiz-engine.js"></script></body></html>

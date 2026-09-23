@@ -1,0 +1,555 @@
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>บทที่ 12: เครือข่าย LAN แบบมีสายและ Ethernet — บทเรียนแบบอ่านเอง</title><link rel="stylesheet" href="_shared/style.css"></head><body><div id="progress-wrap"><div id="progress"></div></div><div class="shell"><nav id="toc"><a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a><button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button><h2 id="toc-title">สารบัญ</h2><ol id="toclist"></ol><div class="toc-meta">สร้างจาก 12-ethernet-edit-v2.pdf (45 หน้า)<br>วิชา 01204325 Data Communications and Computer Networks</div></nav><main><div class="wrap">
+<h1>บทที่ 12: เครือข่าย LAN แบบมีสายและ Ethernet</h1><p class="subtitle">IEEE 802, Ethernet frame/address, switching และวิวัฒนาการจาก 10 Mbps สู่หลายร้อย Gbps</p><p class="srcline">สร้างจากสไลด์ 12-ethernet-edit-v2.pdf (45 หน้า) • ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์</p>
+<div class="box note"><p class="box-t"><span class="ico">📘</span> วิธีอ่านแบบไม่เหนื่อย</p><ul><li>อ่านทีละหัวข้อ แล้วทำ quiz สั้นทันที</li><li><strong><u>ข้อความขีดเส้นใต้</u></strong> คือแก่นที่ควรจำ</li><li>กล่องสีม่วงคืออุปมาหรือตัวอย่างเสริมเพื่อช่วยให้เห็นภาพ</li></ul></div>
+<h2 id="s1"><span class="num">1.</span> เนื้อหาหลักของบท</h2><h3 id="s1-1" data-slides="1-8">1.1 จาก IEEE 802 สู่ Ethernet</h3>
+<ul><li>IEEE 802 แบ่ง Data Link Layer เป็น <strong>LLC</strong> และ <strong>MAC</strong>; ด้านล่างคือ PHY</li><li>LLC ให้ interface ร่วมแก่ network-layer protocols ผ่าน DSAP/SSAP และอยู่ใน MAC payload</li><li>MAC กำหนด frame/address/access ส่วน PHY กำหนดวิธีส่งบิตและสัญญาณ</li><li>Ethernet เริ่มจากงานที่ Xerox PARC → DIX (DEC-Intel-Xerox) → IEEE 802.3</li><li>วิวัฒนาการอัตรา 10 Mbps → 100 Mbps → 1 Gbps → 10/100 Gbps และสูงกว่า</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>LLC เหมือนเคาน์เตอร์กลางที่คุยกับชั้นบน ส่วน MAC/PHY เหมือนพนักงานและรถขนส่งที่เปลี่ยนรุ่นได้โดยบริการด้านบนยังคุ้นเคย</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.1 จาก IEEE 802 สู่ Ethernet",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ส่วนใดกำหนด Ethernet addressing และ frame?",
+      "options": [
+        {
+          "t": "MAC",
+          "why": "ถูก"
+        },
+        {
+          "t": "PHY",
+          "why": "ส่งสัญญาณ"
+        },
+        {
+          "t": "LLC",
+          "why": "interface ชั้นบน"
+        },
+        {
+          "t": "IP",
+          "why": "ชั้นเครือข่าย"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Ethernet เปลี่ยนเฉพาะ frame format ทุกครั้งที่เพิ่มความเร็ว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — หลายรุ่นรักษา frame/MAC เดิมและพัฒนา PHY เป็นหลัก"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — หลายรุ่นรักษา frame/MAC เดิมและพัฒนา PHY เป็นหลัก"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-2" data-slides="9-12">1.2 Ethernet frame และประสิทธิภาพ</h3>
+<figure><svg viewBox="0 0 800 190" role="img" aria-labelledby="fframe"><title id="fframe">ฟิลด์ใน Ethernet frame</title><g stroke="currentColor" stroke-width="2"><rect x="20" y="65" width="100" height="60" fill="var(--accent-soft)"/><rect x="120" y="65" width="65" height="60" fill="var(--info-bg)"/><rect x="185" y="65" width="120" height="60" fill="var(--bg-soft)"/><rect x="305" y="65" width="120" height="60" fill="var(--bg-soft)"/><rect x="425" y="65" width="105" height="60" fill="var(--warn-bg)"/><rect x="530" y="65" width="190" height="60" fill="var(--accent-soft)"/><rect x="720" y="65" width="60" height="60" fill="var(--info-bg)"/></g><g text-anchor="middle" fill="currentColor" font-size="14"><text x="70" y="92">Preamble</text><text x="70" y="112">7 B</text><text x="152" y="101">SFD</text><text x="245" y="92">Destination</text><text x="245" y="112">6 B</text><text x="365" y="92">Source</text><text x="365" y="112">6 B</text><text x="478" y="92">Length/Type</text><text x="478" y="112">2 B</text><text x="625" y="92">Data + padding</text><text x="625" y="112">46–1500 B</text><text x="750" y="101">CRC</text></g></svg><figcaption>Frame format หลักคงอยู่ข้าม Ethernet หลายรุ่น ส่วน PHY และอัตราส่งพัฒนาไปเรื่อย ๆ</figcaption></figure><ul><li>Preamble 7 B ทำ synchronization; SFD 1 B ชี้จุดเริ่มเฟรม</li><li>Destination 6 B, Source 6 B, Length/Type 2 B, data+padding 46–1500 B, CRC 4 B</li><li>IEEE 802.3: ค่า ≤1500 เป็น Length; Ethernet II: ค่า ≥1536 (0x0600) เป็น EtherType</li><li>ขนาด MAC frame ตั้งแต่ Destination ถึง CRC คือ 64–1518 B</li><li>Efficiency ระดับ frame = payload/(payload+18); payload 1500 B ได้ประมาณ 98.8% โดยยังไม่รวม preamble และ IFG</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>frame เหมือนกล่องพัสดุ: ที่อยู่ผู้รับ/ผู้ส่ง ฉลากชนิดของของ เนื้อหา และซีล CRC; กล่องเล็กเกินไปต้องใส่วัสดุกันกระแทก padding</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.2 Ethernet frame และประสิทธิภาพ",
+  "questions": [
+    {
+      "type": "num",
+      "q": "Ethernet payload ต่ำสุดกี่ไบต์",
+      "answer": 46,
+      "tol": 0,
+      "unit": "bytes",
+      "explain": "เพื่อให้ MAC frame ขั้นต่ำ 64 bytes",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "ค่า Length/Type 0x0800 สื่อถึงอะไร?",
+      "options": [
+        {
+          "t": "ความยาว 2048 B",
+          "why": "เกิน 1500"
+        },
+        {
+          "t": "EtherType ของ IPv4",
+          "why": "ถูก"
+        },
+        {
+          "t": "จำนวน CRC",
+          "why": "ไม่ใช่"
+        },
+        {
+          "t": "SFD",
+          "why": "คนละฟิลด์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ค่า efficiency 1500/(1500+18) รวม preamble และ interframe gap แล้ว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สูตรในสไลด์เป็น frame-level และไม่รวม preamble/IFG"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สูตรในสไลด์เป็น frame-level และไม่รวม preamble/IFG"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-3" data-slides="13-15">1.3 MAC address: unicast, multicast, broadcast</h3>
+<ul><li>MAC address ยาว 48 บิต = 6 bytes = 12 hex digits; ส่วนต้นเป็น OUI</li><li>ดูบิตต่ำสุดของ octet แรก: 0 = individual/unicast, 1 = group/multicast</li><li>FF:FF:FF:FF:FF:FF คือ broadcast ซึ่งเป็นกรณีพิเศษของ multicast</li><li>ตัวอย่าง 4A... เป็น unicast (4A เลขคู่), 47... เป็น multicast (47 เลขคี่)</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนหน้าซอง: unicast จ่าถึงคนเดียว, multicast จ่าถึงกลุ่มสมาชิก, broadcast คือ “ทุกคนในห้อง”</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.3 MAC address: unicast, multicast, broadcast",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "47:20:1B:2F:08:FF เป็น address แบบใด?",
+      "options": [
+        {
+          "t": "unicast",
+          "why": "บิตกลุ่มเป็น 1"
+        },
+        {
+          "t": "broadcast",
+          "why": "ไม่ใช่ FF ทั้งหมด"
+        },
+        {
+          "t": "multicast",
+          "why": "ถูก"
+        },
+        {
+          "t": "IPv6",
+          "why": "ยังเป็น MAC"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "FF:FF:FF:FF:FF:FF เป็น unicast address ของอุปกรณ์หนึ่งเครื่อง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ค่านี้คือ broadcast address ที่หมายถึงทุกสถานีใน LAN เดียวกัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ค่านี้คือ broadcast address ที่หมายถึงทุกสถานีใน LAN เดียวกัน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-4" data-slides="16-20">1.4 Bridge, switch และ full duplex</h3>
+<ul><li>Bridge แบ่ง LAN เป็นหลาย segment ทำให้ collision domain เล็กลง</li><li>Switch ให้แต่ละ port เป็น collision domain แยก และส่ง frame ไปยัง port ที่เหมาะสม</li><li>Full-duplex link ส่งและรับพร้อมกันได้ ไม่มี shared medium จึงไม่มี contention/collision และไม่ต้องใช้ CSMA/CD</li><li>Modern switched Ethernet โดยทั่วไปเป็น full duplex</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>Hub เหมือนทุกคนคุยในห้องเดียว ส่วน switch เหมือนมีห้องสนทนาส่วนตัวระหว่างแต่ละเครื่องกับสวิตช์</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.4 Bridge, switch และ full duplex",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "หนึ่ง switch port ใน switched Ethernet โดยทั่วไปเป็นอะไร?",
+      "options": [
+        {
+          "t": "หนึ่ง broadcast network ใหม่เสมอ",
+          "why": "ต้องมี VLAN/router"
+        },
+        {
+          "t": "shared bus ทั้งอาคาร",
+          "why": "ไม่ใช่"
+        },
+        {
+          "t": "CRC domain",
+          "why": "ไม่มีคำนี้"
+        },
+        {
+          "t": "หนึ่ง collision domain",
+          "why": "ถูก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ลิงก์ full duplex แบบ point-to-point ยังต้องใช้ CSMA/CD เพื่อแย่งสื่อ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ไม่มี shared medium จึงไม่เกิด collision แบบเดิม"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ไม่มี shared medium จึงไม่เกิด collision แบบเดิม"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-5" data-slides="21-29">1.5 Standard Ethernet 10 Mbps</h3>
+<ul><li>ชื่อ 10BaseX: 10 = 10 Mbps, Base = baseband, ส่วนท้ายบอก medium/ระยะ/รูปแบบ</li><li>ทุกแบบใช้ Manchester encoding</li><li>10Base5: thick coax bus 500 m; 10Base2: thin coax bus 185 m</li><li>10Base-T: star ผ่าน hub, 2 UTP pairs, 100 m; ทางกายภาพเป็น star แต่ hub รุ่นเดิมยังเป็น shared collision domain</li><li>10Base-F: star, ใยแก้ว 2 เส้น, ระยะประมาณ 2000 m</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>ชื่อมาตรฐานเหมือนป้ายรุ่นรถที่ย่อความเร็ว วิธีส่ง และชนิดถนนไว้ในคำเดียว</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.5 Standard Ethernet 10 Mbps",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "มาตรฐานใดใช้ thin coax สูงสุดราว 185 m?",
+      "options": [
+        {
+          "t": "10Base2",
+          "why": "ถูก"
+        },
+        {
+          "t": "10Base5",
+          "why": "thick 500m"
+        },
+        {
+          "t": "10Base-T",
+          "why": "UTP"
+        },
+        {
+          "t": "10Base-F",
+          "why": "fiber"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "10Base-T แบบ hub เป็น physical star แต่ยังทำงานเชิงตรรกะเป็น shared medium",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ทุกเครื่องแชร์ collision domain ผ่าน hub"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ทุกเครื่องแชร์ collision domain ผ่าน hub"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "มาตรฐาน Standard Ethernet ใดเป็น topology แบบ bus",
+      "options": [
+        {
+          "t": "10Base5",
+          "why": "ใช่"
+        },
+        {
+          "t": "10Base2",
+          "why": "ใช่"
+        },
+        {
+          "t": "10Base-T",
+          "why": "star"
+        },
+        {
+          "t": "10Base-F",
+          "why": "star"
+        }
+      ],
+      "correct": [
+        0,
+        1
+      ]
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-6" data-slides="30-37">1.6 Fast Ethernet 100 Mbps</h3>
+<ul><li>IEEE 802.3u เพิ่มเป็น 100 Mbps โดยรักษา MAC frame เดิมและออกแบบ PHY ใหม่</li><li>รองรับ point-to-point และ star</li><li><strong>100BASE-TX</strong>: Cat 5, 2 pairs, 4B/5B → 125 Mbaud → MLT-3</li><li><strong>100BASE-FX</strong>: fiber 2 เส้น, 4B/5B → NRZ-I</li><li><strong>100BASE-T4</strong>: Cat 3, 4 pairs, 8B/6T เพื่อกระจายอัตราไปหลายคู่สาย</li><li>ระยะสูงสุดในตารางประมาณ 100 m</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>Fast Ethernet รักษากล่องพัสดุเดิม แต่เปลี่ยนสายพานและวิธีเข้ารหัสให้วิ่งเร็วขึ้น อุปกรณ์ชั้นบนจึงไม่ต้องเรียน frame ใหม่</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.6 Fast Ethernet 100 Mbps",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "100BASE-TX ใช้ line encoding ใดหลัง 4B/5B?",
+      "options": [
+        {
+          "t": "NRZ-I",
+          "why": "ของ FX"
+        },
+        {
+          "t": "MLT-3",
+          "why": "ถูก"
+        },
+        {
+          "t": "Manchester",
+          "why": "ของ 10Mbps"
+        },
+        {
+          "t": "8B/6T",
+          "why": "ของ T4"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "100BASE-FX ใช้ 4B/5B และ MLT-3 บนใยแก้ว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — 100BASE-FX ใช้ NRZ-I; MLT-3 เป็นของ 100BASE-TX"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — 100BASE-FX ใช้ NRZ-I; MLT-3 เป็นของ 100BASE-TX"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็น Fast Ethernet implementation",
+      "options": [
+        {
+          "t": "100BASE-FX",
+          "why": "ใช่"
+        },
+        {
+          "t": "100BASE-T4",
+          "why": "ใช่"
+        },
+        {
+          "t": "10BASE5",
+          "why": "Standard Ethernet"
+        },
+        {
+          "t": "100BASE-TX",
+          "why": "ใช่"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-7" data-slides="38-42">1.7 Gigabit Ethernet และ 4D-PAM5</h3>
+<ul><li>Gigabit Ethernet = 1000 Mbps; มาตรฐานสำคัญ IEEE 802.3z และ 802.3ab</li><li>1000BASE-SX/LX ใช้ fiber, CX ใช้ STP, T ใช้ Cat 5 UTP สี่คู่</li><li>SX/LX/CX ใช้ 8B/10B และ NRZ; 1000BASE-T ใช้ <strong>4D-PAM5</strong></li><li>4D = ส่งพร้อมกันสี่มิติ/สี่คู่สาย; PAM5 มีห้าระดับสัญญาณ แต่ละคู่ 125 MBd และบรรทุก 250 Mbps รวม 1 Gbps</li><li>ระยะตามตาราง: SX 550 m, LX 5000 m, CX 25 m, T 100 m</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>แทนที่จะบังคับคู่สายเดียววิ่ง 1 Gbps, 1000BASE-T แบ่งงานให้สายสี่คู่ช่วยกันคู่ละ 250 Mbps เหมือนเปิดช่องชำระเงินสี่ช่อง</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.7 Gigabit Ethernet และ 4D-PAM5",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "1000BASE-T ใช้การเข้ารหัสใด?",
+      "options": [
+        {
+          "t": "Manchester",
+          "why": "10 Mbps"
+        },
+        {
+          "t": "8B/6T",
+          "why": "100BASE-T4"
+        },
+        {
+          "t": "4D-PAM5",
+          "why": "ถูก"
+        },
+        {
+          "t": "NRZ-I อย่างเดียว",
+          "why": "ไม่ตรง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "1000BASE-T แบ่ง 1 Gbps บน 4 คู่สาย คู่ละกี่ Mbps",
+      "answer": 250,
+      "tol": 0,
+      "unit": "Mbps",
+      "explain": "1000/4=250",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "tf",
+      "q": "1000BASE-LX ในตารางส่งได้ไกลกว่า 1000BASE-CX",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "LX 5000 m ส่วน CX 25 m"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — LX 5000 m ส่วน CX 25 m"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h3 id="s1-8" data-slides="43-45">1.8 10 Gigabit Ethernet และสิ่งที่ยังคงเดิม</h3>
+<ul><li>802.3ae: 10GbE บน fiber; 802.3ak: twinax (10GBASE-CX4); 802.3an: UTP (10GBASE-T); 802.3ba: 40/100GbE</li><li>รุ่นใหม่ยังเพิ่ม 200/400/800 Gb/s และสูงกว่านั้นด้วย modulation, coding, media และจำนวน lanes ที่เปลี่ยนไป</li><li><strong><u>สิ่งที่คงอยู่คือ Ethernet frame, MAC addressing และสถาปัตยกรรม MAC/PHY</u></strong></li><li>เส้นทางวิวัฒนาการเปลี่ยนจาก shared medium + CSMA/CD ไปเป็น switched full-duplex ที่ไม่มี collision</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนถนนขยายจากหนึ่งเลนเป็นทางด่วนหลายชั้น แต่รูปแบบป้ายทะเบียนและซองพัสดุยังทำให้ระบบเดิมรู้ว่าใครส่งถึงใคร</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.8 10 Gigabit Ethernet และสิ่งที่ยังคงเดิม",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "802.3an เกี่ยวข้องกับอะไร?",
+      "options": [
+        {
+          "t": "10Base2",
+          "why": "ไม่ใช่"
+        },
+        {
+          "t": "Wi-Fi DCF",
+          "why": "คนละมาตรฐาน"
+        },
+        {
+          "t": "PPP over dial-up",
+          "why": "คนละเรื่อง"
+        },
+        {
+          "t": "10GbE over UTP",
+          "why": "ถูก"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Modern full-duplex Ethernet ไม่มี collision จึงไม่ต้องใช้ CSMA/CD บนลิงก์นั้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "แต่ frame และ MAC address ยังอยู่"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — แต่ frame และ MAC address ยังอยู่"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<h2 id="final"><span class="num">✓</span> แบบทดสอบท้ายบท</h2><div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "แบบทดสอบท้ายบท",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Ethernet payload สูงสุดปกติเท่าไร?",
+      "options": [
+        {
+          "t": "1500 B",
+          "why": "ถูก"
+        },
+        {
+          "t": "46 B",
+          "why": "ต่ำสุด"
+        },
+        {
+          "t": "1518 B",
+          "why": "ทั้ง frame"
+        },
+        {
+          "t": "64 B",
+          "why": "frame ต่ำสุด"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "MAC address ยาว 48 บิต",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "เท่ากับ 6 bytes"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — เท่ากับ 6 bytes"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "มาตรฐานใดใช้ 4B/5B และ MLT-3?",
+      "options": [
+        {
+          "t": "10Base-T",
+          "why": "Manchester"
+        },
+        {
+          "t": "100BASE-TX",
+          "why": "ถูก"
+        },
+        {
+          "t": "100BASE-FX",
+          "why": "NRZ-I"
+        },
+        {
+          "t": "1000BASE-T",
+          "why": "4D-PAM5"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "Ethernet MAC frame ขั้นต่ำกี่ไบต์",
+      "answer": 64,
+      "tol": 0,
+      "unit": "bytes",
+      "explain": "Destination ถึง CRC รวมอย่างน้อย 64",
+      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+    },
+    {
+      "type": "msq",
+      "q": "สิ่งที่ Ethernet หลายรุ่นยังรักษาไว้มีอะไรบ้าง",
+      "options": [
+        {
+          "t": "MAC/PHY architecture",
+          "why": "ใช่"
+        },
+        {
+          "t": "อัตราส่ง 10 Mbps",
+          "why": "เปลี่ยนไป"
+        },
+        {
+          "t": "frame format หลัก",
+          "why": "ใช่"
+        },
+        {
+          "t": "MAC addressing",
+          "why": "ใช่"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+</div></main></div><button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button><script src="_shared/quiz-engine.js"></script></body></html>
