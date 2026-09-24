@@ -1,415 +1,186 @@
-<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>บทที่ 9: การตรวจจับและแก้ไขข้อผิดพลาด (Error Detection & Correction) — บทเรียนแบบอ่านเอง</title><link rel="stylesheet" href="_shared/style.css"></head><body><div id="progress-wrap"><div id="progress"></div></div><div class="shell"><nav id="toc"><a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a><button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button><h2 id="toc-title">สารบัญ</h2><ol id="toclist"></ol><div class="toc-meta">สร้างจาก 09-error.pdf (45 หน้า)<br>วิชา 01204325 Data Communications and Computer Networks</div></nav><main><div class="wrap">
-<h1>บทที่ 9: การตรวจจับและแก้ไขข้อผิดพลาด (Error Detection & Correction)</h1><p class="subtitle">จาก redundancy และ Hamming distance ไปถึง Parity, CRC, Checksum และ Hamming code</p><p class="srcline">สร้างจากสไลด์ 09-error.pdf (45 หน้า) • ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์</p>
-<div class="box note"><p class="box-t"><span class="ico">📘</span> วิธีอ่านแบบไม่เหนื่อย</p><ul><li>อ่านทีละหัวข้อ แล้วทำ quiz สั้นทันที</li><li><strong><u>ข้อความขีดเส้นใต้</u></strong> คือแก่นที่ควรจำ</li><li>กล่องสีม่วงคืออุปมาหรือตัวอย่างเสริมเพื่อช่วยให้เห็นภาพ</li></ul></div>
-<h2 id="s1"><span class="num">1.</span> เนื้อหาหลักของบท</h2><h3 id="s1-1" data-slides="1-10">1.1 Error control: ทำไมต้องมีบิตสำรอง</h3>
-<figure><svg viewBox="0 0 760 210" role="img" aria-labelledby="fcoding"><title id="fcoding">เส้นทาง dataword ผ่าน encoder เป็น codeword และตรวจที่ปลายทาง</title><defs><marker id="a9" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="currentColor"/></marker></defs><g fill="none" stroke="currentColor" stroke-width="2"><rect x="40" y="70" width="130" height="70" rx="10"/><rect x="260" y="70" width="150" height="70" rx="10"/><rect x="510" y="70" width="160" height="70" rx="10"/><path d="M170 105H255M410 105H505" marker-end="url(#a9)"/></g><g text-anchor="middle" fill="currentColor" font-size="18"><text x="105" y="99">dataword k bits</text><text x="105" y="123">ข้อมูลเดิม</text><text x="335" y="99">Encoder</text><text x="335" y="123">เติม r bits</text><text x="590" y="99">codeword n=k+r</text><text x="590" y="123">ส่งผ่านช่องสัญญาณ</text></g></svg><figcaption>Redundancy ทำให้ปลายทางตรวจพบหรือแก้ error ได้ โดยแลกกับจำนวนบิตที่เพิ่มขึ้น</figcaption></figure><ul><li><strong>Error detection</strong> บอกว่าข้อมูลเสีย แล้วใช้ ARQ ขอส่งใหม่</li><li><strong>Error correction / FEC</strong> ใช้ redundancy มากพอให้ผู้รับกู้ข้อมูลได้เอง</li><li><strong>BER</strong> = จำนวนบิตผิด ÷ จำนวนบิตที่ส่ง; modulation ที่ทน noise มากมักแลกกับอัตราข้อมูล</li><li>Error อาจเป็น <strong>single-bit</strong> หรือ <strong>burst</strong>; ไม่มี code ใดตรวจรูปแบบผิดพลาดได้ทุกแบบ</li><li>Block code แบ่งข้อมูลเป็นก้อน ส่วน convolutional code พิจารณาลำดับบิตต่อเนื่อง</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนส่งพัสดุพร้อมซีลตรวจแกะ: ซีลไม่ได้ทำให้ของหายไม่ได้ แต่ช่วยให้รู้ว่าระหว่างทางมีปัญหา</p></div>
+<!DOCTYPE html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>บทที่ 9: การตรวจจับและแก้ไขข้อผิดพลาด — บทเรียนแบบอ่านเอง</title><link rel="stylesheet" href="_shared/style.css"></head><body><div id="progress-wrap"><div id="progress"></div></div><div class="shell"><nav id="toc"><a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a><button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button><h2>สารบัญ</h2><ol id="toclist"></ol><div class="toc-meta">09-error.pdf • 45 หน้า<br>01204325 Data Communications and Computer Networks<br>Chaiporn Jaikaeo • Kasetsart University<br>อิง Forouzan, Data Communications and Networking, 5th ed., McGraw Hill, 2012 • สไลด์ปรับปรุง 2026-09-01</div></nav><main><div class="wrap"><h1>บทที่ 9: การตรวจจับและแก้ไขข้อผิดพลาด<br>(Error Detection and Correction)</h1><p class="subtitle">เมื่อบิตระหว่างทางเปลี่ยนไป เราจะรู้ได้อย่างไร และเมื่อไรที่กู้กลับได้เอง</p><p class="srcline">เรียบเรียงจาก 09-error.pdf (45 หน้า) • อ. Chaiporn Jaikaeo ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์ • อิง Data Communications and Networking, 5th ed., Behrouz A. Forouzan, McGraw Hill, 2012</p>
+
+<div class="box note"><p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p><ul><li>อ่านตามหัวข้อย่อย แล้วลองตอบคำถามทันที; เฉลยอธิบายแต่ละตัวเลือก</li><li>ตัวเลขและบิตในตัวอย่างถอดจากสไลด์หลัก ส่วนกล่อง <strong>➕</strong> เป็นคำอุปมา/การคำนวณเสริม</li><li>สูตรและรหัสบิตควรลองคำนวณบนกระดาษก่อนดูคำตอบ โดยเฉพาะ CRC กับ Hamming code</li></ul></div>
+
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p><ul><li>แยกการตรวจพบ การส่งซ้ำ และการแก้เองที่ปลายทางได้</li><li>คำนวณ BER, Hamming distance, ความสามารถตรวจ/แก้ และจำนวนบิต redundancy</li><li>ตรวจ parity, หาร CRC แบบ XOR, บวก checksum และสร้าง/อ่าน syndrome ของ Hamming code</li><li>อธิบาย SECDED, รหัสยุคใหม่ และ interleaving ได้</li></ul></div>
+
+<h2 id="s1"><span class="num">1.</span> ข้อผิดพลาดเกิดอย่างไร และทำไมต้องเพิ่มบิต</h2>
+
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> ในหมวดนี้คุณจะได้</p><ul><li>เห็นหน้าที่ error control ใน data link layer</li><li>อ่านค่า BER และลักษณะ single-bit/burst error</li><li>เข้าใจ redundancy และข้อจำกัดของ coding</li></ul></div>
+
+<h3 id="s1-1" data-slides="1-4">1.1 Error control: ตรวจ แก้ หรือส่งใหม่</h3>
+
+<p>Data link layer อยู่ระหว่าง network layer กับ physical layer: ฝั่งล่างส่งสัญญาณผ่านสื่อจริง ฝั่งบนอยากได้ข้อมูลที่เชื่อถือได้ หน้าที่ <strong>error control</strong> จึงอยู่ข้าง packetizing, addressing, flow control และ media access control ตามภาพเปิดบท (หน้า 3–4)</p><ul><li><strong>Detection</strong> ตรวจว่า codeword ที่รับมาน่าสงสัยหรือไม่ แล้วทิ้ง/ขอส่งใหม่ได้</li><li><strong>Correction</strong> หาว่าบิตไหนผิดและกู้ข้อมูลที่ปลายทาง</li><li><strong>FEC (Forward Error Correction)</strong> เติมข้อมูลสำรองมากพอให้ผู้รับแก้เอง; <strong>ARQ (Automatic Repeat reQuest)</strong> ตรวจแล้วร้องขอให้ผู้ส่งส่งซ้ำ</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p><p>ส่งงานเป็นพัสดุ: detection เห็นว่าซีลขาด, ARQ ขอส่งกล่องใหม่, FEC เหมือนมีชิ้นส่วนสำรองพร้อมคู่มือซ่อมอยู่ในกล่อง</p></div><figure><svg viewBox="0 0 760 260" role="img" aria-label="ตำแหน่ง error control ใน data link layer" font-size="18"><rect x="255" y="8" width="250" height="40" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="380" y="35" text-anchor="middle" font-size="18" fill="var(--fg)">Network layer</text><path d="M380 78L380 49" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M383.83540430883363 56.02066049512298L380 49L376.16459569116637 56.02066049512298" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="40" y="82" width="680" height="106" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="380" y="110" text-anchor="middle" font-size="18" fill="var(--fg)">Data link layer</text><text x="380" y="138" text-anchor="middle" font-size="18" fill="var(--accent)">packetizing · addressing · flow control</text><text x="380" y="166" text-anchor="middle" font-size="18" fill="var(--accent)">media access control · error control</text><path d="M380 218L380 190" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M383.83540430883363 197.02066049512297L380 190L376.16459569116637 197.02066049512297" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="255" y="220" width="250" height="36" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="380" y="245" text-anchor="middle" font-size="18" fill="var(--fg)">Physical layer</text></svg><figcaption>วาดใหม่จากหน้า 3–4: ลูกศรชี้ทิศทางการให้บริการจาก physical layer ผ่าน data link layer ไปยัง network layer; error control เป็นหนึ่งในห้างานของ data link layer</figcaption></figure>
+
 <div class="quiz" data-quiz><script type="application/json">
 {
-  "title": "ตรวจความเข้าใจ: 1.1 Error control: ทำไมต้องมีบิตสำรอง",
+  "title": "ตรวจความเข้าใจ: 1.1 Error control: ตรวจ แก้ หรือส่งใหม่",
   "questions": [
     {
       "type": "mc",
-      "q": "วิธีใดให้ผู้รับแก้ข้อมูลได้โดยไม่รอการส่งซ้ำ?",
+      "q": "ลิงก์ตรวจพบว่าเฟรมเสีย แต่ยังไม่รู้บิตที่ถูกต้อง ควรทำอะไรถ้าใช้ ARQ?",
       "options": [
         {
-          "t": "FEC ที่มี redundancy เพียงพอ",
-          "why": "ถูก — แก้ที่ปลายทางได้"
+          "t": "ร้องขอให้ผู้ส่งส่งเฟรมเดิมอีกครั้ง",
+          "why": "ถูก: ARQ ใช้การตรวจพบแล้วส่งซ้ำ"
         },
         {
-          "t": "ARQ อย่างเดียว",
-          "why": "ผิด — ARQ ขอส่งใหม่"
+          "t": "เดาสถานะบิตจากหมายเลขเฟรม",
+          "why": "หมายเลขเฟรมไม่บอกค่าบิตที่พลิก"
         },
         {
-          "t": "ลดจำนวนบิตตรวจสอบ",
-          "why": "ผิด — ความสามารถลดลง"
+          "t": "ส่งข้อมูลต่อให้ network layer ทันที",
+          "why": "ข้อมูลที่รู้ว่าเสียไม่ควรส่งต่อ"
         },
         {
-          "t": "เพิ่ม BER ของลิงก์",
-          "why": "ผิด — ทำให้ผิดมากขึ้น"
+          "t": "ลบ parity bit แล้วถือว่าหาย",
+          "why": "การลบบิตตรวจสอบไม่ซ่อม payload"
         }
       ],
       "correct": 0
     },
     {
       "type": "tf",
-      "q": "Burst error วัดช่วงตั้งแต่บิตผิดตัวแรกถึงบิตผิดตัวสุดท้าย โดยบิตภายในบางตำแหน่งอาจยังถูก",
+      "q": "FEC ต้องมีข้อมูลสำรองเพียงพอให้ผู้รับกู้ข้อมูลเองโดยไม่รอส่งซ้ำ",
       "options": [
         {
           "t": "ถูก",
-          "why": "นี่คือนิยามของ burst error; ไม่จำเป็นว่าทุกบิตภายในช่วงต้องผิด"
+          "why": "ถูก: นี่คือแนวคิดของ forward error correction"
         },
         {
           "t": "ผิด",
-          "why": "ผิด — นี่คือนิยามของ burst error; ไม่จำเป็นว่าทุกบิตภายในช่วงต้องผิด"
+          "why": "ผิด: การขอส่งซ้ำเป็น ARQ ไม่ใช่ FEC"
         }
       ],
       "correct": 0
-    },
-    {
-      "type": "msq",
-      "q": "ข้อใดเป็นแนวทางควบคุม error",
-      "options": [
-        {
-          "t": "ARQ ขอส่งซ้ำ",
-          "why": "ถูก"
-        },
-        {
-          "t": "FEC แก้จาก redundancy",
-          "why": "ถูก"
-        },
-        {
-          "t": "Framing อย่างเดียว",
-          "why": "ผิด"
-        },
-        {
-          "t": "ลดระยะลิงก์โดยไม่ใช้ code",
-          "why": "ไม่ใช่วิธี coding"
-        }
-      ],
-      "correct": [
-        0,
-        1
-      ]
     }
   ]
 }
 </script></div>
-<h3 id="s1-2" data-slides="11-20">1.2 Block coding และ Hamming distance</h3>
-<ul><li>นำ dataword ขนาด <em>k</em> บิต เติม redundancy <em>r</em> บิต ได้ codeword <strong>n=k+r</strong></li><li><strong>Hamming distance</strong> คือจำนวนตำแหน่งบิตที่ต่างกัน; <em>d<sub>min</sub></em> คือค่าต่ำสุดระหว่าง codeword ที่ถูกต้องทุกคู่</li><li>รับประกันตรวจได้ไม่เกิน <em>s</em> บิต ต้องมี <strong><u>d<sub>min</sub> ≥ s+1</u></strong></li><li>รับประกันแก้ได้ไม่เกิน <em>t</em> บิต ต้องมี <strong><u>d<sub>min</sub> ≥ 2t+1</u></strong></li><li>ถ้าต้องตรวจ <em>s</em> และแก้ <em>t</em> พร้อมกัน ใช้ d<sub>min</sub> อย่างน้อย <strong>s+t+1</strong></li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>มอง codeword เป็นบ้านบนแผนที่ ยิ่งบ้านแต่ละหลังอยู่ห่างกัน รถที่หลงทางเพราะ error ก็ยังเดาได้ว่าตั้งใจไปบ้านไหน</p></div>
+
+<h3 id="s1-2" data-slides="5-6">1.2 BER และกราฟ modulation</h3>
+
+<p><strong>BER (Bit Error Rate)</strong> วัดสัดส่วนบิตผิดเฉลี่ยจากบิตที่ถ่ายโอนทั้งหมด: <strong>BER = จำนวนบิตผิด ÷ จำนวนบิตทั้งหมด</strong> หน้า 5 ยกตัวอย่างผิด 3 ใน 1,000 บิต จึงได้ 3/1000 = <strong>0.003 = 0.3%</strong></p><ul><li>BER ไม่ใช่จำนวนเฟรมเสีย: เฟรมหนึ่งอาจมีหลายบิตผิด</li><li>กราฟหน้า 6 วาง BER บนแกนตั้งสเกลลอการิทึม และ E<sub>b</sub>/N<sub>0</sub> (SNR ต่อบิต หน่วย dB) บนแกนนอน</li><li>เมื่อ E<sub>b</sub>/N<sub>0</sub> สูงขึ้น BER ของ BPSK/QPSK, 8-PSK และ 16-PSK ต่างลดลง แต่ที่ค่าเดียวกันเส้น BPSK/QPSK ต่ำกว่า 8-PSK ซึ่งต่ำกว่า 16-PSK ในกราฟนี้</li><li>สไลด์ชวนถามว่า <strong>ทำให้การสื่อสารเชื่อถือได้แม้ BER ไม่เป็นศูนย์ได้ไหม?</strong> คำตอบของบทนี้คือเติม redundancy อย่างเหมาะสม</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> ลองคิดต่อ (เสริม)</p><p>ถ้า BER = 0.003 และส่ง 10,000 บิต จำนวนบิตผิด <em>โดยเฉลี่ย</em> คือ 30 บิต ไม่ได้แปลว่าทุกรอบจะผิด 30 บิตพอดี</p></div>
+
+<figure><svg viewBox="0 0 760 458" role="img" aria-label="BER กับ modulation แบบต่าง ๆ" font-size="18"><text x="20" y="28" text-anchor="start" font-size="18" fill="var(--fg)">BER กับ SNR ต่อบิต (แนวโน้มจากสไลด์)</text><path d="M90 55L720 55" fill="none" stroke="var(--line)" stroke-width="2" /><text x="75" y="60" text-anchor="end" font-size="16" fill="var(--fg-soft)">1</text><path d="M90 135L720 135" fill="none" stroke="var(--line)" stroke-width="2" /><text x="75" y="140" text-anchor="end" font-size="16" fill="var(--fg-soft)">10⁻²</text><path d="M90 215L720 215" fill="none" stroke="var(--line)" stroke-width="2" /><text x="75" y="220" text-anchor="end" font-size="16" fill="var(--fg-soft)">10⁻⁴</text><path d="M90 295L720 295" fill="none" stroke="var(--line)" stroke-width="2" /><text x="75" y="300" text-anchor="end" font-size="16" fill="var(--fg-soft)">10⁻⁶</text><path d="M90 375L720 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="75" y="380" text-anchor="end" font-size="16" fill="var(--fg-soft)">10⁻⁸</text><path d="M90 55L90 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="90" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">0</text><path d="M160 55L160 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="160" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">2</text><path d="M230 55L230 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="230" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">4</text><path d="M300 55L300 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="300" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">6</text><path d="M370 55L370 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="370" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">8</text><path d="M440 55L440 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="440" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">10</text><path d="M510 55L510 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="510" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">12</text><path d="M580 55L580 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="580" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">14</text><path d="M650 55L650 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="650" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">16</text><path d="M720 55L720 375" fill="none" stroke="var(--line)" stroke-width="2" /><text x="720" y="400" text-anchor="middle" font-size="16" fill="var(--fg-soft)">18</text><path d="M90 55L90 375" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M90 375L720 375" fill="none" stroke="var(--fg)" stroke-width="2" /><text x="24" y="215" text-anchor="middle" transform="rotate(-90 24 215)" font-size="18" fill="var(--fg)">BER</text><text x="405" y="439" text-anchor="middle" font-size="18" fill="var(--fg)">SNR ต่อบิต: E_b/N_0 (dB)</text><polyline points="90,99 160,113 230,131 300,159 370,203 440,269 510,375" fill="none" stroke="var(--accent)" stroke-width="3" stroke-dasharray=""/><path d="M122 282L166 282" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray=""/><text x="177" y="288" text-anchor="start" font-size="17" fill="var(--accent)">BPSK / QPSK</text><polyline points="90,91 160,99 230,109 300,123 370,143 440,175 510,223 580,299 632.5,375" fill="none" stroke="var(--fg)" stroke-width="3" stroke-dasharray="9 5"/><path d="M122 312L166 312" fill="none" stroke="var(--fg)" stroke-width="2" stroke-dasharray="9 5"/><text x="177" y="318" text-anchor="start" font-size="17" fill="var(--fg)">8-PSK</text><polyline points="90,87 160,91.80000000000001 230,96.6 300,103 370,111 440,123 510,141 580,169 650,211 720,275" fill="none" stroke="var(--fg-soft)" stroke-width="3" stroke-dasharray="2 5"/><path d="M122 342L166 342" fill="none" stroke="var(--fg-soft)" stroke-width="2" stroke-dasharray="2 5"/><text x="177" y="348" text-anchor="start" font-size="17" fill="var(--fg-soft)">16-PSK</text></svg><figcaption>วาดใหม่จากหน้า 6: แกนตั้งเป็น log scale จาก 1 ถึง 10⁻⁸ และแกนนอน 0–18 dB เส้นโค้งเป็นค่าประมาณเพื่อแสดงแนวโน้มและลำดับ BPSK/QPSK, 8-PSK, 16-PSK ไม่ใช้สำหรับอ่านค่า BER ที่ต้องการความแม่นยำ</figcaption></figure>
+
 <div class="quiz" data-quiz><script type="application/json">
 {
-  "title": "ตรวจความเข้าใจ: 1.2 Block coding และ Hamming distance",
+  "title": "ตรวจความเข้าใจ: 1.2 BER และกราฟ modulation",
   "questions": [
     {
       "type": "num",
-      "q": "ต้องการตรวจ error ได้สูงสุด 2 บิต ต้องมี d_min เท่าไร",
-      "answer": 3,
-      "tol": 0,
+      "q": "ส่ง 20,000 บิต พบว่าผิด 60 บิต BER เป็นเท่าไรในรูปทศนิยม?",
+      "answer": 0.003,
+      "tol": 1e-05,
       "unit": "",
-      "explain": "d_min=s+1=3",
-      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
+      "explain": "60 ÷ 20,000 = 0.003 หรือ 0.3%",
+      "wrongHint": "เอาจำนวนบิตผิดตั้ง แล้วหารจำนวนบิตทั้งหมด"
     },
     {
       "type": "mc",
-      "q": "Code ที่มี d_min=5 รับประกันแก้ error ได้กี่บิต?",
+      "q": "ที่ E_b/N_0 เท่ากันตามกราฟหน้า 6 เส้นใดมี BER ต่ำสุด?",
       "options": [
         {
-          "t": "4 บิต",
-          "why": "ใช้เกณฑ์ผิด"
+          "t": "8-PSK",
+          "why": "เส้นนี้อยู่เหนือ BPSK/QPSK"
+        },
+        {
+          "t": "BPSK/QPSK",
+          "why": "ถูก: เส้นสีน้ำเงินอยู่ต่ำกว่า 8-PSK และ 16-PSK"
+        },
+        {
+          "t": "16-PSK",
+          "why": "เส้นนี้อยู่สูงสุดในกราฟ"
+        },
+        {
+          "t": "ทั้งสามเส้นทับกัน",
+          "why": "กราฟแสดง BER ต่างกันชัดเจน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s1-3" data-slides="7">1.3 Single-bit กับ burst error</h3>
+
+<p>หน้า 7 เปรียบเทียบความเสียหายสองแบบด้วยแถวบิตก่อนและหลังส่ง:</p><ul><li><strong>Single-bit error</strong> เปลี่ยนเพียงตำแหน่งเดียว เช่น 0 กลายเป็น 1</li><li><strong>Burst error</strong> มีบิตเสียหลายตำแหน่งในช่วงต่อเนื่อง; <u>ความยาว burst</u> นับตั้งแต่บิตเสียตัวแรกถึงตัวสุดท้าย แม้บิตระหว่างนั้นบางตัวไม่เสีย</li><li>ในรูปตัวอย่าง burst ยาว <strong>8 บิต</strong> แต่ตำแหน่งที่เปลี่ยนจริงมีเพียงบางบิตในช่วงนั้น</li></ul><figure><svg viewBox="0 0 760 350" role="img" aria-label="single-bit และ burst error" font-size="18"><text x="20" y="28" text-anchor="start" font-size="18" fill="var(--fg)">Single-bit error: พลิกเพียง 1 บิต</text><text x="20" y="65" text-anchor="start" font-size="18" fill="var(--fg)">ส่ง</text><rect x="130" y="40" width="35" height="36" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="165" y="40" width="35" height="36" fill="var(--card)" stroke="var(--line)"/><text x="182.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="200" y="40" width="35" height="36" fill="var(--card)" stroke="var(--line)"/><text x="217.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="235" y="40" width="35" height="36" fill="var(--card)" stroke="var(--line)"/><text x="252.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="270" y="40" width="35" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="287.5" y="64" text-anchor="middle" font-size="19" fill="var(--accent)">0</text><rect x="305" y="40" width="35" height="36" fill="var(--card)" stroke="var(--line)"/><text x="322.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="340" y="40" width="35" height="36" fill="var(--card)" stroke="var(--line)"/><text x="357.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="375" y="40" width="35" height="36" fill="var(--card)" stroke="var(--line)"/><text x="392.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><path d="M428 58L470 58" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M462.97933950487703 61.835404308833624L470 58L462.97933950487703 54.164595691166376" fill="none" stroke="var(--fg)" stroke-width="2"/><text x="485" y="30" text-anchor="start" font-size="18" fill="var(--fg)">รับ</text><rect x="470" y="40" width="33" height="36" fill="var(--card)" stroke="var(--line)"/><text x="486.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="503" y="40" width="33" height="36" fill="var(--card)" stroke="var(--line)"/><text x="519.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="536" y="40" width="33" height="36" fill="var(--card)" stroke="var(--line)"/><text x="552.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="569" y="40" width="33" height="36" fill="var(--card)" stroke="var(--line)"/><text x="585.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="602" y="40" width="33" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="618.5" y="64" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="635" y="40" width="33" height="36" fill="var(--card)" stroke="var(--line)"/><text x="651.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="668" y="40" width="33" height="36" fill="var(--card)" stroke="var(--line)"/><text x="684.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="701" y="40" width="33" height="36" fill="var(--card)" stroke="var(--line)"/><text x="717.5" y="64" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><text x="20" y="117" text-anchor="start" font-size="18" fill="var(--fg)">Burst error: ผิดจริง 4 บิต แต่ช่วง burst ยาว 8 บิต</text><text x="20" y="161" text-anchor="start" font-size="18" fill="var(--fg)">ส่ง</text><rect x="130" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="148" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="166" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="184" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="202" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="220" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="238" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="256" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="274" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="292" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="310" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="328" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="346" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="364" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="382" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="400" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="418" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="436" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="454" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="472" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="490" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="508" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="526" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="544" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="562" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="580" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="598" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="616" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="634" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="652" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="670" y="136" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="688" y="160" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><text x="20" y="245" text-anchor="start" font-size="18" fill="var(--fg)">รับ</text><rect x="130" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="148" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="166" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="184" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="202" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="220" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="238" y="220" width="36" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="256" y="244" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="274" y="220" width="36" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="292" y="244" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="310" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="328" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="346" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="364" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="382" y="220" width="36" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="400" y="244" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="418" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="436" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="454" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="472" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="490" y="220" width="36" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="508" y="244" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="526" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="544" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="562" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="580" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="598" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="616" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="634" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="652" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="670" y="220" width="36" height="36" fill="var(--card)" stroke="var(--line)"/><text x="688" y="244" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><path d="M256 178L256 215" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M252.16459569116637 207.97933950487703L256 215L259.83540430883363 207.97933950487703" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M292 178L292 215" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M288.16459569116637 207.97933950487703L292 215L295.83540430883363 207.97933950487703" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M400 178L400 215" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M396.16459569116637 207.97933950487703L400 215L403.83540430883363 207.97933950487703" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M508 178L508 215" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M504.16459569116637 207.97933950487703L508 215L511.83540430883363 207.97933950487703" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M238 276L526 276" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M238 266L238 282" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M526 266L526 282" fill="none" stroke="var(--accent)" stroke-width="2" /><text x="382" y="307" text-anchor="middle" font-size="18" fill="var(--accent)">ตำแหน่ง 4 ถึง 11 = 8 บิต</text><text x="20" y="337" text-anchor="start" font-size="18" fill="var(--fg-soft)">บิตระหว่างจุดผิดแรกกับจุดผิดสุดท้ายบางตัวยังถูกต้อง</text></svg><figcaption>วาดใหม่จากหน้า 7: single-bit เปลี่ยนบิตที่ 5 จากซ้าย ส่วน burst เปลี่ยนตำแหน่ง 4, 5, 8 และ 11 จึงมีความยาว 11−4+1 = 8 บิต แม้ผิดจริงเพียง 4 บิต</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p><p>single-bit เหมือนพิมพ์ผิดหนึ่งตัวอักษร ส่วน burst เหมือนกระดาษเปียกเป็นแถบ: ตัวหนังสือในแถบนั้นบางตัวยังอ่านได้</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 1.3 Single-bit กับ burst error",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บิตเสียตัวแรกอยู่ตำแหน่ง 4 และตัวสุดท้ายอยู่ตำแหน่ง 11 ความยาว burst เท่าไร?",
+      "options": [
+        {
+          "t": "7 บิต",
+          "why": "ลืมนับตำแหน่งเริ่มต้น"
+        },
+        {
+          "t": "11 บิต",
+          "why": "นับจากต้นข้อมูลแทนช่วง burst"
+        },
+        {
+          "t": "8 บิต",
+          "why": "ถูก: นับปลายทั้งสองด้วย 11−4+1 = 8"
         },
         {
           "t": "2 บิต",
-          "why": "ถูก เพราะ 2t+1=5"
-        },
-        {
-          "t": "1 บิต",
-          "why": "ต่ำกว่าความสามารถ"
-        },
-        {
-          "t": "3 บิต",
-          "why": "ต้อง d_min อย่างน้อย 7"
-        }
-      ],
-      "correct": 1
-    },
-    {
-      "type": "tf",
-      "q": "ถ้า d_min=4 จะรับประกันตรวจ error ได้สูงสุด 4 บิต",
-      "options": [
-        {
-          "t": "ถูก",
-          "why": "ผิด — ตรวจได้สูงสุด d_min−1 = 3 บิต"
-        },
-        {
-          "t": "ผิด",
-          "why": "ถูกต้อง — ตรวจได้สูงสุด d_min−1 = 3 บิต"
-        }
-      ],
-      "correct": 1
-    }
-  ]
-}
-</script></div>
-<h3 id="s1-3" data-slides="21-26">1.3 Parity check: ง่าย เร็ว แต่มีขอบเขต</h3>
-<ul><li>เพิ่ม parity bit เพื่อให้จำนวนเลข 1 เป็นคู่ (even) หรือคี่ (odd)</li><li>ผู้รับนับ parity ซ้ำ ถ้ากฎไม่ตรงแปลว่าพบ error</li><li>Parity มี d<sub>min</sub>=2 จึงตรวจ single-bit error ได้</li><li><strong><u>ตรวจจำนวน error คี่ได้ แต่ error จำนวนคู่บางแบบหลุดได้</u></strong></li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนนับนักเรียนให้จับคู่ ถ้าคนเกินหนึ่งรู้ทันที แต่ถ้าหายพร้อมกันสองคน จำนวนยังเป็นคู่จึงอาจไม่รู้</p></div>
-<div class="quiz" data-quiz><script type="application/json">
-{
-  "title": "ตรวจความเข้าใจ: 1.3 Parity check: ง่าย เร็ว แต่มีขอบเขต",
-  "questions": [
-    {
-      "type": "mc",
-      "q": "ข้อจำกัดสำคัญของ single parity คืออะไร?",
-      "options": [
-        {
-          "t": "แก้ burst error ได้เสมอ",
-          "why": "ผิด"
-        },
-        {
-          "t": "ใช้กับข้อมูลดิจิทัลไม่ได้",
-          "why": "ผิด"
-        },
-        {
-          "t": "error จำนวนคู่บางแบบตรวจไม่พบ",
-          "why": "ถูก"
-        },
-        {
-          "t": "ต้องส่ง codeword ซ้ำสองรอบ",
-          "why": "ผิด"
+          "why": "นี่คือจำนวนจุดเสียที่โจทย์ระบุ ไม่ใช่ความยาวช่วง"
         }
       ],
       "correct": 2
     },
     {
       "type": "tf",
-      "q": "Even parity บังคับให้จำนวนบิต 1 รวม parity bit เป็นจำนวนคู่",
+      "q": "Burst error หมายความว่าทุกบิตระหว่างจุดเสียแรกกับจุดเสียสุดท้ายต้องเสียด้วย",
       "options": [
         {
           "t": "ถูก",
-          "why": "นี่คือนิยามของ even parity"
+          "why": "ไม่ถูก: ช่วงกลางบางบิตยังอาจไม่เปลี่ยน"
         },
         {
           "t": "ผิด",
-          "why": "ผิด — นี่คือนิยามของ even parity"
+          "why": "ถูก: burst length นับช่วง ไม่ได้บังคับให้ทุกบิตในช่วงผิด"
         }
       ],
-      "correct": 0
+      "correct": 1
     }
   ]
 }
 </script></div>
-<h3 id="s1-4" data-slides="27-33">1.4 CRC: มองบิตเป็นพหุนามแล้วหาร</h3>
-<ul><li>ผู้ส่งเติมศูนย์ท้ายข้อมูลตามดีกรีของ generator แล้วหารแบบ modulo-2</li><li>เศษจากการหารคือ <strong>CRC/FCS</strong> นำไปแทนศูนย์ท้าย</li><li>ผู้รับหาร codeword ด้วย generator เดิม: เศษ 0 หมายถึงผ่านการตรวจ</li><li>Modulo-2 ใช้ XOR จึงไม่มีการทดหรือยืม</li><li>คุณภาพขึ้นกับ polynomial; CRC ตรวจ burst error ได้ดีและใช้แพร่หลายในลิงก์ข้อมูล</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>เหมือนแม่พิมพ์กุญแจ: ผู้ส่งตัดร่อง CRC ด้วยแม่พิมพ์หนึ่ง ผู้รับลองแม่พิมพ์เดียวกัน ถ้าลงตัวจึงยอมรับ</p></div>
+
+<h3 id="s1-4" data-slides="8-10">1.4 Redundancy, coding และขีดจำกัด</h3>
+
+<p>ถ้าข้อมูลวิ่งผ่านช่องสัญญาณที่มี noise เราไม่อาจรู้ว่า 0 หรือ 1 ที่รับมาถูกต้องจากบิตนั้นล้วน ๆ จึงเติม <strong>redundancy (บิตสำรอง)</strong> ตามหน้า 8 ผู้ส่งสร้างรูปแบบที่มีเงื่อนไข ผู้รับตรวจว่าข้อความยังเป็นรูปแบบที่อนุญาตหรือไม่</p><ul><li><strong>Coding</strong> คือกระบวนการเติม redundancy เพื่อ detection หรือ correction</li><li><strong>Block code</strong> ตัดข้อมูลเป็นก้อน เพิ่มข้อมูลกำกับแต่ละก้อน และเป็นแบบ <em>memoryless</em>: การสร้างรหัสก้อนนี้ไม่ต้องอาศัยก้อนก่อน</li><li><strong>Convolutional code</strong> มองบิตเป็นลำดับต่อเนื่อง รหัสที่ได้ขึ้นกับ input ปัจจุบันและก่อนหน้า</li><li>ข้อจำกัดสำคัญหน้า 10: code ตรวจ/แก้ได้เฉพาะรูปแบบ error ที่ออกแบบให้รับมือ ถ้าบิตเสียจนกลายเป็น <em>valid codeword อีกคำ</em> ผู้รับไม่อาจรู้ว่ามี error</li></ul><figure><svg font-size="17" viewBox="0 0 760 180" role="img" aria-label="sender encoder channel receiver checker"><rect x="20" y="58" width="120" height="65" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="80" y="85" text-anchor="middle" fill="var(--fg)">Message</text><text x="80" y="108" text-anchor="middle" fill="var(--fg)">data bits</text><path d="M140 90L195 90" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M187.97933950487703 93.83540430883363L195 90L187.97933950487703 86.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="195" y="58" width="130" height="65" rx="8" fill="var(--card)" stroke="var(--line)"/><text x="260" y="85" text-anchor="middle" fill="var(--fg)">Encoder</text><text x="260" y="108" text-anchor="middle" fill="var(--accent)">+ redundancy</text><path d="M325 90L382 90" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M374.97933950487703 93.83540430883363L382 90L374.97933950487703 86.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="382" y="58" width="130" height="65" rx="8" fill="var(--card)" stroke="var(--line)"/><text x="447" y="85" text-anchor="middle" fill="var(--fg)">Unreliable</text><text x="447" y="108" text-anchor="middle" fill="var(--fg)">channel</text><path d="M512 90L566 90" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M558.979339504877 93.83540430883363L566 90L558.979339504877 86.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="566" y="58" width="170" height="65" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="651" y="85" text-anchor="middle" fill="var(--fg)">Checker / Decoder</text><text x="651" y="108" text-anchor="middle" fill="var(--accent)">accept / discard</text><text x="651" y="145" text-anchor="middle" font-size="15" fill="var(--fg-soft)">หรือแก้บิตตามชนิด code</text></svg><figcaption>วาดใหม่จากหน้า 8: ผู้ส่งสร้าง redundancy ก่อนผ่านช่องสัญญาณที่ไม่น่าเชื่อถือ ผู้รับจึงตรวจแล้วรับ ทิ้ง หรือแก้ตามชนิดรหัส</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p><p>เหมือนใบสั่งอาหารที่เขียนทั้งชื่อเมนูและรหัสเมนู หากข้อมูลสองส่วนไม่สอดคล้องกัน เรารู้ว่ามีการจดผิด แต่ถ้าจดผิดทั้งสองส่วนจนยังสอดคล้องกับอีกเมนู ก็อาจตรวจไม่พบ</p></div>
+
 <div class="quiz" data-quiz><script type="application/json">
 {
-  "title": "ตรวจความเข้าใจ: 1.4 CRC: มองบิตเป็นพหุนามแล้วหาร",
+  "title": "ตรวจความเข้าใจ: 1.4 Redundancy, coding และขีดจำกัด",
   "questions": [
-    {
-      "type": "mc",
-      "q": "ขั้นตอนใดใช้แทนการลบใน CRC long division?",
-      "options": [
-        {
-          "t": "AND",
-          "why": "ผิด"
-        },
-        {
-          "t": "บวกฐานสิบ",
-          "why": "ผิด"
-        },
-        {
-          "t": "เลื่อนจุดทศนิยม",
-          "why": "ผิด"
-        },
-        {
-          "t": "XOR",
-          "why": "ถูก"
-        }
-      ],
-      "correct": 3
-    },
-    {
-      "type": "tf",
-      "q": "ผู้รับได้เศษศูนย์จาก CRC แล้วพิสูจน์ได้ว่าข้อมูลไม่มี error ทุกกรณี",
-      "options": [
-        {
-          "t": "ถูก",
-          "why": "ผิด — CRC ลดโอกาส error หลุดอย่างมาก แต่ไม่ตรวจได้ทุก pattern"
-        },
-        {
-          "t": "ผิด",
-          "why": "ถูกต้อง — CRC ลดโอกาส error หลุดอย่างมาก แต่ไม่ตรวจได้ทุก pattern"
-        }
-      ],
-      "correct": 1
-    },
     {
       "type": "msq",
-      "q": "องค์ประกอบใดต้องตกลงตรงกันเพื่อใช้ CRC",
+      "q": "ข้อใดเป็นลักษณะของ block code ตามสไลด์? เลือกได้มากกว่า 1 ข้อ",
       "options": [
         {
-          "t": "วิธีแทนบิตเป็น polynomial",
-          "why": "ถูก"
+          "t": "แบ่งข้อมูลเป็นก้อน",
+          "why": "ถูก: block code ทำงานทีละ block"
         },
         {
-          "t": "สีสายสัญญาณ",
-          "why": "ไม่เกี่ยว"
+          "t": "ใช้บิตก่อนหน้ากำหนดรหัสก้อนปัจจุบัน",
+          "why": "ผิด: นี่เป็นลักษณะของ convolutional code"
         },
         {
-          "t": "ชื่อเครื่องผู้ส่ง",
-          "why": "ไม่เกี่ยว"
+          "t": "เติมข้อมูลกำกับแต่ละก้อน",
+          "why": "ถูก: redundancy อยู่กับ block"
         },
         {
-          "t": "generator polynomial",
-          "why": "ถูก"
-        }
-      ],
-      "correct": [
-        0,
-        3
-      ]
-    }
-  ]
-}
-</script></div>
-<h3 id="s1-5" data-slides="34">1.5 Checksum แบบ one’s complement</h3>
-<ul><li>แบ่งข้อมูลเป็น word ขนาดเท่ากัน แล้วบวกแบบ one’s-complement</li><li>ถ้ามี carry ล้น ให้พับกลับมาบวกด้านขวา (end-around carry)</li><li>กลับบิตของผลรวมเป็น checksum; ผู้รับรวมทุก word รวม checksum แล้วควรได้บิต 1 ทั้งหมด</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>คล้ายรวมยอดใบเสร็จแล้วแนบยอดตรวจ ถ้าตัวเลขระหว่างทางเปลี่ยน ยอดรวมปลายทางมักไม่ตรง</p></div>
-<div class="quiz" data-quiz><script type="application/json">
-{
-  "title": "ตรวจความเข้าใจ: 1.5 Checksum แบบ one’s complement",
-  "questions": [
-    {
-      "type": "mc",
-      "q": "เมื่อบวก one’s complement แล้วมี carry ล้น ต้องทำอย่างไร?",
-      "options": [
-        {
-          "t": "นำ carry กลับมาบวกที่บิตต่ำสุด",
-          "why": "ถูก"
-        },
-        {
-          "t": "ทิ้ง carry",
-          "why": "ไม่ใช่ checksum นี้"
-        },
-        {
-          "t": "กลับบิตข้อมูลก่อนบวก",
-          "why": "ลำดับไม่ถูก"
-        },
-        {
-          "t": "เพิ่ม word ศูนย์",
-          "why": "ไม่จำเป็น"
-        }
-      ],
-      "correct": 0
-    },
-    {
-      "type": "tf",
-      "q": "Checksum และ CRC ใช้อัลกอริทึมเดียวกันทุกขั้นตอน",
-      "options": [
-        {
-          "t": "ถูก",
-          "why": "ผิด — checksum ใช้ one’s-complement addition ส่วน CRC ใช้ polynomial division/XOR"
-        },
-        {
-          "t": "ผิด",
-          "why": "ถูกต้อง — checksum ใช้ one’s-complement addition ส่วน CRC ใช้ polynomial division/XOR"
-        }
-      ],
-      "correct": 1
-    }
-  ]
-}
-</script></div>
-<h3 id="s1-6" data-slides="35-41">1.6 Hamming code: วาง parity ที่กำลังของสอง</h3>
-<ul><li>เลือก r ให้ <strong>2<sup>r</sup> ≥ k+r+1</strong>; ช่อง parity อยู่ตำแหน่ง 1,2,4,8,16,…</li><li>เขียนเลขตำแหน่งเป็นฐานสอง: parity แต่ละตัวตรวจตำแหน่งที่บิตของเลขตำแหน่งนั้นเป็น 1</li><li>ผลตรวจรวมกันเป็น <strong>syndrome</strong>; ถ้าไม่เป็นศูนย์ ค่าฐานสองชี้ตำแหน่งบิตผิด</li><li>ตัวอย่างในสไลด์: data <code>1001101</code> เข้ารหัสได้ <code>10011100101</code>; ตัวอย่างรับผิดให้ syndrome ชี้ตำแหน่ง 7 แล้วกลับบิตนั้น</li><li>Hamming ปกติมี d<sub>min</sub>=3: แก้ 1 บิต; เพิ่ม overall parity เป็น SECDED มี d<sub>min</sub>=4 เพื่อตรวจ 2 บิตและแก้ 1 บิต</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>parity แต่ละตัวเหมือนกล้องวงจรปิดที่ครอบคลุมห้องคนละชุด เมื่อดูว่ากล้องชุดไหนแจ้งเตือน เราระบุตำแหน่งห้องที่มีปัญหาได้</p></div>
-<div class="quiz" data-quiz><script type="application/json">
-{
-  "title": "ตรวจความเข้าใจ: 1.6 Hamming code: วาง parity ที่กำลังของสอง",
-  "questions": [
-    {
-      "type": "num",
-      "q": "ข้อมูล 16 บิตต้องใช้ parity bit อย่างน้อยกี่บิต",
-      "answer": 5,
-      "tol": 0,
-      "unit": "บิต",
-      "explain": "2^5=32 ≥ 16+5+1",
-      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
-    },
-    {
-      "type": "mc",
-      "q": "ตำแหน่งใดเป็น parity bit ใน Hamming code?",
-      "options": [
-        {
-          "t": "3,6,9",
-          "why": "ผิด"
-        },
-        {
-          "t": "1,2,4,8",
-          "why": "ถูก"
-        },
-        {
-          "t": "0,1,2",
-          "why": "ตำแหน่งเริ่มนับที่ 1"
-        },
-        {
-          "t": "2,4,6,8",
-          "why": "ไม่ใช่กำลังของสองทั้งหมด"
-        }
-      ],
-      "correct": 1
-    },
-    {
-      "type": "tf",
-      "q": "Syndrome ที่ไม่เป็นศูนย์ของ Hamming code แบบ single-error correction ใช้ชี้ตำแหน่งบิตผิดได้",
-      "options": [
-        {
-          "t": "ถูก",
-          "why": "ค่า syndrome ฐานสองระบุตำแหน่งบิตที่ต้องกลับค่า"
-        },
-        {
-          "t": "ผิด",
-          "why": "ผิด — ค่า syndrome ฐานสองระบุตำแหน่งบิตที่ต้องกลับค่า"
-        }
-      ],
-      "correct": 0
-    }
-  ]
-}
-</script></div>
-<h3 id="s1-7" data-slides="ภาพเสริม 1-3">1.7 แบบฝึกหัดจากภาพที่เพิ่มเข้ามา</h3>
-<div class="box note"><p class="box-t"><span class="ico">🧩</span> ชุดฝึกจาก screenshot ประกอบบท 9</p><ul><li>Codebook 00→11111, 01→11000, 10→00110, 11→00001 มี d<sub>min</sub>=3: รับประกันตรวจ 2 บิตหรือแก้ 1 บิต</li><li>ถ้าส่ง 11111 แล้วรับ 10101: ห่างจากคำที่ส่ง 2 บิต จึงตรวจพบ แต่ห้ามแก้แบบ nearest-codeword โดยอ้างว่ารับประกัน</li><li>ถ้ารับ 10110 อาจอยู่ใกล้ codeword อื่นกว่าและถูกแก้ผิด แสดงขอบเขตของ single-error correction</li><li>โจทย์ d<sub>min</sub>: ตรวจ≤2 →3; ตรวจและแก้≤2 →5; ตรวจ≤4 และแก้≤2 →7</li><li>โจทย์ Hamming 16-bit: วาง r<sub>1</sub>, r<sub>2</sub>, r<sub>4</sub>, r<sub>8</sub>, r<sub>16</sub> จากขวา แล้วได้ codeword <code>011101000001010111111</code></li><li>โจทย์รับ <code>111111101001010100110</code> เมื่อคำนวณ syndrome และกลับบิตที่ผิด จะได้ <code>111111101001010000110</code></li></ul></div><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>อย่าจำเฉลยเป็นสายบิตยาว ให้ทำเป็นสามขั้น: ใส่หมายเลขตำแหน่ง → เติม parity → ตรวจ syndrome</p></div>
-<div class="quiz" data-quiz><script type="application/json">
-{
-  "title": "ตรวจความเข้าใจ: 1.7 แบบฝึกหัดจากภาพที่เพิ่มเข้ามา",
-  "questions": [
-    {
-      "type": "mc",
-      "q": "codebook ที่ d_min=3 รับประกันอะไร?",
-      "options": [
-        {
-          "t": "ตรวจ 3 และแก้ 2 บิต",
-          "why": "เกินความสามารถ"
-        },
-        {
-          "t": "ตรวจ 1 บิตเท่านั้น",
-          "why": "ต่ำไป"
-        },
-        {
-          "t": "ตรวจ 2 บิตหรือแก้ 1 บิต",
-          "why": "ถูก"
-        },
-        {
-          "t": "แก้ 2 บิต",
-          "why": "ต้อง d_min=5"
-        }
-      ],
-      "correct": 2
-    },
-    {
-      "type": "num",
-      "q": "ต้องตรวจได้ 4 บิตและแก้ได้ 2 บิต ต้องมี d_min อย่างน้อยเท่าไร",
-      "answer": 7,
-      "tol": 0,
-      "unit": "",
-      "explain": "s+t+1=4+2+1",
-      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
-    },
-    {
-      "type": "msq",
-      "q": "ขั้นตอนที่ถูกในการทำ Hamming exercise มีอะไรบ้าง",
-      "options": [
-        {
-          "t": "ใช้ syndrome ระบุตำแหน่งผิด",
-          "why": "ถูก"
-        },
-        {
-          "t": "เปลี่ยน parity เป็นตำแหน่งเลขคี่ทั้งหมด",
-          "why": "ผิด"
-        },
-        {
-          "t": "กำหนดตำแหน่ง parity เป็นกำลังของสอง",
-          "why": "ถูก"
-        },
-        {
-          "t": "นับตำแหน่งตามทิศที่โจทย์กำหนด",
-          "why": "ถูก"
+          "t": "ทำงานแบบ memoryless",
+          "why": "ถูก: แต่ละ block ไม่อาศัยสถานะก่อนหน้า"
         }
       ],
       "correct": [
@@ -417,50 +188,112 @@
         2,
         3
       ]
+    },
+    {
+      "type": "tf",
+      "q": "ถ้า corrupted codeword กลายเป็น valid codeword อีกคำ ผู้รับอาจตรวจไม่พบข้อผิดพลาด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก: รูปแบบที่รับยังถูกต้องตาม codebook"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด: checker เห็น valid word จึงแยกไม่ได้ว่าเดิมส่งคำอื่น"
+        }
+      ],
+      "correct": 0
     }
   ]
 }
 </script></div>
-<h3 id="s1-8" data-slides="42-45">1.8 Beyond Hamming: Turbo, LDPC, Polar และ interleaving</h3>
-<ul><li><strong>Turbo code</strong> ใช้ decoder วนซ้ำแลกกับการคำนวณมากขึ้น</li><li><strong>LDPC</strong> ใช้ parity-check matrix แบบ sparse เหมาะกับอัตราข้อมูลสูง</li><li><strong>Polar code</strong> ใช้ channel polarization และถูกใช้ในระบบสื่อสารสมัยใหม่</li><li><strong>Interleaving</strong> กระจาย burst error ให้กลายเป็น error กระจัดกระจายที่ code แก้ได้ง่ายกว่า</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ</p><p>interleaving เหมือนสับไพ่ก่อนส่ง ถ้าน้ำหกโดนไพ่ติดกันหลายใบ เมื่อเรียงคืนความเสียหายจะกระจายไปคนละกลุ่ม</p></div>
+
+<div class="box recap"><p class="box-t"><span class="ico">✅</span> สรุปหมวด 1</p><ul><li>BER ของตัวอย่างในสไลด์คือ 0.003; BER ไม่เป็นศูนย์จึงต้องมี error control</li><li>single-bit พลิกจุดเดียว; burst length คือช่วงจากจุดผิดแรกถึงสุดท้าย</li><li>coding เติม redundancy แต่ไม่มีรหัสใดรู้ทันทุกความผิดพลาด</li></ul></div>
+
+<h2 id="s2"><span class="num">2.</span> Block coding และ Hamming distance</h2>
+
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> ในหมวดนี้คุณจะได้</p><ul><li>แปลง dataword เป็น codeword และอ่าน codebook</li><li>นับระยะห่างบิตและ d_min</li><li>ใช้ระยะห่างตัดสินว่าตรวจหรือแก้ได้กี่บิต</li></ul></div>
+
+<h3 id="s2-1" data-slides="11-13">2.1 Dataword, codeword และสอง codebook</h3>
+
+<p>ใน <strong>block coding</strong> ผู้ส่งแบ่ง message เป็นก้อนละ <em>k</em> บิต เรียก <strong>dataword</strong> แล้วเติม <em>r</em> บิตสำรอง ได้ <strong>codeword ยาว n = k+r</strong> บิต (หน้า 11) มี dataword เป็นไปได้ 2<sup>k</sup> คำ แต่สตริงยาว n บิตมี 2<sup>n</sup> คำ; เพียง 2<sup>k</sup> คำถูกเลือกเป็น valid codeword</p><table><caption>codebook ตรวจข้อผิดพลาดในหน้า 12: k=2, n=3, r=1</caption><thead><tr><th>dataword</th><th>codeword</th></tr></thead><tbody><tr><td>00</td><td>000</td></tr><tr><td>01</td><td>011</td></tr><tr><td>10</td><td>101</td></tr><tr><td>11</td><td>110</td></tr></tbody></table><p>ทั้งสี่ codeword มีจำนวน 1 เป็นเลขคู่ จึงเป็น even-parity code ที่ตรวจการพลิกบิตหนึ่งตำแหน่งได้</p><table><caption>codebook แก้ข้อผิดพลาดในหน้า 13: k=2, n=5, r=3</caption><thead><tr><th>dataword</th><th>codeword</th></tr></thead><tbody><tr><td>00</td><td>00000</td></tr><tr><td>01</td><td>01011</td></tr><tr><td>10</td><td>10101</td></tr><tr><td>11</td><td>11110</td></tr></tbody></table><p>ถ้ารับ <code>01001</code> ระยะห่างจาก <code>01011</code> มีเพียง 1 บิต จึงเดาว่าเดิมส่ง codeword <code>01011</code> (dataword <code>01</code>) ภายใต้สมมติฐานว่าผิดไม่เกินหนึ่งบิต</p><figure><svg font-size="17" viewBox="0 0 760 166" role="img" aria-label="dataword to codeword"><rect x="35" y="45" width="140" height="75" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="105" y="73" text-anchor="middle" fill="var(--fg)">dataword</text><text x="105" y="100" text-anchor="middle" fill="var(--accent)">k bits</text><path d="M175 82L300 82" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M292.97933950487703 85.83540430883363L300 82L292.97933950487703 78.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><text x="238" y="66" text-anchor="middle" fill="var(--fg-soft)">encoder + r</text><rect x="300" y="45" width="180" height="75" rx="8" fill="var(--card)" stroke="var(--line)"/><text x="390" y="73" text-anchor="middle" fill="var(--fg)">codeword</text><text x="390" y="100" text-anchor="middle" fill="var(--accent)">n = k+r</text><path d="M480 82L565 82" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M557.979339504877 85.83540430883363L565 82L557.979339504877 78.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="565" y="45" width="160" height="75" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="645" y="72" text-anchor="middle" fill="var(--fg)">valid set</text><text x="645" y="100" text-anchor="middle" fill="var(--accent)">2^k of 2^n</text></svg><figcaption>วาดใหม่จากหน้า 11: dataword k บิตเติม r บิตเป็น codeword n บิต; valid codeword เป็นเพียงส่วนหนึ่งของบิตทุกชุดที่เป็นไปได้</figcaption></figure>
+
 <div class="quiz" data-quiz><script type="application/json">
 {
-  "title": "ตรวจความเข้าใจ: 1.8 Beyond Hamming: Turbo, LDPC, Polar และ interleaving",
+  "title": "ตรวจความเข้าใจ: 2.1 Dataword, codeword และสอง codebook",
   "questions": [
     {
+      "type": "num",
+      "q": "codebook หน้า 13 มี dataword 2 บิตและ codeword 5 บิต ต้องเติม redundancy กี่บิต?",
+      "answer": 3,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "r=n−k=5−2=3",
+      "wrongHint": "นำความยาว codeword ลบความยาว dataword"
+    },
+    {
       "type": "mc",
-      "q": "Interleaving ช่วยรับมือ burst error อย่างไร?",
+      "q": "ได้รับ 01001 จาก codebook หน้า 13 ถ้าผิดได้ไม่เกินหนึ่งบิต ควรแปลเป็น dataword ใด?",
       "options": [
         {
-          "t": "เพิ่มกำลังส่ง",
-          "why": "ไม่ใช่หน้าที่"
+          "t": "00",
+          "why": "00000 ห่างจาก 01001 มากกว่าหนึ่งบิต"
         },
         {
-          "t": "ลบ parity ทั้งหมด",
-          "why": "ตรงข้าม"
+          "t": "10",
+          "why": "10101 ไม่ใช่คำที่ใกล้ที่สุด"
         },
         {
-          "t": "ทำให้ BER เป็นศูนย์",
-          "why": "รับประกันไม่ได้"
+          "t": "11",
+          "why": "11110 ไม่ใช่คำที่ใกล้ที่สุด"
         },
         {
-          "t": "กระจายบิตที่ติดกันไปคนละ codeword",
-          "why": "ถูก"
+          "t": "01",
+          "why": "ถูก: 01001 ต่างจาก 01011 หนึ่งตำแหน่ง ซึ่งแมปกับ 01"
         }
       ],
       "correct": 3
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s2-2" data-slides="14-15">2.2 นับ Hamming distance และหา d_min</h3>
+
+<p><strong>Hamming distance d(x,y)</strong> คือจำนวนตำแหน่งที่บิตของคำสองคำไม่เหมือนกัน (หน้า 14) เท่ากับจำนวน 1 ใน x XOR y เช่น d(01,00)=1, d(11,00)=2, d(010,100)=2 และ d(0011,1000)=3</p><ul><li>สำหรับคำ 8 บิต <code>10000111</code> จำนวนคำที่ห่างออกไป <em>j</em> บิตคือ <strong>C(8,j)</strong>: เลือก j ตำแหน่งจาก 8 ตำแหน่งให้พลิก</li><li><strong>d<sub>min</sub></strong> คือระยะห่างน้อยที่สุดของ <u>ทุกคู่</u> valid codeword ไม่ใช่คู่ใดคู่หนึ่งที่เลือกง่าย</li><li>codebook หน้า 15 (<code>00000, 01011, 10101, 11110</code>) มีระยะระหว่างคู่เป็น 3, 3, 4, 4, 3, 3 จึงได้ <strong>d<sub>min</sub>=3</strong></li></ul><figure><svg viewBox="0 0 760 260" role="img" aria-label="Hamming distance compare bit positions" font-size="18"><text x="20" y="30" text-anchor="start" font-size="18" fill="var(--fg)">เปรียบเทียบตำแหน่งเดียวกัน</text><text x="25" y="77" text-anchor="start" font-size="18" fill="var(--fg)">x</text><rect x="110" y="50" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="147.5" y="76" text-anchor="middle" font-size="19" fill="var(--accent)">0</text><rect x="185" y="50" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="222.5" y="76" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="260" y="50" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="297.5" y="76" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="335" y="50" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="372.5" y="76" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><text x="25" y="137" text-anchor="start" font-size="18" fill="var(--fg)">y</text><rect x="110" y="110" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="147.5" y="136" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="185" y="110" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="222.5" y="136" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="260" y="110" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="297.5" y="136" text-anchor="middle" font-size="19" fill="var(--accent)">0</text><rect x="335" y="110" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="372.5" y="136" text-anchor="middle" font-size="19" fill="var(--accent)">0</text><text x="25" y="197" text-anchor="start" font-size="18" fill="var(--fg)">XOR</text><rect x="110" y="170" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="147.5" y="196" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="185" y="170" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="222.5" y="196" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="260" y="170" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="297.5" y="196" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="335" y="170" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="372.5" y="196" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><text x="460" y="96" text-anchor="start" font-size="18" fill="var(--accent)">ต่างกัน 3 ตำแหน่ง</text><text x="460" y="131" text-anchor="start" font-size="18" fill="var(--fg)">d(0011,1000) = 3</text><text x="25" y="246" text-anchor="start" font-size="18" fill="var(--fg-soft)">XOR ได้ 1 เฉพาะช่องที่บิตต่างกัน จึงนับจำนวน 1 เพื่อหาระยะได้</text></svg><figcaption>วาดใหม่จากตัวอย่างหน้า 14: 0011 XOR 1000 = 1011 มี 1 อยู่ 3 ตำแหน่ง จึงมี Hamming distance เท่ากับ 3</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p><p>มอง valid codeword เป็นบ้านบนแผนที่บิต ถ้าบ้านห่างกันมาก ผู้รับที่ “หลง” ไปใกล้บ้านหนึ่งเพราะ error ก็ยังรู้ว่าควรกลับบ้านหลังไหน</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 2.2 นับ Hamming distance และหา d_min",
+  "questions": [
+    {
+      "type": "num",
+      "q": "มีคำยาว 8 บิตกี่คำที่อยู่ห่างจาก 10000111 เท่ากับ 2 บิต?",
+      "answer": 28,
+      "tol": 0,
+      "unit": "คำ",
+      "explain": "เลือก 2 จาก 8 ตำแหน่ง: C(8,2)=8×7/2=28",
+      "wrongHint": "ใช้จำนวนวิธีเลือกตำแหน่งที่จะพลิก ไม่ใช่ 2^8"
     },
     {
-      "type": "tf",
-      "q": "LDPC ใช้โครงสร้าง parity-check matrix ที่มีสมาชิกไม่เป็นศูนย์เพียงบางส่วน",
+      "type": "mc",
+      "q": "ในการหา d_min ของ codebook ต้องเลือกค่าใด?",
       "options": [
         {
-          "t": "ถูก",
-          "why": "คำว่า low-density หมายถึงเมทริกซ์แบบ sparse"
+          "t": "ระยะต่ำสุดจาก codeword ที่ถูกต้องทุกคู่",
+          "why": "ถูก: คู่ที่ใกล้ที่สุดกำหนดขีดจำกัดของทั้ง code"
         },
         {
-          "t": "ผิด",
-          "why": "ผิด — คำว่า low-density หมายถึงเมทริกซ์แบบ sparse"
+          "t": "ระยะสูงสุดจาก codeword ที่ถูกต้องทุกคู่",
+          "why": "คู่ที่ไกลไม่บอกความเสี่ยงชนกัน"
+        },
+        {
+          "t": "ระยะเฉลี่ยของ codeword ทุกคู่",
+          "why": "ค่าเฉลี่ยอาจซ่อนคู่ที่อยู่ใกล้มาก"
+        },
+        {
+          "t": "ระยะจากคำรับหนึ่งคำถึง codeword เดียว",
+          "why": "นี่ใช้ช่วย decode คำรับ ไม่ใช่นิยาม d_min"
         }
       ],
       "correct": 0
@@ -468,108 +301,906 @@
   ]
 }
 </script></div>
-<h2 id="final"><span class="num">✓</span> แบบทดสอบท้ายบท</h2><div class="quiz" data-quiz><script type="application/json">
+
+<h3 id="s2-3" data-slides="16-18">2.3 ความสามารถตรวจและแก้จาก d_min</h3>
+
+<p>ลองนึกว่ารอบ valid codeword แต่ละคำมี “วง” ของคำที่เกิดจากบิตผิดไม่เกินจำนวนหนึ่ง วงต้องไม่ชนคำอื่นเมื่ออยากตรวจ และวงของคำต่าง ๆ ต้องไม่ซ้อนกันเมื่ออยากแก้ (หน้า 16–17)</p><ul><li>รับประกัน <strong>ตรวจได้ถึง s บิต</strong>: d<sub>min</sub> ≥ s+1; ดังนั้นตรวจสูงสุดได้ s=d<sub>min</sub>−1</li><li>รับประกัน <strong>แก้ได้ถึง t บิต</strong>: d<sub>min</sub> ≥ 2t+1; ดังนั้น t=floor((d<sub>min</sub>−1)/2)</li><li>ตัวอย่างหน้า 18: d<sub>min</sub>=4 ตรวจได้สูงสุด <strong>3 บิต</strong> หรือแก้ได้สูงสุด <strong>1 บิต</strong> ตามโหมดที่ใช้</li><li>ถ้ารับประกันว่าแก้ ≤t และตรวจ ≤s <u>พร้อมแยกกรณี</u> ต้องใช้เงื่อนไขที่แรงขึ้น d<sub>min</sub> ≥ s+t+1 (เช่นภาพเสริมชุดที่ 2: s=4,t=2 → 7)</li></ul><figure><svg viewBox="0 0 760 480" role="img" aria-label="detection and correction distance" font-size="18"><text x="20" y="28" text-anchor="start" font-size="18" fill="var(--fg)">ตรวจถึง s บิต: คำอื่นต้องอยู่นอกวงรัศมี s</text><circle cx="150" cy="120" r="65" fill="var(--accent-soft)" stroke="var(--accent)"/><circle cx="150" cy="120" r="5" fill="var(--fg)"/><circle cx="385" cy="120" r="5" fill="var(--fg)"/><text x="139" y="112" text-anchor="start" font-size="18" fill="var(--fg)">x</text><text x="378" y="105" text-anchor="start" font-size="18" fill="var(--fg)">y</text><path d="M158 120L215 120" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M207.97933950487703 123.83540430883363L215 120L207.97933950487703 116.16459569116637" fill="none" stroke="var(--accent)" stroke-width="2"/><text x="175" y="145" text-anchor="start" font-size="18" fill="var(--accent)">s</text><path d="M150 188L385 188" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M150 176L150 198" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M385 137L385 198" fill="none" stroke="var(--fg)" stroke-width="2" /><text x="267" y="217" text-anchor="middle" font-size="18" fill="var(--accent)">d_min ≥ s+1</text><text x="465" y="115" text-anchor="start" font-size="18" fill="var(--fg)">คำที่ผิด ≤s บิต</text><text x="465" y="145" text-anchor="start" font-size="18" fill="var(--fg)">ยังไม่ถึง valid y</text><text x="20" y="263" text-anchor="start" font-size="18" fill="var(--fg)">แก้ถึง t บิต: วงรัศมี t ของแต่ละคำต้องไม่ซ้อนกัน</text><circle cx="150" cy="353" r="65" fill="var(--accent-soft)" stroke="var(--accent)"/><circle cx="150" cy="353" r="5" fill="var(--fg)"/><circle cx="385" cy="353" r="65" fill="var(--accent-soft)" stroke="var(--accent)"/><circle cx="385" cy="353" r="5" fill="var(--fg)"/><text x="137" y="343" text-anchor="start" font-size="18" fill="var(--fg)">x</text><text x="374" y="343" text-anchor="start" font-size="18" fill="var(--fg)">y</text><path d="M158 353L215 353" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M207.97933950487703 356.83540430883363L215 353L207.97933950487703 349.16459569116637" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M377 353L320 353" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M327.02066049512297 349.16459569116637L320 353L327.02066049512297 356.83540430883363" fill="none" stroke="var(--accent)" stroke-width="2"/><text x="178" y="379" text-anchor="start" font-size="18" fill="var(--accent)">t</text><text x="347" y="379" text-anchor="start" font-size="18" fill="var(--accent)">t</text><path d="M150 430L385 430" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M150 419L150 441" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M385 419L385 441" fill="none" stroke="var(--fg)" stroke-width="2" /><text x="267" y="464" text-anchor="middle" font-size="18" fill="var(--accent)">d_min ≥ 2t+1</text><text x="477" y="345" text-anchor="start" font-size="18" fill="var(--fg)">ระยะวัดระหว่าง</text><text x="477" y="374" text-anchor="start" font-size="18" fill="var(--fg)">จุดศูนย์กลาง x กับ y</text></svg><figcaption>วาดใหม่จากหน้า 16–17: d_min วัดระหว่าง valid codeword x และ y ที่ศูนย์กลางวง การตรวจต้องมี d_min &gt; s ส่วนการแก้ต้องมี d_min &gt; 2t; วงเป็นภาพแทนระยะในปริภูมิบิต ไม่ใช่ระยะทางกายภาพ</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> ภาพเสริมชุดที่ 2: ใช้สูตรพร้อมกัน</p><p>ภาพโจทย์เสริมถาม 3 กรณี: ตรวจไม่เกิน 2 บิตต้อง d<sub>min</sub>≥3; ตรวจและแก้ไม่เกิน 2 บิตพร้อมแยกผลต้อง ≥5; ตรวจ ≤4 และแก้ ≤2 ต้อง ≥7. ข้อที่สองใช้ s+t+1=2+2+1 ไม่ใช่ใช้สูตรแก้อย่างเดียวโดยไม่ดูว่าต้องแยกกรณีด้วย</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
 {
-  "title": "แบบทดสอบท้ายบท",
+  "title": "ตรวจความเข้าใจ: 2.3 ความสามารถตรวจและแก้จาก d_min",
   "questions": [
     {
-      "type": "mc",
-      "q": "ต้องแก้ error 3 บิต ต้องมี d_min อย่างน้อยเท่าไร?",
-      "options": [
-        {
-          "t": "7",
-          "why": "ถูก"
-        },
-        {
-          "t": "5",
-          "why": "พอแก้ 2"
-        },
-        {
-          "t": "6",
-          "why": "ยังไม่ถึง 2t+1"
-        },
-        {
-          "t": "8",
-          "why": "มากเกินค่าต่ำสุด"
-        }
-      ],
-      "correct": 0
-    },
-    {
-      "type": "tf",
-      "q": "CRC long division มีการทดเหมือนการลบฐานสิบ",
-      "options": [
-        {
-          "t": "ถูก",
-          "why": "ผิด — CRC ใช้ XOR ไม่มีการทด"
-        },
-        {
-          "t": "ผิด",
-          "why": "ถูกต้อง — CRC ใช้ XOR ไม่มีการทด"
-        }
-      ],
-      "correct": 1
+      "type": "num",
+      "q": "codebook มี d_min=4 หากใช้เพื่อรับประกันการตรวจอย่างเดียว จะตรวจ error ได้สูงสุดกี่บิต?",
+      "answer": 3,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "s=d_min−1=3",
+      "wrongHint": "ใช้สูตรตรวจ ไม่ใช่สูตรแก้"
     },
     {
       "type": "num",
-      "q": "ข้อมูล k=11 บิตต้องใช้ Hamming parity อย่างน้อยกี่บิต",
-      "answer": 4,
+      "q": "ต้องการแก้ 2 บิต และตรวจได้ถึง 4 บิตพร้อมแยกผล ต้องมี d_min อย่างน้อยเท่าไร?",
+      "answer": 7,
       "tol": 0,
-      "unit": "บิต",
-      "explain": "2^4=16 ≥ 11+4+1",
-      "wrongHint": "ลองเขียนสูตร แทนค่า และตรวจหน่วยอีกครั้ง"
-    },
+      "unit": "",
+      "explain": "s+t+1=4+2+1=7",
+      "wrongHint": "กรณีผสมใช้ s+t+1"
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s2-4" data-slides="19-20">2.4 ปลายทางต่างกันอย่างไร: discard หรือ correct</h3>
+
+<p>ภาพหน้า 19–20 ใช้เส้นทางส่งเหมือนกัน: dataword k บิต → generator → codeword n บิต → ช่องสัญญาณ → checker แต่ปลายทางตัดสินใจต่างกัน</p><ul><li><strong>Detection</strong>: checker ถ้าพบ invalid codeword จะ discard; ถ้าผ่านจึง extract dataword. การผ่านไม่ได้พิสูจน์ว่าข้อมูลถูกแน่นอน เพราะ error อาจลงบน valid codeword อีกคำ</li><li><strong>Correction</strong>: checker/decoder ใช้ความใกล้ของ codeword ที่รับกับ codebook เพื่อกู้ dataword ภายใต้จำนวน error ที่รหัสรับประกัน</li><li>ภาพเสริมชุดที่ 1 ให้ codebook <code>11111,11000,00110,00001</code> ซึ่งมี d<sub>min</sub>=3; ตรวจ 2 บิต <em>หรือ</em> แก้ 1 บิตได้ ถ้าพยายามแก้คำที่เสีย 2 บิต อาจชี้ผิดคำ</li></ul><div class="box extra"><p class="box-t"><span class="ico">➕</span> คิดจากโจทย์เสริม (นอกสไลด์หลัก)</p><p>ส่ง <code>11111</code> แล้วรับ <code>10110</code>: ต่างกัน 2 บิต แต่คำรับอยู่ห่าง <code>00110</code> เพียง 1 บิต ตัวแก้หนึ่งบิตจึงอาจ “แก้” เป็น <code>00110</code> ซึ่งผิดจากที่ส่งจริง นี่คือเหตุผลที่ต้องเลือกระหว่างขอบเขตตรวจและแก้อย่างระวัง</p></div><figure><svg font-size="17" viewBox="0 0 760 188" role="img" aria-label="detection versus correction receiver paths"><rect x="15" y="58" width="145" height="66" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="88" y="84" text-anchor="middle" fill="var(--fg)">received</text><text x="88" y="108" text-anchor="middle" fill="var(--fg)">codeword</text><path d="M160 90L245 90" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M237.97933950487703 93.83540430883363L245 90L237.97933950487703 86.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="245" y="58" width="125" height="66" rx="8" fill="var(--card)" stroke="var(--line)"/><text x="308" y="96" text-anchor="middle" fill="var(--fg)">checker</text><path d="M370 73L430 73" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M422.97933950487703 76.83540430883363L430 73L422.97933950487703 69.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><path d="M370 111L430 111" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M422.97933950487703 114.83540430883363L430 111L422.97933950487703 107.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="430" y="28" width="305" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="582" y="54" text-anchor="middle" fill="var(--fg)">Detection: accept / discard</text><text x="582" y="75" text-anchor="middle" fill="var(--fg-soft)">แล้วอาจขอส่งซ้ำ</text><rect x="430" y="100" width="305" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="582" y="126" text-anchor="middle" fill="var(--fg)">Correction: locate error</text><text x="582" y="147" text-anchor="middle" fill="var(--fg-soft)">แล้วกู้ dataword</text></svg><figcaption>วาดใหม่จากหน้า 19–20: checker ฝั่ง detection รับหรือทิ้ง ส่วน correction ใช้ข้อมูลสำรองเพื่อกู้บิตก่อนส่ง dataword ต่อ</figcaption></figure>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 2.4 ปลายทางต่างกันอย่างไร: discard หรือ correct",
+  "questions": [
     {
       "type": "mc",
-      "q": "วิธีใดเหมาะกับการกระจาย burst error?",
+      "q": "เหตุใด codebook ที่ d_min=3 จึงไม่ควรแก้คำที่อาจเสีย 2 บิตแบบรับประกัน?",
       "options": [
         {
-          "t": "Checksum",
-          "why": "ตรวจรวม"
+          "t": "เพราะ codeword ทุกคำยาวเพียง 3 บิต",
+          "why": "d_min=3 ไม่ได้บอกความยาว codeword"
         },
         {
-          "t": "Interleaving",
-          "why": "ถูก"
+          "t": "คำรับอาจใกล้ codeword ผิดคำมากกว่าคำต้นทาง",
+          "why": "ถูก: วงรัศมี 2 ของ valid words อาจซ้อนกัน"
         },
         {
-          "t": "ลด d_min",
-          "why": "ทำให้อ่อนลง"
+          "t": "เพราะ checker ไม่เคยอ่านบิต redundancy",
+          "why": "checker ใช้บิตเหล่านี้เป็นหลัก"
         },
         {
-          "t": "ตัด FCS",
-          "why": "ตรวจไม่ได้"
+          "t": "เพราะการแก้ต้องส่งข้อมูลกลับไปผู้ส่ง",
+          "why": "นั่นคือ ARQ; FEC กู้ที่ผู้รับ"
         }
       ],
       "correct": 1
     },
     {
-      "type": "msq",
-      "q": "ข้อใดเป็น error-detection code",
+      "type": "tf",
+      "q": "checker ยอมรับคำที่มีรูปแบบ valid codeword จึงแปลได้แน่นอนว่าไม่มี error ระหว่างส่ง",
       "options": [
         {
-          "t": "Manchester encoding",
-          "why": "เป็น line coding"
+          "t": "ถูก",
+          "why": "ไม่ถูก: valid codeword อาจเกิดจาก valid อีกคำที่ถูกพลิกหลายบิต"
         },
         {
-          "t": "Parity",
-          "why": "ใช่"
+          "t": "ผิด",
+          "why": "ถูก: checker ไม่อาจรู้ต้นฉบับเมื่อ error พาไป valid อีกคำ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<div class="box recap"><p class="box-t"><span class="ico">✅</span> สรุปหมวด 2</p><ul><li>n=k+r; หน้า 12 ใช้ (2,3,1), หน้า 13 ใช้ (2,5,3)</li><li>d_min คือระยะต่ำสุดของ codeword ที่ถูกต้องทุกคู่; codebook หน้า 13 มี d_min=3</li><li>ตรวจสูงสุด d_min−1 บิต หรือแก้สูงสุด floor((d_min−1)/2) บิต</li></ul></div>
+
+<h2 id="s3"><span class="num">3.</span> Parity: เริ่มจากบิตตรวจสอบหนึ่งตัว</h2>
+
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> ในหมวดนี้คุณจะได้</p><ul><li>สร้าง even/odd parity</li><li>ตรวจตัวอย่างคำว่า world ทีละบล็อก</li><li>เห็นว่าทำไม parity จับ error จำนวนคู่ไม่ได้</li></ul></div>
+
+<h3 id="s3-1" data-slides="21-22">3.1 วิธีตรวจสามแบบ และ even/odd parity</h3>
+
+<p>หน้า 21 เปิดสามวิธีตรวจที่พบบ่อย: <strong>parity check</strong>, <strong>CRC</strong> และ <strong>checksum</strong> วิธีแรกเรียบง่ายที่สุดเพราะเพิ่มเพียง 1 บิตต่อ block</p><ul><li><strong>Even parity</strong> ทำให้จำนวน 1 ทั้ง codeword เป็นจำนวนคู่: <code>1011</code> มี 1 สามตัว จึงเติม 1 ได้ <code>10111</code> (มี 1 สี่ตัว)</li><li><strong>Odd parity</strong> ทำให้จำนวน 1 เป็นจำนวนคี่: <code>1011</code> เติม 0 ได้ <code>10110</code> (ยังมี 1 สามตัว)</li><li>ตำแหน่ง parity bit ในสไลด์ตัวอย่างอยู่ท้าย dataword; หลักคือข้อตกลงระหว่างสองฝั่งต้องตรงกัน</li></ul><figure><svg font-size="17" viewBox="0 0 760 150" role="img" aria-label="even and odd parity on 1011"><text x="25" y="36" fill="var(--fg)">dataword 1011 → มี 1 จำนวน 3 ตัว</text><rect x="22" y="58" width="325" height="60" rx="7" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="185" y="83" text-anchor="middle" fill="var(--fg)">even parity: 1011 | 1 → 10111</text><text x="185" y="105" text-anchor="middle" fill="var(--accent)">จำนวน 1 = 4</text><rect x="390" y="58" width="340" height="60" rx="7" fill="var(--card)" stroke="var(--line)"/><text x="560" y="83" text-anchor="middle" fill="var(--fg)">odd parity: 1011 | 0 → 10110</text><text x="560" y="105" text-anchor="middle" fill="var(--accent)">จำนวน 1 = 3</text></svg><figcaption>วาดใหม่จากหน้า 22: dataword 1011 เติม 1 สำหรับ even parity หรือเติม 0 สำหรับ odd parity</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p><p>เหมือนนับจำนวนคนในห้องให้เป็นเลขคู่ก่อนปิดประตู ถ้ากลับมานับแล้วเป็นคี่ รู้ว่ามีคนเข้า/ออกผิดไปจำนวนคี่ แต่ถ้าออกสองคน จำนวนยังเป็นคู่และเราอาจไม่รู้</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 3.1 วิธีตรวจสามแบบ และ even/odd parity",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ต้องส่ง dataword 1011 แบบ even parity โดยต่อบิตตรวจท้ายคำ ควรส่งอะไร?",
+      "options": [
+        {
+          "t": "10110",
+          "why": "นี่เป็น odd parity เพราะยังมี 1 สามตัว"
         },
         {
-          "t": "CRC",
-          "why": "ใช่"
+          "t": "11011",
+          "why": "เพิ่ม 1 ด้านหน้า ไม่ตรงตำแหน่งท้ายตามโจทย์"
         },
         {
-          "t": "Checksum",
-          "why": "ใช่"
+          "t": "10111",
+          "why": "ถูก: 1011 มี 1 สามตัว ต้องเติม 1 ให้รวมเป็นสี่ตัว"
+        },
+        {
+          "t": "1011",
+          "why": "ไม่มีบิตตรวจที่ตกลงว่าจะเติม"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Even parity หมายความว่าจำนวนบิต 0 ใน codeword ต้องเป็นจำนวนคู่",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูก: parity ที่กล่าวถึงนับจำนวนบิต 1"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก: even parity รักษาจำนวน 1 ให้เป็นเลขคู่"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s3-2" data-slides="23-24">3.2 ตัวอย่าง world: ตรวจทีละ 8 บิต</h3>
+
+<p>หน้า 23 ใช้คำว่า <strong>world</strong> โดยเขียนตัวอักษรแต่ละตัวเป็น ASCII 7 บิต แล้วเติม even parity เป็น 8 บิตต่อบล็อก แยกบล็อกก่อนตรวจ อย่านับ 1 รวมทั้งคำยาว 40 บิต</p><table><caption>ส่งคำว่า world ด้วย even parity (หน้า 23)</caption><thead><tr><th>ตัวอักษร</th><th>ASCII 7 บิต</th><th>บิต parity</th><th>8 บิตที่ส่ง</th></tr></thead><tbody><tr><td>w</td><td>1110111</td><td>0</td><td>11101110</td></tr><tr><td>o</td><td>1101111</td><td>0</td><td>11011110</td></tr><tr><td>r</td><td>1110010</td><td>0</td><td>11100100</td></tr><tr><td>l</td><td>1101100</td><td>0</td><td>11011000</td></tr><tr><td>d</td><td>1100100</td><td>1</td><td>11001001</td></tr></tbody></table><p>หน้า 24 เปลี่ยนบางบิตระหว่างส่ง ให้ผู้รับนับจำนวน 1 ในบล็อกที่รับ: ถ้าคี่ให้ <em>reject</em>; ถ้าคู่ให้ <em>accept ตามกฎ parity</em> แต่ยังไม่รับประกันว่าเนื้อหาถูก</p><table><caption>ผลตรวจที่ผู้รับ (หน้า 24)</caption><thead><tr><th>บล็อก</th><th>รับมา</th><th>จำนวน 1</th><th>ผล</th></tr></thead><tbody><tr><td>1</td><td>11111110</td><td>7</td><td>reject</td></tr><tr><td>2</td><td>11011110</td><td>6</td><td>accept</td></tr><tr><td>3</td><td>11101100</td><td>5</td><td>reject</td></tr><tr><td>4</td><td>11011000</td><td>4</td><td>accept</td></tr><tr><td>5</td><td>11001001</td><td>4</td><td>accept</td></tr></tbody></table><div class="box extra"><p class="box-t"><span class="ico">➕</span> อ่านตารางเหมือนตรวจตั๋ว (เสริม)</p><p>บิต parity เป็นเหมือนเลขตรวจบนตั๋วทีละใบ: ใบที่ 1 และ 3 ตรวจแล้วไม่ผ่าน แต่ใบที่ 2, 4, 5 “ผ่านกฎ” เท่านั้น หากบิตผิดสองตัวในใบเดียวก็อาจยังผ่านได้</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 3.2 ตัวอย่าง world: ตรวจทีละ 8 บิต",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "เมื่อรับชุดหน้า 24 บล็อกใดผ่าน even parity? เลือกได้มากกว่า 1 ข้อ",
+      "options": [
+        {
+          "t": "บล็อก 1: 11111110",
+          "why": "มี 1 เจ็ดตัว เป็นคี่"
+        },
+        {
+          "t": "บล็อก 2: 11011110",
+          "why": "มี 1 หกตัว เป็นคู่"
+        },
+        {
+          "t": "บล็อก 3: 11101100",
+          "why": "มี 1 ห้าตัว เป็นคี่"
+        },
+        {
+          "t": "บล็อก 4: 11011000",
+          "why": "มี 1 สี่ตัว เป็นคู่"
+        },
+        {
+          "t": "บล็อก 5: 11001001",
+          "why": "มี 1 สี่ตัว เป็นคู่"
         }
       ],
       "correct": [
         1,
-        2,
-        3
+        3,
+        4
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "บล็อก 3 ที่รับเป็น 11101100 มีผลอย่างไรภายใต้ even parity?",
+      "options": [
+        {
+          "t": "ยอมรับ เพราะเป็น 8 บิตครบ",
+          "why": "ความยาวถูกไม่ได้แปลว่า parity ผ่าน"
+        },
+        {
+          "t": "ยอมรับ เพราะต่างจากข้อมูลต้นทางหนึ่งบิต",
+          "why": "หนึ่งบิตผิดทำให้ parity ไม่ผ่าน"
+        },
+        {
+          "t": "แก้บิตที่ผิดเองแล้วส่งต่อ",
+          "why": "parity หนึ่งบิตตรวจได้ แต่ระบุตำแหน่งผิดไม่ได้"
+        },
+        {
+          "t": "ปฏิเสธ เพราะมีบิต 1 ห้าตัว",
+          "why": "ถูก: 5 เป็นเลขคี่ ไม่ตรงกติกา even parity"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s3-3" data-slides="25-26">3.3 วงจร parity และข้อจำกัด</h3>
+
+<p>ภาพหน้า 25 แสดง generator นับ/XOR data bits เพื่อสร้าง parity bit ฝั่ง receiver ส่งทุกบิตผ่าน checker ได้ <strong>syndrome</strong> 1 บิต: 0 หมายถึงผ่านกฎที่ตกลง, 1 หมายถึงตรวจพบความไม่สอดคล้อง แล้ว decision logic จึง accept หรือ discard</p><ul><li>พลิก <strong>จำนวนคี่</strong>ของบิต: parity เปลี่ยนสถานะ จึงตรวจพบเสมอ</li><li>พลิก <strong>จำนวนคู่</strong>ของบิต: parity สถานะเดิม จึงตรวจไม่พบด้วยวิธีนี้</li><li>code แบบ parity มี <strong>d<sub>min</sub>=2</strong>; สูตร detection ให้ s=1 และสูตร correction ให้ t=0</li><li>หมายเหตุ: “ตรวจไม่พบจำนวนคู่” หมายถึง parity <em>ตัวเดียวนี้</em> ไม่มีความสามารถรับประกันการตรวจ ไม่ใช่ว่าข้อมูลทุกแบบหรือวิธีอื่นจะตรวจไม่พบ</li></ul><figure><svg font-size="17" viewBox="0 0 760 166" role="img" aria-label="parity encoder and syndrome checker"><rect x="20" y="54" width="145" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="92" y="78" text-anchor="middle" fill="var(--fg)">dataword</text><text x="92" y="101" text-anchor="middle" fill="var(--accent)">1011</text><path d="M165 84L205 84" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M197.97933950487703 87.83540430883363L205 84L197.97933950487703 80.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="205" y="54" width="135" height="60" rx="8" fill="var(--card)" stroke="var(--line)"/><text x="272" y="80" text-anchor="middle" fill="var(--fg)">generator</text><text x="272" y="102" text-anchor="middle" fill="var(--accent)">parity = 1</text><path d="M340 84L390 84" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M382.97933950487703 87.83540430883363L390 84L382.97933950487703 80.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="390" y="54" width="133" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="457" y="78" text-anchor="middle" fill="var(--fg)">codeword</text><text x="457" y="101" text-anchor="middle" fill="var(--accent)">10111</text><path d="M523 84L565 84" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M557.979339504877 87.83540430883363L565 84L557.979339504877 80.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="565" y="54" width="173" height="60" rx="8" fill="var(--card)" stroke="var(--line)"/><text x="652" y="79" text-anchor="middle" fill="var(--fg)">checker</text><text x="652" y="102" text-anchor="middle" fill="var(--accent)">syndrome = 0</text></svg><figcaption>วาดใหม่จากหน้า 25: parity generator เติมบิต และ checker ให้ syndrome 0/1 สำหรับการรับหรือทิ้งบล็อก</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> ภาพเปรียบเทียบ (เสริม)</p><p>ถ้าตั๋วถูกเปลี่ยนสองตำแหน่งพร้อมกัน ผลนับคู่คี่ยังเหมือนเดิม ตัวตรวจจึงถูกหลอกได้ นี่สอดคล้องกับ d<sub>min</sub>=2 ที่รับประกันตรวจเพียงหนึ่งบิต</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 3.3 วงจร parity และข้อจำกัด",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "Parity bit เดียวตรวจการพลิกบิตจำนวนคู่ใน block ได้แน่นอน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูก: จำนวนคู่ทำให้ parity กลับมาเหมือนเดิม"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก: parity ตรวจได้แน่นอนเมื่อจำนวนบิตที่พลิกเป็นคี่"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "Even-parity code มี d_min=2 จึงรับประกันการแก้ได้สูงสุดกี่บิต?",
+      "answer": 0,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "floor((2−1)/2)=0; ระบุตำแหน่งผิดไม่ได้",
+      "wrongHint": "ใช้สูตรแก้ t=floor((d_min−1)/2)"
+    }
+  ]
+}
+</script></div>
+
+<div class="box recap"><p class="box-t"><span class="ico">✅</span> สรุปหมวด 3</p><ul><li>even/odd parity ดูจำนวน 1; หน้า 22 ได้ 10111 และ 10110 จาก 1011</li><li>ตัวอย่าง world รับบล็อก 2,4,5; ปฏิเสธบล็อก 1,3</li><li>parity จับจำนวนบิตผิดคี่ได้ แต่จำนวนคู่หลุดได้ และแก้ตำแหน่งไม่ได้</li></ul></div>
+
+<h2 id="s4"><span class="num">4.</span> CRC และ checksum: ตรวจให้แข็งแรงขึ้น</h2>
+
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> ในหมวดนี้คุณจะได้</p><ul><li>สร้าง CRC ด้วยการหาร XOR แบบ modulo 2</li><li>อ่าน polynomial และตารางมาตรฐาน</li><li>คำนวณ one’s-complement checksum</li></ul></div>
+
+<h3 id="s4-1" data-slides="27-28">4.1 CRC codebook และเส้นทาง encoder/decoder</h3>
+
+<p><strong>CRC (Cyclic Redundancy Check)</strong> ใช้รหัสแบบ cyclic และคณิตศาสตร์พหุนาม (หน้า 27) ในตัวอย่างนี้ dataword ยาว 4 บิตและ CRC ยาว 3 บิต ผู้ส่งใช้ divisor/generator <code>1011</code> จึงได้ codeword 7 บิต</p><table><caption>codebook CRC ในหน้า 27 (dataword 4 บิต → codeword 7 บิต)</caption><thead><tr><th>dataword</th><th>codeword</th><th>dataword</th><th>codeword</th></tr></thead><tbody><tr><td>0000</td><td>0000000</td><td>1000</td><td>1000101</td></tr><tr><td>0001</td><td>0001011</td><td>1001</td><td>1001110</td></tr><tr><td>0010</td><td>0010110</td><td>1010</td><td>1010011</td></tr><tr><td>0011</td><td>0011101</td><td>1011</td><td>1011000</td></tr><tr><td>0100</td><td>0100111</td><td>1100</td><td>1100010</td></tr><tr><td>0101</td><td>0101100</td><td>1101</td><td>1101001</td></tr><tr><td>0110</td><td>0110001</td><td>1110</td><td>1110100</td></tr><tr><td>0111</td><td>0111010</td><td>1111</td><td>1111111</td></tr></tbody></table><p>ภาพหน้า 28 แสดงเส้นทาง: ผู้ส่งเติมศูนย์ 3 ตัวหลัง dataword แล้วหารด้วย generator เพื่อหาบิต remainder 3 ตัว ผู้รับหาร codeword ที่รับด้วย divisor เดียวกัน; <strong>syndrome เป็นศูนย์จึง accept</strong> มิฉะนั้น discard</p><figure><svg font-size="17" viewBox="0 0 760 190" role="img" aria-label="CRC sender receiver workflow"><rect x="15" y="47" width="140" height="84" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="85" y="71" text-anchor="middle" fill="var(--fg)">augmented</text><text x="85" y="92" text-anchor="middle" fill="var(--fg)">dataword</text><text x="85" y="115" text-anchor="middle" fill="var(--accent)">1001 | 000</text><path d="M155 89L205 89" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M197.97933950487703 92.83540430883363L205 89L197.97933950487703 85.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="205" y="56" width="125" height="65" rx="8" fill="var(--card)" stroke="var(--line)"/><text x="267" y="83" text-anchor="middle" fill="var(--fg)">÷ 1011</text><text x="267" y="105" text-anchor="middle" fill="var(--accent)">เศษ 110</text><path d="M330 89L380 89" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M372.97933950487703 92.83540430883363L380 89L372.97933950487703 85.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="380" y="56" width="140" height="65" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="450" y="83" text-anchor="middle" fill="var(--fg)">codeword</text><text x="450" y="105" text-anchor="middle" fill="var(--accent)">1001110</text><path d="M520 89L568 89" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M560.979339504877 92.83540430883363L568 89L560.979339504877 85.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><rect x="568" y="56" width="175" height="65" rx="8" fill="var(--card)" stroke="var(--line)"/><text x="655" y="83" text-anchor="middle" fill="var(--fg)">receiver ÷ 1011</text><text x="655" y="105" text-anchor="middle" fill="var(--accent)">syndrome 000</text></svg><figcaption>วาดใหม่จากหน้า 28–30: divisor เดียวกันอยู่ทั้งฝั่ง generator และ checker; ตัวอย่าง 1001 ให้ CRC 110 และ codeword 1001110</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p><p>CRC คล้ายประทับ “เศษจากการหาร” ลงท้ายข้อความ ผู้รับหารซ้ำ หากเศษไม่เป็นศูนย์ก็รู้ว่าข้อความถูกเปลี่ยนระหว่างทาง</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 4.1 CRC codebook และเส้นทาง encoder/decoder",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ฝั่งผู้รับ CRC ควรใช้อะไรตรวจ codeword ที่รับ?",
+      "options": [
+        {
+          "t": "หารด้วย generator เดียวกับผู้ส่ง แล้วดู syndrome",
+          "why": "ถูก: divisor เดียวกันทำให้ valid codeword เหลือเศษศูนย์"
+        },
+        {
+          "t": "นับจำนวน 1 ว่าเป็นคู่",
+          "why": "นี่คือ parity ไม่ใช่การตรวจ CRC"
+        },
+        {
+          "t": "เปรียบเทียบ dataword กับข้อมูลต้นฉบับที่ผู้ส่งเก็บ",
+          "why": "ผู้รับไม่มีต้นฉบับให้เทียบโดยตรง"
+        },
+        {
+          "t": "ตัด 3 บิตท้ายออกแล้วรับทันที",
+          "why": "ยังไม่ได้ตรวจบิต CRC"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "dataword 4 บิต ใช้ generator 1011 ซึ่งมีดีกรี 3 ต้องเติมบิต CRC กี่บิต?",
+      "answer": 3,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "ดีกรีของ 1011 คือ 3 จึงมี remainder 3 บิต",
+      "wrongHint": "จำนวน CRC bits เท่ากับดีกรี generator"
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s4-2" data-slides="29-30">4.2 หาร CRC แบบ XOR และตรวจ syndrome</h3>
+
+<p>หน้า 29 ใช้ dataword <code>1001</code> กับ divisor <code>1011</code> ขั้นตอนหาร CRC เป็นการลบแบบ <strong>XOR</strong>: 1⊕1=0, 1⊕0=1 ไม่มีการทด/ยืมแบบเลขฐานสิบ</p><ol><li>ต่อศูนย์ 3 ตัว (เพราะ divisor ดีกรี 3): <code>1001 → 1001000</code></li><li>หาร <code>1001000</code> ด้วย <code>1011</code> แบบ XOR ทีละตำแหน่ง; ถ้าบิตนำเป็น 0 ให้ XOR กับ <code>0000</code> แล้วเลื่อน</li><li>ได้เศษ <code>110</code> จึงแทนศูนย์สามตัวท้ายด้วยเศษ: <code>1001|110</code></li><li>ตรวจหน้า 30: <code>1001110 ÷ 1011</code> เหลือ <code>000</code> จึง accept; <code>1000110 ÷ 1011</code> เหลือ <code>011</code> จึง discard</li></ol><figure><svg viewBox="0 0 760 375" role="img" aria-label="CRC XOR long division" font-size="18"><text x="20" y="29" text-anchor="start" font-size="18" fill="var(--fg)">1001 ต่อ 000 → 1001000; divisor = 1011</text><text x="38" y="66" text-anchor="start" font-size="17" fill="var(--accent)">ขั้น</text><text x="126" y="66" text-anchor="start" font-size="17" fill="var(--accent)">กลุ่ม 4 บิต</text><text x="268" y="66" text-anchor="start" font-size="17" fill="var(--accent)">XOR ด้วย</text><text x="412" y="66" text-anchor="start" font-size="17" fill="var(--accent)">ผล XOR</text><text x="563" y="66" text-anchor="start" font-size="17" fill="var(--accent)">ดึงบิตถัดลงมา</text><path d="M24 77L735 77" fill="none" stroke="var(--line)" stroke-width="2" /><text x="38" y="108" text-anchor="start" font-size="17" fill="var(--fg)">1</text><text x="126" y="108" text-anchor="start" font-size="17" fill="var(--fg)">1001</text><text x="268" y="108" text-anchor="start" font-size="17" fill="var(--fg)">1011</text><text x="412" y="108" text-anchor="start" font-size="17" fill="var(--fg)">0010</text><text x="563" y="108" text-anchor="start" font-size="17" fill="var(--fg)">0 → 0100</text><path d="M24 124L735 124" fill="none" stroke="var(--line)" stroke-width="2" /><text x="38" y="155" text-anchor="start" font-size="17" fill="var(--fg)">2</text><text x="126" y="155" text-anchor="start" font-size="17" fill="var(--fg)">0100</text><text x="268" y="155" text-anchor="start" font-size="17" fill="var(--fg)">0000</text><text x="412" y="155" text-anchor="start" font-size="17" fill="var(--fg)">0100</text><text x="563" y="155" text-anchor="start" font-size="17" fill="var(--fg)">0 → 1000</text><path d="M24 171L735 171" fill="none" stroke="var(--line)" stroke-width="2" /><text x="38" y="202" text-anchor="start" font-size="17" fill="var(--fg)">3</text><text x="126" y="202" text-anchor="start" font-size="17" fill="var(--fg)">1000</text><text x="268" y="202" text-anchor="start" font-size="17" fill="var(--fg)">1011</text><text x="412" y="202" text-anchor="start" font-size="17" fill="var(--fg)">0011</text><text x="563" y="202" text-anchor="start" font-size="17" fill="var(--fg)">0 → 0110</text><path d="M24 218L735 218" fill="none" stroke="var(--line)" stroke-width="2" /><text x="38" y="249" text-anchor="start" font-size="17" fill="var(--fg)">4</text><text x="126" y="249" text-anchor="start" font-size="17" fill="var(--fg)">0110</text><text x="268" y="249" text-anchor="start" font-size="17" fill="var(--fg)">0000</text><text x="412" y="249" text-anchor="start" font-size="17" fill="var(--fg)">0110</text><text x="563" y="249" text-anchor="start" font-size="17" fill="var(--fg)">จบ: เศษ 110</text><rect x="20" y="273" width="720" height="49" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="380" y="304" text-anchor="middle" font-size="18" fill="var(--fg)">ส่ง 1001 | 110 → หารด้วย 1011 เหลือ 000</text><text x="20" y="357" text-anchor="start" font-size="17" fill="var(--fg-soft)">บิตนำเป็น 0 → XOR ด้วย 0000; บิตนำเป็น 1 → XOR ด้วย 1011</text></svg><figcaption>วาดใหม่จากหน้า 29–30: แสดงหน้าต่าง 4 บิตทุกขั้นของการหาร modulo-2 โดย 1011 ไม่มีการยืมหรือทด เศษ 110 แทนสามศูนย์ที่ต่อไว้ จึงได้ codeword 1001110</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> ทำไมต้องต่อศูนย์ก่อน (เสริม)</p><p>การต่อศูนย์เหมือนเว้นช่องท้ายใบงานไว้ 3 ช่องสำหรับเขียนเศษ ถ้าไม่เว้น ช่องข้อมูลเดิมจะถูกแทนที่และ decode กลับไม่ได้ตามรูปแบบนี้</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 4.2 หาร CRC แบบ XOR และตรวจ syndrome",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในตัวอย่างหน้า 29 dataword 1001 ใช้ divisor 1011 codeword ที่ส่งคืออะไร?",
+      "options": [
+        {
+          "t": "1001000",
+          "why": "นี่เป็น augmented dataword ก่อนหาร"
+        },
+        {
+          "t": "1001110",
+          "why": "ถูก: 1001 ต่อ remainder 110"
+        },
+        {
+          "t": "1001011",
+          "why": "นำ divisor มาต่อท้าย ไม่ใช่ remainder"
+        },
+        {
+          "t": "1001111",
+          "why": "เศษ 111 ไม่ตรงผลหาร"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "เมื่อหาร codeword 1000110 ด้วย 1011 ได้ syndrome 011 จึงต้องปฏิเสธบล็อกนี้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก: เศษไม่เป็นศูนย์ แสดงว่าตรวจพบความผิดปกติ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด: CRC ยอมรับเฉพาะ remainder ศูนย์ตามตัวอย่าง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s4-3" data-slides="31-32">4.3 พหุนามและตัวอย่างมาตรฐาน</h3>
+
+<p>หน้า 31 แทนชุดบิตด้วยพหุนาม: ตำแหน่งซ้ายสุดมีดีกรีสูงสุด บิต 1 หมายถึงมีพจน์นั้น บิต 0 หมายถึงไม่มีพจน์ เช่น <code>1000011</code> = <strong>x<sup>6</sup>+x+1</strong> (ไม่ต้องเขียนพจน์สัมประสิทธิ์ศูนย์) divisor จึงเรียก <strong>generator polynomial</strong></p><table><caption>พหุนาม CRC ที่สไลด์หน้า 32 ยกตัวอย่าง</caption><thead><tr><th>ชื่อ</th><th>generator polynomial</th><th>งานที่สไลด์ระบุ</th></tr></thead><tbody><tr><td>CRC-8</td><td>x<sup>8</sup>+x<sup>2</sup>+x+1</td><td>ATM header</td></tr><tr><td>CRC-10</td><td>x<sup>10</sup>+x<sup>9</sup>+x<sup>5</sup>+x<sup>4</sup>+x<sup>2</sup>+1</td><td>ATM AAL</td></tr><tr><td>CRC-16</td><td>x<sup>16</sup>+x<sup>12</sup>+x<sup>5</sup>+1</td><td>HDLC</td></tr><tr><td>CRC-32</td><td>x<sup>32</sup>+x<sup>26</sup>+x<sup>23</sup>+x<sup>22</sup>+x<sup>16</sup>+x<sup>12</sup>+x<sup>11</sup>+x<sup>10</sup>+x<sup>8</sup>+x<sup>7</sup>+x<sup>5</sup>+x<sup>4</sup>+x<sup>2</sup>+x+1</td><td>LANs</td></tr></tbody></table><p>ชื่อ CRC-8/16/32 บอก <u>จำนวนบิตของ remainder</u> ซึ่งเท่ากับดีกรีสูงสุดของพหุนาม ไม่ใช่จำนวนพจน์ที่ไม่เป็นศูนย์</p><figure><svg viewBox="0 0 760 320" role="img" aria-label="binary to polynomial mapping" font-size="18"><text x="20" y="29" text-anchor="start" font-size="18" fill="var(--fg)">เลขชี้กำลังของแต่ละตำแหน่ง</text><text x="25" y="82" text-anchor="start" font-size="18" fill="var(--fg)">กำลัง</text><rect x="150" y="55" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="187.5" y="81" text-anchor="middle" font-size="19" fill="var(--fg)">6</text><rect x="225" y="55" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="262.5" y="81" text-anchor="middle" font-size="19" fill="var(--fg)">5</text><rect x="300" y="55" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="337.5" y="81" text-anchor="middle" font-size="19" fill="var(--fg)">4</text><rect x="375" y="55" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="412.5" y="81" text-anchor="middle" font-size="19" fill="var(--fg)">3</text><rect x="450" y="55" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="487.5" y="81" text-anchor="middle" font-size="19" fill="var(--fg)">2</text><rect x="525" y="55" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="562.5" y="81" text-anchor="middle" font-size="19" fill="var(--fg)">1</text><rect x="600" y="55" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="637.5" y="81" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><text x="25" y="147" text-anchor="start" font-size="18" fill="var(--fg)">บิต</text><rect x="150" y="120" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="187.5" y="146" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="225" y="120" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="262.5" y="146" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="300" y="120" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="337.5" y="146" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="375" y="120" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="412.5" y="146" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="450" y="120" width="75" height="40" fill="var(--card)" stroke="var(--line)"/><text x="487.5" y="146" text-anchor="middle" font-size="19" fill="var(--fg)">0</text><rect x="525" y="120" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="562.5" y="146" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><rect x="600" y="120" width="75" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="637.5" y="146" text-anchor="middle" font-size="19" fill="var(--accent)">1</text><path d="M187.5 164L187.5 199" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M183.66459569116637 191.97933950487703L187.5 199L191.33540430883363 191.97933950487703" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M562.5 164L562.5 199" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M558.6645956911664 191.97933950487703L562.5 199L566.3354043088336 191.97933950487703" fill="none" stroke="var(--accent)" stroke-width="2"/><path d="M637.5 164L637.5 199" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M633.6645956911664 191.97933950487703L637.5 199L641.3354043088336 191.97933950487703" fill="none" stroke="var(--accent)" stroke-width="2"/><text x="187.5" y="231" text-anchor="middle" font-size="18" fill="var(--accent)">x⁶</text><text x="562.5" y="231" text-anchor="middle" font-size="18" fill="var(--accent)">x</text><text x="637.5" y="231" text-anchor="middle" font-size="18" fill="var(--accent)">1</text><rect x="25" y="257" width="700" height="47" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="375" y="287" text-anchor="middle" font-size="18" fill="var(--fg)">1000011 ↔ x⁶ + x + 1</text></svg><figcaption>วาดใหม่จากหน้า 31: บิต 1 อยู่ที่เลขชี้กำลัง 6, 1 และ 0 จึงให้พจน์ x⁶, x และ 1; บิต 0 ทำให้พจน์กำลังนั้นหายไป</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> มองเหมือนเลขฐานสอง (เสริม)</p><p>เลขฐานสองให้น้ำหนัก 2<sup>i</sup> ตามตำแหน่ง ส่วนพหุนาม CRC ใช้ x<sup>i</sup>; การบวกสัมประสิทธิ์ทำใน GF(2) จึงเท่ากับ XOR</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 4.3 พหุนามและตัวอย่างมาตรฐาน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บิต 1000011 ตรงกับพหุนามใด?",
+      "options": [
+        {
+          "t": "x⁶+x²+1",
+          "why": "ดีกรี 2 เป็นบิต 0"
+        },
+        {
+          "t": "x⁷+x²+x",
+          "why": "ชุดบิตยาว 7 ตำแหน่งสูงสุดคือ 6"
+        },
+        {
+          "t": "x⁶+x+1",
+          "why": "ถูก: บิต 1 อยู่ที่ดีกรี 6, 1, 0"
+        },
+        {
+          "t": "x⁶+x⁵+x⁴+x³+x²+x+1",
+          "why": "นั่นต้องเป็น 1111111"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "CRC-16 ในตารางมีพหุนาม x¹⁶+x¹²+x⁵+1 และสไลด์ยก HDLC เป็นตัวอย่างการใช้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก: ตรงกับแถว CRC-16 หน้า 32"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด: ตารางหน้า 32 ระบุพหุนามและ HDLC ตามนี้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s4-4" data-slides="33-34">4.4 ความสามารถ CRC และ checksum</h3>
+
+<p>หน้า 33 สรุปกำลังของ CRC ที่ <em>ออกแบบดี</em> และมี remainder <em>n</em> บิต (พหุนามดีกรี n) ต่อ burst error ความยาว L:</p><ul><li><strong>L ≤ n</strong>: ตรวจพบทุกกรณี</li><li><strong>L = n+1</strong>: ความน่าจะเป็นตรวจพบ <strong>1−(1/2)<sup>n−1</sup></strong></li><li><strong>L &gt; n+1</strong>: ความน่าจะเป็นตรวจพบ <strong>1−(1/2)<sup>n</sup></strong></li></ul><p>อีกวิธีในหน้า 34 คือ <strong>one’s-complement checksum</strong>: แบ่ง message เป็นคำละ m บิต บวกกันด้วย end-around carry แล้วกลับทุกบิตของผลรวมเป็น checksum ผู้รับบวกทุกคำรวม checksum; ถ้าผลเป็น 1 ทุกบิตจึงผ่านการตรวจ</p><ol><li>ตัวอย่าง 4 บิต: <code>1011 + 0110 = 10001</code> (ห้าบิต)</li><li>พับ carry ซ้ายสุดกลับมาบวก: <code>0001 + 1 = 0010</code></li><li>กลับทุกบิตได้ checksum <code>1101</code>; ตรวจ: <code>1011 + 0110 + 1101</code> แบบ end-around ได้ <code>1111</code></li></ol><figure><svg font-size="17" viewBox="0 0 760 205" role="img" aria-label="ones complement checksum calculation"><text x="25" y="35" fill="var(--fg)">1011 + 0110 = 10001</text><path d="M25 48H730" stroke="var(--line)"/><text x="25" y="78" fill="var(--fg)">carry 1 พับกลับ: 0001 + 1 = 0010</text><text x="25" y="110" fill="var(--fg)">กลับบิต: 0010 → checksum 1101</text><rect x="25" y="132" width="705" height="55" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="377" y="165" text-anchor="middle" fill="var(--fg)">ผู้รับบวกพร้อมพับ carry → 1111; กลับบิตได้ 0000 = ผ่าน</text></svg><figcaption>วาดใหม่จากหน้า 34: one’s-complement checksum พับ carry กลับเข้าผลรวม แล้วกลับบิตก่อนแนบกับ message</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> อย่าสับสนสองวิธี (เสริม)</p><p>CRC ใช้หารแบบ XOR ด้วย generator polynomial; checksum ใช้บวกคำข้อมูลแล้วพับ carry แม้ทั้งสองส่งตัวเลขกำกับท้ายข้อความ แต่ขั้นตอนคำนวณคนละแบบ</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 4.4 ความสามารถ CRC และ checksum",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ตัวอย่าง 1011+0110 แบบ 4 บิต ได้ผลหลัง end-around carry เป็น 0010 checksum ที่แนบคือค่าใดในฐานสิบ?",
+      "answer": 13,
+      "tol": 0,
+      "unit": "",
+      "explain": "กลับบิต 0010 เป็น 1101 ซึ่งเท่ากับ 13 ฐานสิบ",
+      "wrongHint": "กลับทุกบิตของผลรวม 4 บิตก่อนแปลงเป็นฐานสิบ"
+    },
+    {
+      "type": "mc",
+      "q": "สำหรับ CRC ดีกรี n ที่ออกแบบดี burst error ความยาว L≤n จะเป็นอย่างไรตามสไลด์?",
+      "options": [
+        {
+          "t": "ตรวจพบครึ่งหนึ่ง",
+          "why": "ความน่าจะเป็นไม่ใช่ 1/2 ในช่วงนี้"
+        },
+        {
+          "t": "แก้กลับได้ทั้งหมด",
+          "why": "CRC ในบทนี้ใช้ตรวจ ไม่ได้บอกตำแหน่งแก้"
+        },
+        {
+          "t": "ต้องส่ง checksum เพิ่มเสมอ",
+          "why": "เงื่อนไขนี้เป็นความสามารถ CRC อยู่แล้ว"
+        },
+        {
+          "t": "ตรวจพบทั้งหมด",
+          "why": "ถูก: หน้า 33 รับประกันทุก burst ที่ยาวไม่เกิน n"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script></div>
+
+<div class="box recap"><p class="box-t"><span class="ico">✅</span> สรุปหมวด 4</p><ul><li>CRC-3 ตัวอย่างใช้ generator 1011: 1001→1001110; codeword ที่ถูกต้องหารแล้วเหลือ 000</li><li>บิต 1000011 แทน x⁶+x+1; CRC-n ใช้ remainder n บิต</li><li>one’s-complement checksum ตัวอย่างได้ 1101 หลัง end-around carry และกลับบิต</li></ul></div>
+
+<h2 id="s5"><span class="num">5.</span> Forward Error Correction และ Hamming code</h2>
+
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> ในหมวดนี้คุณจะได้</p><ul><li>คำนวณจำนวน redundancy bits ที่ต้องใช้</li><li>จัด parity bits ที่ตำแหน่ง 1,2,4,8</li><li>เข้ารหัสและใช้ syndrome ระบุตำแหน่งบิตผิด</li></ul></div>
+
+<h3 id="s5-1" data-slides="35-36">5.1 ทำไมต้องมี 2^r ≥ k+r+1</h3>
+
+<p>หน้า 35 ถามว่า ถ้าต้องแก้ <u>หนึ่งบิต</u>ใน data k บิต ต้องแยกสถานะ “ไม่มี error” กับ “บิตตำแหน่งใดผิด” ออกจากกัน ถ้ามองเฉพาะ data จะมี k+1 สถานะ จึงคิดได้เบื้องต้นว่า <strong>2<sup>r</sup> ≥ k+1</strong></p><p>แต่ redundancy r บิตก็วิ่งผ่านช่องสัญญาณและผิดได้เหมือนกัน ตำแหน่งที่อาจผิดจึงมี <em>k+r</em> ตำแหน่ง บวกกรณีไม่ผิดหนึ่งกรณี เงื่อนไขที่ต้องใช้จริงสำหรับ single-bit FEC คือ <strong>2<sup>r</sup> ≥ k+r+1</strong></p><table><caption>จำนวนบิตสำรองอย่างน้อยสำหรับแก้หนึ่งบิต (หน้า 36)</caption><thead><tr><th>data k</th><th>redundancy r</th><th>รวม n=k+r</th><th>ตรวจเงื่อนไข</th></tr></thead><tbody><tr><td>1</td><td>2</td><td>3</td><td>4≥4</td></tr><tr><td>2</td><td>3</td><td>5</td><td>8≥6</td></tr><tr><td>3</td><td>3</td><td>6</td><td>8≥7</td></tr><tr><td>4</td><td>3</td><td>7</td><td>8≥8</td></tr><tr><td>5</td><td>4</td><td>9</td><td>16≥10</td></tr><tr><td>6</td><td>4</td><td>10</td><td>16≥11</td></tr><tr><td>7</td><td>4</td><td>11</td><td>16≥12</td></tr></tbody></table><p>อย่าลืมลอง r ที่น้อยกว่าหนึ่งขั้นด้วย เช่น k=4 ใช้ r=2 จะได้ 4&lt;7 จึงไม่พอ; r=3 จึงเป็นค่าต่ำสุด</p><div class="box extra"><p class="box-t"><span class="ico">➕</span> อุปมาช่องหมายเลข (เสริม)</p><p>syndrome r บิตเหมือนป้ายเลขที่มีได้ 2<sup>r</sup> ค่า เราต้องมีหมายเลขสำหรับ “ไม่เสีย” และทุกตำแหน่งใน codeword ที่อาจเสีย แม้ตำแหน่งนั้นเป็นบิตตรวจเอง</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 5.1 ทำไมต้องมี 2^r ≥ k+r+1",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ต้องเก็บ data 7 บิตและแก้ error 1 บิต ต้องใช้ redundancy อย่างน้อยกี่บิต?",
+      "answer": 4,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "r=3 ให้ 8<7+3+1=11 ไม่พอ; r=4 ให้ 16≥12",
+      "wrongHint": "ลองค่า r จากน้อยไปมากใน 2^r≥k+r+1"
+    },
+    {
+      "type": "tf",
+      "q": "เวลาเลือกจำนวน r เพื่อแก้หนึ่งบิต สามารถไม่คิดกรณีที่บิต redundancy เองถูกพลิกได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูก: parity bits ก็ถูกส่งผ่านช่องที่มี noise"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก: จึงต้องใช้ k+r+1 แทน k+1"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s5-2" data-slides="37-38">5.2 ตำแหน่ง parity และกลุ่มที่แต่ละบิตดูแล</h3>
+
+<p><strong>Hamming code</strong> เป็น FEC ที่สไลด์หน้า 37 เรียบง่ายแต่ทรงพลัง และยก <strong>ECC memory</strong> เป็นตัวอย่างการใช้ ภาพ 11 บิตในสไลด์จองตำแหน่ง <strong>1, 2, 4, 8</strong> ไว้ให้ parity bits r<sub>1</sub>, r<sub>2</sub>, r<sub>4</sub>, r<sub>8</sub>; ตำแหน่งอื่นใส่ data bits</p><p>หน้า 38 แสดงว่า parity แต่ละตัวดูแลตำแหน่งตามบิตฐานสองของเลขตำแหน่ง (นับ <u>จากขวาเป็น 1</u>):</p><ul><li><strong>r<sub>1</sub></strong> ตรวจตำแหน่ง 1,3,5,7,9,11 (เลขตำแหน่งมีบิต 1 ในหลักหน่วย)</li><li><strong>r<sub>2</sub></strong> ตรวจ 2,3,6,7,10,11</li><li><strong>r<sub>4</sub></strong> ตรวจ 4,5,6,7</li><li><strong>r<sub>8</sub></strong> ตรวจ 8,9,10,11</li></ul><p>ถ้าบิตตำแหน่ง 7 ผิด เลข 7 = 4+2+1 จึงทำให้การตรวจของ r<sub>4</sub>, r<sub>2</sub>, r<sub>1</sub> ล้มเหลว แต่ r<sub>8</sub> ไม่ล้มเหลว นี่คือหัวใจของ syndrome</p><figure><svg viewBox="0 0 760 410" role="img" aria-label="Hamming eleven bit positions" font-size="18"><text x="20" y="28" text-anchor="start" font-size="18" fill="var(--fg)">นับตำแหน่งจากขวาเป็น 1; ช่อง r เป็น parity bits</text><rect x="120" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">11</text><rect x="175" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">10</text><rect x="230" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">9</text><rect x="285" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="312.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">8</text><rect x="340" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="367.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">7</text><rect x="395" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">6</text><rect x="450" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">5</text><rect x="505" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="532.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">4</text><rect x="560" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">3</text><rect x="615" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="642.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">2</text><rect x="670" y="49" width="55" height="35" fill="var(--card)" stroke="var(--line)"/><text x="697.5" y="72.5" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="120" y="84" width="55" height="38" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="109" text-anchor="middle" font-size="17" fill="var(--fg)">d</text><rect x="175" y="84" width="55" height="38" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="109" text-anchor="middle" font-size="17" fill="var(--fg)">d</text><rect x="230" y="84" width="55" height="38" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="109" text-anchor="middle" font-size="17" fill="var(--fg)">d</text><rect x="285" y="84" width="55" height="38" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="312.5" y="109" text-anchor="middle" font-size="17" fill="var(--accent)">r8</text><rect x="340" y="84" width="55" height="38" fill="var(--card)" stroke="var(--line)"/><text x="367.5" y="109" text-anchor="middle" font-size="17" fill="var(--fg)">d</text><rect x="395" y="84" width="55" height="38" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="109" text-anchor="middle" font-size="17" fill="var(--fg)">d</text><rect x="450" y="84" width="55" height="38" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="109" text-anchor="middle" font-size="17" fill="var(--fg)">d</text><rect x="505" y="84" width="55" height="38" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="532.5" y="109" text-anchor="middle" font-size="17" fill="var(--accent)">r4</text><rect x="560" y="84" width="55" height="38" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="109" text-anchor="middle" font-size="17" fill="var(--fg)">d</text><rect x="615" y="84" width="55" height="38" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="642.5" y="109" text-anchor="middle" font-size="17" fill="var(--accent)">r2</text><rect x="670" y="84" width="55" height="38" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="697.5" y="109" text-anchor="middle" font-size="17" fill="var(--accent)">r1</text><text x="20" y="72" text-anchor="start" font-size="16" fill="var(--fg)">ตำแหน่ง</text><text x="20" y="109" text-anchor="start" font-size="16" fill="var(--fg)">บิต</text><text x="20" y="185" text-anchor="start" font-size="16" fill="var(--accent)">กลุ่ม r1</text><rect x="120" y="161" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="147.5" y="185" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="175" y="161" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="185" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="230" y="161" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="257.5" y="185" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="285" y="161" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="312.5" y="185" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="340" y="161" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="367.5" y="185" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="395" y="161" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="185" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="450" y="161" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="477.5" y="185" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="505" y="161" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="532.5" y="185" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="560" y="161" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="587.5" y="185" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="615" y="161" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="642.5" y="185" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="670" y="161" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="697.5" y="185" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><text x="20" y="236" text-anchor="start" font-size="16" fill="var(--accent)">กลุ่ม r2</text><rect x="120" y="212" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="147.5" y="236" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="175" y="212" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="202.5" y="236" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="230" y="212" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="236" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="285" y="212" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="312.5" y="236" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="340" y="212" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="367.5" y="236" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="395" y="212" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="422.5" y="236" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="450" y="212" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="236" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="505" y="212" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="532.5" y="236" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="560" y="212" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="587.5" y="236" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="615" y="212" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="642.5" y="236" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="670" y="212" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="697.5" y="236" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><text x="20" y="287" text-anchor="start" font-size="16" fill="var(--accent)">กลุ่ม r4</text><rect x="120" y="263" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="287" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="175" y="263" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="287" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="230" y="263" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="287" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="285" y="263" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="312.5" y="287" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="340" y="263" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="367.5" y="287" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="395" y="263" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="422.5" y="287" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="450" y="263" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="477.5" y="287" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="505" y="263" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="532.5" y="287" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="560" y="263" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="287" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="615" y="263" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="642.5" y="287" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="670" y="263" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="697.5" y="287" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><text x="20" y="338" text-anchor="start" font-size="16" fill="var(--accent)">กลุ่ม r8</text><rect x="120" y="314" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="147.5" y="338" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="175" y="314" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="202.5" y="338" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="230" y="314" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="257.5" y="338" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="285" y="314" width="55" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="312.5" y="338" text-anchor="middle" font-size="17" fill="var(--accent)">✓</text><rect x="340" y="314" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="367.5" y="338" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="395" y="314" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="338" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="450" y="314" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="338" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="505" y="314" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="532.5" y="338" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="560" y="314" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="338" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="615" y="314" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="642.5" y="338" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><rect x="670" y="314" width="55" height="35" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="697.5" y="338" text-anchor="middle" font-size="17" fill="var(--fg-soft)">—</text><text x="20" y="390" text-anchor="start" font-size="17" fill="var(--fg-soft)">✓ = ตำแหน่งที่ parity กลุ่มนั้นตรวจ รวม parity bit ของตัวเอง</text></svg><figcaption>วาดใหม่จากหน้า 37–38: parity อยู่ตำแหน่ง 1,2,4,8 จากขวา เครื่องหมาย ✓ แสดงกลุ่มตรวจของแต่ละ parity ตามบิตฐานสองของเลขตำแหน่ง</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> อุปมาไฟตรวจเป็นชั้น ๆ (เสริม)</p><p>นึกว่ามีไฟตรวจ 4 ดวง แต่ละดวงส่องชุดตำแหน่งต่างกัน เมื่อตำแหน่งหนึ่งผิด ลายไฟที่ดับจะเป็นรหัสเลขฐานสองของตำแหน่งนั้น</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 5.2 ตำแหน่ง parity และกลุ่มที่แต่ละบิตดูแล",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ใน Hamming code 11 บิต parity bits อยู่ที่ตำแหน่งใดเมื่อนับจากขวา?",
+      "options": [
+        {
+          "t": "1, 2, 4, 8",
+          "why": "ถูก: ตำแหน่งกำลังของ 2 ถูกจองให้ r1,r2,r4,r8"
+        },
+        {
+          "t": "1, 3, 5, 7",
+          "why": "นี่เป็นส่วนของกลุ่มที่ r1 ตรวจ ไม่ใช่ตำแหน่ง parity ทั้งหมด"
+        },
+        {
+          "t": "2, 4, 6, 8",
+          "why": "ตำแหน่ง 6 เป็น data bit"
+        },
+        {
+          "t": "8, 9, 10, 11",
+          "why": "นี่เป็นกลุ่มที่ r8 ตรวจ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ตำแหน่ง 7 อยู่ในกลุ่มที่ parity bit ใดตรวจ? เลือกได้มากกว่า 1 ข้อ",
+      "options": [
+        {
+          "t": "r1",
+          "why": "7 มีบิตฐานสองหลัก 1"
+        },
+        {
+          "t": "r2",
+          "why": "7 มีบิตฐานสองหลัก 2"
+        },
+        {
+          "t": "r4",
+          "why": "7 มีบิตฐานสองหลัก 4"
+        },
+        {
+          "t": "r8",
+          "why": "7 ไม่มีบิตฐานสองหลัก 8"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2
       ]
     }
   ]
 }
 </script></div>
+
+<h3 id="s5-3" data-slides="39">5.3 สร้าง codeword 10011100101 ทีละขั้น</h3>
+
+<p>หน้า 39 สร้าง Hamming code จาก data <code>1001101</code> (7 บิต) วางจากซ้ายไปขวาที่ตำแหน่ง <code>11,10,9,7,6,5,3</code> ก่อน แล้วเติม even-parity bits ทีละกลุ่ม:</p><table><caption>คำนวณ parity ของตัวอย่างหน้า 39 (ตำแหน่งนับจากขวา)</caption><thead><tr><th>บิต</th><th>ตำแหน่งที่ตรวจ</th><th>จำนวน 1 จาก data ที่เกี่ยวข้อง</th><th>ค่า parity</th></tr></thead><tbody><tr><td>r1</td><td>1,3,5,7,9,11</td><td>3 (คี่)</td><td>1</td></tr><tr><td>r2</td><td>2,3,6,7,10,11</td><td>4 (คู่)</td><td>0</td></tr><tr><td>r4</td><td>4,5,6,7</td><td>2 (คู่)</td><td>0</td></tr><tr><td>r8</td><td>8,9,10,11</td><td>1 (คี่)</td><td>1</td></tr></tbody></table><p>เมื่อนำ r<sub>8</sub>=1, r<sub>4</sub>=0, r<sub>2</sub>=0, r<sub>1</sub>=1 ใส่ช่องว่าง จะได้ codeword <strong><code>10011100101</code></strong> ยาว 11 บิต (k=7,r=4)</p><figure><svg viewBox="0 0 760 285" role="img" aria-label="Hamming encoding step by step" font-size="18"><text x="20" y="28" text-anchor="start" font-size="18" fill="var(--fg)">ข้อมูล 1001101 → เว้นช่อง parity ก่อนคำนวณ</text><text x="20" y="74" text-anchor="start" font-size="16" fill="var(--fg)">ตำแหน่ง</text><rect x="120" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">11</text><rect x="175" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">10</text><rect x="230" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">9</text><rect x="285" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="312.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">8</text><rect x="340" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="367.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">7</text><rect x="395" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">6</text><rect x="450" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">5</text><rect x="505" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="532.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">4</text><rect x="560" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">3</text><rect x="615" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="642.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">2</text><rect x="670" y="50" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="697.5" y="74" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><text x="20" y="120" text-anchor="start" font-size="16" fill="var(--fg)">data</text><rect x="120" y="95" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="119" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="175" y="95" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="119" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="230" y="95" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="119" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="285" y="95" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="312.5" y="119" text-anchor="middle" font-size="18" fill="var(--accent)">—</text><rect x="340" y="95" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="367.5" y="119" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="395" y="95" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="119" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="450" y="95" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="119" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="505" y="95" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="532.5" y="119" text-anchor="middle" font-size="18" fill="var(--accent)">—</text><rect x="560" y="95" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="119" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="615" y="95" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="642.5" y="119" text-anchor="middle" font-size="18" fill="var(--accent)">—</text><rect x="670" y="95" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="697.5" y="119" text-anchor="middle" font-size="18" fill="var(--accent)">—</text><text x="20" y="166" text-anchor="start" font-size="16" fill="var(--fg)">เติม parity</text><rect x="120" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="165" text-anchor="middle" font-size="18" fill="var(--fg)">—</text><rect x="175" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="165" text-anchor="middle" font-size="18" fill="var(--fg)">—</text><rect x="230" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="165" text-anchor="middle" font-size="18" fill="var(--fg)">—</text><rect x="285" y="141" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="312.5" y="165" text-anchor="middle" font-size="18" fill="var(--accent)">1</text><rect x="340" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="367.5" y="165" text-anchor="middle" font-size="18" fill="var(--fg)">—</text><rect x="395" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="165" text-anchor="middle" font-size="18" fill="var(--fg)">—</text><rect x="450" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="165" text-anchor="middle" font-size="18" fill="var(--fg)">—</text><rect x="505" y="141" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="532.5" y="165" text-anchor="middle" font-size="18" fill="var(--accent)">0</text><rect x="560" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="165" text-anchor="middle" font-size="18" fill="var(--fg)">—</text><rect x="615" y="141" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="642.5" y="165" text-anchor="middle" font-size="18" fill="var(--accent)">0</text><rect x="670" y="141" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="697.5" y="165" text-anchor="middle" font-size="18" fill="var(--accent)">1</text><text x="20" y="212" text-anchor="start" font-size="16" fill="var(--fg)">codeword</text><rect x="120" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="175" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="230" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="285" y="187" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="312.5" y="211" text-anchor="middle" font-size="18" fill="var(--accent)">1</text><rect x="340" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="367.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="395" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="450" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="505" y="187" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="532.5" y="211" text-anchor="middle" font-size="18" fill="var(--accent)">0</text><rect x="560" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="615" y="187" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="642.5" y="211" text-anchor="middle" font-size="18" fill="var(--accent)">0</text><rect x="670" y="187" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="697.5" y="211" text-anchor="middle" font-size="18" fill="var(--accent)">1</text><text x="20" y="265" text-anchor="start" font-size="18" fill="var(--accent)">r8 = 1, r4 = 0, r2 = 0, r1 = 1 → codeword 10011100101</text></svg><figcaption>วาดใหม่จากหน้า 39: วาง data bits ตามตำแหน่ง 11,10,9,7,6,5,3 แล้วคำนวณ even parity เติมช่อง 8,4,2,1 ได้ 10011100101</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> ภาพเสริมชุดที่ 3: ขยายเป็น 16 บิต</p><p>ภาพโจทย์เสริมให้ data 16 บิต จึงต้องใช้ r=5 เพราะ 2⁴=16 &lt; 16+4+1 แต่ 2⁵=32 ≥ 16+5+1; codeword ยาว 21 บิตและต้องเว้นตำแหน่ง 1,2,4,8,16 จากขวาไว้ให้ parity ก่อนเติมข้อมูล จากนั้นคำนวณกลุ่มตรวจแบบเดียวกับตัวอย่าง 11 บิต</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 5.3 สร้าง codeword 10011100101 ทีละขั้น",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ข้อมูลยาว 16 บิตในภาพเสริมต้องใช้ parity bits ขั้นต่ำกี่บิตสำหรับแก้หนึ่งบิต?",
+      "answer": 5,
+      "tol": 0,
+      "unit": "บิต",
+      "explain": "r=4 ให้ 16<21; r=5 ให้ 32≥22",
+      "wrongHint": "ลอง 2^r≥16+r+1"
+    },
+    {
+      "type": "mc",
+      "q": "ตัวอย่างหน้า 39 เติม r8,r4,r2,r1 แล้วได้ codeword ใด?",
+      "options": [
+        {
+          "t": "10001100101",
+          "why": "r8 ถูกตั้งเป็น 0 ทั้งที่กลุ่มมี 1 คี่"
+        },
+        {
+          "t": "10011100101",
+          "why": "ถูก: parity ตามลำดับคือ 1,0,0,1"
+        },
+        {
+          "t": "10011101101",
+          "why": "r4 เปลี่ยนเป็น 1 ทั้งที่กลุ่ม data มี 1 คู่"
+        },
+        {
+          "t": "10011100100",
+          "why": "r1 เปลี่ยนเป็น 0 ทั้งที่กลุ่ม data มี 1 คี่"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s5-4" data-slides="40">5.4 อ่าน syndrome แล้วแก้ตำแหน่ง 7</h3>
+
+<p>หน้า 40 ให้ codeword ต้นฉบับ <code>10011100101</code> แต่ผู้รับได้ <code>10010100101</code> บิตที่ตำแหน่ง 7 (นับจากขวา) เปลี่ยน <code>1→0</code> ผู้รับไม่รู้ต้นฉบับ จึงต้องให้แต่ละ parity group ตรวจเอง</p><ol><li>ตรวจกลุ่ม r<sub>1</sub>: ไม่ผ่าน → s<sub>1</sub>=1</li><li>ตรวจกลุ่ม r<sub>2</sub>: ไม่ผ่าน → s<sub>2</sub>=1</li><li>ตรวจกลุ่ม r<sub>4</sub>: ไม่ผ่าน → s<sub>4</sub>=1</li><li>ตรวจกลุ่ม r<sub>8</sub>: ผ่าน → s<sub>8</sub>=0</li></ol><p>เรียง <strong>s<sub>8</sub>s<sub>4</sub>s<sub>2</sub>s<sub>1</sub> = 0111₂ = 7₁₀</strong> จึงพลิกบิตตำแหน่ง 7 กลับเป็น 1 ได้ codeword เดิม แล้วดึง dataword <code>1001101</code> ออกมา</p><p>ภาพเสริมชุดที่ 3 ยังถามกรณี codeword 21 บิตที่ผิดหนึ่งตำแหน่ง: หลักคิดไม่เปลี่ยน แม้ตำแหน่ง parity เพิ่มเป็น 16 เพียงอ่าน syndrome 5 บิตเป็นเลขตำแหน่งแล้วพลิกบิตนั้น</p><figure><svg viewBox="0 0 760 325" role="img" aria-label="syndrome identifies bit seven" font-size="18"><text x="20" y="28" text-anchor="start" font-size="18" fill="var(--fg)">รับ 10010100101; ตรวจ even parity ทีละกลุ่ม</text><text x="20" y="73" text-anchor="start" font-size="18" fill="var(--fg)">syndrome</text><rect x="175" y="48" width="66" height="36" fill="var(--card)" stroke="var(--line)"/><text x="208" y="72" text-anchor="middle" font-size="18" fill="var(--fg)">s8</text><rect x="241" y="48" width="66" height="36" fill="var(--card)" stroke="var(--line)"/><text x="274" y="72" text-anchor="middle" font-size="18" fill="var(--fg)">s4</text><rect x="307" y="48" width="66" height="36" fill="var(--card)" stroke="var(--line)"/><text x="340" y="72" text-anchor="middle" font-size="18" fill="var(--fg)">s2</text><rect x="373" y="48" width="66" height="36" fill="var(--card)" stroke="var(--line)"/><text x="406" y="72" text-anchor="middle" font-size="18" fill="var(--fg)">s1</text><rect x="175" y="84" width="66" height="40" fill="var(--card)" stroke="var(--line)"/><text x="208" y="110" text-anchor="middle" font-size="20" fill="var(--fg)">0</text><rect x="241" y="84" width="66" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="274" y="110" text-anchor="middle" font-size="20" fill="var(--accent)">1</text><rect x="307" y="84" width="66" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="340" y="110" text-anchor="middle" font-size="20" fill="var(--accent)">1</text><rect x="373" y="84" width="66" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="406" y="110" text-anchor="middle" font-size="20" fill="var(--accent)">1</text><path d="M448 102L500 102" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M492.97933950487703 105.83540430883363L500 102L492.97933950487703 98.16459569116637" fill="none" stroke="var(--fg)" stroke-width="2"/><text x="523" y="111" text-anchor="start" font-size="23" fill="var(--accent)">0111₂ = 7</text><text x="20" y="166" text-anchor="start" font-size="16" fill="var(--fg)">ตำแหน่ง</text><rect x="120" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">11</text><rect x="175" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">10</text><rect x="230" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">9</text><rect x="285" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="312.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">8</text><rect x="340" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="367.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">7</text><rect x="395" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">6</text><rect x="450" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">5</text><rect x="505" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="532.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">4</text><rect x="560" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">3</text><rect x="615" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="642.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">2</text><rect x="670" y="141" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="697.5" y="165" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><text x="20" y="212" text-anchor="start" font-size="16" fill="var(--fg)">รับ</text><rect x="120" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="175" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="230" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="285" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="312.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="340" y="187" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="367.5" y="211" text-anchor="middle" font-size="18" fill="var(--accent)">0</text><rect x="395" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="450" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="505" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="532.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="560" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="615" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="642.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="670" y="187" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="697.5" y="211" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><text x="20" y="258" text-anchor="start" font-size="16" fill="var(--fg)">แก้แล้ว</text><rect x="120" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="147.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="175" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="202.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="230" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="257.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="285" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="312.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="340" y="233" width="55" height="36" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="367.5" y="257" text-anchor="middle" font-size="18" fill="var(--accent)">1</text><rect x="395" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="422.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="450" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="477.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="505" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="532.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="560" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><rect x="615" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="642.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">0</text><rect x="670" y="233" width="55" height="36" fill="var(--card)" stroke="var(--line)"/><text x="697.5" y="257" text-anchor="middle" font-size="18" fill="var(--fg)">1</text><text x="20" y="308" text-anchor="start" font-size="17" fill="var(--fg-soft)">พลิกบิตตำแหน่ง 7 จากขวา: 0 → 1 แล้วดึง dataword 1001101</text></svg><figcaption>วาดใหม่จากหน้า 40: กลุ่ม s1, s2, s4 ไม่ผ่าน ส่วน s8 ผ่าน จึงได้ syndrome s8s4s2s1 = 0111₂ = 7 และแก้บิตตำแหน่ง 7 ภายใต้สมมติฐานว่าผิดหนึ่งบิต</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> อุปมาพิกัด (เสริม)</p><p>ไฟตรวจสี่ดวงให้รหัส 0111 คล้ายพิกัดบ้านเลขที่ 7 โดยไม่ต้องลองพลิกบิตทีละตำแหน่งทั้งหมด แต่ความแน่นอนนี้ตั้งอยู่บนเงื่อนไขว่าผิดเพียงหนึ่งบิต</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 5.4 อ่าน syndrome แล้วแก้ตำแหน่ง 7",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ตรวจ parity แล้วได้ syndrome s8s4s2s1 = 0111 ต้องแก้บิตตำแหน่งใด?",
+      "answer": 7,
+      "tol": 0,
+      "unit": "",
+      "explain": "0111₂=4+2+1=7",
+      "wrongHint": "แปลง syndrome ฐานสองเป็นเลขฐานสิบ"
+    },
+    {
+      "type": "tf",
+      "q": "ในตัวอย่างหน้า 40 ผู้รับแก้บิตตำแหน่ง 7 แล้วได้ codeword 10011100101",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก: บิตตำแหน่ง 7 ถูกพลิกกลับเป็น 1"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด: นี่คือ codeword ต้นฉบับที่หน้า 40 ระบุ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+
+<div class="box recap"><p class="box-t"><span class="ico">✅</span> สรุปหมวด 5</p><ul><li>single-bit FEC ต้องมี 2^r≥k+r+1; k=7 ใช้ r=4, k=16 ใช้ r=5</li><li>Hamming parity bits อยู่ตำแหน่ง 1,2,4,8,... จากขวา</li><li>ตัวอย่างหน้า 39–40: 1001101→10011100101; รับ 10010100101 ได้ syndrome 0111 จึงแก้ตำแหน่ง 7</li></ul></div>
+
+<h2 id="s6"><span class="num">6.</span> เลือกใช้รหัสให้เหมาะกับ error จริง</h2>
+
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> ในหมวดนี้คุณจะได้</p><ul><li>แยก Hamming code กับ SECDED</li><li>รู้จัก Turbo, LDPC, Polar codes</li><li>อธิบาย interleaving และทบทวนทั้งบท</li></ul></div>
+
+<h3 id="s6-1" data-slides="41">6.1 Hamming code กับ SECDED</h3>
+
+<p>Hamming code พื้นฐานในหน้า 41 มี <strong>d<sub>min</sub>=3</strong> จึง <u>แก้ 1 บิต</u> หรือ <u>ตรวจ 2 บิต</u> ได้ แต่หาก decoder พยายามแก้หนึ่งบิตทุกครั้ง มันอาจตีความความผิด 2 บิตเป็นความผิด 1 บิตไปยังอีก codeword จึงแยกสองกรณีได้ไม่แน่นอน</p><p><strong>SECDED (Single-Error Correction, Double-Error Detection)</strong> คือ extended Hamming code ที่เพิ่ม overall parity อีก <strong>1 บิต</strong> ทำให้ d<sub>min</sub>=4 และแยกกรณีได้:</p><ul><li>syndrome ไม่เป็นศูนย์ + overall parity ผิด → error หนึ่งบิต: ใช้ syndrome แก้</li><li>syndrome ไม่เป็นศูนย์ + overall parity ผ่าน → error สองบิต: ตรวจพบ แต่ไม่ฝืนแก้</li><li>syndrome ศูนย์ + overall parity ผิด → โดยกรณีหนึ่งบิต บิต overall parity เองผิด</li><li>syndrome ศูนย์ + overall parity ผ่าน → ไม่พบ error ภายใต้ขอบเขตที่รหัสรับประกัน</li></ul><figure><svg viewBox="0 0 760 255" role="img" aria-label="SECDED decision table" font-size="18"><text x="20" y="28" text-anchor="start" font-size="18" fill="var(--fg)">SECDED: ตารางตัดสินใจเมื่อผิดไม่เกิน 2 บิต</text><rect x="20" y="45" width="720" height="193" rx="6" fill="var(--card)" stroke="var(--line)"/><text x="35" y="75" text-anchor="start" font-size="18" fill="var(--accent)">syndrome</text><text x="220" y="75" text-anchor="start" font-size="18" fill="var(--accent)">overall parity</text><text x="450" y="75" text-anchor="start" font-size="18" fill="var(--accent)">การตัดสินใจ</text><path d="M30 85L730 85" fill="none" stroke="var(--line)" stroke-width="2" /><text x="35" y="110" text-anchor="start" font-size="17" fill="var(--fg)">ไม่เป็น 0</text><text x="220" y="110" text-anchor="start" font-size="17" fill="var(--fg)">ผิด</text><text x="450" y="110" text-anchor="start" font-size="17" fill="var(--fg)">แก้บิตที่ syndrome ระบุ</text><path d="M30 121L730 121" fill="none" stroke="var(--line)" stroke-width="2" /><text x="35" y="146" text-anchor="start" font-size="17" fill="var(--fg)">ไม่เป็น 0</text><text x="220" y="146" text-anchor="start" font-size="17" fill="var(--fg)">ผ่าน</text><text x="450" y="146" text-anchor="start" font-size="17" fill="var(--fg)">พบ 2 บิตผิด; ไม่แก้</text><path d="M30 157L730 157" fill="none" stroke="var(--line)" stroke-width="2" /><text x="35" y="182" text-anchor="start" font-size="17" fill="var(--fg)">เป็น 0</text><text x="220" y="182" text-anchor="start" font-size="17" fill="var(--fg)">ผิด</text><text x="450" y="182" text-anchor="start" font-size="17" fill="var(--fg)">แก้ overall parity bit</text><path d="M30 193L730 193" fill="none" stroke="var(--line)" stroke-width="2" /><text x="35" y="218" text-anchor="start" font-size="17" fill="var(--fg)">เป็น 0</text><text x="220" y="218" text-anchor="start" font-size="17" fill="var(--fg)">ผ่าน</text><text x="450" y="218" text-anchor="start" font-size="17" fill="var(--fg)">ไม่พบ error</text></svg><figcaption>ขยายหลัก SECDED จากหน้า 41 เป็นตารางช่วยอ่าน (เสริม): ใช้ syndrome ร่วมกับ overall parity เพื่อแยกกรณี 0, 1 และ 2 บิตผิด ตารางนี้ไม่รับประกันเมื่อผิดเกิน 2 บิต</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> จำง่ายด้วยอุปมา (เสริม)</p><p>syndrome เหมือนแผนที่ชี้ “ที่น่าสงสัย” ส่วน overall parity เป็นไฟอีกดวงที่บอกว่าจำนวนบิตที่ผิดเป็นคี่หรือคู่ เมื่อใช้สองอย่างร่วมกันจึงไม่รีบซ่อมกรณีสองบิตแบบผิด ๆ</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 6.1 Hamming code กับ SECDED",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Hamming code พื้นฐาน d_min=3 มีข้อจำกัดใดเมื่อพบ error สองบิต?",
+      "options": [
+        {
+          "t": "ตรวจสองบิตและแก้ได้แน่นอนทุกครั้ง",
+          "why": "d_min=3 ไม่พอสำหรับแก้สองบิต"
+        },
+        {
+          "t": "ไม่สามารถตรวจ error หนึ่งบิต",
+          "why": "d_min=3 ตรวจหนึ่งบิตได้"
+        },
+        {
+          "t": "อาจตีความเป็นหนึ่งบิตแล้วแก้ผิดคำ",
+          "why": "ถูก: วงแก้หนึ่งบิตไม่ครอบคลุมกรณีสองบิตอย่างแยกได้"
+        },
+        {
+          "t": "ต้องเติม checksum แทน parity เสมอ",
+          "why": "สไลด์ใช้ overall parity เพื่อสร้าง SECDED"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "SECDED เพิ่ม overall parity อีกหนึ่งบิต ทำให้ d_min จาก 3 เป็น 4 และแยกหนึ่งบิตกับสองบิตได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก: นี่คือ extended Hamming code หน้า 41"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด: หน้า 41 ระบุการเพิ่มหนึ่งบิตและ d_min=4 ชัดเจน"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s6-2" data-slides="42-43">6.2 รหัสสมัยใหม่และ interleaving</h3>
+
+<p>หน้า 42 ขยายจาก Hamming ไปสู่รหัสยุคใหม่ที่เหมาะกับระบบต่างกัน:</p><table><caption>ตัวอย่าง error-correcting codes ในสไลด์</caption><thead><tr><th>รหัส</th><th>คุณสมบัติที่สไลด์เน้น</th><th>ตัวอย่างการใช้</th></tr></thead><tbody><tr><td>Turbo codes</td><td>สมรรถนะเข้าใกล้ขีดจำกัด Shannon</td><td>3G/4G</td></tr><tr><td>LDPC codes</td><td>สมรรถนะดีและถอดรหัสขนานได้มาก</td><td>Wi-Fi, 5G</td></tr><tr><td>Polar codes</td><td>รหัสสมัยใหม่ที่เข้าใกล้ capacity</td><td>5G control channels</td></tr></tbody></table><p>หน้า 43 นำ <strong>interleaving</strong> มาช่วยเมื่อ error มาเป็น burst: ผู้ส่งเรียงบิตจากหลาย codeword สลับกันก่อนส่ง แล้วผู้รับจัดกลับ หาก burst ไปโดนบิตที่อยู่ติดกันในสตรีม บิตเสียจะกระจายไปคนละ codeword จึงกลายเป็นหลายกรณีที่แต่ละคำเสียเพียงบิตเดียวและ FEC แบบ single-bit อาจแก้ได้</p><ul><li>interleaving <em>ไม่ลดจำนวนบิตที่เสีย</em>; เปลี่ยนการกระจายความเสียหายเท่านั้น</li><li>ผลขึ้นกับความยาว/รูปแบบ burst และวิธีจัดสลับ ถ้า burst ยาวเกินความสามารถ รหัสยังแก้ไม่ครบ</li></ul><figure><svg viewBox="0 0 760 480" role="img" aria-label="interleaving spreads burst across codewords" font-size="18"><text x="200" y="27" text-anchor="middle" font-size="18" fill="var(--fg)">ผู้ส่ง: codeword ก่อนสลับ</text><text x="575" y="27" text-anchor="middle" font-size="18" fill="var(--fg)">ผู้รับ: จัดกลับหลังรับ</text><text x="20" y="66" text-anchor="start" font-size="17" fill="var(--fg)">CW 4</text><rect x="83" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="100.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="118" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="135.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="153" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="170.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="188" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="205.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="223" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="240.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="258" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="275.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="293" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="310.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><text x="402" y="66" text-anchor="start" font-size="17" fill="var(--fg)">CW 4</text><rect x="465" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="482.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="500" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="517.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="535" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="552.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="570" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="605" y="42" width="35" height="34" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="622.5" y="65" text-anchor="middle" font-size="17" fill="var(--accent)">0</text><rect x="640" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="657.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="675" y="42" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="692.5" y="65" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><text x="20" y="112" text-anchor="start" font-size="17" fill="var(--fg)">CW 3</text><rect x="83" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="100.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="118" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="135.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="153" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="170.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="188" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="205.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="223" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="240.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="258" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="275.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="293" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="310.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><text x="402" y="112" text-anchor="start" font-size="17" fill="var(--fg)">CW 3</text><rect x="465" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="482.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="500" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="517.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="535" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="552.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="570" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="587.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="605" y="88" width="35" height="34" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="622.5" y="111" text-anchor="middle" font-size="17" fill="var(--accent)">0</text><rect x="640" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="657.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="675" y="88" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="692.5" y="111" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><text x="20" y="158" text-anchor="start" font-size="17" fill="var(--fg)">CW 2</text><rect x="83" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="100.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="118" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="135.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="153" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="170.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="188" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="205.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="223" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="240.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="258" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="275.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="293" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="310.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><text x="402" y="158" text-anchor="start" font-size="17" fill="var(--fg)">CW 2</text><rect x="465" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="482.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="500" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="517.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="535" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="552.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><rect x="570" y="134" width="35" height="34" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="587.5" y="157" text-anchor="middle" font-size="17" fill="var(--accent)">1</text><rect x="605" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="622.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="640" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="657.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="675" y="134" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="692.5" y="157" text-anchor="middle" font-size="17" fill="var(--fg)">0</text><text x="20" y="204" text-anchor="start" font-size="17" fill="var(--fg)">CW 1</text><rect x="83" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="100.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="118" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="135.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="153" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="170.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="188" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="205.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="223" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="240.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="258" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="275.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="293" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="310.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><text x="402" y="204" text-anchor="start" font-size="17" fill="var(--fg)">CW 1</text><rect x="465" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="482.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="500" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="517.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="535" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="552.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="570" y="180" width="35" height="34" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="587.5" y="203" text-anchor="middle" font-size="17" fill="var(--accent)">0</text><rect x="605" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="622.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="640" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="657.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><rect x="675" y="180" width="35" height="34" fill="var(--card)" stroke="var(--line)"/><text x="692.5" y="203" text-anchor="middle" font-size="17" fill="var(--fg)">1</text><path d="M204 224L204 256" fill="none" stroke="var(--fg)" stroke-width="2" /><path d="M200.16459569116637 248.97933950487703L204 256L207.83540430883363 248.97933950487703" fill="none" stroke="var(--fg)" stroke-width="2"/><text x="20" y="285" text-anchor="start" font-size="17" fill="var(--fg)">ส่งทีละคอลัมน์: CW4 → CW3 → CW2 → CW1 แล้วขึ้นคอลัมน์ถัดไป</text><rect x="30" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="42.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="55" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="67.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="80" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="92.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="105" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="117.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="130" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="142.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="155" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="167.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="180" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="192.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="205" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="217.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="230" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="242.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="255" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="267.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="280" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="292.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="305" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="317.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="330" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="342.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="355" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="367.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="380" y="308" width="25" height="35" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="392.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--accent)">1</text><rect x="405" y="308" width="25" height="35" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="417.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--accent)">0</text><rect x="430" y="308" width="25" height="35" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="442.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--accent)">0</text><rect x="455" y="308" width="25" height="35" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="467.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--accent)">0</text><rect x="480" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="492.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="505" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="517.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="530" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="542.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="555" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="567.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="580" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="592.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="605" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="617.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="630" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="642.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><rect x="655" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="667.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="680" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="692.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">0</text><rect x="705" y="308" width="25" height="35" fill="var(--card)" stroke="var(--line)"/><text x="717.5" y="331.5" text-anchor="middle" font-size="16" fill="var(--fg)">1</text><path d="M380 357L480 357" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M380 348L380 364" fill="none" stroke="var(--accent)" stroke-width="2" /><path d="M480 348L480 364" fill="none" stroke="var(--accent)" stroke-width="2" /><text x="430" y="392" text-anchor="middle" font-size="18" fill="var(--accent)">burst ผิดติดกัน 4 บิต</text><text x="20" y="431" text-anchor="start" font-size="18" fill="var(--fg)">เมื่อจัดกลับ CW4, CW3, CW2 และ CW1 เสียคำละ 1 บิต</text><text x="20" y="461" text-anchor="start" font-size="17" fill="var(--fg-soft)">ช่องที่เน้นกรอบเป็นบิตผิด: ความเสียหายเท่าเดิม แต่กระจายไปหลายคำ</text></svg><figcaption>วาดใหม่จากตัวอย่างหน้า 43: สลับ 4 codeword คำละ 7 บิตโดยส่งทีละคอลัมน์ สตรีมในรูปแสดงบิตหลังเกิด error ที่ลำดับ 15–18 จากซ้าย เมื่อจัดกลับ CW4/CW3 เสียคอลัมน์ 5 และ CW2/CW1 เสียคอลัมน์ 4 จึงผิดคำละหนึ่งบิต</figcaption></figure><div class="box extra"><p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p><p>เหมือนแบ่งไข่จากสามแผงใส่ตะกร้าสลับกัน ถ้าตะกร้าช่วงหนึ่งโดนกระแทก ไข่ที่เสียจะกระจายไปหลายแผง แทนที่จะเสียหลายฟองในแผงเดียว</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 6.2 รหัสสมัยใหม่และ interleaving",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "จากตารางหน้า 42 คู่รหัส–การใช้ใดตรงกับสไลด์? เลือกได้มากกว่า 1 ข้อ",
+      "options": [
+        {
+          "t": "Turbo — 3G/4G",
+          "why": "ถูก: สไลด์ยก 3G/4G"
+        },
+        {
+          "t": "LDPC — Wi-Fi และ 5G",
+          "why": "ถูก: สไลด์ยกทั้งสอง"
+        },
+        {
+          "t": "Polar — 5G control channels",
+          "why": "ถูก: สไลด์ระบุช่องควบคุม 5G"
+        },
+        {
+          "t": "Hamming — 5G control channels",
+          "why": "สไลด์ยก ECC memory ให้ Hamming; 5G control เป็น Polar"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ทำไม interleaving จึงช่วย single-bit FEC รับมือ burst error ได้?",
+      "options": [
+        {
+          "t": "ลบบิตที่เสียออกจากสตรีมทันที",
+          "why": "interleaving ไม่รู้ว่าบิตไหนเสียและไม่ลบ"
+        },
+        {
+          "t": "เพิ่ม SNR ของช่องสัญญาณโดยตรง",
+          "why": "มันไม่เปลี่ยนคุณภาพสื่อจริง"
+        },
+        {
+          "t": "ทำให้ CRC กลายเป็นรหัสแก้ error",
+          "why": "CRC ยังเป็นวิธีตรวจในบทนี้"
+        },
+        {
+          "t": "กระจายบิตเสียไปหลาย codeword หลังจัดกลับ",
+          "why": "ถูก: แต่ละคำอาจเหลือ error เพียงหนึ่งบิตให้ FEC แก้"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s6-3" data-slides="44-45">6.3 สรุปและเลือกวิธีให้ตรงปัญหา</h3>
+
+<p>สไลด์สรุปหน้า 44 กลับมาที่แก่นของบท: ข้อมูลเสียได้ในระหว่างส่ง จึงเติม redundancy; block coding แมป dataword k บิตเป็น codeword k+r บิต; d<sub>min</sub> กำหนดกำลังของรหัส; parity กับ CRC เป็นวิธีตรวจ ส่วน Hamming code เป็นวิธีแก้ที่เรียบง่าย</p><ul><li><strong>ถ้าตรวจพบแล้วส่งใหม่ได้ง่าย</strong> ให้คิดถึง detection และ ARQ</li><li><strong>ถ้ารอส่งใหม่ไม่ได้หรือค่าใช้จ่ายสูง</strong> ให้คิดถึง FEC ที่มี redundancy มากพอ</li><li><strong>ถ้า error มาเป็นกลุ่ม</strong> ให้ดู CRC สำหรับ detection หรือ interleaving ร่วมกับ FEC ตามรูปแบบลิงก์</li><li>กลับไปเช็กขอบเขตเสมอ: d<sub>min</sub> รับประกันจำนวนบิตผิดเท่าไร และการใช้พร้อมกันต้องแยก “ตรวจ” กับ “แก้” ได้หรือไม่</li></ul><p>หน้า 45 ให้แหล่งอ่านต่อเรื่อง CRC บน Wikipedia และวิดีโอ Hamming Code ของ 3Blue1Brown ตอน 1–2; เป็นแหล่งเสริมหลังทำโจทย์หลักจากสไลด์ครบแล้ว</p><div class="box extra"><p class="box-t"><span class="ico">➕</span> คำถามชวนคิดท้ายบท (เสริม)</p><p>ถ้าส่งข้อมูลผ่านลิงก์ที่มี BER ต่ำแต่ retransmission ใช้เวลานานมาก คุณจะเลือก redundancy น้อยแล้วขอส่งใหม่บ่อย ๆ หรือเพิ่ม FEC? คำตอบขึ้นกับต้นทุนแบนด์วิดท์ เวลาเดินทางของแพ็กเก็ต และชนิด error ไม่ใช่ชื่อรหัสอย่างเดียว</p></div>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 6.3 สรุปและเลือกวิธีให้ตรงปัญหา",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "หาก burst error ทำให้หลายบิตของ codeword เดียวเสีย แต่ FEC แก้ได้หนึ่งบิตต่อคำ วิธีใดช่วยได้ตามบท?",
+      "options": [
+        {
+          "t": "interleave บิตจากหลาย codeword ก่อนส่ง",
+          "why": "ถูก: burst ถูกกระจายเมื่อจัดกลับ"
+        },
+        {
+          "t": "ตัดบิต redundancy ออกก่อนส่ง",
+          "why": "ทำให้ FEC เสียข้อมูลสำหรับแก้"
+        },
+        {
+          "t": "ใช้ parity เดียวโดยไม่แบ่ง codeword",
+          "why": "parity เดียวจับ error จำนวนคู่ไม่ได้"
+        },
+        {
+          "t": "นับ BER แล้วถือว่าบิตผิดหายไป",
+          "why": "การวัด BER ไม่แก้ข้อมูล"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "รหัสตรวจข้อผิดพลาดที่รับ codeword ผ่านการตรวจ ยืนยันได้เสมอว่าไม่มี error เกิดขึ้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูก: error อาจพาไปอีก valid codeword"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก: การผ่าน checker เป็นเพียงการผ่านเงื่อนไขของ code นั้น"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<div class="box recap"><p class="box-t"><span class="ico">✅</span> สรุปหมวด 6</p><ul><li>Hamming d_min=3 แก้ 1 หรือ ตรวจ 2; SECDED เติม overall parity แล้วแยกสองกรณีได้</li><li>Turbo, LDPC, Polar มีงานใช้ตามตารางหน้า 42</li><li>interleaving กระจาย burst ไปหลาย codeword โดยไม่ลดจำนวนบิตที่เสีย</li></ul></div>
+
+<h2 id="sf"><span class="num">✳</span> แบบฝึกหัดท้ายบท</h2><p>ลองทำโดยไม่ย้อนดูเนื้อหา แล้วใช้เฉลยตรวจวิธีคิด โดยเฉพาะข้อที่ต้องนับตำแหน่งบิต</p>
+
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 9: Error Detection and Correction",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ส่ง 50,000 บิต พบข้อผิดพลาดเฉลี่ย 150 บิต BER ในรูปทศนิยมคือเท่าไร?",
+      "answer": 0.003,
+      "tol": 1e-05,
+      "unit": "",
+      "explain": "150÷50,000=0.003 หรือ 0.3%",
+      "wrongHint": "หารจำนวนบิตผิดด้วยจำนวนบิตส่งทั้งหมด"
+    },
+    {
+      "type": "mc",
+      "q": "มี d_min=5 และต้องการแก้บิตที่ผิดอย่างรับประกันสูงสุดเท่าไร?",
+      "options": [
+        {
+          "t": "1 บิต",
+          "why": "ยังไม่ใช้ความสามารถเต็มของ d_min=5"
+        },
+        {
+          "t": "2 บิต",
+          "why": "ถูก: floor((5−1)/2)=2"
+        },
+        {
+          "t": "3 บิต",
+          "why": "ต้อง d_min≥7"
+        },
+        {
+          "t": "4 บิต",
+          "why": "นี่ใกล้ค่าตรวจสูงสุด ไม่ใช่แก้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นผลตรวจที่ถูกต้อง? เลือกได้มากกว่า 1 ข้อ",
+      "options": [
+        {
+          "t": "even parity จับการพลิก 1 บิตได้",
+          "why": "ถูก: จำนวน 1 เปลี่ยนคู่คี่"
+        },
+        {
+          "t": "even parity รับประกันจับการพลิก 2 บิต",
+          "why": "ผิด: จำนวนคู่ทำให้ parity เดิม"
+        },
+        {
+          "t": "CRC ที่ออกแบบดีตรวจ burst ยาวไม่เกินดีกรี n ได้ทั้งหมด",
+          "why": "ถูก: ตามเงื่อนไขหน้า 33"
+        },
+        {
+          "t": "checksum ตัวอย่าง 1011+0110 ได้ checksum 0010",
+          "why": "ผิด: 0010 เป็นผลบวกแบบ end-around; ต้องกลับบิตอีกครั้งจึงได้ checksum 1101"
+        }
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "codeword ที่ผ่าน CRC โดยมี syndrome 000 อาจยังต่างจาก dataword เดิม หาก error พาไป valid codeword อีกคำ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก: valid อีกคำให้เศษศูนย์ได้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด: เศษศูนย์ไม่ใช่หลักฐานว่าไม่มี error ทุกแบบ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ใน Hamming code 11 บิต syndrome s8s4s2s1=1010₂ บอกตำแหน่งที่ผิดเป็นเลขฐานสิบเท่าไร?",
+      "answer": 10,
+      "tol": 0,
+      "unit": "",
+      "explain": "1010₂=8+2=10",
+      "wrongHint": "อ่านน้ำหนักบิตเป็น 8,4,2,1"
+    },
+    {
+      "type": "mc",
+      "q": "หากต้องแยกกรณี error หนึ่งบิตเพื่อแก้ กับ error สองบิตเพื่อตรวจ ควรใช้วิธีใดจากบท?",
+      "options": [
+        {
+          "t": "Hamming code พื้นฐานโดยแก้ทุก syndrome",
+          "why": "อาจแก้กรณีสองบิตผิดคำ"
+        },
+        {
+          "t": "parity เดียวแล้วแก้ตามค่า 0/1",
+          "why": "syndrome บิตเดียวไม่บอกตำแหน่ง"
+        },
+        {
+          "t": "SECDED ที่เพิ่ม overall parity",
+          "why": "ถูก: extended Hamming d_min=4 แยกสองกรณีได้"
+        },
+        {
+          "t": "interleaving อย่างเดียวโดยไม่ใช้ code",
+          "why": "กระจายความเสียหาย แต่ไม่ตรวจ/แก้ด้วยตัวเอง"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script></div>
+
 </div></main></div><button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button><script src="_shared/quiz-engine.js"></script></body></html>
