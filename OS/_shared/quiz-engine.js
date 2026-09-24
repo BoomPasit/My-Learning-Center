@@ -158,7 +158,7 @@ function buildQuiz(host){
     var item = document.createElement('div'); item.className = 'qitem';
 
     var tag = document.createElement('span'); tag.className = 'qtag';
-    tag.textContent = q.type === 'num' ? 'ข้อคำนวณ' : (q.type === 'tf' ? 'ถูก / ผิด' : 'เลือกตอบ');
+    tag.textContent = q.type === 'num' ? 'ข้อคำนวณ' : (q.type === 'tf' ? 'ถูก / ผิด' : (q.type === 'msq' ? 'เลือกได้หลายข้อ' : 'เลือกตอบ'));
     item.appendChild(tag);
 
     var qt = document.createElement('p'); qt.className = 'qtext';
@@ -192,6 +192,45 @@ function buildQuiz(host){
       };
       go.addEventListener('click', check);
       inp.addEventListener('keydown', function(e){ if(e.key === 'Enter') check(); });
+
+    } else if(q.type === 'msq'){
+      var opts = document.createElement('div'); opts.className = 'opts';
+      var btns = [], picked = [];
+      q.options.forEach(function(o, oi){
+        var b = document.createElement('button');
+        b.className = 'opt'; b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+        b.innerHTML = '<span class="k">' + KEYS[oi] + '.</span><span class="tx">' + o.t + '</span>';
+        b.addEventListener('click', function(){
+          picked[oi] = !picked[oi];
+          b.classList.toggle('pick', !!picked[oi]);
+          b.setAttribute('aria-pressed', picked[oi] ? 'true' : 'false');
+        });
+        btns.push(b); opts.appendChild(b);
+      });
+      var go = document.createElement('button'); go.className = 'btn'; go.type = 'button';
+      go.textContent = 'ตรวจคำตอบที่เลือก';
+      go.addEventListener('click', function(){
+        if(!picked.some(Boolean)) return;
+        var correct = q.correct;
+        var ok = q.options.every(function(_, i){ return !!picked[i] === correct.includes(i); });
+        btns.forEach(function(b, i){
+          b.disabled = true;
+          if(correct.includes(i)) b.classList.add('right');
+          else if(picked[i]) b.classList.add('wrong');
+          if(correct.includes(i) || picked[i]){
+            var m = document.createElement('span'); m.className = 'mark';
+            m.textContent = correct.includes(i) ? '✓' : '✗'; b.appendChild(m);
+          }
+        });
+        go.disabled = true; go.classList.add('ghost');
+        var details = q.options.map(function(o, i){
+          return '<p><b>' + KEYS[i] + (correct.includes(i) ? ' ถูก: ' : ' ไม่ถูก: ') + '</b>' + o.why + '</p>';
+        }).join('');
+        fb.className = 'fb show ' + (ok ? 'good' : 'bad');
+        fb.innerHTML = '<span class="verdict">' + (ok ? '✓ ถูกต้องครบทุกข้อ' : '✗ ยังไม่ครบ — ต้องเลือกทุกข้อที่ถูกเท่านั้น') + '</span><div class="why">' + details + '</div>';
+        bump(ok);
+      });
+      item.appendChild(opts); item.appendChild(go); item.appendChild(fb);
 
     } else {
       var opts = document.createElement('div'); opts.className = 'opts';
@@ -230,7 +269,9 @@ function buildQuiz(host){
 
   var foot = document.createElement('div'); foot.className = 'quiz-foot';
   var msg = document.createElement('span'); msg.className = 'quiz-msg';
-  msg.textContent = 'กดเลือกคำตอบแล้วจะเฉลยทันที';
+  msg.textContent = data.questions.some(function(q){ return q.type === 'msq'; })
+    ? 'ข้อเลือกได้หลายข้อ: เลือกคำตอบให้ครบแล้วกดตรวจ'
+    : 'กดเลือกคำตอบแล้วจะเฉลยทันที';
   var again = document.createElement('button');
   again.className = 'btn ghost'; again.type = 'button'; again.textContent = '↻ ลองใหม่';
   again.addEventListener('click', function(){
