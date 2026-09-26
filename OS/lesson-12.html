@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 12: I/O Systems — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2 id="toc-title">สารบัญ — บทที่ 12</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">ch12.pdf 51 หน้า<br>Silberschatz, Galvin &amp; Gagne, 10th Ed. ©2018</div>
+</nav>
+<main><div class="wrap">
+<h1>บทที่ 12: I/O Systems</h1>
+<p class="subtitle">รู้จักฮาร์ดแวร์ I/O ตั้งแต่ port/bus/controller ไปจนถึงวิธีที่ kernel จัดการคำขอ I/O ทั้งหมดให้เร็วและปลอดภัย</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>ch12.pdf</code> ทั้ง 51 หน้า · วิชา 01204332 Operating Systems · อ้างอิง Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018</p>
+<div class="box note"><p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p><p>อ่านทีละหัวข้อ ดูภาพประกอบ แล้วลองตอบคำถามสั้นๆ ก่อนเลื่อนต่อ บทเรียนเรียบเรียงสาระจากสไลด์หลักครบทุกหน้า เลขหน้าในคำอธิบายช่วยให้ย้อนตรวจต้นฉบับได้</p></div>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p><ul>
+<li>อธิบายโครงสร้าง I/O hardware ตั้งแต่ port, bus, controller ไปจนถึงวิธีที่ CPU คุยกับอุปกรณ์ (polling, interrupt, DMA)</li>
+<li>อธิบาย application I/O interface และมิติต่างๆ ที่ทำให้อุปกรณ์ I/O แตกต่างกัน</li>
+<li>อธิบายบริการที่ kernel I/O subsystem จัดให้ ทั้ง scheduling, buffering, caching, spooling, error handling และ power management</li>
+<li>ไล่ life cycle ของคำขอ I/O หนึ่งคำขอ ตั้งแต่ user process ไปจนถึงฮาร์ดแวร์และย้อนกลับ</li>
+<li>อธิบาย STREAMS และแนวทางปรับปรุงประสิทธิภาพของระบบ I/O</li>
+</ul></div>
+
+<h2 id="s1"><span class="num">1.</span> ภาพรวมและฮาร์ดแวร์ I/O</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>หลังเรียนช่วงนี้ คุณควรอธิบายได้ว่า CPU คุยกับอุปกรณ์ผ่านอะไรบ้าง (port/bus/controller/register) และเปรียบเทียบสามวิธีคุยกับอุปกรณ์ได้แก่ polling, interrupt และ DMA ว่าแต่ละแบบเหมาะกับสถานการณ์ไหน</p></div>
+<p class="srcline">เรียบเรียงจากสไลด์หน้า 4–18 (สไลด์พิมพ์เลข 12.4–12.18)</p>
+
+<h3 id="s1-1">1.1 อุปกรณ์ I/O เชื่อมต่อกับคอมพิวเตอร์อย่างไร</h3>
+<p>การจัดการ I/O เป็นส่วนสำคัญมากของงาน OS เพราะอุปกรณ์มีหลากหลายมาก ทั้งวิธีควบคุมต่างกัน ประสิทธิภาพต่างกัน และมีอุปกรณ์ชนิดใหม่ๆ โผล่มาเรื่อยๆ port, bus และ device controller คือสิ่งที่เชื่อมอุปกรณ์เหล่านี้เข้ากับเครื่อง ส่วน <strong>device driver</strong> ห่อหุ้มรายละเอียดเฉพาะของอุปกรณ์แต่ละตัวไว้ แล้วเสนอ interface การเข้าถึงอุปกรณ์แบบเดียวกัน (uniform) ให้ I/O subsystem ใช้ สไลด์แบ่งอุปกรณ์ I/O ออกเป็นสามกลุ่มใหญ่ตามหน้าที่</p>
+<ul>
+<li><strong>Storage</strong> — อุปกรณ์เก็บข้อมูล เช่น ดิสก์ SSD</li>
+<li><strong>Transmission</strong> — อุปกรณ์ส่งข้อมูล เช่น การ์ดเครือข่าย</li>
+<li><strong>Human-interface</strong> — อุปกรณ์ที่คนใช้โต้ตอบ เช่น คีย์บอร์ด จอภาพ เมาส์</li>
+</ul>
+<p>ไม่ว่าจะเป็นอุปกรณ์ชนิดไหน สัญญาณจากอุปกรณ์เชื่อมเข้าคอมพิวเตอร์ผ่านแนวคิดร่วมสามอย่าง</p>
+<ul>
+<li><strong>Port</strong> — จุดเชื่อมต่อของอุปกรณ์หนึ่งตัว</li>
+<li><strong>Bus</strong> — ชุดสายสื่อสารและโปรโตคอลที่ควบคุมใครส่งข้อมูลได้เมื่อไร แบ่งเป็นแบบ <strong>daisy chain</strong> (ต่อพ่วงกันเป็นสาย) หรือแบบ <strong>shared direct access</strong> (ทุกตัวเข้าถึง bus ร่วมกัน) — ตัวอย่างจริงคือ PCI bus ที่พบทั่วไปในเครื่อง PC/server และรุ่นเร็วขึ้นคือ PCI Express (PCIe), expansion bus สำหรับอุปกรณ์ความเร็วต่ำกว่า และ Serial-attached SCSI (SAS) ที่นิยมใช้เชื่อมดิสก์</li>
+<li><strong>Controller (host adapter)</strong> — วงจรอิเล็กทรอนิกส์ที่ควบคุม port/bus/device จริงๆ บางทีฝังรวมอยู่ในบอร์ดเดียวกับอุปกรณ์อื่น บางทีแยกเป็นการ์ดต่างหาก (host adapter) ข้างในมี processor เล็กๆ, microcode, หน่วยความจำส่วนตัว และ bus controller ของตัวเอง — บาง controller ยังคุยกับ per-device controller อีกชั้นที่มี microcode/memory ของตัวเองอีกที</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ลองนึกภาพ bus เหมือนถนนสายหนึ่งที่รถ (ข้อมูล) หลายคันต้องใช้ร่วมกัน — daisy chain คือรถต่อแถวเรียงคันต่อคัน ส่วน shared direct access คือทุกคันเข้าออกถนนเส้นเดียวกันได้พร้อมกันแต่ต้องมีกติกาจราจร (protocol) ไม่ให้ชนกัน ส่วน controller ก็เหมือนป้อมตำรวจจราจรประจำจุดที่คอยรับคำสั่งจาก CPU แล้วแปลงเป็นการควบคุมอุปกรณ์จริง</p></div>
+<figure>
+<svg viewBox="0 0 780 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="busTitle busDesc">
+<title id="busTitle">โครงสร้าง PC bus ทั่วไป</title>
+<desc id="busDesc">processor และ bridge/memory controller เชื่อม cache กับ memory ต่อลง PCIe bus ซึ่งเชื่อม graphics controller ไปจอภาพ, SAS controller ไปดิสก์สี่ตัว, และ expansion bus interface ไปยัง expansion bus ที่มี USB port สองพอร์ตและคีย์บอร์ด</desc>
+<g font-size="13" fill="var(--fg)">
+<rect x="20" y="20" width="120" height="46" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="80" y="47" text-anchor="middle">monitor</text>
+<rect x="20" y="96" width="120" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="80" y="123" text-anchor="middle">graphics controller</text>
+<rect x="230" y="20" width="140" height="46" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="300" y="47" text-anchor="middle">processor</text>
+<rect x="230" y="96" width="140" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="300" y="119" text-anchor="middle">bridge/memory</text>
+<text x="300" y="134" text-anchor="middle">controller</text>
+<rect x="410" y="64" width="90" height="30" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="455" y="84" text-anchor="middle">cache</text>
+<rect x="410" y="104" width="90" height="30" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="455" y="124" text-anchor="middle">memory</text>
+<path d="M80 66 V96 M300 66 V96 M300 79 H410 M370 119 H410" fill="none" stroke="var(--line)" stroke-width="2"/>
+<rect x="20" y="186" width="740" height="26" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="390" y="204" text-anchor="middle" fill="var(--accent)" font-weight="700">PCIe bus</text>
+<path d="M80 142 V186 M300 142 V186" stroke="var(--line)" stroke-width="2"/>
+<rect x="150" y="248" width="150" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="225" y="275" text-anchor="middle">SAS controller</text>
+<path d="M225 212 V248" stroke="var(--line)" stroke-width="2"/>
+<g fill="var(--info-bg)" stroke="var(--info)" stroke-width="2">
+<circle cx="168" cy="352" r="24"/><circle cx="212" cy="352" r="24"/><circle cx="256" cy="352" r="24"/><circle cx="300" cy="352" r="24"/>
+</g>
+<g font-size="12" fill="var(--fg)">
+<text x="168" y="356" text-anchor="middle">disk</text><text x="212" y="356" text-anchor="middle">disk</text><text x="256" y="356" text-anchor="middle">disk</text><text x="300" y="356" text-anchor="middle">disk</text>
+</g>
+<path d="M168 328 V294 M212 328 V294 M256 328 V294 M300 328 V294" stroke="var(--line)" stroke-width="2"/>
+<rect x="440" y="248" width="170" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="525" y="271" text-anchor="middle">expansion bus</text>
+<text x="525" y="286" text-anchor="middle">interface</text>
+<path d="M525 212 V248" stroke="var(--line)" stroke-width="2"/>
+<rect x="660" y="248" width="90" height="46" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="705" y="275" text-anchor="middle">keyboard</text>
+<path d="M705 294 V330" stroke="var(--line)" stroke-width="2"/>
+<rect x="440" y="330" width="310" height="24" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="595" y="347" text-anchor="middle" fill="var(--info)" font-weight="700">expansion bus</text>
+<path d="M525 294 V330" stroke="var(--line)" stroke-width="2"/>
+<rect x="460" y="378" width="90" height="40" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="505" y="402" text-anchor="middle">USB port</text>
+<rect x="600" y="378" width="90" height="40" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="645" y="402" text-anchor="middle">USB port</text>
+<path d="M505 354 V378 M645 354 V378" stroke="var(--line)" stroke-width="2"/>
+</g>
+</svg>
+<figcaption>PCIe bus เชื่อม graphics controller, bridge/memory controller และ SAS controller (สี่ดิสก์); expansion bus interface แยกอีกชั้นไป USB สองพอร์ตและคีย์บอร์ด · สไลด์ 12.7</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: การเชื่อมต่ออุปกรณ์ I/O",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "SAS controller ในภาพผังบัส PC เชื่อมต่อกับอุปกรณ์กลุ่มใดโดยตรง",
+      "options": [
+        {"t": "จอภาพผ่าน graphics controller", "why": "จอภาพต่อผ่าน graphics controller คนละสายกับ SAS controller"},
+        {"t": "คีย์บอร์ดผ่าน expansion bus", "why": "คีย์บอร์ดต่อผ่าน expansion bus ไม่ใช่ SAS controller"},
+        {"t": "cache ที่เชื่อมกับ bridge/memory controller", "why": "cache ต่อกับ bridge/memory controller ไม่ใช่ SAS controller"},
+        {"t": "ดิสก์สี่ตัวที่ต่อกับ SAS controller โดยตรง", "why": "ถูก — ภาพแสดง SAS controller ต่อกับ disk สี่วงกลมโดยตรง"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "bus แบบ daisy chain คือการต่ออุปกรณ์เรียงต่อกันเป็นสาย ส่วน shared direct access คือทุกอุปกรณ์เข้าถึง bus ร่วมกัน",
+      "options": [
+        {"t": "ถูก", "why": "ตรงกับนิยามสองแบบของ bus ที่สไลด์ระบุ"},
+        {"t": "ผิด", "why": "คำอธิบายนี้ตรงกับนิยามจริงของสไลด์"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นตัวอย่าง bus/interface ที่สไลด์ยกมา (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "PCI / PCI Express (PCIe)", "why": "ถูก — สไลด์ระบุ PCI bus พบทั่วไปใน PC/server และ PCIe เป็นรุ่นเร็วขึ้น"},
+        {"t": "HTTP/2 multiplexed stream", "why": "ผิด — เป็นโปรโตคอลระดับแอปพลิเคชันบนเครือข่าย ไม่ใช่ bus ฮาร์ดแวร์ที่สไลด์กล่าวถึง"},
+        {"t": "Serial-attached SCSI (SAS)", "why": "ถูก — สไลด์ระบุ SAS เป็น interface ดิสก์ที่นิยม"},
+        {"t": "expansion bus", "why": "ถูก — สไลด์ระบุ expansion bus เชื่อมอุปกรณ์ช้ากว่า"}
+      ],
+      "correct": [0, 2, 3]
+    }
+  ]
+}</script></div>
+
+<h3 id="s1-2">1.2 Register อุปกรณ์และการระบุตำแหน่ง</h3>
+<p>เมื่อพูดถึง controller ที่ซับซ้อนขึ้น สไลด์ยกตัวอย่าง <strong>Fibre channel (FC)</strong> ซึ่งมักเป็นการ์ดแยกที่เรียกว่า <strong>host-bus adapter (HBA)</strong> เสียบเข้ากับ bus การควบคุมอุปกรณ์ทำผ่าน I/O instructions และอุปกรณ์ส่วนใหญ่มี <strong>register</strong> ให้ driver วางคำสั่ง/ที่อยู่/ข้อมูลที่จะเขียน หรืออ่านข้อมูลกลับมาหลังคำสั่งทำงานเสร็จ</p>
+<ul>
+<li>register หลักมีสี่แบบ: data-in register, data-out register, status register และ control register</li>
+<li>ขนาดปกติ 1–4 ไบต์ หรืออาจเป็น FIFO buffer</li>
+</ul>
+<p>การเข้าถึง register ทำได้สองวิธี</p>
+<ul>
+<li><strong>Direct I/O instructions</strong> — CPU มีคำสั่งเฉพาะสำหรับคุยกับ I/O address space แยกจาก memory address space</li>
+<li><strong>Memory-mapped I/O</strong> — เอา data และ command register ของอุปกรณ์ไปแมปไว้ใน address space เดียวกับหน่วยความจำ เหมาะกับอุปกรณ์ที่ต้องการ address space ใหญ่ เช่น การ์ดจอ (graphics)</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ลองนึกว่า direct I/O เหมือนมีประตูพิเศษแยกต่างหากสำหรับเดินเข้าไปหาอุปกรณ์แต่ละชิ้น ส่วน memory-mapped I/O เหมือนเอาอุปกรณ์มาวางไว้ในห้องเดียวกับตู้เก็บของ (memory) แล้วแปะป้ายเลขที่ (address) ให้เดินไปหยิบของได้เหมือนกัน — วิธีหลังสะดวกเมื่อของที่ต้องเก็บ/ส่งมีขนาดใหญ่ เช่นข้อมูลภาพกราฟิก</p></div>
+<table>
+<caption>ตัวอย่าง I/O address range บน PC (บางส่วน, หน่วยเป็น hex)</caption>
+<thead><tr><th>ช่วงที่อยู่ (hex)</th><th>อุปกรณ์</th></tr></thead>
+<tbody>
+<tr><td>000–00F</td><td>DMA controller</td></tr>
+<tr><td>020–021</td><td>interrupt controller</td></tr>
+<tr><td>040–043</td><td>timer</td></tr>
+<tr><td>200–20F</td><td>game controller</td></tr>
+<tr><td>2F8–2FF</td><td>serial port (secondary)</td></tr>
+<tr><td>320–32F</td><td>hard-disk controller</td></tr>
+<tr><td>378–37F</td><td>parallel port</td></tr>
+<tr><td>3D0–3DF</td><td>graphics controller</td></tr>
+<tr><td>3F0–3F7</td><td>diskette-drive controller</td></tr>
+<tr><td>3F8–3FF</td><td>serial port (primary)</td></tr>
+</tbody>
+</table>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: register และการระบุตำแหน่ง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใด memory-mapped I/O จึงเหมาะกับอุปกรณ์อย่างการ์ดจอ",
+      "options": [
+        {"t": "เพราะไม่ต้องมี register เลย", "why": "การ์ดจอยังต้องมี register แค่ถูกแมปเข้า address space เดียวกับ memory"},
+        {"t": "เพราะการ์ดจอต้องการ address space ขนาดใหญ่ ซึ่ง memory-mapped I/O รองรับได้ดี", "why": "ถูก — สไลด์ระบุตรงว่าเหมาะกับ large address spaces เช่น graphics"},
+        {"t": "เพราะ direct I/O instructions ใช้กับการ์ดจอไม่ได้เลยในทุกสถาปัตยกรรม", "why": "สไลด์ไม่ได้ระบุว่าใช้ไม่ได้เลย เพียงบอกว่า memory-mapped เหมาะกับ address space ใหญ่กว่า"},
+        {"t": "เพราะ memory-mapped I/O เร็วกว่า direct I/O เสมอในทุกกรณี", "why": "สไลด์ไม่ได้เปรียบเทียบความเร็วแบบเบ็ดเสร็จเช่นนี้"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "จากตาราง I/O port location บน PC ถ้า hard-disk controller ใช้ 320–32F กว้างกี่ address (นับรวมทั้งจุดเริ่มและจุดสิ้นสุด, ตอบเป็นฐาน 10)",
+      "answer": 16,
+      "tol": 0,
+      "unit": "addresses",
+      "explain": "320 ถึง 32F ในเลขฐานสิบคือ 800 ถึง 815 รวมเป็น 815-800+1 = 16 addresses",
+      "wrongHint": "อย่าลืมนับรวมทั้งจุดเริ่มต้นและจุดสิ้นสุด (inclusive) และแปลง hex เป็น decimal ก่อนลบ"
+    }
+  ]
+}</script></div>
+
+<h3 id="s1-3">1.3 Polling กับ Interrupt</h3>
+<p>เมื่อ CPU ต้องรู้ว่าอุปกรณ์พร้อมหรือยัง มีสองแนวทางหลัก แนวทางแรกคือ <strong>polling</strong> ซึ่งมีห้าขั้นตอนวนซ้ำสำหรับ I/O แต่ละไบต์</p>
+<ol>
+<li>อ่าน busy bit จาก status register จนกว่าจะเป็น 0</li>
+<li>host ตั้งค่า read หรือ write bit และถ้าเป็น write ก็คัดลอกข้อมูลลง data-out register</li>
+<li>host ตั้งค่า command-ready bit</li>
+<li>controller ตั้งค่า busy bit แล้วเริ่มโอนข้อมูล</li>
+<li>controller ล้าง busy bit, error bit และ command-ready bit เมื่อโอนข้อมูลเสร็จ</li>
+</ol>
+<p>ขั้นที่ 1 เป็น <strong>busy-wait</strong> คือ CPU วนรออยู่เฉยๆ ซึ่งสมเหตุสมผลถ้าอุปกรณ์เร็ว แต่จะสิ้นเปลืองมากถ้าอุปกรณ์ช้า ถ้าให้ CPU ไปทำงานอื่นระหว่างรอ ก็เสี่ยงพลาดรอบที่ต้องอ่านค่าจนข้อมูลถูกเขียนทับหรือหายไป</p>
+<p>วิธีที่สองคือ <strong>interrupt</strong> โดยใช้ข้อเท็จจริงที่ว่า polling ทำได้ในสามรอบคำสั่ง (อ่าน status, AND เพื่อดึง bit, กระโดดถ้าไม่ใช่ศูนย์) แต่ถ้าเหตุการณ์ที่ไม่ใช่ศูนย์เกิดขึ้นไม่บ่อย การวนถามซ้ำๆ ก็ไม่คุ้ม จึงใช้ <strong>interrupt-request line</strong> ที่อุปกรณ์กระตุกให้ CPU รู้แทน</p>
+<ul>
+<li>CPU ตรวจ interrupt-request line หลังประมวลผลทุกคำสั่ง</li>
+<li><strong>interrupt handler</strong> เป็นตัวรับ interrupt; บาง interrupt เป็นแบบ <strong>maskable</strong> คือเพิกเฉยหรือหน่วงได้ บาง interrupt เป็น <strong>nonmaskable</strong> คือห้ามเพิกเฉย</li>
+<li><strong>interrupt vector</strong> ใช้ส่ง interrupt ไปหา handler ที่ถูกต้องตามลำดับความสำคัญ มี context switch ทั้งตอนเริ่มและตอนจบการจัดการ และรองรับ <strong>interrupt chaining</strong> ถ้ามีหลายอุปกรณ์ใช้ interrupt number เดียวกัน</li>
+<li>กลไก interrupt ยังถูกใช้กับ <strong>exceptions</strong> เช่น หยุด process หรือ crash ระบบเพราะฮาร์ดแวร์ผิดพลาด, <strong>page fault</strong> ตอนเข้าถึงหน่วยความจำผิดพลาด, และ <strong>system call</strong> ที่ใช้ <strong>trap</strong> เพื่อสั่ง kernel ทำงานแทน</li>
+<li>ระบบหลาย CPU สามารถประมวลผล interrupt พร้อมกันได้ถ้า OS ออกแบบรองรับ และ interrupt ต้องเร็วเพราะเกิดถี่และงานหลายอย่างต้องการความไวต่อเวลา</li>
+</ul>
+<figure>
+<svg viewBox="0 0 740 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="irqTitle irqDesc">
+<title id="irqTitle">วงจร interrupt-driven I/O เจ็ดขั้น</title>
+<desc id="irqDesc">คอลัมน์ซ้ายคือ CPU คอลัมน์ขวาคือ I/O controller: (1) device driver initiates I/O, (2) ลูกศรไปยัง controller ที่ initiates I/O, (3) ลงไปที่ input ready/output complete/error ที่ generates interrupt signal, (4) ลูกศรกลับมาที่ CPU receiving interrupt ซึ่งโอนงานให้ interrupt handler, (5) interrupt handler processes data และ returns from interrupt, (6) CPU resumes processing of interrupted task, (7) ลูกศรวนกลับขึ้นไปที่ device driver initiates I/O ระหว่างขั้น 1 ถึง 4 CPU ยังทำงานและตรวจ interrupt ระหว่างคำสั่ง (เส้นประ)</desc>
+<g font-size="13" fill="var(--fg)">
+<text x="235" y="18" text-anchor="middle" font-weight="700">CPU</text>
+<text x="585" y="18" text-anchor="middle" font-weight="700">I/O controller</text>
+<text x="235" y="34" text-anchor="middle" font-size="12">1</text>
+<rect x="120" y="40" width="230" height="50" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="235" y="70" text-anchor="middle">device driver initiates I/O</text>
+<rect x="470" y="60" width="230" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="585" y="90" text-anchor="middle">initiates I/O</text>
+<path d="M350 65 L468 84" stroke="var(--fg)" stroke-width="2" marker-end="url(#a12)"/>
+<text x="410" y="62" text-anchor="middle" font-size="12">2</text>
+<path d="M235 90 V102 M235 142 V158" stroke="var(--fg-soft)" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#a12)"/>
+<text x="235" y="118" text-anchor="middle" font-size="11" fill="var(--fg-soft)">CPU executing checks for</text>
+<text x="235" y="132" text-anchor="middle" font-size="11" fill="var(--fg-soft)">interrupts between instructions</text>
+<path d="M585 110 V158" stroke="var(--fg)" stroke-width="2" marker-end="url(#a12)"/>
+<text x="598" y="138" font-size="12">3</text>
+<rect x="470" y="160" width="230" height="60" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="585" y="180" text-anchor="middle">input ready, output</text>
+<text x="585" y="196" text-anchor="middle">complete, or error</text>
+<text x="585" y="212" text-anchor="middle">generates interrupt signal</text>
+<rect x="120" y="160" width="230" height="60" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="235" y="180" text-anchor="middle">CPU receiving interrupt,</text>
+<text x="235" y="196" text-anchor="middle">transfers control to</text>
+<text x="235" y="212" text-anchor="middle">interrupt handler</text>
+<path d="M470 190 H352" stroke="var(--fg)" stroke-width="2" marker-end="url(#a12)"/>
+<text x="410" y="182" text-anchor="middle" font-size="12">4</text>
+<path d="M235 220 V258" stroke="var(--fg)" stroke-width="2" marker-end="url(#a12)"/>
+<text x="248" y="244" font-size="12">5</text>
+<rect x="120" y="260" width="230" height="60" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="235" y="280" text-anchor="middle">interrupt handler</text>
+<text x="235" y="296" text-anchor="middle">processes data,</text>
+<text x="235" y="312" text-anchor="middle">returns from interrupt</text>
+<path d="M235 320 V358" stroke="var(--fg)" stroke-width="2" marker-end="url(#a12)"/>
+<text x="248" y="344" font-size="12">6</text>
+<rect x="120" y="360" width="230" height="60" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="235" y="380" text-anchor="middle">CPU resumes</text>
+<text x="235" y="396" text-anchor="middle">processing of</text>
+<text x="235" y="412" text-anchor="middle">interrupted task</text>
+<path d="M120 390 H80 V65 H118" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#a12)"/>
+<text x="66" y="232" font-size="12">7</text>
+</g>
+<defs><marker id="a12" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--fg)"/></marker></defs>
+</svg>
+<figcaption>เจ็ดขั้นของ interrupt-driven I/O: (1) driver เริ่มงาน → (2) controller เริ่ม I/O → (3) controller สร้างสัญญาณ interrupt เมื่อ input พร้อม/output เสร็จ/ผิดพลาด → (4) CPU รับ interrupt โอนงานให้ handler → (5) handler ประมวลผลและ return → (6) CPU ทำงานที่ถูกขัดจังหวะต่อ → (7) วนกลับไปเริ่ม I/O ครั้งถัดไป; ระหว่างนั้น CPU ตรวจ interrupt ระหว่างคำสั่ง (เส้นประ) · สไลด์ 12.13</figcaption>
+</figure>
+<div class="box note">
+<p class="box-t"><span class="ico">📊</span> ตัวอย่างตัวเลขจริง: ความถี่ของ interrupt</p>
+<p>การจัดการ interrupt ถูกกดดันหนัก เพราะแม้ระบบผู้ใช้คนเดียวก็ต้องรับ interrupt หลักร้อยครั้งต่อวินาที ส่วน server รับหลักแสนครั้งต่อวินาที สไลด์ยกตัวอย่างเครื่อง macOS เดสก์ท็อปที่ไม่มีการใช้งานหนักๆ ยังสร้าง interrupt ราว 23,000 ครั้งใน 10 วินาที</p>
+<p>ตัวเลขในตารางจริงคือ total_samples ของ interrupt = 22,998 ครั้ง (ผลรวมทุกช่อง delay 16,243 + 5,312 + 473 + 590 + 61 + 317 + 2 = 22,998 ตรงกับบรรทัด total) ซึ่งใกล้เคียงกับ 23,000 ที่กล่าวถึง เป็นการปัดเศษเพื่อให้อ่านง่าย</p>
+<p>ส่วนใหญ่ของ interrupt เหล่านี้มี delay ต่ำกว่า 10 microseconds (16,243 จาก 22,998 ครั้ง) สะท้อนว่า interrupt handler ต้องทำงานเร็วมากเพราะเกิดถี่ระดับพันครั้งต่อวินาที</p>
+</div>
+<table>
+<caption>ตัวอย่างจากตาราง Intel Pentium Event-Vector Table (บางส่วน)</caption>
+<thead><tr><th>vector number</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>divide error</td></tr>
+<tr><td>8</td><td>double fault</td></tr>
+<tr><td>13</td><td>general protection</td></tr>
+<tr><td>14</td><td>page fault</td></tr>
+<tr><td>19–31</td><td>(Intel reserved, ห้ามใช้)</td></tr>
+<tr><td>32–255</td><td>maskable interrupts</td></tr>
+</tbody>
+</table>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Polling และ Interrupt",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ขั้นตอน busy-wait ใน polling เหมาะสมกับอุปกรณ์ที่ตอบสนองช้าเสมอ เพราะ CPU ไม่ต้องทำงานอื่นระหว่างรอ",
+      "options": [
+        {"t": "ถูก", "why": "สไลด์ระบุตรงข้าม คือ busy-wait เหมาะกับอุปกรณ์เร็ว แต่ inefficient ถ้าอุปกรณ์ช้า"},
+        {"t": "ผิด", "why": "ถูก — สไลด์ระบุว่า busy-wait reasonable if device fast แต่ inefficient if device slow ไม่ใช่เหมาะกับอุปกรณ์ช้าเสมอ"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "interrupt ที่ห้ามระบบเพิกเฉยหรือหน่วงเวลา เรียกว่าอะไร",
+      "options": [
+        {"t": "maskable interrupt", "why": "maskable คือแบบที่เพิกเฉย/หน่วงได้ ตรงข้ามกับที่โจทย์ถาม"},
+        {"t": "interrupt vector", "why": "interrupt vector คือกลไกส่ง interrupt ไปหา handler ที่ถูกต้อง ไม่ใช่ชนิดของ interrupt"},
+        {"t": "nonmaskable interrupt", "why": "ถูก — nonmaskable คือ interrupt ที่ห้ามเพิกเฉย"},
+        {"t": "interrupt chaining", "why": "interrupt chaining คือกลไกรองรับหลายอุปกรณ์ใช้ interrupt number เดียวกัน ไม่ใช่ชนิดของ interrupt"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "กลไก interrupt เดียวกันนี้สไลด์ระบุว่ายังถูกใช้กับเหตุการณ์ใดอีกบ้างนอกจาก I/O เสร็จงาน",
+      "options": [
+        {"t": "page fault และ system call ผ่าน trap เท่านั้น", "why": "สไลด์ยังรวม exceptions (เช่น hardware error) ไว้ด้วย ไม่ใช่แค่สองอย่างนี้"},
+        {"t": "exceptions, page fault และ system call ผ่าน trap", "why": "ถูก — สไลด์ระบุทั้งสามกรณีนี้ว่าใช้กลไก interrupt เดียวกัน"},
+        {"t": "เฉพาะ exceptions ที่ทำให้ระบบ crash เท่านั้น", "why": "สไลด์ยังรวม page fault และ system call/trap ด้วย ไม่ใช่แค่ exception ที่ทำให้ crash"},
+        {"t": "ไม่มีการใช้ร่วมกับเหตุการณ์อื่นเลยนอกจาก I/O", "why": "ผิด — สไลด์ระบุชัดว่า interrupt mechanism also used for exceptions, page fault, system call/trap"}
+      ],
+      "correct": 1
+    }
+  ]
+}</script></div>
+
+<h3 id="s1-4">1.4 Direct Memory Access (DMA)</h3>
+<p>ถ้าใช้ <strong>programmed I/O</strong> คือโอนข้อมูลทีละไบต์ผ่าน CPU สำหรับข้อมูลปริมาณมาก จะเสียเวลา CPU ไปมาก จึงมี <strong>DMA controller</strong> มาช่วยโอนข้อมูลระหว่างอุปกรณ์กับหน่วยความจำโดยตรง ข้าม CPU ไปเลย</p>
+<ol>
+<li>device driver ถูกสั่งให้โอนข้อมูลของ drive2 ไปยัง buffer ที่ address "x"</li>
+<li>device driver สั่ง drive controller ให้โอนข้อมูล "c" ไบต์ไปที่ buffer address "x"</li>
+<li>drive controller เริ่มการโอนแบบ DMA</li>
+<li>DMA controller โอนไบต์ไปที่ buffer "x" เพิ่มค่า address และลดค่า "c" ไปเรื่อยๆ จนกว่า c จะเท่ากับ 0</li>
+<li>เมื่อ c = 0 DMA จะขัดจังหวะ (interrupt) CPU เพื่อบอกว่าการโอนเสร็จสมบูรณ์</li>
+</ol>
+<p>OS เขียน <strong>DMA command block</strong> ลงหน่วยความจำ ประกอบด้วยที่อยู่ต้นทาง/ปลายทาง, โหมดอ่านหรือเขียน, จำนวนไบต์ แล้วเขียนตำแหน่งของ command block ไปให้ DMA controller</p>
+<p>ขั้นตอนนี้เรียกว่า <strong>bus mastering</strong> เพราะ DMA controller "ยึด" bus จาก CPU ชั่วคราว ซึ่งเรียกว่า <strong>cycle stealing</strong> แต่ก็ยังมีประสิทธิภาพสูงกว่าการให้ CPU โอนเองทีละไบต์มาก เวอร์ชันที่รู้จัก virtual address ด้วยเรียกว่า <strong>DVMA</strong> ซึ่งมีประสิทธิภาพดีกว่าอีกขั้น</p>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>เปรียบ DMA เหมือนหัวหน้างาน (CPU) มอบหมายให้ลูกทีม (DMA controller) ไปขนของจำนวนมากจากคลัง (device) มาเก็บที่โต๊ะ (memory) เอง โดยหัวหน้างานไม่ต้องเดินไปเดินมาขนเองทีละชิ้น แค่บอกจุดเริ่ม จุดหมาย และจำนวนของ แล้วรอลูกทีมมาบอกเมื่อขนเสร็จ (interrupt) — หัวหน้างานจึงมีเวลาไปทำงานอื่นระหว่างรอ</p></div>
+<figure>
+<svg viewBox="0 0 760 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dmaTitle dmaDesc">
+<title id="dmaTitle">ขั้นตอนการโอนข้อมูลแบบ DMA</title>
+<desc id="dmaDesc">CPU ต่อกับ cache และ CPU memory bus/controller ซึ่งต่อกับ memory ที่มี buffer ตำแหน่ง x และต่อลงไปยัง PCIe bus; SAS drive controller แขวนอยู่บน PCIe bus และมี drive 1 กับ drive 2 ใต้ลงไป ข้อความหมายเลข 1 ถึง 5 บอกขั้นตอน: driver ถูกสั่งให้โอนข้อมูล drive2 ไป buffer x, driver สั่ง drive controller ให้โอน c ไบต์, controller เริ่ม DMA, DMA controller โอนไบต์ไปที่ x เพิ่ม address ลด c จน c เป็น 0, แล้ว DMA ขัดจังหวะ CPU</desc>
+<g font-size="12" fill="var(--fg)">
+<rect x="400" y="20" width="120" height="40" rx="4" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="460" y="45" text-anchor="middle">CPU</text>
+<rect x="545" y="85" width="80" height="30" rx="4" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="585" y="105" text-anchor="middle">cache</text>
+<path d="M460 60 V150 M460 100 H545" stroke="var(--line)" stroke-width="2"/>
+<rect x="330" y="150" width="310" height="26" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="485" y="168" text-anchor="middle" fill="var(--info)" font-weight="700">CPU memory bus / controller</text>
+<rect x="650" y="138" width="100" height="52" rx="4" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<rect x="700" y="144" width="44" height="18" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="722" y="157" text-anchor="middle" font-size="10" fill="var(--accent)">buffer x</text>
+<text x="680" y="182" text-anchor="middle" font-size="11">memory</text>
+<path d="M640 163 H650" stroke="var(--line)" stroke-width="2"/>
+<rect x="220" y="220" width="520" height="26" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="560" y="238" text-anchor="middle" fill="var(--info)" font-weight="700">PCIe bus</text>
+<path d="M380 176 V220" stroke="var(--line)" stroke-width="2"/>
+<rect x="240" y="280" width="160" height="40" rx="4" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="320" y="305" text-anchor="middle">SAS drive controller</text>
+<path d="M320 246 V280 M270 320 V347 M370 320 V347" stroke="var(--line)" stroke-width="2"/>
+<circle cx="270" cy="375" r="28" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="270" y="379" text-anchor="middle">drive 1</text>
+<circle cx="370" cy="375" r="28" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="370" y="373" text-anchor="middle">drive 2</text>
+<rect x="356" y="382" width="28" height="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+<g font-size="11">
+<text x="20" y="30">1. device driver is told to transfer drive2</text>
+<text x="20" y="46">data to buffer at address x</text>
+<text x="20" y="110">2. device driver tells drive controller to</text>
+<text x="20" y="126">transfer c bytes to buffer at address x</text>
+<text x="20" y="180">5. when c = 0, DMA interrupts CPU</text>
+<text x="20" y="196">to signal transfer completion</text>
+<text x="420" y="295">3. drive controller initiates DMA transfer</text>
+<text x="420" y="325">4. DMA controller transfers bytes to buffer x,</text>
+<text x="420" y="341">increasing memory address and</text>
+<text x="420" y="357">decreasing c until c = 0</text>
+</g>
+</g>
+</svg>
+<figcaption>ขั้น 1–2 device driver รับคำสั่งแล้วสั่ง SAS drive controller ให้โอน c ไบต์ไป buffer x, ขั้น 3–4 controller เริ่ม DMA แล้ว DMA controller โอนข้อมูลจาก drive 2 ขึ้น PCIe bus ผ่าน memory bus ไปลง buffer x พร้อมเพิ่ม address และลด c จนเป็น 0, ขั้น 5 DMA ขัดจังหวะ CPU เพื่อแจ้งว่าเสร็จ (หัวสไลด์เขียนว่า six step แต่ภาพมีหมายเลขแค่ 1–5) · สไลด์ 12.18</figcaption>
+</figure>
+<div class="box warn"><p class="box-t"><span class="ico">⚠️</span> หัวสไลด์ "Six Step" แต่มีแค่ 5 ขั้น</p><p>สไลด์ 12.18 ตั้งชื่อว่า "Six Step Process to Perform DMA Transfer" แต่ในภาพมีข้อความกำกับหมายเลขเพียง 1–5 เท่านั้น (ภาพเวอร์ชันในตำราฉบับก่อนหน้ามี 6 ขั้น โดยมีขั้น "disk controller ส่งแต่ละไบต์ให้ DMA controller" แยกออกมาอีกขั้น ฉบับนี้รวบเหลือ 5 แต่ไม่ได้แก้ชื่อหัวข้อ) บทเรียนนี้ยึดตามหมายเลข 1–5 ที่ปรากฏบนสไลด์จริง ถ้าข้อสอบถามจำนวนขั้น ให้ดูว่าอ้างชื่อหัวข้อ (หก) หรือหมายเลขในภาพ (ห้า)</p></div>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: DMA",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม DMA จึงถูกเรียกว่าเกิด cycle stealing",
+      "options": [
+        {"t": "เพราะ DMA controller ขโมยข้อมูลจาก memory โดยไม่บอก CPU", "why": "DMA ไม่ได้ขโมยข้อมูล แต่ยึด bus ชั่วคราว ไม่ใช่การขโมยข้อมูล"},
+        {"t": "เพราะ DMA controller ยึด bus จาก CPU ชั่วคราวระหว่างโอนข้อมูล (bus mastering)", "why": "ถูก — สไลด์ระบุตรงว่า bus mastering ของ DMA controller ทำให้เกิด cycle stealing จาก CPU"},
+        {"t": "เพราะ CPU ต้องหยุดทำงานถาวรจนกว่า DMA จะเสร็จ", "why": "DMA ยังมีประสิทธิภาพสูงกว่า programmed I/O เพราะ CPU ไม่ต้องหยุดถาวร แค่เสีย cycle ชั่วคราว"},
+        {"t": "เพราะข้อมูลถูกคัดลอกซ้ำสองรอบระหว่างโอน", "why": "จุดเด่นของ DMA คือลดการคัดลอกผ่าน CPU ไม่ใช่คัดลอกซ้ำ"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ถ้าต้องโอนข้อมูล 4096 ไบต์ผ่าน DMA และ DMA controller โอนได้ครั้งละ 256 ไบต์ต่อรอบ ต้องมีกี่รอบจน c เหลือ 0",
+      "answer": 16,
+      "tol": 0,
+      "unit": "รอบ",
+      "explain": "4096 หาร 256 เท่ากับ 16 รอบพอดี (ตามหลักการลด c ลงเรื่อยๆ จนถึงศูนย์ในสไลด์)",
+      "wrongHint": "ใช้การหารตรงๆ 4096/256 โดยไม่ต้องปัดเศษ เพราะหารลงตัวพอดี"
+    }
+  ]
+}</script></div>
+
+<h2 id="s2"><span class="num">2.</span> Application I/O Interface</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>หลังเรียนช่วงนี้ คุณควรอธิบายได้ว่าแอปพลิเคชันมองอุปกรณ์ I/O ผ่านอะไร มิติที่ทำให้อุปกรณ์ต่างกัน และแยกความแตกต่างระหว่าง blocking, nonblocking, asynchronous I/O ได้</p></div>
+<p class="srcline">เรียบเรียงจากสไลด์หน้า 19–28 (สไลด์พิมพ์เลข 12.19–12.28)</p>
+
+<h3 id="s2-1">2.1 มุมมองแอปพลิเคชันต่ออุปกรณ์ I/O</h3>
+<p>ระบบ I/O system calls ทำหน้าที่ "ห่อหุ้ม" พฤติกรรมของอุปกรณ์ให้อยู่ในรูปแบบ (class) ทั่วไป device-driver layer ทำหน้าที่ซ่อนความแตกต่างระหว่าง I/O controller จาก kernel ทำให้อุปกรณ์ใหม่ที่พูดโปรโตคอลที่ implement ไว้แล้วใช้งานได้เลยโดยไม่ต้องเขียนโค้ดเพิ่ม แต่ละ OS ก็มีโครงสร้าง I/O subsystem และ device driver framework เป็นของตัวเอง</p>
+<p>อุปกรณ์ I/O ต่างกันได้หลายมิติ</p>
+<ul>
+<li><strong>Character-stream</strong> หรือ <strong>block</strong></li>
+<li><strong>Sequential</strong> หรือ <strong>random-access</strong></li>
+<li><strong>Synchronous</strong> หรือ <strong>asynchronous</strong> (หรือทั้งสองแบบ)</li>
+<li><strong>Sharable</strong> หรือ <strong>dedicated</strong></li>
+<li>ความเร็วในการทำงาน (speed of operation)</li>
+<li><strong>read-write</strong>, <strong>read only</strong>, หรือ <strong>write only</strong></li>
+</ul>
+<figure>
+<svg viewBox="0 0 760 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="kioTitle kioDesc">
+<title id="kioTitle">โครงสร้าง Kernel I/O แบบเป็นชั้น</title>
+<desc id="kioDesc">ฝั่ง software: kernel อยู่บนสุด ถัดลงมาคือ kernel I/O subsystem แล้วเป็นแถว device driver เจ็ดช่อง (SAS, keyboard, mouse, ช่องจุดไข่ปลาแทนอุปกรณ์อื่น, PCIe bus, 802.11, USB) ฝั่ง hardware: แถว device controller ของแต่ละชนิด ซึ่งมีลูกศรสองทางเชื่อมกับอุปกรณ์จริงแถวล่างสุด (SAS devices, keyboard, mouse, จุดไข่ปลา, PCIe bus, 802.11 devices, USB devices เช่น disks, tapes, drives)</desc>
+<g font-size="12" fill="var(--fg)">
+<text x="26" y="90" text-anchor="middle" transform="rotate(-90 26 90)">software</text>
+<text x="26" y="260" text-anchor="middle" transform="rotate(-90 26 260)">hardware</text>
+<rect x="50" y="10" width="700" height="50" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="400" y="40" text-anchor="middle" font-weight="700">kernel</text>
+<rect x="50" y="60" width="700" height="44" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="400" y="87" text-anchor="middle" font-weight="700">kernel I/O subsystem</text>
+<rect x="50" y="104" width="100" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="100" y="123" text-anchor="middle">SAS</text><text x="100" y="138" text-anchor="middle">device</text><text x="100" y="153" text-anchor="middle">driver</text>
+<rect x="150" y="104" width="100" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="200" y="123" text-anchor="middle">keyboard</text><text x="200" y="138" text-anchor="middle">device</text><text x="200" y="153" text-anchor="middle">driver</text>
+<rect x="250" y="104" width="100" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="300" y="123" text-anchor="middle">mouse</text><text x="300" y="138" text-anchor="middle">device</text><text x="300" y="153" text-anchor="middle">driver</text>
+<rect x="350" y="104" width="100" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="400" y="138" text-anchor="middle">•••</text>
+<rect x="450" y="104" width="100" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="500" y="123" text-anchor="middle">PCIe bus</text><text x="500" y="138" text-anchor="middle">device</text><text x="500" y="153" text-anchor="middle">driver</text>
+<rect x="550" y="104" width="100" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="600" y="123" text-anchor="middle">802.11</text><text x="600" y="138" text-anchor="middle">device</text><text x="600" y="153" text-anchor="middle">driver</text>
+<rect x="650" y="104" width="100" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="700" y="123" text-anchor="middle">USB</text><text x="700" y="138" text-anchor="middle">device</text><text x="700" y="153" text-anchor="middle">driver</text>
+<rect x="50" y="176" width="100" height="60" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="100" y="195" text-anchor="middle">SAS</text><text x="100" y="210" text-anchor="middle">device</text><text x="100" y="225" text-anchor="middle">controller</text>
+<rect x="150" y="176" width="100" height="60" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="200" y="195" text-anchor="middle">keyboard</text><text x="200" y="210" text-anchor="middle">device</text><text x="200" y="225" text-anchor="middle">controller</text>
+<rect x="250" y="176" width="100" height="60" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="300" y="195" text-anchor="middle">mouse</text><text x="300" y="210" text-anchor="middle">device</text><text x="300" y="225" text-anchor="middle">controller</text>
+<rect x="350" y="176" width="100" height="60" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="400" y="210" text-anchor="middle">•••</text>
+<rect x="450" y="176" width="100" height="60" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="500" y="195" text-anchor="middle">PCIe bus</text><text x="500" y="210" text-anchor="middle">device</text><text x="500" y="225" text-anchor="middle">controller</text>
+<rect x="550" y="176" width="100" height="60" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="600" y="195" text-anchor="middle">802.11</text><text x="600" y="210" text-anchor="middle">device</text><text x="600" y="225" text-anchor="middle">controller</text>
+<rect x="650" y="176" width="100" height="60" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="700" y="195" text-anchor="middle">USB</text><text x="700" y="210" text-anchor="middle">device</text><text x="700" y="225" text-anchor="middle">controller</text>
+<rect x="56" y="272" width="88" height="70" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="100" y="303.5" text-anchor="middle">SAS</text><text x="100" y="318.5" text-anchor="middle">devices</text>
+<rect x="156" y="272" width="88" height="70" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="200" y="311" text-anchor="middle">keyboard</text>
+<rect x="256" y="272" width="88" height="70" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="300" y="311" text-anchor="middle">mouse</text>
+<rect x="356" y="272" width="88" height="70" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="400" y="311" text-anchor="middle">•••</text>
+<rect x="456" y="272" width="88" height="70" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="500" y="311" text-anchor="middle">PCIe bus</text>
+<rect x="556" y="272" width="88" height="70" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="600" y="303.5" text-anchor="middle">802.11</text><text x="600" y="318.5" text-anchor="middle">devices</text>
+<rect x="656" y="272" width="88" height="70" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="700" y="290" text-anchor="middle" font-size="11">USB</text><text x="700" y="304" text-anchor="middle" font-size="11">devices</text><text x="700" y="318" text-anchor="middle" font-size="11">(disks, tapes,</text><text x="700" y="332" text-anchor="middle" font-size="11">drives)</text>
+<path d="M100 240 V268" stroke="var(--fg)" stroke-width="1.5" marker-start="url(#a1)" marker-end="url(#a1)"/><path d="M200 240 V268" stroke="var(--fg)" stroke-width="1.5" marker-start="url(#a1)" marker-end="url(#a1)"/><path d="M300 240 V268" stroke="var(--fg)" stroke-width="1.5" marker-start="url(#a1)" marker-end="url(#a1)"/><path d="M400 240 V268" stroke="var(--fg)" stroke-width="1.5" marker-start="url(#a1)" marker-end="url(#a1)"/><path d="M500 240 V268" stroke="var(--fg)" stroke-width="1.5" marker-start="url(#a1)" marker-end="url(#a1)"/><path d="M600 240 V268" stroke="var(--fg)" stroke-width="1.5" marker-start="url(#a1)" marker-end="url(#a1)"/><path d="M700 240 V268" stroke="var(--fg)" stroke-width="1.5" marker-start="url(#a1)" marker-end="url(#a1)"/>
+</g>
+<defs><marker id="a1" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto-start-reverse"><path d="M0 0L6 3L0 6" fill="var(--fg)"/></marker></defs>
+</svg>
+<figcaption>ฝั่ง software: kernel → kernel I/O subsystem → device driver ของแต่ละชนิด; ฝั่ง hardware: device controller คุยสองทางกับอุปกรณ์จริง ช่องจุดไข่ปลาแทนอุปกรณ์ชนิดอื่นๆ ที่ไม่ได้วาด แต่ละสายอิสระจากกันแต่ใช้ interface เดียวกันในการคุยกับชั้นบน · สไลด์ 12.20</figcaption>
+</figure>
+<p>สไลด์ 12.21 สรุปมิติเหล่านี้เป็นตารางพร้อมตัวอย่างอุปกรณ์</p>
+<table>
+<caption>Characteristics of I/O Devices (สไลด์ 12.21)</caption>
+<thead><tr><th>aspect</th><th>variation</th><th>example</th></tr></thead>
+<tbody>
+<tr><td>data-transfer mode</td><td>character<br>block</td><td>terminal<br>disk</td></tr>
+<tr><td>access method</td><td>sequential<br>random</td><td>modem<br>CD-ROM</td></tr>
+<tr><td>transfer schedule</td><td>synchronous<br>asynchronous</td><td>tape<br>keyboard</td></tr>
+<tr><td>sharing</td><td>dedicated<br>sharable</td><td>tape<br>keyboard</td></tr>
+<tr><td>device speed</td><td>latency<br>seek time<br>transfer rate<br>delay between operations</td><td>—</td></tr>
+<tr><td>I/O direction</td><td>read only<br>write only<br>read–write</td><td>CD-ROM<br>graphics controller<br>disk</td></tr>
+</tbody>
+</table>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: มุมมองแอปพลิเคชันต่ออุปกรณ์",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นมิติที่สไลด์ใช้แยกความแตกต่างของอุปกรณ์ I/O (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ยี่ห้อผู้ผลิตอุปกรณ์ (vendor brand)", "why": "ผิด — สไลด์ไม่ได้ใช้ยี่ห้อผู้ผลิตเป็นมิติจำแนกอุปกรณ์"},
+        {"t": "character-stream หรือ block", "why": "ถูก — เป็นหนึ่งในมิติที่สไลด์ระบุ"},
+        {"t": "ราคาต่อหน่วยของอุปกรณ์เป็นบาท", "why": "ผิด — สไลด์ไม่ได้ใช้ราคาสกุลเงินเป็นมิติจำแนกอุปกรณ์"},
+        {"t": "sharable หรือ dedicated", "why": "ถูก — เป็นหนึ่งในมิติที่สไลด์ระบุ"}
+      ],
+      "correct": [1, 3]
+    },
+    {
+      "type": "mc",
+      "q": "device-driver layer มีบทบาทอย่างไรต่อ kernel ตามสไลด์",
+      "options": [
+        {"t": "แทนที่ระบบ file system ทั้งหมด", "why": "device driver ไม่ได้แทนที่ file system เป็นคนละชั้นกัน"},
+        {"t": "กำหนดราคาของอุปกรณ์แต่ละชนิด", "why": "ไม่เกี่ยวกับหน้าที่ device driver ตามสไลด์"},
+        {"t": "ลบความจำเป็นของ I/O system call ทั้งหมด", "why": "I/O system call ยังจำเป็นเสมอ device driver เป็นเพียงชั้นที่ซ่อนรายละเอียดฮาร์ดแวร์"},
+        {"t": "ซ่อนความแตกต่างระหว่าง I/O controller จาก kernel", "why": "ถูก — สไลด์ระบุตรงว่า device-driver layer hides differences among I/O controllers from kernel"}
+      ],
+      "correct": 3
+    }
+  ]
+}</script></div>
+
+<h3 id="s2-2">2.2 Block, Character และ Network Devices</h3>
+<p>สไลด์แบ่งกลุ่มอุปกรณ์ตามที่ OS มองเห็นเป็นสี่กลุ่มกว้างๆ: block I/O, character I/O (stream), memory-mapped file access และ network sockets</p>
+<p>สำหรับการปรับแต่งลักษณะเฉพาะของอุปกรณ์ที่ไม่เข้ากลุ่มมาตรฐาน มักมี "ประตูหลัง" ให้ เช่น Unix <code>ioctl()</code> ที่ส่งค่าบิตใดก็ได้ไปยัง control register และข้อมูลไปยัง data register ของอุปกรณ์ ส่วน UNIX/Linux ใช้คู่เลข "major" และ "minor" ระบุชนิดและอินสแตนซ์ของอุปกรณ์ เช่น <code>/dev/sda</code>, <code>/dev/sda1</code> ที่มี major เลข 8 เหมือนกันแต่ minor ต่างกัน (0, 1, 2, 3)</p>
+<div class="box warn"><p class="box-t"><span class="ico">⚠️</span> ตัวเลข minor ในสไลด์ 12.22 ไม่ตรงกับตัวอย่าง</p><p>ข้อความบนสไลด์เขียนว่า "here major 8 and minors 0-4" แต่ผลลัพธ์ <code>ls -l /dev/sda*</code> ที่แสดงใต้ข้อความมีแค่สี่บรรทัด คือ <code>/dev/sda</code>, <code>sda1</code>, <code>sda2</code>, <code>sda3</code> ซึ่งมี minor 0–3 เท่านั้น บทเรียนนี้ยึดตามผลลัพธ์ที่เห็นจริง (0–3) หลักการสำคัญไม่เปลี่ยน: major บอกชนิด driver, minor บอกอินสแตนซ์/พาร์ทิชัน</p></div>
+<ul>
+<li><strong>Block devices</strong> ได้แก่ disk drives — คำสั่งหลักคือ read, write, seek รองรับ raw I/O, direct I/O หรือผ่าน file-system access, มี memory-mapped file access ได้ (แมปไฟล์เข้า virtual memory แล้วดึงเป็น cluster ผ่าน demand paging) และใช้ DMA</li>
+<li><strong>Character devices</strong> ได้แก่ keyboard, mouse, serial ports — คำสั่งหลักคือ <code>get()</code>, <code>put()</code> และมักมี library ช่วย line editing ต่อยอด</li>
+<li><strong>Network devices</strong> ต่างจาก block/character มากพอจนมี interface ของตัวเอง ระบบ Linux, Unix, Windows และอื่นๆ มี <strong>socket interface</strong> ที่แยก network protocol ออกจาก network operation และมี <code>select()</code> ให้ใช้ตรวจสถานะ วิธีอื่นๆ ก็หลากหลายมาก เช่น pipes, FIFOs, streams, queues, mailboxes</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>คิดง่ายๆ ว่า block device เหมือนตู้เซฟที่หยิบของเป็นกล่องๆ ได้ตามตำแหน่ง (seek ไปตำแหน่งไหนก็ได้) ส่วน character device เหมือนสายพานที่ข้อมูลไหลมาทีละหน่วยต่อเนื่อง (get/put ทีละตัวอักษร) ส่วน network device เป็นเหมือนช่องส่งจดหมายที่ต้องมีทั้งที่อยู่ผู้รับและโปรโตคอลการส่งแยกออกจากกันชัดเจน</p></div>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Block/Character/Network devices",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "คำสั่งพื้นฐานของ character device ตามสไลด์คืออะไร",
+      "options": [
+        {"t": "read, write, seek", "why": "read/write/seek เป็นคำสั่งของ block device ไม่ใช่ character device"},
+        {"t": "get(), put()", "why": "ถูก — สไลด์ระบุ character devices ใช้ get()/put() และมี library ช่วย line editing"},
+        {"t": "select() เพียงอย่างเดียว", "why": "select() เกี่ยวข้องกับ network devices/socket interface ไม่ใช่ character device โดยตรง"},
+        {"t": "ioctl() เพียงอย่างเดียว", "why": "ioctl() เป็นประตูหลังสำหรับลักษณะเฉพาะอุปกรณ์ทั่วไป ไม่ใช่คำสั่งพื้นฐานเฉพาะของ character device"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Unix ใช้คู่เลข major และ minor เพื่อระบุชนิดและอินสแตนซ์ของอุปกรณ์ เช่น /dev/sda กับ /dev/sda1 มี major เดียวกันแต่ minor ต่างกัน",
+      "options": [
+        {"t": "ถูก", "why": "ตรงกับตัวอย่าง ls -l ในสไลด์ที่ major=8 เหมือนกัน แต่ minor เป็น 0,1,2,3 ต่างกัน"},
+        {"t": "ผิด", "why": "คำอธิบายนี้ตรงกับตัวอย่างจริงในสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}</script></div>
+
+<h3 id="s2-3">2.3 Clocks, Timers และรูปแบบการรอ I/O</h3>
+<p>อุปกรณ์จับเวลาให้บริการเวลาปัจจุบัน (current time), เวลาที่ผ่านไป (elapsed time) และ timer โดยความละเอียดปกติอยู่ที่ประมาณ 1/60 วินาที บางระบบมี timer ความละเอียดสูงกว่านั้น <strong>Programmable interval timer</strong> ใช้สำหรับจับเวลาและสร้าง interrupt เป็นช่วงๆ ส่วน <code>ioctl()</code> บน UNIX ก็ครอบคลุมกรณีแปลกๆ อย่างเรื่อง clocks และ timers ด้วยเช่นกัน</p>
+<p>สำหรับรูปแบบการรอผลลัพธ์ I/O สไลด์แบ่งเป็นสามแบบ</p>
+<ul>
+<li><strong>Blocking</strong> — process ถูกพักไว้จนกว่า I/O จะเสร็จ ใช้ง่ายและเข้าใจง่าย แต่ไม่เพียงพอสำหรับบางความต้องการ</li>
+<li><strong>Nonblocking</strong> — I/O call คืนค่าเท่าที่มีอยู่ทันที มักใช้กับ user interface หรือการคัดลอกข้อมูล (buffered I/O) และมักทำผ่าน multi-threading คืนค่าจำนวนไบต์ที่อ่าน/เขียนได้อย่างรวดเร็ว มักใช้คู่กับ <code>select()</code> เพื่อตรวจว่าข้อมูลพร้อมหรือยัง แล้วค่อยเรียก <code>read()</code>/<code>write()</code></li>
+<li><strong>Asynchronous</strong> — process ยังทำงานต่อไปพร้อมกับที่ I/O กำลังทำงานอยู่ ใช้งานยากกว่า และ I/O subsystem จะส่งสัญญาณบอก process เมื่อ I/O เสร็จ</li>
+</ul>
+<figure>
+<svg viewBox="0 0 700 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="syncTitle syncDesc">
+<title id="syncTitle">เปรียบเทียบ synchronous กับ asynchronous I/O</title>
+<desc id="syncDesc">แต่ละฝั่งมีชั้น requesting process (user land) อยู่บนเส้นประ ใต้เส้นประเป็น kernel: device driver, interrupt handler และ hardware data transfer ฝั่ง (a) synchronous: ลูกศรลงจาก requesting process ถึง hardware แล้ววิ่งตามแกนเวลาไปขวาจนการโอนเสร็จ จึงมีลูกศรขึ้นกลับ user land ระหว่างนั้น process อยู่ในสถานะ waiting ฝั่ง (b) asynchronous: ลูกศรลงถึง hardware แล้วมีลูกศรขึ้นกลับ user land ทันที ขณะที่การโอนข้อมูลวิ่งต่อไปทางขวา และมีลูกศรขึ้นอีกเส้นเมื่อการโอนเสร็จ</desc>
+<g font-size="12" fill="var(--fg)">
+<text x="8" y="60">user land</text><text x="8" y="92">kernel</text>
+<path d="M0 72 H700" stroke="var(--fg-soft)" stroke-width="2" stroke-dasharray="3 3"/>
+<rect x="80" y="20" width="270" height="50" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="215" y="38" text-anchor="middle">requesting process</text>
+<rect x="80" y="74" width="270" height="56" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="215" y="94" text-anchor="middle">device driver</text>
+<rect x="160" y="134" width="190" height="56" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="255" y="154" text-anchor="middle">interrupt handler</text>
+<rect x="80" y="194" width="270" height="56" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="215" y="212" text-anchor="middle">hardware data transfer</text>
+<text x="90" y="282">time</text><path d="M125 278 H345" stroke="var(--info)" stroke-width="2" marker-end="url(#a2)"/>
+<text x="215" y="308" text-anchor="middle">(a)</text>
+<rect x="400" y="20" width="270" height="50" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="535" y="38" text-anchor="middle">requesting process</text>
+<rect x="400" y="74" width="270" height="56" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="535" y="94" text-anchor="middle">device driver</text>
+<rect x="480" y="134" width="190" height="56" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="575" y="154" text-anchor="middle">interrupt handler</text>
+<rect x="400" y="194" width="270" height="56" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="535" y="212" text-anchor="middle">hardware data transfer</text>
+<text x="410" y="282">time</text><path d="M445 278 H665" stroke="var(--info)" stroke-width="2" marker-end="url(#a2)"/>
+<text x="535" y="308" text-anchor="middle">(b)</text>
+<text x="215" y="58" text-anchor="middle" font-size="11">- - - - - waiting - - - - -</text>
+<path d="M100 46 V234" stroke="var(--fg)" stroke-width="2" marker-end="url(#a2)"/>
+<path d="M100 236 H328" stroke="var(--fg)" stroke-width="2" marker-end="url(#a2)"/>
+<path d="M330 236 V46" stroke="var(--fg)" stroke-width="2" marker-end="url(#a2)"/>
+<path d="M418 46 V234" stroke="var(--fg)" stroke-width="2" marker-end="url(#a2)"/>
+<path d="M434 234 V46" stroke="var(--fg)" stroke-width="2" marker-end="url(#a2)"/>
+<path d="M440 236 H648" stroke="var(--fg)" stroke-width="2" marker-end="url(#a2)"/>
+<path d="M650 236 V46" stroke="var(--fg)" stroke-width="2" marker-end="url(#a2)"/>
+</g>
+<defs><marker id="a2" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--fg)"/></marker></defs>
+</svg>
+<figcaption>(a) synchronous: requesting process อยู่ในสถานะ waiting ตลอดช่วงที่ฮาร์ดแวร์โอนข้อมูล และได้การควบคุมคืนเมื่อโอนเสร็จเท่านั้น (b) asynchronous: การควบคุมกลับขึ้น user land ทันทีหลังสั่ง I/O ขณะที่การโอนข้อมูลดำเนินต่อไป และมีสัญญาณกลับขึ้นมาอีกครั้งเมื่อโอนเสร็จ · สไลด์ 12.27</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: รูปแบบการรอ I/O",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "I/O แบบใดที่ process ยังทำงานต่อไปพร้อมกับที่ I/O กำลังทำงานอยู่ และต้องพึ่งสัญญาณจาก I/O subsystem เมื่อเสร็จ",
+      "options": [
+        {"t": "Blocking", "why": "blocking คือ process ถูกพักรอจนกว่า I/O จะเสร็จ ไม่ได้ทำงานคู่ขนาน"},
+        {"t": "Nonblocking", "why": "nonblocking คืนค่าทันทีเท่าที่มี ไม่ใช่การทำงานคู่ขนานที่ต้องรอสัญญาณเสร็จแยกต่างหาก"},
+        {"t": "Asynchronous", "why": "ถูก — asynchronous ให้ process ทำงานต่อไปพร้อม I/O และ subsystem จะส่งสัญญาณเมื่อ I/O เสร็จ"},
+        {"t": "Polling", "why": "polling เป็นวิธีตรวจสถานะอุปกรณ์แบบวนรอ ไม่ใช่หมวด blocking/nonblocking/async ของ application I/O interface"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "asynchronous I/O ตามสไลด์คือรูปแบบที่มักใช้คู่กับ select() เพื่อตรวจว่าข้อมูลพร้อมก่อน แล้วค่อยเรียก read()/write()",
+      "options": [
+        {"t": "ถูก", "why": "สไลด์ผูก select() ไว้กับ nonblocking I/O ไม่ใช่ asynchronous I/O"},
+        {"t": "ผิด", "why": "ถูก — สไลด์ระบุว่า select() เพื่อตรวจข้อมูลพร้อมแล้วค่อยเรียก read()/write() เป็นลักษณะของ nonblocking I/O ไม่ใช่ asynchronous"}
+      ],
+      "correct": 1
+    }
+  ]
+}</script></div>
+
+<h3 id="s2-4">2.4 Vectored I/O</h3>
+<p><strong>Vectored I/O</strong> ทำให้ system call เดียวสั่งโอนข้อมูลได้หลาย operation พร้อมกัน ตัวอย่างเช่น Unix <code>readv()</code> รับ vector ของหลาย buffer เพื่ออ่านเข้าหรือเขียนออกในคราวเดียว วิธีแบบ <strong>scatter-gather</strong> นี้ดีกว่าการเรียก I/O ทีละครั้งหลายๆ ครั้ง เพราะ</p>
+<ul>
+<li>ลดจำนวน context switch และ system call overhead</li>
+<li>บางเวอร์ชันให้ <strong>atomicity</strong> ได้ ช่วยไม่ต้องกังวลว่าหลาย thread จะมาเปลี่ยนข้อมูลระหว่างที่กำลังอ่าน/เขียนอยู่</li>
+</ul>
+<div class="box warn"><p class="box-t"><span class="ico">⚠️</span> ชื่อฟังก์ชันในสไลด์ 12.28</p><p>สไลด์พิมพ์ว่า <code>readve()</code> แต่ system call จริงของ Unix/POSIX ชื่อ <code>readv()</code> (คู่กับ <code>writev()</code> สำหรับฝั่งเขียน) — น่าจะเป็นการพิมพ์ผิดบนสไลด์ บทเรียนนี้ใช้ชื่อจริง <code>readv()</code></p></div>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>เปรียบเหมือนไปซื้อของหลายชิ้นในทริปเดียวแทนที่จะขับรถไปกลับร้านทีละชิ้น — ยิ่งของหลายชิ้นกระจายอยู่คนละมุมบ้าน (buffer หลายก้อน) การขนของทีเดียวให้ครบ (vectored I/O) ก็ประหยัดเวลาการเดินทาง (system call overhead) กว่ามาก</p></div>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Vectored I/O",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อดีหลักของ vectored I/O เทียบกับการเรียก I/O ทีละครั้งหลายรอบคืออะไร",
+      "options": [
+        {"t": "เพิ่มความจุของดิสก์โดยอัตโนมัติ", "why": "vectored I/O ไม่เกี่ยวกับความจุของดิสก์"},
+        {"t": "ทำให้ไม่ต้องใช้ buffer อีกต่อไป", "why": "vectored I/O ยังต้องใช้ buffer หลายก้อน เพียงแต่โอนพร้อมกันในคำสั่งเดียว"},
+        {"t": "เปลี่ยน block device ให้กลายเป็น character device", "why": "ไม่เกี่ยวข้องกับการเปลี่ยนชนิดอุปกรณ์"},
+        {"t": "ลด context switch และ system call overhead", "why": "ถูก — สไลด์ระบุตรงว่า scatter-gather method นี้ decreases context switching and system call overhead"}
+      ],
+      "correct": 3
+    }
+  ]
+}</script></div>
+
+<h2 id="s3"><span class="num">3.</span> Kernel I/O Subsystem</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>หลังเรียนช่วงนี้ คุณควรอธิบายบริการต่างๆ ที่ kernel I/O subsystem จัดให้ ทั้ง scheduling, buffering, caching, spooling, device reservation, error handling, I/O protection, kernel data structures และ power management ได้</p></div>
+<p class="srcline">เรียบเรียงจากสไลด์หน้า 29–41 (สไลด์พิมพ์เลข 12.29–12.41)</p>
+
+<h3 id="s3-1">3.1 Scheduling และ Buffering</h3>
+<p>kernel I/O subsystem มีหน้าที่หลายอย่าง เริ่มจาก <strong>scheduling</strong> คือการจัดลำดับคำขอ I/O ผ่าน per-device queue บาง OS พยายามให้เกิดความเป็นธรรม (fairness) และบางระบบ implement Quality Of Service เช่น IPQOS</p>
+<p>ต่อมาคือ <strong>buffering</strong> — การเก็บข้อมูลไว้ในหน่วยความจำระหว่างโอนย้ายระหว่างอุปกรณ์ ด้วยเหตุผลสามอย่าง</p>
+<ul>
+<li>รับมือความเร็วของอุปกรณ์ที่ไม่เท่ากัน (device speed mismatch)</li>
+<li>รับมือขนาดการโอนข้อมูลที่ไม่เท่ากัน (device transfer size mismatch)</li>
+<li>รักษา "copy semantics" ไว้ให้ถูกต้อง</li>
+</ul>
+<p><strong>Double buffering</strong> คือการมีข้อมูลสองสำเนา แบ่งเป็นฝั่ง kernel กับฝั่ง user มีขนาดต่างกันได้ สำเนาหนึ่งเต็ม/กำลังถูกประมวลผล อีกสำเนาว่าง/กำลังถูกใช้งาน และบางกรณีก็ใช้ <strong>copy-on-write</strong> เพื่อเพิ่มประสิทธิภาพได้</p>
+<figure>
+<svg viewBox="0 0 700 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dstTitle dstDesc">
+<title id="dstTitle">Device-status table และคิวคำขอแบบ linked list</title>
+<desc id="dstDesc">ตารางแสดง keyboard idle, laser printer busy ชี้ไปคำขอเดียว, mouse idle, disk unit1 idle, disk unit2 busy ชี้ไปสองคำขอต่อกันเป็นลูกโซ่</desc>
+<g font-size="12" fill="var(--fg)">
+<rect x="20" y="20" width="200" height="240" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<rect x="20" y="20" width="200" height="40" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="120" y="44" text-anchor="middle">keyboard: idle</text>
+<rect x="20" y="60" width="200" height="40" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="120" y="84" text-anchor="middle">laser printer: busy</text>
+<rect x="20" y="100" width="200" height="40" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="120" y="124" text-anchor="middle">mouse: idle</text>
+<rect x="20" y="140" width="200" height="40" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="120" y="164" text-anchor="middle">disk unit 1: idle</text>
+<rect x="20" y="180" width="200" height="40" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="120" y="204" text-anchor="middle">disk unit 2: busy</text>
+<text x="120" y="246" text-anchor="middle" font-size="16">⋮</text>
+<rect x="380" y="60" width="220" height="70" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="490" y="80" text-anchor="middle">request: laser printer</text>
+<text x="490" y="98" text-anchor="middle">address: 38546</text>
+<text x="490" y="116" text-anchor="middle">length: 1372</text>
+<path d="M220 80 H380" stroke="var(--line)" stroke-width="2" marker-end="url(#a3)"/>
+<rect x="330" y="180" width="150" height="90" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="405" y="198" text-anchor="middle">request: disk2</text>
+<text x="405" y="214" text-anchor="middle">file: xxx, read</text>
+<text x="405" y="230" text-anchor="middle">address: 43046</text>
+<text x="405" y="246" text-anchor="middle">length: 20000</text>
+<rect x="520" y="180" width="150" height="90" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="595" y="198" text-anchor="middle">request: disk2</text>
+<text x="595" y="214" text-anchor="middle">file: yyy, write</text>
+<text x="595" y="230" text-anchor="middle">address: 03458</text>
+<text x="595" y="246" text-anchor="middle">length: 500</text>
+<path d="M220 200 H330" stroke="var(--line)" stroke-width="2" marker-end="url(#a3)"/>
+<path d="M480 224 H520" stroke="var(--line)" stroke-width="2" marker-end="url(#a3)"/>
+</g>
+<defs><marker id="a3" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--line)"/></marker></defs>
+</svg>
+<figcaption>device-status table เก็บสถานะอุปกรณ์แต่ละตัว อุปกรณ์ที่ busy จะชี้ไปยังคิวคำขอแบบ linked list เช่น laser printer มีหนึ่งคำขอ ส่วน disk unit 2 มีสองคำขอ (read ไฟล์ xxx และ write ไฟล์ yyy) ต่อกันเป็นลูกโซ่ (ในสไลด์คำขอตัวสุดท้ายของแต่ละคิวชี้ไปที่ null) · สไลด์ 12.30</figcaption>
+</figure>
+<table>
+<caption>ความเร็ว interface ของอุปกรณ์ I/O ทั่วไป (GB/s, เรียงจากช้าไปเร็ว)</caption>
+<thead><tr><th>อุปกรณ์ / interface</th><th>GB/s</th></tr></thead>
+<tbody>
+<tr><td>Keyboard</td><td>0.001</td></tr>
+<tr><td>USB 1.0</td><td>0.002</td></tr>
+<tr><td>Bluetooth 5</td><td>0.006</td></tr>
+<tr><td>USB 2.0</td><td>0.060</td></tr>
+<tr><td>1Gb Ethernet</td><td>0.125</td></tr>
+<tr><td>SAS 15,000 RPM Disk</td><td>0.204</td></tr>
+<tr><td>USB 3.0</td><td>0.625</td></tr>
+<tr><td>SATA 3.0</td><td>0.750</td></tr>
+<tr><td>Thunderbolt</td><td>1.250</td></tr>
+<tr><td>10Gb Ethernet</td><td>1.250</td></tr>
+<tr><td>USB 3.1</td><td>1.250</td></tr>
+<tr><td>16Gb FibreChannel</td><td>2.000</td></tr>
+<tr><td>InfiniBand QDR 4x</td><td>5.000</td></tr>
+<tr><td>40Gb Ethernet</td><td>5.000</td></tr>
+<tr><td>PCI Express Gen3 x8</td><td>8.000</td></tr>
+<tr><td>InfiniBand HDR 4x</td><td>12.000</td></tr>
+<tr><td>100Gb Ethernet</td><td>12.500</td></tr>
+<tr><td>PCIe Express Gen3 x16</td><td>16.000</td></tr>
+</tbody>
+</table>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Scheduling และ Buffering",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "เหตุผลที่ต้องมี buffering ตามสไลด์มีอะไรบ้าง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "รับมือ device speed mismatch", "why": "ถูก — เป็นหนึ่งในสามเหตุผลที่สไลด์ระบุ"},
+        {"t": "ลดค่าไฟฟ้าของ CPU โดยตรง", "why": "ผิด — สไลด์ไม่ได้ระบุเรื่องค่าไฟฟ้าเป็นเหตุผลของ buffering"},
+        {"t": "รับมือ device transfer size mismatch", "why": "ถูก — เป็นหนึ่งในสามเหตุผลที่สไลด์ระบุ"},
+        {"t": "รักษา copy semantics", "why": "ถูก — เป็นหนึ่งในสามเหตุผลที่สไลด์ระบุ"}
+      ],
+      "correct": [0, 2, 3]
+    },
+    {
+      "type": "num",
+      "q": "จากตารางความเร็ว interface, PCIe Express Gen3 x16 (16.000 GB/s) เร็วกว่า USB 3.0 (0.625 GB/s) กี่เท่า",
+      "answer": 25.6,
+      "tol": 0.2,
+      "unit": "เท่า",
+      "explain": "16.000 / 0.625 = 25.6 เท่า",
+      "wrongHint": "เอาค่าตัวเร็วหารด้วยค่าตัวช้า อย่าลืมว่าหน่วยเป็น GB/s เหมือนกันทั้งคู่ ไม่ต้องแปลงหน่วยเพิ่ม"
+    },
+    {
+      "type": "tf",
+      "q": "ในภาพ device-status table อุปกรณ์ที่มีสถานะ busy จะมีคิวคำขอ (request) ต่อพ่วงแบบ linked list ส่วนอุปกรณ์ idle ไม่มีคิวต่อพ่วง",
+      "options": [
+        {"t": "ถูก", "why": "ภาพแสดงเฉพาะ laser printer (busy) และ disk unit 2 (busy) ที่มีลูกศรชี้ไปคิวคำขอ ส่วน keyboard/mouse/disk1 (idle) ไม่มี"},
+        {"t": "ผิด", "why": "คำอธิบายนี้ตรงกับภาพ device-status table ที่แสดงไว้"}
+      ],
+      "correct": 0
+    }
+  ]
+}</script></div>
+
+<h3 id="s3-2">3.2 Caching, Spooling และ Device Reservation</h3>
+<p><strong>Caching</strong> คือการให้อุปกรณ์ที่เร็วกว่าเก็บสำเนาข้อมูลไว้ — ข้อมูลใน cache เป็นแค่สำเนาเสมอ (always just a copy) และเป็นกุญแจสำคัญต่อประสิทธิภาพ บางครั้งก็รวมเข้ากับ buffering ไปด้วยกัน</p>
+<p><strong>Spooling</strong> คือการเก็บ output รอไว้ก่อนสำหรับอุปกรณ์ที่รองรับคำขอได้ทีละหนึ่งคำขอเท่านั้น เช่นการพิมพ์งาน (printing) — เอกสารที่รอพิมพ์จะถูกเก็บคิวไว้แล้วค่อยทยอยส่งเข้าเครื่องพิมพ์ทีละงาน</p>
+<p><strong>Device reservation</strong> ให้สิทธิ์เข้าถึงอุปกรณ์แบบ exclusive ผ่าน system call สำหรับการจอง (allocation) และคืนสิทธิ์ (de-allocation) แต่ต้องระวังปัญหา deadlock ที่อาจเกิดขึ้นได้หากหลาย process แย่งจองอุปกรณ์กันแบบวนเป็นวงกลม</p>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>Spooling เหมือนคิวถ่ายเอกสารที่ร้านถ่ายเอกสาร — ลูกค้าหลายคนส่งไฟล์มาพร้อมกันได้ แต่เครื่องพิมพ์มีตัวเดียว งานจึงถูกจัดคิวรอ (spool) แล้วพิมพ์ทีละงานตามลำดับ ไม่ใช่พิมพ์ทับกันพร้อมกันจนกระดาษยุ่งเหยิง</p></div>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Caching, Spooling, Device Reservation",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบาย spooling ได้ถูกต้องที่สุดตามสไลด์",
+      "options": [
+        {"t": "การเก็บสำเนาข้อมูลไว้ในอุปกรณ์ที่เร็วกว่าเพื่อเพิ่มประสิทธิภาพ", "why": "นี่คือคำอธิบายของ caching ไม่ใช่ spooling"},
+        {"t": "การเก็บ output รอไว้ก่อนสำหรับอุปกรณ์ที่รับคำขอได้ทีละหนึ่งคำขอ เช่นการพิมพ์งาน", "why": "ถูก — ตรงกับนิยาม spooling ในสไลด์ (hold output for a device, if device can serve only one request at a time, i.e. printing)"},
+        {"t": "การให้สิทธิ์เข้าถึงอุปกรณ์แบบ exclusive ผ่าน system call", "why": "นี่คือคำอธิบายของ device reservation ไม่ใช่ spooling"},
+        {"t": "การจัดลำดับคำขอ I/O ผ่าน per-device queue", "why": "นี่คือคำอธิบายของ scheduling ไม่ใช่ spooling"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "device reservation ไม่มีความเสี่ยงเรื่อง deadlock เลย เพราะระบบจัดการ allocation/de-allocation ให้อัตโนมัติเสมอ",
+      "options": [
+        {"t": "ถูก", "why": "สไลด์ระบุตรงข้าม คือ device reservation ต้อง watch out for deadlock"},
+        {"t": "ผิด", "why": "ถูก — สไลด์เตือนตรงๆ ว่า device reservation ต้องระวัง deadlock ไม่ใช่ปลอดภัยอัตโนมัติเสมอ"}
+      ],
+      "correct": 1
+    }
+  ]
+}</script></div>
+
+<h3 id="s3-3">3.3 Error Handling และ I/O Protection</h3>
+<p>OS สามารถกู้คืนจากความผิดพลาดหลายแบบได้ เช่น disk read ผิดพลาด อุปกรณ์ไม่พร้อมใช้งานชั่วคราว หรือ write ล้มเหลวแบบชั่วคราว (transient) โดยวิธีพื้นฐานคือลองทำซ้ำ (retry) การอ่านหรือเขียน</p>
+<p>ระบบขั้นสูงกว่านั้นอย่าง Solaris FMA หรือ AIX จะติดตามความถี่ของข้อผิดพลาดและหยุดใช้อุปกรณ์ที่เริ่มมี retry-able error บ่อยขึ้นเรื่อยๆ คำขอ I/O ส่วนใหญ่จะคืนค่า error number หรือ error code เมื่อล้มเหลว และระบบยังเก็บ system error log ไว้บันทึกปัญหาที่พบ</p>
+<p>สำหรับ <strong>I/O protection</strong> user process อาจพยายามรบกวนการทำงานปกติของระบบผ่านคำสั่ง I/O ที่ผิดกฎหมาย ไม่ว่าจะโดยตั้งใจหรือไม่ก็ตาม ดังนั้น</p>
+<ul>
+<li>คำสั่ง I/O ทั้งหมดถูกกำหนดให้เป็น <strong>privileged</strong> เสมอ</li>
+<li>การทำ I/O ต้องผ่าน system call เท่านั้น</li>
+<li>ตำแหน่งหน่วยความจำแบบ memory-mapped และ I/O port ก็ต้องถูกป้องกันด้วยเช่นกัน</li>
+</ul>
+<figure>
+<svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="syscallTitle syscallDesc">
+<title id="syscallTitle">การใช้ system call เพื่อทำ I/O</title>
+<desc id="syscallDesc">โปรแกรมใน user land ถึงคำสั่ง system call n (1) trap ข้ามเส้นแบ่ง user land/kernel ลงไปที่ system call dispatch to n ใน kernel ซึ่งเรียก read (2) perform I/O จากนั้น (3) ลูกศรจาก read วิ่งขึ้นกลับไปที่ system call n เพื่อ return to calling thread</desc>
+<g font-size="12" fill="var(--fg)">
+<rect x="220" y="16" width="220" height="108" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="330" y="36" text-anchor="middle">⋮</text>
+<text x="330" y="66" text-anchor="middle">system call n</text>
+<text x="330" y="96" text-anchor="middle">⋮</text>
+<text x="120" y="120">user land</text>
+<path d="M110 129 H560" stroke="var(--fg-soft)" stroke-width="2" stroke-dasharray="3 3"/>
+<text x="120" y="150">kernel</text>
+<rect x="220" y="134" width="220" height="156" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<rect x="260" y="170" width="140" height="42" fill="var(--bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="330" y="187" text-anchor="middle">system call</text>
+<text x="330" y="203" text-anchor="middle">dispatch to n</text>
+<rect x="260" y="240" width="140" height="30" fill="var(--bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="330" y="260" text-anchor="middle">read</text>
+<path d="M286 62 H240 V191 H258" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a4)"/>
+<path d="M330 212 V238" stroke="var(--accent)" stroke-width="2" marker-end="url(#a4)"/>
+<path d="M400 255 H420 V62 H376" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a4)"/>
+<text x="212" y="66" text-anchor="end">(1) trap to kernel</text>
+<text x="450" y="259">(2) perform I/O</text>
+<text x="450" y="104">(3) return to</text>
+<text x="450" y="119">calling thread</text>
+</g>
+<defs><marker id="a4" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--accent)"/></marker></defs>
+</svg>
+<figcaption>สามขั้น: (1) trap เข้า kernel (2) dispatch ไปเรียก read เพื่อ perform I/O (3) return กลับ calling thread ในฝั่ง user land · สไลด์ 12.35</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Error Handling และ I/O Protection",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบอย่าง Solaris FMA หรือ AIX มีความสามารถขั้นสูงอะไรเพิ่มเติมในการจัดการข้อผิดพลาด",
+      "options": [
+        {"t": "ลบ error log ทันทีเพื่อประหยัดพื้นที่", "why": "สไลด์ไม่ได้ระบุว่าระบบเหล่านี้ลบ log ทันที"},
+        {"t": "ป้องกันไม่ให้เกิด transient write failure ได้ 100%", "why": "ไม่มีระบบใดป้องกัน transient failure ได้สมบูรณ์ สไลด์กล่าวถึงการ retry และติดตามความถี่เท่านั้น"},
+        {"t": "เปลี่ยนคำสั่ง I/O ทั้งหมดให้ไม่ต้องผ่าน system call", "why": "ขัดกับหลัก I/O protection ที่สไลด์ระบุว่า I/O must be performed via system calls เสมอ"},
+        {"t": "ติดตามความถี่ของข้อผิดพลาดและหยุดใช้อุปกรณ์ที่มี retry-able error ถี่ขึ้นเรื่อยๆ", "why": "ถูก — สไลด์ระบุ track error frequencies, stop using device with increasing frequency of retry-able errors"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "คำสั่ง I/O ทั้งหมดถูกกำหนดให้เป็น privileged instructions และต้องทำผ่าน system call เท่านั้น",
+      "options": [
+        {"t": "ถูก", "why": "สไลด์ระบุตรงว่า all I/O instructions defined to be privileged และ I/O must be performed via system calls"},
+        {"t": "ผิด", "why": "คำอธิบายนี้ตรงกับหลัก I/O protection ที่สไลด์ระบุ"}
+      ],
+      "correct": 0
+    }
+  ]
+}</script></div>
+
+<h3 id="s3-4">3.4 Kernel Data Structures</h3>
+<p>kernel เก็บข้อมูลสถานะของส่วนประกอบ I/O ไว้ เช่น open file table, network connections, character device state ซึ่งมีโครงสร้างข้อมูลซับซ้อนจำนวนมากสำหรับติดตาม buffer, การจัดสรรหน่วยความจำ และบล็อกที่ "dirty" (ถูกแก้ไขแต่ยังไม่เขียนลงจริง)</p>
+<p>บาง OS ใช้แนวทาง object-oriented และ message passing ในการ implement I/O เช่น Windows ที่ใช้ message passing — ข้อความที่มีข้อมูล I/O จะถูกส่งจาก user mode เข้า kernel แล้วถูกปรับเปลี่ยนระหว่างไหลผ่าน device driver จนกลับไปหา process (มีทั้งข้อดีและข้อเสียในเชิง design)</p>
+<figure>
+<svg viewBox="0 0 740 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="unixTitle unixDesc">
+<title id="unixTitle">โครงสร้าง UNIX I/O Kernel</title>
+<desc id="unixDesc">ใน user-process memory มี file descriptor ชี้ไปยังแถวใน per-process open-file table แต่ละแถวของตารางนี้ชี้เข้าไปใน kernel memory ที่ system-wide open-file table ซึ่งมี record สองแบบ: file-system record (inode pointer และ pointer ไปยังฟังก์ชัน read/write, select, ioctl, close) ที่ชี้ต่อไปยัง active-inode table และ networking (socket) record (pointer to network info และ pointer ไปยังฟังก์ชันชุดเดียวกัน) ที่ชี้ต่อไปยัง network-information table</desc>
+<g font-size="12" fill="var(--fg)">
+<rect x="10" y="140" width="245" height="135" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="132" y="265" text-anchor="middle">user-process memory</text>
+<rect x="18" y="166" width="100" height="24" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/>
+<text x="68" y="182" text-anchor="middle" font-size="11">file descriptor</text>
+<rect x="140" y="150" width="105" height="92" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1.5"/>
+<text x="192" y="166" text-anchor="middle" font-size="11">per-process</text>
+<text x="192" y="180" text-anchor="middle" font-size="11">open-file table</text>
+<path d="M140 190 H245 M140 207 H245 M140 224 H245" stroke="var(--line)" stroke-width="1"/>
+<path d="M118 178 H138" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#a5)"/>
+<rect x="270" y="10" width="460" height="365" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+<text x="425" y="366" text-anchor="middle">kernel memory</text>
+<rect x="280" y="20" width="280" height="330" fill="none" stroke="var(--fg)" stroke-width="2"/>
+<text x="420" y="40" text-anchor="middle">system-wide open-file table</text>
+<path d="M280 50 H560" stroke="var(--fg)" stroke-width="1.5"/>
+<rect x="292" y="60" width="256" height="108" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="420" y="76" text-anchor="middle">file-system record</text>
+<g font-size="11">
+<text x="300" y="94">inode pointer</text>
+<text x="300" y="109">pointer to read and write functions</text>
+<text x="300" y="124">pointer to select function</text>
+<text x="300" y="139">pointer to ioctl function</text>
+<text x="300" y="154">pointer to close function</text>
+</g>
+<text x="420" y="190" text-anchor="middle">⋮</text>
+<rect x="292" y="202" width="256" height="108" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="420" y="218" text-anchor="middle">networking (socket) record</text>
+<g font-size="11">
+<text x="300" y="236">pointer to network info</text>
+<text x="300" y="251">pointer to read and write functions</text>
+<text x="300" y="266">pointer to select function</text>
+<text x="300" y="281">pointer to ioctl function</text>
+<text x="300" y="296">pointer to close function</text>
+</g>
+<text x="420" y="332" text-anchor="middle">⋮</text>
+<rect x="585" y="55" width="130" height="90" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1.5"/>
+<text x="650" y="72" text-anchor="middle" font-size="11">active-inode</text>
+<text x="650" y="86" text-anchor="middle" font-size="11">table</text>
+<path d="M585 97 H715 M585 113 H715 M585 129 H715" stroke="var(--line)" stroke-width="1"/>
+<rect x="585" y="200" width="130" height="95" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1.5"/>
+<text x="650" y="216" text-anchor="middle" font-size="11">network-</text>
+<text x="650" y="230" text-anchor="middle" font-size="11">information table</text>
+<path d="M585 247 H715 M585 263 H715 M585 279 H715" stroke="var(--line)" stroke-width="1"/>
+<path d="M245 198 L290 130" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#a5)"/>
+<path d="M245 232 L290 260" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#a5)"/>
+<path d="M548 105 H583" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#a5)"/>
+<path d="M548 255 H583" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#a5)"/>
+</g>
+<defs><marker id="a5" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--fg)"/></marker></defs>
+</svg>
+<figcaption>file descriptor ใน user-process memory ชี้ไปตาราง open-file ของ process ตัวเอง แล้วแต่ละแถวชี้เข้าไปใน kernel memory ที่ system-wide open-file table ที่แยกเป็น record สำหรับ file-system กับ networking พร้อมพอยน์เตอร์ไปฟังก์ชัน read/write/select/ioctl/close ของแต่ละชนิด; file-system record ชี้ต่อไป active-inode table ส่วน networking record ชี้ต่อไป network-information table · สไลด์ 12.37</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Kernel Data Structures",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบใดที่สไลด์ยกเป็นตัวอย่างของการใช้ message passing implement I/O",
+      "options": [
+        {"t": "UNIX", "why": "สไลด์แสดง UNIX ใช้โครงสร้าง table แบบพอยน์เตอร์ (open-file table) ไม่ใช่ message passing เป็นตัวอย่างหลัก"},
+        {"t": "STREAMS เท่านั้น", "why": "STREAMS เป็นกลไกสื่อสารต่างหากในหัวข้อถัดไป ไม่ใช่สิ่งที่สไลด์หน้านี้ยกเป็นตัวอย่าง message passing"},
+        {"t": "ACPI firmware", "why": "ACPI เกี่ยวกับ power management ไม่ใช่ kernel data structure สำหรับ I/O message passing"},
+        {"t": "Windows", "why": "ถูก — สไลด์ระบุ Windows uses message passing สำหรับ kernel data structures ของ I/O"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ในโครงสร้าง UNIX I/O kernel, per-process open-file table ชี้ตรงไปยัง active-inode table โดยไม่ผ่าน system-wide open-file table",
+      "options": [
+        {"t": "ถูก", "why": "ภาพแสดงว่า per-process open-file table ชี้ไปยัง system-wide open-file table (file-system record) ก่อน แล้ว record นั้นจึงชี้ต่อไปยัง active-inode table"},
+        {"t": "ผิด", "why": "ถูกต้อง — per-process table ต้องผ่าน system-wide open-file table (file-system record) ก่อนจึงไปถึง active-inode table"}
+      ],
+      "correct": 1
+    }
+  ]
+}</script></div>
+
+<h3 id="s3-5">3.5 Power Management</h3>
+<p>แม้ power management จะไม่ใช่ domain ของ I/O โดยตรง แต่หลายส่วนเกี่ยวข้องกับ I/O อย่างมาก คอมพิวเตอร์และอุปกรณ์ใช้ไฟฟ้า สร้างความร้อน และมักต้องการระบบระบายความร้อน OS ช่วยจัดการและปรับปรุงการใช้งานได้ เช่น cloud computing ที่ย้าย virtual machine ระหว่าง server ซึ่งอาจนำไปสู่การอพยพทั้งระบบและปิดเครื่องได้ ส่วน mobile computing ถือว่า power management เป็นส่วนสำคัญระดับ first-class ของ OS</p>
+<p>ตัวอย่างที่ Android ทำมีดังนี้</p>
+<ul>
+<li><strong>Component-level power management</strong> — เข้าใจความสัมพันธ์ระหว่าง component, สร้าง device tree แทน physical device topology (เช่น system bus → I/O subsystem → {flash, USB storage}), device driver ติดตามสถานะว่าอุปกรณ์กำลังถูกใช้งานหรือไม่ ถ้าไม่ใช้ก็ปิด component นั้น ถ้าทั้ง branch ไม่ใช้เลยก็ปิดทั้ง branch</li>
+<li><strong>Wake locks</strong> — เหมือน lock ทั่วไปแต่ป้องกันไม่ให้อุปกรณ์เข้าสู่โหมด sleep ตราบเท่าที่ยังถือ lock อยู่</li>
+<li><strong>Power collapse</strong> — พาอุปกรณ์เข้าสู่ deep sleep ที่ใช้พลังงานน้อยมาก (marginal power use) โดยตื่นอยู่เพียงพอจะตอบสนองต่อ external stimuli เช่นกดปุ่มหรือมีสายเรียกเข้าเท่านั้น</li>
+</ul>
+<p>ระบบสมัยใหม่ใช้ <strong>Advanced Configuration and Power Interface (ACPI)</strong> ซึ่งเป็น firmware ที่ให้โค้ดทำงานเป็น routine ที่ kernel เรียกใช้สำหรับ device discovery, management, error handling และ power management</p>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>Device tree ของ Android เหมือนผังไฟฟ้าในบ้านที่แบ่งเป็นวงจรย่อยตามห้อง — ถ้าไม่มีใครอยู่ในห้องนั้นเลย (ทั้ง branch ไม่ถูกใช้งาน) ก็ตัดไฟทั้งวงจรย่อยนั้นได้ ประหยัดกว่าการปิดเฉพาะหลอดไฟทีละดวง (ปิดเฉพาะ component เดียว)</p></div>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Power Management",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "wake lock ใน Android มีหน้าที่อะไร",
+      "options": [
+        {"t": "ป้องกันไม่ให้อุปกรณ์เข้าสู่โหมด sleep ตราบเท่าที่ยังถือ lock อยู่", "why": "ถูก — สไลด์ระบุตรงว่า wake locks prevent sleep of device when lock is held"},
+        {"t": "บังคับให้อุปกรณ์เข้าสู่ deep sleep ทันที", "why": "นี่คือหน้าที่ของ power collapse ไม่ใช่ wake lock ซึ่งทำตรงข้ามกัน"},
+        {"t": "ปิดทั้ง device tree branch โดยอัตโนมัติ", "why": "การปิด branch เป็นผลจาก component-level power management ไม่ใช่หน้าที่ของ wake lock"},
+        {"t": "เพิ่มความเร็วสัญญาณ Bluetooth", "why": "ไม่เกี่ยวข้องกับ wake lock ตามที่สไลด์ระบุ"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ACPI เป็นซอฟต์แวร์ระดับแอปพลิเคชันที่ผู้ใช้ต้องติดตั้งเองแยกต่างหากจากเฟิร์มแวร์ของเครื่อง",
+      "options": [
+        {"t": "ถูก", "why": "สไลด์ระบุตรงข้าม คือ ACPI เป็น firmware ที่ให้ routine ทำงานร่วมกับ kernel ไม่ใช่ซอฟต์แวร์ที่ผู้ใช้ติดตั้งเอง"},
+        {"t": "ผิด", "why": "ถูก — ACPI เป็น firmware ตามสไลด์ ไม่ใช่แอปพลิเคชันที่ผู้ใช้ติดตั้งแยกต่างหาก"}
+      ],
+      "correct": 1
+    }
+  ]
+}</script></div>
+
+<h3 id="s3-6">3.6 สรุป Kernel I/O Subsystem</h3>
+<p>สไลด์สรุปว่า kernel I/O subsystem ประสานงานบริการหลายอย่างที่ทั้งแอปพลิเคชันและส่วนอื่นของ kernel เรียกใช้ได้</p>
+<ul>
+<li>จัดการ name space ของไฟล์และอุปกรณ์</li>
+<li>ควบคุมสิทธิ์เข้าถึงไฟล์และอุปกรณ์ (access control)</li>
+<li>ควบคุม operation ที่อุปกรณ์ทำได้ (operation control) เช่น modem จะ <code>seek()</code> ไม่ได้</li>
+<li>จัดสรรพื้นที่ file-system (file-system space allocation)</li>
+<li>จัดสรรอุปกรณ์ (device allocation)</li>
+<li>buffering, caching และ spooling</li>
+<li>I/O scheduling</li>
+<li>ติดตามสถานะอุปกรณ์ จัดการข้อผิดพลาด และกู้คืนจากความล้มเหลว</li>
+<li>ตั้งค่าและเริ่มต้น device driver</li>
+<li>จัดการ power management ของอุปกรณ์ I/O</li>
+</ul>
+<p>ชั้นบนของ I/O subsystem เข้าถึงอุปกรณ์ผ่าน uniform interface ที่ device driver จัดให้เสมอ ไม่ว่าอุปกรณ์จริงจะต่างกันแค่ไหนก็ตาม</p>
+<div class="box recap"><p class="box-t"><span class="ico">✅</span> ทบทวนหัวข้อที่ 3</p><p>kernel I/O subsystem คือ "ตัวกลาง" ที่รวบรวมบริการหลากหลาย ตั้งแต่จัดคิว บัฟเฟอร์ แคช สปูล จองอุปกรณ์ จัดการข้อผิดพลาด ป้องกันการเข้าถึงที่ไม่ได้รับอนุญาต ไปจนถึงจัดการพลังงาน โดยทั้งหมดนี้ซ่อนอยู่หลัง uniform interface ที่ device driver มอบให้ ทำให้ชั้นบนไม่ต้องรู้รายละเอียดฮาร์ดแวร์จริง</p></div>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: สรุป Kernel I/O Subsystem",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตัวอย่าง \"operation control\" ที่สไลด์ยกมาคืออะไร",
+      "options": [
+        {"t": "modem ไม่สามารถ seek() ได้", "why": "ถูก — สไลด์ยกตัวอย่าง operation control ว่า a modem cannot seek()"},
+        {"t": "disk ต้องมี DMA เท่านั้น", "why": "ไม่ใช่ตัวอย่างที่สไลด์ยกมาสำหรับ operation control"},
+        {"t": "printer ต้องใช้ spooling เท่านั้น", "why": "เป็นเรื่อง spooling ไม่ใช่ตัวอย่างที่สไลด์ใช้อธิบาย operation control โดยตรง"},
+        {"t": "keyboard ต้องมี character device เท่านั้น", "why": "ไม่ใช่ตัวอย่างที่สไลด์ยกมาสำหรับ operation control"}
+      ],
+      "correct": 0
+    }
+  ]
+}</script></div>
+
+<h2 id="s4"><span class="num">4.</span> Transforming I/O Requests to Hardware Operations</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>หลังเรียนช่วงนี้ คุณควรไล่ลำดับขั้นตอนได้ว่าคำขออ่านไฟล์หนึ่งคำขอ ตั้งแต่ user process เรียก system call จนถึงข้อมูลจริงถูกอ่านจากดิสก์และส่งกลับ ต้องผ่านชั้นใดบ้าง</p></div>
+<p class="srcline">เรียบเรียงจากสไลด์หน้า 42–43 (สไลด์พิมพ์เลข 12.42–12.43)</p>
+
+<h3 id="s4-1">4.1 Life Cycle ของคำขอ I/O</h3>
+<p>ลองพิจารณาการอ่านไฟล์หนึ่งไฟล์จากดิสก์สำหรับ process หนึ่งตัว มีขั้นตอนหลักดังนี้</p>
+<ol>
+<li>หาอุปกรณ์ที่เก็บไฟล์นั้นอยู่ (determine device holding file)</li>
+<li>แปลงชื่อไฟล์ให้เป็นตัวแทนของอุปกรณ์ (translate name to device representation)</li>
+<li>อ่านข้อมูลจริงจากดิสก์เข้า buffer (physically read data from disk into buffer)</li>
+<li>ทำให้ข้อมูลพร้อมใช้งานสำหรับ process ที่ร้องขอ (make data available to requesting process)</li>
+<li>คืนการควบคุมกลับไปให้ process (return control to process)</li>
+</ol>
+<p>ภาพรวมทั้งวงจรนี้แบ่งเป็นชั้นตามที่ทำงาน ตั้งแต่ user land ลงไปถึง device controller และย้อนกลับขึ้นมา</p>
+<figure>
+<svg viewBox="0 0 780 515" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="lcTitle lcDesc">
+<title id="lcTitle">Life Cycle ของคำขอ I/O</title>
+<desc id="lcDesc">ฝั่งซ้ายเป็นขาลง: request I/O ใน user land เรียก system call เข้า kernel ที่ kernel I/O subsystem ตรวจว่า can already satisfy I/O request ถ้า yes ก็ place data in return values or in process space แล้วไปที่ return from system call ถ้า no ก็ send request to device driver (block process if appropriate) จากนั้น device driver process request, issue commands to controller และตั้งให้ controller block จนเกิด interrupt แล้วลงไปที่ device controller execute command, monitor device ฝั่งขวาเป็นขาขึ้น: I/O complete, generate interrupt ขึ้นไปที่ interrupt handler (receive interrupt, store data in device-driver buffer if input, signal to unblock device driver) ขึ้นไปที่ device driver (determine which I/O completed, indicate state changes to I/O subsystem) ขึ้นไปที่ return from system call และ I/O complete, input data available or output completed ใน user land</desc>
+<g font-size="12" fill="var(--fg)">
+<path d="M0 60 H780" stroke="var(--fg-soft)" stroke-width="1" stroke-dasharray="2 3"/>
+<path d="M0 92 H780" stroke="var(--fg-soft)" stroke-width="1" stroke-dasharray="2 3"/>
+<path d="M0 280 H780" stroke="var(--fg-soft)" stroke-width="1" stroke-dasharray="2 3"/>
+<path d="M0 355 H780" stroke="var(--fg-soft)" stroke-width="1" stroke-dasharray="2 3"/>
+<path d="M0 450 H780" stroke="var(--fg-soft)" stroke-width="1" stroke-dasharray="2 3"/>
+<g font-size="11" fill="var(--fg-soft)"><text x="8" y="36">user land</text><text x="8" y="80">kernel</text><text x="8" y="112">kernel I/O</text><text x="8" y="126">subsystem</text><text x="8" y="298">device driver</text><text x="8" y="373">interrupt handler</text><text x="8" y="468">device controller</text></g>
+<rect x="150" y="14" width="240" height="30" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1.5"/><text x="270" y="33" text-anchor="middle" font-size="12">request I/O</text>
+<rect x="210" y="48" width="120" height="24" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/><text x="270" y="64" text-anchor="middle" font-size="12">system call</text>
+<path d="M270 44 V46" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/><path d="M270 72 V103" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<path d="M170 150 L270 105 L370 150 L270 195 Z" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="270" y="140" text-anchor="middle" font-size="11">can already</text><text x="270" y="154" text-anchor="middle" font-size="11">satisfy I/O</text><text x="270" y="168" text-anchor="middle" font-size="11">request?</text>
+<rect x="385" y="138" width="60" height="24" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/><text x="415" y="154" text-anchor="middle" font-size="12">yes</text>
+<path d="M370 150 H385" stroke="var(--accent)" stroke-width="2"/><path d="M445 150 H468" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="470" y="125" width="140" height="50" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="540" y="140" text-anchor="middle" font-size="11">place data in</text><text x="540" y="154" text-anchor="middle" font-size="11">return values or</text><text x="540" y="168" text-anchor="middle" font-size="11">in process space</text>
+<path d="M610 150 H643" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="225" y="205" width="90" height="22" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/><text x="270" y="220" text-anchor="middle" font-size="12">no</text>
+<path d="M270 195 V205" stroke="var(--accent)" stroke-width="2"/><path d="M270 227 V234" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="150" y="236" width="240" height="36" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="270" y="251" text-anchor="middle" font-size="11">send request to device driver, block</text><text x="270" y="265" text-anchor="middle" font-size="11">process if appropriate</text>
+<path d="M270 272 V288" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="150" y="290" width="240" height="50" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="270" y="305" text-anchor="middle" font-size="11">process request, issue commands to</text><text x="270" y="319" text-anchor="middle" font-size="11">controller, configure controller to</text><text x="270" y="333" text-anchor="middle" font-size="11">block until interrupt</text>
+<path d="M270 340 V463" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="150" y="465" width="240" height="40" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="270" y="489" text-anchor="middle" font-size="11">execute command, monitor device</text>
+<path d="M390 485 H518" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="520" y="465" width="250" height="40" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="645" y="489" text-anchor="middle" font-size="11">I/O complete, generate interrupt</text>
+<path d="M645 465 V432" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="520" y="370" width="250" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="645" y="390" text-anchor="middle" font-size="11">receive interrupt, store data in device-</text><text x="645" y="404" text-anchor="middle" font-size="11">driver buffer if input, signal to</text><text x="645" y="418" text-anchor="middle" font-size="11">unblock device driver</text>
+<path d="M645 370 V342" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="520" y="290" width="250" height="50" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="645" y="312" text-anchor="middle" font-size="11">determine which I/O completed,</text><text x="645" y="326" text-anchor="middle" font-size="11">indicate state changes to I/O subsystem</text>
+<path d="M645 290 V74" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="575" y="48" width="140" height="24" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/><text x="645" y="64" text-anchor="middle" font-size="11">return from system call</text>
+<path d="M645 48 V42" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a6)"/>
+<rect x="520" y="8" width="250" height="34" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1.5"/><text x="645" y="22" text-anchor="middle" font-size="11">I/O complete, input data available</text><text x="645" y="36" text-anchor="middle" font-size="11">or output completed</text>
+</g>
+<defs><marker id="a6" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--accent)"/></marker></defs>
+</svg>
+<figcaption>ขาลง (ซ้าย): user land → system call → kernel I/O subsystem ถ้าตอบได้ทันที (yes) ก็วางข้อมูลแล้ว return เลย ถ้าไม่ได้ (no) ส่งต่อ device driver → device controller ลงมือจริง; ขาขึ้น (ขวา): controller สร้าง interrupt → interrupt handler → device driver → return from system call → user land · สไลด์ 12.43</figcaption>
+</figure>
+<div class="box note"><p class="box-t"><span class="ico">🔗</span> เชื่อมกับ interrupt cycle ที่เรียนมาก่อนหน้า</p><p>สังเกตว่าฝั่งขาลง (device driver สั่ง device controller ตรงๆ แล้วตั้งให้รอจนเกิด interrupt) กับฝั่งขาขึ้น (device controller → interrupt handler → device driver) ของภาพนี้ สอดคล้องกับวงจร interrupt-driven I/O เจ็ดขั้นที่เรียนไปในหัวข้อ 1.3 เพียงแต่ภาพนี้ขยายให้เห็นทั้งกระบวนการตั้งแต่ user land ลงไปจนถึงฮาร์ดแวร์</p></div>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Life Cycle ของคำขอ I/O",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้า kernel I/O subsystem ตรวจแล้วพบว่า \"can already satisfy I/O request?\" เป็น yes จะเกิดอะไรต่อ",
+      "options": [
+        {"t": "ส่งคำขอไปยัง device driver และบล็อก process ทันที", "why": "ขั้นตอนนี้เกิดเมื่อคำตอบเป็น no ไม่ใช่ yes"},
+        {"t": "วางข้อมูลลงใน return values หรือ process space แล้ว return จาก system call ได้เลย", "why": "ถูก — เมื่อ yes ระบบวาง data ใน return values/process space แล้วคืนค่าได้ทันทีโดยไม่ต้องลงไปถึง device driver"},
+        {"t": "เรียก device controller ให้ execute command ทันที", "why": "การเรียก device controller เกิดขึ้นเฉพาะเมื่อคำตอบเป็น no และต้องส่งงานลงไปจริง"},
+        {"t": "สร้าง interrupt ใหม่ขึ้นมาเพื่อแจ้ง driver", "why": "ไม่จำเป็นต้องสร้าง interrupt ถ้าคำขอถูกตอบสนองได้จาก kernel I/O subsystem โดยตรง"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ลำดับ 5 ขั้นตอนของการอ่านไฟล์จากดิสก์ ขั้นตอนใดเกิดก่อน \"physically read data from disk into buffer\"",
+      "options": [
+        {"t": "return control to process", "why": "เป็นขั้นตอนสุดท้าย เกิดหลัง physically read data เสมอ"},
+        {"t": "make data available to requesting process", "why": "เป็นขั้นตอนที่เกิดหลัง physically read data ไม่ใช่ก่อน"},
+        {"t": "translate name to device representation", "why": "ถูก — ต้องแปลงชื่อไฟล์เป็นตัวแทนอุปกรณ์ก่อนจึงจะอ่านข้อมูลจริงได้"},
+        {"t": "ไม่มีขั้นตอนใดเกิดก่อนเลย เพราะเป็นขั้นแรกสุด", "why": "physically read ไม่ใช่ขั้นแรกสุด ต้อง determine device และ translate name ก่อน"}
+      ],
+      "correct": 2
+    }
+  ]
+}</script></div>
+
+<h2 id="s5"><span class="num">5.</span> STREAMS</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>หลังเรียนช่วงนี้ คุณควรอธิบายโครงสร้างของ STREAMS ใน Unix System V และเข้าใจว่า module แต่ละชั้นสื่อสารกันอย่างไร</p></div>
+<p class="srcline">เรียบเรียงจากสไลด์หน้า 44–45 (สไลด์พิมพ์เลข 12.44–12.45)</p>
+
+<h3 id="s5-1">5.1 โครงสร้าง STREAMS</h3>
+<p><strong>STREAM</strong> คือช่องทางสื่อสารแบบ full-duplex (สื่อสารสองทางพร้อมกัน) ระหว่าง user-level process กับอุปกรณ์ ใน Unix System V และระบบที่พัฒนาต่อจากนั้น หนึ่ง STREAM ประกอบด้วย</p>
+<ul>
+<li><strong>STREAM head</strong> — ต่อกับ user process โดยตรง</li>
+<li><strong>driver end</strong> — ต่อกับอุปกรณ์โดยตรง</li>
+<li><strong>STREAM modules</strong> — ศูนย์ชิ้นหรือมากกว่า คั่นอยู่ระหว่าง STREAM head กับ driver end</li>
+</ul>
+<p>แต่ละ module มี <strong>read queue</strong> และ <strong>write queue</strong> ของตัวเอง การสื่อสารระหว่าง queue ใช้ message passing และมีออปชัน <strong>flow control</strong> เพื่อบอกว่า queue นั้นว่างหรือไม่ว่าง (available/busy) ภายในระบบทำงานแบบ asynchronous แต่ในมุมที่ user process คุยกับ STREAM head จะเป็นแบบ synchronous</p>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ลองนึกภาพ STREAMS เหมือนสายพานลำเลียงที่มีหลายสถานีคัดแยกเรียงต่อกัน (module) ของไหลจากปลายด้านผู้ใช้ (STREAM head) ผ่านแต่ละสถานีจนถึงปลายด้านอุปกรณ์ (driver end) แต่ละสถานีมีถาดขาเข้า/ขาออก (read/write queue) ของตัวเอง และส่งสัญญาณบอกกันได้ว่าสถานีถัดไปพร้อมรับของหรือไม่ (flow control)</p></div>
+<figure>
+<svg viewBox="0 0 460 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="stTitle stDesc">
+<title id="stTitle">โครงสร้าง STREAMS</title>
+<desc id="stDesc">user process อยู่บนสุด เชื่อมกับ stream head ที่มี read/write queue ต่อลงมาเป็นสอง STREAMS modules ที่มี read/write queue ของตัวเอง แล้วต่อกับ driver end และ device อยู่ล่างสุด ลูกศรฝั่ง read queue ชี้ขึ้น (จาก device ไป user process) ลูกศรฝั่ง write queue ชี้ลง (จาก user process ไป device)</desc>
+<g font-size="12" fill="var(--fg)">
+<ellipse cx="230" cy="26" rx="90" ry="22" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="230" y="31" text-anchor="middle">user process</text>
+<rect x="80" y="66" width="300" height="30" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="230" y="86" text-anchor="middle">stream head</text>
+<rect x="80" y="96" width="150" height="30" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="155" y="116" text-anchor="middle">read queue</text>
+<rect x="230" y="96" width="150" height="30" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="305" y="116" text-anchor="middle">write queue</text>
+<rect x="80" y="152" width="150" height="30" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="155" y="172" text-anchor="middle">read queue</text>
+<rect x="230" y="152" width="150" height="30" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="305" y="172" text-anchor="middle">write queue</text>
+<rect x="80" y="204" width="150" height="30" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="155" y="224" text-anchor="middle">read queue</text>
+<rect x="230" y="204" width="150" height="30" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="305" y="224" text-anchor="middle">write queue</text>
+<path d="M388 152 H398 V234 H388" fill="none" stroke="var(--fg)" stroke-width="1.5"/><text x="404" y="190" font-size="11">STREAMS</text><text x="404" y="204" font-size="11">modules</text>
+<rect x="80" y="258" width="150" height="30" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="155" y="278" text-anchor="middle">read queue</text>
+<rect x="230" y="258" width="150" height="30" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="305" y="278" text-anchor="middle">write queue</text>
+<rect x="80" y="288" width="300" height="30" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="230" y="308" text-anchor="middle">driver end</text>
+<ellipse cx="230" cy="352" rx="90" ry="22" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="230" y="357" text-anchor="middle">device</text>
+<path d="M155 66 V49" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/><path d="M305 44 V64" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/>
+<path d="M155 152 V128" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/><path d="M305 126 V150" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/>
+<path d="M155 204 V184" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/><path d="M305 182 V202" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/>
+<path d="M155 258 V236" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/><path d="M305 234 V256" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/>
+<path d="M155 340 V321" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/><path d="M305 318 V337" stroke="var(--fg)" stroke-width="2" marker-end="url(#a7)"/>
+</g>
+<defs><marker id="a7" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--fg)"/></marker></defs>
+</svg>
+<figcaption>STREAM head ต่อกับ user process, driver end ต่อกับ device, ระหว่างกลางมี STREAMS modules (ในภาพสองตัว) แต่ละตัวมี read/write queue ของตัวเอง ข้อมูลขาเข้าไหลขึ้นทาง read queue (ซ้าย) ข้อมูลขาออกไหลลงทาง write queue (ขวา) · สไลด์ 12.45</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: STREAMS",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ส่วนใดของ STREAM ที่เชื่อมต่อกับ user process โดยตรง",
+      "options": [
+        {"t": "driver end", "why": "driver end เชื่อมกับอุปกรณ์ ไม่ใช่ user process"},
+        {"t": "STREAMS module ตัวสุดท้าย", "why": "module อยู่ระหว่างกลาง ไม่ได้เชื่อมกับ user process โดยตรง"},
+        {"t": "flow control", "why": "flow control เป็นกลไกส่งสัญญาณสถานะ queue ไม่ใช่ส่วนที่เชื่อมกับ user process"},
+        {"t": "STREAM head", "why": "ถูก — สไลด์ระบุตรงว่า STREAM head interfaces with the user process"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "การทำงานภายใน STREAMS เป็นแบบ synchronous ทั้งหมด รวมถึงมุมที่ user process คุยกับ STREAM head ด้วย",
+      "options": [
+        {"t": "ถูก", "why": "สไลด์ระบุตรงข้าม คือภายในเป็น asynchronous ส่วนที่เป็น synchronous คือเฉพาะมุมที่ user process คุยกับ STREAM head เท่านั้น"},
+        {"t": "ผิด", "why": "ถูก — สไลด์ระบุ asynchronous internally, synchronous where user process communicates with stream head ไม่ใช่ synchronous ทั้งหมด"}
+      ],
+      "correct": 1
+    }
+  ]
+}</script></div>
+
+<h2 id="s6"><span class="num">6.</span> Performance</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>หลังเรียนช่วงนี้ คุณควรอธิบายได้ว่าอะไรทำให้ I/O เป็นปัจจัยกดดันประสิทธิภาพระบบ มีวิธีปรับปรุงอะไรบ้าง และเปรียบเทียบ latency ของอุปกรณ์เก็บข้อมูลชนิดต่างๆ ได้</p></div>
+<p class="srcline">เรียบเรียงจากสไลด์หน้า 46–50 (สไลด์พิมพ์เลข 12.46–12.50)</p>
+
+<h3 id="s6-1">6.1 อะไรทำให้ I/O เป็นปัจจัยหลักด้านประสิทธิภาพ</h3>
+<p>I/O เป็นปัจจัยสำคัญมากต่อประสิทธิภาพระบบโดยรวม ด้วยเหตุผลหลายข้อ</p>
+<ul>
+<li>ต้องใช้ CPU รันโค้ด device driver และ kernel I/O code</li>
+<li>เกิด context switch จาก interrupt</li>
+<li>มีการคัดลอกข้อมูล (data copying)</li>
+<li>network traffic กดดันระบบมากเป็นพิเศษ</li>
+</ul>
+<p>ตัวอย่างที่ทำให้เห็นภาพคือการสื่อสารระหว่างคอมพิวเตอร์สองเครื่อง (intercomputer communications) — ฝั่งส่ง เมื่อมีการพิมพ์ตัวอักษรบนคีย์บอร์ด จะเกิด interrupt → kernel รับ interrupt → เก็บ state → เรียก interrupt handler → device driver → context switch เพื่อให้ user process ทำงาน (ส่งตัวอักษรออก) → ส่งผ่าน network adapter เป็น packet ผ่านเครือข่าย ฝั่งรับก็ทำงานคล้ายกันย้อนกลับ ตั้งแต่ network adapter รับ interrupt ไปจนถึง network daemon และ user process</p>
+<figure>
+<svg viewBox="0 0 780 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="netTitle netDesc">
+<title id="netTitle">Intercomputer Communications</title>
+<desc id="netDesc">ฝั่งส่ง (sending system): keyboard character typed ทำให้เกิด interrupt generated ลงไปใน kernel ผ่าน state save, interrupt received, interrupt handler, device driver, context switch จนถึง character received ใน user process จากนั้น user process send character ลูกศรขึ้นผ่าน kernel ไปยัง network adapter แล้ว network adapter มีลูกศรลงกลับมาที่ return from system call ใน user process และส่ง packet sent across network ไปยังฝั่งรับ ฝั่งรับ (receiving system): network adapter เกิด interrupt generated ลงผ่าน state save, interrupt received, interrupt handler, device driver, context switch ไปถึง network daemon จากนั้น network daemon ส่งต่อ (ผ่าน context switch อีกครั้ง) ไปยัง packet received ใน user process</desc>
+<g font-size="11" fill="var(--fg)">
+<rect x="10" y="10" width="360" height="312" fill="none" stroke="var(--info)" stroke-width="2"/><text x="190" y="314" text-anchor="middle" font-size="12">sending system</text>
+<rect x="410" y="10" width="360" height="312" fill="none" stroke="var(--info)" stroke-width="2"/><text x="590" y="314" text-anchor="middle" font-size="12">receiving system</text>
+<rect x="20" y="72" width="340" height="156" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1"/>
+<text x="352" y="88" text-anchor="end" font-size="12">kernel</text>
+<rect x="25" y="204" width="330" height="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1"/><text x="190" y="218" text-anchor="middle" fill="var(--accent)">context switch</text>
+<path d="M10 236 H370" stroke="var(--fg-soft)" stroke-width="1.5" stroke-dasharray="3 3"/>
+<rect x="420" y="72" width="340" height="156" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1"/>
+<text x="752" y="88" text-anchor="end" font-size="12">kernel</text>
+<rect x="425" y="204" width="330" height="20" fill="var(--bg)" stroke="var(--line)" stroke-width="1"/><text x="590" y="218" text-anchor="middle" fill="var(--accent)">context switch</text>
+<path d="M410 236 H770" stroke="var(--fg-soft)" stroke-width="1.5" stroke-dasharray="3 3"/>
+<rect x="20" y="20" width="150" height="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="95" y="37" text-anchor="middle">keyboard character typed</text>
+<rect x="190" y="20" width="170" height="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="275" y="37" text-anchor="middle">network adapter</text>
+<text x="100" y="62">interrupt generated</text>
+<text x="100" y="90" fill="var(--accent)">state save</text><text x="100" y="106">interrupt received</text>
+<rect x="30" y="116" width="150" height="24" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="105" y="132" text-anchor="middle">interrupt handler</text>
+<rect x="30" y="156" width="320" height="24" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="150" y="172" text-anchor="middle">device driver</text>
+<rect x="20" y="242" width="340" height="56" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1"/>
+<text x="30" y="262">character received</text><text x="244" y="262" text-anchor="end">send character</text>
+<rect x="175" y="270" width="100" height="22" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/><text x="225" y="285" text-anchor="middle">user process</text>
+<text x="318" y="262" text-anchor="middle">return from</text><text x="318" y="276" text-anchor="middle">system call</text>
+<path d="M95 46 V244" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#a8)"/>
+<path d="M252 268 V48" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#a8)"/>
+<path d="M318 46 V248" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#a8)"/>
+<path d="M360 33 H418" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#a8b)"/>
+<g font-size="10" text-anchor="middle"><text x="390" y="62">packet</text><text x="390" y="75">sent</text><text x="390" y="88">across</text><text x="390" y="101">network</text></g>
+<rect x="420" y="20" width="170" height="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="505" y="37" text-anchor="middle">network adapter</text>
+<text x="510" y="62">interrupt generated</text>
+<text x="510" y="90" fill="var(--accent)">state save</text><text x="510" y="106">interrupt received</text>
+<rect x="440" y="116" width="150" height="24" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="515" y="132" text-anchor="middle">interrupt handler</text>
+<rect x="440" y="156" width="150" height="24" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="515" y="172" text-anchor="middle">device driver</text>
+<rect x="420" y="250" width="160" height="30" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/><text x="500" y="269" text-anchor="middle">network daemon</text>
+<rect x="600" y="242" width="160" height="56" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1"/><text x="680" y="258" text-anchor="middle">packet received</text>
+<rect x="630" y="268" width="100" height="22" fill="var(--bg)" stroke="var(--line)" stroke-width="1.5"/><text x="680" y="283" text-anchor="middle">user process</text>
+<path d="M505 46 V248" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#a8)"/>
+<path d="M540 250 L610 212 L672 240" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#a8)"/>
+</g>
+<defs><marker id="a8" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--fg)"/></marker><marker id="a8b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--accent)"/></marker></defs>
+</svg>
+<figcaption>ฝั่งส่ง: คีย์บอร์ด → interrupt → state save → interrupt handler → device driver → context switch → user process ได้ตัวอักษร แล้ว send character ลงไปที่ network adapter (ต้องข้าม kernel อีกรอบ) และ return from system call; ฝั่งรับ: network adapter → interrupt → state save → handler → driver → context switch → network daemon → context switch อีกครั้ง → user process ได้ packet — เห็นได้ว่าตัวอักษรเดียวต้องผ่าน interrupt และ context switch หลายครั้ง · สไลด์ 12.47</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: ปัจจัยที่กระทบประสิทธิภาพ I/O",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นปัจจัยที่ทำให้ I/O กดดันประสิทธิภาพของระบบตามสไลด์ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ขนาดตัวอักษรที่แสดงบนหน้าจอ", "why": "ผิด — ไม่เกี่ยวข้องกับปัจจัยด้านประสิทธิภาพ I/O ที่สไลด์ระบุ"},
+        {"t": "การใช้ CPU รันโค้ด device driver และ kernel I/O code", "why": "ถูก — เป็นหนึ่งในปัจจัยที่สไลด์ระบุ"},
+        {"t": "context switch จาก interrupt", "why": "ถูก — เป็นหนึ่งในปัจจัยที่สไลด์ระบุ"},
+        {"t": "network traffic ที่กดดันระบบเป็นพิเศษ", "why": "ถูก — สไลด์ระบุตรงว่า network traffic especially stressful"}
+      ],
+      "correct": [1, 2, 3]
+    }
+  ]
+}</script></div>
+
+<h3 id="s6-2">6.2 วิธีปรับปรุงประสิทธิภาพ</h3>
+<p>สไลด์เสนอแนวทางปรับปรุงประสิทธิภาพ I/O ไว้หลายข้อ</p>
+<ul>
+<li>ลดจำนวน context switch</li>
+<li>ลดการคัดลอกข้อมูล (data copying)</li>
+<li>ลด interrupt โดยใช้การโอนข้อมูลขนาดใหญ่ขึ้น, controller ที่ฉลาดขึ้น หรือใช้ polling แทนในบางจังหวะ</li>
+<li>ใช้ DMA</li>
+<li>ใช้ฮาร์ดแวร์ที่ฉลาดขึ้น (smarter hardware devices)</li>
+<li>ปรับสมดุลระหว่าง CPU, memory, bus และ I/O เพื่อให้ throughput สูงสุด</li>
+<li>ย้าย user-mode process/daemon ไปเป็น kernel thread</li>
+</ul>
+<p>แนวคิดหนึ่งที่อธิบายว่าทำไมงานถึงค่อยๆ ถูกดันลงไปอยู่ใกล้ฮาร์ดแวร์มากขึ้นเรื่อยๆ คือ <strong>Device-Functionality Progression</strong> — เมื่อมี algorithm ใหม่เกิดขึ้น มันอาจเริ่มที่ application code ก่อน แล้วค่อยๆ ถูกย้ายลงไปที่ kernel code, device-driver code, device-controller code (hardware) และสุดท้ายอาจฝังเป็น device code (hardware) เลย</p>
+<ul>
+<li>ยิ่งเวลาผ่านไปหลายรุ่น (increased time/generations) และย้ายลงไปใกล้ฮาร์ดแวร์มากขึ้น ก็ยิ่งมี efficiency สูงขึ้น</li>
+<li>แต่ก็ต้องแลกกับ development cost ที่สูงขึ้น และ abstraction ที่มากขึ้น</li>
+<li>ในทางกลับกัน ยิ่งอยู่ใกล้ application code มากเท่าไร ก็ยิ่งมี flexibility สูงขึ้นเท่านั้น</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ลองนึกถึงฟีเจอร์ตรวจจับใบหน้าในกล้องมือถือ — ตอนเริ่มต้นอาจเป็นแค่โค้ดในแอป (application code) พอฟีเจอร์นี้สำคัญและใช้บ่อยขึ้น ผู้ผลิตก็อาจย้ายให้ทำงานใน driver หรือแม้แต่ฝังเป็นวงจรเฉพาะ (hardware) ในชิปกล้องเลย ทำให้เร็วขึ้นและประหยัดพลังงานกว่า แต่ก็ปรับเปลี่ยนอัลกอริทึมทีหลังได้ยากขึ้นเช่นกัน</p></div>
+<figure>
+<svg viewBox="0 0 540 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dfpTitle dfpDesc">
+<title id="dfpTitle">Device-Functionality Progression</title>
+<desc id="dfpDesc">new algorithm ไหลลงมาผ่านชั้น application code, kernel code, device-driver code, device-controller code (hardware), device code (hardware) ตามลำดับ ลูกศรชี้ลงสี่เส้นทางซ้ายแสดง increased time (generations), efficiency, development cost, abstraction เมื่อเลื่อนลง ลูกศรชี้ขึ้นทางขวาแสดง increased flexibility เมื่อเลื่อนขึ้น</desc>
+<g font-size="12" fill="var(--fg)">
+<rect x="240" y="16" width="220" height="40" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="350" y="40" text-anchor="middle">new algorithm</text>
+<path d="M350 56 V80" stroke="var(--accent)" stroke-width="2" marker-end="url(#a9)"/>
+<rect x="240" y="80" width="220" height="40" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="350" y="104" text-anchor="middle">application code</text>
+<rect x="240" y="120" width="220" height="40" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="350" y="144" text-anchor="middle">kernel code</text>
+<rect x="240" y="160" width="220" height="40" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="350" y="184" text-anchor="middle">device-driver code</text>
+<rect x="240" y="200" width="220" height="40" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="350" y="224" text-anchor="middle">device-controller code (hardware)</text>
+<rect x="240" y="240" width="220" height="40" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="350" y="264" text-anchor="middle">device code (hardware)</text>
+<path d="M40 80 V278" stroke="var(--info)" stroke-width="3" marker-end="url(#a9)"/><text x="54" y="180" text-anchor="middle" font-size="11" transform="rotate(-90 54 180)">increased time (generations)</text>
+<path d="M88 80 V278" stroke="var(--info)" stroke-width="3" marker-end="url(#a9)"/><text x="102" y="180" text-anchor="middle" font-size="11" transform="rotate(-90 102 180)">increased efficiency</text>
+<path d="M136 80 V278" stroke="var(--info)" stroke-width="3" marker-end="url(#a9)"/><text x="150" y="180" text-anchor="middle" font-size="11" transform="rotate(-90 150 180)">increased development cost</text>
+<path d="M184 80 V278" stroke="var(--info)" stroke-width="3" marker-end="url(#a9)"/><text x="198" y="180" text-anchor="middle" font-size="11" transform="rotate(-90 198 180)">increased abstraction</text>
+<path d="M500 278 V82" stroke="var(--info)" stroke-width="3" marker-end="url(#a9)"/><text x="514" y="180" text-anchor="middle" font-size="11" transform="rotate(-90 514 180)">increased flexibility</text>
+</g>
+<defs><marker id="a9" markerWidth="6" markerHeight="6" refX="4" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--info)"/></marker></defs>
+</svg>
+<figcaption>ยิ่งลงไปใกล้ฮาร์ดแวร์ ยิ่งมี efficiency สูงแต่ dev. cost/abstraction สูงตาม; ยิ่งอยู่ใกล้ application ยิ่งมี flexibility สูง · สไลด์ 12.49</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: วิธีปรับปรุงประสิทธิภาพ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตาม Device-Functionality Progression ยิ่ง algorithm ถูกย้ายลงไปใกล้ device code (hardware) มากเท่าไร จะเกิดอะไรตามสไลด์",
+      "options": [
+        {"t": "efficiency และ development cost เพิ่มขึ้น แต่ flexibility ลดลง", "why": "ถูก — สไลด์แสดงว่ายิ่งลงไปใกล้ฮาร์ดแวร์ increased efficiency/dev cost/abstraction แต่ flexibility จะเพิ่มขึ้นเมื่อขึ้นไปทาง application code (ตรงข้าม)"},
+        {"t": "flexibility เพิ่มขึ้นเรื่อยๆ โดยไม่มีข้อแลกเปลี่ยนใดๆ", "why": "ขัดกับภาพที่แสดงว่า flexibility เพิ่มขึ้นเมื่อ 'ขึ้น' ไปทาง application ไม่ใช่ตอนลงไปทาง hardware"},
+        {"t": "development cost ลดลงเสมอเพราะฮาร์ดแวร์ถูกกว่า", "why": "สไลด์แสดงตรงข้าม คือ increased development cost เมื่อลงไปใกล้ฮาร์ดแวร์มากขึ้น"},
+        {"t": "ไม่มีผลต่อ efficiency เลย เพราะเป็นแค่การจัดวางโค้ด", "why": "สไลด์แสดงชัดว่ามีผลต่อ efficiency (increased efficiency เมื่อลงไปใกล้ฮาร์ดแวร์)"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "การย้าย user-mode process หรือ daemon ไปเป็น kernel thread เป็นหนึ่งในแนวทางปรับปรุงประสิทธิภาพที่สไลด์เสนอ",
+      "options": [
+        {"t": "ถูก", "why": "สไลด์ระบุตรงว่า move user-mode processes/daemons to kernel threads เป็นหนึ่งในวิธี improving performance"},
+        {"t": "ผิด", "why": "คำอธิบายนี้ตรงกับสิ่งที่สไลด์ระบุ"}
+      ],
+      "correct": 0
+    }
+  ]
+}</script></div>
+
+<h3 id="s6-3">6.3 เปรียบเทียบ Latency ของ Storage และ Network จริง</h3>
+<p>สไลด์สุดท้ายก่อนจบบทเปรียบเทียบ latency กับ capacity ของอุปกรณ์เก็บข้อมูลกลุ่มต่างๆ บนสองแกน: แกนตั้งคือ capacity (ตั้งแต่ระดับ GB ถึง TB) และแกนนอนคือ latency (ตั้งแต่หน่วย ns ไป µs จนถึง ms)</p>
+<ul>
+<li><strong>Memory Load/Store</strong> — CPU Caches (เร็วสุด, latency ระดับ ns), DRAM DIMM, DIMM NVM (ความจุมากกว่าแต่ latency สูงกว่าเล็กน้อย ยังอยู่ในช่วง ns)</li>
+<li><strong>Storage Read/Write</strong> — PCIe/NVMe NVM, PCIe/NVMe SSD, SAS SSD (กลุ่มนี้อยู่ในช่วง latency ระดับ µs) และ SAS HDD (ช้าที่สุดในกลุ่มนี้ อยู่ในช่วง ms)</li>
+<li><strong>Network Latency</strong> — เป็นแถบที่ทับซ้อนอยู่ในช่วง µs เช่นกัน แสดงว่า network latency อยู่ในระดับใกล้เคียงกับ storage บางประเภท ไม่ใช่ช้ากว่าเสมอไป</li>
+</ul>
+<div class="box note"><p class="box-t"><span class="ico">📌</span> อ่านกราฟนี้อย่างไร</p><p>ภาพต้นฉบับเป็นกราฟแกน log ทั้งสองแกน (latency แนวนอน, capacity แนวตั้ง) แต่ละกลุ่มวาดเป็นวงรีคร่าวๆ ไม่ใช่จุดข้อมูลแม่นยำ บทเรียนนี้วาดใหม่บนแกน log เดียวกันโดยวางวงรีตามตำแหน่งที่อ่านได้จากสไลด์ (ซ้าย=latency ต่ำ ไปขวา=latency สูง, ล่าง=ความจุน้อย ไปบน=ความจุมาก) — ใช้เปรียบเทียบลำดับขนาด (order of magnitude) ไม่ใช่ตัวเลขสเปกจริงของอุปกรณ์แต่ละรุ่น</p></div>
+<figure>
+<svg viewBox="0 0 720 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="perfTitle perfDesc">
+<title id="perfTitle">เปรียบเทียบ latency และ capacity ของ storage</title>
+<desc id="perfDesc">กราฟแกนลอการิทึมที่อ่านตำแหน่งโดยประมาณจากสไลด์ แกนนอนคือ latency จาก 1 ns ไปทาง ms แกนตั้งคือ capacity จากระดับ GB ถึง 10 TB กรอบ Memory Load/Store ทางซ้ายช่วง ns มี CPU caches (ความจุต่ำกว่า 10 GB latency ราว 1–10 ns), DRAM DIMM (ราว 10 GB, หลายสิบ ns), DIMM NVM (ราว 100 GB ถึงเกือบ 1 TB, หลายสิบถึงหลายร้อย ns) กรอบ Storage Read/Write ทางขวามี PCIe/NVMe NVM (ไม่กี่ µs), PCIe/NVMe SSD และ SAS SSD (หลายสิบถึงราว 100 µs, ระดับ TB) และ SAS HDD (ราว 10 ms) แถบ Network Latency อยู่ความจุต่ำสุด กินช่วงราว 1 µs ถึงราว 150 µs</desc>
+<g font-size="11" fill="var(--fg)">
+<rect x="64" y="24" width="238" height="248" fill="none" stroke="var(--info)" stroke-width="1.5"/><text x="186" y="42" text-anchor="middle" font-size="12" fill="var(--ok)">Memory Load/Store</text>
+<rect x="310" y="24" width="368" height="151" fill="none" stroke="var(--info)" stroke-width="1.5"/><text x="494" y="42" text-anchor="middle" font-size="12" fill="var(--ok)">Storage Read/Write</text>
+<path d="M60 272 H710" stroke="var(--accent)" stroke-width="1.5"/><path d="M60 272 V60" stroke="var(--accent)" stroke-width="1.5"/>
+<path d="M70 272 V277" stroke="var(--accent)" stroke-width="1.5"/><text x="70" y="289" text-anchor="middle" font-size="10">1</text>
+<path d="M150 272 V277" stroke="var(--accent)" stroke-width="1.5"/><text x="150" y="289" text-anchor="middle" font-size="10">10</text>
+<path d="M230 272 V277" stroke="var(--accent)" stroke-width="1.5"/><text x="230" y="289" text-anchor="middle" font-size="10">100</text>
+<path d="M310 272 V277" stroke="var(--accent)" stroke-width="1.5"/><text x="310" y="289" text-anchor="middle" font-size="10">1</text>
+<path d="M390 272 V277" stroke="var(--accent)" stroke-width="1.5"/><text x="390" y="289" text-anchor="middle" font-size="10">10</text>
+<path d="M470 272 V277" stroke="var(--accent)" stroke-width="1.5"/><text x="470" y="289" text-anchor="middle" font-size="10">100</text>
+<path d="M550 272 V277" stroke="var(--accent)" stroke-width="1.5"/><text x="550" y="289" text-anchor="middle" font-size="10">1</text>
+<path d="M630 272 V277" stroke="var(--accent)" stroke-width="1.5"/><text x="630" y="289" text-anchor="middle" font-size="10">10</text>
+<text x="190" y="304" text-anchor="middle" font-weight="700">ns</text><text x="430" y="304" text-anchor="middle" font-weight="700">µs</text><text x="630" y="304" text-anchor="middle" font-weight="700">ms</text>
+<path d="M310 294 V308 M550 294 V308" stroke="var(--fg-soft)" stroke-width="1"/>
+<text x="385" y="318" text-anchor="middle" font-size="12">Latency →</text>
+<path d="M55 220 H60" stroke="var(--accent)" stroke-width="1.5"/><text x="52" y="224" text-anchor="end" font-size="10">10 GB</text>
+<path d="M55 170 H60" stroke="var(--accent)" stroke-width="1.5"/><text x="52" y="174" text-anchor="end" font-size="10">100 GB</text>
+<path d="M55 120 H60" stroke="var(--accent)" stroke-width="1.5"/><text x="52" y="124" text-anchor="end" font-size="10">1 TB</text>
+<path d="M55 70 H60" stroke="var(--accent)" stroke-width="1.5"/><text x="52" y="74" text-anchor="end" font-size="10">10 TB</text>
+<text x="14" y="170" text-anchor="middle" font-size="12" transform="rotate(-90 14 170)">Capacity →</text>
+<rect x="76" y="225" width="70" height="39" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="111" y="239" text-anchor="middle" font-size="9">CPU</text><text x="111" y="250" text-anchor="middle" font-size="9">Caches</text>
+<ellipse cx="211" cy="221" rx="23" ry="25" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="211" y="219" text-anchor="middle" font-size="9">DRAM</text><text x="211" y="230" text-anchor="middle" font-size="9">DIMM</text>
+<ellipse cx="233" cy="160" rx="45" ry="29" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/><text x="233" y="158" text-anchor="middle" font-size="9">DIMM</text><text x="233" y="169" text-anchor="middle" font-size="9">NVM</text>
+<ellipse cx="353" cy="133" rx="29" ry="28" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="353" y="125" text-anchor="middle" font-size="9">PCIe/</text><text x="353" y="136" text-anchor="middle" font-size="9">NVMe</text><text x="353" y="147" text-anchor="middle" font-size="9">NVM</text>
+<ellipse cx="431" cy="110" rx="21" ry="29" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="431" y="102" text-anchor="middle" font-size="9">PCIe/</text><text x="431" y="113" text-anchor="middle" font-size="9">NVMe</text><text x="431" y="124" text-anchor="middle" font-size="9">SSD</text>
+<ellipse cx="468" cy="126" rx="19" ry="36" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="468" y="123" text-anchor="middle" font-size="9">SAS</text><text x="468" y="134" text-anchor="middle" font-size="9">SSD</text>
+<ellipse cx="626" cy="116" rx="20" ry="31" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="626" y="113" text-anchor="middle" font-size="9">SAS</text><text x="626" y="124" text-anchor="middle" font-size="9">HDD</text>
+<rect x="310" y="225" width="174" height="39" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.5"/><text x="397" y="249" text-anchor="middle">Network Latency</text>
+</g>
+</svg>
+<figcaption>แกนทั้งสองเป็น log scale ตำแหน่งแต่ละกลุ่มอ่านจากสไลด์โดยประมาณ: Memory Load/Store อยู่ในช่วง ns, Storage Read/Write ส่วนใหญ่อยู่ช่วง µs ยกเว้น SAS HDD ที่อยู่ช่วง ms, แถบ Network Latency อยู่ที่ความจุต่ำสุดและกินช่วงราว 1–150 µs ซึ่งทับกับช่วงของ storage แบบ flash · สไลด์ 12.50</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "เช็กความเข้าใจ: Latency ของ Storage และ Network",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "จากภาพเปรียบเทียบ อุปกรณ์ใดอยู่ในช่วง latency ระดับ ms (ช้าที่สุดในกลุ่ม storage ที่แสดง)",
+      "options": [
+        {"t": "PCIe/NVMe NVM", "why": "PCIe/NVMe NVM อยู่ในกลุ่ม storage ที่ latency ระดับ µs ไม่ใช่ ms"},
+        {"t": "SAS SSD", "why": "SAS SSD อยู่ในกลุ่ม storage ที่ latency ระดับ µs เช่นกัน ไม่ใช่ ms"},
+        {"t": "SAS HDD", "why": "ถูก — SAS HDD เป็นตัวเดียวในกลุ่มที่แสดงว่าอยู่ในช่วง latency ระดับ ms ซึ่งช้าที่สุด"},
+        {"t": "DRAM DIMM", "why": "DRAM DIMM อยู่ในกลุ่ม Memory Load/Store ที่ latency ระดับ ns ซึ่งเร็วมาก ไม่ใช่ ms"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "จากภาพ Network Latency อยู่ในช่วงเดียวกับ latency ระดับ µs ซึ่งใกล้เคียงกับ storage แบบ flash บางประเภท ไม่ใช่ว่า network ช้ากว่า storage เสมอไป",
+      "options": [
+        {"t": "ถูก", "why": "แถบ Network Latency ในภาพทับซ้อนอยู่ในช่วง µs เดียวกับ PCIe/NVMe SSD และ SAS SSD"},
+        {"t": "ผิด", "why": "คำอธิบายนี้ตรงกับตำแหน่งของแถบ Network Latency ในภาพ"}
+      ],
+      "correct": 0
+    }
+  ]
+}</script></div>
+
+<div class="box recap"><p class="box-t"><span class="ico">✅</span> ปิดบทที่ 12</p><p>บทนี้ไล่ตั้งแต่ฮาร์ดแวร์ I/O ระดับต่ำสุด (port/bus/controller/register, polling/interrupt/DMA) ขึ้นไปจนถึงมุมมองของแอปพลิเคชัน (application I/O interface, blocking/nonblocking/async) แล้วเจาะลึกบริการทั้งหมดที่ kernel I/O subsystem จัดให้ ก่อนไล่ life cycle ของคำขอ I/O หนึ่งคำขอแบบครบวงจร ปิดท้ายด้วย STREAMS และแนวทางปรับปรุงประสิทธิภาพ ซึ่งเชื่อมโยงไปถึงเรื่อง storage latency ที่จะพบอีกครั้งเวลาพูดถึงการออกแบบระบบจริง</p></div>
+<div class="box note"><p class="box-t"><span class="ico">📎</span> ที่มา</p><p>เรียบเรียงจากสไลด์ <code>ch12.pdf</code> ทั้ง 51 หน้า ภาพประกอบทั้งหมดวาดใหม่เป็น SVG ตามสัดส่วน/ตัวเลขจริงบนสไลด์เพื่อช่วยอธิบายเนื้อหา</p><p><a href="lesson-11.html">← กลับบทที่ 11: Mass-Storage Systems</a> · <a href="index.html">กลับสารบัญรวม</a></p></div>
+
+<h2 id="sfinal">แบบฝึกหัดท้ายบท</h2>
+<p>ทบทวนภาพรวมทั้งบทด้วยชุดคำถามผสมด้านล่าง ครอบคลุมตั้งแต่ฮาร์ดแวร์ I/O จนถึง performance</p>
+<div class="quiz" data-quiz><script type="application/json">{
+  "title": "แบบฝึกหัดท้ายบทที่ 12: I/O Systems",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุการณ์ใดต่อไปนี้ตรงกับการทำงานของ polling มากที่สุด",
+      "options": [
+        {"t": "CPU วนอ่าน busy bit จาก status register ซ้ำๆ จนกว่าจะเป็น 0 ก่อนเริ่มโอนข้อมูล", "why": "ถูก — นี่คือขั้นตอนแรกของ polling ตามสไลด์ (busy-wait cycle)"},
+        {"t": "อุปกรณ์กระตุก interrupt-request line เพื่อบอก CPU ว่าพร้อมแล้ว", "why": "นี่คือกลไกของ interrupt ไม่ใช่ polling"},
+        {"t": "DMA controller โอนข้อมูลแทน CPU โดยตรง", "why": "นี่คือกลไกของ DMA ไม่ใช่ polling"},
+        {"t": "STREAM module ส่ง message ผ่าน read/write queue", "why": "นี่คือกลไกของ STREAMS ไม่ใช่ polling"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "memory-mapped I/O คือการแมป data และ command register ของอุปกรณ์เข้ากับ address space เดียวกับหน่วยความจำ เหมาะกับอุปกรณ์ที่ต้องการ address space ขนาดใหญ่",
+      "options": [
+        {"t": "ถูก", "why": "ตรงกับนิยามในสไลด์: device data and command registers mapped to processor address space, especially for large address spaces"},
+        {"t": "ผิด", "why": "คำอธิบายนี้ตรงกับนิยาม memory-mapped I/O ในสไลด์"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นบริการที่ kernel I/O subsystem จัดให้ตามสไลด์ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "scheduling คำขอ I/O ผ่าน per-device queue", "why": "ถูก — เป็นหนึ่งในบริการที่สไลด์ระบุ"},
+        {"t": "กำหนดจำนวน process สูงสุดที่ระบบอนุญาตให้รันพร้อมกัน", "why": "ผิด — เป็นหน้าที่ของ process scheduler ไม่ใช่บริการของ kernel I/O subsystem ตามสไลด์"},
+        {"t": "buffering เพื่อรับมือ speed/size mismatch", "why": "ถูก — เป็นหนึ่งในบริการที่สไลด์ระบุ"},
+        {"t": "กำหนดราคาขายของอุปกรณ์ I/O แต่ละรุ่น", "why": "ผิด — ไม่ใช่บริการของ kernel I/O subsystem ตามสไลด์"}
+      ],
+      "correct": [0, 2]
+    },
+    {
+      "type": "num",
+      "q": "จากแผนภาพ DMA transfer ในสไลด์ 12.18 (ข้อความกำกับหมายเลข 1–5) ขั้นตอนที่ DMA controller ขัดจังหวะ (interrupt) CPU เพื่อบอกว่าการโอนเสร็จ คือขั้นตอนที่เท่าไร",
+      "answer": 5,
+      "tol": 0,
+      "unit": "ขั้น",
+      "explain": "ขั้นที่ 5 คือ \"when c = 0, DMA interrupts CPU to signal transfer completion\" ตามสไลด์",
+      "wrongHint": "ไล่ลำดับ: 1 driver รับคำสั่ง 2 driver สั่ง controller 3 controller เริ่ม DMA 4 DMA โอนข้อมูลลด c ลงเรื่อยๆ 5 เมื่อ c=0 จึง interrupt"
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายความแตกต่างระหว่าง blocking และ asynchronous I/O ได้ถูกต้องที่สุด",
+      "options": [
+        {"t": "blocking ให้ process ทำงานต่อพร้อม I/O ส่วน asynchronous พัก process ไว้จนกว่า I/O จะเสร็จ", "why": "สลับความหมายกัน — ที่ถูกคือ blocking พัก process ไว้ ส่วน asynchronous ให้ process ทำงานต่อได้"},
+        {"t": "blocking พัก process ไว้จนกว่า I/O จะเสร็จ ส่วน asynchronous ให้ process ทำงานต่อไปพร้อม I/O และรอสัญญาณเมื่อเสร็จ", "why": "ถูก — ตรงกับนิยามทั้งสองแบบในสไลด์"},
+        {"t": "ทั้งสองแบบเหมือนกันทุกประการ ต่างกันแค่ชื่อเรียก", "why": "ทั้งสองแบบมีพฤติกรรมต่างกันชัดเจนตามที่สไลด์อธิบาย"},
+        {"t": "blocking ใช้กับ network device เท่านั้น ส่วน asynchronous ใช้กับ block device เท่านั้น", "why": "สไลด์ไม่ได้จำกัดว่าแต่ละแบบใช้ได้กับอุปกรณ์ชนิดใดชนิดหนึ่งเท่านั้น"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "แนวคิด Device-Functionality Progression อธิบายอะไร",
+      "options": [
+        {"t": "การที่ algorithm ใหม่มักเริ่มจาก application code แล้วค่อยๆ ถูกย้ายลงไปใกล้ฮาร์ดแวร์มากขึ้นเมื่อเวลาผ่านไป แลกกับ efficiency ที่เพิ่มขึ้นแต่ flexibility ที่ลดลง", "why": "ถูก — ตรงกับแผนภาพและคำอธิบายในสไลด์"},
+        {"t": "การเพิ่มจำนวนอุปกรณ์ I/O ในเครื่องเดียวให้มากที่สุด", "why": "ไม่เกี่ยวกับแนวคิด Device-Functionality Progression ที่สไลด์อธิบาย"},
+        {"t": "การเปลี่ยน block device ให้กลายเป็น character device เพื่อเพิ่มความเร็ว", "why": "ไม่เกี่ยวข้องกับแนวคิดนี้เลย"},
+        {"t": "การลด I/O port address space ให้เล็กลงเรื่อยๆ", "why": "ไม่ใช่สิ่งที่ Device-Functionality Progression อธิบาย"}
+      ],
+      "correct": 0
+    }
+  ]
+}</script></div>
+
+</div></main></div>
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body></html>

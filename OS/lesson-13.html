@@ -1,0 +1,2117 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 13: File-System Interface — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2 id="toc-title">สารบัญ — บทที่ 13</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">ch13.pdf 40 หน้า<br>Silberschatz, Galvin &amp; Gagne, 10th Ed. ©2018</div>
+</nav>
+<main><div class="wrap">
+<h1>บทที่ 13: File-System Interface</h1>
+<p class="subtitle">มองไฟล์และไดเรกทอรีจากมุมของผู้ใช้/โปรแกรมเมอร์ — สิ่งที่ระบบปฏิบัติการเสนอให้เราใช้งานไฟล์ได้ ก่อนจะลงลึกวิธีการจัดเก็บจริงในบทถัดไป</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>ch13.pdf</code> ทั้ง 40 หน้า · วิชา 01204332 Operating Systems · อ้างอิง Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018</p>
+<div class="box note"><p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p><p>อ่านทีละหัวข้อ ดูภาพประกอบ แล้วลองตอบคำถามสั้นๆ ก่อนเลื่อนต่อ บทเรียนเรียบเรียงสาระจากสไลด์ครบทุกหน้า เลขหน้าในคำอธิบายช่วยให้ย้อนตรวจต้นฉบับได้ บทนี้เน้น "อินเทอร์เฟซ" ของไฟล์ ยังไม่ใช่การจัดสรรพื้นที่ดิสก์จริง (เรื่องนั้นอยู่บทที่ 14 File-System Implementation)</p></div>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p><ul>
+<li>อธิบายไฟล์ในมุมมองเชิงตรรกะ (attribute, operation) และมุมมองที่ระบบปฏิบัติการต้องจัดการ (open-file table, lock) ได้</li>
+<li>เลือกวิธีการเข้าถึงไฟล์ (sequential/direct/index) ให้เหมาะกับลักษณะการใช้งานได้</li>
+<li>อธิบายโครงสร้างดิสก์/พาร์ทิชัน/วอลุ่ม และรูปแบบไดเรกทอรีทั้งห้าแบบ พร้อมข้อดี-ข้อเสียของแต่ละแบบได้</li>
+<li>อธิบายกลไกการป้องกันไฟล์แบบ access list และแบบกลุ่ม (UNIX rwx) พร้อมคำนวณเลขฐานแปดของสิทธิ์ได้</li>
+</ul></div>
+
+<h2 id="s1"><span class="num">1.</span> แนวคิดเรื่องไฟล์</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>เข้าใจว่า "ไฟล์" ในสายตาของ OS คือหน่วยเก็บข้อมูลเชิงตรรกะที่ต่อเนื่องกัน (contiguous logical address space) ไม่ใช่ก้อนข้อมูลดิบบนดิสก์ตรงๆ และรู้จักสองหมวดใหญ่ของเนื้อหาไฟล์</p></div>
+<p class="srcline">Chapter 13: File-System Interface · หัวข้อนี้เรียบเรียงจากสไลด์หน้า 4 (สไลด์พิมพ์เลข 13.4); อ้างอิง Silberschatz, Galvin &amp; Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018 · วิชา 01204332 Operating Systems</p>
+
+<h3 id="s1-1">1.1 ไฟล์คืออะไรในสายตาของ OS</h3>
+<p>ไฟล์ (file) คือพื้นที่ที่อยู่เชิงตรรกะ (logical address space) ที่ต่อเนื่องกัน — โปรแกรมมองไฟล์เป็นสายข้อมูลยาวต่อเนื่อง โดยไม่ต้องรู้ว่าจริงๆ แล้วข้อมูลถูกกระจายเก็บอยู่ที่ block ไหนบ้างบนดิสก์ (เรื่องการแมประหว่าง logical block กับตำแหน่งจริงเป็นหน้าที่ของบทถัดไป)</p>
+<ul>
+<li><strong>ใครเป็นคนกำหนดเนื้อหาข้างในไฟล์?</strong> ผู้สร้างไฟล์ (file's creator) เป็นผู้กำหนดความหมายของเนื้อหา ไม่ใช่ OS</li>
+<li>ไฟล์แบ่งได้เป็น 2 ประเภทใหญ่ตามเนื้อหา
+  <ul>
+    <li><strong>Data</strong> — ข้อมูล แบ่งย่อยเป็นตัวเลข (numeric), ตัวอักษร (character), ไบนารี (binary)</li>
+    <li><strong>Program</strong> — โปรแกรม (เช่นไฟล์ executable)</li>
+  </ul>
+</li>
+<li>ไฟล์มีได้หลายชนิดย่อยตามที่ผู้สร้างกำหนด เช่น text file, source file, executable file</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ลองนึกภาพไฟล์เป็น "ม้วนเทปยาว" ที่มีจุดเริ่มต้นและจุดจบชัดเจน โปรแกรมที่อ่านไฟล์ไม่จำเป็นต้องรู้ว่าเทปม้วนนี้ถูกตัดเก็บเป็นชิ้นๆ กระจายอยู่ในลิ้นชักไหนบ้าง — นั่นคือหน้าที่ของ OS และระบบไฟล์ที่ซ่อนความซับซ้อนไว้เบื้องหลัง ผู้ใช้เห็นแค่ "เทปยาวต่อเนื่อง" เท่านั้น</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: แนวคิดไฟล์",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "OS มองไฟล์เป็น contiguous logical address space โดยไม่สนใจว่าจริงๆ ข้อมูลกระจายอยู่ที่ใดบนดิสก์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "สไลด์ระบุไฟล์เป็นพื้นที่ตรรกะต่อเนื่อง ส่วนตำแหน่งจริงเป็นเรื่องของการจัดสรรพื้นที่"
+        },
+        {
+          "t": "ผิด",
+          "why": "นี่คือนิยามตรงตามสไลด์ ไม่ใช่ข้อความที่ผิด"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ใครเป็นผู้กำหนดความหมาย/รูปแบบเนื้อหาภายในไฟล์ตามสไลด์?",
+      "options": [
+        {
+          "t": "ผู้สร้างไฟล์ (creator)",
+          "why": "สไลด์ระบุตรงๆ ว่า contents defined by file's creator"
+        },
+        {
+          "t": "ระบบปฏิบัติการเสมอ",
+          "why": "OS จัดการที่เก็บและ metadata แต่ไม่ได้กำหนดความหมายเนื้อหาภายใน"
+        },
+        {
+          "t": "ฮาร์ดแวร์ดิสก์ควบคุมคอลเลอร์",
+          "why": "ตัวควบคุมดิสก์เกี่ยวกับการอ่านเขียนระดับต่ำ ไม่เกี่ยวกับความหมายเนื้อหา"
+        },
+        {
+          "t": "ผู้ดูแลระบบ (system administrator) เท่านั้น",
+          "why": "แอดมินดูแลสิทธิ์และระบบ ไม่ใช่ผู้กำหนดความหมายเนื้อหาไฟล์"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้</p><ul>
+<li>ไฟล์ = logical address space ต่อเนื่อง ไม่ใช่ตำแหน่งจริงบนดิสก์</li>
+<li>ผู้สร้างไฟล์กำหนดเนื้อหา แบ่งได้เป็น data (numeric/character/binary) และ program</li>
+</ul></div>
+
+<h2 id="s2"><span class="num">2.</span> แอตทริบิวต์และการดำเนินการกับไฟล์</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>รู้ว่าไฟล์แต่ละไฟล์พกข้อมูลเกี่ยวกับตัวเอง (attribute) อะไรบ้าง ดำเนินการอะไรกับไฟล์ได้บ้าง และเมื่อไฟล์ถูกเปิดใช้งาน OS ต้องเก็บอะไรไว้ในหน่วยความจำเพื่อให้ทำงานได้เร็วและปลอดภัย รวมถึงกลไก lock กันการเขียนชนกัน</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 5-12 (สไลด์พิมพ์เลข 13.5-13.12)</p>
+
+<h3 id="s2-1">2.1 แอตทริบิวต์ของไฟล์ (File Attributes)</h3>
+<p>ไฟล์ทุกไฟล์ไม่ได้มีแค่เนื้อหา แต่ยังมีข้อมูลกำกับ (metadata) แนบอยู่ด้วย ข้อมูลกำกับพวกนี้ถูกเก็บไว้ในโครงสร้างไดเรกทอรี (directory structure) บนดิสก์ ไม่ใช่ปนอยู่ในเนื้อหาไฟล์เอง</p>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>เทียบกับหนังสือในห้องสมุด ตัวเล่มหนังสือคือเนื้อหาไฟล์ ส่วนบัตรรายการที่บอกชื่อเรื่อง เลขหมู่ วันที่เข้าห้องสมุด คือแอตทริบิวต์ที่แยกเก็บต่างหากจากตัวเล่ม เวลาค้นหาหนังสือ บรรณารักษ์ดูบัตรรายการก่อน ไม่ต้องเปิดหนังสือทุกเล่มทีละเล่ม</p></div>
+<ul>
+<li><strong>Name</strong> - ชื่อไฟล์ เป็นข้อมูลเดียวที่เก็บในรูปแบบที่มนุษย์อ่านเข้าใจได้ (human-readable form)</li>
+<li><strong>Identifier</strong> - แท็กตัวเลขที่ไม่ซ้ำกัน ใช้ระบุไฟล์ภายในระบบไฟล์นั้นๆ</li>
+<li><strong>Type</strong> - จำเป็นสำหรับระบบที่รองรับไฟล์หลายชนิด</li>
+<li><strong>Location</strong> - พอยน์เตอร์ชี้ไปยังตำแหน่งของไฟล์บนอุปกรณ์</li>
+<li><strong>Size</strong> - ขนาดปัจจุบันของไฟล์</li>
+<li><strong>Protection</strong> - ควบคุมว่าใครอ่าน เขียน หรือรันไฟล์ได้บ้าง</li>
+<li><strong>Time, date, user identification</strong> - ข้อมูลสำหรับการป้องกัน ความปลอดภัย และตรวจสอบการใช้งาน</li>
+</ul>
+<p>สไลด์ยังระบุว่ามีความหลากหลายอีกมาก (many variations) เช่น extended file attribute อย่าง checksum ของไฟล์ก็นับเป็นแอตทริบิวต์ได้เช่นกัน</p>
+<p>ตัวอย่างจริงจากสไลด์ (หน้า 6): หน้าต่าง File Info บน Mac OS X ของไฟล์ <code>11.tex</code> แสดงขนาด 111 KB วันที่สร้าง/แก้ไข และตาราง Sharing &amp; Permissions ที่ระบุสิทธิ์ของผู้ใช้แต่ละคน เช่น greg อ่าน-เขียนได้ staff อ่านได้อย่างเดียว everyone ไม่มีสิทธิ์เข้าถึง - เป็นตัวอย่างรูปธรรมของแอตทริบิวต์ name/size/time/protection ที่รวมกันอยู่ในหน้าต่างเดียว</p>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: แอตทริบิวต์ไฟล์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แอตทริบิวต์ไฟล์ตัวไหนที่เป็นข้อมูลเดียวที่เก็บในรูปแบบให้มนุษย์อ่านเข้าใจได้โดยตรง",
+      "options": [
+        {
+          "t": "Identifier",
+          "why": "Identifier เป็นแท็กตัวเลข ไม่ใช่รูปแบบที่มนุษย์อ่านโดยตรง"
+        },
+        {
+          "t": "Name",
+          "why": "สไลด์ระบุ Name เป็นข้อมูลเดียวที่อยู่ในรูปแบบ human-readable"
+        },
+        {
+          "t": "Location",
+          "why": "Location เป็นพอยน์เตอร์ชี้ตำแหน่งบนอุปกรณ์ ไม่ใช่รูปแบบมนุษย์อ่าน"
+        },
+        {
+          "t": "Protection",
+          "why": "Protection ควบคุมสิทธิ์การเข้าถึง ไม่ใช่ข้อมูลรูปแบบมนุษย์อ่านโดยตรง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้ถูกจัดเป็นแอตทริบิวต์ของไฟล์ตามสไลด์ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Size (ขนาดไฟล์ปัจจุบัน)",
+          "why": "อยู่ในรายการแอตทริบิวต์ตรงๆ"
+        },
+        {
+          "t": "Checksum แบบ extended attribute",
+          "why": "สไลด์ระบุว่ามีความหลากหลาย รวมถึง extended file attribute เช่น checksum"
+        },
+        {
+          "t": "Time/date/user identification",
+          "why": "อยู่ในรายการแอตทริบิวต์สำหรับ protection/security/usage monitoring"
+        },
+        {
+          "t": "ค่าตัวแปรภายในโค้ดโปรแกรมที่ไฟล์นั้นเก็บอยู่",
+          "why": "นี่คือเนื้อหาข้างในไฟล์ ไม่ใช่ metadata ที่เก็บแยกในโครงสร้างไดเรกทอรี"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ]
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s2-2">2.2 การดำเนินการพื้นฐานกับไฟล์ (File Operations)</h3>
+<p>OS จัดหากริยาพื้นฐานให้โปรแกรมเรียกใช้จัดการไฟล์ผ่านระบบเรียก (system call) การเข้าใจกริยาพวกนี้ช่วยให้เห็นภาพว่าเวลาเราสั่งเปิดไฟล์ จริงๆ แล้วมีอะไรเกิดขึ้นเบื้องหลัง</p>
+<ul>
+<li><strong>Create</strong> - สร้างไฟล์ใหม่</li>
+<li><strong>Write</strong> - เขียนข้อมูล ณ ตำแหน่ง write pointer</li>
+<li><strong>Read</strong> - อ่านข้อมูล ณ ตำแหน่ง read pointer</li>
+<li><strong>Reposition within file</strong> - เรียกอีกชื่อว่า seek คือการขยับตำแหน่งพอยน์เตอร์ภายในไฟล์</li>
+<li><strong>Delete</strong> - ลบไฟล์</li>
+<li><strong>Truncate</strong> - ตัดเนื้อหาไฟล์ทิ้งแต่คงแอตทริบิวต์อื่นไว้ ขนาดกลายเป็นศูนย์</li>
+<li><strong>Open (Fi)</strong> - ค้นหา entry ของไฟล์ Fi ในโครงสร้างไดเรกทอรีบนดิสก์ แล้วย้ายเนื้อหาของ entry นั้นเข้าหน่วยความจำ</li>
+<li><strong>Close (Fi)</strong> - ย้อนกลับ: ย้ายเนื้อหาของ entry Fi ในหน่วยความจำกลับไปเก็บที่โครงสร้างไดเรกทอรีบนดิสก์</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ทำไมต้องมี Open/Close แยกจาก Read/Write</p><p>สังเกตว่า Open และ Close ทำหน้าที่ย้ายข้อมูลกำกับไฟล์ระหว่างดิสก์กับหน่วยความจำ ไม่ใช่ย้ายเนื้อหาไฟล์ทั้งหมด เหตุผลคือการอ่าน entry จากดิสก์ทุกครั้งที่จะ read/write จะช้ามาก จึงต้องแคชข้อมูลตำแหน่ง/สิทธิ์ของไฟล์ไว้ในหน่วยความจำระหว่างที่ไฟล์เปิดอยู่ ซึ่งนำไปสู่แนวคิด open-file table ในหัวข้อถัดไป</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: File Operations",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "การ seek ตรงกับปฏิบัติการใดในรายการของสไลด์",
+      "options": [
+        {
+          "t": "Truncate",
+          "why": "Truncate คือการตัดเนื้อหาทิ้งให้ขนาดเป็นศูนย์ ไม่ใช่การขยับตำแหน่งอ่าน/เขียน"
+        },
+        {
+          "t": "Create",
+          "why": "Create คือการสร้างไฟล์ใหม่ ไม่เกี่ยวกับการขยับตำแหน่งพอยน์เตอร์"
+        },
+        {
+          "t": "Reposition within file",
+          "why": "สไลด์ระบุตรงๆ ว่า Reposition within file - seek"
+        },
+        {
+          "t": "Close",
+          "why": "Close คือการย้ายข้อมูล entry กลับดิสก์ ไม่ใช่การขยับตำแหน่งภายในไฟล์"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Open(Fi) คือการย้ายเนื้อหา entry ของไฟล์ Fi จากโครงสร้างไดเรกทอรีบนดิสก์เข้าสู่หน่วยความจำ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ตรงตามนิยาม Open ในสไลด์ทุกประการ"
+        },
+        {
+          "t": "ผิด",
+          "why": "นี่คือคำนิยามที่ถูกต้องของ Open ตามสไลด์ ไม่ใช่ข้อความที่ผิด"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s2-3">2.3 ไฟล์ที่เปิดอยู่ (Open Files) และตารางไฟล์เปิด</h3>
+<p>เมื่อไฟล์ถูกเปิด OS ต้องจัดการข้อมูลหลายชิ้นพร้อมกันเพื่อให้การอ่าน/เขียนไฟล์ที่เปิดค้างไว้ทำงานถูกต้องและเร็ว สไลด์ระบุว่าต้องมีข้อมูลดังนี้เพื่อจัดการไฟล์ที่เปิดอยู่</p>
+<ul>
+<li><strong>Open-file table</strong> - ตารางที่ติดตามไฟล์ที่เปิดอยู่ทั้งหมด</li>
+<li><strong>File pointer</strong> - พอยน์เตอร์ชี้ตำแหน่งอ่าน/เขียนล่าสุด แยกต่างหากต่อโปรเซสที่เปิดไฟล์นั้นอยู่ เพราะสองโปรเซสอาจเปิดไฟล์เดียวกันแต่กำลังอ่านคนละตำแหน่ง</li>
+<li><strong>File-open count</strong> - ตัวนับจำนวนครั้งที่ไฟล์ถูกเปิดอยู่ ใช้ตัดสินใจว่าเมื่อไหร่จะเอาข้อมูลออกจาก open-file table ได้ คือตอนที่โปรเซสสุดท้ายปิดไฟล์นั้นไปแล้ว</li>
+<li><strong>Disk location of the file</strong> - แคชข้อมูลตำแหน่งบนดิสก์ไว้ ไม่ต้องอ่านซ้ำทุกครั้ง</li>
+<li><strong>Access rights</strong> - ข้อมูลโหมดการเข้าถึง แยกต่างหากต่อโปรเซส</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ลองนึกภาพร้านหนังสือที่มีลูกค้าสองคนหยิบหนังสือเล่มเดียวกัน (ไฟล์เดียวกัน) ไปอ่านคนละมุม แต่ละคนมีที่คั่นหนังสือของตัวเอง คือ file pointer แยกต่อโปรเซส บอกว่าตัวเองอ่านถึงหน้าไหนแล้ว ส่วนร้านหนังสือ (OS) แค่จดว่าตอนนี้หนังสือเล่มนี้ถูกหยิบไปกี่คน คือ file-open count เพื่อรู้ว่าเมื่อไหร่จะเอาหนังสือกลับเข้าชั้นได้</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Open Files",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใด file pointer จึงต้องเก็บแยกต่อโปรเซส ไม่ใช่เก็บรวมไว้ที่เดียวสำหรับไฟล์นั้น",
+      "options": [
+        {
+          "t": "เพราะไฟล์แต่ละไฟล์มีขนาดไม่เท่ากัน",
+          "why": "ขนาดไฟล์เป็นแอตทริบิวต์ ไม่เกี่ยวกับเหตุผลที่ต้องแยก pointer ต่อโปรเซส"
+        },
+        {
+          "t": "เพราะ OS ต้องการประหยัดหน่วยความจำ",
+          "why": "การแยก pointer ต่อโปรเซสใช้หน่วยความจำเพิ่ม ไม่ใช่การประหยัด"
+        },
+        {
+          "t": "เพราะดิสก์อ่านได้ทีละโปรเซสเท่านั้น",
+          "why": "หลายโปรเซสอ่านไฟล์เดียวกันพร้อมกันได้ ประเด็นอยู่ที่ตำแหน่งอ่านของแต่ละโปรเซส"
+        },
+        {
+          "t": "เพราะแต่ละโปรเซสอาจกำลังอ่าน/เขียนอยู่คนละตำแหน่งในไฟล์เดียวกัน",
+          "why": "ตรงตามเหตุผลที่สไลด์ระบุ per process ที่เปิดไฟล์นั้น"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "num",
+      "q": "โปรเซส A และ B เปิดไฟล์เดียวกัน (file-open count เริ่มจาก 0) แล้วโปรเซส C ก็เปิดไฟล์เดิมอีก จากนั้น A ปิดไฟล์ ตอนนี้ file-open count มีค่าเท่าใด",
+      "answer": 2,
+      "tol": 0,
+      "unit": "ครั้ง",
+      "explain": "เปิด 3 ครั้ง (A, B, C) แล้วปิดไป 1 ครั้ง (A) เหลือ 3-1 = 2",
+      "wrongHint": "อย่าลืมนับว่ามีการเปิดทั้งหมด 3 ครั้งก่อนจะมีการปิด 1 ครั้ง"
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s2-4">2.4 การล็อกไฟล์ (File Locking)</h3>
+<p>ระบบปฏิบัติการและระบบไฟล์บางระบบเปิดให้ล็อกไฟล์เพื่อไกล่เกลี่ยการเข้าถึงพร้อมกันจากหลายโปรเซส แนวคิดนี้คล้ายกับ reader-writer lock ที่เคยเรียนมาก่อน</p>
+<ul>
+<li><strong>Shared lock</strong> - คล้าย reader lock หลายโปรเซสถือครองพร้อมกันได้</li>
+<li><strong>Exclusive lock</strong> - คล้าย writer lock ถือครองได้ทีละโปรเซสเท่านั้น</li>
+</ul>
+<p>Lock มี 2 รูปแบบการบังคับใช้ (mediation) ที่ต่างกันโดยพื้นฐาน</p>
+<ul>
+<li><strong>Mandatory</strong> - OS ปฏิเสธการเข้าถึงโดยอัตโนมัติตาม lock ที่ถืออยู่และที่ขอมา ไม่ว่าโปรแกรมจะตรวจสอบเองหรือไม่</li>
+<li><strong>Advisory</strong> - โปรแกรมสามารถตรวจสอบสถานะ lock เองได้ แต่ต้องร่วมมือตัดสินใจเองว่าจะทำอย่างไร OS ไม่บังคับ</li>
+</ul>
+<div class="box warn"><p class="box-t"><span class="ico">⚠️</span> ข้อควรระวัง</p><p>Advisory lock ทำงานได้ก็ต่อเมื่อทุกโปรแกรมที่เข้าถึงไฟล์นั้นให้ความร่วมมือตรวจสอบ lock ก่อนเขียนเสมอ หากมีโปรแกรมใดโปรแกรมหนึ่งไม่ตรวจสอบ ไม่ร่วมมือ ก็ยังเขียนทับไฟล์ได้ตามปกติ ต่างจาก mandatory lock ที่ OS บังคับปฏิเสธให้เองโดยอัตโนมัติ</p></div>
+<p>ตัวอย่างโค้ดจากสไลด์ (หน้า 11-12) แสดงการใช้ File Locking ผ่าน Java NIO API เปิดไฟล์ด้วย RandomAccessFile แล้วดึง FileChannel ออกมาล็อก</p>
+<ul>
+<li>โค้ดประกาศค่าคงที่ <code>EXCLUSIVE = false</code> และ <code>SHARED = true</code> เพราะพารามิเตอร์ตัวที่สามของ <code>lock()</code> คือแฟล็ก "shared" (true = shared lock, false = exclusive lock)</li>
+<li><code>ch.lock(0, raf.length()/2, EXCLUSIVE)</code> - ล็อกครึ่งแรกของไฟล์แบบ exclusive เพื่อแก้ไขข้อมูล แล้วปลดด้วย <code>exclusiveLock.release()</code></li>
+<li><code>ch.lock(raf.length()/2+1, raf.length(), SHARED)</code> - ล็อกครึ่งหลังของไฟล์แบบ shared เพื่ออ่านข้อมูล แล้วปลดด้วย <code>sharedLock.release()</code></li>
+<li>โค้ดห่อด้วย try-catch-finally เพื่อรับประกันว่า lock ทั้งสองจะถูกปลด (release) เสมอแม้เกิด IOException ระหว่างทาง ป้องกัน deadlock จาก lock ที่ค้างอยู่</li>
+</ul>
+<figure>
+<svg viewBox="0 0 700 210" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="lockTitle lockDesc">
+<title id="lockTitle">Shared lock กับ Exclusive lock บนไฟล์เดียวกัน</title>
+<desc id="lockDesc">ไฟล์แบ่งครึ่งซ้าย-ขวา ครึ่งซ้ายถูกล็อกแบบ exclusive มีโปรเซสเดียวเข้าถึงได้ ครึ่งขวาถูกล็อกแบบ shared มีหลายโปรเซสอ่านพร้อมกันได้</desc>
+<rect x="30" y="30" width="300" height="70" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2"/>
+<text x="180" y="55" text-anchor="middle" fill="var(--fg)" font-size="14">exclusive lock (ครึ่งแรก)</text>
+<text x="180" y="78" text-anchor="middle" fill="var(--fg)" font-size="12">เขียนได้ 1 โปรเซสเท่านั้น</text>
+<rect x="370" y="30" width="300" height="70" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="520" y="55" text-anchor="middle" fill="var(--fg)" font-size="14">shared lock (ครึ่งหลัง)</text>
+<text x="520" y="78" text-anchor="middle" fill="var(--fg)" font-size="12">อ่านพร้อมกันได้หลายโปรเซส</text>
+<g fill="var(--accent)"><circle cx="120" cy="140" r="10"/><text x="120" y="165" text-anchor="middle" fill="var(--fg)" font-size="12">P1 (เขียน)</text></g>
+<g fill="var(--info)"><circle cx="470" cy="140" r="10"/><text x="470" y="165" text-anchor="middle" fill="var(--fg)" font-size="12">P2 (อ่าน)</text><circle cx="570" cy="140" r="10"/><text x="570" y="165" text-anchor="middle" fill="var(--fg)" font-size="12">P3 (อ่าน)</text></g>
+<line x1="330" y1="30" x2="330" y2="100" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"/>
+</svg>
+<figcaption>แนวคิดจากโค้ด Java: ครึ่งแรกของไฟล์ล็อกแบบ exclusive เพื่อเขียน ครึ่งหลังล็อกแบบ shared เพื่ออ่าน · P1-P3 เป็นภาพประกอบแนวคิดเท่านั้น ในโค้ดสไลด์เป็นโปรแกรมเดียวที่ทำทีละขั้น (ปลด exclusive lock ก่อน แล้วจึงขอ shared lock) · สไลด์ 13.11-13.12</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: File Locking",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดอธิบาย exclusive lock ได้ถูกต้อง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "คล้าย writer lock ในกลไก reader-writer",
+          "why": "สไลด์เปรียบ exclusive lock คล้าย writer lock ตรงๆ"
+        },
+        {
+          "t": "ถือครองพร้อมกันได้หลายโปรเซสในเวลาเดียวกัน",
+          "why": "นี่คือลักษณะของ shared lock ไม่ใช่ exclusive"
+        },
+        {
+          "t": "เหมาะกับช่วงที่ต้องแก้ไข/เขียนข้อมูล",
+          "why": "ตัวอย่างโค้ดใช้ exclusive lock ก่อนช่วง modify the data"
+        },
+        {
+          "t": "ในตัวอย่างโค้ด Java ถูกปลดด้วยเมธอด release()",
+          "why": "โค้ดเรียก exclusiveLock.release() หลังแก้ไขข้อมูลเสร็จ"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "Mandatory lock ต้องอาศัยความร่วมมือของทุกโปรแกรมในการตรวจสอบสถานะ lock เอง มิฉะนั้น OS จะไม่ปฏิเสธการเข้าถึง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "นี่คือคำอธิบายของ advisory lock ไม่ใช่ mandatory ข้อความจึงเท็จ"
+        },
+        {
+          "t": "ผิด",
+          "why": "Mandatory lock ให้ OS ปฏิเสธการเข้าถึงโดยอัตโนมัติ ไม่ต้องพึ่งความร่วมมือของโปรแกรม ต่างจาก advisory lock ที่ต้องพึ่งความร่วมมือ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้</p><ul>
+<li>แอตทริบิวต์ (name, identifier, type, location, size, protection, time/date/user) เก็บแยกในโครงสร้างไดเรกทอรี ไม่ปนกับเนื้อหาไฟล์</li>
+<li>Operation หลัก: create, read, write, reposition(seek), delete, truncate, open, close</li>
+<li>Open-file table เก็บ file pointer/access rights ต่อโปรเซส บวก file-open count บวก disk location ที่แคชไว้</li>
+<li>Lock มี shared/exclusive (คล้าย reader/writer) และ mandatory/advisory (บังคับเองอัตโนมัติ เทียบกับ ต้องร่วมมือกันเอง)</li>
+</ul></div>
+
+<h2 id="s3"><span class="num">3.</span> ประเภทไฟล์และโครงสร้างไฟล์</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>รู้จักการตั้งชื่อ-นามสกุลไฟล์เพื่อบอกชนิด และรู้ว่าเนื้อหาข้างในไฟล์จัดโครงสร้างได้กี่แบบ ใครเป็นผู้ตัดสินใจเลือกโครงสร้างนั้น</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 13-14 (สไลด์พิมพ์เลข 13.13-13.14)</p>
+
+<h3 id="s3-1">3.1 ประเภทไฟล์: ชื่อและนามสกุล (Name, Extension)</h3>
+<p>วิธีที่ระบบไฟล์ส่วนใหญ่ใช้บอกชนิดของไฟล์คือ นามสกุลไฟล์ (extension) ต่อท้ายชื่อ เช่น <code>.exe</code>, <code>.txt</code>, <code>.zip</code> ระบบปฏิบัติการหรือโปรแกรมมักใช้นามสกุลนี้เพื่อตัดสินใจว่าจะเปิดไฟล์ด้วยโปรแกรมไหน หรือจะปฏิบัติกับไฟล์อย่างไร</p>
+<table>
+<caption>ตัวอย่างประเภทไฟล์และนามสกุลที่พบทั่วไป (สไลด์ 13.13)</caption>
+<thead><tr><th>ชนิดไฟล์ (file type)</th><th>นามสกุลทั่วไป</th><th>หน้าที่</th></tr></thead>
+<tbody>
+<tr><td>executable</td><td>exe, com, bin หรือไม่มีนามสกุล</td><td>โปรแกรมภาษาเครื่องพร้อมรัน</td></tr>
+<tr><td>object</td><td>obj, o</td><td>ภาษาเครื่องที่คอมไพล์แล้วแต่ยัง link ไม่เสร็จ</td></tr>
+<tr><td>source code</td><td>c, cc, java, pas, asm, a</td><td>ซอร์สโค้ดในภาษาต่างๆ</td></tr>
+<tr><td>batch</td><td>bat, sh</td><td>คำสั่งสำหรับ command interpreter</td></tr>
+<tr><td>text</td><td>txt, doc</td><td>ข้อมูลข้อความ เอกสาร</td></tr>
+<tr><td>word processor</td><td>wp, tex, rtf, doc</td><td>รูปแบบไฟล์ word processor ต่างๆ</td></tr>
+<tr><td>library</td><td>lib, a, so, dll</td><td>ไลบรารีรูทีนสำหรับโปรแกรมเมอร์</td></tr>
+<tr><td>print or view</td><td>ps, pdf, jpg</td><td>ไฟล์ ASCII หรือไบนารีในรูปแบบสำหรับพิมพ์หรือดู</td></tr>
+<tr><td>archive</td><td>arc, zip, tar</td><td>รวมไฟล์ที่เกี่ยวข้องเป็นไฟล์เดียว บางครั้งบีบอัด เพื่อจัดเก็บ/สำรอง</td></tr>
+<tr><td>multimedia</td><td>mpeg, mov, rm, mp3, avi</td><td>ไฟล์ไบนารีที่มีข้อมูลเสียงหรือภาพ/เสียง</td></tr>
+</tbody>
+</table>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ข้อสังเกต</p><p>นามสกุลเป็นเพียง ธรรมเนียมปฏิบัติ (convention) ไม่ใช่กติกาบังคับของระบบปฏิบัติการ ตัวอย่างเช่น การเปลี่ยนนามสกุลไฟล์ <code>.jpg</code> เป็น <code>.txt</code> ไม่ได้เปลี่ยนเนื้อหาไบนารีข้างในไฟล์เลย เพียงแต่โปรแกรมอาจสับสนว่าควรเปิดด้วยอะไร ระบบไฟล์บางระบบ (เช่นระบบยุค Mac OS classic) จึงเก็บชนิดไฟล์แยกเป็นแอตทริบิวต์ต่างหาก ไม่ได้พึ่งนามสกุลเพียงอย่างเดียว</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: ประเภทไฟล์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ไฟล์ที่คอมไพล์เป็นภาษาเครื่องแล้วแต่ยังไม่ได้ link จัดอยู่ในชนิดใดตามตาราง",
+      "options": [
+        {
+          "t": "object",
+          "why": "ตารางระบุ object คือ compiled, machine language, not linked ตรงตามโจทย์"
+        },
+        {
+          "t": "executable",
+          "why": "executable คือไฟล์พร้อมรันแล้ว ผ่านการ link เรียบร้อย"
+        },
+        {
+          "t": "source code",
+          "why": "source code ยังเป็นข้อความภาษาโปรแกรม ยังไม่ผ่านการคอมไพล์"
+        },
+        {
+          "t": "library",
+          "why": "library เป็นรูทีนสำเร็จรูปให้เรียกใช้ ไม่ใช่ผลลัพธ์การคอมไพล์ไฟล์เดียว"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "การเปลี่ยนนามสกุลไฟล์เพียงอย่างเดียวจะเปลี่ยนเนื้อหาไบนารีข้างในไฟล์ไปด้วยโดยอัตโนมัติ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "นามสกุลเป็นเพียงชื่อ ไม่ใช่ตัวเนื้อหา การเปลี่ยนชื่อไม่กระทบข้อมูลภายใน ข้อความนี้จึงเท็จ"
+        },
+        {
+          "t": "ผิด",
+          "why": "นามสกุลเป็นแค่ธรรมเนียมส่วนหนึ่งของชื่อไฟล์ ไม่ใช่ตัวเนื้อหาไบนารี การเปลี่ยนนามสกุลจึงไม่เปลี่ยนเนื้อหาข้างใน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s3-2">3.2 โครงสร้างไฟล์ (File Structure)</h3>
+<p>นอกจากชนิดไฟล์แล้ว ไฟล์ยังมีมุมมองเรื่อง โครงสร้างภายใน ว่าเนื้อหาถูกจัดวางเป็นหน่วยอย่างไร สไลด์แบ่งเป็น 3 ระดับความซับซ้อน</p>
+<ul>
+<li><strong>None</strong> - ไม่มีโครงสร้างเลย เป็นเพียงลำดับของคำ (word) หรือไบต์ (byte) ต่อเนื่องกัน</li>
+<li><strong>Simple record structure</strong> - แบ่งเป็นระเบียน (record) โดยมีรูปแบบย่อย
+  <ul>
+    <li>Lines - แบ่งเป็นบรรทัด</li>
+    <li>Fixed length - ระเบียนความยาวคงที่</li>
+    <li>Variable length - ระเบียนความยาวไม่คงที่</li>
+  </ul>
+</li>
+<li><strong>Complex structures</strong> - โครงสร้างซับซ้อน เช่น
+  <ul>
+    <li>Formatted document - เอกสารที่มีการจัดรูปแบบ</li>
+    <li>Relocatable load file - ไฟล์โหลดที่ย้ายตำแหน่งได้</li>
+  </ul>
+</li>
+</ul>
+<p>ข้อสังเกตสำคัญจากสไลด์: โครงสร้างซับซ้อนสองแบบหลังนี้ สามารถจำลอง (simulate) ได้ด้วยวิธีแรก (ลำดับไบต์ธรรมดา) โดยการแทรกอักขระควบคุม (control character) เข้าไปเพื่อบอกขอบเขตของแต่ละส่วน</p>
+<p>คำถามสำคัญคือ ใครเป็นผู้ตัดสินใจเรื่องโครงสร้างไฟล์ สไลด์ตอบไว้สั้นๆ เพียงสองตัวเลือก คือ Operating system หรือ Program (คำอธิบายต่อท้ายแต่ละข้อด้านล่างเป็นการขยายความจากตำรา ไม่ได้อยู่บนสไลด์)</p>
+<ul>
+<li><strong>Operating system</strong> - บางระบบ (โดยเฉพาะยุคเก่า) ให้ OS กำหนดและบังคับโครงสร้างไฟล์</li>
+<li><strong>Program</strong> - ระบบยุคใหม่ส่วนใหญ่ (เช่น UNIX/Linux/Windows) มองไฟล์เป็นลำดับไบต์เปล่าๆ แล้วปล่อยให้ โปรแกรม เป็นผู้ตีความโครงสร้างเอง</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ไฟล์ CSV เป็นตัวอย่างที่ดีของ ไม่มีโครงสร้างระดับ OS แต่มีโครงสร้างระดับโปรแกรม สำหรับ OS มันคือลำดับไบต์ธรรมดา (none) แต่โปรแกรมสเปรดชีตตีความจุลภาค (,) และการขึ้นบรรทัดใหม่เป็นตัวแบ่งคอลัมน์/แถว (คล้าย simple record structure แบบ variable length) — โครงสร้างนี้มาจาก ข้อตกลงระดับโปรแกรม ไม่ใช่สิ่งที่ OS รู้จักหรือบังคับ</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: โครงสร้างไฟล์",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดจัดอยู่ในหมวด Simple record structure ตามสไลด์ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Lines (แบ่งเป็นบรรทัด)",
+          "why": "อยู่ในรายการย่อยของ simple record structure ตรงๆ"
+        },
+        {
+          "t": "Fixed length",
+          "why": "อยู่ในรายการย่อยของ simple record structure ตรงๆ"
+        },
+        {
+          "t": "Formatted document",
+          "why": "Formatted document จัดอยู่ในหมวด complex structures ไม่ใช่ simple record"
+        },
+        {
+          "t": "Variable length",
+          "why": "อยู่ในรายการย่อยของ simple record structure ตรงๆ"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ระบบปฏิบัติการยุคใหม่อย่าง UNIX/Linux ส่วนใหญ่ปล่อยให้ใครเป็นผู้ตีความโครงสร้างไฟล์",
+      "options": [
+        {
+          "t": "OS เท่านั้น บังคับทุกไฟล์ให้มีโครงสร้างเดียวกัน",
+          "why": "แนวทางนี้เป็นของระบบยุคเก่าบางระบบ ไม่ใช่ UNIX/Linux/Windows สมัยใหม่"
+        },
+        {
+          "t": "โปรแกรม (application)",
+          "why": "OS มองเป็นลำดับไบต์เปล่าๆ ปล่อยให้โปรแกรมตีความโครงสร้างเอง"
+        },
+        {
+          "t": "ตัวควบคุมฮาร์ดแวร์ดิสก์",
+          "why": "ตัวควบคุมดิสก์ทำงานระดับ block ไม่เกี่ยวกับการตีความโครงสร้างเชิงตรรกะของไฟล์"
+        },
+        {
+          "t": "ผู้ดูแลระบบต้องตั้งค่าทุกไฟล์เอง",
+          "why": "ไม่มีการตั้งค่าโครงสร้างไฟล์รายไฟล์โดยแอดมินในระบบยุคใหม่ทั่วไป"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้</p><ul>
+<li>นามสกุลไฟล์บอกชนิด (executable/object/source/text/archive ฯลฯ) เป็นธรรมเนียม ไม่ใช่กติกาบังคับ</li>
+<li>โครงสร้างไฟล์มี 3 ระดับ: none (ไบต์ล้วน), simple record (lines/fixed/variable), complex (formatted document, relocatable load file) โดย 2 แบบหลังจำลองด้วยแบบแรกได้ผ่าน control character</li>
+<li>ระบบยุคใหม่ส่วนใหญ่ให้โปรแกรมเป็นผู้ตัดสินใจโครงสร้าง ไม่ใช่ OS</li>
+</ul></div>
+
+<h2 id="s4"><span class="num">4.</span> วิธีการเข้าถึงไฟล์ (Access Methods)</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>เข้าใจว่าไฟล์ที่เก็บเป็น ระเบียนความยาวคงที่ (fixed length logical record) เข้าถึงได้กี่แบบ แต่ละแบบเหมาะกับงานลักษณะไหน และวิธีจำลอง sequential access บน direct-access file</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 15-20 (สไลด์พิมพ์เลข 13.15-13.20)</p>
+
+<h3 id="s4-1">4.1 Sequential Access - เข้าถึงตามลำดับ</h3>
+<p>สไลด์ตั้งสมมติฐานว่าไฟล์ประกอบด้วยระเบียนเชิงตรรกะความยาวคงที่ (fixed length logical records) วิธีเข้าถึงแบบแรกและเก่าแก่ที่สุดคือ sequential access ซึ่งจำลองมาจากอุปกรณ์เทป (tape) ในยุคแรกของคอมพิวเตอร์</p>
+<ul>
+<li><strong>read next</strong> - อ่านระเบียนถัดไป แล้วขยับตำแหน่งอ่านไปข้างหน้าอัตโนมัติ</li>
+<li><strong>write next</strong> - เขียนระเบียนถัดไป แล้วขยับตำแหน่งไปข้างหน้าอัตโนมัติ</li>
+<li><strong>Reset</strong> - ย้อนตำแหน่งกลับไปจุดเริ่มต้นไฟล์</li>
+<li><strong>no read after last write (rewrite)</strong> - สไลด์ให้ไว้เป็นวลีสั้นๆ เท่านั้น ความหมายตามแบบเทปคือ การเขียนทำให้ตำแหน่งที่เพิ่งเขียนกลายเป็นจุดสิ้นสุดข้อมูลใหม่ จึงอ่านต่อเลยจุดที่เขียนล่าสุดไม่ได้ (ข้อมูลเก่าที่อยู่ถัดไปถือว่าถูกเขียนทับ/ใช้ไม่ได้แล้ว)</li>
+</ul>
+<figure>
+<svg viewBox="0 0 680 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="seqTitle seqDesc">
+<title id="seqTitle">แถบไฟล์แบบ Sequential Access</title>
+<desc id="seqDesc">แถบยาวแทนไฟล์ มีจุดเริ่มต้นซ้าย จุดจบขวา ตำแหน่งปัจจุบันอยู่กึ่งกลาง มีลูกศร rewind จากตำแหน่งปัจจุบันย้อนไปทางซ้ายถึงจุดเริ่มต้น และลูกศร read or write จากตำแหน่งปัจจุบันชี้ไปทางขวา</desc>
+<text x="40" y="35" fill="var(--fg)" font-size="14">beginning</text>
+<text x="330" y="25" text-anchor="middle" fill="var(--fg)" font-size="14">current position</text>
+<text x="620" y="35" text-anchor="end" fill="var(--fg)" font-size="14">end</text>
+<rect x="40" y="50" width="580" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<line x1="330" y1="32" x2="330" y2="110" stroke="var(--fg)" stroke-width="2"/>
+<line x1="330" y1="110" x2="330" y2="175" stroke="var(--fg)" stroke-width="1"/>
+<path d="M330 140 H52" stroke="var(--warn)" stroke-width="4" marker-end="url(#seqArrowW)"/>
+<text x="150" y="130" fill="var(--fg)" font-size="14">rewind</text>
+<path d="M330 170 H458" stroke="var(--accent)" stroke-width="4" marker-end="url(#seqArrowA)"/>
+<text x="340" y="196" fill="var(--fg)" font-size="14">read or write</text>
+<defs><marker id="seqArrowW" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7" fill="var(--warn)"/></marker><marker id="seqArrowA" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7" fill="var(--accent)"/></marker></defs>
+</svg>
+<figcaption>ภาพตามสไลด์: จากตำแหน่งปัจจุบัน (current position) การ read or write จะพาตำแหน่งเดินไปทางขวา (ไปทาง end) ส่วน rewind (reset) พาย้อนไปจุดเริ่มต้น (beginning) ไม่มีการกระโดดไปตำแหน่งกลางไฟล์โดยตรง · สไลด์ 13.16</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Sequential Access",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ปฏิบัติการใดใน sequential access ที่ทำหน้าที่ย้อนตำแหน่งกลับไปจุดเริ่มต้นไฟล์",
+      "options": [
+        {
+          "t": "read next",
+          "why": "read next เดินหน้าอ่านระเบียนถัดไป ไม่ใช่การย้อนกลับ"
+        },
+        {
+          "t": "write next",
+          "why": "write next เดินหน้าเขียนระเบียนถัดไป ไม่ใช่การย้อนกลับ"
+        },
+        {
+          "t": "Reset",
+          "why": "สไลด์ระบุ Reset เป็นปฏิบัติการย้อนกลับจุดเริ่มต้น"
+        },
+        {
+          "t": "rewrite",
+          "why": "ข้อจำกัด rewrite หมายถึงห้ามอ่านหลังเขียนครั้งล่าสุด ไม่ใช่ปฏิบัติการย้อนกลับจุดเริ่มต้น"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Sequential access ตามสไลด์ไม่มีข้อจำกัดใดเลยเรื่องการอ่านหลังการเขียน อ่านต่อเลยจุดที่เพิ่งเขียนล่าสุดได้ตามปกติ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "สไลด์ระบุข้อจำกัด no read after last write (rewrite) ไว้ ข้อความนี้จึงเท็จ"
+        },
+        {
+          "t": "ผิด",
+          "why": "สไลด์ระบุไว้ว่า no read after last write ซึ่งเป็นข้อจำกัดของ sequential access แบบเทป"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s4-2">4.2 Direct Access - เข้าถึงโดยตรง และการจำลอง Sequential บน Direct</h3>
+<p>Direct access (เรียกอีกชื่อว่า relative access) ตั้งอยู่บนสมมติฐานว่าไฟล์ประกอบด้วยระเบียนความยาวคงที่ที่มีหมายเลขกำกับ ทำให้กระโดดไปอ่าน/เขียนระเบียนใดก็ได้โดยตรง โดยไม่ต้องไล่อ่านตั้งแต่ต้น ซึ่งเหมาะกับดิสก์มากกว่าเทป</p>
+<ul>
+<li><strong>read n</strong> - อ่านระเบียนหมายเลข n โดยตรง</li>
+<li><strong>write n</strong> - เขียนระเบียนหมายเลข n โดยตรง</li>
+<li><strong>position to n</strong> ตามด้วย <strong>read next / write next</strong> - ขยับตำแหน่งไปที่ n ก่อน แล้วค่อยอ่าน/เขียนต่อเนื่องจากจุดนั้น</li>
+<li><strong>rewrite n</strong> - เขียนทับระเบียนหมายเลข n</li>
+</ul>
+<p>โดย n คือ relative block number - หมายเลขบล็อกเชิงสัมพัทธ์ นับจากจุดเริ่มต้นไฟล์ ซึ่งเป็นดัชนีสัมพัทธ์กับไฟล์นั้นๆ ไม่ใช่ตำแหน่งจริงบนดิสก์ ข้อดีตรงนี้คือ OS เป็นผู้แปล relative block number เป็นตำแหน่งจริงเอง ทำให้ OS มีอิสระในการตัดสินใจว่าจะวางไฟล์นี้ไว้ตรงไหนบนดิสก์ก็ได้</p>
+<figure>
+<svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="directTitle directDesc">
+<title id="directTitle">Direct access ด้วย relative block number</title>
+<desc id="directDesc">แถบบล็อกเรียงจากหมายเลข 0 ถึง n มีลูกศรกระโดดตรงจากภายนอกไปยังบล็อกหมายเลข 5 แสดงว่าเข้าถึงได้โดยไม่ต้องไล่จากบล็อก 0</desc>
+<g>
+<rect x="30" y="70" width="70" height="50" fill="var(--card)" stroke="var(--line)"/><text x="65" y="100" text-anchor="middle" fill="var(--fg)">0</text>
+<rect x="100" y="70" width="70" height="50" fill="var(--card)" stroke="var(--line)"/><text x="135" y="100" text-anchor="middle" fill="var(--fg)">1</text>
+<rect x="170" y="70" width="70" height="50" fill="var(--card)" stroke="var(--line)"/><text x="205" y="100" text-anchor="middle" fill="var(--fg)">2</text>
+<rect x="240" y="70" width="70" height="50" fill="var(--card)" stroke="var(--line)"/><text x="275" y="100" text-anchor="middle" fill="var(--fg)">3</text>
+<rect x="310" y="70" width="70" height="50" fill="var(--card)" stroke="var(--line)"/><text x="345" y="100" text-anchor="middle" fill="var(--fg)">4</text>
+<rect x="380" y="70" width="70" height="50" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/><text x="415" y="100" text-anchor="middle" fill="var(--fg)" font-weight="700">5</text>
+<rect x="450" y="70" width="70" height="50" fill="var(--card)" stroke="var(--line)"/><text x="485" y="100" text-anchor="middle" fill="var(--fg)">...</text>
+<rect x="520" y="70" width="70" height="50" fill="var(--card)" stroke="var(--line)"/><text x="555" y="100" text-anchor="middle" fill="var(--fg)">n</text>
+</g>
+<path d="M415 20 V65" stroke="var(--accent)" stroke-width="4" marker-end="url(#directArrow)"/>
+<text x="415" y="15" text-anchor="middle" fill="var(--fg)" font-size="14">read 5 (กระโดดตรง)</text>
+<defs><marker id="directArrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7" fill="var(--accent)"/></marker></defs>
+<text x="330" y="155" text-anchor="middle" fill="var(--fg)" font-size="13">relative block number 0..n จากต้นไฟล์ - OS แปลงเป็นตำแหน่งจริงเอง</text>
+</svg>
+<figcaption>Direct access กระโดดไปอ่าน/เขียนระเบียนหมายเลขใดก็ได้ทันที ไม่ต้องไล่จากต้นไฟล์เหมือน sequential · สไลด์ 13.17</figcaption>
+</figure>
+<p>สไลด์หน้า 18 แสดงตารางการจำลอง sequential access บนไฟล์แบบ direct-access โดยใช้ตัวแปรช่วยชื่อ cp (current position) ซึ่งเก็บ relative block number ปัจจุบันไว้</p>
+<table>
+<caption>การจำลอง sequential access บน direct-access file (สไลด์ 13.18)</caption>
+<thead><tr><th>ปฏิบัติการแบบ sequential</th><th>วิธี implement บน direct access</th></tr></thead>
+<tbody>
+<tr><td>reset</td><td><code>cp = 0;</code></td></tr>
+<tr><td>read next</td><td><code>read cp; cp = cp + 1;</code></td></tr>
+<tr><td>write next</td><td><code>write cp; cp = cp + 1;</code></td></tr>
+</tbody>
+</table>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ทำไมเรื่องนี้ถึงสำคัญ</p><p>ตารางนี้แสดงให้เห็นว่า sequential access คือ direct access ที่ถูกจำกัดวิธีใช้ (มีตัวแปร cp คอยขยับให้อัตโนมัติ) แปลว่า direct access เป็นความสามารถที่ กว้างกว่า sequential - ทุกสิ่งที่ sequential ทำได้ direct access ก็ทำได้ (โดยจำลองผ่าน cp) แต่ไม่ใช่ในทางกลับกัน เพราะ sequential ไม่มีคำสั่ง read n/write n แบบสุ่มตำแหน่งได้เลย</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Direct Access",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "relative block number ในคำสั่ง direct access เช่น read n หมายถึงอะไร",
+      "options": [
+        {
+          "t": "ที่อยู่ทางกายภาพ (physical address) บนดิสก์โดยตรงที่โปรแกรมต้องคำนวณเอง",
+          "why": "โปรแกรมไม่ต้องรู้ที่อยู่จริง ระบบใช้เลขสัมพัทธ์แทนเพื่อให้ OS เลือกวางไฟล์ได้อิสระ"
+        },
+        {
+          "t": "หมายเลขโปรเซสที่เปิดไฟล์อยู่",
+          "why": "ไม่เกี่ยวกับ process id เลขนี้หมายถึงตำแหน่งระเบียนภายในไฟล์"
+        },
+        {
+          "t": "รหัสสิทธิ์การเข้าถึงไฟล์",
+          "why": "ไม่เกี่ยวกับ access rights เลขนี้เป็นตำแหน่งระเบียน ไม่ใช่สิทธิ์"
+        },
+        {
+          "t": "หมายเลขบล็อกนับจากต้นไฟล์ ที่ OS แปลงเป็นตำแหน่งจริงบนดิสก์ให้เอง",
+          "why": "ตรงตามสไลด์: relative block numbers allow OS to decide where file should be placed"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "num",
+      "q": "ถ้าจำลอง sequential access ด้วยตัวแปร cp เริ่มต้นที่ 0 แล้วเรียก read next สามครั้งติดกัน (ไม่มี reset คั่น) ค่า cp หลังจากนั้นเท่ากับเท่าใด",
+      "answer": 3,
+      "tol": 0,
+      "unit": "",
+      "explain": "แต่ละ read next ทำ read cp แล้วเพิ่ม cp = cp + 1 เรียกสามครั้งจาก 0 จึงได้ 0 to 1 to 2 to 3",
+      "wrongHint": "นับจำนวนครั้งที่ cp ถูกบวกเพิ่มทีละ 1 จากค่าเริ่มต้น 0"
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s4-3">4.3 วิธีเข้าถึงอื่นๆ: การสร้างดัชนี (Index)</h3>
+<p>นอกจาก sequential และ direct แล้ว ยังมีวิธีเข้าถึงอื่นที่สร้างขึ้นบนฐานของสองวิธีนี้ (built on top of base methods) โดยแนวคิดหลักคือการสร้างดัชนี (index) สำหรับไฟล์</p>
+<ul>
+<li>เก็บดัชนีไว้ในหน่วยความจำเพื่อหาตำแหน่งข้อมูลได้เร็ว (สไลด์ยกตัวอย่าง Universal Product Code หรือ UPC บวกกับระเบียนข้อมูลของสินค้านั้น)</li>
+<li>ถ้าดัชนีมีขนาดใหญ่เกินไป ให้สร้างดัชนีของดัชนีอีกที (สร้าง in-memory index ที่เป็นดัชนีของ disk index อีกชั้น) เพื่อให้ดัชนีชั้นบนสุดยังเล็กพอเก็บในหน่วยความจำได้</li>
+</ul>
+<p><strong>IBM ISAM</strong> (Indexed Sequential-Access Method) เป็นตัวอย่างระบบที่ใช้แนวคิดนี้จริง</p>
+<ul>
+<li>มี master index ขนาดเล็ก ชี้ไปยังบล็อกดิสก์ของ secondary index</li>
+<li>ไฟล์ถูกเก็บโดยเรียงลำดับตาม key ที่กำหนดไว้เสมอ</li>
+<li>ทั้งหมดนี้ดำเนินการโดย OS ให้อัตโนมัติ</li>
+</ul>
+<p>สไลด์ยังกล่าวถึงระบบปฏิบัติการ VMS ว่ามี index และ relative file เป็นอีกตัวอย่างหนึ่ง (ดูภาพประกอบหน้า 20)</p>
+<figure>
+<svg viewBox="0 0 620 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="idxTitle idxDesc">
+<title id="idxTitle">Index file ชี้ไปยัง Relative file</title>
+<desc id="idxDesc">ตารางซ้ายคือ index file มีสองคอลัมน์ last name กับ logical record number แถว Adams Arthur Asher ตามด้วยจุดไข่ปลา แล้วแถว Smith ซึ่งช่อง logical record number มีลูกศรชี้ขึ้นไปยังระเบียน smith john social-security age ในตารางขวาคือ relative file</desc>
+<text x="100" y="22" text-anchor="middle" fill="var(--fg)" font-size="12">last name</text>
+<text x="205" y="14" text-anchor="middle" fill="var(--fg)" font-size="12">logical record</text>
+<text x="205" y="28" text-anchor="middle" fill="var(--fg)" font-size="12">number</text>
+<g stroke="var(--line)" fill="var(--info-bg)">
+<rect x="40" y="36" width="120" height="30"/><rect x="160" y="36" width="90" height="30"/>
+<rect x="40" y="66" width="120" height="30"/><rect x="160" y="66" width="90" height="30"/>
+<rect x="40" y="96" width="120" height="30"/><rect x="160" y="96" width="90" height="30"/>
+<rect x="40" y="126" width="120" height="60"/><rect x="160" y="126" width="90" height="60"/>
+<rect x="40" y="186" width="120" height="30" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><rect x="160" y="186" width="90" height="30" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<rect x="40" y="216" width="210" height="44"/>
+</g>
+<text x="100" y="56" text-anchor="middle" fill="var(--fg)" font-size="13">Adams</text>
+<text x="100" y="86" text-anchor="middle" fill="var(--fg)" font-size="13">Arthur</text>
+<text x="100" y="116" text-anchor="middle" fill="var(--fg)" font-size="13">Asher</text>
+<text x="100" y="160" text-anchor="middle" fill="var(--fg-soft)" font-size="18">⋮</text>
+<text x="100" y="206" text-anchor="middle" fill="var(--fg)" font-weight="700" font-size="13">Smith</text>
+<text x="145" y="285" text-anchor="middle" fill="var(--fg)" font-size="14">index file</text>
+<rect x="340" y="36" width="250" height="224" fill="var(--info-bg)" stroke="var(--line)"/>
+<rect x="340" y="86" width="250" height="30" fill="var(--bg-soft)" stroke="var(--info)" stroke-width="2"/>
+<text x="465" y="106" text-anchor="middle" fill="var(--fg)" font-size="12">smith, john | social-security | age</text>
+<text x="465" y="285" text-anchor="middle" fill="var(--fg)" font-size="14">relative file</text>
+<path d="M240 200 L334 106" fill="none" stroke="var(--accent)" stroke-width="3" marker-end="url(#idxArrow)"/>
+<defs><marker id="idxArrow" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7" fill="var(--accent)"/></marker></defs>
+</svg>
+<figcaption>ตัวอย่างจากสไลด์: ดัชนีเรียงตามนามสกุล (last name) พร้อมเลขระเบียนตรรกะ (logical record number) ชี้ไปยังระเบียนจริงใน relative file · สไลด์ 13.20</figcaption>
+</figure>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>คล้ายสารบัญท้ายเล่มหนังสือ (index) ที่เรียงคำตามตัวอักษรพร้อมเลขหน้า แทนที่จะพลิกอ่านทุกหน้าเพื่อหาคำที่ต้องการ (แบบ sequential) เราเปิดสารบัญ หาคำที่เรียงไว้แล้ว แล้วกระโดดไปหน้าที่ระบุได้เลย (แบบ direct) - ISAM ทำสิ่งเดียวกันนี้กับระเบียนข้อมูลในไฟล์ โดยเรียงคีย์ไว้ล่วงหน้าเพื่อให้ค้นเร็ว</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Index และ ISAM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้าดัชนี (index) ของไฟล์มีขนาดใหญ่เกินกว่าจะเก็บในหน่วยความจำได้ทั้งหมด สไลด์แนะนำให้ทำอย่างไร",
+      "options": [
+        {
+          "t": "สร้าง in-memory index ที่เป็นดัชนีของ disk index อีกชั้นหนึ่ง",
+          "why": "สไลด์ระบุตรงๆ ว่า create an in-memory index which is an index of a disk index"
+        },
+        {
+          "t": "ลบดัชนีทิ้งแล้วใช้ sequential access แทนทั้งหมด",
+          "why": "สไลด์ไม่ได้เสนอให้เลิกใช้ดัชนี แต่เสนอให้สร้างดัชนีซ้อนชั้นแทน"
+        },
+        {
+          "t": "บังคับให้ไฟล์มีขนาดเล็กลงเพื่อให้ดัชนีเล็กตาม",
+          "why": "สไลด์ไม่ได้พูดถึงการจำกัดขนาดไฟล์ แต่พูดถึงการจัดโครงสร้างดัชนีซ้อนชั้น"
+        },
+        {
+          "t": "ย้ายดัชนีทั้งหมดไปไว้ที่ระบบอื่นเสมอ",
+          "why": "ไม่ใช่สิ่งที่สไลด์กล่าวถึง แนวทางคือสร้างดัชนีของดัชนีในเครื่องเดียวกัน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ใน IBM ISAM ไฟล์ถูกเก็บเรียงตาม key ที่กำหนด มี master index ขนาดเล็กชี้ไปยังบล็อกของ secondary index และงานทั้งหมดนี้ OS เป็นผู้จัดการให้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ตรงตามสไลด์ทั้งสามประเด็น: small master index points to disk blocks of secondary index, file kept sorted on a defined key, all done by the OS"
+        },
+        {
+          "t": "ผิด",
+          "why": "ข้อความนี้ตรงกับสไลด์ทุกประเด็น รวมถึง All done by the OS จึงไม่ใช่ข้อความที่ผิด"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้</p><ul>
+<li>Sequential access: read next/write next/reset เดินหน้าทางเดียว ห้าม rewrite ย้อนอ่านหลังเขียนล่าสุด</li>
+<li>Direct access: read n/write n/position to n กระโดดตรงด้วย relative block number ที่ OS แปลงเป็นตำแหน่งจริงให้</li>
+<li>Sequential จำลองได้บน direct ด้วยตัวแปร cp แต่ทางกลับไม่ได้ เพราะ direct ทำได้กว้างกว่า</li>
+<li>Index-based access (เช่น ISAM) สร้างดัชนีช่วยค้นเร็ว และสร้างดัชนีซ้อนชั้นได้เมื่อดัชนีใหญ่เกิน</li>
+</ul></div>
+
+<h2 id="s5"><span class="num">5.</span> โครงสร้างดิสก์และระบบไฟล์</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>รู้จักศัพท์ partition/volume และเห็นภาพว่าดิสก์จริงหนึ่งลูก หรือหลายลูก อาจถูกแบ่งหรือรวมกันเป็นระบบไฟล์ได้อย่างไร รวมถึงรู้ว่าเครื่องเดียวมักมีระบบไฟล์เฉพาะทางหลายแบบพร้อมกัน ไม่ใช่แค่ระบบไฟล์ทั่วไปแบบเดียว</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 21-23 (สไลด์พิมพ์เลข 13.21-13.23)</p>
+
+<h3 id="s5-1">5.1 พาร์ทิชันและวอลุ่ม (Partition, Volume)</h3>
+<ul>
+<li>ดิสก์หนึ่งลูกสามารถแบ่งย่อยเป็นหลายพาร์ทิชัน (partition) ได้ พาร์ทิชันยังมีชื่อเรียกอื่นอีกคือ minidisk หรือ slice</li>
+<li>ดิสก์หรือพาร์ทิชันสามารถถูก RAID ป้องกันจากความล้มเหลวได้ (รายละเอียด RAID จะอยู่ในบทถัดไปเรื่อง mass storage)</li>
+<li>ดิสก์หรือพาร์ทิชันเลือกใช้แบบ raw ได้ คือไม่มีระบบไฟล์ครอบอยู่เลย หรือจะ format ด้วยระบบไฟล์ก็ได้</li>
+<li>หน่วยที่บรรจุระบบไฟล์อยู่ภายใน เรียกว่าวอลุ่ม (volume)</li>
+<li>ทุกวอลุ่มที่มีระบบไฟล์ จะติดตามข้อมูลของระบบไฟล์นั้นไว้ใน device directory หรือ volume table of contents</li>
+</ul>
+<p>นอกจากระบบไฟล์เอนกประสงค์ (general-purpose) แล้ว ยังมีระบบไฟล์เฉพาะทาง (special-purpose) อีกจำนวนมาก ซึ่งมักอยู่ร่วมกันภายในระบบปฏิบัติการหรือคอมพิวเตอร์เครื่องเดียวกัน</p>
+<figure>
+<svg viewBox="0 0 700 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="volTitle volDesc">
+<title id="volTitle">โครงสร้างระบบไฟล์ทั่วไป: พาร์ทิชันและดิสก์</title>
+<desc id="volDesc">ดิสก์ 1 แบ่งเป็นพาร์ทิชัน A และพาร์ทิชัน B แต่ละพาร์ทิชันมี directory และ files ของตัวเอง ส่วนพาร์ทิชัน C รวมพื้นที่จากดิสก์ 2 และดิสก์ 3 เข้าด้วยกันเป็น directory เดียว</desc>
+<text x="130" y="25" text-anchor="middle" fill="var(--fg)" font-size="14">disk 1</text>
+<rect x="60" y="35" width="150" height="45" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="135" y="62" text-anchor="middle" fill="var(--fg)" font-size="12">directory</text>
+<rect x="60" y="80" width="150" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="135" y="114" text-anchor="middle" fill="var(--fg)" font-size="12">files (partition A)</text>
+<rect x="60" y="140" width="150" height="45" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="135" y="167" text-anchor="middle" fill="var(--fg)" font-size="12">directory</text>
+<rect x="60" y="185" width="150" height="60" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/><text x="135" y="219" text-anchor="middle" fill="var(--fg)" font-size="12">files (partition B)</text>
+<text x="30" y="112" fill="var(--fg)" font-size="12">A</text>
+<text x="30" y="215" fill="var(--fg)" font-size="12">B</text>
+<text x="480" y="25" text-anchor="middle" fill="var(--fg)" font-size="14">disk 2 + disk 3 (partition C)</text>
+<rect x="410" y="35" width="150" height="45" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/><text x="485" y="62" text-anchor="middle" fill="var(--fg)" font-size="12">directory</text>
+<rect x="410" y="80" width="150" height="165" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/><text x="485" y="165" text-anchor="middle" fill="var(--fg)" font-size="12">files</text>
+<text x="580" y="112" fill="var(--fg)" font-size="12">disk 2</text>
+<text x="580" y="215" fill="var(--fg)" font-size="12">disk 3</text>
+</svg>
+<figcaption>ดิสก์ 1 แบ่งเป็น 2 พาร์ทิชัน (A, B) แยกกัน ส่วนพาร์ทิชัน C ขยายข้ามดิสก์ 2 และดิสก์ 3 เป็นวอลุ่มเดียวกัน · สไลด์ 13.22</figcaption>
+</figure>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Partition และ Volume",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "หน่วยที่บรรจุระบบไฟล์อยู่ภายใน มี directory และ files ของระบบไฟล์นั้นครบ เรียกว่าอะไรตามสไลด์",
+      "options": [
+        {
+          "t": "Cylinder",
+          "why": "Cylinder เป็นศัพท์ทางกายภาพของแทร็กบนดิสก์ ไม่ใช่หน่วยที่บรรจุระบบไฟล์"
+        },
+        {
+          "t": "Volume",
+          "why": "สไลด์ระบุตรงๆ ว่า Entity containing file system is known as a volume"
+        },
+        {
+          "t": "Sector",
+          "why": "Sector เป็นหน่วยย่อยของแทร็กบนดิสก์ ไม่ใช่หน่วยที่บรรจุระบบไฟล์ทั้งระบบ"
+        },
+        {
+          "t": "Buffer",
+          "why": "Buffer เป็นพื้นที่พักข้อมูลชั่วคราวในหน่วยความจำ ไม่ใช่หน่วยที่บรรจุระบบไฟล์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "พาร์ทิชันหรือดิสก์จำเป็นต้องมีระบบไฟล์ครอบอยู่เสมอ ใช้แบบ raw ที่ไม่มีระบบไฟล์ไม่ได้เลย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "สไลด์ระบุว่าดิสก์หรือพาร์ทิชันใช้แบบ raw ได้ ข้อความนี้จึงเท็จ"
+        },
+        {
+          "t": "ผิด",
+          "why": "สไลด์ระบุชัดว่าพาร์ทิชันใช้แบบ raw ได้ หรือจะ format ด้วยระบบไฟล์ก็ได้ ไม่บังคับต้องมีระบบไฟล์เสมอ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s5-2">5.2 ระบบไฟล์เฉพาะทางในเครื่องเดียวกัน (ตัวอย่าง Solaris)</h3>
+<p>สไลด์เตือนว่าระบบไฟล์เอนกประสงค์ (general-purpose) ที่เราคุ้นเคยเป็นเพียงส่วนหนึ่งของระบบไฟล์ทั้งหมดที่ทำงานอยู่จริงในเครื่อง ระบบปฏิบัติการหนึ่งเครื่องมักมีระบบไฟล์เฉพาะทางหลายชนิดทำงานร่วมกัน</p>
+<table>
+<caption>ตัวอย่างระบบไฟล์ต่างๆ ใน Solaris (สไลด์ 13.23)</caption>
+<thead><tr><th>ชื่อ</th><th>หน้าที่</th></tr></thead>
+<tbody>
+<tr><td>tmpfs</td><td>ระบบไฟล์แบบ memory-based ที่ข้อมูลหายเมื่อปิดเครื่อง (volatile) ใช้สำหรับ I/O ชั่วคราวที่ต้องการความเร็ว</td></tr>
+<tr><td>objfs</td><td>อินเทอร์เฟซเข้าสู่หน่วยความจำ kernel เพื่อดึงสัญลักษณ์ kernel (kernel symbols) ไว้ใช้ดีบัก</td></tr>
+<tr><td>ctfs</td><td>contract file system สำหรับจัดการ daemon</td></tr>
+<tr><td>lofs</td><td>loopback file system ให้ระบบไฟล์หนึ่งถูกเข้าถึงในตำแหน่งแทนอีกระบบไฟล์หนึ่งได้</td></tr>
+<tr><td>procfs</td><td>อินเทอร์เฟซของ kernel เข้าสู่โครงสร้างข้อมูลของโปรเซส</td></tr>
+<tr><td>ufs, zfs</td><td>ระบบไฟล์เอนกประสงค์ (general purpose file systems)</td></tr>
+</tbody>
+</table>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>เทียบกับ Linux ที่นักศึกษาคุ้นเคยกว่า: /proc ก็คือแนวคิดเดียวกับ procfs เปิดดูข้อมูลโปรเซสผ่าน filesystem interface, /tmp บางระบบ mount เป็น tmpfs อยู่ใน RAM ไม่ใช่ดิสก์จริง และ Docker/overlay filesystem ก็ใช้หลักการคล้าย loopback filesystem ในการซ้อนทับระบบไฟล์ แนวคิดระบบไฟล์เฉพาะทางหลายแบบในเครื่องเดียวจึงไม่ใช่เรื่องเฉพาะ Solaris เท่านั้น</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: ระบบไฟล์เฉพาะทาง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบไฟล์ชนิดใดใน Solaris ที่เป็น memory-based และข้อมูลหายไปเมื่อปิดเครื่อง",
+      "options": [
+        {
+          "t": "zfs",
+          "why": "zfs เป็นระบบไฟล์เอนกประสงค์แบบถาวรบนดิสก์ ไม่ใช่แบบ volatile ในหน่วยความจำ"
+        },
+        {
+          "t": "procfs",
+          "why": "procfs เป็นอินเทอร์เฟซเข้าถึงโครงสร้างโปรเซส ไม่ใช่พื้นที่เก็บข้อมูลชั่วคราวทั่วไป"
+        },
+        {
+          "t": "tmpfs",
+          "why": "ตารางระบุ tmpfs เป็น memory-based volatile FS for fast, temporary I/O ตรงตามโจทย์"
+        },
+        {
+          "t": "ctfs",
+          "why": "ctfs ใช้จัดการ daemon ผ่าน contract ไม่ใช่พื้นที่เก็บข้อมูลแบบ volatile ทั่วไป"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้จัดเป็นระบบไฟล์เอนกประสงค์ตามตาราง Solaris (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ufs",
+          "why": "ตารางระบุ ufs, zfs เป็น general purpose file systems"
+        },
+        {
+          "t": "zfs",
+          "why": "ตารางระบุ ufs, zfs เป็น general purpose file systems"
+        },
+        {
+          "t": "objfs",
+          "why": "objfs เป็นอินเทอร์เฟซดีบัก kernel symbols ไม่ใช่ระบบไฟล์เอนกประสงค์"
+        },
+        {
+          "t": "lofs",
+          "why": "lofs เป็น loopback filesystem เฉพาะทาง ไม่ใช่ระบบไฟล์เอนกประสงค์"
+        }
+      ],
+      "correct": [
+        0,
+        1
+      ]
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้</p><ul>
+<li>ดิสก์แบ่งเป็นพาร์ทิชัน (partition/minidisk/slice) ได้ พาร์ทิชันหรือดิสก์ใช้แบบ raw หรือ format ด้วยระบบไฟล์ก็ได้</li>
+<li>วอลุ่ม (volume) คือหน่วยที่บรรจุระบบไฟล์ มี device directory/volume table of contents ของตัวเอง</li>
+<li>เครื่องเดียวมักมีระบบไฟล์เฉพาะทางหลายชนิดพร้อมกัน เช่น tmpfs, procfs ไม่ใช่แค่ ufs/zfs ทั่วไป</li>
+</ul></div>
+
+<h2 id="s6"><span class="num">6.</span> ไดเรกทอรี: ภาพรวมและการดำเนินการ</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>รู้นิยามของไดเรกทอรี ปฏิบัติการพื้นฐานที่ทำกับไดเรกทอรีได้ และเป้าหมายสามข้อที่การออกแบบไดเรกทอรีต้องพยายามตอบให้ได้ ก่อนจะไปดูรูปแบบไดเรกทอรีทั้งห้าแบบในหัวข้อถัดไป</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 7 และ 24-26 (สไลด์พิมพ์เลข 13.7, 13.24-13.26) - สไลด์หน้า 7 และหน้า 24 มีข้อความ Directory Structure เหมือนกันทุกตัวอักษร (ซ้ำกันในต้นฉบับ) บทเรียนนี้รวมสาระไว้ที่เดียวไม่ให้ซ้ำซ้อน</p>
+
+<h3 id="s6-1">6.1 ไดเรกทอรีคืออะไร</h3>
+<div class="box warn"><p class="box-t"><span class="ico">⚠️</span> ข้อสังเกตจากต้นฉบับ</p><p>สไลด์หน้า 7 (13.7) หัวเรื่อง Directory Structure ปรากฏขึ้นก่อนหัวข้อ File Operations/Open Files/Locking และปรากฏซ้ำอีกครั้งที่หน้า 24 (13.24) ด้วยข้อความเดียวกันทุกตัวอักษร ไม่ใช่ความขัดแย้งของเนื้อหา แต่เป็นการปรากฏซ้ำของสไลด์เดิม บทเรียนจึงเลือกอธิบายนิยามนี้ครั้งเดียวในหัวข้อนี้ ซึ่งอยู่ถัดจากหัวข้อ disk/volume ตามลำดับตรรกะของเนื้อหา แล้วต่อด้วยปฏิบัติการและรูปแบบไดเรกทอรีตามลำดับสไลด์จริง (25 เป็นต้นไป)</p></div>
+<ul>
+<li>ไดเรกทอรี คือกลุ่มของโหนด (nodes) ที่บรรจุข้อมูลเกี่ยวกับไฟล์ทั้งหมด</li>
+<li>ทั้งโครงสร้างไดเรกทอรีและตัวไฟล์เองต่างอาศัยอยู่บนดิสก์ (reside on disk) ด้วยกันทั้งคู่</li>
+</ul>
+<figure>
+<svg viewBox="0 0 560 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dirTitle dirDesc">
+<title id="dirTitle">Directory structure: โหนดไดเรกทอรีชี้ไปยังไฟล์</title>
+<desc id="dirDesc">กลุ่มบนคือโครงสร้างไดเรกทอรีที่มีโหนดวงกลมห้าโหนด แต่ละโหนดมีลูกศรชี้ลงไปยังไฟล์หนึ่งไฟล์ในกลุ่มล่าง คือ F1 F2 F3 F4 และ Fn</desc>
+<ellipse cx="280" cy="55" rx="240" ry="45" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="20" y="18" fill="var(--fg-soft)" font-size="12">directory</text>
+<g fill="var(--card)" stroke="var(--info)" stroke-width="2">
+<circle cx="120" cy="55" r="18"/><circle cx="200" cy="55" r="18"/><circle cx="280" cy="55" r="18"/><circle cx="360" cy="55" r="18"/><circle cx="440" cy="60" r="18"/>
+</g>
+<ellipse cx="280" cy="190" rx="240" ry="48" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="20" y="245" fill="var(--fg-soft)" font-size="12">files</text>
+<g stroke="var(--accent)" stroke-width="2" marker-end="url(#dirArrow)">
+<line x1="120" y1="73" x2="120" y2="163"/><line x1="200" y1="73" x2="200" y2="163"/><line x1="280" y1="73" x2="280" y2="163"/><line x1="360" y1="73" x2="360" y2="163"/><line x1="440" y1="78" x2="440" y2="178"/>
+</g>
+<defs><marker id="dirArrow" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5" fill="var(--accent)"/></marker></defs>
+<g fill="var(--info-bg)" stroke="var(--info)">
+<rect x="100" y="166" width="40" height="38"/><rect x="180" y="166" width="40" height="34"/><rect x="260" y="166" width="40" height="48"/><rect x="340" y="166" width="40" height="30"/><rect x="420" y="181" width="40" height="38"/>
+</g>
+<g fill="var(--fg)" font-size="13" text-anchor="middle">
+<text x="120" y="190">F1</text><text x="200" y="188">F2</text><text x="280" y="195">F3</text><text x="360" y="186">F4</text><text x="440" y="205">Fn</text>
+</g>
+</svg>
+<figcaption>โหนดแต่ละตัวในโครงสร้างไดเรกทอรีเก็บข้อมูลของไฟล์หนึ่งไฟล์และชี้ไปยังไฟล์นั้น ทั้งสองกลุ่มอยู่บนดิสก์ · สไลด์ 13.7 และ 13.24 (ภาพเดียวกัน)</figcaption>
+</figure>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ไดเรกทอรีเปรียบเหมือนตู้บัตรรายการห้องสมุดทั้งตู้ (ไม่ใช่บัตรใบเดียว) แต่ละโหนดในไดเรกทอรีคือบัตรของหนังสือหนึ่งเล่ม (เก็บ attribute ตามหัวข้อ 2.1) และตู้บัตรทั้งตู้ก็ตั้งอยู่ในห้องสมุดเดียวกับหนังสือ (บนดิสก์เดียวกัน) ไม่ได้แยกไปอยู่คนละที่กับตัวเล่มจริง</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: นิยามไดเรกทอรี",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ทั้งโครงสร้างไดเรกทอรีและไฟล์ที่มันชี้ถึงต่างอาศัยอยู่บนดิสก์เดียวกัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "สไลด์ระบุตรงๆ ว่า Both the directory structure and the files reside on disk"
+        },
+        {
+          "t": "ผิด",
+          "why": "สไลด์ระบุชัดว่าทั้งสองอย่างอยู่บนดิสก์ด้วยกัน ข้อความนี้จึงไม่ใช่ข้อความที่ผิด"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ไดเรกทอรีตามนิยามในสไลด์คืออะไร",
+      "options": [
+        {
+          "t": "หน่วยความจำแคชสำหรับไฟล์ที่เปิดอยู่เท่านั้น",
+          "why": "นั่นคือ open-file table ในหน่วยความจำ ไม่ใช่นิยามของไดเรกทอรีบนดิสก์"
+        },
+        {
+          "t": "โปรแกรมที่คอยล็อกไฟล์ไม่ให้ถูกเขียนซ้อนกัน",
+          "why": "นั่นคือกลไก file locking ไม่ใช่นิยามของไดเรกทอรี"
+        },
+        {
+          "t": "อุปกรณ์ฮาร์ดแวร์ที่แยกต่างหากจากดิสก์",
+          "why": "สไลด์ระบุว่าไดเรกทอรีอยู่บนดิสก์เดียวกับไฟล์ ไม่ใช่อุปกรณ์แยก"
+        },
+        {
+          "t": "กลุ่มของโหนดที่บรรจุข้อมูลเกี่ยวกับไฟล์ทั้งหมด",
+          "why": "ตรงตามนิยาม A collection of nodes containing information about all files"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s6-2">6.2 ปฏิบัติการและเป้าหมายการจัดไดเรกทอรี</h3>
+<p>ปฏิบัติการพื้นฐานที่ทำกับไดเรกทอรีได้ (สไลด์หน้า 25) มีดังนี้</p>
+<ul>
+<li>ค้นหาไฟล์ (search for a file)</li>
+<li>สร้างไฟล์ (create a file)</li>
+<li>ลบไฟล์ (delete a file)</li>
+<li>แสดงรายการไดเรกทอรี (list a directory)</li>
+<li>เปลี่ยนชื่อไฟล์ (rename a file)</li>
+<li>ไล่สำรวจระบบไฟล์ (traverse the file system)</li>
+</ul>
+<p>ไดเรกทอรีถูกจัดวางเชิงตรรกะ (organized logically) เพื่อให้บรรลุเป้าหมายสามข้อ ซึ่งเป้าหมายเหล่านี้คือตัวชี้วัดว่ารูปแบบไดเรกทอรีแบบไหน (ในหัวข้อ 7) ดีหรือแย่อย่างไร</p>
+<ul>
+<li><strong>Efficiency</strong> - ค้นหาไฟล์ได้เร็ว</li>
+<li><strong>Naming</strong> - สะดวกสำหรับผู้ใช้
+  <ul>
+    <li>ผู้ใช้สองคนตั้งชื่อเดียวกันให้ไฟล์คนละไฟล์ได้</li>
+    <li>ไฟล์เดียวกันมีหลายชื่อเรียกได้</li>
+  </ul>
+</li>
+<li><strong>Grouping</strong> - จัดกลุ่มไฟล์เชิงตรรกะตามคุณสมบัติได้ เช่น โปรแกรม Java ทั้งหมด เกมทั้งหมด</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>สามเป้าหมายนี้บางครั้ง ขัดกันเอง เช่น การจัดกลุ่ม (grouping) ที่ดีมักต้องการโครงสร้างซับซ้อนขึ้น (โฟลเดอร์ซ้อนโฟลเดอร์) ซึ่งอาจทำให้การค้นหา (efficiency) ช้าลงถ้าไม่มีดัชนีช่วย ขณะที่การตั้งชื่อซ้ำกันได้ (naming) ก็ต้องแลกกับความซับซ้อนของกลไกแยกแยะไฟล์ที่ชื่อเหมือนกัน นี่คือเหตุผลที่รูปแบบไดเรกทอรีมีหลายแบบให้เลือกใช้ตามหัวข้อถัดไป ไม่มีแบบไหนที่ตอบโจทย์ทั้งสามข้อได้สมบูรณ์พร้อมกัน</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: ปฏิบัติการและเป้าหมายไดเรกทอรี",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นปฏิบัติการที่ทำกับไดเรกทอรีได้ตามสไลด์ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "compile the source code (คอมไพล์ซอร์สโค้ด)",
+          "why": "การคอมไพล์เป็นหน้าที่ของคอมไพเลอร์ ไม่ใช่ปฏิบัติการของไดเรกทอรีที่สไลด์นี้ระบุ"
+        },
+        {
+          "t": "list a directory (แสดงรายการ)",
+          "why": "อยู่ในรายการปฏิบัติการของสไลด์ตรงๆ"
+        },
+        {
+          "t": "rename a file (เปลี่ยนชื่อไฟล์)",
+          "why": "อยู่ในรายการปฏิบัติการของสไลด์ตรงๆ"
+        },
+        {
+          "t": "traverse the file system (ไล่สำรวจระบบไฟล์)",
+          "why": "อยู่ในรายการปฏิบัติการของสไลด์ตรงๆ"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "เป้าหมายข้อใดของการจัดไดเรกทอรีที่ตรงกับความสามารถ ไฟล์เดียวกันมีหลายชื่อเรียกได้",
+      "options": [
+        {
+          "t": "Naming",
+          "why": "สไลด์ระบุไว้ใต้หัวข้อ Naming ตรงๆ ว่า the same file can have several different names"
+        },
+        {
+          "t": "Efficiency",
+          "why": "Efficiency เกี่ยวกับความเร็วในการค้นหาไฟล์ ไม่ใช่เรื่องจำนวนชื่อของไฟล์"
+        },
+        {
+          "t": "Grouping",
+          "why": "Grouping เกี่ยวกับการจัดกลุ่มไฟล์ตามคุณสมบัติ ไม่ใช่เรื่องจำนวนชื่อของไฟล์เดียว"
+        },
+        {
+          "t": "Protection",
+          "why": "Protection เป็นหัวข้อเรื่องสิทธิ์การเข้าถึง อยู่คนละหัวข้อกับเป้าหมายการจัดไดเรกทอรี"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้</p><ul>
+<li>ไดเรกทอรีคือกลุ่มโหนดที่เก็บข้อมูลไฟล์ อยู่บนดิสก์เดียวกับไฟล์ (สไลด์ 7 ซ้ำกับสไลด์ 24 ทุกตัวอักษร)</li>
+<li>ปฏิบัติการหลัก: search, create, delete, list, rename, traverse</li>
+<li>เป้าหมายการจัด 3 ข้อ: efficiency (ค้นเร็ว), naming (ตั้งชื่อสะดวก/ซ้ำได้/หลายชื่อได้), grouping (จัดกลุ่มตามคุณสมบัติ)</li>
+</ul></div>
+
+<h2 id="s7"><span class="num">7.</span> รูปแบบไดเรกทอรี</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>เปรียบเทียบไดเรกทอรีห้ารูปแบบตามลำดับวิวัฒนาการ ตั้งแต่แบบง่ายที่สุด (single-level) ไปจนถึงแบบที่ยืดหยุ่นที่สุด (general graph) พร้อมบอกได้ว่าแต่ละแบบแก้ปัญหาอะไรจากแบบก่อนหน้า และสร้างปัญหาใหม่อะไรตามมา</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 27-33 (สไลด์พิมพ์เลข 13.27-13.33)</p>
+
+<h3 id="s7-1">7.1 Single-Level Directory - ไดเรกทอรีชั้นเดียว</h3>
+<p>รูปแบบที่ง่ายที่สุด: มีไดเรกทอรีเดียวสำหรับผู้ใช้ทุกคนในระบบ ไฟล์ทุกไฟล์ของทุกคนอยู่ในรายการเดียวกันหมด</p>
+<figure>
+<svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="s1Title s1Desc">
+<title id="s1Title">Single-level directory</title>
+<desc id="s1Desc">แถวไดเรกทอรีเดียวมีชื่อไฟล์เก้าชื่อ cat bo a test data mail cont hex records แต่ละชื่อมีลูกศรชี้ลงไปยังไฟล์ของตัวเอง ไม่มีการแบ่งกลุ่มตามผู้ใช้</desc>
+<text x="20" y="30" fill="var(--fg)" font-size="13">directory</text>
+<g fill="var(--info-bg)" stroke="var(--info)">
+<rect x="110" y="15" width="58" height="28"/><rect x="168" y="15" width="58" height="28"/><rect x="226" y="15" width="58" height="28"/><rect x="284" y="15" width="58" height="28"/><rect x="342" y="15" width="58" height="28"/><rect x="400" y="15" width="58" height="28"/><rect x="458" y="15" width="58" height="28"/><rect x="516" y="15" width="58" height="28"/><rect x="574" y="15" width="58" height="28"/>
+</g>
+<g fill="var(--fg)" font-size="11" text-anchor="middle">
+<text x="139" y="34">cat</text><text x="197" y="34">bo</text><text x="255" y="34">a</text><text x="313" y="34">test</text><text x="371" y="34">data</text><text x="429" y="34">mail</text><text x="487" y="34">cont</text><text x="545" y="34">hex</text><text x="603" y="34">records</text>
+</g>
+<text x="20" y="120" fill="var(--fg)" font-size="13">files</text>
+<g stroke="var(--accent)" stroke-width="2" marker-end="url(#s1a)">
+<line x1="139" y1="43" x2="139" y2="95"/><line x1="197" y1="43" x2="197" y2="95"/><line x1="255" y1="43" x2="255" y2="95"/><line x1="313" y1="43" x2="313" y2="95"/><line x1="371" y1="43" x2="371" y2="95"/><line x1="429" y1="43" x2="429" y2="95"/><line x1="487" y1="43" x2="487" y2="95"/><line x1="545" y1="43" x2="545" y2="95"/><line x1="603" y1="43" x2="603" y2="95"/>
+</g>
+<defs><marker id="s1a" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5" fill="var(--accent)"/></marker></defs>
+<g fill="var(--card)" stroke="var(--info)">
+<circle cx="139" cy="110" r="12"/><circle cx="197" cy="110" r="12"/><circle cx="255" cy="110" r="12"/><circle cx="313" cy="110" r="12"/><circle cx="371" cy="110" r="12"/><circle cx="429" cy="110" r="12"/><circle cx="487" cy="110" r="12"/><circle cx="545" cy="110" r="12"/><circle cx="603" cy="110" r="12"/>
+</g>
+<text x="330" y="165" text-anchor="middle" fill="var(--fg)" font-size="13">ไดเรกทอรีเดียว ใช้ร่วมกันทุกผู้ใช้ - ตั้งชื่อซ้ำกันไม่ได้เลย</text>
+</svg>
+<figcaption>ไดเรกทอรีชั้นเดียวใช้ร่วมกันของผู้ใช้ทุกคน · สไลด์ 13.27</figcaption>
+</figure>
+<ul>
+<li><strong>Naming problem</strong> - ผู้ใช้สองคนตั้งชื่อไฟล์ซ้ำกันไม่ได้เลย เพราะอยู่ในรายการเดียวกันหมด</li>
+<li><strong>Grouping problem</strong> - ไม่มีกลไกจัดกลุ่มไฟล์ตามเจ้าของหรือตามหมวดหมู่</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>เหมือนหอพักที่มีตู้จดหมายรวมตู้เดียวสำหรับทุกคน ไม่มีชื่อห้องกำกับ ถ้าสองคนชื่อ สมชาย เหมือนกัน จดหมายจะสับสนทันที นี่คือปัญหาคลาสสิกของระบบไดเรกทอรีชั้นเดียวที่ต้องแก้ในรูปแบบถัดไป</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Single-Level Directory",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ไดเรกทอรีชั้นเดียวมีปัญหาอะไรบ้างตามสไลด์ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ไฟล์ทุกไฟล์ต้องมีขนาดเท่ากัน",
+          "why": "ไม่ใช่ปัญหาที่สไลด์ระบุ ขนาดไฟล์ไม่เกี่ยวกับรูปแบบไดเรกทอรี"
+        },
+        {
+          "t": "Naming problem (ตั้งชื่อซ้ำกันไม่ได้)",
+          "why": "สไลด์ระบุตรงๆ ว่า naming problem"
+        },
+        {
+          "t": "ไม่รองรับการอ่านไฟล์แบบ direct access",
+          "why": "รูปแบบไดเรกทอรีเป็นเรื่องการจัดกลุ่มชื่อไฟล์ ไม่เกี่ยวกับวิธีเข้าถึงเนื้อหาไฟล์"
+        },
+        {
+          "t": "Grouping problem (จัดกลุ่มไฟล์ไม่ได้)",
+          "why": "สไลด์ระบุตรงๆ ว่า grouping problem"
+        }
+      ],
+      "correct": [
+        1,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ในไดเรกทอรีชั้นเดียว ผู้ใช้ทุกคนสามารถตั้งชื่อไฟล์ของตัวเองซ้ำกับไฟล์ของผู้ใช้คนอื่นได้โดยไม่มีปัญหา",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "สไลด์ระบุว่ามี naming problem เพราะไฟล์ทุกไฟล์อยู่ในรายการเดียวกัน ข้อความนี้จึงเท็จ"
+        },
+        {
+          "t": "ผิด",
+          "why": "เพราะไฟล์ทุกคนอยู่ในไดเรกทอรีเดียวกัน ชื่อจึงต้องไม่ซ้ำกันทั้งระบบ นี่คือ naming problem ที่สไลด์ระบุ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s7-2">7.2 Two-Level Directory - ไดเรกทอรีสองชั้น</h3>
+<p>แก้ปัญหาของแบบชั้นเดียวโดยให้แต่ละผู้ใช้มีไดเรกทอรีของตัวเองแยกต่างหาก (separate directory for each user) มี master file directory ชั้นบนสุดชี้ไปยัง user file directory ของแต่ละคน</p>
+<figure>
+<svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="s2Title s2Desc">
+<title id="s2Title">Two-level directory</title>
+<desc id="s2Desc">master file directory ชั้นบนมี user1 ถึง user4 แต่ละคนมีลูกศรชี้ลงไปยัง user file directory ของตัวเอง ได้แก่ user1 มี cat bo a test, user2 มี a data, user3 มี a test, user4 มี x data a แต่ละชื่อมีลูกศรชี้ลงไปยังไฟล์ของตัวเองรวม 11 ไฟล์ ชื่อ a ซ้ำกันได้ในผู้ใช้ทั้งสี่คนเพราะอยู่คนละไดเรกทอรี</desc>
+<text x="215" y="26" text-anchor="end" fill="var(--fg)" font-size="12">master file</text>
+<text x="215" y="40" text-anchor="end" fill="var(--fg)" font-size="12">directory</text>
+<g fill="var(--bg-soft)" stroke="var(--line)">
+<rect x="230" y="15" width="70" height="28"/><rect x="300" y="15" width="70" height="28"/><rect x="370" y="15" width="70" height="28"/><rect x="440" y="15" width="70" height="28"/>
+</g>
+<g fill="var(--fg)" font-size="11" text-anchor="middle"><text x="265" y="34">user 1</text><text x="335" y="34">user 2</text><text x="405" y="34">user 3</text><text x="475" y="34">user 4</text></g>
+<text x="75" y="108" text-anchor="end" fill="var(--fg)" font-size="12">user file</text>
+<text x="75" y="122" text-anchor="end" fill="var(--fg)" font-size="12">directory</text>
+<g stroke="var(--accent)" stroke-width="2" marker-end="url(#s2a)">
+<line x1="265" y1="43" x2="190" y2="94"/><line x1="335" y1="43" x2="335" y2="94"/><line x1="405" y1="43" x2="440" y2="94"/><line x1="475" y1="43" x2="585" y2="94"/>
+</g>
+<defs><marker id="s2a" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5" fill="var(--accent)"/></marker></defs>
+<g fill="var(--info-bg)" stroke="var(--info)">
+<rect x="90" y="98" width="45" height="26"/><rect x="135" y="98" width="45" height="26"/><rect x="180" y="98" width="45" height="26"/><rect x="225" y="98" width="45" height="26"/>
+<rect x="290" y="98" width="45" height="26"/><rect x="335" y="98" width="45" height="26"/>
+<rect x="395" y="98" width="45" height="26"/><rect x="440" y="98" width="45" height="26"/>
+<rect x="515" y="98" width="45" height="26"/><rect x="560" y="98" width="45" height="26"/><rect x="605" y="98" width="45" height="26"/>
+</g>
+<g fill="var(--fg)" font-size="10" text-anchor="middle">
+<text x="112" y="116">cat</text><text x="157" y="116">bo</text><text x="202" y="116">a</text><text x="247" y="116">test</text>
+<text x="312" y="116">a</text><text x="357" y="116">data</text>
+<text x="417" y="116">a</text><text x="462" y="116">test</text>
+<text x="537" y="116">x</text><text x="582" y="116">data</text><text x="627" y="116">a</text>
+</g>
+<g stroke="var(--fg-soft)" stroke-width="1.5" marker-end="url(#s2b)">
+<line x1="112" y1="124" x2="112" y2="160"/><line x1="157" y1="124" x2="157" y2="160"/><line x1="202" y1="124" x2="202" y2="160"/><line x1="247" y1="124" x2="247" y2="160"/>
+<line x1="312" y1="124" x2="312" y2="160"/><line x1="357" y1="124" x2="357" y2="160"/>
+<line x1="417" y1="124" x2="417" y2="160"/><line x1="462" y1="124" x2="462" y2="160"/>
+<line x1="537" y1="124" x2="537" y2="160"/><line x1="582" y1="124" x2="582" y2="160"/><line x1="627" y1="124" x2="627" y2="160"/>
+</g>
+<defs><marker id="s2b" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0 0L5 2.5L0 5" fill="var(--fg-soft)"/></marker></defs>
+<g fill="var(--card)" stroke="var(--info)">
+<circle cx="112" cy="175" r="11"/><circle cx="157" cy="175" r="11"/><circle cx="202" cy="175" r="11"/><circle cx="247" cy="175" r="11"/>
+<circle cx="312" cy="175" r="11"/><circle cx="357" cy="175" r="11"/>
+<circle cx="417" cy="175" r="11"/><circle cx="462" cy="175" r="11"/>
+<circle cx="537" cy="175" r="11"/><circle cx="582" cy="175" r="11"/><circle cx="627" cy="175" r="11"/>
+</g>
+<text x="350" y="225" text-anchor="middle" fill="var(--fg)" font-size="13">path name ระบุผู้ใช้ + ชื่อไฟล์ - ชื่อไฟล์ซ้ำกันข้ามผู้ใช้ได้ (a มีถึง 4 ไฟล์ต่างกัน)</text>
+<text x="350" y="245" text-anchor="middle" fill="var(--fg-soft)" font-size="12">แต่ภายในผู้ใช้คนเดียวยังจัดกลุ่มย่อยไม่ได้ (no grouping capability)</text>
+</svg>
+<figcaption>ไดเรกทอรีสองชั้น: master file directory ชี้ไปยัง user file directory ของแต่ละคน · สไลด์ 13.28</figcaption>
+</figure>
+<ul>
+<li>ใช้ <strong>path name</strong> (ชื่อเส้นทาง) ระบุตำแหน่งไฟล์ - รวมชื่อผู้ใช้เข้ากับชื่อไฟล์</li>
+<li>ผู้ใช้ต่างคนตั้งชื่อไฟล์ซ้ำกันได้แล้ว เพราะแยกไดเรกทอรีคนละชุด</li>
+<li>ค้นหาไฟล์มีประสิทธิภาพขึ้น (efficient searching) เพราะค้นแค่ในไดเรกทอรีของผู้ใช้คนนั้น ไม่ต้องไล่ทั้งระบบ</li>
+<li><strong>No grouping capability</strong> - ยังไม่มีกลไกให้ผู้ใช้คนเดียวจัดกลุ่มไฟล์ของตัวเองเป็นหมวดหมู่ย่อยได้ (ไฟล์ของผู้ใช้คนหนึ่งยังคงแบนราบอยู่ในไดเรกทอรีเดียว)</li>
+</ul>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Two-Level Directory",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ไดเรกทอรีสองชั้นแก้ปัญหา naming ของแบบชั้นเดียวได้อย่างไร",
+      "options": [
+        {
+          "t": "บังคับให้ทุกไฟล์มีชื่อไม่ซ้ำกันทั้งระบบเหมือนเดิม แต่เพิ่มความเร็วในการค้นหา",
+          "why": "การเพิ่มความเร็วค้นหาเป็นผลพลอยได้ แต่จุดที่แก้ปัญหา naming คือการแยกไดเรกทอรีต่อผู้ใช้"
+        },
+        {
+          "t": "แยกไดเรกทอรีของแต่ละผู้ใช้ออกจากกัน ทำให้ตั้งชื่อไฟล์ซ้ำกันข้ามผู้ใช้ได้",
+          "why": "ตรงตามสไลด์: separate directory for each user, can have the same file name for different user"
+        },
+        {
+          "t": "ลบสิทธิ์การสร้างไฟล์ของผู้ใช้ทั่วไป ให้ผู้ดูแลระบบสร้างแทน",
+          "why": "ไม่ใช่กลไกที่สไลด์กล่าวถึงเลย"
+        },
+        {
+          "t": "เข้ารหัสชื่อไฟล์ให้ไม่ซ้ำกันด้วยฟังก์ชันแฮช",
+          "why": "ไม่ใช่กลไกที่สไลด์กล่าวถึง สไลด์ใช้การแยกไดเรกทอรีต่อผู้ใช้เป็นหลัก"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ไดเรกทอรีสองชั้นแก้ปัญหา grouping ได้สมบูรณ์แล้ว ผู้ใช้จัดกลุ่มไฟล์ของตัวเองเป็นหมวดหมู่ย่อยได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "สไลด์ระบุ No grouping capability สำหรับแบบสองชั้น ข้อความนี้จึงเท็จ"
+        },
+        {
+          "t": "ผิด",
+          "why": "สไลด์ระบุชัดว่าแบบสองชั้นยัง No grouping capability ต้องรอรูปแบบ tree-structured จึงจะจัดกลุ่มย่อยได้"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s7-3">7.3 Tree-Structured Directories - ไดเรกทอรีแบบต้นไม้</h3>
+<p>แก้ปัญหา grouping ของแบบสองชั้นได้เต็มที่ โดยให้ผู้ใช้สร้างไดเรกทอรีย่อย (subdirectory) ซ้อนกันได้ไม่จำกัดชั้น กลายเป็นโครงสร้างต้นไม้ (tree) ที่มี root เดียว และทุกไฟล์/ไดเรกทอรีมีเส้นทางเดียวที่ไม่ซ้ำใครจาก root (unique path name)</p>
+<figure>
+<svg viewBox="0 0 1000 375" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="s3Title s3Desc">
+<title id="s3Title">Tree-structured directory ตัวอย่างจากสไลด์</title>
+<desc id="s3Desc">root แตกกิ่งเป็น spell, bin, programs; spell แตกเป็น stat mail dist; bin แตกเป็น find count hex reorder; programs แตกเป็น p e mail; ชั้นถัดไป mail (ใต้ spell) แตกเป็น prog copy prt exp; p แตกเป็น reorder list find; e แตกเป็น hex count; ชั้นล่างสุด prog แตกเป็น list obj spell; copy แตกเป็น all; prt แตกเป็น last first แต่ละใบมีวงกลมแทนไฟล์ปลายทาง</desc>
+<text x="10" y="28" fill="var(--fg)" font-size="13">root</text>
+<g fill="var(--bg-soft)" stroke="var(--line)">
+<rect x="60" y="12" width="70" height="26"/><rect x="130" y="12" width="70" height="26"/><rect x="200" y="12" width="90" height="26"/>
+</g>
+<g fill="var(--fg)" font-size="11" text-anchor="middle"><text x="95" y="30">spell</text><text x="165" y="30">bin</text><text x="245" y="30">programs</text></g>
+<g stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#s3a)">
+<path d="M95 38 V60"/><path d="M165 38 V54 H400 V60"/><path d="M245 38 V46 H770 V60"/>
+</g>
+<defs><marker id="s3a" markerWidth="6" markerHeight="6" refX="4" refY="2" orient="auto"><path d="M0 0L4 2L0 4" fill="var(--accent)"/></marker></defs>
+<g fill="var(--info-bg)" stroke="var(--info)">
+<rect x="20" y="62" width="50" height="24"/><rect x="70" y="62" width="50" height="24"/><rect x="120" y="62" width="50" height="24"/>
+<rect x="280" y="62" width="60" height="24"/><rect x="340" y="62" width="60" height="24"/><rect x="400" y="62" width="55" height="24"/><rect x="455" y="62" width="70" height="24"/>
+<rect x="700" y="62" width="40" height="24"/><rect x="740" y="62" width="40" height="24"/><rect x="780" y="62" width="55" height="24"/>
+</g>
+<g fill="var(--fg)" font-size="10" text-anchor="middle">
+<text x="45" y="78">stat</text><text x="95" y="78">mail</text><text x="145" y="78">dist</text>
+<text x="310" y="78">find</text><text x="370" y="78">count</text><text x="427" y="78">hex</text><text x="490" y="78">reorder</text>
+<text x="720" y="78">p</text><text x="760" y="78">e</text><text x="807" y="78">mail</text>
+</g>
+<g stroke="var(--line)" fill="none"><path d="M45 86 V108"/><path d="M145 86 V108"/><path d="M310 86 V108"/><path d="M370 86 V108"/><path d="M427 86 V108"/><path d="M490 86 V108"/><path d="M807 86 V108"/></g>
+<g fill="var(--card)" stroke="var(--info)"><circle cx="45" cy="118" r="10"/><circle cx="145" cy="118" r="10"/><circle cx="310" cy="118" r="10"/><circle cx="370" cy="118" r="10"/><circle cx="427" cy="118" r="10"/><circle cx="490" cy="118" r="10"/><circle cx="807" cy="118" r="10"/></g>
+<path d="M95 86 V150 H160" stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#s3a)"/>
+<path d="M720 86 V150 H700" stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#s3a)"/>
+<path d="M760 86 V150 H830" stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#s3a)"/>
+<g fill="var(--info-bg)" stroke="var(--info)">
+<rect x="130" y="152" width="46" height="24"/><rect x="176" y="152" width="46" height="24"/><rect x="222" y="152" width="46" height="24"/><rect x="268" y="152" width="46" height="24"/>
+<rect x="640" y="152" width="60" height="24"/><rect x="700" y="152" width="46" height="24"/><rect x="746" y="152" width="46" height="24"/>
+<rect x="810" y="152" width="46" height="24"/><rect x="856" y="152" width="55" height="24"/>
+</g>
+<g fill="var(--fg)" font-size="10" text-anchor="middle">
+<text x="153" y="168">prog</text><text x="199" y="168">copy</text><text x="245" y="168">prt</text><text x="291" y="168">exp</text>
+<text x="670" y="168">reorder</text><text x="723" y="168">list</text><text x="769" y="168">find</text>
+<text x="833" y="168">hex</text><text x="883" y="168">count</text>
+</g>
+<g stroke="var(--line)" fill="none"><path d="M291 176 V198"/><path d="M670 176 V198"/><path d="M723 176 V198"/><path d="M769 176 V198"/><path d="M833 176 V198"/><path d="M883 176 V198"/></g>
+<g fill="var(--card)" stroke="var(--info)"><circle cx="291" cy="208" r="10"/><circle cx="670" cy="208" r="10"/><circle cx="723" cy="208" r="10"/><circle cx="769" cy="208" r="10"/><circle cx="833" cy="208" r="10"/><circle cx="883" cy="208" r="10"/></g>
+<path d="M153 176 V240 H100" stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#s3a)"/>
+<path d="M199 176 V240 H230" stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#s3a)"/>
+<path d="M245 176 V240 H310" stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#s3a)"/>
+<g fill="var(--info-bg)" stroke="var(--info)">
+<rect x="60" y="242" width="46" height="24"/><rect x="106" y="242" width="46" height="24"/><rect x="152" y="242" width="55" height="24"/>
+<rect x="210" y="242" width="50" height="24"/>
+<rect x="285" y="242" width="46" height="24"/><rect x="331" y="242" width="46" height="24"/>
+</g>
+<g fill="var(--fg)" font-size="10" text-anchor="middle">
+<text x="83" y="258">list</text><text x="129" y="258">obj</text><text x="179" y="258">spell</text>
+<text x="235" y="258">all</text>
+<text x="308" y="258">last</text><text x="354" y="258">first</text>
+</g>
+<g stroke="var(--line)" fill="none"><path d="M83 266 V288"/><path d="M129 266 V288"/><path d="M179 266 V288"/><path d="M235 266 V288"/><path d="M308 266 V288"/><path d="M354 266 V288"/></g>
+<g fill="var(--card)" stroke="var(--info)"><circle cx="83" cy="298" r="10"/><circle cx="129" cy="298" r="10"/><circle cx="179" cy="298" r="10"/><circle cx="235" cy="298" r="10"/><circle cx="308" cy="298" r="10"/><circle cx="354" cy="298" r="10"/></g>
+<text x="500" y="340" text-anchor="middle" fill="var(--fg)" font-size="13">ตัวอย่าง path เต็ม: /spell/mail/prog/list</text>
+<text x="500" y="360" text-anchor="middle" fill="var(--fg-soft)" font-size="12">โครงสร้างซ้อนกันได้หลายชั้น - จัดกลุ่มไฟล์เป็นหมวดหมู่ย่อยได้ตามต้องการ</text>
+</svg>
+<figcaption>ไดเรกทอรีแบบต้นไม้: root แตกกิ่งลงหลายชั้น ทุกไฟล์มี path name เดียวที่ไม่ซ้ำกันจาก root · สไลด์ 13.29</figcaption>
+</figure>
+<ul>
+<li>ผู้ใช้มีไดเรกทอรีปัจจุบัน (current directory) เป็นของตัวเอง และสร้างไดเรกทอรีย่อยซ้อนกันได้ไม่จำกัดความลึก</li>
+<li>แก้ปัญหา grouping ได้เต็มที่ เพราะจัดไฟล์เป็นหมวดหมู่ย่อยตามต้องการได้อิสระ</li>
+<li>Path name ทุกเส้นทางไม่ซ้ำกัน เพราะเริ่มนับจาก root เสมอ</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>คือระบบไฟล์ที่เราใช้ทุกวันนี้แทบทั้งหมด (โฟลเดอร์ซ้อนโฟลเดอร์บน Windows/Mac/Linux) การเขียนโปรแกรมแบ่งเป็นโฟลเดอร์ src, test, docs ภายในโปรเจกต์เดียวกัน ก็คือการใช้ประโยชน์จาก grouping capability ของ tree-structured directory นี่เอง</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Tree-Structured Directories",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ไดเรกทอรีแบบต้นไม้แก้ปัญหาใดของไดเรกทอรีสองชั้นได้เต็มที่",
+      "options": [
+        {
+          "t": "การเข้ารหัสไฟล์เพื่อความปลอดภัย",
+          "why": "โครงสร้างต้นไม้ไม่เกี่ยวกับการเข้ารหัส เป็นเรื่องการจัดกลุ่มไฟล์"
+        },
+        {
+          "t": "ความเร็วของฮาร์ดแวร์ดิสก์โดยตรง",
+          "why": "โครงสร้างไดเรกทอรีเป็นเรื่องเชิงตรรกะ ไม่ใช่ความเร็วฮาร์ดแวร์โดยตรง"
+        },
+        {
+          "t": "Grouping - จัดกลุ่มไฟล์เป็นหมวดหมู่ย่อยได้อิสระ",
+          "why": "การซ้อนไดเรกทอรีย่อยได้หลายชั้นคือคำตอบของปัญหา no grouping capability ในแบบสองชั้น"
+        },
+        {
+          "t": "การบีบอัดไฟล์ให้มีขนาดเล็กลง",
+          "why": "ไม่เกี่ยวข้องกับโครงสร้างไดเรกทอรีเลย"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ในไดเรกทอรีแบบต้นไม้ ทุกไฟล์มี path name ที่ไม่ซ้ำกันเพราะนับเส้นทางจาก root เสมอ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "โครงสร้างต้นไม้ที่มี root เดียวทำให้เส้นทางจาก root ถึงไฟล์แต่ละไฟล์ไม่ซ้ำกัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "นี่คือคุณสมบัติจริงของโครงสร้างต้นไม้ ไม่ใช่ข้อความที่ผิด"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้ (7.1-7.3)</p><ul>
+<li>Single-level: ง่ายสุด แต่มี naming problem และ grouping problem</li>
+<li>Two-level: แยกไดเรกทอรีต่อผู้ใช้ แก้ naming ได้ แต่ยัง no grouping capability</li>
+<li>Tree-structured: ซ้อนไดเรกทอรีย่อยได้ไม่จำกัดชั้น แก้ grouping ได้เต็มที่ ทุก path name ไม่ซ้ำกัน</li>
+</ul></div>
+
+<h3 id="s7-4">7.4 Acyclic-Graph Directories - ไดเรกทอรีกราฟไม่มีวงวน</h3>
+<p>ไดเรกทอรีแบบต้นไม้บังคับให้ไฟล์แต่ละไฟล์อยู่ใต้ที่เดียวเท่านั้น แต่ในชีวิตจริงบางครั้งอยากให้ไฟล์หรือไดเรกทอรีย่อยเดียวกันถูก แชร์ ใช้ร่วมกันจากหลายที่ (เช่นโค้ดที่ใช้ร่วมกันของหลายโปรเจกต์) จึงเกิดไดเรกทอรีแบบกราฟไม่มีวงวน (acyclic-graph) ที่มีไฟล์/ไดเรกทอรีย่อยที่ถูกแชร์ (shared subdirectories and files) ได้</p>
+<figure>
+<svg viewBox="0 0 680 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="s4Title s4Desc">
+<title id="s4Title">Acyclic-graph directory ตัวอย่าง dict/spell แชร์ไฟล์และไดเรกทอรีย่อยร่วมกัน</title>
+<desc id="s4Desc">root มี dict และ spell; dict มี list all w count; spell มี count words list; dict/count และ spell/count ชี้ไปยังไฟล์เดียวกัน; dict/w และ spell/words ชี้ไปยังไดเรกทอรีย่อยเดียวกันที่มี list rade w7; dict/all ชี้ไปยังไฟล์เดียวกับที่ list ในไดเรกทอรีย่อยนั้นชี้อยู่; dict/list และ spell/list ชี้ไปยังไฟล์ของตัวเองคนละไฟล์</desc>
+<text x="245" y="30" text-anchor="end" fill="var(--fg)" font-size="13">root</text>
+<g fill="var(--bg-soft)" stroke="var(--line)"><rect x="250" y="12" width="60" height="26"/><rect x="310" y="12" width="60" height="26"/></g>
+<g fill="var(--fg)" font-size="11" text-anchor="middle"><text x="280" y="30">dict</text><text x="340" y="30">spell</text></g>
+<g stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#s4a)"><path d="M280 38 L170 76"/><path d="M340 38 L495 76"/></g>
+<defs><marker id="s4a" markerWidth="6" markerHeight="6" refX="4" refY="2" orient="auto"><path d="M0 0L4 2L0 4" fill="var(--accent)"/></marker></defs>
+<g fill="var(--info-bg)" stroke="var(--info)">
+<rect x="60" y="80" width="50" height="26"/><rect x="110" y="80" width="50" height="26"/><rect x="160" y="80" width="50" height="26"/><rect x="210" y="80" width="60" height="26"/>
+<rect x="440" y="80" width="60" height="26"/><rect x="500" y="80" width="60" height="26"/><rect x="560" y="80" width="50" height="26"/>
+</g>
+<g fill="var(--fg)" font-size="11" text-anchor="middle">
+<text x="85" y="97">list</text><text x="135" y="97">all</text><text x="185" y="97">w</text><text x="240" y="97">count</text>
+<text x="470" y="97">count</text><text x="530" y="97">words</text><text x="585" y="97">list</text>
+</g>
+<g stroke="var(--fg-soft)" stroke-width="1.5" fill="none" marker-end="url(#s4c)">
+<path d="M85 106 V130"/><path d="M585 106 V130"/>
+<path d="M325 236 V262"/><path d="M375 236 V262"/><path d="M425 236 V262"/>
+</g>
+<defs><marker id="s4c" markerWidth="6" markerHeight="6" refX="4" refY="2" orient="auto"><path d="M0 0L4 2L0 4" fill="var(--fg-soft)"/></marker></defs>
+<g stroke="var(--warn)" stroke-width="2" fill="none" marker-end="url(#s4b)">
+<path d="M240 106 L386 138"/><path d="M470 106 L414 136"/>
+<path d="M185 106 V223 H296"/><path d="M530 106 V180 H325 V206"/>
+<path d="M135 106 V277 H310"/>
+</g>
+<defs><marker id="s4b" markerWidth="6" markerHeight="6" refX="4" refY="2" orient="auto"><path d="M0 0L4 2L0 4" fill="var(--warn)"/></marker></defs>
+<g fill="var(--card)" stroke="var(--info)"><circle cx="85" cy="142" r="11"/><circle cx="585" cy="142" r="11"/><circle cx="375" cy="277" r="11"/><circle cx="425" cy="277" r="11"/></g>
+<g fill="var(--card)" stroke="var(--warn)" stroke-width="2.5"><circle cx="400" cy="145" r="11"/><circle cx="325" cy="277" r="11"/></g>
+<g fill="var(--info-bg)" stroke="var(--info)"><rect x="300" y="210" width="50" height="26"/><rect x="350" y="210" width="50" height="26"/><rect x="400" y="210" width="50" height="26"/></g>
+<g fill="var(--fg)" font-size="11" text-anchor="middle"><text x="325" y="227">list</text><text x="375" y="227">rade</text><text x="425" y="227">w7</text></g>
+<text x="400" y="170" text-anchor="middle" fill="var(--warn)" font-size="11">ไฟล์เดียวกัน (dict/count = spell/count)</text>
+<text x="340" y="315" text-anchor="middle" fill="var(--fg)" font-size="12">ไดเรกทอรี list/rade/w7 ถูกชี้ถึงจากสองกิ่ง (dict/w และ spell/words) และ dict/all ชี้ไฟล์เดียวกับ list ในไดเรกทอรีนั้น</text>
+</svg>
+<figcaption>ตามภาพสไลด์: เส้นสีเหลืองคือการแชร์ - dict/count กับ spell/count เป็นไฟล์เดียวกัน, dict/w กับ spell/words เป็นไดเรกทอรีย่อยเดียวกัน (list, rade, w7) และ dict/all ชี้ไปยังไฟล์เดียวกับ w/list · ไม่มีเส้นใดวนกลับขึ้นไปหาไดเรกทอรีบรรพบุรุษ จึงเป็นกราฟไม่มีวงวน · สไลด์ 13.30</figcaption>
+</figure>
+<p>การแชร์ทำให้เกิดปัญหาใหม่ที่ต้นไม้ธรรมดาไม่มี</p>
+<ul>
+<li><strong>Aliasing</strong> - ไฟล์เดียวกันมีสองชื่อ (เส้นทาง) ที่ต่างกันได้ เพราะถูกชี้ถึงจากหลายกิ่ง</li>
+<li><strong>Dangling pointer</strong> - ถ้า dict ลบ w/list ทิ้ง (ไฟล์ list ในไดเรกทอรีย่อยที่ถูกแชร์ ซึ่งในภาพ dict/all ก็ชี้ไปยังไฟล์เดียวกันนี้ และ spell/words/list ก็เข้าถึงได้) จะเกิดพอยน์เตอร์ห้อยค้าง (dangling pointer) จากชื่ออื่นที่ยังชี้มาที่ไฟล์เดิมอยู่</li>
+</ul>
+<p>สไลด์เสนอทางแก้ปัญหา dangling pointer ไว้ 3 แนวทาง</p>
+<ul>
+<li><strong>Backpointers</strong> - เก็บพอยน์เตอร์ย้อนกลับไว้ เพื่อให้ลบพอยน์เตอร์ทั้งหมดที่ชี้มาได้พร้อมกัน แต่มีปัญหาเรื่องระเบียนขนาดไม่คงที่ (variable size records a problem) เพราะจำนวนผู้ชี้มาไม่แน่นอน</li>
+<li><strong>Backpointers แบบ daisy chain</strong> - ร้อยพอยน์เตอร์ย้อนกลับเป็นสายโซ่แทน แก้ปัญหาขนาดไม่คงที่</li>
+<li><strong>Entry-hold-count solution</strong> - นับจำนวนผู้ที่ถือครอง entry อยู่ (คล้าย reference count) แทนที่จะเก็บพอยน์เตอร์ย้อนกลับทั้งหมด</li>
+</ul>
+<p>สไลด์ยังแนะนำแนวคิด entry type ใหม่สำหรับการแชร์แบบนี้</p>
+<ul>
+<li><strong>Link</strong> - ชื่อ (พอยน์เตอร์) อีกชื่อหนึ่งที่ชี้ไปยังไฟล์ที่มีอยู่แล้ว</li>
+<li><strong>Resolve the link</strong> - การไล่ตามพอยน์เตอร์เพื่อหาตำแหน่งไฟล์จริง</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>เทียบกับ symbolic link (<code>ln -s</code>) บน Linux/macOS หรือ shortcut บน Windows คือการนำแนวคิด link/resolve the link มาใช้จริง หากลบไฟล์ต้นทางทิ้งแต่ shortcut ยังอยู่ จะเกิด dangling pointer ทันที เปิด shortcut แล้วเจอข้อความ broken link นั่นคือปัญหาเดียวกับที่สไลด์อธิบาย</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Acyclic-Graph Directories",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้า dict ลบ w/list ทิ้งไป แต่ยังมีอีกกิ่งชี้มาที่ list เดิมอยู่ จะเกิดปัญหาอะไร",
+      "options": [
+        {
+          "t": "Deadlock ระหว่างสองไดเรกทอรี",
+          "why": "Deadlock เป็นปัญหาการรอกันเป็นวงจรของ process/resource ไม่ใช่ปัญหาของการลบไฟล์ที่ถูกแชร์"
+        },
+        {
+          "t": "Thrashing ของระบบไฟล์",
+          "why": "Thrashing เกี่ยวกับการสลับหน่วยความจำถี่เกินไป ไม่เกี่ยวกับปัญหาลบไฟล์ที่ถูกแชร์"
+        },
+        {
+          "t": "Race condition ระหว่างผู้ใช้สองคน",
+          "why": "ปัญหาที่สไลด์ระบุคือพอยน์เตอร์ห้อยค้างจากการลบ ไม่ใช่การแย่งชิงทรัพยากรพร้อมกัน"
+        },
+        {
+          "t": "Dangling pointer - พอยน์เตอร์ที่ชี้ไปยังสิ่งที่ถูกลบไปแล้ว",
+          "why": "สไลด์ระบุตรงๆ ว่า If dict deletes w/list -> dangling pointer"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นแนวทางแก้ปัญหา dangling pointer ที่สไลด์เสนอ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Backpointers (เก็บพอยน์เตอร์ย้อนกลับ)",
+          "why": "อยู่ในรายการ solutions ของสไลด์ตรงๆ"
+        },
+        {
+          "t": "ห้ามผู้ใช้ลบไดเรกทอรีทุกกรณีตลอดไป",
+          "why": "สไลด์ไม่ได้เสนอให้ห้ามลบเด็ดขาด แต่เสนอกลไกจัดการพอยน์เตอร์เมื่อมีการลบ"
+        },
+        {
+          "t": "Entry-hold-count solution",
+          "why": "อยู่ในรายการ solutions ของสไลด์ตรงๆ"
+        },
+        {
+          "t": "Backpointers แบบ daisy chain",
+          "why": "อยู่ในรายการ solutions ของสไลด์ตรงๆ แก้ปัญหา variable size records"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้ (7.4)</p><ul>
+<li>Acyclic-graph directory มีไฟล์/ไดเรกทอรีย่อยที่แชร์กันได้ ไม่มีวงวน (cycle)</li>
+<li>ปัญหาใหม่: aliasing (หลายชื่อชี้ไฟล์เดียว) และ dangling pointer (ลบแล้วยังมีคนชี้มา)</li>
+<li>ทางแก้: backpointers, backpointers แบบ daisy chain, entry-hold-count; แนวคิด link/resolve the link คือรากฐานของ symbolic link ปัจจุบัน</li>
+</ul></div>
+
+<h3 id="s7-5">7.5 General Graph Directory - ไดเรกทอรีกราฟทั่วไป</h3>
+<p>ถ้าปล่อยให้เพิ่ม link ได้อย่างอิสระโดยไม่ควบคุม กราฟไม่มีวงวนอาจกลายเป็นกราฟที่มีวงวน (cycle) ได้ เช่น ไดเรกทอรีย่อยชี้ย้อนกลับไปหาไดเรกทอรีแม่ของตัวเอง กลายเป็น general graph directory ซึ่งเป็นรูปแบบที่ยืดหยุ่นที่สุดแต่ก็เสี่ยงปัญหามากที่สุดด้วย</p>
+<figure>
+<svg viewBox="0 0 700 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="s5Title s5Desc">
+<title id="s5Title">General graph directory ที่มีวงวน (cycle)</title>
+<desc id="s5Desc">root มี avi tc jim; tc ชี้ไปยังไฟล์โดยตรง; avi มี text mail count book; jim มี book mail unhex hyp; avi/book และ jim/book ชี้ไปยังไดเรกทอรีย่อยเดียวกันที่มี avi count; entry avi ในไดเรกทอรีย่อยนั้นชี้ย้อนกลับขึ้นไปยังไดเรกทอรี avi ซึ่งทำให้เกิดวงวน avi ไป book ไป avi; count ในไดเรกทอรีย่อยชี้ไฟล์เดียวกับ avi/count; hyp ชี้ไปยังไดเรกทอรี unhex hex โดย unhex ในนั้นชี้ไฟล์เดียวกับ jim/unhex</desc>
+<text x="245" y="30" text-anchor="end" fill="var(--fg)" font-size="13">root</text>
+<g fill="var(--bg-soft)" stroke="var(--line)"><rect x="250" y="12" width="50" height="26"/><rect x="300" y="12" width="40" height="26"/><rect x="340" y="12" width="50" height="26"/></g>
+<g fill="var(--fg)" font-size="11" text-anchor="middle"><text x="275" y="30">avi</text><text x="320" y="30">tc</text><text x="365" y="30">jim</text></g>
+<g stroke="var(--accent)" stroke-width="1.5" fill="none" marker-end="url(#s5a)"><path d="M275 38 L190 86"/><path d="M365 38 L468 86"/></g>
+<defs><marker id="s5a" markerWidth="6" markerHeight="6" refX="4" refY="2" orient="auto"><path d="M0 0L4 2L0 4" fill="var(--accent)"/></marker></defs>
+<g fill="var(--info-bg)" stroke="var(--info)">
+<rect x="60" y="90" width="50" height="26"/><rect x="110" y="90" width="50" height="26"/><rect x="160" y="90" width="50" height="26"/><rect x="210" y="90" width="50" height="26"/>
+<rect x="420" y="90" width="50" height="26"/><rect x="470" y="90" width="50" height="26"/><rect x="520" y="90" width="55" height="26"/><rect x="575" y="90" width="50" height="26"/>
+<rect x="300" y="200" width="50" height="26"/><rect x="350" y="200" width="50" height="26"/>
+<rect x="570" y="200" width="50" height="26"/><rect x="620" y="200" width="45" height="26"/>
+</g>
+<g fill="var(--fg)" font-size="11" text-anchor="middle">
+<text x="85" y="107">text</text><text x="135" y="107">mail</text><text x="185" y="107">count</text><text x="235" y="107">book</text>
+<text x="445" y="107">book</text><text x="495" y="107">mail</text><text x="547" y="107">unhex</text><text x="600" y="107">hyp</text>
+<text x="325" y="217">avi</text><text x="375" y="217">count</text>
+<text x="595" y="217">unhex</text><text x="642" y="217">hex</text>
+</g>
+<g stroke="var(--fg-soft)" stroke-width="1.5" fill="none" marker-end="url(#s5c)">
+<path d="M320 38 V62"/><path d="M85 116 V137"/><path d="M135 116 V137"/><path d="M495 116 V137"/>
+<path d="M235 116 L318 195"/><path d="M445 116 L385 195"/><path d="M600 116 L612 195"/>
+<path d="M375 226 V267"/><path d="M642 226 L652 267"/>
+</g>
+<defs><marker id="s5c" markerWidth="6" markerHeight="6" refX="4" refY="2" orient="auto"><path d="M0 0L4 2L0 4" fill="var(--fg-soft)"/></marker></defs>
+<g fill="var(--card)" stroke="var(--info)"><circle cx="320" cy="74" r="11"/><circle cx="85" cy="149" r="11"/><circle cx="135" cy="149" r="11"/><circle cx="495" cy="149" r="11"/><circle cx="655" cy="280" r="11"/></g>
+<g stroke="var(--warn)" stroke-width="2" fill="none" marker-end="url(#s5b)">
+<path d="M185 116 V280 H360"/><path d="M547 116 L558 266"/><path d="M595 226 L568 268"/>
+</g>
+<defs><marker id="s5b" markerWidth="6" markerHeight="6" refX="4" refY="2" orient="auto"><path d="M0 0L4 2L0 4" fill="var(--warn)"/></marker></defs>
+<g fill="var(--card)" stroke="var(--warn)" stroke-width="2.5"><circle cx="375" cy="280" r="11"/><circle cx="560" cy="280" r="11"/></g>
+<path d="M325 226 V250 H225 V122" stroke="var(--bad)" stroke-width="2.5" fill="none" marker-end="url(#s5d)"/>
+<defs><marker id="s5d" markerWidth="6" markerHeight="6" refX="4" refY="2" orient="auto"><path d="M0 0L4 2L0 4" fill="var(--bad)"/></marker></defs>
+<text x="232" y="268" fill="var(--bad)" font-size="11">วงวน: avi → book → avi</text>
+<text x="350" y="320" text-anchor="middle" fill="var(--fg)" font-size="12">เส้นสีแดงชี้ย้อนขึ้นไปหาไดเรกทอรีบรรพบุรุษ (avi) จึงเกิด cycle · เส้นสีเหลืองคือการแชร์ไฟล์ร่วมกัน</text>
+</svg>
+<figcaption>ตามภาพสไลด์: entry avi ในไดเรกทอรีย่อย (ที่ avi/book และ jim/book ชี้ถึง) ชี้ย้อนกลับขึ้นไปที่ไดเรกทอรี avi จึงเกิดวงวน avi → book → avi ขึ้นจริงในกราฟนี้ ส่วน count (ในไดเรกทอรีย่อย) กับ avi/count เป็นไฟล์เดียวกัน และ unhex (ใต้ hyp) กับ jim/unhex เป็นไฟล์เดียวกัน · สไลด์ 13.32</figcaption>
+</figure>
+<p>ปัญหาสำคัญที่ต้องแก้: ทำอย่างไรจึงจะรับประกันได้ว่าไม่มีวงวน (guarantee no cycles) สไลด์เสนอ 3 แนวทาง</p>
+<ul>
+<li><strong>อนุญาตเฉพาะ link ไปยังไฟล์เท่านั้น ห้าม link ไปยังไดเรกทอรีย่อย</strong> - ตัดปัญหาตั้งแต่ต้น เพราะวงวนต้องอาศัยการ link ระหว่างไดเรกทอรีเท่านั้น</li>
+<li><strong>Garbage collection</strong> - เดินสำรวจ (traverse) กราฟทั้งหมดเป็นระยะเพื่อหา/เก็บกวาดสิ่งที่หลุดวงจร (คล้ายหลักการ garbage collection ของภาษาโปรแกรม)</li>
+<li><strong>ตรวจทุกครั้งที่เพิ่ม link ใหม่</strong> - ใช้อัลกอริทึมตรวจจับวงวน (cycle detection algorithm) ทุกครั้งที่มีการเพิ่ม link เพื่อตัดสินว่าเพิ่มได้หรือไม่ (OK หรือไม่)</li>
+</ul>
+<div class="box warn"><p class="box-t"><span class="ico">⚠️</span> ทำไมวงวนถึงอันตราย</p><p>ถ้าไดเรกทอรีมีวงวนจริง การไล่สำรวจระบบไฟล์ (traverse the file system ตามหัวข้อ 6.2) อาจวนไม่รู้จบ เพราะไล่จาก A ไป B ไป C แล้วย้อนกลับมา A ใหม่ไม่มีที่สิ้นสุด โปรแกรมค้นหาไฟล์ทั่วไดเรกทอรีจึงต้องมีกลไกป้องกัน/ตรวจจับวงวนไว้เสมอ ไม่เช่นนั้นจะค้าง (infinite loop) ได้</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: General Graph Directory",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นแนวทางที่สไลด์เสนอเพื่อรับประกันว่าไดเรกทอรีแบบกราฟจะไม่มีวงวน (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ห้ามผู้ใช้สร้างไดเรกทอรีย่อยเกิน 1 ชั้นเด็ดขาด",
+          "why": "ไม่ใช่แนวทางที่สไลด์เสนอ การจำกัดความลึกไม่ใช่วิธีป้องกันวงวนที่สไลด์กล่าวถึง"
+        },
+        {
+          "t": "อนุญาตให้ link ชี้ไปยังไฟล์เท่านั้น ห้าม link ไปยังไดเรกทอรีย่อย",
+          "why": "อยู่ในรายการของสไลด์ตรงๆ"
+        },
+        {
+          "t": "ใช้ garbage collection เดินสำรวจกราฟเป็นระยะ",
+          "why": "อยู่ในรายการของสไลด์ตรงๆ"
+        },
+        {
+          "t": "รันอัลกอริทึมตรวจจับวงวนทุกครั้งที่เพิ่ม link ใหม่",
+          "why": "อยู่ในรายการของสไลด์ตรงๆ every time a new link is added use a cycle detection algorithm"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "General graph directory ยืดหยุ่นกว่า acyclic-graph directory แต่เสี่ยงเกิดวงวน (cycle) ได้ถ้าไม่มีกลไกป้องกัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "General graph ต่างจาก acyclic ตรงที่ยอมให้เกิดวงวนได้หากไม่ควบคุม จึงต้องมีกลไกป้องกันเพิ่มเติมตามที่สไลด์เสนอ"
+        },
+        {
+          "t": "ผิด",
+          "why": "นี่คือลักษณะจริงของ general graph เทียบกับ acyclic-graph ไม่ใช่ข้อความที่ผิด"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้ (7.5)</p><ul>
+<li>General graph directory ยืดหยุ่นสุด แต่เสี่ยงเกิดวงวน (cycle) หากเพิ่ม link เชื่อมย้อนกลับได้อย่างอิสระ</li>
+<li>ป้องกันวงวนได้ 3 ทาง: จำกัด link เฉพาะไฟล์, garbage collection, ตรวจจับวงวนทุกครั้งที่เพิ่ม link</li>
+<li>ลำดับวิวัฒนาการทั้ง 5 แบบ: single-level to two-level to tree-structured to acyclic-graph to general graph คือการค่อยๆ เพิ่มความยืดหยุ่น แลกกับความซับซ้อนที่เพิ่มขึ้นตามลำดับ</li>
+</ul></div>
+
+<h2 id="s8"><span class="num">8.</span> ไดเรกทอรีปัจจุบัน (Current Directory)</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>เห็นตัวอย่างการใช้งานโครงสร้างต้นไม้จริงผ่านคำสั่งพื้นฐาน และเข้าใจผลกระทบของการลบไดเรกทอรีที่มีลูกซ้อนอยู่</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 34 (สไลด์พิมพ์เลข 13.34)</p>
+
+<h3 id="s8-1">8.1 กำหนดไดเรกทอรีปัจจุบันและผลของการลบ</h3>
+<p>ผู้ใช้กำหนดให้ไดเรกทอรีใดไดเรกทอรีหนึ่งเป็น ไดเรกทอรีปัจจุบัน (current หรือ working directory) ได้ คำสั่งต่อจากนั้นจะอ้างอิงตำแหน่งเทียบกับไดเรกทอรีนี้เป็นหลัก</p>
+<ul>
+<li><code>cd /spell/mail/prog</code> - เปลี่ยนไดเรกทอรีปัจจุบันไปยัง path ที่ระบุ</li>
+<li><code>type list</code> - ตัวอย่างคำสั่งที่อ้างถึงไฟล์ list แบบสัมพัทธ์กับไดเรกทอรีปัจจุบัน โดยไม่ต้องพิมพ์ path เต็ม</li>
+</ul>
+<p>การสร้างและลบไฟล์ทำในไดเรกทอรีปัจจุบันเป็นค่าเริ่มต้น ตัวอย่างจากสไลด์: ถ้าไดเรกทอรีปัจจุบันคือ <code>/mail</code> แล้วสั่งคำสั่ง <code>mkdir &lt;dir-name&gt;</code> จะได้ไดเรกทอรีย่อยใหม่ใต้ <code>mail</code> ทันที (ภาพตัวอย่างแสดง mail มีลูก prog, copy, prt, exp, count)</p>
+<figure>
+<svg viewBox="0 0 500 150" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="s8Title s8Desc">
+<title id="s8Title">ผลของ mkdir ในไดเรกทอรีปัจจุบัน /mail</title>
+<desc id="s8Desc">ไดเรกทอรี mail มีลูกห้าไดเรกทอรี prog copy prt exp count เรียงกันในแถวเดียว</desc>
+<rect x="210" y="15" width="70" height="28" fill="var(--bg-soft)" stroke="var(--line)"/><text x="245" y="34" text-anchor="middle" fill="var(--fg)" font-size="12">mail</text>
+<path d="M245 43 V65" stroke="var(--accent)" stroke-width="1.5"/>
+<g fill="var(--info-bg)" stroke="var(--info)">
+<rect x="60" y="67" width="55" height="26"/><rect x="115" y="67" width="55" height="26"/><rect x="170" y="67" width="45" height="26"/><rect x="215" y="67" width="40" height="26"/><rect x="255" y="67" width="55" height="26"/>
+</g>
+<g fill="var(--fg)" font-size="11" text-anchor="middle">
+<text x="87" y="84">prog</text><text x="142" y="84">copy</text><text x="192" y="84">prt</text><text x="235" y="84">exp</text><text x="282" y="84">count</text>
+</g>
+<text x="245" y="125" text-anchor="middle" fill="var(--fg)" font-size="12">ลบ mail ทั้งไดเรกทอรี = ลบทุกอย่างใต้ subtree นี้ทั้งหมด</text>
+</svg>
+<figcaption>mkdir ในไดเรกทอรีปัจจุบัน /mail สร้างไดเรกทอรีย่อยใหม่ทันที และการลบ mail จะลบทั้ง subtree · สไลด์ 13.34</figcaption>
+</figure>
+<div class="box warn"><p class="box-t"><span class="ico">⚠️</span> ข้อควรระวัง</p><p>สไลด์ย้ำว่า การลบ mail หมายถึงการลบทั้ง subtree ที่มี mail เป็นราก (deleting "mail" -> deleting the entire subtree rooted by "mail") ไม่ใช่แค่ตัวไดเรกทอรี mail เปล่าๆ เท่านั้น ไฟล์และไดเรกทอรีย่อยทั้งหมดข้างใน (prog, copy, prt, exp, count และลูกของมันอีกที) หายไปพร้อมกันหมด นี่คือเหตุผลที่คำสั่งลบไดเรกทอรีแบบ recursive (เช่น <code>rm -r</code> บน UNIX) ต้องใช้ด้วยความระมัดระวังเป็นพิเศษ</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Current Directory",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "การลบไดเรกทอรี mail ที่มีไดเรกทอรีย่อยซ้อนอยู่ข้างใน จะลบเฉพาะตัว mail เปล่าๆ โดยไม่กระทบไดเรกทอรีย่อยข้างใน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "สไลด์ระบุว่าการลบ mail คือการลบทั้ง subtree ที่มี mail เป็นราก ข้อความนี้จึงเท็จ"
+        },
+        {
+          "t": "ผิด",
+          "why": "สไลด์ระบุชัดว่า deleting mail หมายถึง deleting the entire subtree rooted by mail ไม่ใช่แค่ตัวไดเรกทอรีเปล่า"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ถ้าไดเรกทอรีปัจจุบันคือ /mail แล้วสั่ง mkdir newdir ไดเรกทอรีใหม่จะถูกสร้างที่ใด",
+      "options": [
+        {
+          "t": "เป็นไดเรกทอรีย่อยใหม่ใต้ /mail ทันที",
+          "why": "การสร้างไฟล์/ไดเรกทอรีทำในไดเรกทอรีปัจจุบันเป็นค่าเริ่มต้นตามที่สไลด์ระบุ"
+        },
+        {
+          "t": "ที่ root ของระบบไฟล์เสมอ ไม่ว่าไดเรกทอรีปัจจุบันจะเป็นอะไร",
+          "why": "สไลด์ระบุว่าการสร้างไฟล์ทำในไดเรกทอรีปัจจุบัน ไม่ใช่ที่ root เสมอไป"
+        },
+        {
+          "t": "ในไดเรกทอรีของผู้ใช้คนแรกที่ล็อกอินเข้าระบบ",
+          "why": "ไม่เกี่ยวกับผู้ใช้คนแรกที่ล็อกอิน ขึ้นกับไดเรกทอรีปัจจุบันของคำสั่งนั้นๆ"
+        },
+        {
+          "t": "ในไดเรกทอรีชั่วคราว (temp) เสมอ ต้อง cd ย้ายเองภายหลัง",
+          "why": "ไม่ใช่พฤติกรรมที่สไลด์ระบุ mkdir สร้างในไดเรกทอรีปัจจุบันโดยตรง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้</p><ul>
+<li>Current/working directory คือจุดอ้างอิงของคำสั่งแบบสัมพัทธ์ เช่น cd, type</li>
+<li>สร้าง/ลบไฟล์ทำในไดเรกทอรีปัจจุบันเป็นค่าเริ่มต้น</li>
+<li>ลบไดเรกทอรีที่มีลูกซ้อนอยู่ = ลบทั้ง subtree ทั้งหมดพร้อมกัน ไม่ใช่แค่ตัวไดเรกทอรีเปล่า</li>
+</ul></div>
+
+<h2 id="s9"><span class="num">9.</span> การป้องกันไฟล์ (Protection)</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>รู้ว่าประเภทของการเข้าถึงไฟล์มีอะไรบ้าง และกลไกจริงที่ UNIX/Linux ใช้ควบคุมสิทธิ์ผ่านตัวเลขฐานแปด (rwx เป็น octal) รวมถึงตัวอย่างหน้าจอจากระบบจริงสามระบบ</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 35-38 (สไลด์พิมพ์เลข 13.35-13.38)</p>
+
+<h3 id="s9-1">9.1 ประเภทของการเข้าถึงที่ต้องควบคุม</h3>
+<p>เจ้าของ/ผู้สร้างไฟล์ (file owner/creator) ควรเป็นผู้ควบคุมได้ว่าใครทำอะไรกับไฟล์ของตัวเองได้บ้าง สไลด์แบ่งประเภทการเข้าถึง (types of access) ไว้ 6 แบบ</p>
+<ul>
+<li><strong>Read</strong> - อ่าน</li>
+<li><strong>Write</strong> - เขียน</li>
+<li><strong>Execute</strong> - รัน (สำหรับไฟล์โปรแกรม)</li>
+<li><strong>Append</strong> - เพิ่มเนื้อหาต่อท้าย (โดยไม่แก้ของเดิม)</li>
+<li><strong>Delete</strong> - ลบ</li>
+<li><strong>List</strong> - แสดงรายการ (เช่นดูชื่อไฟล์ในไดเรกทอรี)</li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ข้อสังเกต</p><p>สังเกตว่า Append แยกออกมาจาก Write ต่างหาก เพราะในทางปฏิบัติสิทธิ์สองอย่างนี้มีความเสี่ยงต่างกัน - สิทธิ์ Append เท่านั้น (ไม่มี Write เต็ม) เหมาะกับไฟล์ log ที่อยากให้โปรแกรมเพิ่มบันทึกใหม่ได้ แต่ห้ามแก้ไข/ลบของเดิมที่มีอยู่แล้ว ซึ่งช่วยรักษาความน่าเชื่อถือของ log ไว้ได้</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: ประเภทการเข้าถึงไฟล์",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นประเภทการเข้าถึง (types of access) ที่สไลด์ระบุไว้ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Append (เพิ่มต่อท้าย)",
+          "why": "อยู่ในรายการ types of access ของสไลด์ตรงๆ"
+        },
+        {
+          "t": "List (แสดงรายการ)",
+          "why": "อยู่ในรายการ types of access ของสไลด์ตรงๆ"
+        },
+        {
+          "t": "Format (ฟอร์แมตดิสก์ทั้งลูก)",
+          "why": "การฟอร์แมตดิสก์ทั้งลูกเป็นปฏิบัติการระดับอุปกรณ์ ไม่ใช่ประเภทการเข้าถึงไฟล์รายไฟล์ที่สไลด์ระบุ"
+        },
+        {
+          "t": "Execute (รัน)",
+          "why": "อยู่ในรายการ types of access ของสไลด์ตรงๆ"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "เหตุใดระบบจึงแยกสิทธิ์ Append ออกจากสิทธิ์ Write",
+      "options": [
+        {
+          "t": "เพราะ Append ทำงานเร็วกว่า Write เสมอในทุกกรณี",
+          "why": "ความเร็วไม่ใช่เหตุผลของการแยกสิทธิ์ เป็นเรื่องการควบคุมขอบเขตการแก้ไขข้อมูล"
+        },
+        {
+          "t": "เพื่อให้เพิ่มเนื้อหาใหม่ต่อท้ายได้ โดยไม่ให้แก้ไข/ลบเนื้อหาเดิมที่มีอยู่แล้ว เหมาะกับไฟล์ log",
+          "why": "การแยกสิทธิ์ช่วยควบคุมความเสี่ยงต่างกัน เหมาะกับงานอย่างไฟล์บันทึกที่ต้องรักษาความสมบูรณ์ของข้อมูลเดิม"
+        },
+        {
+          "t": "เพราะ Write ใช้ได้กับไฟล์ข้อความเท่านั้น",
+          "why": "Write ใช้ได้กับไฟล์ทุกชนิดที่อนุญาต ไม่ได้จำกัดเฉพาะไฟล์ข้อความ"
+        },
+        {
+          "t": "เพราะกฎหมายลิขสิทธิ์กำหนดให้แยกสิทธิ์นี้",
+          "why": "ไม่เกี่ยวกับกฎหมาย เป็นเรื่องการออกแบบระบบป้องกันไฟล์ล้วนๆ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s9-2">9.2 Access Lists และ Groups ใน UNIX</h3>
+<p>UNIX/Linux ไม่ได้เก็บรายชื่อผู้ใช้ทุกคนพร้อมสิทธิ์แยกทีละคน (แบบ access list เต็มรูปแบบ) แต่ใช้วิธีที่กระชับกว่า: แบ่งผู้ใช้เป็น 3 กลุ่มคงที่ต่อไฟล์หนึ่งไฟล์ แล้วให้สิทธิ์ read/write/execute แยกกันในแต่ละกลุ่ม</p>
+<table>
+<caption>สิทธิ์ 3 คลาสผู้ใช้บน UNIX/Linux แทนด้วยเลขฐานแปด (สไลด์ 13.36)</caption>
+<thead><tr><th>คลาสผู้ใช้</th><th>RWX (บิต)</th><th>เลขฐานแปด</th></tr></thead>
+<tbody>
+<tr><td>a) owner access (เจ้าของ)</td><td>1 1 1</td><td>7</td></tr>
+<tr><td>b) group access (กลุ่ม)</td><td>1 1 0</td><td>6</td></tr>
+<tr><td>c) public access (สาธารณะ)</td><td>0 0 1</td><td>1</td></tr>
+</tbody>
+</table>
+<p>วิธีคำนวณ: แต่ละคลาสมี 3 บิต (Read, Write, eXecute) แต่ละบิตแทนค่า 4, 2, 1 ตามลำดับ แล้วบวกกัน เช่นแถว b) group access: R=1(4) + W=1(2) + X=0(0) = 6 ตรงกับตารางเป๊ะ</p>
+<figure>
+<svg viewBox="0 0 500 170" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="s9Title s9Desc">
+<title id="s9Title">คำสั่ง chmod 761 game และความหมายเลขแต่ละหลัก</title>
+<desc id="s9Desc">ด้านบนมีคำว่า owner group public ด้านล่างเป็นคำสั่ง chmod 761 game เส้นลากจาก owner ลงมาที่เลข 7 จาก group ลงมาที่เลข 6 และจาก public ลงมาที่เลข 1</desc>
+<text x="110" y="25" text-anchor="middle" fill="var(--fg)" font-size="14">owner</text>
+<text x="207" y="25" text-anchor="middle" fill="var(--fg)" font-size="14">group</text>
+<text x="305" y="25" text-anchor="middle" fill="var(--fg)" font-size="14">public</text>
+<path d="M115 32 L184 92" stroke="var(--info)" stroke-width="2" fill="none"/>
+<path d="M207 32 L207 92" stroke="var(--info)" stroke-width="2" fill="none"/>
+<path d="M300 32 L230 92" stroke="var(--info)" stroke-width="2" fill="none"/>
+<text x="60" y="118" fill="var(--fg)" font-size="20" font-family="monospace">chmod</text>
+<text x="180" y="118" fill="var(--accent)" font-size="22" font-weight="700" font-family="monospace">7</text>
+<text x="200" y="118" fill="var(--accent)" font-size="22" font-weight="700" font-family="monospace">6</text>
+<text x="220" y="118" fill="var(--accent)" font-size="22" font-weight="700" font-family="monospace">1</text>
+<text x="255" y="118" fill="var(--fg)" font-size="20" font-family="monospace">game</text>
+<text x="250" y="148" text-anchor="middle" fill="var(--fg-soft)" font-size="12">7=rwx (เจ้าของทำได้ทุกอย่าง) · 6=rw- (กลุ่มอ่าน-เขียนได้ รันไม่ได้)</text>
+<text x="250" y="165" text-anchor="middle" fill="var(--fg-soft)" font-size="12">1=--x (สาธารณะรันได้อย่างเดียว)</text>
+</svg>
+<figcaption>ตัวอย่างจากสไลด์: chmod 761 game กำหนด owner=7(rwx), group=6(rw-), public=1(--x) · สไลด์ 13.36</figcaption>
+</figure>
+<p>นอกจาก owner/group/public แล้ว ยังมีกลไก กลุ่ม (group) ที่ยืดหยุ่นกว่านั้น</p>
+<ul>
+<li>ขอให้ผู้ดูแลระบบ (manager) สร้างกลุ่มที่มีชื่อไม่ซ้ำใคร สมมติชื่อ G แล้วเพิ่มผู้ใช้บางคนเข้ากลุ่มนั้น</li>
+<li>สำหรับไฟล์หนึ่งไฟล์ (สมมติชื่อ game) หรือไดเรกทอรีย่อยหนึ่งอัน กำหนดสิทธิ์การเข้าถึงที่เหมาะสมได้</li>
+<li>ผูกกลุ่ม G เข้ากับไฟล์ game ด้วยคำสั่ง <code>chgrp G game</code></li>
+</ul>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ลองนึกภาพบ้านหลังหนึ่งมีกุญแจ 3 ชุด: ชุดเจ้าของบ้าน (owner) เปิดได้ทุกห้อง ชุดสมาชิกครอบครัว (group) เปิดได้บางห้อง และกุญแจแขก (public) เปิดได้แค่ห้องรับแขก เลขฐานแปด 3 หลักของ chmod ก็คือการกำหนดว่ากุญแจแต่ละชุดเปิดประตูไหนได้บ้าง (read=มองเข้าไปได้, write=จัดของในห้องได้, execute=เดินเข้าไปข้างในได้)</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: UNIX Access Lists",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้า owner มีสิทธิ์ read และ write แต่ไม่มี execute (rw-) ค่าเลขฐานแปดของ owner เท่ากับเท่าใด",
+      "answer": 6,
+      "tol": 0,
+      "unit": "",
+      "explain": "read=4, write=2, execute=0 (ไม่มี) รวมกัน 4+2+0 = 6",
+      "wrongHint": "บวกค่า read=4 กับ write=2 เข้าด้วยกัน โดยไม่บวก execute เพราะไม่มีสิทธิ์นี้"
+    },
+    {
+      "type": "mc",
+      "q": "คำสั่งใดใช้ผูกกลุ่ม (group) เข้ากับไฟล์ตามสไลด์",
+      "options": [
+        {
+          "t": "chmod G game",
+          "why": "chmod ใช้ตั้งค่าสิทธิ์ rwx ไม่ใช่คำสั่งผูกกลุ่มเข้ากับไฟล์"
+        },
+        {
+          "t": "mkdir G game",
+          "why": "mkdir ใช้สร้างไดเรกทอรี ไม่เกี่ยวกับการผูกกลุ่มเข้ากับไฟล์"
+        },
+        {
+          "t": "chgrp G game",
+          "why": "สไลด์ระบุตรงๆ ว่า Attach a group to a file ด้วยคำสั่ง chgrp G game"
+        },
+        {
+          "t": "chown G game",
+          "why": "chown ใช้เปลี่ยนเจ้าของไฟล์ (owner) ไม่ใช่คำสั่งผูกกลุ่มที่สไลด์ระบุตรงๆ"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script></div>
+
+<h3 id="s9-3">9.3 ตัวอย่างจริง: UNIX Directory Listing และ Windows ACL</h3>
+<p>สไลด์ปิดท้ายเรื่อง protection ด้วยภาพตัวอย่างระบบจริงสองระบบ ที่แสดงสิทธิ์คนละรูปแบบกัน</p>
+<table>
+<caption>ตัวอย่าง UNIX directory listing ครบทั้ง 9 แถวตามสไลด์ (สไลด์ 13.37)</caption>
+<thead><tr><th>สิทธิ์ (mode)</th><th>links</th><th>owner</th><th>group</th><th>ขนาด (byte)</th><th>วันที่แก้ไข</th><th>ชื่อ</th></tr></thead>
+<tbody>
+<tr><td><code>-rw-rw-r--</code></td><td>1</td><td>pbg</td><td>staff</td><td>31200</td><td>Sep 3 08:30</td><td>intro.ps</td></tr>
+<tr><td><code>drwx------</code></td><td>5</td><td>pbg</td><td>staff</td><td>512</td><td>Jul 8 09.33</td><td>private/</td></tr>
+<tr><td><code>drwxrwxr-x</code></td><td>2</td><td>pbg</td><td>staff</td><td>512</td><td>Jul 8 09:35</td><td>doc/</td></tr>
+<tr><td><code>drwxrwx---</code></td><td>2</td><td>pbg</td><td>student</td><td>512</td><td>Aug 3 14:13</td><td>student-proj/</td></tr>
+<tr><td><code>-rw-r--r--</code></td><td>1</td><td>pbg</td><td>staff</td><td>9423</td><td>Feb 24 2003</td><td>program.c</td></tr>
+<tr><td><code>-rwxr-xr-x</code></td><td>1</td><td>pbg</td><td>staff</td><td>20471</td><td>Feb 24 2003</td><td>program</td></tr>
+<tr><td><code>drwx--x--x</code></td><td>4</td><td>pbg</td><td>faculty</td><td>512</td><td>Jul 31 10:31</td><td>lib/</td></tr>
+<tr><td><code>drwx------</code></td><td>3</td><td>pbg</td><td>staff</td><td>1024</td><td>Aug 29 06:52</td><td>mail/</td></tr>
+<tr><td><code>drwxrwxrwx</code></td><td>3</td><td>pbg</td><td>staff</td><td>512</td><td>Jul 8 09:35</td><td>test/</td></tr>
+</tbody>
+</table>
+<p>วิธีอ่านสตริงสิทธิ์แบบนี้: ตัวอักษรแรกบอกชนิด (<code>d</code>=directory, <code>-</code>=ไฟล์ธรรมดา) ตามด้วยกลุ่มละ 3 ตัวอักษร rwx คือ owner-group-public เช่น <code>drwxrwxr-x</code> ของ doc/ หมายถึง directory ที่ owner และ group ทำได้ครบ rwx ส่วน public ทำได้แค่ r-x (อ่านและเข้าถึงได้ แต่เขียนไม่ได้)</p>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ตัวอย่างเสริม</p><p>ลองแปลง private/ (<code>drwx------</code>) เป็นเลขฐานแปด: owner=rwx=7, group=---=0, public=---=0 รวมเป็น 700 หมายความว่ามีแค่เจ้าของ pbg เท่านั้นที่เข้าถึงโฟลเดอร์นี้ได้เลย แม้แต่คนในกลุ่ม staff เดียวกันก็เข้าไม่ได้ - ตรงข้ามกับ test/ (<code>drwxrwxrwx</code> = 777) ที่ทุกคนทำได้ทุกอย่าง</p></div>
+<p>อีกตัวอย่างจากสไลด์ (หน้า 38): หน้าต่าง Windows 7 Access-Control List Management ของไฟล์ <code>ListPanel.java</code> แสดงรายชื่อผู้ใช้/กลุ่มที่มีสิทธิ์ (SYSTEM, ผู้ใช้ Gregory G. Gagne, ผู้ใช้ Guest, กลุ่ม FileAdmins, Administrators) พร้อมตาราง Allow/Deny แยกเป็นแถวละสิทธิ์ (Full control, Modify, Read &amp; execute, Read, Write, Special permissions)</p>
+<p>ในภาพกำลังเลือก Guest อยู่ และ Guest ถูกติ๊ก <strong>Deny</strong> ไว้ที่ Full control, Modify, Read &amp; execute, Read และ Write คือห้าม Guest เข้าถึงไฟล์นี้แทบทุกรูปแบบ ต่างจาก UNIX ตรงที่ Windows ACL ระบุสิทธิ์ต่อ ผู้ใช้/กลุ่มแต่ละรายชื่อ ได้อย่างละเอียด ไม่ได้จำกัดแค่ 3 คลาสคงที่แบบ UNIX</p>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: ตัวอย่างสิทธิ์ไฟล์จริง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ไฟล์ student-proj/ มีสิทธิ์ drwxrwx--- หมายความว่าอย่างไร",
+      "options": [
+        {
+          "t": "เฉพาะ owner เท่านั้นที่เข้าถึงได้ คนอื่นเข้าไม่ได้เลยแม้แต่กลุ่มเดียวกัน",
+          "why": "สตริงนี้ group มี rwx เต็ม ไม่ใช่ --- แบบ owner-only"
+        },
+        {
+          "t": "ทุกคนในระบบเข้าถึงได้ทุกอย่างเหมือน test/",
+          "why": "public เป็น --- ไม่ใช่ rwx จึงไม่ใช่กรณีเปิดให้ทุกคนแบบ test/"
+        },
+        {
+          "t": "เป็นไฟล์ธรรมดา ไม่ใช่ไดเรกทอรี",
+          "why": "ตัวอักษรแรก d บ่งบอกว่าเป็นไดเรกทอรี ไม่ใช่ไฟล์ธรรมดา"
+        },
+        {
+          "t": "owner และ group ทำได้ครบ rwx แต่ public ไม่มีสิทธิ์ใดเลย",
+          "why": "อ่านตามลำดับ owner=rwx, group=rwx, public=--- ตรงกับสตริงนี้"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ในภาพ Windows ACL ของสไลด์ สิทธิ์ถูกกำหนดแยกรายผู้ใช้/กลุ่มได้ (เช่น Guest) และ Guest ถูกตั้งเป็น Deny สำหรับสิทธิ์ Read และ Write",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ภาพแสดง Permissions for Guest โดยติ๊ก Deny ที่ Full control, Modify, Read & execute, Read, Write ซึ่งเป็นการกำหนดสิทธิ์รายผู้ใช้ ไม่ใช่แค่ 3 คลาสแบบ UNIX"
+        },
+        {
+          "t": "ผิด",
+          "why": "ข้อความนี้ตรงกับภาพในสไลด์ Guest ถูก Deny ทั้ง Read และ Write จริง จึงไม่ใช่ข้อความที่ผิด"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้ (9.1-9.3)</p><ul>
+<li>ประเภทการเข้าถึง 6 แบบ: read, write, execute, append, delete, list</li>
+<li>UNIX แบ่ง 3 คลาส (owner/group/public) แต่ละคลาสมี rwx เข้ารหัสเป็นเลขฐานแปด (r=4, w=2, x=1) ตั้งค่าด้วย chmod และผูกกลุ่มด้วย chgrp</li>
+<li>Windows ACL ยืดหยุ่นกว่า UNIX ตรงที่กำหนดสิทธิ์ Allow/Deny รายผู้ใช้/กลุ่มได้อิสระ ไม่จำกัดแค่ 3 คลาส</li>
+</ul></div>
+
+<h2 id="s10"><span class="num">10.</span> Memory-Mapped Files</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายช่วงนี้</p><p>รู้จักชื่อหัวข้อสุดท้ายตาม outline ของบท และเข้าใจข้อจำกัดของสไลด์ชุดนี้ในหัวข้อนี้โดยเฉพาะ ก่อนจะได้ศึกษารายละเอียดเต็มในบทที่เกี่ยวกับ virtual memory/mass storage ต่อไป</p></div>
+<p class="srcline">หัวข้อนี้อ้างอิงจากสไลด์หน้า 39 (สไลด์พิมพ์เลข 13.39) ซึ่งเป็นสไลด์ชื่อหัวข้อ (section divider) เพียงอย่างเดียว</p>
+
+<h3 id="s10-1">10.1 ข้อจำกัดของสไลด์ชุดนี้ในหัวข้อนี้</h3>
+<div class="box warn">
+<p class="box-t"><span class="ico">⚠️</span> จุดที่ต้องแจ้งตรงๆ</p>
+<p>สไลด์หน้า 2 (Outline) ระบุว่าบทนี้มีหัวข้อ Memory-Mapped Files รวมอยู่ด้วย แต่ไล่ดูสไลด์ทั้ง 40 หน้าจริงแล้วพบว่าหัวข้อนี้<u>ไม่มีเนื้อหารายละเอียดตามมาเลย</u>:</p>
+<ul>
+<li>หน้า 39 (พิมพ์เลข 13.39) มีเพียง<strong>ชื่อหัวข้อ</strong> "Memory-Mapped Files" ขึ้นเป็นสไลด์คั่นบทเปล่าๆ เท่านั้น</li>
+<li>ไม่มีสไลด์เนื้อหาตามมา ก่อนจะจบบททันทีที่หน้า 40 (End of Chapter 13)</li>
+</ul>
+<p>ตามหลัก <strong>ห้ามแต่งเนื้อหาที่ไม่มีในสไลด์แล้วอ้างว่าเป็นของผู้สอน</strong> บทเรียนนี้จึงเรียบเรียงเนื้อหาหลักจากสไลด์ในหัวข้อนี้ไม่ได้ สิ่งที่เขียนในกล่อง <em>extra</em> ด้านล่างเป็นความรู้เสริมทั่วไปเท่านั้น ไม่ใช่การเรียบเรียงจากสไลด์วิชานี้ — ถ้าต้องการเนื้อหาจริงตามที่อาจารย์สอน ควรตรวจสอบจากเอกสารเสริมหรือคำบรรยายในห้องเรียนเพิ่มเติม</p>
+</div>
+<div class="box extra"><p class="box-t"><span class="ico">💡</span> ความรู้เสริมทั่วไป (ไม่ใช่จากสไลด์วิชานี้)</p><p>โดยทั่วไปแล้ว memory-mapped file คือกลไกที่ให้โปรแกรม แมป (map) เนื้อหาไฟล์เข้ากับพื้นที่ในหน่วยความจำเสมือน (virtual memory) ของโปรเซสโดยตรง แทนที่จะเรียก read/write ทีละครั้งผ่าน system call ตามปกติ</p>
+<ul>
+<li>หลังแมปแล้ว โปรแกรมเข้าถึงข้อมูลไฟล์ผ่านการอ่าน/เขียนตัวแปรในหน่วยความจำได้เลย เหมือนไฟล์เป็นส่วนหนึ่งของอาร์เรย์ในโปรแกรม</li>
+<li>OS จะโหลดเนื้อหาไฟล์เข้าหน่วยความจำแบบ demand (ทีละหน้า เมื่อถูกเข้าถึงจริง) และเขียนกลับไฟล์เมื่อจำเป็น โดยอาศัยกลไก paging ที่ใกล้เคียงกับเรื่อง virtual memory</li>
+<li>แนวคิดนี้เชื่อมโยงกับสิ่งที่เรียนมาแล้วในบทนี้: ตำแหน่งในไฟล์ (คล้าย relative block number ของ direct access) ถูกแปลงเป็นตำแหน่งหน่วยความจำเสมือนแทน</li>
+</ul>
+<p>เนื่องจากไม่มีสไลด์เนื้อหารายละเอียดของหัวข้อนี้ในวิชานี้ บทเรียนจึงไม่ใส่แผนภาพหรือตัวอย่างคำนวณเพิ่มเติมในหัวข้อนี้ เพื่อไม่ให้ปะปนกับเนื้อหาที่มาจากสไลด์จริง</p>
+</div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Memory-Mapped Files",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "สไลด์ชุดของบทนี้มีเนื้อหารายละเอียดครบถ้วนของหัวข้อ Memory-Mapped Files เหมือนหัวข้ออื่นๆ ในบท",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "สไลด์หน้า 39 มีแค่ชื่อหัวข้อ ไม่มีเนื้อหารายละเอียดตามมาเลยก่อนจบบทที่หน้า 40 ข้อความนี้จึงเท็จ"
+        },
+        {
+          "t": "ผิด",
+          "why": "สไลด์หน้า 39 เป็นเพียงสไลด์คั่นชื่อหัวข้อ ไม่มีเนื้อหารายละเอียดตามมา ต่างจากหัวข้ออื่นในบทที่มีสไลด์อธิบายครบ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script></div>
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อนี้</p><ul>
+<li>สไลด์วิชานี้มีแค่ชื่อหัวข้อ Memory-Mapped Files โดยไม่มีเนื้อหารายละเอียดตามมา (หน้า 39 เป็นสไลด์คั่นเปล่า)</li>
+<li>ความรู้เสริมที่ให้ไว้เป็นข้อมูลทั่วไปนอกสไลด์ ทำเครื่องหมายไว้ชัดเจน ไม่ใช่เนื้อหาที่มาจากผู้สอนวิชานี้โดยตรง</li>
+</ul></div>
+
+<h2 id="s11"><span class="num">11.</span> แบบฝึกหัดท้ายบท</h2>
+<div class="box note"><p class="box-t"><span class="ico">📝</span> ก่อนทำแบบฝึกหัด</p><p>ชุดคำถามนี้รวมความเข้าใจจากทุกหัวข้อของบทที่ 13 เข้าด้วยกัน ลองตอบให้ครบก่อนเปิดเฉลย แล้วย้อนกลับไปทบทวนหัวข้อที่ยังไม่แม่นก่อนสอบ</p></div>
+<div class="quiz" data-quiz><script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 13: File-System Interface",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โปรเซส A เปิดไฟล์ด้วย exclusive lock ครึ่งแรกเพื่อเขียนข้อมูล ระหว่างนั้นโปรเซส B ขอ shared lock ที่ครึ่งหลังของไฟล์เดียวกัน ผลลัพธ์ที่เหมาะสมที่สุดคืออะไร",
+      "options": [
+        {
+          "t": "B ขอ shared lock ที่ครึ่งหลังได้ตามปกติ เพราะเป็นคนละช่วงตำแหน่งกับ exclusive lock ของ A",
+          "why": "ตัวอย่างโค้ด Java ในบทล็อกครึ่งแรกแบบ exclusive และครึ่งหลังแบบ shared แยกช่วงกันได้ ไม่ชนกัน"
+        },
+        {
+          "t": "B ต้องรอจนกว่า A จะปลด exclusive lock ทั้งไฟล์ก่อนเสมอ ไม่ว่าตำแหน่งจะซ้อนกันหรือไม่",
+          "why": "Lock ในตัวอย่างระบุช่วง byte เฉพาะส่วน ไม่ใช่ทั้งไฟล์ จึงไม่จำเป็นต้องรอถ้าตำแหน่งไม่ซ้อนกัน"
+        },
+        {
+          "t": "ระบบจะเกิด deadlock ทันทีเพราะมีสองโปรเซสขอ lock พร้อมกัน",
+          "why": "การขอ lock คนละช่วงตำแหน่งไม่ก่อ deadlock โดยอัตโนมัติ"
+        },
+        {
+          "t": "B ต้องเปลี่ยนเป็นขอ exclusive lock แทน shared lock จึงจะสำเร็จ",
+          "why": "ไม่มีข้อกำหนดว่าต้องเปลี่ยนชนิด lock เมื่อคนละช่วงตำแหน่งกัน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ไฟล์ถูกกำหนดสิทธิ์ owner=rwx, group=r-x, public=r-- จงคำนวณเลขฐานแปด 3 หลักที่ใช้กับคำสั่ง chmod (ตอบเป็นตัวเลขสามหลักติดกัน เช่น 750)",
+      "answer": 754,
+      "tol": 0,
+      "unit": "",
+      "explain": "owner rwx = 4+2+1 = 7, group r-x = 4+0+1 = 5, public r-- = 4+0+0 = 4 รวมเป็น 754",
+      "wrongHint": "คำนวณแต่ละคลาสแยกกันก่อน: r=4, w=2, x=1 แล้วบวกเฉพาะบิตที่มี จากนั้นเรียงเป็นเลขสามหลัก owner-group-public"
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นข้อดีที่เพิ่มขึ้นจริงเมื่อเปลี่ยนจาก two-level directory ไปเป็น tree-structured directory (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ทำให้ผู้ใช้สองคนตั้งชื่อไฟล์ซ้ำกันได้เป็นครั้งแรก",
+          "why": "การตั้งชื่อซ้ำกันข้ามผู้ใช้แก้ไปแล้วตั้งแต่ two-level directory ไม่ใช่สิ่งที่เพิ่มขึ้นใหม่ในขั้น tree-structured"
+        },
+        {
+          "t": "จัดกลุ่มไฟล์เป็นหมวดหมู่ย่อยได้ตามต้องการ (แก้ grouping problem)",
+          "why": "Tree-structured แก้ no grouping capability ของแบบสองชั้นได้โดยตรง"
+        },
+        {
+          "t": "ผู้ใช้สร้างไดเรกทอรีย่อยซ้อนกันได้ไม่จำกัดความลึก",
+          "why": "เป็นคุณสมบัติหลักของโครงสร้างต้นไม้ที่แบบสองชั้นทำไม่ได้"
+        },
+        {
+          "t": "ทำให้ไฟล์และไดเรกทอรีย่อยแชร์กันได้จากหลายกิ่งพร้อมกัน",
+          "why": "การแชร์ไฟล์/ไดเรกทอรีข้ามกิ่งเป็นคุณสมบัติของ acyclic-graph ไม่ใช่ tree-structured ธรรมดา"
+        }
+      ],
+      "correct": [
+        1,
+        2
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "Direct access เป็นความสามารถที่กว้างกว่า sequential access เพราะ sequential access จำลองได้ด้วยตัวแปร cp บน direct-access file แต่ทางกลับกันทำไม่ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ตารางจำลองแสดงว่า sequential (reset/read next/write next) ทำได้ด้วยตัวแปร cp บน direct access ในขณะที่ direct access มีคำสั่ง read n/write n ที่ sequential ไม่มี"
+        },
+        {
+          "t": "ผิด",
+          "why": "นี่คือความสัมพันธ์จริงตามตารางจำลองในสไลด์ ไม่ใช่ข้อความที่ผิด"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ไดเรกทอรีแบบใดที่เสี่ยงเกิดวงวน (cycle) ได้มากที่สุดหากไม่มีกลไกป้องกัน",
+      "options": [
+        {
+          "t": "Single-level directory",
+          "why": "ไดเรกทอรีชั้นเดียวไม่มีโครงสร้างซ้อนกันเลย จึงไม่มีทางเกิดวงวนได้"
+        },
+        {
+          "t": "General graph directory",
+          "why": "สไลด์ระบุว่า general graph ต้องมีกลไกรับประกันไม่ให้เกิดวงวนโดยเฉพาะ ต่างจาก acyclic-graph ที่ถูกออกแบบไม่ให้มีวงวนตั้งแต่ต้น"
+        },
+        {
+          "t": "Two-level directory",
+          "why": "ไดเรกทอรีสองชั้นมีโครงสร้างตายตัว master-user ไม่มีการเชื่อมโยงที่ทำให้เกิดวงวนได้"
+        },
+        {
+          "t": "Acyclic-graph directory",
+          "why": "ชื่อก็บอกอยู่แล้วว่า acyclic (ไม่มีวงวน) ตามการออกแบบที่ตั้งใจป้องกันไว้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "เพราะเหตุใดหัวข้อ Memory-Mapped Files ในบทเรียนนี้จึงมีแต่กล่องเตือนและความรู้เสริม ไม่มีเนื้อหาหลักจากสไลด์เหมือนหัวข้ออื่น",
+      "options": [
+        {
+          "t": "เพราะหัวข้อนี้ไม่สำคัญพอจะสอน จึงถูกข้ามไปโดยตั้งใจ",
+          "why": "Outline ของสไลด์ (หน้า 2) ยังระบุหัวข้อนี้ไว้ แสดงว่าตั้งใจสอน เพียงแต่สไลด์รายละเอียดขาดหายไปจากไฟล์ชุดนี้"
+        },
+        {
+          "t": "เพราะเนื้อหานี้ซ้ำกับหัวข้อ Access Methods ทั้งหมด จึงตัดออก",
+          "why": "Memory-mapped files เป็นกลไกคนละแบบกับ sequential/direct/index access ไม่ใช่เนื้อหาซ้ำ"
+        },
+        {
+          "t": "เพราะสไลด์ต้นฉบับหน้า 39 มีแค่ชื่อหัวข้อ ไม่มีสไลด์เนื้อหารายละเอียดตามมาก่อนจบบท",
+          "why": "ตรวจสอบสไลด์จริงทั้ง 40 หน้าแล้วพบว่าหน้า 39 เป็นสไลด์คั่นชื่อหัวข้อเพียงอย่างเดียว"
+        },
+        {
+          "t": "เพราะกฎของบทเรียนห้ามใส่หัวข้อที่มีสไลด์น้อยกว่า 2 หน้า",
+          "why": "ไม่มีกฎเช่นนี้ในบทเรียน เหตุผลจริงคือไม่มีสไลด์เนื้อหาให้เรียบเรียงในหัวข้อนี้โดยเฉพาะ"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script></div>
+
+</div></main>
+</div>
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>

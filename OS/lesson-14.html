@@ -1,0 +1,2331 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 14: File System Implementation — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2 id="toc-title">สารบัญ — บทที่ 14</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">ch14.pdf 47 หน้า<br>Silberschatz, Galvin &amp; Gagne, 10th Ed. ©2018</div>
+</nav>
+<main><div class="wrap">
+
+<h1>บทที่ 14: File System Implementation</h1>
+<p class="subtitle">เปิดฝาระบบไฟล์ดูข้างใน — ระบบไฟล์แปลง "ไฟล์" ที่เราเห็นให้กลายเป็นบล็อกบนดิสก์ได้อย่างไร จัดสรร จัดคิว จัดพื้นที่ว่าง และกู้คืนความเสียหายอย่างไร</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>ch14.pdf</code> ทั้ง 47 หน้า · วิชา 01204332 Operating Systems · อ้างอิง Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018</p>
+
+<div class="box note">
+<p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p>
+<ul>
+<li>อ่านทีละหัวข้อ ดูภาพประกอบ แล้วลองตอบคำถามสั้นๆ ก่อนเลื่อนต่อ</li>
+<li>กล่องสีม่วง (<em>extra</em>) คือตัวอย่างเปรียบเทียบที่ผมเติมเอง ไม่ได้อยู่ในสไลด์ต้นฉบับ</li>
+<li>สไลด์ 44-45 และ 47 เป็นภาคผนวกที่สไลด์ต้นฉบับพิมพ์ซ้ำเนื้อหาหน้า 18-20 และ 11 เอง — บทเรียนนี้รวมสาระไว้ที่จุดเดียวและระบุหมายเหตุไว้ในเนื้อหา ไม่ได้ข้ามหน้าใดไป</li>
+</ul>
+</div>
+
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p>
+<ul>
+<li>อธิบายได้ว่าระบบไฟล์แบ่งเป็นกี่เลเยอร์ แต่ละเลเยอร์ทำหน้าที่อะไร</li>
+<li>อธิบายโครงสร้างข้อมูลที่ระบบไฟล์เก็บทั้งบนดิสก์และในหน่วยความจำ</li>
+<li>เปรียบเทียบวิธีจัดสรรบล็อก (contiguous, linked, FAT, indexed) และเลือกใช้ตามลักษณะการเข้าถึงได้</li>
+<li>อธิบายวิธีจัดการพื้นที่ว่างและคำนวณขนาด bitmap ได้</li>
+<li>อธิบายเทคนิคเพิ่มประสิทธิภาพและวิธีกู้คืนระบบไฟล์เมื่อเกิดความเสียหาย</li>
+<li>อธิบายตัวอย่างระบบไฟล์จริง WAFL และ Apple File System (APFS) ได้</li>
+</ul>
+</div>
+
+<h2 id="s1"><span class="num">1.</span> โครงสร้างและเลเยอร์ของระบบไฟล์</h2>
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+<li>รู้จักหน่วยพื้นฐานที่ระบบไฟล์ทำงานด้วย: block, sector, FCB</li>
+<li>เห็นภาพว่าคำสั่งจากโปรแกรมเดินทางผ่านกี่เลเยอร์กว่าจะถึงดิสก์จริง</li>
+<li>รู้ว่าโลกจริงมีฟอร์แมตไฟล์ระบบกี่แบบ และทำไมถึงมีเยอะขนาดนี้</li>
+</ul>
+</div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 4-8 (พิมพ์เลข 14.4-14.8)</p>
+
+<h3 id="s1-1">1.1 ไฟล์ ระบบไฟล์ และหน่วยพื้นฐานที่มองไม่เห็น</h3>
+<p><strong>ไฟล์ (file)</strong> คือหน่วยเก็บข้อมูลเชิงตรรกะ (logical storage unit) — เป็นกลุ่มข้อมูลที่เกี่ยวข้องกันมารวมกัน ส่วน<strong>ระบบไฟล์ (file system)</strong> คือกลไกที่อาศัยอยู่บน secondary storage (ดิสก์) ทำหน้าที่เป็นตัวกลางให้ผู้ใช้เข้าถึงข้อมูล โดยแปลง (map) ที่อยู่เชิงตรรกะให้กลายเป็นตำแหน่งจริงบนดิสก์</p>
+<p>ดิสก์มีคุณสมบัติพิเศษสองอย่างที่ทำให้สิ่งนี้เป็นไปได้: เขียนทับที่เดิมได้ (in-place rewrite) และเข้าถึงแบบสุ่มได้ (random access) — การโอนข้อมูล I/O ทำเป็นก้อน <strong>block</strong> ของ <strong>sector</strong> โดยทั่วไปขนาด 512 ไบต์ต่อ sector</p>
+<ul>
+<li><strong>File Control Block (FCB)</strong> — โครงสร้างเก็บข้อมูลรายละเอียดของไฟล์แต่ละไฟล์ (จะดูรายละเอียดในหัวข้อ 2.2)</li>
+<li><strong>Device driver</strong> — ควบคุมอุปกรณ์ทางกายภาพจริงๆ (หัวอ่าน มอเตอร์ ฯลฯ)</li>
+<li>ระบบไฟล์ทั้งหมดถูกจัดเป็น<strong>เลเยอร์ (layers)</strong> ซ้อนกัน ซึ่งจะดูรายละเอียดในหัวข้อถัดไป</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ถ้าดิสก์คือ<u>คลังสินค้าขนาดยักษ์</u> ที่เก็บของเป็นกล่องเรียงเลขที่ตายตัว (block) ระบบไฟล์ก็คือ<u>พนักงานคลังสินค้าที่ถือสมุดบันทึก (FCB)</u> — คุณบอกแค่ชื่อของที่ต้องการ พนักงานจะรู้ว่ากล่องไหนบ้าง (บล็อกไหนบ้าง) ที่เก็บของชิ้นนั้นอยู่ โดยที่คุณไม่ต้องจำเลขที่กล่องเองเลย</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ไฟล์และหน่วยพื้นฐาน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "คุณสมบัติของดิสก์ที่ทำให้ระบบไฟล์ทำงานแบบเขียนทับที่เดิมและเข้าถึงแบบสุ่มได้ คือข้อใด?",
+      "options": [
+        {"t": "in-place rewrite และ random access", "why": "ถูกต้อง — สไลด์ระบุตรงว่า 'Disk provides in-place rewrite and random access' เป็นคุณสมบัติที่ทำให้ระบบไฟล์ทำงานได้สะดวก"},
+        {"t": "sequential access และ append-only write", "why": "ผิด — นี่คือลักษณะของสื่ออย่างเทปแม่เหล็ก ไม่ใช่คุณสมบัติของดิสก์ตามสไลด์"},
+        {"t": "write-once และ read-many", "why": "ผิด — เป็นลักษณะของสื่อบันทึกครั้งเดียวอย่างแผ่น CD-R ไม่ใช่ดิสก์ทั่วไปที่สไลด์กล่าวถึง"},
+        {"t": "volatile storage และ byte-addressable", "why": "ผิด — ดิสก์เป็น secondary storage แบบไม่ลบเลือน (non-volatile) ไม่ใช่ volatile storage แบบ RAM"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "I/O transfer ระหว่างดิสก์กับคอมพิวเตอร์ทำเป็นบล็อกของ sector โดยทั่วไปกี่ไบต์ต่อ sector?",
+      "answer": 512,
+      "tol": 0,
+      "unit": "bytes",
+      "explain": "สไลด์ระบุว่า 'I/O transfers performed in blocks of sectors (usually 512 bytes)'",
+      "wrongHint": "ตัวเลขนี้ต่างจากขนาด block ตัวอย่างที่ใช้คำนวณ bitmap ในหัวข้อ 5 (4KB) — คนละบริบทกัน อย่าสับสน"
+    },
+    {
+      "type": "tf",
+      "q": "FCB (File Control Block) คือโครงสร้างที่เก็บข้อมูลรายละเอียดเกี่ยวกับไฟล์แต่ละไฟล์",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์นิยาม FCB ว่าเป็น 'storage structure consisting of information about a file'"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับนิยามจริงของ FCB ในสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 เดินทางผ่านเลเยอร์ ตั้งแต่โปรแกรมถึงอุปกรณ์จริง</h3>
+<p>คำสั่งจากโปรแกรม (เช่น "เปิดไฟล์นี้ให้หน่อย") ไม่ได้วิ่งตรงถึงดิสก์ทันที แต่ต้องไหลผ่านหลายเลเยอร์ที่ซ้อนกัน แต่ละเลเยอร์รับผิดชอบงานคนละระดับ:</p>
+<ol>
+<li><strong>application programs</strong> — โปรแกรมที่เรียกใช้ระบบไฟล์ผ่าน system call</li>
+<li><strong>logical file system</strong> — จัดการ metadata: แปลงชื่อไฟล์เป็น file number/handle/ตำแหน่ง โดยดูแล FCB (เรียก <strong>inode</strong> ใน UNIX), directory management, protection</li>
+<li><strong>file-organization module</strong> — เข้าใจไฟล์ ที่อยู่เชิงตรรกะ และบล็อกทางกายภาพ แปลง logical block # เป็น physical block # และจัดการพื้นที่ว่าง/การจัดสรรดิสก์</li>
+<li><strong>basic file system</strong> — รับคำสั่งแบบ "ดึงบล็อก 123" แล้วแปลงส่งต่อให้ device driver พร้อมจัดการ memory buffer/cache</li>
+<li><strong>I/O control</strong> — คือ device driver เอง รับคำสั่งเช่น "read drive1, cylinder 72, track 2, sector 10, into memory location 1060" แล้วแปลงเป็นคำสั่งฮาร์ดแวร์เฉพาะรุ่น</li>
+<li><strong>devices</strong> — อุปกรณ์จริง</li>
+</ol>
+<p>Buffer เก็บข้อมูลที่กำลังเดินทาง (data in transit) ส่วน cache เก็บข้อมูลที่ถูกใช้บ่อย การแบ่งเลเยอร์แบบนี้ช่วยลดความซับซ้อนและความซ้ำซ้อนของโค้ด แต่ก็เพิ่ม overhead และอาจทำให้ประสิทธิภาพลดลงได้ — สไลด์ย้ำว่าแต่ละเลเยอร์เขียนด้วยวิธีใดก็ได้ แล้วแต่ผู้ออกแบบ OS</p>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนการสั่งอาหารเดลิเวอรี: คุณ (application) กดสั่งในแอป แอป (logical file system) แปลงชื่อเมนูเป็นรหัสร้าน/ที่อยู่ ระบบจัดส่งกลาง (file-organization module) หาไรเดอร์ที่ว่างและเส้นทาง ศูนย์ควบคุมสาขา (basic file system) สั่งงานไรเดอร์เป็นขั้นตอน ไรเดอร์ (I/O control/device driver) ขับรถจริงไปถึงร้าน (device) — แต่ละชั้นรู้แค่งานของตัวเอง ไม่ต้องรู้รายละเอียดของชั้นอื่น</p>
+</div>
+<figure>
+<svg viewBox="0 0 620 460" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="layerTitle layerDesc">
+<title id="layerTitle">เลเยอร์ของระบบไฟล์ ตั้งแต่โปรแกรมถึงอุปกรณ์</title>
+<desc id="layerDesc">กล่องหกกล่องเรียงจากบนลงล่าง application programs, logical file system, file-organization module, basic file system, I/O control, devices เชื่อมด้วยลูกศรชี้ลงทีละชั้น</desc>
+<defs>
+<marker id="lyArrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+<path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/>
+</marker>
+</defs>
+<g font-family="inherit" font-size="15" text-anchor="middle">
+<rect x="140" y="10" width="340" height="55" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="310" y="43" fill="var(--fg)">application programs</text>
+<rect x="140" y="90" width="340" height="55" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="310" y="123" fill="var(--fg)">logical file system</text>
+<rect x="140" y="170" width="340" height="55" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="310" y="203" fill="var(--fg)">file-organization module</text>
+<rect x="140" y="250" width="340" height="55" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="310" y="283" fill="var(--fg)">basic file system</text>
+<rect x="140" y="330" width="340" height="55" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="310" y="363" fill="var(--fg)">I/O control (device driver)</text>
+<rect x="140" y="410" width="340" height="45" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="310" y="438" fill="var(--fg)">devices</text>
+<g stroke="var(--accent)" stroke-width="2.5" fill="none">
+<line x1="310" y1="65" x2="310" y2="88" marker-end="url(#lyArrow)"/>
+<line x1="310" y1="145" x2="310" y2="168" marker-end="url(#lyArrow)"/>
+<line x1="310" y1="225" x2="310" y2="248" marker-end="url(#lyArrow)"/>
+<line x1="310" y1="305" x2="310" y2="328" marker-end="url(#lyArrow)"/>
+<line x1="310" y1="385" x2="310" y2="408" marker-end="url(#lyArrow)"/>
+</g>
+</g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 5 (รายละเอียดแต่ละชั้นจากสไลด์ 6-7) — ลูกศรชี้ลงทีละชั้นตามภาพต้นฉบับ: คำสั่งจากโปรแกรมถูกส่งต่อลงไปจนถึงอุปกรณ์จริง แต่ละชั้นคุยกับชั้นที่ติดกันเท่านั้น</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เลเยอร์ของระบบไฟล์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เลเยอร์ใดทำหน้าที่แปลงชื่อไฟล์เป็น file number/handle/ตำแหน่ง โดยดูแล FCB (inode)?",
+      "options": [
+        {"t": "file-organization module", "why": "ผิด — เลเยอร์นี้แปลง logical block # เป็น physical block # ไม่ใช่แปลงชื่อไฟล์"},
+        {"t": "logical file system", "why": "ถูกต้อง — สไลด์ระบุตรงว่า logical file system 'Translates file name into file number, file handle, location by maintaining file control blocks (inodes in UNIX)'"},
+        {"t": "basic file system", "why": "ผิด — เลเยอร์นี้รับคำสั่งระดับ 'retrieve block 123' และส่งต่อ device driver"},
+        {"t": "I/O control", "why": "ผิด — คือ device driver ที่ควบคุมฮาร์ดแวร์โดยตรง ไม่เกี่ยวกับการแปลงชื่อไฟล์"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นหน้าที่ของ basic file system ตามสไลด์บ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "แปลคำสั่งแบบ 'retrieve block 123' ส่งต่อให้ device driver", "why": "ถูก — สไลด์ระบุตรงว่า basic file system รับคำสั่งลักษณะนี้แล้วส่งต่อ"},
+        {"t": "จัดการ memory buffer และ cache (allocation, freeing, replacement)", "why": "ถูก — สไลด์ระบุว่า basic file system 'Also manages memory buffers and caches'"},
+        {"t": "แปลงชื่อไฟล์เป็น file handle", "why": "ผิด — เป็นหน้าที่ของ logical file system ไม่ใช่ basic file system"},
+        {"t": "ส่งคำสั่งฮาร์ดแวร์เฉพาะรุ่นไปยัง controller โดยตรง", "why": "ผิด — เป็นหน้าที่ของ I/O control (device driver) ซึ่งอยู่เลเยอร์ล่างกว่า"}
+      ],
+      "correct": [0, 1]
+    },
+    {
+      "type": "tf",
+      "q": "การแบ่งระบบไฟล์เป็นหลายเลเยอร์ช่วยลดความซับซ้อนและความซ้ำซ้อน แต่ก็เพิ่ม overhead และอาจลดประสิทธิภาพได้",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ระบุว่า 'Layering useful for reducing complexity and redundancy, but adds overhead and can decrease performance'"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ยืนยันตรงกันข้าม คือ layering มีทั้งข้อดี (ลดความซับซ้อน) และข้อเสีย (overhead)"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 หลากหลายฟอร์แมตไฟล์ระบบในโลกจริง</h3>
+<p>คอมพิวเตอร์เครื่องเดียวอาจมีระบบไฟล์หลายแบบอยู่พร้อมกันได้ (เช่น พาร์ทิชันหนึ่งใช้ NTFS อีกพาร์ทิชันใช้ ext4) แต่ละระบบปฏิบัติการก็มีฟอร์แมตประจำตัวของตัวเอง และยังมีระบบไฟล์ใหม่ๆ เกิดขึ้นเรื่อยๆ:</p>
+<table>
+<caption>ตัวอย่างฟอร์แมตไฟล์ระบบตามระบบปฏิบัติการ/สื่อ (สไลด์หน้า 8)</caption>
+<thead>
+<tr><th>ระบบปฏิบัติการ/สื่อ</th><th>ฟอร์แมต/ตัวอย่าง</th></tr>
+</thead>
+<tbody>
+<tr><td>CD-ROM</td><td>ISO 9660</td></tr>
+<tr><td>Unix</td><td>UFS, FFS</td></tr>
+<tr><td>Windows</td><td>FAT, FAT32, NTFS (รวมถึง floppy, CD, DVD, Blu-ray)</td></tr>
+<tr><td>Linux</td><td>มากกว่า 130 ชนิด นำโดย ext3/ext4</td></tr>
+<tr><td>ใหม่กว่านั้น</td><td>ZFS, GoogleFS, Oracle ASM, FUSE</td></tr>
+</tbody>
+</table>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> ทำไมต้องมีหลายแบบ (นอกสไลด์)</p>
+<p>เหมือนภาษาที่ต่างชาติต่างเขียน — แต่ละภาษามีจุดเด่นคนละแบบ (บางภาษากระชับ บางภาษาแม่นยำ) ระบบไฟล์ก็เช่นกัน บางแบบเน้นความเข้ากันได้ข้ามแพลตฟอร์ม (FAT32) บางแบบเน้นความทนทาน/journaling (NTFS, ext4) บางแบบเน้นสเกลใหญ่มากและป้องกันข้อมูลเสีย (ZFS) จึงไม่มีระบบไฟล์แบบเดียวที่ตอบโจทย์ทุกงาน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ฟอร์แมตไฟล์ระบบ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ Linux มีระบบไฟล์กี่ชนิดโดยประมาณ และชนิดใดที่ 'นำ' (leading)?",
+      "options": [
+        {"t": "ประมาณ 30 ชนิด นำโดย NTFS", "why": "ผิด — จำนวนและชื่อฟอร์แมตไม่ตรงกับสไลด์เลย NTFS เป็นฟอร์แมตของ Windows"},
+        {"t": "มากกว่า 130 ชนิด นำโดย ext3/ext4", "why": "ถูกต้อง — สไลด์ระบุตรงว่า 'Linux has more than 130 types, with extended file system ext3 and ext4 leading'"},
+        {"t": "9660 ชนิด นำโดย ISO 9660", "why": "ผิด — ตัวเลข 9660 มาจากชื่อมาตรฐาน ISO 9660 ของ CD-ROM ไม่ใช่จำนวนฟอร์แมตของ Linux"},
+        {"t": "ประมาณ 4 ชนิด นำโดย FAT32", "why": "ผิด — FAT/FAT32/NTFS เป็นฟอร์แมตของ Windows ไม่ใช่ Linux และจำนวนก็ไม่ตรง"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ระบบไฟล์ที่เกิดขึ้นใหม่ๆ อย่าง ZFS, GoogleFS, Oracle ASM และ FUSE ถือว่าหยุดพัฒนาไปแล้วในยุคที่สไลด์เขียน",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ใช้คำว่า 'New ones still arriving' ซึ่งหมายถึงยังมีระบบไฟล์ใหม่เกิดขึ้นเรื่อยๆ ไม่ใช่หยุดพัฒนา"},
+        {"t": "ผิด", "why": "ถูกต้อง — สไลด์ระบุว่า 'New ones still arriving – ZFS, GoogleFS, Oracle ASM, FUSE' หมายถึงยังคงมีระบบไฟล์ใหม่เกิดขึ้นต่อเนื่อง"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 1</p>
+<ul>
+<li>ระบบไฟล์แปลงที่อยู่เชิงตรรกะเป็นตำแหน่งจริงบนดิสก์ อาศัยคุณสมบัติ in-place rewrite และ random access ของดิสก์</li>
+<li>คำสั่งไหลผ่าน 6 เลเยอร์: application → logical file system → file-organization module → basic file system → I/O control → devices</li>
+<li>โลกจริงมีฟอร์แมตไฟล์ระบบหลากหลายมาก (Linux เดียวมีมากกว่า 130 ชนิด) เพราะแต่ละแบบตอบโจทย์คนละด้าน</li>
+</ul>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> โครงสร้างข้อมูลบนดิสก์และในหน่วยความจำ</h2>
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+<li>รู้ว่าระบบไฟล์เก็บ "ข้อมูลเกี่ยวกับระบบไฟล์เอง" ไว้ตรงไหนบ้างบนดิสก์</li>
+<li>เห็นตัวอย่างข้อมูลจริงที่อยู่ใน FCB</li>
+<li>เข้าใจว่าทำไมต้องมีตารางในหน่วยความจำซ้อนกันถึงสองชั้นตอนเปิด/อ่านไฟล์</li>
+</ul>
+</div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 9-12 และภาคผนวกหน้า 47 (พิมพ์เลข 14.57) ที่สไลด์ต้นฉบับซ้ำเนื้อหาหน้า 11 พร้อมรายละเอียดเสริมเล็กน้อย</p>
+
+<h3 id="s2-1">2.1 สิ่งที่เก็บอยู่บนดิสก์: boot block, volume control block, directory</h3>
+<p>เรามี system call ระดับ API (เช่น open, read, write) แต่คำถามคือ ระบบไฟล์ต้อง<em>เก็บข้อมูลอะไร</em>ไว้จริงๆ เพื่อให้ system call เหล่านี้ทำงานได้? คำตอบแบ่งเป็นโครงสร้างที่อยู่บนดิสก์และในหน่วยความจำ หัวข้อนี้ว่าด้วยฝั่งดิสก์ก่อน:</p>
+<ul>
+<li><strong>Boot control block</strong> — เก็บข้อมูลที่ระบบต้องใช้ตอน boot OS จาก volume นั้น มักอยู่ที่บล็อกแรกของ volume และจำเป็นเฉพาะ volume ที่มี OS อยู่</li>
+<li><strong>Volume control block</strong> (เรียกอีกชื่อว่า <strong>superblock</strong> หรือ <strong>master file table</strong>) — เก็บรายละเอียดของ volume เช่น จำนวนบล็อกทั้งหมด จำนวนบล็อกว่าง ขนาดบล็อก และ pointer/array ของบล็อกว่าง</li>
+<li><strong>Directory structure</strong> — จัดระเบียบไฟล์ทั้งหมด เก็บชื่อไฟล์คู่กับ inode number (หรือ master file table)</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ถ้า volume เป็น<u>ตึกอพาร์ตเมนต์</u> boot control block ก็เหมือน<u>ป้ายทางเข้าตึกที่บอกว่าตึกนี้มีลิฟต์ยี่ห้ออะไร</u> (จำเป็นเฉพาะตึกที่มีระบบพิเศษ) volume control block เหมือน<u>บอร์ดของนิติบุคคลที่บอกจำนวนห้องทั้งหมด ห้องว่างกี่ห้อง</u> และ directory structure ก็คือ<u>ป้ายรายชื่อผู้พักอาศัยหน้าลิฟต์แต่ละชั้น</u> ที่จับคู่ชื่อคนกับเลขห้อง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โครงสร้างบนดิสก์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โครงสร้างใดเก็บ 'จำนวนบล็อกทั้งหมด จำนวนบล็อกว่าง ขนาดบล็อก' ของ volume?",
+      "options": [
+        {"t": "Boot control block", "why": "ผิด — เก็บข้อมูลที่ใช้ตอน boot OS เท่านั้น ไม่ใช่รายละเอียดปริมาณบล็อก"},
+        {"t": "Volume control block (superblock)", "why": "ถูกต้อง — สไลด์ระบุตรงว่า volume control block เก็บ 'Total # of blocks, # of free blocks, block size, free block pointers or array'"},
+        {"t": "Directory structure", "why": "ผิด — directory structure เก็บชื่อไฟล์กับ inode number ไม่ใช่รายละเอียดปริมาณบล็อกของทั้ง volume"},
+        {"t": "File Control Block", "why": "ผิด — FCB เก็บข้อมูลรายไฟล์ ไม่ใช่ข้อมูลรวมของทั้ง volume"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Boot control block จำเป็นต้องมีอยู่ในทุก volume เสมอ ไม่ว่า volume นั้นจะมีระบบปฏิบัติการอยู่หรือไม่",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่า boot control block 'Needed if volume contains OS' คือจำเป็นเฉพาะ volume ที่มี OS อยู่เท่านั้น"},
+        {"t": "ผิด", "why": "ถูกต้อง — boot control block จำเป็นเฉพาะ volume ที่บรรจุ OS สำหรับ boot เท่านั้น ไม่ใช่ทุก volume"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 File Control Block (FCB) เก็บอะไรบ้าง</h3>
+<p>OS ดูแล FCB หนึ่งชุดต่อไฟล์หนึ่งไฟล์ โดยทั่วไปมักมี inode number, permissions, ขนาด และวันที่ต่างๆ อยู่ในนั้น — ตัวอย่างจากสไลด์แสดงฟิลด์ทั่วไปที่ FCB มักเก็บ:</p>
+<table>
+<caption>ตัวอย่างฟิลด์ใน File Control Block (สไลด์หน้า 10)</caption>
+<tbody>
+<tr><td>file permissions</td></tr>
+<tr><td>file dates (create, access, write)</td></tr>
+<tr><td>file owner, group, ACL</td></tr>
+<tr><td>file size</td></tr>
+<tr><td>file data blocks หรือ pointers ไปยัง file data blocks</td></tr>
+</tbody>
+</table>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>FCB เหมือน<u>ใบทะเบียนรถยนต์</u> — ไม่ใช่ตัวรถ แต่เป็นเอกสารที่บอกว่ารถคันนี้ (ไฟล์) เจ้าของเป็นใคร จดทะเบียนวันไหน สีอะไร (permissions/owner/dates/size) และจอดอยู่ที่ไหน (data blocks) ทุกครั้งที่ตำรวจ (OS) อยากรู้ข้อมูลรถ ก็เปิดใบทะเบียนแทนที่จะต้องไปงมหารถทีละคันในลานจอด</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: FCB",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นฟิลด์ที่ FCB ตัวอย่างในสไลด์เก็บไว้บ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "file permissions", "why": "ถูก — เป็นฟิลด์แรกในตัวอย่าง FCB ของสไลด์"},
+        {"t": "file dates (create, access, write)", "why": "ถูก — เป็นหนึ่งในฟิลด์ตัวอย่างของสไลด์"},
+        {"t": "file owner, group, ACL", "why": "ถูก — สไลด์ระบุฟิลด์นี้ไว้ในตัวอย่าง FCB เช่นกัน"},
+        {"t": "รหัสผ่านของผู้ใช้ที่สร้างไฟล์", "why": "ผิด — สไลด์ไม่ได้ระบุว่า FCB เก็บรหัสผ่านผู้ใช้ ซึ่งเป็นข้อมูลบัญชีผู้ใช้ ไม่ใช่ข้อมูลของไฟล์"}
+      ],
+      "correct": [0, 1, 2]
+    },
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ FCB โดยทั่วไปมีข้อมูลอะไรบ้าง?",
+      "options": [
+        {"t": "โค้ดต้นฉบับของโปรแกรมที่เปิดไฟล์นี้", "why": "ผิด — ไม่เกี่ยวข้องกับ FCB เลย FCB เก็บข้อมูลเกี่ยวกับตัวไฟล์ ไม่ใช่โปรแกรมที่มาเปิด"},
+        {"t": "inode number, permissions, size, dates", "why": "ถูกต้อง — สไลด์ระบุตรงว่า 'Typically, inode number, permissions, size, dates'"},
+        {"t": "รายชื่อ process ทั้งหมดที่กำลังรันอยู่", "why": "ผิด — เป็นข้อมูลของ process scheduler ไม่ใช่ของ FCB"},
+        {"t": "ที่อยู่ IP ของเครื่องที่สร้างไฟล์", "why": "ผิด — สไลด์ไม่ได้กล่าวถึงข้อมูลเครือข่ายใน FCB เลย"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 ตารางในหน่วยความจำตอนเปิด/อ่านไฟล์</h3>
+<p>ข้อมูลบนดิสก์อย่างเดียวไม่พอ — ทุกครั้งที่ระบบเปิดหรืออ่านไฟล์ ต้องอาศัยโครงสร้างชั่วคราวในหน่วยความจำ (RAM) เพื่อทำงานให้เร็วโดยไม่ต้องอ่านดิสก์ซ้ำๆ:</p>
+<ul>
+<li><strong>Mount table</strong> — เก็บว่า file system ไหนถูก mount ไว้ที่จุดใด และเป็น file system ชนิดใด</li>
+<li><strong>System-wide open-file table</strong> — เก็บสำเนาของ FCB ของทุกไฟล์ที่กำลังเปิดอยู่ในระบบ (ใช้ร่วมกันได้ทุก process)</li>
+<li><strong>Per-process open-file table</strong> — เก็บ pointer ชี้ไปยังรายการที่เหมาะสมใน system-wide table พร้อมข้อมูลอื่นเฉพาะของ process นั้น (เช่นตำแหน่งอ่านปัจจุบัน)</li>
+</ul>
+<p>ภาคผนวกหน้า 47 ของสไลด์ (ซึ่งซ้ำเนื้อหาหน้า 11 และอ้างถึงภาพ Figure 12-3 ด้านล่าง) เสริมรายละเอียดอีกสามข้อ:</p>
+<ul>
+<li>นอกจากตารางข้างต้นแล้ว ยังมี <strong>buffer</strong> ในหน่วยความจำที่พักบล็อกข้อมูลซึ่งอ่านมาจาก secondary storage</li>
+<li><strong>open()</strong> คืนค่าเป็น <strong>file handle</strong> ให้โปรแกรมใช้อ้างถึงไฟล์นั้นในการเรียกครั้งต่อๆ ไป (เช่น read/write)</li>
+<li>ข้อมูลที่ได้จาก <strong>read()</strong> สุดท้ายจะถูกคัดลอกไปยังตำแหน่งหน่วยความจำของ user process ที่ระบุไว้</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนห้องสมุด: <strong>mount table</strong> คือป้ายบอกว่าห้องสมุดสาขาไหนอยู่ตรงไหน <strong>system-wide open-file table</strong> คือชั้นวางหนังสือที่ "กำลังถูกยืมอยู่" ทั้งหมด (มีสำเนาบัตรรายการหนังสือ) ส่วน <strong>per-process open-file table</strong> คือใบเสร็จยืมหนังสือของคุณคนเดียว ที่ชี้ไปยังเล่มที่คุณกำลังยืมอยู่บนชั้นนั้น — หลายคนยืมหนังสือเล่มเดียวกัน (สำเนาข้อมูล FCB) ได้ แต่ใบเสร็จของแต่ละคนแยกกัน</p>
+</div>
+<figure>
+<svg viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ofTitle ofDesc">
+<title id="ofTitle">โครงสร้างในหน่วยความจำตอนเปิดไฟล์และอ่านไฟล์</title>
+<desc id="ofDesc">แบ่งเป็นสามคอลัมน์ user space, kernel memory, secondary storage แผง (a) open(file name) ชี้ไปยัง entry ใน directory structure ใน kernel memory ซึ่งถูกอ่านขึ้นมาจาก directory structure บนดิสก์ แล้ว entry นั้นชี้ไปยัง file-control block บนดิสก์ แผง (b) read(index) ชี้เข้า entry ใน per-process open-file table ซึ่งชี้ต่อไปยัง entry ใน system-wide open-file table entry นี้ชี้ไปยัง data blocks และรับข้อมูลจาก file-control block บนดิสก์</desc>
+<defs>
+<marker id="ofAr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/></marker>
+<marker id="ofArB" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--pB)"/></marker>
+</defs>
+<g font-family="inherit" font-size="12" fill="var(--fg)">
+<rect x="10" y="10" width="150" height="130" fill="var(--bg-soft)" stroke="var(--line)"/>
+<rect x="175" y="10" width="330" height="130" fill="var(--bg-soft)" stroke="var(--line)"/>
+<rect x="520" y="10" width="230" height="130" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="85" y="156" text-anchor="middle">user space</text>
+<text x="340" y="156" text-anchor="middle">kernel memory</text>
+<text x="635" y="156" text-anchor="middle">secondary storage</text>
+<text x="85" y="84" text-anchor="middle">open(file name)</text>
+<rect x="290" y="22" width="90" height="80" fill="var(--card)" stroke="var(--line)"/>
+<rect x="290" y="50" width="90" height="12" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="335" y="120" text-anchor="middle">directory structure</text>
+<rect x="545" y="24" width="30" height="14" fill="var(--idle)" stroke="var(--fg)"/>
+<rect x="585" y="24" width="30" height="14" fill="var(--card)" stroke="var(--line)"/>
+<rect x="545" y="44" width="30" height="14" fill="var(--card)" stroke="var(--line)"/>
+<rect x="585" y="44" width="30" height="14" fill="var(--card)" stroke="var(--line)"/>
+<text x="545" y="74">directory structure</text>
+<rect x="545" y="92" width="30" height="14" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="545" y="124">file-control block</text>
+<path d="M150 80 H240 V56 H288" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#ofAr)"/>
+<path d="M543 31 H460 V53 H382" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#ofAr)"/>
+<path d="M380 59 H440 V99 H543" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#ofAr)"/>
+</g>
+<g font-family="inherit" font-size="12" fill="var(--fg)">
+<rect x="10" y="185" width="150" height="130" fill="var(--bg-soft)" stroke="var(--line)"/>
+<rect x="175" y="185" width="330" height="130" fill="var(--bg-soft)" stroke="var(--line)"/>
+<rect x="520" y="185" width="230" height="130" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="85" y="331" text-anchor="middle">user space</text>
+<text x="340" y="331" text-anchor="middle">kernel memory</text>
+<text x="635" y="331" text-anchor="middle">secondary storage</text>
+<text x="85" y="254" text-anchor="middle">read(index)</text>
+<text x="205" y="202">index</text>
+<rect x="215" y="206" width="70" height="72" fill="var(--card)" stroke="var(--line)"/>
+<rect x="215" y="228" width="70" height="12" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="250" y="294" text-anchor="middle">per-process</text>
+<text x="250" y="308" text-anchor="middle">open-file table</text>
+<rect x="385" y="206" width="70" height="72" fill="var(--card)" stroke="var(--line)"/>
+<rect x="385" y="250" width="70" height="12" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="420" y="294" text-anchor="middle">system-wide</text>
+<text x="420" y="308" text-anchor="middle">open-file table</text>
+<rect x="545" y="198" width="30" height="14" fill="var(--card)" stroke="var(--line)"/>
+<rect x="585" y="198" width="30" height="14" fill="var(--card)" stroke="var(--line)"/>
+<rect x="615" y="198" width="30" height="14" fill="var(--card)" stroke="var(--line)"/>
+<rect x="545" y="218" width="30" height="14" fill="var(--card)" stroke="var(--line)"/>
+<rect x="615" y="218" width="30" height="14" fill="var(--card)" stroke="var(--line)"/>
+<text x="545" y="248">data blocks</text>
+<rect x="545" y="262" width="30" height="14" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="545" y="294">file-control block</text>
+<path d="M150 250 H190 V234 H213" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#ofAr)"/>
+<path d="M285 234 H335 V256 H383" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#ofAr)"/>
+<path d="M455 253 L543 222" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#ofAr)"/>
+<path d="M543 269 L457 259" fill="none" stroke="var(--pB)" stroke-width="2" marker-end="url(#ofArB)"/>
+</g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 12 (Figure 12-3) — แผงบน (a) เปิดไฟล์: open(file name) ค้นชื่อใน directory structure ที่ถูกอ่านขึ้นมาไว้ใน kernel memory จากดิสก์ แล้วใช้ entry นั้นไปหา file-control block บนดิสก์ แผงล่าง (b) อ่านไฟล์: read(index) ใช้ index เข้า per-process open-file table ซึ่งชี้ต่อไป system-wide open-file table (ที่เก็บสำเนา FCB ซึ่งอ่านมาจากดิสก์ — ลูกศรสีฟ้า) แล้วจึงไปถึง data blocks</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตารางในหน่วยความจำ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตารางใดเก็บ pointer ชี้ไปยังรายการที่เหมาะสมใน system-wide open-file table พร้อมข้อมูลเฉพาะของ process นั้น?",
+      "options": [
+        {"t": "Mount table", "why": "ผิด — mount table เก็บข้อมูลการ mount file system ไม่เกี่ยวกับไฟล์ที่เปิดอยู่ของ process"},
+        {"t": "System-wide open-file table", "why": "ผิด — ตารางนี้เก็บสำเนา FCB ของไฟล์ที่เปิดอยู่ทั้งระบบ ไม่ใช่ pointer เฉพาะของ process เดียว"},
+        {"t": "Per-process open-file table", "why": "ถูกต้อง — สไลด์ระบุตรงว่า per-process open-file table 'contains pointers to appropriate entries in system-wide open-file table as well as other info'"},
+        {"t": "File Control Block", "why": "ผิด — FCB เป็นโครงสร้างข้อมูลของไฟล์ ไม่ใช่ตารางที่ชี้ระหว่างสอง open-file table"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "หลาย process สามารถเปิดไฟล์เดียวกันได้พร้อมกันโดยแต่ละ process มี entry แยกกันใน per-process open-file table ของตัวเอง",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — แต่ละ process มี per-process open-file table ของตัวเอง ซึ่งชี้ไปยัง entry ร่วมกันใน system-wide table ได้"},
+        {"t": "ผิด", "why": "ผิด — สไลด์อธิบายโครงสร้างสองชั้นนี้แยกไว้เพื่อรองรับหลาย process เปิดไฟล์เดียวกัน โดยแต่ละ process มีตารางของตัวเอง"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "open() คืนเนื้อหาข้อมูลของไฟล์กลับมาให้โปรแกรมทันที ส่วน read() มีไว้แค่ตรวจสอบสิทธิ์การเข้าถึงไฟล์",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ภาคผนวกหน้า 47 ระบุว่า 'Open returns a file handle for subsequent use' คือ open() คืน file handle ไม่ใช่เนื้อหาไฟล์ ส่วนข้อมูลจริงมาจาก read() ซึ่งถูกคัดลอกไปยังหน่วยความจำของ user process"},
+        {"t": "ผิด", "why": "ถูกต้อง — open() คืน file handle ให้ใช้ในการเรียกครั้งต่อไป ส่วน read(index) ใช้ handle/index นั้นไล่ผ่าน per-process และ system-wide open-file table ไปดึง data blocks แล้วคัดลอกข้อมูลเข้าหน่วยความจำของ process"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 2</p>
+<ul>
+<li>บนดิสก์มี boot control block, volume control block (superblock) และ directory structure เก็บข้อมูลเกี่ยวกับระบบไฟล์เอง</li>
+<li>FCB เก็บรายละเอียดต่อไฟล์: permissions, dates, owner/group/ACL, size, data blocks/pointers</li>
+<li>ในหน่วยความจำมี mount table, system-wide open-file table และ per-process open-file table ซ้อนกันเพื่อให้เปิด/อ่านไฟล์ได้เร็วโดยไม่ต้องอ่านดิสก์ซ้ำ</li>
+</ul>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> การจัดโครงสร้างไดเรกทอรี (Directory Implementation)</h2>
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+<li>เปรียบเทียบสองวิธีหลักในการเก็บรายการไฟล์ภายในไดเรกทอรี</li>
+</ul>
+</div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 13 (พิมพ์เลข 14.13)</p>
+
+<h3 id="s3-1">3.1 Linear List กับ Hash Table — เร็วช้าต่างกันตรงไหน</h3>
+<p>ไดเรกทอรีต้องเก็บรายการไฟล์ทั้งหมดในตัว พร้อม pointer ไปยังบล็อกข้อมูลของแต่ละไฟล์ สไลด์เสนอสองวิธีหลัก:</p>
+<ul>
+<li><strong>Linear list</strong> — รายการชื่อไฟล์เรียงกัน พร้อม pointer ไปยังบล็อกข้อมูล
+  <ul>
+  <li>เขียนโปรแกรมง่าย (simple to program)</li>
+  <li>ทำงานช้า (time-consuming to execute) เพราะต้องค้นหาแบบ linear search</li>
+  <li>อาจเก็บแบบเรียงตามตัวอักษรผ่าน linked list หรือใช้ B+ tree เพื่อช่วยให้ค้นเร็วขึ้น</li>
+  </ul>
+</li>
+<li><strong>Hash table</strong> — linear list ที่เสริมโครงสร้างข้อมูลแบบ hash เข้าไป
+  <ul>
+  <li>ลดเวลาค้นหาไดเรกทอรีลงได้มาก</li>
+  <li>ปัญหา: <strong>collision</strong> — สถานการณ์ที่ชื่อไฟล์สองชื่อ hash ไปตำแหน่งเดียวกัน</li>
+  <li>ใช้ได้ดีเฉพาะเมื่อ entry มีขนาดคงที่ (fixed size) หรือต้องใช้วิธี chained-overflow แก้ปัญหา collision</li>
+  </ul>
+</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>Linear list เหมือน<u>สมุดโทรศัพท์เล่มหนาที่ต้องพลิกทีละหน้า</u>หาชื่อคนที่ต้องการ ส่วน hash table เหมือน<u>สารบัญที่คำนวณตำแหน่งไว้ล่วงหน้า</u> — คุณรู้ทันทีว่าชื่อ "สมชาย" ต้องอยู่หน้าไหนโดยไม่ต้องพลิกทีละหน้า แต่ถ้าบังเอิญคำนวณได้หน้าเดียวกับ "สมหญิง" (collision) ก็ต้องมีวิธีจัดการคนสองคนที่ชนกันบนหน้าเดียว</p>
+</div>
+<table>
+<caption>เปรียบเทียบ Linear list กับ Hash table</caption>
+<thead>
+<tr><th>ประเด็น</th><th>Linear list</th><th>Hash table</th></tr>
+</thead>
+<tbody>
+<tr><td>ความเร็วค้นหา</td><td>ช้า (linear search)</td><td>เร็วกว่า</td></tr>
+<tr><td>ความซับซ้อนในการเขียน</td><td>ง่าย</td><td>ซับซ้อนกว่า (ต้องจัดการ collision)</td></tr>
+<tr><td>ปัญหาหลัก</td><td>เวลาค้นหาเชิงเส้น</td><td>collision เมื่อชื่อไฟล์ hash ชนกัน</td></tr>
+</tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Directory Implementation",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "สถานการณ์ที่ชื่อไฟล์สองชื่อ hash ไปยังตำแหน่งเดียวกันในไดเรกทอรีแบบ hash table เรียกว่าอะไร?",
+      "options": [
+        {"t": "Fragmentation", "why": "ผิด — fragmentation เป็นปัญหาของการจัดสรรบล็อก ไม่ใช่ปัญหาของ hash table"},
+        {"t": "Collision", "why": "ถูกต้อง — สไลด์นิยามตรงว่า 'Collisions – situations where two file names hash to the same location'"},
+        {"t": "Compaction", "why": "ผิด — compaction คือการอัดพื้นที่ดิสก์ให้ติดกัน ไม่เกี่ยวกับ hash table"},
+        {"t": "Deadlock", "why": "ผิด — deadlock เป็นปัญหาการซิงโครไนซ์ ไม่เกี่ยวกับโครงสร้างไดเรกทอรี"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Linear list เขียนโปรแกรมง่ายกว่า hash table แต่ทำงานช้ากว่าเพราะต้องค้นหาแบบเชิงเส้น",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ระบุว่า linear list 'Simple to program' แต่ 'Time-consuming to execute' เพราะเป็น linear search"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ยืนยันตรงข้อความนี้ทุกประการ ทั้งความง่ายในการเขียนและความช้าในการค้นหา"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 3</p>
+<ul>
+<li>Linear list เขียนง่ายแต่ค้นหาช้า อาจใช้ linked list เรียงตัวอักษรหรือ B+ tree ช่วย</li>
+<li>Hash table ค้นหาเร็วขึ้นแต่ต้องรับมือกับ collision (chained-overflow หรือ fixed-size entry)</li>
+</ul>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> วิธีจัดสรรบล็อกให้ไฟล์ (Allocation Methods)</h2>
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+<li>เปรียบเทียบวิธีจัดสรรบล็อกให้ไฟล์: contiguous (รวมรุ่นดัดแปลง extent-based), linked, FAT และ indexed</li>
+<li>คำนวณตำแหน่งบล็อกจากที่อยู่เชิงตรรกะ (logical address) ได้ในแต่ละวิธี</li>
+<li>เลือกวิธีที่เหมาะกับรูปแบบการเข้าถึงไฟล์ได้</li>
+</ul>
+</div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 14-24 (พิมพ์เลข 14.14-14.31) และภาคผนวกหน้า 44-45 (พิมพ์เลข 14.52-14.53) ที่สไลด์ต้นฉบับซ้ำเนื้อหา linked allocation จากหน้า 18-20 คำต่อคำ</p>
+
+<h3 id="s4-1">4.1 Contiguous Allocation — เรียงบล็อกติดกันเป็นแถบเดียว</h3>
+<p><strong>Contiguous allocation</strong> ให้แต่ละไฟล์ครอบครองชุดบล็อกที่<em>ติดกัน</em>บนดิสก์ วิธีนี้ให้ประสิทธิภาพดีที่สุดในกรณีส่วนใหญ่ และง่ายมาก — ต้องการแค่ตำแหน่งเริ่มต้น (start block #) กับความยาว (จำนวนบล็อก) เท่านั้น</p>
+<ul>
+<li>ข้อดี: ประสิทธิภาพดีที่สุดในกรณีส่วนใหญ่ ใช้ข้อมูลน้อย (start + length)</li>
+<li>ปัญหา:
+  <ul>
+  <li>หาพื้นที่ว่างขนาดพอบนดิสก์ยาก</li>
+  <li>ต้องรู้ขนาดไฟล์ล่วงหน้า</li>
+  <li>เกิด <strong>external fragmentation</strong> (พื้นที่ว่างกระจัดกระจายเป็นชิ้นเล็กๆ) ต้องทำ <strong>compaction</strong> แบบออฟไลน์ (ต้องหยุดระบบ = downtime) หรือออนไลน์</li>
+  </ul>
+</li>
+</ul>
+<p>การแปลงที่อยู่เชิงตรรกะ (LA) เป็นตำแหน่งจริง เมื่อขนาดบล็อก = 512 ไบต์ ทำได้ด้วยการหาร: <strong>LA / 512 = Q เศษ R</strong> โดยบล็อกที่ต้องเข้าถึง = starting address + Q และตำแหน่งภายในบล็อก (displacement) = R</p>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>ที่นั่งโรงหนังที่จองเป็นแถวยาวติดกัน</u> — บอกแค่ "แถว C เริ่มที่เก้าอี้ 14 ยาว 3 ตัว" ก็รู้ทันทีว่าใครนั่งตรงไหน หาเจอเร็วมาก แต่ถ้ากลุ่มคนมาจองที่นั่งไม่เท่ากันสลับกันไปเรื่อยๆ ที่นั่งว่างที่เหลือจะกระจายเป็นช่องเล็กๆ ทั่วโรง (external fragmentation) จนกลุ่มใหญ่ถัดไปหาที่นั่งติดกันยาวพอไม่ได้ แม้ที่นั่งว่างรวมกันจะเพียงพอก็ตาม</p>
+</div>
+<figure>
+<svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="contigTitle contigDesc">
+<title id="contigTitle">ตัวอย่าง contiguous allocation บนดิสก์ 32 บล็อก</title>
+<desc id="contigDesc">ตารางดิสก์บล็อก 0 ถึง 31 เรียงแถวละ 8 บล็อก ไฟล์ count ครอบครองบล็อก 0-1, f บล็อก 6-7, tr บล็อก 14-16, mail บล็อก 19-24, list บล็อก 28-31 คู่กับตาราง directory ที่เก็บ start และ length ของแต่ละไฟล์</desc>
+<g font-family="inherit" fill="var(--fg)">
+<rect x="20" y="30" width="52" height="40" fill="var(--pA)" fill-opacity=".28" stroke="var(--pA)"/>
+<text x="25" y="44" font-size="11">0</text>
+<text x="46" y="62" font-size="10" text-anchor="middle">count</text>
+<rect x="76" y="30" width="52" height="40" fill="var(--pA)" fill-opacity=".28" stroke="var(--pA)"/>
+<text x="81" y="44" font-size="11">1</text>
+<text x="102" y="62" font-size="10" text-anchor="middle">count</text>
+<rect x="132" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="44" font-size="11">2</text>
+<rect x="188" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="44" font-size="11">3</text>
+<rect x="244" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="44" font-size="11">4</text>
+<rect x="300" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="44" font-size="11">5</text>
+<rect x="356" y="30" width="52" height="40" fill="var(--pC)" fill-opacity=".28" stroke="var(--pC)"/>
+<text x="361" y="44" font-size="11">6</text>
+<text x="382" y="62" font-size="10" text-anchor="middle">f</text>
+<rect x="412" y="30" width="52" height="40" fill="var(--pC)" fill-opacity=".28" stroke="var(--pC)"/>
+<text x="417" y="44" font-size="11">7</text>
+<text x="438" y="62" font-size="10" text-anchor="middle">f</text>
+<rect x="20" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="100" font-size="11">8</text>
+<rect x="76" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="81" y="100" font-size="11">9</text>
+<rect x="132" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="100" font-size="11">10</text>
+<rect x="188" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="100" font-size="11">11</text>
+<rect x="244" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="100" font-size="11">12</text>
+<rect x="300" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="100" font-size="11">13</text>
+<rect x="356" y="86" width="52" height="40" fill="var(--pB)" fill-opacity=".28" stroke="var(--pB)"/>
+<text x="361" y="100" font-size="11">14</text>
+<text x="382" y="118" font-size="10" text-anchor="middle">tr</text>
+<rect x="412" y="86" width="52" height="40" fill="var(--pB)" fill-opacity=".28" stroke="var(--pB)"/>
+<text x="417" y="100" font-size="11">15</text>
+<text x="438" y="118" font-size="10" text-anchor="middle">tr</text>
+<rect x="20" y="142" width="52" height="40" fill="var(--pB)" fill-opacity=".28" stroke="var(--pB)"/>
+<text x="25" y="156" font-size="11">16</text>
+<text x="46" y="174" font-size="10" text-anchor="middle">tr</text>
+<rect x="76" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="81" y="156" font-size="11">17</text>
+<rect x="132" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="156" font-size="11">18</text>
+<rect x="188" y="142" width="52" height="40" fill="var(--pD)" fill-opacity=".28" stroke="var(--pD)"/>
+<text x="193" y="156" font-size="11">19</text>
+<text x="214" y="174" font-size="10" text-anchor="middle">mail</text>
+<rect x="244" y="142" width="52" height="40" fill="var(--pD)" fill-opacity=".28" stroke="var(--pD)"/>
+<text x="249" y="156" font-size="11">20</text>
+<text x="270" y="174" font-size="10" text-anchor="middle">mail</text>
+<rect x="300" y="142" width="52" height="40" fill="var(--pD)" fill-opacity=".28" stroke="var(--pD)"/>
+<text x="305" y="156" font-size="11">21</text>
+<text x="326" y="174" font-size="10" text-anchor="middle">mail</text>
+<rect x="356" y="142" width="52" height="40" fill="var(--pD)" fill-opacity=".28" stroke="var(--pD)"/>
+<text x="361" y="156" font-size="11">22</text>
+<text x="382" y="174" font-size="10" text-anchor="middle">mail</text>
+<rect x="412" y="142" width="52" height="40" fill="var(--pD)" fill-opacity=".28" stroke="var(--pD)"/>
+<text x="417" y="156" font-size="11">23</text>
+<text x="438" y="174" font-size="10" text-anchor="middle">mail</text>
+<rect x="20" y="198" width="52" height="40" fill="var(--pD)" fill-opacity=".28" stroke="var(--pD)"/>
+<text x="25" y="212" font-size="11">24</text>
+<text x="46" y="230" font-size="10" text-anchor="middle">mail</text>
+<rect x="76" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="81" y="212" font-size="11">25</text>
+<rect x="132" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="212" font-size="11">26</text>
+<rect x="188" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="212" font-size="11">27</text>
+<rect x="244" y="198" width="52" height="40" fill="var(--pE)" fill-opacity=".28" stroke="var(--pE)"/>
+<text x="249" y="212" font-size="11">28</text>
+<text x="270" y="230" font-size="10" text-anchor="middle">list</text>
+<rect x="300" y="198" width="52" height="40" fill="var(--pE)" fill-opacity=".28" stroke="var(--pE)"/>
+<text x="305" y="212" font-size="11">29</text>
+<text x="326" y="230" font-size="10" text-anchor="middle">list</text>
+<rect x="356" y="198" width="52" height="40" fill="var(--pE)" fill-opacity=".28" stroke="var(--pE)"/>
+<text x="361" y="212" font-size="11">30</text>
+<text x="382" y="230" font-size="10" text-anchor="middle">list</text>
+<rect x="412" y="198" width="52" height="40" fill="var(--pE)" fill-opacity=".28" stroke="var(--pE)"/>
+<text x="417" y="212" font-size="11">31</text>
+<text x="438" y="230" font-size="10" text-anchor="middle">list</text>
+</g>
+<g font-family="inherit" font-size="12" fill="var(--fg)">
+<text x="590" y="42" text-anchor="middle" font-weight="700">directory</text>
+<rect x="490" y="50" width="200" height="140" fill="var(--card)" stroke="var(--line)"/>
+<text x="505" y="72" font-weight="700">file</text><text x="600" y="72" text-anchor="middle" font-weight="700">start</text><text x="660" y="72" text-anchor="middle" font-weight="700">length</text>
+<text x="505" y="94">count</text><text x="600" y="94" text-anchor="middle">0</text><text x="660" y="94" text-anchor="middle">2</text>
+<text x="505" y="116">tr</text><text x="600" y="116" text-anchor="middle">14</text><text x="660" y="116" text-anchor="middle">3</text>
+<text x="505" y="138">mail</text><text x="600" y="138" text-anchor="middle">19</text><text x="660" y="138" text-anchor="middle">6</text>
+<text x="505" y="160">list</text><text x="600" y="160" text-anchor="middle">28</text><text x="660" y="160" text-anchor="middle">4</text>
+<text x="505" y="182">f</text><text x="600" y="182" text-anchor="middle">6</text><text x="660" y="182" text-anchor="middle">2</text>
+</g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 16 (สไลด์วาดดิสก์เป็นแถวละ 4 บล็อก ภาพนี้จัดแถวละ 8 บล็อกให้กระชับ ลำดับเลขบล็อกเหมือนเดิม) — บล็อกที่ระบายสีคือบล็อกที่ไฟล์แต่ละไฟล์ครอบครอง ติดกันเป็นแถบต่อเนื่องเสมอ เช่น tr = 14, 15, 16 และ mail = 19-24 ข้ามแถว ส่วน directory ด้านขวาเก็บแค่ start กับ length ก็ระบุไฟล์ได้ทั้งไฟล์</figcaption>
+</figure>
+
+<h4>Extent-Based Systems — เวอร์ชันยืดหยุ่นของ contiguous allocation</h4>
+<p>ระบบไฟล์รุ่นใหม่หลายตัว (เช่น Veritas File System) ใช้ contiguous allocation แบบดัดแปลง เรียกว่า extent-based:</p>
+<ul>
+<li><strong>Extent</strong> คือกลุ่มบล็อกที่ติดกัน (contiguous block of disks) หนึ่งกลุ่ม</li>
+<li>ไฟล์หนึ่งไฟล์ประกอบด้วย extent ตั้งแต่ 1 กลุ่มขึ้นไป — ถ้าไฟล์โตขึ้นจนพื้นที่เดิมไม่พอ ก็จองกลุ่มใหม่เพิ่มได้ โดยไม่ต้องเป็นบล็อกเดียวติดกันทั้งไฟล์เหมือน contiguous allocation แบบดั้งเดิม</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Contiguous Allocation",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้าขนาดบล็อก = 512 ไบต์ และ logical address (LA) = 2000 บล็อกที่ต้องเข้าถึงคือ starting address + Q โดย Q คือผลหารจาก LA/512 — Q มีค่าเท่าไร?",
+      "answer": 3,
+      "tol": 0,
+      "unit": "",
+      "explain": "2000 / 512 = 3 เศษ 464 (เพราะ 512×3=1536, 2000-1536=464) ดังนั้น Q=3 (ปัดเศษทิ้ง เอาผลหารเต็ม)",
+      "wrongHint": "อย่าลืมว่า Q คือผลหารจำนวนเต็ม (ปัดลง) ไม่ใช่ผลหารทศนิยม 2000/512 ≈ 3.9 แต่ Q ที่ใช้ต้องเป็นจำนวนเต็ม 3"
+    },
+    {
+      "type": "mc",
+      "q": "ตามตัวอย่างในสไลด์ ไฟล์ 'mail' เริ่มที่บล็อก 19 และมีความยาว 6 บล็อก ไฟล์นี้ครอบครองบล็อกใดบ้าง?",
+      "options": [
+        {"t": "บล็อก 19-24", "why": "ถูกต้อง — start=19 ความยาว 6 บล็อก จึงครอบคลุมบล็อก 19,20,21,22,23,24 รวม 6 บล็อกพอดี"},
+        {"t": "บล็อก 19-25", "why": "ผิด — ถ้านับ 19 ถึง 25 จะได้ 7 บล็อก ไม่ตรงกับความยาว 6 บล็อกที่ระบุ"},
+        {"t": "บล็อก 6-11", "why": "ผิด — นี่คือช่วงบล็อกของไฟล์อื่น (คำนวณจาก start ต่างกัน) ไม่ใช่ของไฟล์ mail"},
+        {"t": "บล็อก 0-5", "why": "ผิด — ช่วงนี้ไม่ตรงกับ start=19 ของไฟล์ mail เลย"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Extent-based systems ยังคงจัดสรรพื้นที่เป็นกลุ่มบล็อกที่ติดกัน (extent) แต่ไฟล์หนึ่งไฟล์สามารถประกอบด้วยหลาย extent ได้ ไม่จำเป็นต้องเป็นบล็อกเดียวติดกันทั้งไฟล์เหมือน contiguous allocation ดั้งเดิม",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ระบุว่า 'A file consists of one or more extents' จึงยืดหยุ่นกว่า contiguous allocation แบบเดิมที่ต้องเป็นบล็อกเดียวติดกันทั้งไฟล์"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์ทุกประการ extent-based ยอมให้ไฟล์มีหลาย extent ได้"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 Linked Allocation — โยงบล็อกด้วย pointer กระจายทั่วดิสก์</h3>
+<p><strong>Linked allocation</strong> มองแต่ละไฟล์เป็น linked list ของบล็อก — บล็อกกระจายอยู่ที่ไหนบนดิสก์ก็ได้ โดยแต่ละบล็อกมี pointer ชี้ไปบล็อกถัดไป ไฟล์จบลงเมื่อเจอ pointer เป็น nil</p>
+<ul>
+<li>ข้อดี:
+  <ul>
+  <li>ไม่มี external fragmentation จึง<strong>ไม่ต้องทำ compaction</strong> (สไลด์: "No compaction, external fragmentation") เพราะบล็อกไม่จำเป็นต้องติดกัน</li>
+  <li>ไม่ต้องรู้ขนาดไฟล์ล่วงหน้า — ทุกครั้งที่ไฟล์ต้องการบล็อกใหม่ ระบบจัดการพื้นที่ว่าง (free-space management) จะถูกเรียกมาหาบล็อกว่างให้</li>
+  </ul>
+</li>
+<li>ข้อเสีย:
+  <ul>
+  <li>การเชื่อมกลุ่มบล็อก (clustering) ช่วยเพิ่มประสิทธิภาพ แต่เพิ่ม internal fragmentation</li>
+  <li>ความน่าเชื่อถือ (reliability) อาจมีปัญหา — ถ้า pointer เสียหายจุดเดียว ทั้งไฟล์หลังจากจุดนั้นหายหมด</li>
+  <li>การหาบล็อกที่ต้องการอาจต้องอ่าน I/O และ seek หลายครั้ง เพราะต้องไล่ pointer ทีละบล็อก</li>
+  </ul>
+</li>
+</ul>
+<p>โครงสร้างของแต่ละบล็อก (ภาคผนวกหน้า 45): <strong>block = [pointer | ข้อมูล]</strong> — ส่วนหัวของบล็อกเก็บ pointer ไปบล็อกถัดไป ที่เหลือจึงเป็นข้อมูลของไฟล์</p>
+<p>การแปลงที่อยู่: เพราะแต่ละบล็อกต้องกันพื้นที่ไว้เก็บ pointer จึงเหลือพื้นที่ข้อมูลจริงแค่ 511 หน่วยต่อบล็อก (ไม่ใช่ 512 เต็ม) สูตรคือ <strong>LA / 511 = Q เศษ R</strong> โดยบล็อกที่ต้องเข้าถึงคือบล็อกที่ Q ในสายโซ่ของไฟล์ (ต้องไล่ pointer ไปทีละบล็อกจนถึงบล็อกนั้น) และตำแหน่งภายในบล็อก (displacement) = R + 1 (บวก 1 เพราะต้องข้ามพื้นที่ pointer ที่หัวบล็อกไปก่อน)</p>
+<p>ตัวอย่างคำนวณ (นอกสไลด์): LA = 1500 → 1500 / 511 = 2 เศษ 478 (เพราะ 511 × 2 = 1022, 1500 − 1022 = 478) จึงต้องไล่ pointer ไปยังบล็อกลำดับที่ Q = 2 ในสายโซ่ แล้วอ่านที่ displacement = 478 + 1 = 479</p>
+<div class="box note">
+<p class="box-t"><span class="ico">📌</span> หมายเหตุเรื่องสไลด์ภาคผนวก</p>
+<p>สไลด์หน้า 44-45 (พิมพ์เลข 14.52-14.53) ท้ายชุดเป็นการพิมพ์ซ้ำเนื้อหา linked allocation — หน้า 44 คือภาพไฟล์ jeep เดียวกับหน้า 19 ส่วนหน้า 45 คือสูตร LA/511 เดียวกับหน้า 20 บวกภาพโครงสร้าง block = pointer + ข้อมูล ซึ่งรวมไว้ในหัวข้อนี้แล้ว</p>
+</div>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>เกมล่าสมบัติ (treasure hunt)</u> ที่แต่ละจุดมีกระดาษบอกใบ้ว่าจุดถัดไปอยู่ที่ไหน — คุณไม่จำเป็นต้องรู้ล่วงหน้าว่าเส้นทางทั้งหมดยาวแค่ไหนหรืออยู่ตรงไหนบ้าง (ไม่ต้องรู้ขนาดไฟล์ล่วงหน้า, ไม่มี fragmentation) แต่ถ้าอยากไปจุดที่ 10 คุณต้องเดินผ่านจุดที่ 1-9 ก่อนตามลำดับ (ต้องไล่ pointer ทีละขั้น เข้าถึงแบบสุ่มไม่ได้เลย) และถ้ากระดาษใบ้จุดใดจุดหนึ่งหาย เส้นทางที่เหลือก็ขาดตอนทันที</p>
+</div>
+<figure>
+<svg viewBox="0 0 700 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="linkTitle linkDesc">
+<title id="linkTitle">ตัวอย่าง linked allocation ไฟล์ jeep</title>
+<desc id="linkDesc">ตารางดิสก์ 32 บล็อก ไฟล์ jeep ใช้บล็อก 9, 16, 1, 10, 25 ลูกศร pointer ไล่จาก 9 ไป 16 ไป 1 ไป 10 ไป 25 directory เก็บ start เป็น 9 ชี้เข้าบล็อก 9 และ end เป็น 25 ชี้เข้าบล็อก 25</desc>
+<defs>
+<marker id="lkAr" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--accent)"/></marker>
+<marker id="lkArF" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--fg)"/></marker>
+</defs>
+<g font-family="inherit" fill="var(--fg)">
+<rect x="20" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="44" font-size="11">0</text>
+<rect x="76" y="30" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="81" y="44" font-size="11">1</text>
+<rect x="132" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="44" font-size="11">2</text>
+<rect x="188" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="44" font-size="11">3</text>
+<rect x="244" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="44" font-size="11">4</text>
+<rect x="300" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="44" font-size="11">5</text>
+<rect x="356" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="44" font-size="11">6</text>
+<rect x="412" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="44" font-size="11">7</text>
+<rect x="20" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="100" font-size="11">8</text>
+<rect x="76" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="81" y="100" font-size="11">9</text>
+<rect x="132" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="137" y="100" font-size="11">10</text>
+<rect x="188" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="100" font-size="11">11</text>
+<rect x="244" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="100" font-size="11">12</text>
+<rect x="300" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="100" font-size="11">13</text>
+<rect x="356" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="100" font-size="11">14</text>
+<rect x="412" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="100" font-size="11">15</text>
+<rect x="20" y="142" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="25" y="156" font-size="11">16</text>
+<rect x="76" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="81" y="156" font-size="11">17</text>
+<rect x="132" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="156" font-size="11">18</text>
+<rect x="188" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="156" font-size="11">19</text>
+<rect x="244" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="156" font-size="11">20</text>
+<rect x="300" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="156" font-size="11">21</text>
+<rect x="356" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="156" font-size="11">22</text>
+<rect x="412" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="156" font-size="11">23</text>
+<rect x="20" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="212" font-size="11">24</text>
+<rect x="76" y="198" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="81" y="212" font-size="11">25</text>
+<rect x="132" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="212" font-size="11">26</text>
+<rect x="188" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="212" font-size="11">27</text>
+<rect x="244" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="212" font-size="11">28</text>
+<rect x="300" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="212" font-size="11">29</text>
+<rect x="356" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="212" font-size="11">30</text>
+<rect x="412" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="212" font-size="11">31</text>
+</g>
+<path d="M92 126 L58 141" stroke="var(--accent)" stroke-width="2" fill="none" marker-end="url(#lkAr)"/>
+<path d="M30 142 L84 71" stroke="var(--accent)" stroke-width="2" fill="none" marker-end="url(#lkAr)"/>
+<path d="M118 70 L148 85" stroke="var(--accent)" stroke-width="2" fill="none" marker-end="url(#lkAr)"/>
+<path d="M160 126 L112 197" stroke="var(--accent)" stroke-width="2" fill="none" marker-end="url(#lkAr)"/>
+<g font-family="inherit" font-size="12" fill="var(--fg)">
+<text x="690" y="92" text-anchor="end" font-weight="700">directory</text>
+<rect x="500" y="98" width="190" height="52" fill="var(--card)" stroke="var(--line)"/>
+<text x="515" y="116" font-weight="700">file</text><text x="600" y="116" text-anchor="middle" font-weight="700">start</text><text x="660" y="116" text-anchor="middle" font-weight="700">end</text>
+<text x="515" y="138">jeep</text><text x="600" y="138" text-anchor="middle">9</text><text x="660" y="138" text-anchor="middle">25</text>
+<text x="124" y="233" text-anchor="end" font-size="10" fill="var(--accent)">nil</text>
+</g>
+<path d="M600 98 V78 H102 V84" fill="none" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#lkArF)"/>
+<path d="M660 150 V190 H102 V196" fill="none" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#lkArF)"/>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 19 (ภาพเดียวกับภาคผนวกหน้า 44) — directory เก็บ start = 9 และ end = 25 ของไฟล์ jeep ลูกศรสีส้มคือ pointer ที่ฝังอยู่ในแต่ละบล็อก ไล่ 9 → 16 → 1 → 10 → 25 และบล็อก 25 มี pointer เป็น nil (จบไฟล์) บล็อกทั้งห้ากระจัดกระจายไม่ติดกันเลย</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Linked Allocation",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมสูตรแปลงที่อยู่ของ linked allocation จึงใช้ LA/511 แทนที่จะเป็น LA/512 เหมือน contiguous allocation?",
+      "options": [
+        {"t": "เพราะบล็อกสุดท้ายของไฟล์มักไม่เต็ม จึงต้องปัดลง 1", "why": "ผิด — ไม่เกี่ยวกับบล็อกสุดท้าย แต่เกี่ยวกับพื้นที่ที่ถูกกันไว้ในทุกบล็อก"},
+        {"t": "เพราะแต่ละบล็อกต้องกันพื้นที่ไว้เก็บ pointer ไปบล็อกถัดไป เหลือพื้นที่ข้อมูลจริงแค่ 511 หน่วย", "why": "ถูกต้อง — linked allocation ต้องเก็บ pointer ในทุกบล็อก จึงเหลือพื้นที่ข้อมูลน้อยกว่า contiguous allocation 1 หน่วยต่อบล็อก"},
+        {"t": "เพราะดิสก์รุ่นใหม่ใช้ขนาดบล็อก 511 ไบต์เป็นมาตรฐาน", "why": "ผิด — ขนาดบล็อกมาตรฐานในสไลด์คือ 512 ไบต์เสมอ ตัวเลข 511 มาจากการหักพื้นที่ pointer ออก ไม่ใช่ขนาดบล็อกจริง"},
+        {"t": "เพราะต้องเผื่อพื้นที่ 1 หน่วยสำหรับ checksum ป้องกันข้อมูลเสีย", "why": "ผิด — สไลด์ไม่ได้กล่าวถึง checksum ในหัวข้อ linked allocation เลย เหตุผลจริงคือพื้นที่ pointer"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นข้อเสียของ linked allocation ตามสไลด์บ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "การเข้าถึงบล็อกที่อยู่ลึกในสายโซ่ต้องไล่ pointer ทีละขั้น อาจต้อง seek หลายครั้ง", "why": "ถูก — สไลด์ระบุว่า 'Locating a block can take many I/Os and disk seeks'"},
+        {"t": "ความน่าเชื่อถืออาจมีปัญหาถ้า pointer เสียหาย", "why": "ถูก — สไลด์ระบุตรงว่า 'Reliability can be a problem'"},
+        {"t": "เกิด external fragmentation รุนแรงเหมือน contiguous allocation", "why": "ผิด — สไลด์ระบุตรงข้ามว่า linked allocation 'No external fragmentation' เป็นข้อดีของมันต่างหาก"},
+        {"t": "การ clustering เพื่อเพิ่มประสิทธิภาพ กลับเพิ่ม internal fragmentation", "why": "ถูก — สไลด์ระบุว่า clustering 'increases internal fragmentation' แม้จะช่วยเรื่องประสิทธิภาพ"}
+      ],
+      "correct": [0, 1, 3]
+    },
+    {
+      "type": "tf",
+      "q": "ไฟล์แบบ linked allocation ต้องรู้ขนาดไฟล์ล่วงหน้าก่อนสร้างไฟล์ เช่นเดียวกับ contiguous allocation",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — linked allocation ไม่จำเป็นต้องรู้ขนาดไฟล์ล่วงหน้า เพราะเพิ่มบล็อกใหม่เข้าไปในสายโซ่ได้เรื่อยๆ ต่างจาก contiguous allocation ที่ต้องรู้ขนาดล่วงหน้า"},
+        {"t": "ผิด", "why": "ถูกต้อง — linked allocation ไม่ต้องรู้ขนาดไฟล์ล่วงหน้า เพราะสามารถเพิ่มบล็อกเข้าไปในสายโซ่เมื่อไรก็ได้ ซึ่งเป็นจุดต่างจาก contiguous allocation"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 File Allocation Table (FAT) — รวมทุก pointer ไว้ที่เดียว</h3>
+<p><strong>FAT</strong> เป็นวิวัฒนาการของ linked allocation ที่แก้จุดอ่อนเรื่องต้องอ่าน pointer กระจายอยู่ทั่วดิสก์ — แทนที่จะฝัง pointer ไว้ในแต่ละบล็อกข้อมูล FAT ย้าย pointer ทั้งหมดมารวมไว้ที่ตารางเดียวต้น volume:</p>
+<ul>
+<li>Directory entry เก็บแค่ start block ของไฟล์ (เช่น ไฟล์ "test" ชี้ไปบล็อก 217)</li>
+<li>FAT เป็นอาเรย์ขนาดเท่าจำนวนบล็อกทั้งหมดบนดิสก์ แต่ละช่องเก็บ "บล็อกถัดไป" ของไฟล์นั้น (คือค่าเดียวกับ pointer ใน linked allocation เดิม)</li>
+<li>ไล่ตามค่าในตารางไปเรื่อยๆ จนถึงช่องของบล็อกสุดท้าย ซึ่งเก็บ<strong>ค่าพิเศษ end-of-file</strong> ไว้แทนเลขบล็อกถัดไป</li>
+</ul>
+<p>ตัวอย่างจากสไลด์: ไฟล์ "test" เริ่มที่บล็อก 217 → FAT[217] = 618 → FAT[618] = 339 → FAT[339] = end-of-file (จบไฟล์) ไฟล์นี้จึงมี 3 บล็อก: 217, 618, 339</p>
+<div class="box warn">
+<p class="box-t"><span class="ico">⚠️</span> ระวังอ่านภาพ FAT ผิด: "−1" ในภาพไม่ใช่ค่าจบไฟล์</p>
+<p>ในภาพสไลด์หน้า 21 (พิมพ์เลข 14.22) ช่อง 339 ถูกวาดเป็นช่องว่าง (ค่าพิเศษ end-of-file) ส่วนข้อความ "number of disk blocks −1" ที่มุมล่างเป็น<strong>หมายเลขช่องสุดท้ายของตาราง</strong> (ตาราง FAT มีช่อง 0 ถึง จำนวนบล็อก − 1) ไม่ได้แปลว่าค่า −1 คือตัวจบไฟล์ — อย่าสับสนกับตัวอย่าง indexed allocation ในหัวข้อถัดไป ที่ −1 ในภาพเป็น<em>ค่า</em>ในช่องของ index block จริงๆ (หมายถึงช่องที่ยังไม่ได้ใช้)</p>
+</div>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ถ้า linked allocation คือกระดาษใบ้ซ่อนอยู่ตามจุดต่างๆ FAT ก็เหมือน<u>สมุดคู่มือเล่มเดียวที่รวมใบ้ทุกจุดไว้ในหน้าเดียวกัน</u> — คุณไม่ต้องเดินไปแต่ละจุดเพื่ออ่านใบ้ถัดไป แค่เปิดสมุดหน้าเดียวแล้วไล่ดูได้เลยว่าเส้นทางทั้งหมดเป็นอย่างไร ทำให้ค้นหา/แคช FAT ทั้งชุดไว้ในหน่วยความจำได้ เร็วกว่าต้องอ่านดิสก์ทีละบล็อก</p>
+</div>
+<figure>
+<svg viewBox="0 0 640 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="fatTitle fatDesc">
+<title id="fatTitle">File Allocation Table ตัวอย่างไฟล์ test</title>
+<desc id="fatDesc">directory entry ของไฟล์ test มี start block 217 ชี้เข้าช่อง 217 ของตาราง FAT ช่อง 217 เก็บค่า 618 ชี้ไปช่อง 618 ช่อง 618 เก็บค่า 339 ชี้ไปช่อง 339 ช่อง 339 เก็บค่าพิเศษ end-of-file ช่องล่างสุดของตารางมีหมายเลข number of disk blocks ลบ 1</desc>
+<defs>
+<marker id="fatAr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/></marker>
+</defs>
+<g font-family="inherit" font-size="13" fill="var(--fg)">
+<text x="20" y="24">directory entry</text>
+<rect x="20" y="32" width="80" height="28" fill="var(--card)" stroke="var(--line)"/><text x="60" y="51" text-anchor="middle">test</text>
+<rect x="100" y="32" width="80" height="28" fill="var(--accent-soft)" stroke="var(--line)"/><text x="140" y="51" text-anchor="middle">• • •</text>
+<rect x="180" y="32" width="80" height="28" fill="var(--card)" stroke="var(--line)"/><text x="220" y="51" text-anchor="middle">217</text>
+<text x="60" y="80" text-anchor="middle">name</text>
+<text x="220" y="80" text-anchor="middle">start block</text>
+<rect x="400" y="40" width="110" height="280" fill="var(--accent-soft)" stroke="var(--line)"/>
+<rect x="400" y="40" width="110" height="22" fill="var(--card)" stroke="var(--line)"/>
+<rect x="400" y="120" width="110" height="22" fill="var(--card)" stroke="var(--line)"/><text x="455" y="136" text-anchor="middle">618</text>
+<rect x="400" y="185" width="110" height="22" fill="var(--card)" stroke="var(--line)"/><text x="455" y="201" text-anchor="middle" font-size="11">end-of-file</text>
+<rect x="400" y="250" width="110" height="22" fill="var(--card)" stroke="var(--line)"/><text x="455" y="266" text-anchor="middle">339</text>
+<rect x="400" y="298" width="110" height="22" fill="var(--card)" stroke="var(--line)"/>
+<g text-anchor="end">
+<text x="392" y="56">0</text>
+<text x="392" y="136">217</text>
+<text x="392" y="201">339</text>
+<text x="392" y="266">618</text>
+<text x="392" y="314">number of disk blocks − 1</text>
+</g>
+<text x="455" y="340" text-anchor="middle" font-weight="700">FAT</text>
+</g>
+<path d="M260 46 H290 V131 H355" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#fatAr)"/>
+<path d="M510 131 H580 V265 H512" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#fatAr)"/>
+<path d="M510 257 H550 V196 H512" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#fatAr)"/>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 21 (พิมพ์เลข 14.22) — directory entry ของ test เก็บ start block = 217 ชี้เข้าช่อง 217 ของ FAT จากนั้นไล่ตามค่าในตาราง: ช่อง 217 เก็บ 618 → ช่อง 618 เก็บ 339 → ช่อง 339 เก็บค่า end-of-file จึงได้ไฟล์ test ที่มี 3 บล็อก (217, 618, 339)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: File Allocation Table",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ตามตัวอย่างในสไลด์ ไฟล์ test มีทั้งหมดกี่บล็อก (ไล่จาก start=217 จนถึงช่องที่เก็บค่า end-of-file)?",
+      "answer": 3,
+      "tol": 0,
+      "unit": "บล็อก",
+      "explain": "ไล่ตามค่าในตาราง FAT: เริ่มที่ 217 → FAT[217]=618 → FAT[618]=339 → FAT[339]=end-of-file (จบ) รวมบล็อกที่ใช้จริงคือ 217, 618, 339 = 3 บล็อก",
+      "wrongHint": "ค่า end-of-file ในช่อง 339 ไม่ใช่บล็อกใหม่ แค่บอกว่า 339 คือบล็อกสุดท้าย และอย่าเผลอนับช่อง 0 หรือช่อง number of disk blocks − 1 ที่อยู่ในภาพ เพราะไม่ใช่บล็อกของไฟล์นี้"
+    },
+    {
+      "type": "mc",
+      "q": "ข้อแตกต่างสำคัญระหว่าง FAT กับ linked allocation แบบดั้งเดิมคืออะไร?",
+      "options": [
+        {"t": "FAT ไม่ใช้ pointer เลย ใช้ดัชนีทางคณิตศาสตร์แทน", "why": "ผิด — FAT ยังใช้แนวคิด pointer อยู่ เพียงแต่ย้ายมารวมไว้ในตารางเดียว ไม่ได้เลิกใช้ pointer"},
+        {"t": "FAT ย้าย pointer ทั้งหมดมารวมไว้ในตารางเดียวต้น volume แทนที่จะฝังไว้ในแต่ละบล็อกข้อมูล", "why": "ถูกต้อง — นี่คือหลักการสำคัญของ FAT ที่ทำให้ระบบสามารถแคชทั้งตารางไว้ในหน่วยความจำได้ ต่างจาก linked allocation ที่ pointer กระจายอยู่ในบล็อกข้อมูลเอง"},
+        {"t": "FAT ไม่รองรับไฟล์ที่มีหลายบล็อก", "why": "ผิด — FAT ก็รองรับไฟล์หลายบล็อกได้เหมือนกัน (ตัวอย่างไฟล์ test มี 3 บล็อก)"},
+        {"t": "FAT ต้องรู้ขนาดไฟล์ล่วงหน้าเหมือน contiguous allocation", "why": "ผิด — FAT สืบทอดข้อดีของ linked allocation ที่ไม่ต้องรู้ขนาดไฟล์ล่วงหน้า"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 Indexed Allocation — รวม pointer ไว้ในบล็อกดัชนีของแต่ละไฟล์</h3>
+<p><strong>Indexed allocation</strong> แก้ปัญหาการไล่ pointer ทีละบล็อกของ linked allocation ด้วยวิธีต่างจาก FAT: แทนที่จะรวม pointer ของ<em>ทุกไฟล์</em>ไว้ในตารางเดียว แต่ละไฟล์จะมี <strong>index block</strong> ของตัวเองที่เก็บ pointer ไปยังบล็อกข้อมูลทั้งหมดของไฟล์นั้นโดยตรง</p>
+<ul>
+<li>Directory เก็บแค่ตำแหน่งของ index block (ไม่ใช่ตำแหน่งบล็อกข้อมูลโดยตรง)</li>
+<li>Index block เป็นเสมือนสารบัญ — แต่ละช่องในนั้นชี้ตรงไปยังบล็อกข้อมูลจริงหนึ่งบล็อก</li>
+</ul>
+<p>ตัวอย่างจากสไลด์: ไฟล์ jeep มี index block อยู่ที่บล็อก 19 ภายในบล็อก 19 บรรจุค่า 9, 16, 1, 10, 25, -1, -1, -1 (ค่า -1 คือช่องว่างที่ยังไม่ได้ใช้) หมายความว่าไฟล์ jeep มีข้อมูลอยู่ที่บล็อก 9, 16, 1, 10, 25 รวม 5 บล็อก</p>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>สารบัญท้ายเล่มของแต่ละหนังสือ</u> — หนังสือ (ไฟล์) แต่ละเล่มมีสารบัญ (index block) ของตัวเอง บอกว่าบทที่ 1 อยู่หน้าไหน บทที่ 2 อยู่หน้าไหน (แต่ละช่องชี้ตรงไปหน้านั้นเลย ไม่ต้องไล่ทีละหน้า) ต่างจาก FAT ที่เป็นสมุดคู่มือเล่มใหญ่เล่มเดียวที่ใช้ร่วมกันทุกหนังสือในห้องสมุด</p>
+</div>
+<figure>
+<svg viewBox="0 0 700 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="idxTitle idxDesc">
+<title id="idxTitle">Indexed allocation ตัวอย่างไฟล์ jeep</title>
+<desc id="idxDesc">ตารางดิสก์ 32 บล็อก directory เก็บ file jeep index block 19 ชี้เข้าบล็อก 19 บล็อก 19 มีลูกศรชี้ออกไปยังบล็อกข้อมูล 9, 16, 1, 10, 25 ภาพขยายของบล็อก 19 ด้านขวาแสดงค่า 9, 16, 1, 10, 25, −1, −1, −1</desc>
+<defs>
+<marker id="idxAr" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--accent)"/></marker>
+<marker id="idxArF" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--fg)"/></marker>
+</defs>
+<g font-family="inherit" fill="var(--fg)">
+<rect x="20" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="44" font-size="11">0</text>
+<rect x="76" y="30" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="81" y="44" font-size="11">1</text>
+<rect x="132" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="44" font-size="11">2</text>
+<rect x="188" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="44" font-size="11">3</text>
+<rect x="244" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="44" font-size="11">4</text>
+<rect x="300" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="44" font-size="11">5</text>
+<rect x="356" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="44" font-size="11">6</text>
+<rect x="412" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="44" font-size="11">7</text>
+<rect x="20" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="100" font-size="11">8</text>
+<rect x="76" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="81" y="100" font-size="11">9</text>
+<rect x="132" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="137" y="100" font-size="11">10</text>
+<rect x="188" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="100" font-size="11">11</text>
+<rect x="244" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="100" font-size="11">12</text>
+<rect x="300" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="100" font-size="11">13</text>
+<rect x="356" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="100" font-size="11">14</text>
+<rect x="412" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="100" font-size="11">15</text>
+<rect x="20" y="142" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="25" y="156" font-size="11">16</text>
+<rect x="76" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="81" y="156" font-size="11">17</text>
+<rect x="132" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="156" font-size="11">18</text>
+<rect x="188" y="142" width="52" height="40" fill="var(--accent)" fill-opacity=".28" stroke="var(--accent)"/>
+<text x="193" y="156" font-size="11">19</text>
+<rect x="244" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="156" font-size="11">20</text>
+<rect x="300" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="156" font-size="11">21</text>
+<rect x="356" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="156" font-size="11">22</text>
+<rect x="412" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="156" font-size="11">23</text>
+<rect x="20" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="212" font-size="11">24</text>
+<rect x="76" y="198" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="81" y="212" font-size="11">25</text>
+<rect x="132" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="137" y="212" font-size="11">26</text>
+<rect x="188" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="212" font-size="11">27</text>
+<rect x="244" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="212" font-size="11">28</text>
+<rect x="300" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="212" font-size="11">29</text>
+<rect x="356" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="212" font-size="11">30</text>
+<rect x="412" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="212" font-size="11">31</text>
+</g>
+<path d="M203 156 L117 112" stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#idxAr)"/>
+<path d="M202 162 L62 162" stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#idxAr)"/>
+<path d="M206 152 L114 60" stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#idxAr)"/>
+<path d="M206 152 L170 116" stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#idxAr)"/>
+<path d="M203 168 L117 212" stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#idxAr)"/>
+<g font-family="inherit" font-size="12" fill="var(--fg)">
+<text x="595" y="24" text-anchor="middle" font-weight="700">directory</text>
+<rect x="500" y="30" width="190" height="50" fill="var(--card)" stroke="var(--line)"/>
+<text x="515" y="50" font-weight="700">file</text><text x="630" y="50" text-anchor="middle" font-weight="700">index block</text>
+<text x="515" y="70">jeep</text><text x="630" y="70" text-anchor="middle">19</text>
+<text x="605" y="98" text-anchor="middle" font-weight="700">ขยายบล็อก 19</text>
+<rect x="560" y="104" width="90" height="19" fill="var(--card)" stroke="var(--line)"/><text x="605" y="118" text-anchor="middle">9</text>
+<rect x="560" y="123" width="90" height="19" fill="var(--card)" stroke="var(--line)"/><text x="605" y="137" text-anchor="middle">16</text>
+<rect x="560" y="142" width="90" height="19" fill="var(--card)" stroke="var(--line)"/><text x="605" y="156" text-anchor="middle">1</text>
+<rect x="560" y="161" width="90" height="19" fill="var(--card)" stroke="var(--line)"/><text x="605" y="175" text-anchor="middle">10</text>
+<rect x="560" y="180" width="90" height="19" fill="var(--card)" stroke="var(--line)"/><text x="605" y="194" text-anchor="middle">25</text>
+<rect x="560" y="199" width="90" height="19" fill="var(--bg-soft)" stroke="var(--line)"/><text x="605" y="213" text-anchor="middle">−1</text>
+<rect x="560" y="218" width="90" height="19" fill="var(--bg-soft)" stroke="var(--line)"/><text x="605" y="232" text-anchor="middle">−1</text>
+<rect x="560" y="237" width="90" height="19" fill="var(--bg-soft)" stroke="var(--line)"/><text x="605" y="251" text-anchor="middle">−1</text>
+</g>
+<path d="M500 55 H480 V162 H242" fill="none" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#idxArF)"/>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 23 (มุมมองเชิงตรรกะ "index table" จากสไลด์ 22) — directory เก็บแค่ว่า index block ของ jeep คือบล็อก 19 บล็อก 19 (สีส้ม) เก็บ pointer ชี้ตรงไปยังบล็อกข้อมูล 9, 16, 1, 10, 25 ส่วนช่อง −1 ในภาพขยายคือช่องที่ยังไม่ได้ใช้</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Indexed Allocation",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามตัวอย่างในสไลด์ index block ของไฟล์ jeep อยู่ที่บล็อกใด?",
+      "options": [
+        {"t": "บล็อก 9", "why": "ผิด — บล็อก 9 เป็นบล็อกข้อมูลบล็อกแรกที่ index block ชี้ไป ไม่ใช่ตำแหน่งของ index block เอง"},
+        {"t": "บล็อก 19", "why": "ถูกต้อง — สไลด์ระบุตรงว่า directory เก็บ 'file jeep, index block 19'"},
+        {"t": "บล็อก 25", "why": "ผิด — บล็อก 25 เป็นบล็อกข้อมูลบล็อกสุดท้ายในรายการ ไม่ใช่ index block"},
+        {"t": "บล็อก 217", "why": "ผิด — บล็อก 217 เป็นตัวเลขจากตัวอย่าง FAT ในหัวข้อ 4.3 คนละตัวอย่างกัน"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ไฟล์ jeep ในตัวอย่าง indexed allocation มีข้อมูลอยู่บนดิสก์ทั้งหมดกี่บล็อก (นับเฉพาะช่องที่ไม่ใช่ -1 ใน index block)?",
+      "answer": 5,
+      "tol": 0,
+      "unit": "บล็อก",
+      "explain": "index block บรรจุค่า 9, 16, 1, 10, 25 (5 ค่าที่ไม่ใช่ -1) ส่วนอีก 3 ช่องที่เหลือเป็น -1 คือช่องว่างที่ยังไม่ได้ใช้ ดังนั้นไฟล์นี้มี 5 บล็อกข้อมูลจริง",
+      "wrongHint": "อย่านับรวมช่องที่มีค่า -1 เพราะเป็นช่องว่างในดัชนีที่ยังไม่ได้ชี้ไปที่บล็อกข้อมูลใดเลย"
+    },
+    {
+      "type": "tf",
+      "q": "Directory ในระบบ indexed allocation เก็บตำแหน่งของบล็อกข้อมูลทุกบล็อกของไฟล์โดยตรง โดยไม่ผ่าน index block",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — directory เก็บแค่ตำแหน่งของ index block เท่านั้น (เช่น 'jeep → index block 19') ส่วน index block ต่างหากที่เก็บตำแหน่งบล็อกข้อมูลจริงทั้งหมด"},
+        {"t": "ผิด", "why": "ถูกต้อง — directory เก็บแค่ตำแหน่ง index block ของไฟล์ ส่วน pointer ไปบล็อกข้อมูลจริงถูกเก็บไว้ใน index block อีกชั้นหนึ่ง"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-5">4.5 เทียบประสิทธิภาพทั้ง 3-4 วิธี และกรณี NVM</h3>
+<p>ไม่มีวิธีจัดสรรใดที่ดีที่สุดในทุกสถานการณ์ — วิธีที่เหมาะสมขึ้นอยู่กับรูปแบบการเข้าถึงไฟล์ (sequential หรือ random):</p>
+<table>
+<caption>เปรียบเทียบประสิทธิภาพวิธีจัดสรรบล็อก (สไลด์หน้า 24)</caption>
+<thead>
+<tr><th>วิธี</th><th>Sequential access</th><th>Random access</th><th>หมายเหตุ</th></tr>
+</thead>
+<tbody>
+<tr><td>Contiguous</td><td>ดีเยี่ยม</td><td>ดีเยี่ยม</td><td>เหมาะทั้งสองแบบ (great for sequential and random)</td></tr>
+<tr><td>Linked</td><td>ดี</td><td>ไม่ดี</td><td>good for sequential, not random — ต้องไล่ pointer ทีละขั้น</td></tr>
+<tr><td>Indexed</td><td colspan="2">สไลด์ไม่ได้ให้คะแนนแยก sequential/random — ระบุเพียงว่า "more complex"</td><td>การเข้าถึงบล็อกเดียวอาจต้องอ่าน index block ถึง 2 ครั้งก่อนอ่าน data block จริง; clustering ช่วยเพิ่ม throughput และลด CPU overhead</td></tr>
+</tbody>
+</table>
+<ul>
+<li>ระบบสามารถให้ผู้ใช้ประกาศชนิดการเข้าถึง (access type) ตอนสร้างไฟล์ แล้วเลือกวิธี contiguous หรือ linked ให้เหมาะสมได้เลย</li>
+<li>สำหรับ indexed allocation การทำ clustering ช่วยเพิ่ม throughput และลด CPU overhead ได้</li>
+<li><strong>NVM (non-volatile memory)</strong> ไม่มีหัวอ่าน/เขียนที่ต้องเคลื่อนที่เหมือน HDD จึงต้องการอัลกอริทึมและการปรับแต่งที่ต่างออกไป — ถ้ายังใช้อัลกอริทึมแบบเดิมที่ออกแบบมาเพื่อหลีกเลี่ยงการเคลื่อนหัวอ่าน (ซึ่งไม่มีอยู่จริงใน NVM) จะเสีย CPU cycle ไปโดยเปล่าประโยชน์ เป้าหมายที่แท้จริงคือลดจำนวน CPU cycle และเส้นทางโดยรวมที่ต้องใช้สำหรับ I/O</li>
+</ul>
+<div class="box warn">
+<p class="box-t"><span class="ico">⚠️</span> ข้อควรระวัง: NVM ไม่ใช่แค่ "ดิสก์ที่เร็วขึ้น"</p>
+<p>สไลด์เน้นย้ำว่าอัลกอริทึมที่ออกแบบมาสำหรับ HDD (ซึ่งพยายามลดการเคลื่อนที่ของหัวอ่าน) ใช้ไม่ได้ผลดีกับ NVM เพราะ NVM ไม่มีกลไกเชิงกลแบบนั้นเลย การนำอัลกอริทึมเดิมมาใช้ตรงๆ จึงสิ้นเปลือง CPU cycle โดยไม่จำเป็น ต้องออกแบบใหม่โดยเน้นลดเส้นทางรวมของ I/O แทน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ประสิทธิภาพและ NVM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "วิธีจัดสรรใดที่ตามสไลด์ระบุว่า 'ดีทั้ง sequential และ random access'?",
+      "options": [
+        {"t": "Linked allocation", "why": "ผิด — linked allocation ดีเฉพาะ sequential access เท่านั้น ('good for sequential, not random')"},
+        {"t": "Contiguous allocation", "why": "ถูกต้อง — สไลด์ระบุตรงว่า 'Contiguous great for sequential and random'"},
+        {"t": "FAT เท่านั้น", "why": "ผิด — สไลด์ไม่ได้แยกพูดถึง FAT ในหัวข้อ performance นี้โดยเฉพาะ FAT มีพฤติกรรมใกล้เคียง linked allocation"},
+        {"t": "ไม่มีวิธีใดที่ดีทั้งสองแบบเลย", "why": "ผิด — สไลด์ยืนยันชัดเจนว่า contiguous allocation ดีทั้งสองแบบ"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "การเข้าถึงบล็อกเดียวด้วย indexed allocation อาจต้องอ่าน index block ถึง 2 ครั้งก่อนจะอ่าน data block จริง ทำให้ซับซ้อนกว่าวิธีอื่น",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ระบุว่า 'Single block access could require 2 index block reads then data block read'"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์ทุกประการ เป็นเหตุผลที่สไลด์บอกว่า indexed allocation 'more complex'"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "อัลกอริทึมจัดสรร/จัดคิวแบบเดิมที่ออกแบบมาสำหรับ HDD ยังคงเหมาะสมและมีประสิทธิภาพสูงสุดเมื่อนำไปใช้กับ NVM โดยไม่ต้องปรับแก้",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่าการใช้อัลกอริทึมเดิมกับ NVM จะ 'uses many CPU cycles trying to avoid non-existent head movement' คือสิ้นเปลืองโดยเปล่าประโยชน์ เพราะ NVM ไม่มีหัวอ่านให้ต้องหลีกเลี่ยงการเคลื่อนที่"},
+        {"t": "ผิด", "why": "ถูกต้อง — NVM ไม่มีหัวอ่านที่ต้องเคลื่อนที่ อัลกอริทึมแบบเดิมจึงไม่เหมาะสมและสิ้นเปลือง CPU cycle โดยไม่จำเป็น ต้องออกแบบใหม่ตามที่สไลด์ระบุ"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 4</p>
+<ul>
+<li>Contiguous allocation เร็วที่สุดแต่เจอ external fragmentation; extent-based เป็นเวอร์ชันยืดหยุ่นที่ยอมให้ไฟล์มีหลายกลุ่มบล็อก</li>
+<li>Linked allocation ไม่มี external fragmentation แต่ access แบบสุ่มช้า และ reliability เสี่ยงกว่า</li>
+<li>FAT รวม pointer ของทุกไฟล์ไว้ตารางเดียวต้น volume ช่วยให้แคชทั้งตารางไว้ในหน่วยความจำได้</li>
+<li>Indexed allocation ให้แต่ละไฟล์มี index block ของตัวเอง ชี้ตรงไปยังบล็อกข้อมูลทุกบล็อก</li>
+<li>Contiguous ดีทั้ง sequential/random, linked ดีแค่ sequential, indexed ซับซ้อนกว่าแต่ยืดหยุ่น; NVM ต้องใช้แนวคิดอื่นเพราะไม่มีหัวอ่านให้ประหยัดการเคลื่อนที่</li>
+</ul>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> การจัดการพื้นที่ว่าง (Free-Space Management)</h2>
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+<li>อธิบายและคำนวณขนาดของ bit vector (bitmap) ที่ใช้ติดตามบล็อกว่าง</li>
+<li>เปรียบเทียบ linked free-space list, grouping และ counting</li>
+<li>รู้จัก space maps ของ ZFS และกลไก TRIM สำหรับ NVM</li>
+</ul>
+</div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 25-30 (พิมพ์เลข 14.33-14.38)</p>
+
+<h3 id="s5-1">5.1 Bit Vector (Bitmap) — หนึ่งบิตต่อหนึ่งบล็อก</h3>
+<p>ระบบไฟล์ต้องมี <strong>free-space list</strong> เพื่อติดตามว่าบล็อก/คลัสเตอร์ไหนว่างบ้าง วิธีที่ง่ายที่สุดคือ <strong>bit vector</strong> หรือ <strong>bit map</strong> — ใช้ดิสก์ที่มี <em>n</em> บล็อก ก็สร้างอาเรย์บิตยาว <em>n</em> บิต โดย</p>
+<ul>
+<li>bit[i] = 1 หมายถึง block[i] <strong>ว่าง</strong></li>
+<li>bit[i] = 0 หมายถึง block[i] <strong>ถูกใช้งานแล้ว</strong></li>
+</ul>
+<p>เวลาจะหาบล็อกว่างที่จะจัดสรร ระบบต้องหาตำแหน่งบิตแรกที่มีค่า 1 สูตรแปลงตำแหน่งบิตกลับเป็นหมายเลขบล็อกคือ:</p>
+<p><strong>หมายเลขบล็อก = (จำนวนบิตต่อ word) × (จำนวน word ที่มีค่าเป็น 0 ทั้งหมด ก่อนหน้า) + ตำแหน่งของบิต "1" ตัวแรกภายใน word นั้น</strong></p>
+<p>CPU สมัยใหม่มักมีคำสั่งฮาร์ดแวร์พิเศษที่คืนค่าตำแหน่ง (offset) ของบิต "1" ตัวแรกภายใน word ได้โดยตรง ทำให้การค้นหาเร็วขึ้นมาก โดยไม่ต้องไล่ทีละบิตด้วยซอฟต์แวร์</p>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>ป้ายไฟบอกที่จอดรถห้างสรรพสินค้า</u> — แต่ละดวงไฟแทนที่จอดหนึ่งช่อง (บล็อกหนึ่งบล็อก) ไฟเขียวติด (bit=1) แปลว่าช่องนั้นว่าง ไฟดับ (bit=0) แปลว่ามีรถจอดอยู่ ยามไม่ต้องเดินไปดูทีละช่องเอง แค่มองป้ายรวมก็รู้ทันทีว่าช่องไหนว่างบ้าง — bitmap ก็ทำงานแบบเดียวกันในระดับบล็อกดิสก์</p>
+</div>
+<figure>
+<svg viewBox="0 0 640 190" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="bmTitle bmDesc">
+<title id="bmTitle">โครงสร้าง bit vector (bitmap) สำหรับ n บล็อก</title>
+<desc id="bmDesc">แถวช่องบิตเรียงจาก 0, 1, 2 ไปจนถึง n-1 พร้อมคำอธิบายความหมายของค่า 1 และ 0</desc>
+<g font-family="inherit" font-size="14" fill="var(--fg)">
+<g font-size="13" text-anchor="middle">
+<text x="35" y="30">0</text>
+<text x="85" y="30">1</text>
+<text x="135" y="30">2</text>
+<text x="565" y="30">n-1</text>
+</g>
+<rect x="10" y="40" width="50" height="40" fill="var(--pA)" fill-opacity=".28" stroke="var(--pA)"/>
+<rect x="60" y="40" width="50" height="40" fill="var(--pA)" fill-opacity=".28" stroke="var(--pA)"/>
+<rect x="110" y="40" width="50" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<rect x="160" y="40" width="50" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<rect x="210" y="40" width="50" height="40" fill="var(--pA)" fill-opacity=".28" stroke="var(--pA)"/>
+<text x="330" y="66" text-anchor="middle" font-size="20">…</text>
+<rect x="540" y="40" width="50" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="35" y="66" text-anchor="middle">1</text>
+<text x="85" y="66" text-anchor="middle">1</text>
+<text x="135" y="66" text-anchor="middle">0</text>
+<text x="185" y="66" text-anchor="middle">0</text>
+<text x="235" y="66" text-anchor="middle">1</text>
+<text x="565" y="66" text-anchor="middle">0</text>
+</g>
+<g font-family="inherit" font-size="14" fill="var(--fg)">
+<text x="10" y="120">bit[i] = 1 ⇒ block[i] ว่าง (สีส้มในภาพ)</text>
+<text x="10" y="145">bit[i] = 0 ⇒ block[i] ถูกใช้งานแล้ว</text>
+<text x="10" y="175">n = จำนวนบล็อกทั้งหมดบนดิสก์</text>
+</g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 25 — บิตแต่ละตำแหน่งแทนบล็อกหนึ่งบล็อก สีส้ม (ค่า 1) คือบล็อกว่าง ส่วนช่องปกติ (ค่า 0) คือบล็อกที่ถูกใช้งานแล้ว</figcaption>
+</figure>
+<p>ปัญหาของ bitmap คือ<strong>กินพื้นที่เพิ่ม</strong> — ต้องเผื่อพื้นที่เก็บบิตเองสำหรับทั้งดิสก์ ลองคำนวณตัวอย่างจากสไลด์:</p>
+<ul>
+<li>ขนาดบล็อก = 4KB = 2<sup>12</sup> ไบต์</li>
+<li>ขนาดดิสก์ = 2<sup>40</sup> ไบต์ (1 เทราไบต์)</li>
+<li>จำนวนบล็อก (= จำนวนบิตที่ต้องใช้) <em>n</em> = 2<sup>40</sup> / 2<sup>12</sup> = 2<sup>28</sup> บิต</li>
+<li>แปลงเป็นไบต์: 2<sup>28</sup> บิต ÷ 8 = 2<sup>25</sup> ไบต์ = 33,554,432 ไบต์ = 32 MiB พอดี (สไลด์เขียนว่า "32MB" โดยใช้ MB ในความหมายฐานสอง 2<sup>20</sup> ไบต์)</li>
+<li>ถ้าจัดกลุ่มเป็นคลัสเตอร์ละ 4 บล็อก (1 บิตต่อ 1 คลัสเตอร์) → จำนวนบิตเหลือ 2<sup>28</sup> ÷ 4 = 2<sup>26</sup> บิต = 2<sup>23</sup> ไบต์ = 8,388,608 ไบต์ ≈ 8 MiB ของหน่วยความจำ</li>
+</ul>
+<p>สรุป: bitmap เต็มรูปแบบของดิสก์ 1TB กินหน่วยความจำถึง ~32 MiB แต่ถ้ายอมจัดสรรเป็นคลัสเตอร์ (กลุ่มละ 4 บล็อก แทนที่จะเป็นรายบล็อก) จะลดเหลือ ~8 MiB — แลกกับการเสีย internal fragmentation เพิ่มขึ้นเล็กน้อยเพราะจัดสรรเป็นก้อนใหญ่ขึ้น ข้อดีอีกอย่างของ bitmap คือหาไฟล์ที่ต้องการพื้นที่ต่อเนื่อง (contiguous) ได้ง่าย เพราะมองเห็นภาพรวมทั้งดิสก์ในอาเรย์เดียว</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Bit Vector (Bitmap)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในระบบ bit vector ถ้า bit[7] = 0 หมายความว่าอย่างไร?",
+      "options": [
+        {"t": "block[7] มีข้อมูลอยู่แล้ว ไม่ว่าง (occupied)", "why": "ถูกต้อง — สไลด์นิยามว่า bit[i] = 0 ⇒ block[i] occupied ส่วน bit[i] = 1 ⇒ block[i] free ดังนั้น bit[7] = 0 แปลว่าบล็อก 7 ถูกใช้งานอยู่"},
+        {"t": "block[7] หมายเลข 7 ตายแล้ว ใช้งานไม่ได้ถาวร", "why": "ผิด — bitmap ไม่มีสถานะ 'ตาย/เสีย' มีแค่ว่างกับไม่ว่างตามนิยาม 1/0"},
+        {"t": "block[7] ว่าง พร้อมให้จัดสรร", "why": "ผิด — สไลด์นิยาม bit=1 ต่างหากที่แปลว่าว่าง ส่วน bit=0 แปลว่าถูกใช้งานแล้ว (occupied) ตรงข้ามกับตัวเลือกนี้"},
+        {"t": "ไม่สามารถสรุปได้ ต้องดูบิตข้างเคียงประกอบ", "why": "ผิด — แต่ละบิตใน bitmap อิสระจากกัน อ่านบิตเดียวก็สรุปสถานะบล็อกนั้นได้ทันทีตามนิยาม bit[i]"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ถ้าขนาดบล็อก = 4KB (2^12 ไบต์) และขนาดดิสก์ = 2^40 ไบต์ (1TB) โดยไม่จัดคลัสเตอร์ bitmap เต็มรูปแบบจะกินพื้นที่ประมาณกี่ MiB? (ตอบเป็นจำนวนเต็ม)",
+      "answer": 32,
+      "tol": 0.5,
+      "unit": "MiB",
+      "explain": "n = 2^40/2^12 = 2^28 บิต หารด้วย 8 = 2^25 ไบต์ = 33,554,432 ไบต์ ≈ 32 MiB",
+      "wrongHint": "อย่าลืมหารด้วย 8 เพื่อแปลงจากบิตเป็นไบต์ก่อน แล้วค่อยแปลงไบต์เป็น MiB (หารด้วย 2^20)"
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าจัดสรรเป็นคลัสเตอร์ละ 4 บล็อกแทนที่จะเป็นรายบล็อก ขนาด bitmap ของตัวอย่างดิสก์ 1TB ข้างต้นจะลดลงเหลือประมาณ 8 MiB",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — 2^28 บิต หาร 4 (คลัสเตอร์) = 2^26 บิต = 2^23 ไบต์ = 8,388,608 ไบต์ ≈ 8 MiB ตรงกับตัวอย่างในสไลด์"},
+        {"t": "ผิด", "why": "ผิด — คำนวณจริงได้ 8 MiB พอดี (32 MiB หาร 4) ตรงกับตัวเลขที่สไลด์ให้ไว้"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 Linked Free-Space List — ร้อยบล็อกว่างด้วย pointer</h3>
+<p>อีกวิธีคือเก็บบล็อกว่างทั้งหมดเป็น <strong>linked list</strong> — คล้าย linked allocation ในหัวข้อ 4.2 มาก แต่คราวนี้ร้อยเฉพาะบล็อก<em>ที่ว่าง</em>เข้าด้วยกัน โดยใช้พื้นที่ของบล็อกว่างเองเก็บ pointer ไปยังบล็อกว่างตัวถัดไป ไม่ต้องเสียพื้นที่พิเศษเพิ่มเลย:</p>
+<ul>
+<li><strong>ข้อเสีย:</strong> หาพื้นที่ต่อเนื่อง (contiguous space) ได้ยาก เพราะต้องไล่ตาม pointer ทีละบล็อก ไม่เห็นภาพรวมทั้งดิสก์เหมือน bitmap</li>
+<li><strong>ข้อดี:</strong> ไม่เสียพื้นที่เก็บข้อมูลส่วนเกิน (no waste of space) เพราะยืมพื้นที่บล็อกว่างเองมาเก็บ pointer</li>
+<li>ถ้าระบบจำ<strong>จำนวน</strong>บล็อกว่างทั้งหมดไว้ต่างหาก ก็ไม่จำเป็นต้องไล่ทั้ง list เพื่อนับ — รู้เลยว่ามีบล็อกว่างกี่บล็อก โดยไม่ต้องเดินสายโซ่จนสุด</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>เก้าอี้ดนตรีที่เชื่อมกันด้วยเชือกใต้เก้าอี้แต่ละตัว</u> — เก้าอี้ว่างแต่ละตัว (บล็อกว่าง) มีเชือกผูกโยงไปหาเก้าอี้ว่างตัวถัดไปอยู่ใต้เบาะ (pointer) ไม่ต้องมีสมุดจดพิเศษแยกต่างหาก (no waste) แต่ถ้าอยากรู้ว่ามีเก้าอี้ว่างติดกัน 5 ตัวไหม ต้องเดินไล่เชือกทีละตัว ต่างจาก bitmap ที่มองจากมุมสูงเห็นภาพรวมทั้งห้องได้ทันที</p>
+</div>
+<figure>
+<svg viewBox="0 0 700 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="lfsTitle lfsDesc">
+<title id="lfsTitle">Linked free-space list บนดิสก์ 32 บล็อก</title>
+<desc id="lfsDesc">ตารางดิสก์ 32 บล็อก บล็อกว่างคือ 2, 3, 4, 5, 8, 9, 10, 11, 12, 13, 17, 18, 25, 26, 27 free-space list head ชี้เข้าบล็อก 2 แล้วแต่ละบล็อกว่างชี้ต่อไปยังบล็อกว่างถัดไปตามลำดับ จนถึงบล็อก 27 ซึ่งเป็นตัวสุดท้าย</desc>
+<defs>
+<marker id="lfsAr" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--accent)"/></marker>
+<marker id="lfsArF" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--fg)"/></marker>
+</defs>
+<g font-family="inherit" fill="var(--fg)" transform="translate(0,14)">
+<rect x="20" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="44" font-size="11">0</text>
+<rect x="76" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="81" y="44" font-size="11">1</text>
+<rect x="132" y="30" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="137" y="44" font-size="11">2</text>
+<rect x="188" y="30" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="193" y="44" font-size="11">3</text>
+<rect x="244" y="30" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="249" y="44" font-size="11">4</text>
+<rect x="300" y="30" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="305" y="44" font-size="11">5</text>
+<rect x="356" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="44" font-size="11">6</text>
+<rect x="412" y="30" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="44" font-size="11">7</text>
+<rect x="20" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="25" y="100" font-size="11">8</text>
+<rect x="76" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="81" y="100" font-size="11">9</text>
+<rect x="132" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="137" y="100" font-size="11">10</text>
+<rect x="188" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="193" y="100" font-size="11">11</text>
+<rect x="244" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="249" y="100" font-size="11">12</text>
+<rect x="300" y="86" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="305" y="100" font-size="11">13</text>
+<rect x="356" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="100" font-size="11">14</text>
+<rect x="412" y="86" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="100" font-size="11">15</text>
+<rect x="20" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="156" font-size="11">16</text>
+<rect x="76" y="142" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="81" y="156" font-size="11">17</text>
+<rect x="132" y="142" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="137" y="156" font-size="11">18</text>
+<rect x="188" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="193" y="156" font-size="11">19</text>
+<rect x="244" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="156" font-size="11">20</text>
+<rect x="300" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="156" font-size="11">21</text>
+<rect x="356" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="156" font-size="11">22</text>
+<rect x="412" y="142" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="156" font-size="11">23</text>
+<rect x="20" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="25" y="212" font-size="11">24</text>
+<rect x="76" y="198" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="81" y="212" font-size="11">25</text>
+<rect x="132" y="198" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="137" y="212" font-size="11">26</text>
+<rect x="188" y="198" width="52" height="40" fill="var(--idle)" stroke="var(--fg)"/>
+<text x="193" y="212" font-size="11">27</text>
+<rect x="244" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="249" y="212" font-size="11">28</text>
+<rect x="300" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="305" y="212" font-size="11">29</text>
+<rect x="356" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="361" y="212" font-size="11">30</text>
+<rect x="412" y="198" width="52" height="40" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="417" y="212" font-size="11">31</text>
+<path d="M170 30 Q186 16 202 29" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M226 30 Q242 16 258 29" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M282 30 Q298 16 314 29" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M314 53 L64 103" stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#lfsAr)"/>
+<path d="M58 86 Q74 72 90 85" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M114 86 Q130 72 146 85" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M170 86 Q186 72 202 85" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M226 86 Q242 72 258 85" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M282 86 Q298 72 314 85" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M314 109 L120 158" stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#lfsAr)"/>
+<path d="M114 142 Q130 128 146 141" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M150 172 L115 207" stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#lfsAr)"/>
+<path d="M114 198 Q130 184 146 197" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<path d="M170 198 Q186 184 202 197" fill="none" stroke="var(--accent)" stroke-width="1.8" marker-end="url(#lfsAr)"/>
+<text x="236" y="233" text-anchor="end" font-size="10" fill="var(--accent)">nil</text>
+</g>
+<g font-family="inherit" font-size="12" fill="var(--fg)">
+<text x="500" y="20">free-space list head</text>
+<path d="M496 16 H158 V42" fill="none" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#lfsArF)"/>
+<text x="20" y="276">ลำดับในสายโซ่: head → 2 → 3 → 4 → 5 → 8 → 9 → 10 → 11 → 12 → 13 → 17 → 18 → 25 → 26 → 27 (nil)</text>
+</g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 27 (สไลด์วาดแถวละ 4 บล็อก ภาพนี้จัดแถวละ 8 บล็อก ลำดับเลขเหมือนเดิม) — บล็อกสีเทาคือบล็อกว่าง head ของ free-space list ชี้เข้าบล็อก 2 แล้วไล่ต่อด้วย pointer ที่ฝังอยู่ในแต่ละบล็อกว่างเอง จนจบที่บล็อก 27 บล็อกสีปกติคือบล็อกที่ถูกใช้งานแล้ว จึงไม่อยู่ในสายโซ่</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Linked Free-Space List",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อดีหลักของ linked free-space list เมื่อเทียบกับ bitmap คืออะไร?",
+      "options": [
+        {"t": "ไม่เสียพื้นที่ส่วนเกิน เพราะยืมพื้นที่บล็อกว่างเองมาเก็บ pointer โดยไม่ต้องมีโครงสร้างข้อมูลแยก", "why": "ถูกต้อง — สไลด์ระบุตรงว่า 'No waste. Linked Free Space List on Disk of space' เพราะ pointer ฝังอยู่ในบล็อกว่างเอง"},
+        {"t": "หาพื้นที่ต่อเนื่อง (contiguous) ได้ง่ายกว่า bitmap มาก", "why": "ผิด — ตรงข้ามกับสไลด์ที่ระบุว่า linked list 'Cannot get contiguous space easily' ซึ่งเป็นจุดอ่อน ไม่ใช่จุดแข็ง"},
+        {"t": "ค้นหาบล็อกว่างเฉพาะจุดได้เร็วกว่าเสมอโดยไม่ต้องไล่ pointer", "why": "ผิด — การหาบล็อกว่างเฉพาะจุดยังต้องไล่ตามสายโซ่ pointer อยู่ดี ต่างจาก bitmap ที่มองเห็นภาพรวมได้ทันที"},
+        {"t": "ใช้ได้เฉพาะกับดิสก์ขนาดเล็กเท่านั้น", "why": "ผิด — สไลด์ไม่ได้จำกัดขนาดดิสก์ที่ใช้ได้ ข้อจำกัดจริงคือเรื่องการหาพื้นที่ต่อเนื่อง ไม่ใช่ขนาดดิสก์"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าระบบไฟล์เก็บจำนวนบล็อกว่างทั้งหมดไว้ต่างหาก ก็ไม่จำเป็นต้องไล่ตามสายโซ่ทั้งหมดของ linked free-space list เสมอไป",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ระบุว่า 'No need to traverse the entire list (if # free blocks recorded)' คือถ้าจำจำนวนไว้แล้วก็ไม่ต้องไล่ทั้งสายโซ่เพื่อนับ"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์ทุกประการ การจำจำนวนบล็อกว่างไว้ช่วยลดความจำเป็นต้องไล่ทั้ง list"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 Grouping และ Counting — ลดจำนวน pointer ที่ต้องไล่</h3>
+<p>ทั้งสองวิธีนี้เป็นการปรับปรุง linked list ให้มีประสิทธิภาพขึ้น โดยอาศัยข้อสังเกตว่าพื้นที่ว่างมักถูกใช้/คืนเป็นก้อนต่อเนื่องกันบ่อยๆ (เพราะมาจาก contiguous allocation, extent หรือ clustering):</p>
+<ul>
+<li><strong>Grouping</strong> — ดัดแปลง linked list ให้บล็อกว่างตัวแรกเก็บ<em>ที่อยู่ของบล็อกว่างอีก n-1 ตัวถัดไป</em> พร้อมกับ pointer ชี้ไปยังบล็อกถัดไปที่เก็บรายการที่อยู่บล็อกว่างแบบเดียวกันนี้ต่อ (คล้ายกับตัวมันเองซ้อนกันไปเรื่อยๆ) — ลดจำนวนครั้งที่ต้องกระโดดไปมาระหว่างบล็อก</li>
+<li><strong>Counting</strong> — เก็บแค่<strong>ที่อยู่ของบล็อกว่างตัวแรก</strong>พร้อม<strong>จำนวนบล็อกว่างที่ต่อเนื่องกัน</strong> (address, count) เป็นคู่ๆ แทนที่จะแจกแจงทีละบล็อก free-space list จึงมี entry แบบ (address, count) แทน</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>การจดที่นั่งว่างในโรงหนัง</u> — แทนที่จะจดว่า "ที่ 5 ว่าง, ที่ 6 ว่าง, ที่ 7 ว่าง, ที่ 8 ว่าง, ที่ 9 ว่าง" ทีละที่ (แบบ linked list ปกติ) counting แค่จดว่า "เริ่มที่ 5 ว่างติดกัน 5 ที่" (address=5, count=5) ก็ครบถ้วนกว่าเยอะ ส่วน grouping เหมือนสมุดจดที่หน้าแรกรวมรายชื่อที่นั่งว่างไว้เป็นกลุ่มก้อน แล้วค่อยมีลิงก์ไปหน้าถัดไปเมื่อรายชื่อในหน้านี้หมด</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Grouping และ Counting",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุผลที่วิธี counting ใช้ได้ผลดีคืออะไร ตามที่สไลด์อธิบาย?",
+      "options": [
+        {"t": "เพราะดิสก์สมัยใหม่ทุกตัวไม่มี fragmentation เลย", "why": "ผิด — ไม่จริงและไม่ใช่เหตุผลที่สไลด์ให้ไว้ fragmentation ยังเป็นปัญหาอยู่เสมอ"},
+        {"t": "เพราะระบบปฏิบัติการบังคับให้ไฟล์ทุกไฟล์มีขนาดเท่ากัน", "why": "ผิด — สไลด์ไม่ได้กล่าวถึงข้อบังคับเรื่องขนาดไฟล์เท่ากันเลย"},
+        {"t": "เพราะพื้นที่มักถูกใช้และคืนกลับเป็นก้อนต่อเนื่องกันบ่อยๆ จาก contiguous allocation, extent หรือ clustering", "why": "ถูกต้อง — สไลด์ระบุตรงว่า 'Because space is frequently contiguously used and freed, with contiguous-allocation, extents, or clustering'"},
+        {"t": "เพราะ counting ไม่ต้องใช้ pointer เลยแม้แต่ตัวเดียว", "why": "ผิด — counting ยังต้องมี pointer เชื่อม entry (address, count) แต่ละคู่เข้าด้วยกันเป็น list เช่นกัน"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้ตรงกับแนวคิดของ 'grouping' ตามสไลด์บ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "บล็อกว่างตัวแรกเก็บที่อยู่ของบล็อกว่างอีก n-1 ตัวถัดไป", "why": "ถูก — สไลด์ระบุตรงว่า grouping 'store address of next n-1 free blocks in first free block'"},
+        {"t": "มี pointer ชี้ไปบล็อกถัดไปที่เก็บรายการที่อยู่บล็อกว่างแบบเดียวกันต่อ", "why": "ถูก — สไลด์ระบุว่า 'plus a pointer to next block that contains free-block-pointers (like this one)'"},
+        {"t": "เก็บเฉพาะจำนวนนับ (count) โดยไม่เก็บที่อยู่เลยสักตัว", "why": "ผิด — นี่คือแนวคิดของ counting ไม่ใช่ grouping; grouping ยังคงเก็บที่อยู่ (address) ของบล็อกว่างจริงๆ"},
+        {"t": "ใช้ในดิสก์ที่ไม่มีการจัดสรรแบบ contiguous เท่านั้น", "why": "ผิด — สไลด์ไม่ได้จำกัดว่า grouping ใช้ได้เฉพาะกรณีไม่มี contiguous allocation เลย"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 Space Maps ของ ZFS และ TRIM สำหรับ NVM</h3>
+<p>เทคนิคขั้นสูงขึ้นสำหรับระบบไฟล์ขนาดใหญ่มากและสื่อบันทึกรุ่นใหม่:</p>
+<ul>
+<li><strong>Space maps</strong> (ใช้ใน <strong>ZFS</strong>) — เกิดจากปัญหาว่าระบบไฟล์ขนาดใหญ่มาก โครงสร้างแบบ bitmap เต็มรูปแบบใหญ่เกินกว่าจะใส่ในหน่วยความจำได้ทั้งหมด จนต้องทำ I/O นับพันครั้งเพื่ออ่าน/เขียน bitmap เอง
+  <ul>
+  <li>ZFS แบ่งพื้นที่อุปกรณ์เป็นหน่วยย่อยเรียก <strong>metaslab</strong> — volume หนึ่งอาจมีหลายร้อย metaslab</li>
+  <li>แต่ละ metaslab มี <strong>space map</strong> ของตัวเอง ใช้ counting algorithm (แบบหัวข้อ 5.3)</li>
+  <li>แต่แทนที่จะปรับปรุง space map สดๆ ทุกครั้ง กลับ<strong>บันทึกเป็น log ไฟล์</strong> — log กิจกรรมของทุกบล็อกเรียงตามเวลา ในรูปแบบ counting</li>
+  <li>เมื่อ metaslab มีกิจกรรม ระบบจะโหลด space map เข้าหน่วยความจำเป็นโครงสร้าง <strong>balanced tree</strong> ที่ index ด้วย offset แล้ว replay log เข้าไปในโครงสร้างนั้น พร้อมรวม (merge) บล็อกว่างที่ติดกันให้กลายเป็น entry เดียว</li>
+  </ul>
+</li>
+<li><strong>TRIM</strong> — HDD เขียนทับที่เดิมได้ (overwrite in place) จึงใช้แค่ free list ธรรมดาก็พอ บล็อกที่ถูกลบก็แค่ไม่มี pointer ไฟล์ใดชี้มาอีก (ข้อมูลเดิมยังอยู่จนกว่าจะถูกเขียนทับ) แต่สื่อที่ไม่ยอมให้เขียนทับตรงๆ อย่าง <strong>NVM</strong> มีปัญหาต่างออกไป:
+  <ul>
+  <li>ต้อง<strong>ลบ (erase)</strong> ก่อนเขียนใหม่เสมอ และการลบทำเป็นก้อนใหญ่ (block ที่ประกอบด้วยหลาย page) ซึ่ง<strong>ช้า</strong></li>
+  <li><strong>TRIM</strong> เป็นกลไกใหม่กว่าที่ให้ระบบไฟล์<strong>บอกอุปกรณ์ NVM ว่า page ไหนว่างแล้ว</strong> เพื่อให้อุปกรณ์ garbage collect หรือลบล่วงหน้าได้ทันที ไม่ต้องรอถึงตอนจะเขียนทับจริง</li>
+  </ul>
+</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p><strong>Space maps</strong> เหมือน<u>สมุดบัญชีธนาคารที่บันทึกรายการฝาก-ถอนตามเวลา (log)</u> แทนที่จะปรับยอดคงเหลือทันทีทุกครั้งที่มีธุรกรรม (ซึ่งต้องเปิดสมุดใหญ่ทั้งเล่มบ่อยๆ) พนักงานแค่จดรายการเรียงเวลาไว้ก่อน แล้วค่อยสรุปยอดจริงเมื่อลูกค้ามาถามยอด (metaslab มีกิจกรรม) — ส่วน <strong>TRIM</strong> เหมือน<u>การบอกพนักงานเก็บโต๊ะในร้านอาหารล่วงหน้าว่าโต๊ะไหนลูกค้าลุกไปแล้ว</u> แทนที่จะรอให้ลูกค้าใหม่มาถึงก่อนแล้วค่อยวิ่งไปเก็บโต๊ะ (erase ก่อนเขียน ซึ่งช้า) การรู้ล่วงหน้าทำให้เตรียมโต๊ะว่างไว้ได้ทันเวลา</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Space Maps และ TRIM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม ZFS ถึงต้องแบ่งพื้นที่เป็น metaslab แล้วบันทึก space map เป็น log แทนที่จะใช้ bitmap เต็มรูปแบบตรงๆ?",
+      "options": [
+        {"t": "เพราะกฎหมายลิขสิทธิ์ของ ZFS ห้ามใช้ bitmap", "why": "ผิด — ไม่เกี่ยวกับกฎหมายเลย เป็นเหตุผลด้านประสิทธิภาพทางเทคนิคล้วนๆ"},
+        {"t": "เพราะ ZFS ไม่รองรับการลบไฟล์เลย", "why": "ผิด — ZFS รองรับการลบไฟล์ตามปกติ การใช้ metaslab/space map ไม่เกี่ยวกับความสามารถลบไฟล์"},
+        {"t": "เพราะระบบไฟล์ขนาดใหญ่มาก โครงสร้างแบบ bitmap เต็มรูปแบบใหญ่เกินจะใส่ในหน่วยความจำได้ ต้องทำ I/O จำนวนมาก", "why": "ถูกต้อง — สไลด์ระบุตรงว่า 'Full data structures like bit maps cannot fit in memory → thousands of I/Os'"},
+        {"t": "เพราะต้องการให้เข้ากันได้กับ FAT32 โดยเฉพาะ", "why": "ผิด — space maps เป็นกลไกเฉพาะของ ZFS ไม่เกี่ยวกับความเข้ากันได้กับ FAT32"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "HDD ต้องใช้กลไก TRIM เช่นเดียวกับ NVM เพราะ HDD ก็ไม่สามารถเขียนทับข้อมูลเดิมได้โดยตรง",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่า HDD 'overwrite in place so need only free list' คือ HDD เขียนทับที่เดิมได้เลย จึงไม่จำเป็นต้องใช้ TRIM"},
+        {"t": "ผิด", "why": "ถูกต้อง — HDD เขียนทับที่เดิมได้โดยตรง (overwrite in place) จึงใช้แค่ free list ธรรมดาก็พอ TRIM จำเป็นเฉพาะสื่อที่ต้อง erase ก่อนเขียนอย่าง NVM เท่านั้น"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้ถูกต้องเกี่ยวกับ TRIM บน NVM บ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "บอกอุปกรณ์ NVM ว่า page ไหนว่างแล้ว เพื่อให้ garbage collect หรือลบล่วงหน้าได้", "why": "ถูก — สไลด์ระบุตรงว่า TRIM 'inform the NVM storage device that a page is free... can be garbage collected or... erased'"},
+        {"t": "NVM ต้อง erase ก่อนเขียนเสมอ และการ erase ทำเป็นก้อนใหญ่ซึ่งช้า", "why": "ถูก — สไลด์ระบุว่า 'Must be erased before written, erases made in large chunks... and are slow'"},
+        {"t": "TRIM ทำให้ NVM เขียนทับที่เดิมได้ทันทีเหมือน HDD", "why": "ผิด — TRIM ไม่ได้เปลี่ยนพฤติกรรมพื้นฐานของ NVM ที่ต้อง erase ก่อนเขียนเสมอ เพียงแค่ช่วยให้เตรียม erase ล่วงหน้าได้เร็วขึ้น"},
+        {"t": "TRIM เป็นมาตรฐานเก่าแก่ที่มีมาตั้งแต่ยุค HDD รุ่นแรก", "why": "ผิด — สไลด์ระบุว่า TRIM 'is a newer mechanism' ไม่ใช่มาตรฐานเก่า และออกแบบมาเพื่อ NVM โดยเฉพาะ"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 5</p>
+<ul>
+<li>Bit vector/bitmap ใช้ 1 บิตต่อบล็อก หาบล็อกว่างเร็วด้วยคำสั่งฮาร์ดแวร์ แต่กินพื้นที่เพิ่ม (ตัวอย่าง: ดิสก์ 1TB บล็อก 4KB ต้องใช้ ~32 MiB หรือ ~8 MiB ถ้าจัดคลัสเตอร์ 4 บล็อก)</li>
+<li>Linked free-space list ไม่เสียพื้นที่ส่วนเกินแต่หาพื้นที่ต่อเนื่องยาก</li>
+<li>Grouping และ counting ลดจำนวน pointer/entry ที่ต้องไล่โดยอาศัยว่าบล็อกว่างมักต่อเนื่องกัน</li>
+<li>ZFS ใช้ space maps แบ่งเป็น metaslab บันทึกเป็น log แล้วโหลดเป็น balanced tree เมื่อมีกิจกรรม; TRIM ช่วยบอก NVM ว่า page ไหนว่างแล้วเพื่อเตรียม erase ล่วงหน้า</li>
+</ul>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> ประสิทธิภาพและการเพิ่มความเร็ว (Efficiency and Performance)</h2>
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+<li>รู้ว่าปัจจัยอะไรบ้างที่กำหนดประสิทธิภาพของระบบไฟล์</li>
+<li>เข้าใจความต่างของ synchronous กับ asynchronous write และเทคนิค free-behind/read-ahead</li>
+<li>แยกแยะ page cache กับ buffer cache และเปรียบเทียบสถาปัตยกรรม unified กับ non-unified buffer cache</li>
+</ul>
+</div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 31-36 (พิมพ์เลข 14.39-14.44)</p>
+
+<h3 id="s6-1">6.1 อะไรบ้างที่กำหนดประสิทธิภาพของระบบไฟล์</h3>
+<p>ประสิทธิภาพ (efficiency) ของระบบไฟล์ไม่ได้ขึ้นกับตัวแปรเดียว แต่ขึ้นกับหลายปัจจัยประกอบกัน:</p>
+<ul>
+<li><strong>Disk allocation และ directory algorithms</strong> — วิธีจัดสรรบล็อก (หัวข้อ 4) และวิธีค้นไดเรกทอรี (หัวข้อ 3) ที่เลือกใช้</li>
+<li><strong>ชนิดของข้อมูลที่เก็บใน directory entry</strong> — ยิ่งเก็บ metadata มาก ยิ่งกิน I/O ตอนอ่าน entry มากขึ้น</li>
+<li><strong>การจอง (pre-allocate) หรือจัดสรรตามความต้องการ (as-needed) ของโครงสร้าง metadata</strong> — จองล่วงหน้าเร็วกว่าตอนใช้งานจริง แต่เสี่ยงเปลืองพื้นที่ถ้าจองเกินจำเป็น</li>
+<li><strong>โครงสร้างข้อมูลขนาดคงที่ (fixed-size) หรือขนาดแปรผัน (varying-size)</strong> — fixed-size จัดการง่ายกว่าแต่ยืดหยุ่นน้อยกว่า</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>ออกแบบระบบเก็บเอกสารในออฟฟิศ</u> — ความเร็วในการหยิบเอกสารไม่ได้ขึ้นกับตู้เก็บเอกสารอย่างเดียว (allocation algorithm) แต่ยังขึ้นกับป้ายติดแฟ้มเขียนละเอียดแค่ไหน (ข้อมูลใน directory entry) เตรียมแฟ้มเปล่าไว้ล่วงหน้าหรือสร้างเมื่อต้องใช้จริง (pre-allocate vs as-needed) และแฟ้มทุกแฟ้มหนาเท่ากันหรือหนาไม่เท่ากัน (fixed vs varying size) — ทุกปัจจัยเหล่านี้ประกอบกันเป็นความเร็วโดยรวมของระบบ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ปัจจัยด้านประสิทธิภาพ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดต่อไปนี้ไม่ใช่ปัจจัยที่สไลด์ระบุว่ากำหนดประสิทธิภาพของระบบไฟล์?",
+      "options": [
+        {"t": "Disk allocation และ directory algorithms", "why": "ผิด — เป็นปัจจัยที่สไลด์ระบุไว้จริง ('Disk allocation and directory algorithms')"},
+        {"t": "ชนิดของข้อมูลที่เก็บใน directory entry ของไฟล์", "why": "ผิด — เป็นปัจจัยที่สไลด์ระบุไว้จริง ('Types of data kept in file's directory entry')"},
+        {"t": "ราคาต้นทุนของฮาร์ดดิสก์ที่ผู้ใช้ซื้อมา", "why": "ถูกต้อง — ราคาต้นทุนฮาร์ดดิสก์ไม่ได้อยู่ในรายการปัจจัยของสไลด์เลย ส่วนอีกสามข้อเป็นปัจจัยที่สไลด์ระบุไว้ครบ (สไลด์ยังมีข้อ fixed-size หรือ varying-size data structures อีกข้อหนึ่ง)"},
+        {"t": "การ pre-allocate หรือ as-needed allocation ของ metadata structures", "why": "ผิด — เป็นปัจจัยที่สไลด์ระบุไว้จริง ('Pre-allocation or as-needed allocation of metadata structures')"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "โครงสร้างข้อมูลแบบ fixed-size และ varying-size ทั้งสองแบบล้วนส่งผลต่อประสิทธิภาพของระบบไฟล์ได้ ไม่ใช่แค่ fixed-size เท่านั้น",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ระบุ 'Fixed-size or varying-size data structures' เป็นปัจจัยร่วม ไม่ได้บอกว่ามีแค่ fixed-size เท่านั้นที่ส่งผล"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุทั้งสองแบบ (fixed-size หรือ varying-size) เป็นปัจจัยที่ส่งผลต่อประสิทธิภาพร่วมกัน ไม่ได้จำกัดแค่แบบเดียว"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 เทคนิคเพิ่ม Performance: sync/async write, free-behind, read-ahead</h3>
+<p>นอกจาก efficiency แล้ว ยังมีเทคนิคเฉพาะที่ช่วยเพิ่ม<strong>ความเร็ว (performance)</strong> ของระบบไฟล์:</p>
+<ul>
+<li><strong>เก็บ data กับ metadata ไว้ใกล้กัน</strong> บนดิสก์ ลดระยะทางที่หัวอ่านต้องเคลื่อนที่</li>
+<li><strong>Buffer cache</strong> — พื้นที่ส่วนหนึ่งในหน่วยความจำหลักที่กันไว้สำหรับบล็อกที่ถูกใช้งานบ่อย</li>
+<li><strong>Synchronous write</strong> — บางครั้งแอปพลิเคชันหรือ OS เองต้องการเขียนแบบนี้: <em>ไม่มีการ buffer/cache</em> การเขียนต้องไปถึงดิสก์จริงก่อนจึงจะตอบกลับ (acknowledgement) ได้ — ปลอดภัยกว่าแต่ช้ากว่า</li>
+<li><strong>Asynchronous write</strong> — พบได้บ่อยกว่า เพราะ<em>buffer ได้</em> (เขียนเข้า buffer cache ก่อน ตอบกลับได้เร็ว แล้วค่อยเขียนดิสก์จริงทีหลัง) — เร็วกว่าแต่เสี่ยงข้อมูลหายถ้าไฟดับก่อนเขียนจริง</li>
+<li><strong>Free-behind และ read-ahead</strong> — เทคนิคเพื่อ optimize การเข้าถึงแบบ sequential (free-behind: ปล่อยบล็อกที่อ่านผ่านไปแล้วออกจาก cache; read-ahead: อ่านบล็อกถัดไปล่วงหน้าเผื่อไว้)</li>
+<li>โดยทั่วไป <strong>การอ่าน (read) มักช้ากว่าการเขียน (write)</strong> บ่อยครั้ง</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p><strong>Synchronous write</strong> เหมือน<u>ส่งจดหมายลงทะเบียนที่ต้องรอใบเซ็นรับจากปลายทางก่อนถึงจะถือว่าส่งสำเร็จ</u> — ช้าแต่มั่นใจได้ 100% ว่าถึงจริง ส่วน <strong>asynchronous write</strong> เหมือน<u>หย่อนจดหมายธรรมดาลงตู้ไปรษณีย์</u> — เร็ว ไม่ต้องรอ แต่ก็เสี่ยงเล็กน้อยว่าจดหมายอาจตกหล่นระหว่างทางได้ถ้าเกิดเหตุไม่คาดฝัน (เทียบกับไฟดับก่อนข้อมูลถูกเขียนจริง)</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Synchronous/Asynchronous Write",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ความต่างหลักระหว่าง synchronous write กับ asynchronous write คืออะไร?",
+      "options": [
+        {"t": "Synchronous ต้องเขียนถึงดิสก์จริงก่อนตอบกลับ ไม่มีการ buffer ส่วน asynchronous buffer ได้และเร็วกว่า", "why": "ถูกต้อง — สไลด์ระบุตรงว่า synchronous 'No buffering/caching – writes must hit disk before acknowledgement' ส่วน asynchronous 'more common, buffer-able, faster'"},
+        {"t": "Synchronous ใช้กับไฟล์ขนาดเล็กเท่านั้น ส่วน asynchronous ใช้กับไฟล์ขนาดใหญ่เท่านั้น", "why": "ผิด — สไลด์ไม่ได้แบ่งตามขนาดไฟล์เลย ความต่างอยู่ที่ว่าต้องรอเขียนดิสก์จริงก่อนตอบกลับหรือไม่"},
+        {"t": "Asynchronous write ปลอดภัยกว่า synchronous write เสมอในทุกกรณี", "why": "ผิด — ตรงข้ามกัน synchronous write ปลอดภัยกว่าเพราะรับประกันว่าข้อมูลถึงดิสก์จริงก่อนตอบกลับ asynchronous เร็วกว่าแต่เสี่ยงข้อมูลหายมากกว่า"},
+        {"t": "ทั้งสองแบบทำงานเหมือนกันทุกประการ ต่างกันแค่ชื่อเรียก", "why": "ผิด — ทั้งสองแบบมีพฤติกรรมต่างกันชัดเจนตามที่สไลด์อธิบาย ไม่ใช่แค่ชื่อต่างกัน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นเทคนิคเพิ่ม performance ตามสไลด์บ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Free-behind และ read-ahead เพื่อ optimize sequential access", "why": "ถูก — สไลด์ระบุตรงว่า 'Free-behind and read-ahead – techniques to optimize sequential access'"},
+        {"t": "Buffer cache สำหรับเก็บบล็อกที่ถูกใช้บ่อย", "why": "ถูก — สไลด์ระบุว่า 'Buffer cache – separate section of main memory for frequently used blocks'"},
+        {"t": "บังคับให้ทุก write เป็น synchronous เพื่อความปลอดภัยสูงสุดเสมอ", "why": "ผิด — สไลด์ระบุว่า asynchronous writes กลับพบได้บ่อยกว่าเพราะเร็วกว่า ไม่ได้บังคับให้ทุก write เป็น synchronous"},
+        {"t": "เก็บ data และ metadata ไว้ใกล้กันบนดิสก์", "why": "ถูก — สไลด์ระบุว่า performance ขึ้นกับ 'Keeping data and metadata close together'"}
+      ],
+      "correct": [0, 1, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 Page Cache vs Buffer Cache และ Unified Buffer Cache</h3>
+<p>ระบบปฏิบัติการสมัยใหม่มักมี cache สองระดับที่ทำงานคล้ายกันแต่แยกกัน จนกลายเป็นปัญหาถ้าไม่จัดการดีๆ:</p>
+<ul>
+<li><strong>Page cache</strong> — cache <em>หน้า (page)</em> ไม่ใช่ block ดิสก์โดยตรง ใช้เทคนิคของ virtual memory จัดการ — <strong>memory-mapped I/O</strong> ใช้ page cache นี้</li>
+<li><strong>Buffer (disk) cache</strong> — ใช้กับ I/O ตามปกติผ่าน <code>read()</code>/<code>write()</code> ของระบบไฟล์</li>
+</ul>
+<p>ปัญหาคือถ้าไฟล์เดียวกันถูกเข้าถึงทั้งผ่าน memory-mapped I/O และผ่าน <code>read()</code>/<code>write()</code> ธรรมดา ข้อมูลจะถูกแคชซ้ำสองที่ (<strong>double caching</strong>) — สิ้นเปลืองหน่วยความจำและเสี่ยงข้อมูลไม่ตรงกัน:</p>
+<figure>
+<svg viewBox="0 0 620 350" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="nonuTitle nonuDesc">
+<title id="nonuTitle">I/O แบบไม่มี Unified Buffer Cache</title>
+<desc id="nonuDesc">memory-mapped I/O เชื่อมสองทางกับ page cache page cache เชื่อมสองทางกับ buffer cache ส่วน I/O using read and write เชื่อมสองทางตรงกับ buffer cache และ buffer cache เชื่อมสองทางกับ file system ข้อมูลจาก memory-mapped I/O จึงถูกเก็บทั้งใน page cache และ buffer cache</desc>
+<defs>
+<marker id="nuA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="var(--fg)"/></marker>
+</defs>
+<g font-family="inherit" font-size="13" fill="var(--fg)">
+<rect x="130" y="20" width="200" height="50" rx="6" fill="var(--idle)" stroke="var(--line)" stroke-width="2"/>
+<text x="230" y="50" text-anchor="middle">memory-mapped I/O</text>
+<rect x="370" y="20" width="200" height="50" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+<text x="470" y="41" text-anchor="middle">I/O using</text>
+<text x="470" y="58" text-anchor="middle">read() and write()</text>
+<rect x="160" y="110" width="140" height="50" rx="6" fill="var(--idle)" stroke="var(--line)" stroke-width="2"/>
+<text x="230" y="140" text-anchor="middle">page cache</text>
+<rect x="270" y="200" width="160" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="350" y="230" text-anchor="middle">buffer cache</text>
+<rect x="270" y="290" width="160" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="350" y="320" text-anchor="middle">file system</text>
+</g>
+<g stroke="var(--fg)" stroke-width="1.8" fill="none">
+<path d="M230 72 V108" marker-start="url(#nuA)" marker-end="url(#nuA)"/>
+<path d="M270 162 L315 198" marker-start="url(#nuA)" marker-end="url(#nuA)"/>
+<path d="M455 72 L385 198" marker-start="url(#nuA)" marker-end="url(#nuA)"/>
+<path d="M350 252 V288" marker-start="url(#nuA)" marker-end="url(#nuA)"/>
+</g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 34 — memory-mapped I/O ต้องผ่าน page cache ก่อนแล้วจึงผ่าน buffer cache อีกชั้น ส่วน read()/write() ต่อเข้า buffer cache โดยตรง ข้อมูลไฟล์ที่ถูก memory-map จึงถูกแคชซ้ำทั้งใน page cache และ buffer cache (double caching) ก่อนไปถึง file system</figcaption>
+</figure>
+<p>ทางแก้คือ <strong>unified buffer cache</strong> — ใช้ page cache <em>เดียวกัน</em>สำหรับทั้ง memory-mapped I/O และ ordinary I/O เพื่อหลีกเลี่ยง double caching แต่ก็เปิดคำถามใหม่ว่า cache ไหนควรได้รับความสำคัญก่อน (priority) และควรใช้ replacement algorithm แบบใด:</p>
+<figure>
+<svg viewBox="0 0 620 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="uniTitle uniDesc">
+<title id="uniTitle">I/O ผ่าน Unified Buffer Cache</title>
+<desc id="uniDesc">memory-mapped I/O และ I/O using read and write ต่างเชื่อมสองทางเข้ากับ buffer cache เดียวกันโดยตรง และ buffer cache เชื่อมสองทางกับ file system ไม่มี page cache แยกต่างหาก</desc>
+<defs>
+<marker id="uniA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8 Z" fill="var(--fg)"/></marker>
+</defs>
+<g font-family="inherit" font-size="13" fill="var(--fg)">
+<rect x="40" y="20" width="220" height="50" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+<text x="150" y="50" text-anchor="middle">memory-mapped I/O</text>
+<rect x="340" y="20" width="220" height="50" rx="6" fill="var(--idle)" stroke="var(--line)" stroke-width="2"/>
+<text x="450" y="41" text-anchor="middle">I/O using</text>
+<text x="450" y="58" text-anchor="middle">read() and write()</text>
+<rect x="190" y="140" width="220" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="300" y="170" text-anchor="middle">buffer cache</text>
+<rect x="190" y="230" width="220" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="300" y="260" text-anchor="middle">file system</text>
+</g>
+<g stroke="var(--fg)" stroke-width="1.8" fill="none">
+<path d="M190 72 L255 138" marker-start="url(#uniA)" marker-end="url(#uniA)"/>
+<path d="M410 72 L345 138" marker-start="url(#uniA)" marker-end="url(#uniA)"/>
+<path d="M300 192 V228" marker-start="url(#uniA)" marker-end="url(#uniA)"/>
+</g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 36 — ทั้ง memory-mapped I/O และ read()/write() เชื่อมเข้ากับ buffer cache เดียวกันโดยตรง ไม่มี page cache แยกต่างหากอีกต่อไป จึงไม่เกิด double caching</figcaption>
+</figure>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>บ้านที่มีตู้เย็นสองตู้แยกกันคนละห้อง</u> ห้องครัวมีตู้เย็นหนึ่งตู้ (page cache) ห้องเก็บของมีอีกตู้ (buffer cache) ถ้าซื้อนมมา 1 กล่องแล้วแบ่งเก็บไว้ทั้งสองตู้ (double caching) พอนมหมดในตู้หนึ่งแต่ยังเหลือในอีกตู้ ก็จะสับสนว่าจริงๆ แล้วมีนมเหลือเท่าไร — unified buffer cache คือการรวมเป็น<u>ตู้เย็นเดียวใช้ร่วมกันทั้งบ้าน</u> ทุกคนเห็นของชิ้นเดียวกัน ไม่มีข้อมูลขัดแย้งกันอีก</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Page Cache และ Unified Buffer Cache",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "'Double caching' ในสถาปัตยกรรมที่ไม่มี unified buffer cache เกิดขึ้นได้อย่างไร?",
+      "options": [
+        {"t": "เพราะระบบสำรองข้อมูล (backup) ทำงานพร้อมกันสองรอบ", "why": "ผิด — double caching ไม่เกี่ยวกับระบบ backup เลย เป็นเรื่องของการแคชข้อมูลไฟล์ในหน่วยความจำระหว่างการทำงานปกติ"},
+        {"t": "เพราะ CPU มีแคชสองระดับคือ L1 และ L2", "why": "ผิด — L1/L2 cache เป็นแคชระดับฮาร์ดแวร์ของ CPU คนละเรื่องกับ page cache/buffer cache ของระบบไฟล์ที่สไลด์กล่าวถึง"},
+        {"t": "เพราะไฟล์เดียวกันอาจถูกแคชทั้งใน page cache (ผ่าน memory-mapped I/O) และ buffer cache (ผ่าน read()/write()) พร้อมกัน", "why": "ถูกต้อง — สไลด์แสดงว่า memory-mapped I/O ใช้ page cache ส่วน read()/write() ใช้ buffer cache แยกเส้นทางกัน ทำให้ข้อมูลไฟล์เดียวกันถูกเก็บซ้ำสองที่ได้"},
+        {"t": "เพราะไฟล์ถูกคัดลอกไปสองแผ่นดิสก์เพื่อความปลอดภัย", "why": "ผิด — เป็นเรื่องของ RAID/mirroring ไม่ใช่ double caching ในหน่วยความจำที่สไลด์อธิบาย"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "unified buffer cache แก้ปัญหา double caching ได้อย่างไร?",
+      "options": [
+        {"t": "เพิ่มขนาดหน่วยความจำให้ใหญ่ขึ้นสองเท่า", "why": "ผิด — ไม่ใช่การแก้ด้วยการเพิ่มฮาร์ดแวร์ แต่เป็นการปรับสถาปัตยกรรมซอฟต์แวร์ให้ใช้ cache ร่วมกัน"},
+        {"t": "ยกเลิกการใช้ memory-mapped I/O ไปเลย", "why": "ผิด — memory-mapped I/O ยังใช้งานได้ปกติ เพียงแต่เปลี่ยนมาแชร์ cache เดียวกับ read()/write()"},
+        {"t": "แยก buffer cache ออกเป็นสองชุดสำหรับแต่ละเส้นทางการเข้าถึง", "why": "ผิด — ตรงข้ามกับแนวคิดจริง unified buffer cache คือการรวมเป็นชุดเดียว ไม่ใช่แยกเพิ่ม"},
+        {"t": "ใช้ page cache เดียวกันสำหรับทั้ง memory-mapped pages และ ordinary file system I/O", "why": "ถูกต้อง — สไลด์ระบุตรงว่า unified buffer cache 'uses the same page cache to cache both memory-mapped pages and ordinary file system I/O to avoid double caching'"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "แม้จะใช้ unified buffer cache แล้ว ยังมีคำถามเปิดเรื่อง priority ของแต่ละ cache และ replacement algorithm ที่ควรใช้",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ระบุตรงว่า 'But which caches get priority, and what replacement algorithms to use?' เป็นคำถามที่ยังเปิดอยู่แม้จะรวม cache แล้ว"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ยกคำถามนี้ขึ้นมาเป็นประเด็นที่ยังไม่มีคำตอบตายตัว ไม่ได้บอกว่าแก้ครบถ้วนแล้วหลังรวม cache"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 6</p>
+<ul>
+<li>Efficiency ขึ้นกับ allocation/directory algorithm, ข้อมูลใน directory entry, pre-allocate vs as-needed, fixed vs varying-size structure</li>
+<li>Synchronous write ปลอดภัยแต่ช้า (ต้องเขียนดิสก์จริงก่อนตอบกลับ); asynchronous write เร็วกว่าเพราะ buffer ได้; free-behind/read-ahead ช่วย sequential access</li>
+<li>Page cache (memory-mapped I/O) กับ buffer cache (read/write ปกติ) แยกกันทำให้เกิด double caching; unified buffer cache รวมเป็น cache เดียวแต่ยังต้องแก้ปัญหา priority/replacement algorithm</li>
+</ul>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> การกู้คืนระบบไฟล์ (Recovery)</h2>
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+<li>รู้จักขั้นตอน consistency checking, backup และ restore</li>
+<li>เข้าใจหลักการของ log-structured (journaling) file system และทำไมมันกู้คืนได้เร็วกว่า</li>
+</ul>
+</div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 37-38 (พิมพ์เลข 14.45-14.46)</p>
+
+<h3 id="s7-1">7.1 Consistency Checking, Backup และ Restore</h3>
+<p>ต่อให้ระบบไฟล์ออกแบบมาดีแค่ไหน ก็ยังเสี่ยงเสียหายได้ (ไฟดับกลางคัน ฮาร์ดแวร์เสีย บั๊กของซอฟต์แวร์) จึงต้องมีกลไกกู้คืน:</p>
+<ul>
+<li><strong>Consistency checking</strong> — เปรียบเทียบข้อมูลใน directory structure กับข้อมูลจริงใน data block บนดิสก์ แล้วพยายามแก้ไขจุดที่ไม่ตรงกัน (inconsistencies) — อาจ<strong>ช้าและบางครั้งก็ล้มเหลว</strong>ได้เช่นกัน</li>
+<li><strong>Backup</strong> — ใช้โปรแกรมของระบบสำรองข้อมูลจากดิสก์ไปยังสื่อเก็บข้อมูลอื่น เช่น เทปแม่เหล็ก ดิสก์ลูกอีกตัว หรือสื่อออปติคัล</li>
+<li><strong>Restore</strong> — กู้ไฟล์หรือทั้งดิสก์ที่หายไปกลับมาโดยดึงข้อมูลจาก backup ที่เก็บไว้</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p><strong>Consistency checking</strong> เหมือน<u>การตรวจนับสต๊อกสินค้าประจำปีในร้านค้า</u> — เทียบว่ารายการในสมุดบัญชี (directory structure) ตรงกับของจริงบนชั้นวาง (data block) หรือเปล่า ถ้าไม่ตรงก็ต้องไล่หาสาเหตุและแก้ไข ซึ่งใช้เวลานานและบางทีก็หาสาเหตุไม่เจอ ส่วน <strong>backup</strong> เหมือน<u>การถ่ายเอกสารสำคัญเก็บไว้ที่สาขาอื่น</u> เผื่อสาขาหลักไฟไหม้ก็ยังมีสำเนาให้ <strong>restore</strong> กลับมาใช้ได้</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Consistency Checking, Backup, Restore",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Consistency checking ทำงานโดยเปรียบเทียบข้อมูลอะไรกับอะไร?",
+      "options": [
+        {"t": "เปรียบเทียบข้อมูลใน directory structure กับข้อมูลจริงใน data block บนดิสก์", "why": "ถูกต้อง — สไลด์ระบุตรงว่า consistency checking 'compares data in directory structure with data blocks on disk'"},
+        {"t": "เปรียบเทียบเวลาที่ backup ครั้งล่าสุดกับเวลาปัจจุบัน", "why": "ผิด — ไม่ใช่สิ่งที่ consistency checking ทำ นั่นเป็นเรื่องของนโยบาย backup ต่างหาก"},
+        {"t": "เปรียบเทียบขนาดไฟล์ต้นฉบับกับไฟล์ที่บีบอัดแล้ว", "why": "ผิด — ไม่เกี่ยวกับการบีบอัดไฟล์เลย consistency checking เกี่ยวกับความสอดคล้องของ metadata กับข้อมูลจริง"},
+        {"t": "เปรียบเทียบ permission ของผู้ใช้กับ ACL ของไฟล์", "why": "ผิด — เป็นเรื่องของระบบสิทธิ์การเข้าถึง (access control) ไม่ใช่สิ่งที่ consistency checking ตรวจสอบตามสไลด์"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Consistency checking รับประกันว่าจะแก้ไขความเสียหายของระบบไฟล์ได้สำเร็จเสมอ ไม่มีทางล้มเหลว",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุตรงว่า consistency checking 'can be slow and sometimes fails' คือไม่ได้รับประกันว่าจะสำเร็จเสมอ"},
+        {"t": "ผิด", "why": "ถูกต้อง — สไลด์ยืนยันว่า consistency checking อาจช้าและบางครั้งก็ล้มเหลวได้ ไม่ใช่กลไกที่รับประกันผลสำเร็จ 100%"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-2">7.2 Log-Structured (Journaling) File Systems</h3>
+<p>ระบบไฟล์แบบ <strong>log-structured</strong> หรือ <strong>journaling</strong> แก้ปัญหาความช้า/ไม่แน่นอนของ consistency checking ด้วยแนวคิดใหม่: บันทึก<em>ทุกการเปลี่ยนแปลง metadata</em>เป็น <strong>transaction</strong> ก่อนเสมอ:</p>
+<ol>
+<li>ทุก transaction ถูกเขียนลง <strong>log</strong> (บางครั้งเขียนไปยังอุปกรณ์หรือพื้นที่ดิสก์แยกต่างหาก)</li>
+<li>transaction ถือว่า <strong>committed</strong> (สำเร็จแล้ว) ทันทีที่เขียนลง log สำเร็จ (เขียนแบบเรียงลำดับ/sequentially) — แม้ว่าโครงสร้างระบบไฟล์จริงยังไม่ถูกอัปเดตก็ตาม</li>
+<li>transaction ใน log จะถูกเขียนเข้าโครงสร้างระบบไฟล์จริงแบบ <strong>asynchronous</strong> ภายหลัง — เมื่ออัปเดตโครงสร้างจริงเสร็จแล้ว transaction นั้นจึงถูกลบออกจาก log</li>
+<li>ถ้าระบบ<strong>ล่ม (crash)</strong> ระหว่างทาง transaction ที่ยังค้างอยู่ใน log ต้องถูกเล่นซ้ำ (replay) ให้ครบทั้งหมดตอน boot ขึ้นมาใหม่</li>
+</ol>
+<p>ผลลัพธ์คือ<strong>กู้คืนจาก crash ได้เร็วกว่า</strong> (แค่ replay log แทนที่จะสแกนทั้งดิสก์แบบ consistency checking) และ<strong>ตัดโอกาสเกิด metadata inconsistency</strong> (สไลด์ใช้คำว่า "removes chance of inconsistency of metadata") เพราะทุกการเปลี่ยนแปลงถูกบันทึกเป็น transaction ที่ทำสำเร็จหรือไม่สำเร็จทั้งก้อน ไม่ค้างครึ่งๆ กลางๆ</p>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>การเขียนใบเสร็จ/บันทึกรายการโอนเงินก่อนตัดยอดบัญชีจริง</u> — พนักงานธนาคารเขียนใบบันทึกธุรกรรมทุกครั้งก่อน (เขียนลง log) พอเขียนใบเสร็จเสร็จก็ถือว่าธุรกรรมนั้น "ยืนยันแล้ว" (committed) แม้ยอดในระบบใหญ่ยังไม่อัปเดตจริงตอนนั้นก็ตาม แล้วค่อยไปตัดยอดจริงทีหลัง (async) ถ้าระบบล่มกลางทาง ก็แค่หยิบใบบันทึกที่ยังค้างมาทำตามให้ครบ (replay) ไม่ต้องมานั่งไล่นับสต๊อกทั้งธนาคารใหม่ทั้งหมด</p>
+</div>
+<figure>
+<svg viewBox="0 0 700 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="jrnlTitle jrnlDesc">
+<title id="jrnlTitle">เส้นเวลาของ transaction ใน log-structured file system</title>
+<desc id="jrnlDesc">เส้นเวลาจากซ้ายไปขวา: transaction เกิดขึ้น เขียนลง log แบบเรียงลำดับจนถือว่า committed จากนั้นเขียนแบบ asynchronous เข้าโครงสร้างระบบไฟล์จริง แล้วลบออกจาก log ถ้า crash เกิดขึ้นระหว่างช่วง committed กับช่วงลบออกจาก log ต้อง replay transaction ที่ค้างตอน boot ใหม่</desc>
+<g font-family="inherit" font-size="12.5" fill="var(--fg)">
+<line x1="40" y1="60" x2="660" y2="60" stroke="var(--line)" stroke-width="2"/>
+<circle cx="80" cy="60" r="7" fill="var(--pB)"/>
+<text x="80" y="35" text-anchor="middle">transaction เกิดขึ้น</text>
+<circle cx="260" cy="60" r="7" fill="var(--accent)"/>
+<text x="260" y="35" text-anchor="middle" font-weight="700">เขียนลง log สำเร็จ</text>
+<text x="260" y="20" text-anchor="middle" font-weight="700" fill="var(--accent)">= committed</text>
+<circle cx="480" cy="60" r="7" fill="var(--pC)"/>
+<text x="480" y="35" text-anchor="middle">เขียนจริงเข้า FS (async)</text>
+<circle cx="620" cy="60" r="7" fill="var(--pD)"/>
+<text x="620" y="35" text-anchor="middle">ลบออกจาก log</text>
+<path d="M80 60 H620" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"/>
+<rect x="260" y="84" width="360" height="50" fill="var(--accent-soft)" stroke="var(--accent)" rx="6"/>
+<text x="440" y="104" text-anchor="middle">ถ้า crash ในช่วงนี้ (commit แล้วแต่ยังไม่ลบออกจาก log)</text>
+<text x="440" y="123" text-anchor="middle">ต้อง replay transaction ที่ค้างใน log ให้ครบตอน boot</text>
+<path d="M120 160 H600" stroke="var(--pA)" stroke-width="2" marker-end="url(#jrA)"/>
+<text x="360" y="185" text-anchor="middle" fill="var(--pA)">ทิศทางเวลา →</text>
+<text x="40" y="222" font-size="12">สรุป: transaction ถือว่าสำเร็จตั้งแต่เขียนลง log แล้ว แม้ยังไม่ถูกนำไปใช้กับโครงสร้างจริง (async)</text>
+<text x="40" y="242" font-size="12">crash ระหว่างนี้จึงยังกู้คืนได้ครบด้วยการ replay log</text>
+</g>
+<defs>
+<marker id="jrA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+<path d="M0 0 L8 4 L0 8 Z" fill="var(--pA)"/>
+</marker>
+</defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 38 — transaction ถือว่า committed ทันทีที่เขียนลง log (ไม่ใช่ตอนเขียนโครงสร้างจริง) แล้วค่อยเขียนเข้า file system จริงแบบ asynchronous ก่อนถูกลบออกจาก log ถ้า crash เกิดในช่วงที่ยังไม่ถูกลบ ต้อง replay transaction ที่เหลือ</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Log-Structured File Systems",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "transaction ในระบบไฟล์แบบ log-structured/journaling ถือว่า 'committed' เมื่อใด?",
+      "options": [
+        {"t": "เมื่อผู้ใช้กดปุ่มยืนยันบนหน้าจอ", "why": "ผิด — ไม่เกี่ยวกับการกระทำของผู้ใช้ที่หน้าจอเลย เป็นกลไกภายในของระบบไฟล์"},
+        {"t": "เมื่อโครงสร้างระบบไฟล์จริงถูกอัปเดตเสร็จสมบูรณ์แล้วเท่านั้น", "why": "ผิด — ตรงข้ามกับสไลด์ ที่ระบุว่า committed เกิดขึ้น<em>ก่อน</em>ที่โครงสร้างจริงจะถูกอัปเดต ('the file system may not yet be updated')"},
+        {"t": "เมื่อดิสก์ทั้งลูกผ่านการ consistency check รอบใหม่", "why": "ผิด — consistency checking เป็นกลไกคนละแบบ (หัวข้อ 7.1) ไม่เกี่ยวกับจุด commit ของ journaling"},
+        {"t": "เมื่อ transaction ถูกเขียนลง log สำเร็จแบบเรียงลำดับ (sequentially)", "why": "ถูกต้อง — สไลด์ระบุตรงว่า 'A transaction is considered committed once it is written to the log (sequentially)'"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าไฟล์ระบบล่มขณะที่ยังมี transaction ค้างอยู่ใน log ระบบสามารถทิ้ง transaction เหล่านั้นไปได้เลยโดยไม่กระทบความถูกต้องของข้อมูล",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่า 'If the file system crashes, all remaining transactions in the log must still be performed' คือต้อง replay ให้ครบ ทิ้งไปไม่ได้"},
+        {"t": "ผิด", "why": "ถูกต้อง — transaction ที่ค้างใน log ต้องถูกเล่นซ้ำ (replay) ให้ครบตอน boot ใหม่ ไม่สามารถทิ้งไปได้ เพราะถือว่า commit แล้วตั้งแต่เขียนลง log สำเร็จ"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นข้อดีของ log-structured/journaling file system เมื่อเทียบกับ consistency checking แบบเดิมบ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "กู้คืนจาก crash ได้เร็วขึ้น เพราะแค่ replay log แทนที่จะสแกนทั้งดิสก์", "why": "ถูก — สไลด์ระบุว่า journaling ให้ 'Faster recovery from crash'"},
+        {"t": "ลดโอกาสเกิด metadata inconsistency เพราะแต่ละ transaction ทำสำเร็จหรือไม่สำเร็จทั้งก้อน", "why": "ถูก — สไลด์ระบุว่า journaling 'removes chance of inconsistency of metadata'"},
+        {"t": "ไม่ต้องมีกลไกกู้คืนใดๆ อีกเลยตลอดไป เพราะ journaling ป้องกัน crash ได้ 100%", "why": "ผิด — journaling ช่วยกู้คืนได้เร็วและแม่นยำขึ้น แต่ไม่ได้ป้องกัน crash ไม่ให้เกิดขึ้นเลย ยังคงต้องมีกลไก replay log ตอนกู้คืนอยู่ดี"},
+        {"t": "ทำให้ไม่ต้องเขียนข้อมูลลงดิสก์อีกต่อไป เพราะเก็บทุกอย่างไว้ใน log ตลอดกาล", "why": "ผิด — log เป็นพื้นที่ชั่วคราว สุดท้าย transaction ยังคงถูกเขียนเข้าโครงสร้างระบบไฟล์จริงแบบ asynchronous แล้วถูกลบออกจาก log"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 7</p>
+<ul>
+<li>Consistency checking เทียบ directory กับ data block เพื่อหา/แก้ inconsistency แต่ช้าและอาจล้มเหลวได้; backup/restore สำรองและกู้ข้อมูลจากสื่ออื่น</li>
+<li>Log-structured/journaling file system บันทึกทุก metadata update เป็น transaction ลง log ก่อน ถือว่า committed ทันทีที่เขียน log สำเร็จ แล้วค่อยเขียนจริงแบบ async</li>
+<li>ถ้า crash ต้อง replay transaction ที่ค้างใน log — กู้คืนเร็วกว่าและลด inconsistency เมื่อเทียบกับ consistency checking แบบเดิม</li>
+</ul>
+</div>
+
+<h2 id="s8"><span class="num">8.</span> ตัวอย่างระบบไฟล์จริง: WAFL และ APFS</h2>
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+<li>รู้จักโครงสร้างของ WAFL (Write-Anywhere File Layout) และกลไก snapshot แบบ copy-on-write</li>
+<li>รู้จักจุดเด่นของ Apple File System (APFS) ที่มาแทน HFS+</li>
+</ul>
+</div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 39-42 (พิมพ์เลข 14.47-14.50)</p>
+
+<h3 id="s8-1">8.1 WAFL — Write-Anywhere File Layout</h3>
+<p><strong>WAFL</strong> เป็นระบบไฟล์ที่ใช้ใน Network Appliance <strong>"Filers"</strong> (เครื่อง distributed file system appliance เฉพาะทาง) แนวคิดหลักคือ <strong>"write-anywhere file layout"</strong> — เขียนข้อมูลไปที่ตำแหน่งว่างไหนก็ได้บนดิสก์ ไม่ตรึงตำแหน่งตายตัว:</p>
+<ul>
+<li>ให้บริการโพรโทคอลเครือข่ายหลายแบบ: <strong>NFS, CIFS, HTTP, FTP</strong></li>
+<li><strong>เพิ่มประสิทธิภาพทั้ง random I/O และการเขียน</strong> — ใช้ <strong>NVRAM</strong> สำหรับทำ write caching โดยเฉพาะ</li>
+<li>คล้ายกับ <strong>Berkeley Fast File System (FFS)</strong> แต่ปรับปรุงอย่างมาก (extensive modifications)</li>
+</ul>
+<p>โครงสร้างไฟล์ของ WAFL เป็นแบบต้นไม้ (tree) ที่เริ่มจาก <strong>root inode</strong> ชี้ไปยัง <strong>inode file</strong> ซึ่งเป็นศูนย์กลางที่ชี้ต่อไปยังโครงสร้างสำคัญอื่นๆ ทั้งหมด:</p>
+<figure>
+<svg viewBox="0 0 700 280" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="waflTitle waflDesc">
+<title id="waflTitle">โครงสร้าง WAFL File Layout</title>
+<desc id="waflDesc">root inode ชี้ลงไปยัง inode file หนึ่งกล่อง จาก inode file มีลูกศรกระจายออกไปยัง free block map, free inode map, ไฟล์ต่างๆ ในระบบไฟล์ และช่องอื่นๆ ต่อเนื่องกัน</desc>
+<g font-family="inherit" font-size="13" fill="var(--fg)">
+<rect x="280" y="15" width="140" height="45" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="350" y="42" text-anchor="middle">root inode</text>
+<rect x="240" y="100" width="220" height="45" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="350" y="127" text-anchor="middle">inode file</text>
+<rect x="30" y="200" width="140" height="45" fill="var(--pB)" fill-opacity=".2" stroke="var(--pB)" stroke-width="2"/>
+<text x="100" y="227" text-anchor="middle">free block map</text>
+<rect x="190" y="200" width="140" height="45" fill="var(--pC)" fill-opacity=".2" stroke="var(--pC)" stroke-width="2"/>
+<text x="260" y="227" text-anchor="middle">free inode map</text>
+<rect x="350" y="200" width="180" height="45" fill="var(--pD)" fill-opacity=".2" stroke="var(--pD)" stroke-width="2"/>
+<text x="440" y="220" text-anchor="middle">file ในระบบไฟล์</text>
+<text x="440" y="236" text-anchor="middle">(หนึ่งในหลายไฟล์)</text>
+<rect x="550" y="200" width="120" height="45" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="610" y="227" text-anchor="middle">… (ไฟล์อื่นๆ)</text>
+<path d="M350 60 V98" stroke="var(--accent)" stroke-width="2" marker-end="url(#wfA)"/>
+<path d="M300 145 L100 198" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#wfA)"/>
+<path d="M330 145 L260 198" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#wfA)"/>
+<path d="M370 145 L440 198" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#wfA)"/>
+<path d="M410 145 L610 198" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#wfA)"/>
+</g>
+<defs>
+<marker id="wfA" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+<path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/>
+</marker>
+</defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 40 — root inode ชี้ไปยัง inode file ซึ่งเป็นจุดศูนย์กลางที่ชี้กระจายต่อไปยัง free block map, free inode map และไฟล์ต่างๆ ในระบบไฟล์</figcaption>
+</figure>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>สารบัญใหญ่ของห้องสมุดที่ชี้ไปสารบัญย่อยอีกชั้นหนึ่ง</u> — root inode เหมือนป้ายหน้าห้องสมุดที่บอกว่า "ดูสารบัญกลางได้ที่ชั้นนี้" (ชี้ไปยัง inode file) ส่วน inode file ก็คือสารบัญกลางที่บอกต่อว่าหนังสือแต่ละหมวด (free block map, free inode map, ไฟล์ต่างๆ) อยู่ตรงไหนบ้าง แนวคิด "write anywhere" เหมือนบรรณารักษ์ที่วางหนังสือคืนช่องว่างไหนก็ได้บนชั้น ไม่ต้องคืนที่ช่องเดิมเป๊ะๆ เสมอไป ขอแค่สารบัญกลางอัปเดตตำแหน่งใหม่ให้ถูกต้อง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: WAFL",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "WAFL ใช้เทคนิคอะไรโดยเฉพาะเพื่อเพิ่มประสิทธิภาพการเขียน (write)?",
+      "options": [
+        {"t": "บังคับให้ทุกการเขียนเป็น synchronous write เสมอ", "why": "ผิด — สไลด์ไม่ได้ระบุว่า WAFL บังคับ synchronous write เทคนิคที่ระบุคือการใช้ NVRAM ต่างหาก"},
+        {"t": "จำกัดให้เขียนได้เฉพาะตำแหน่งเดิมของไฟล์เท่านั้น", "why": "ผิด — ตรงข้ามกับแนวคิด 'write-anywhere' ที่ยอมให้เขียนไปตำแหน่งว่างใดก็ได้บนดิสก์"},
+        {"t": "ปิดการใช้งาน NFS และ CIFS เพื่อลด overhead", "why": "ผิด — WAFL ยังคงให้บริการ NFS, CIFS, HTTP, FTP ตามปกติ ไม่ได้ปิดโพรโทคอลเหล่านี้เพื่อเพิ่มประสิทธิภาพการเขียน"},
+        {"t": "ใช้ NVRAM สำหรับทำ write caching โดยเฉพาะ", "why": "ถูกต้อง — สไลด์ระบุตรงว่า WAFL 'Random I/O optimized, write optimized... NVRAM for write caching'"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ WAFL มีโครงสร้างและแนวคิดที่พัฒนาต่อยอดมาจาก Berkeley Fast File System (FFS) โดยมีการปรับปรุงอย่างมาก",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ระบุตรงว่า WAFL 'Similar to Berkeley Fast File System, with extensive modifications'"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ยืนยันว่า WAFL คล้ายกับ Berkeley FFS แต่มีการปรับปรุงอย่างมาก ไม่ใช่ระบบที่พัฒนาขึ้นมาแบบไม่เกี่ยวข้องกันเลย"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s8-2">8.2 Snapshot ใน WAFL — Copy-on-Write แบบไม่ต้องคัดลอกทันที</h3>
+<p>จุดเด่นสำคัญของ WAFL คือความสามารถทำ <strong>snapshot</strong> — เก็บภาพสถานะของระบบไฟล์ ณ ช่วงเวลาหนึ่งไว้ โดยไม่ต้องคัดลอกข้อมูลทั้งหมดทันที อาศัยแนวคิด <strong>copy-on-write</strong> ผ่านสามขั้นตอน:</p>
+<ol>
+<li><strong>(a) ก่อน snapshot</strong> — root inode ชี้ตรงไปยังบล็อกข้อมูล A, B, C, D, E ตามปกติ</li>
+<li><strong>(b) หลัง snapshot ทันที (ก่อนบล็อกใดเปลี่ยน)</strong> — สร้าง "new snapshot" ขึ้นมา โดยทั้ง root inode <em>และ</em> new snapshot ต่าง<strong>ชี้ไปยังบล็อกเดิมชุดเดียวกัน</strong> A-E ร่วมกัน — ยังไม่มีการคัดลอกข้อมูลจริงเลยสักไบต์เดียว</li>
+<li><strong>(c) เมื่อบล็อก D ถูกแก้ไขกลายเป็น D′</strong> — root inode (สถานะปัจจุบัน) เปลี่ยนไปชี้ที่ D′ แทน ส่วน new snapshot ยัง<strong>ชี้ที่ D เดิม</strong>ต่อไป (ส่วน A, B, C, E ที่ไม่เปลี่ยน ทั้งสองฝั่งยังชี้ร่วมกันเหมือนเดิม)</li>
+</ol>
+<p>นี่คือหัวใจของ copy-on-write: <strong>คัดลอกเฉพาะบล็อกที่เปลี่ยนแปลงจริงเท่านั้น</strong> (D → D′) ส่วนบล็อกที่ไม่เปลี่ยนก็ยังใช้ร่วมกันได้ ทำให้ snapshot กินพื้นที่น้อยกว่าการคัดลอกทั้งระบบไฟล์มาก</p>
+<figure>
+<svg viewBox="-150 0 640 380" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="snapTitle snapDesc">
+<title id="snapTitle">Snapshot ใน WAFL แบบ copy-on-write สามขั้นตอน</title>
+<desc id="snapDesc">แผงบน: root inode ชี้ไปบล็อก A,B,C,D,E แผงกลาง: root inode และ new snapshot ต่างชี้ไปบล็อก A-E ชุดเดียวกันร่วมกัน แผงล่าง: หลังบล็อก D เปลี่ยนเป็น D ขีดบน root inode ชี้ไป A,B,C,E,D ขีดบน ส่วน new snapshot ยังชี้ไป A,B,C,D,E เดิม</desc>
+<g font-family="inherit" font-size="12" fill="var(--fg)">
+<text x="10" y="16" font-weight="700">(a) ก่อน snapshot</text>
+<rect x="10" y="24" width="90" height="34" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="55" y="45" text-anchor="middle">root inode</text>
+<g font-size="11" text-anchor="middle">
+<rect x="10" y="80" width="55" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="37" y="99">block A</text>
+<rect x="75" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="95" y="99">B</text>
+<rect x="125" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="145" y="99">C</text>
+<rect x="175" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="195" y="99">D</text>
+<rect x="225" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="245" y="99">E</text>
+</g>
+<path d="M40 58 L37 78" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#spA)"/>
+<path d="M50 58 L95 78" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#spA)"/>
+<path d="M60 58 L145 78" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#spA)"/>
+<path d="M70 58 L195 78" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#spA)"/>
+<path d="M80 58 L245 78" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#spA)"/>
+</g>
+<g font-family="inherit" font-size="12" fill="var(--fg)" transform="translate(0,130)">
+<text x="10" y="16" font-weight="700">(b) หลัง snapshot ทันที (ก่อนบล็อกใดเปลี่ยน)</text>
+<rect x="10" y="24" width="90" height="34" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="55" y="45" text-anchor="middle">root inode</text>
+<rect x="130" y="24" width="110" height="34" fill="var(--pB)" fill-opacity=".18" stroke="var(--pB)"/><text x="185" y="45" text-anchor="middle">new snapshot</text>
+<g font-size="11" text-anchor="middle">
+<rect x="10" y="80" width="55" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="37" y="99">block A</text>
+<rect x="75" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="95" y="99">B</text>
+<rect x="125" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="145" y="99">C</text>
+<rect x="175" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="195" y="99">D</text>
+<rect x="225" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="245" y="99">E</text>
+</g>
+<path d="M40 58 L37 78" stroke="var(--accent)" stroke-width="1.3" marker-end="url(#spA)"/>
+<path d="M50 58 L95 78" stroke="var(--accent)" stroke-width="1.3" marker-end="url(#spA)"/>
+<path d="M60 58 L145 78" stroke="var(--accent)" stroke-width="1.3" marker-end="url(#spA)"/>
+<path d="M70 58 L195 78" stroke="var(--accent)" stroke-width="1.3" marker-end="url(#spA)"/>
+<path d="M80 58 L245 78" stroke="var(--accent)" stroke-width="1.3" marker-end="url(#spA)"/>
+<path d="M170 58 L60 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+<path d="M175 58 L100 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+<path d="M185 58 L150 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+<path d="M195 58 L200 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+<path d="M205 58 L250 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+</g>
+<g font-family="inherit" font-size="12" fill="var(--fg)" transform="translate(0,260)">
+<text x="10" y="16" font-weight="700">(c) หลังบล็อก D เปลี่ยนเป็น D′</text>
+<rect x="10" y="24" width="90" height="34" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="55" y="45" text-anchor="middle">root inode</text>
+<rect x="130" y="24" width="110" height="34" fill="var(--pB)" fill-opacity=".18" stroke="var(--pB)"/><text x="185" y="45" text-anchor="middle">new snapshot</text>
+<g font-size="11" text-anchor="middle">
+<rect x="10" y="80" width="55" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="37" y="99">block A</text>
+<rect x="75" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="95" y="99">B</text>
+<rect x="125" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="145" y="99">C</text>
+<rect x="175" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="195" y="99">D</text>
+<rect x="225" y="80" width="40" height="30" fill="var(--bg-soft)" stroke="var(--line)"/><text x="245" y="99">E</text>
+<rect x="275" y="80" width="45" height="30" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="297" y="99">D′</text>
+</g>
+<path d="M40 58 L37 78" stroke="var(--accent)" stroke-width="1.3" marker-end="url(#spA)"/>
+<path d="M50 58 L95 78" stroke="var(--accent)" stroke-width="1.3" marker-end="url(#spA)"/>
+<path d="M60 58 L145 78" stroke="var(--accent)" stroke-width="1.3" marker-end="url(#spA)"/>
+<path d="M80 58 L245 78" stroke="var(--accent)" stroke-width="1.3" marker-end="url(#spA)"/>
+<path d="M90 58 L297 78" stroke="var(--pA)" stroke-width="1.5" marker-end="url(#spC)"/>
+<path d="M170 58 L60 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+<path d="M175 58 L100 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+<path d="M185 58 L150 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+<path d="M195 58 L200 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+<path d="M205 58 L250 78" stroke="var(--pB)" stroke-width="1.3" marker-end="url(#spB)"/>
+</g>
+<defs>
+<marker id="spA" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--accent)"/></marker>
+<marker id="spB" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--pB)"/></marker>
+<marker id="spC" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--pA)"/></marker>
+</defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 41 — (a) ก่อน snapshot root inode ชี้บล็อก A-E ตรงๆ (b) หลัง snapshot ทั้ง root inode และ new snapshot ชี้บล็อกเดิมร่วมกัน ยังไม่คัดลอกอะไร (c) เมื่อ D เปลี่ยนเป็น D′ root inode ชี้ไป D′ ใหม่ (สีส้ม) แต่ new snapshot ยังชี้ D เดิม (สีฟ้า) — คัดลอกเฉพาะบล็อกที่เปลี่ยนจริงเท่านั้น</figcaption>
+</figure>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนฟีเจอร์ <u>"ดูประวัติเวอร์ชันเดิม" ของเอกสารออนไลน์</u> — ตอนกด "บันทึกภาพรวมตอนนี้" (snapshot) ระบบไม่ได้คัดลอกทั้งเอกสารทันที แค่จดไว้ว่า "ตอนนี้หน้าตาเอกสารเป็นแบบนี้" โดยชี้ไปที่เนื้อหาเดิมที่มีอยู่แล้ว พอคุณแก้ย่อหน้าเดียว (D→D′) ระบบก็แค่เก็บย่อหน้าใหม่แยกไว้ ส่วนย่อหน้าที่เหลือทั้งหมดยังใช้ร่วมกับเวอร์ชันเก่าได้ ไม่ต้องคัดลอกทั้งเอกสารซ้ำทุกครั้งที่มีการแก้ไขเล็กๆ น้อยๆ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Snapshot และ Copy-on-Write",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทันทีหลังสร้าง snapshot ใหม่ (ก่อนบล็อกใดเปลี่ยนแปลง) root inode และ new snapshot มีความสัมพันธ์กันอย่างไร?",
+      "options": [
+        {"t": "ทั้งสองต่างชี้ไปยังบล็อกข้อมูล A-E ชุดเดียวกันร่วมกัน โดยยังไม่มีการคัดลอกข้อมูลใดๆ", "why": "ถูกต้อง — ตามสไลด์ขั้นตอน (b) root inode และ new snapshot ต่างชี้ไปบล็อกเดิมชุดเดียวกันทั้งหมด ยังไม่มีการคัดลอกข้อมูลจริง"},
+        {"t": "new snapshot จะคัดลอกบล็อกทั้งหมด A-E เป็นชุดใหม่ทันทีที่สร้างเสร็จ", "why": "ผิด — ขัดกับหลักการ copy-on-write ที่หัวใจสำคัญคือ<em>ไม่</em>คัดลอกข้อมูลทันที แต่รอจนกว่าจะมีการเปลี่ยนแปลงจริงก่อน"},
+        {"t": "root inode หยุดทำงานชั่วคราวจนกว่า snapshot จะเสร็จสมบูรณ์", "why": "ผิด — สไลด์ไม่ได้กล่าวถึงการหยุดทำงานของ root inode เลย ทั้งสองยังทำงานปกติและชี้ไปบล็อกเดิมร่วมกัน"},
+        {"t": "new snapshot ไม่ชี้ไปที่บล็อกใดเลยจนกว่าจะมีการแก้ไขเกิดขึ้น", "why": "ผิด — ตรงข้ามกับสไลด์ new snapshot ชี้ไปยังบล็อก A-E ทันทีตั้งแต่ขั้นตอน (b) ไม่ใช่รอให้มีการแก้ไขก่อน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "หลังบล็อก D เปลี่ยนเป็น D′ new snapshot ยังคงชี้ไปยังบล็อก D เดิม ไม่ใช่ D′",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ตามสไลด์ขั้นตอน (c) new snapshot ยังชี้ไปบล็อก D เดิม ส่วน root inode (สถานะปัจจุบัน) ต่างหากที่เปลี่ยนไปชี้ D′"},
+        {"t": "ผิด", "why": "ผิด — สไลด์แสดงชัดเจนว่า new snapshot ยังคงชี้ D เดิมไว้ เพื่อรักษาสถานะ ณ เวลาที่ทำ snapshot ไว้ครบถ้วน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้ถูกต้องเกี่ยวกับหลักการ copy-on-write ใน WAFL snapshot บ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "คัดลอกเฉพาะบล็อกที่เปลี่ยนแปลงจริงเท่านั้น (เช่น D → D′)", "why": "ถูก — เป็นหัวใจของ copy-on-write ตามที่แสดงในขั้นตอน (c) ของสไลด์"},
+        {"t": "บล็อกที่ไม่เปลี่ยนแปลง (เช่น A, B, C, E) ยังคงถูกใช้ร่วมกันระหว่าง root inode กับ new snapshot", "why": "ถูก — ตามสไลด์ขั้นตอน (c) บล็อก A, B, C, E ที่ไม่เปลี่ยนยังถูกทั้งสองฝั่งชี้ร่วมกันเหมือนเดิม"},
+        {"t": "ทำให้ snapshot กินพื้นที่ดิสก์เท่ากับการคัดลอกทั้งระบบไฟล์ทุกครั้ง", "why": "ผิด — ตรงข้ามกัน จุดประสงค์ของ copy-on-write คือประหยัดพื้นที่ เพราะคัดลอกเฉพาะส่วนที่เปลี่ยนจริง ไม่ใช่คัดลอกทั้งหมด"},
+        {"t": "ต้องหยุดการเขียนไฟล์ทั้งระบบระหว่างที่ยังมี snapshot ค้างอยู่", "why": "ผิด — สไลด์ไม่ได้ระบุว่าต้องหยุดเขียนไฟล์ทั้งระบบ กลไก copy-on-write ออกแบบมาให้ทำงานต่อได้ตามปกติ"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s8-3">8.3 Apple File System (APFS)</h3>
+<p>ปี 2017 Apple เปิดตัว <strong>Apple File System (APFS)</strong> เพื่อแทนที่ <strong>HFS+</strong> ที่ใช้งานมานานถึง 30 ปี — HFS+ ถูกเพิ่มฟีเจอร์ใหม่ซ้อนกันมาเรื่อยๆ จนโค้ดซับซ้อนและเพิ่มฟีเจอร์ใหม่ได้ยากขึ้น การออกแบบใหม่ตั้งแต่ต้นทำให้ APFS ใช้เทคโนโลยีและแนวคิดที่ทันสมัยกว่าได้เต็มที่</p>
+<p>เป้าหมายของ APFS คือทำงานได้บน<strong>อุปกรณ์ Apple ทุกชนิด</strong> ตั้งแต่ Apple Watch (watchOS) ไปจน iPhone (iOS), Apple TV (tvOS) และ Mac (macOS) — เป็นความท้าทายที่ต้องออกแบบให้ยืดหยุ่นข้ามแพลตฟอร์ม APFS มีฟีเจอร์ครบเครื่อง:</p>
+<ul>
+<li>ใช้ <strong>64-bit pointer</strong></li>
+<li>รองรับ <strong>clone</strong> ไฟล์และไดเรกทอรี, <strong>snapshot</strong> (คล้ายแนวคิด WAFL ในหัวข้อ 8.2)</li>
+<li>ออกแบบเป็น <strong>copy-on-write design</strong> ทั้งระบบ (แนวคิดเดียวกับที่ WAFL ใช้ทำ snapshot)</li>
+<li><strong>Space sharing</strong> — แนวคิดคล้าย ZFS: พื้นที่เก็บข้อมูลอยู่เป็น <strong>container</strong> ขนาดใหญ่หนึ่งก้อนขึ้นไป ที่ volume ต่างๆ ดึงพื้นที่ไปใช้ได้ ทำให้ volume แบบ APFS โต/หดขนาดได้ยืดหยุ่น</li>
+<li><strong>Fast directory sizing</strong> — คำนวณและอัปเดตพื้นที่ที่ใช้ไปแล้วของไดเรกทอรีได้รวดเร็ว</li>
+<li><strong>Atomic safe-save</strong> — เป็น primitive ที่เรียกผ่าน API เท่านั้น (ไม่ใช่ผ่านคำสั่งระบบไฟล์ปกติ) ทำการ rename ไฟล์ กลุ่มไฟล์ หรือไดเรกทอรี ให้เป็นการกระทำแบบ atomic เดียว (สำเร็จทั้งหมดหรือไม่สำเร็จเลย ไม่มีค้างครึ่งๆ กลางๆ)</li>
+<li><strong>I/O coalescing</strong> — เทคนิค optimize สำหรับอุปกรณ์ NVM โดยรวบรวมการเขียนขนาดเล็กหลายๆ ครั้งเข้าด้วยกันเป็นการเขียนก้อนใหญ่ก้อนเดียว เพื่อประสิทธิภาพที่ดีขึ้น</li>
+<li>รองรับการ<strong>เข้ารหัส (encryption)</strong> ทั้งแบบ single-key และ multi-key</li>
+<li>เข้าใจทั้งสื่อ <strong>NVM และ HDD</strong></li>
+</ul>
+<p>ข้อสังเกตที่น่าสนใจ: Apple <strong>เลือกไม่ทำ RAID เองภายใน APFS</strong> แต่พึ่งพากลไก Apple RAID volume ที่มีอยู่เดิมแทนสำหรับงาน software RAID และ APFS ยังออกแบบให้<strong>เข้ากันได้กับ HFS+</strong> สามารถแปลงกลับไปมาได้ เพื่อรองรับระบบเดิมที่ใช้งานอยู่</p>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือน<u>แอปเดียวที่ปรับขนาดหน้าจอได้ทุกอุปกรณ์</u> ตั้งแต่นาฬิกาจอเล็กจิ๋วไปจนจอ Mac ขนาดใหญ่ — APFS ก็ถูกออกแบบให้เป็น "ระบบไฟล์เดียว" ที่ทำงานได้ตั้งแต่ Apple Watch ไปจน Mac โดยไม่ต้องมีระบบไฟล์แยกกันคนละตัวต่ออุปกรณ์ ส่วน space sharing เหมือน<u>ครอบครัวที่ใช้บัญชีธนาคารร่วมกันหนึ่งบัญชี (container)</u> แต่ละคน (แต่ละ volume) ถอนเงินไปใช้ตามต้องการได้โดยไม่ต้องแบ่งเป็นบัญชีย่อยตายตัวล่วงหน้า</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Apple File System (APFS)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "APFS เปิดตัวเพื่อแทนที่ระบบไฟล์ใดของ Apple ที่ใช้งานมานานถึง 30 ปี?",
+      "options": [
+        {"t": "FAT32", "why": "ผิด — FAT32 เป็นฟอร์แมตของ Windows/สื่อพกพา ไม่ใช่ระบบไฟล์เดิมของ Apple ที่ถูกแทนที่"},
+        {"t": "ext4", "why": "ผิด — ext4 เป็นระบบไฟล์ยอดนิยมของ Linux ไม่เกี่ยวกับ Apple เลย"},
+        {"t": "NTFS", "why": "ผิด — NTFS เป็นระบบไฟล์ของ Windows ไม่ใช่ระบบไฟล์ที่ Apple ใช้มาก่อน APFS"},
+        {"t": "HFS+", "why": "ถูกต้อง — สไลด์ระบุตรงว่า APFS ถูกปล่อยในปี 2017 'to replace its 30-year-old HFS+ file system'"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นฟีเจอร์ที่ APFS มีตามสไลด์บ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Space sharing แบบ container ที่หลาย volume ดึงพื้นที่ไปใช้ร่วมกันได้", "why": "ถูก — สไลด์ระบุ 'Space sharing is a ZFS-like feature in which storage is available as one or more large free spaces (containers)'"},
+        {"t": "I/O coalescing สำหรับรวมการเขียนเล็กๆ เป็นก้อนใหญ่บน NVM", "why": "ถูก — สไลด์ระบุ 'I/O coalescing is an optimization for NVM devices in which several small writes are gathered together into a large write'"},
+        {"t": "ทำ RAID ของตัวเองภายใน APFS โดยไม่พึ่งกลไกอื่นเลย", "why": "ผิด — สไลด์ระบุตรงข้ามว่า Apple 'chose not to implement RAID as part of the new APFS, instead depending on the existing Apple RAID volume mechanism'"},
+        {"t": "Atomic safe-save ที่ทำ rename ไฟล์/กลุ่มไฟล์/ไดเรกทอรีแบบ atomic ผ่าน API", "why": "ถูก — สไลด์ระบุ 'Atomic safe-save is a primitive (available via API, not via file-system commands) that performs renames... as single atomic operations'"}
+      ],
+      "correct": [0, 1, 3]
+    },
+    {
+      "type": "tf",
+      "q": "APFS ไม่สามารถแปลงกลับไปเป็น HFS+ ได้เลย ทำให้ระบบเดิมที่ใช้ HFS+ อยู่ต้องละทิ้งข้อมูลทั้งหมดถ้าจะเปลี่ยนมาใช้ APFS",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุตรงว่า APFS 'is also compatible with HFS+, allowing easy conversion for existing deployments' คือแปลงกลับไปมาได้ ไม่ต้องละทิ้งข้อมูล"},
+        {"t": "ผิด", "why": "ถูกต้อง — APFS ออกแบบให้เข้ากันได้กับ HFS+ และแปลงระหว่างกันได้ง่าย เพื่อรองรับระบบเดิมที่ใช้งานอยู่แล้ว"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 8</p>
+<ul>
+<li>WAFL ใช้ใน Network Appliance Filers แนวคิด "write-anywhere" เพิ่มประสิทธิภาพ random I/O และการเขียนด้วย NVRAM คล้าย Berkeley FFS แต่ปรับปรุงมาก โครงสร้างเป็นต้นไม้จาก root inode → inode file → free block/inode map และไฟล์ต่างๆ</li>
+<li>Snapshot ของ WAFL ใช้ copy-on-write: หลัง snapshot root inode กับ snapshot ชี้บล็อกเดิมร่วมกัน คัดลอกเฉพาะบล็อกที่เปลี่ยนจริงเท่านั้น</li>
+<li>APFS (2017) แทน HFS+ รองรับทุกอุปกรณ์ Apple มีฟีเจอร์ 64-bit pointer, clone, snapshot, copy-on-write design, space sharing, fast directory sizing, atomic safe-save, I/O coalescing, เข้ารหัส และแปลงกลับ HFS+ ได้ แต่ไม่ทำ RAID เอง</li>
+</ul>
+</div>
+
+<h2 id="s9">แบบฝึกหัดท้ายบท</h2>
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ก่อนทำแบบฝึกหัด</p>
+<ul>
+<li>ชุดคำถามนี้คลุมเนื้อหาทั้ง 8 หัวข้อของบท ลองตอบโดยไม่เปิดทบทวนก่อน แล้วค่อยย้อนกลับไปอ่านจุดที่พลาด</li>
+</ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: File System Implementation",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โปรแกรมเรียก open() ไฟล์หนึ่งไฟล์ คำสั่งนี้ต้องไหลผ่านเลเยอร์ใดเป็นลำดับแรกสุด (นับจาก application program) เพื่อแปลงชื่อไฟล์เป็น file handle?",
+      "options": [
+        {"t": "basic file system", "why": "ผิด — เลเยอร์นี้รับคำสั่งระดับ 'retrieve block 123' ซึ่งอยู่ลึกกว่าขั้นตอนแปลงชื่อไฟล์"},
+        {"t": "I/O control (device driver)", "why": "ผิด — เป็นเลเยอร์ล่างสุดที่ควบคุมฮาร์ดแวร์โดยตรง ไม่ใช่เลเยอร์แรกที่รับคำสั่งจาก application"},
+        {"t": "file-organization module", "why": "ผิด — เลเยอร์นี้แปลง logical block # เป็น physical block # ซึ่งทำงานหลังจากที่ logical file system แปลงชื่อไฟล์เสร็จแล้ว"},
+        {"t": "logical file system", "why": "ถูกต้อง — logical file system เป็นเลเยอร์แรกที่รับช่วงต่อจาก application program และทำหน้าที่แปลงชื่อไฟล์เป็น file number/handle โดยดูแล FCB"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "process A และ process B เปิดไฟล์ report.txt ไฟล์เดียวกันพร้อมกัน ข้อใดอธิบายโครงสร้างในหน่วยความจำได้ถูกต้องที่สุด?",
+      "options": [
+        {"t": "แต่ละ process มี FCB ของไฟล์นี้เป็นสำเนาของตัวเองใน per-process table และไม่มี system-wide table", "why": "ผิด — สำเนา FCB อยู่ใน system-wide open-file table (หนึ่งชุดต่อไฟล์ที่เปิด) ส่วน per-process table เก็บแค่ pointer ไปยัง entry นั้นพร้อมข้อมูลเฉพาะ process"},
+        {"t": "ทั้งสอง process ใช้ per-process open-file table ร่วมกันตารางเดียว", "why": "ผิด — per-process open-file table เป็นของแต่ละ process แยกกันตามชื่อ ไม่ได้ใช้ร่วมกัน"},
+        {"t": "ข้อมูลทั้งหมดอยู่ใน mount table เพราะไฟล์อยู่ใน file system ที่ถูก mount", "why": "ผิด — mount table เก็บแค่ file system mounts, mount points และชนิดของ file system ไม่ได้เก็บข้อมูลไฟล์ที่เปิดอยู่"},
+        {"t": "system-wide open-file table มี entry ที่เก็บสำเนา FCB ของ report.txt ส่วน per-process table ของ A และของ B ต่างมี entry ของตัวเองที่ชี้มายัง entry นั้น", "why": "ถูกต้อง — สไลด์หน้า 11: system-wide table 'contains a copy of the FCB of each file' ส่วน per-process table 'contains pointers to appropriate entries in system-wide open-file table as well as other info'"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ไดเรกทอรีแบบ hash table ค้นหาได้เร็วกว่า linear list และไม่มีปัญหาใดต้องจัดการเพิ่มเลย",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — hash table ลดเวลาค้นหาได้จริง แต่ต้องรับมือกับ collision (ชื่อไฟล์สองชื่อ hash ไปตำแหน่งเดียวกัน) และสไลด์ระบุว่าใช้ได้ดีเฉพาะเมื่อ entry มีขนาดคงที่ หรือใช้วิธี chained-overflow"},
+        {"t": "ผิด", "why": "ถูกต้อง — hash table เร็วกว่าแต่มีปัญหา collision ต้องจัดการ และ 'Only good if entries are fixed size, or use chained-overflow method' ตามสไลด์หน้า 13"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ไฟล์แบบ linked allocation บนดิสก์ที่บล็อกละ 512 ไบต์ (ใช้สูตร LA/511 ตามสไลด์) ต้องการอ่านข้อมูลที่ logical address = 1500 ตำแหน่งภายในบล็อก (displacement) ที่ต้องอ่านคือเท่าไร?",
+      "answer": 479,
+      "tol": 0,
+      "unit": "",
+      "explain": "1500 / 511 = 2 เศษ 478 (511 × 2 = 1022, 1500 − 1022 = 478) → Q = 2 คือบล็อกลำดับที่ 2 ในสายโซ่ และ displacement = R + 1 = 479 (บวก 1 เพื่อข้าม pointer ที่หัวบล็อก)",
+      "wrongHint": "ใช้ 511 ไม่ใช่ 512 เป็นตัวหาร และอย่าลืมบวก 1 ให้เศษ R เพราะส่วนหัวของบล็อกถูกใช้เก็บ pointer"
+    },
+    {
+      "type": "tf",
+      "q": "Indexed allocation ทำให้แต่ละไฟล์มี index block เป็นของตัวเอง จึงไม่มีปัญหาการไล่ pointer ทีละบล็อกเหมือน linked allocation อีกเลย",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — indexed allocation แก้ปัญหาการไล่ pointer ระหว่างบล็อกข้อมูลได้จริง แต่การเข้าถึงบล็อกเดียวอาจยังต้องอ่าน index block ถึง 2 ครั้งก่อนอ่าน data block จริง ('more complex') ไม่ใช่ว่าไม่มีปัญหาด้าน I/O เลย"},
+        {"t": "ผิด", "why": "ถูกต้อง — indexed allocation ยังมีความซับซ้อนของตัวเอง เช่น single block access อาจต้องอ่าน index block ถึง 2 ครั้งก่อนอ่าน data block จริง ตามที่สไลด์ระบุไว้ในหัวข้อ 4.5"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ดิสก์ขนาด 2^40 ไบต์ (1TB) ขนาดบล็อก 4KB (2^12 ไบต์) ถ้าจัดสรรเป็นคลัสเตอร์ละ 4 บล็อก bitmap ที่ใช้ติดตามพื้นที่ว่างจะกินหน่วยความจำประมาณกี่ MiB?",
+      "answer": 8,
+      "tol": 0.5,
+      "unit": "MiB",
+      "explain": "n = 2^40/2^12 = 2^28 บิต หารด้วยคลัสเตอร์ 4 → 2^26 บิต หารด้วย 8 (แปลงเป็นไบต์) = 2^23 ไบต์ = 8,388,608 ไบต์ ≈ 8 MiB",
+      "wrongHint": "ต้องหารด้วยขนาดคลัสเตอร์ (4) ก่อน แล้วค่อยแปลงบิตเป็นไบต์ (หารด้วย 8) อย่าลืมขั้นตอนใดขั้นตอนหนึ่งไป"
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้ถูกต้องเกี่ยวกับ page cache และ buffer cache บ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Memory-mapped I/O ใช้ page cache ส่วน read()/write() ปกติใช้ buffer cache — ถ้าแยกกันอาจเกิด double caching", "why": "ถูก — ตรงกับสไลด์หน้า 33-34 ที่อธิบายสถาปัตยกรรมแบบไม่มี unified buffer cache"},
+        {"t": "Unified buffer cache ใช้ page cache เดียวกันสำหรับทั้งสองเส้นทางเพื่อหลีกเลี่ยง double caching", "why": "ถูก — ตรงกับสไลด์หน้า 35-36 ที่อธิบาย unified buffer cache"},
+        {"t": "Buffer cache ใช้เก็บเฉพาะไฟล์ที่มีขนาดใหญ่กว่า 1GB เท่านั้น", "why": "ผิด — สไลด์ไม่ได้จำกัดขนาดไฟล์ที่ buffer cache รองรับเลย เป็นพื้นที่หน่วยความจำสำหรับบล็อกที่ใช้บ่อยโดยทั่วไป"},
+        {"t": "Page cache ใช้เทคนิคของ virtual memory ในการแคชหน้า (page) ไม่ใช่บล็อกดิสก์โดยตรง", "why": "ถูก — สไลด์ระบุตรงว่า page cache 'caches pages rather than disk blocks using virtual memory techniques'"}
+      ],
+      "correct": [0, 1, 3]
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมระบบไฟล์แบบ journaling ถึงกู้คืนจาก crash ได้เร็วกว่า consistency checking แบบเดิม?",
+      "options": [
+        {"t": "เพราะ journaling ลบข้อมูลที่เสียหายทิ้งไปเลยโดยไม่ต้องตรวจสอบ", "why": "ผิด — journaling ไม่ได้ลบข้อมูลทิ้งอย่างไม่ตรวจสอบ แต่ replay transaction ที่ค้างใน log ให้ครบถ้วน"},
+        {"t": "เพราะ journaling ไม่มีการเขียนข้อมูลลงดิสก์เลย เก็บทุกอย่างในหน่วยความจำ", "why": "ผิด — journaling ยังคงเขียนข้อมูลลงดิสก์ตามปกติ (ทั้ง log และโครงสร้างไฟล์จริง) ไม่ใช่เก็บไว้ในหน่วยความจำเฉยๆ"},
+        {"t": "เพราะแค่ replay transaction ที่ยังค้างอยู่ใน log แทนที่จะต้องสแกนเทียบทั้งดิสก์แบบ consistency checking", "why": "ถูกต้อง — journaling บันทึกทุกการเปลี่ยนแปลงเป็น transaction ใน log ทำให้ตอน crash แค่ replay ส่วนที่ค้างก็พอ ไม่ต้องสแกนเทียบทั้งดิสก์เหมือน consistency checking"},
+        {"t": "เพราะ journaling ปิดการใช้งานฟีเจอร์ backup ไปเลย ทำให้เร็วขึ้น", "why": "ผิด — journaling กับ backup เป็นกลไกคนละเรื่องกัน ไม่ได้เกี่ยวข้องหรือขัดแย้งกัน"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ทั้ง WAFL snapshot และ APFS ต่างก็ใช้แนวคิด copy-on-write เพื่อเก็บภาพสถานะของระบบไฟล์โดยไม่ต้องคัดลอกข้อมูลทั้งหมดทันที",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — WAFL ใช้ copy-on-write ตามที่อธิบายในหัวข้อ 8.2 ส่วน APFS ก็ระบุไว้ตรงว่ามี 'copy-on-write design' เป็นหนึ่งในฟีเจอร์ของมันด้วย"},
+        {"t": "ผิด", "why": "ผิด — ทั้งสองระบบใช้แนวคิด copy-on-write จริง WAFL แสดงให้เห็นชัดผ่านกลไก snapshot สามขั้นตอน ส่วน APFS ก็ระบุ 'copy-on-write design' ไว้ในรายการฟีเจอร์โดยตรง"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+</div></main></div>
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>

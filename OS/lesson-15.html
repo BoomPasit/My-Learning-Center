@@ -1,0 +1,1628 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 15: File System Internals — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2 id="toc-title">สารบัญ — บทที่ 15</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">ch15.pdf 27 หน้า<br>Silberschatz, Galvin &amp; Gagne, 10th Ed. ©2018</div>
+</nav>
+<main><div class="wrap">
+
+<h1>บทที่ 15: File System Internals</h1>
+<p class="subtitle">เจาะลึกว่าไฟล์ซิสเทมจริงถูกประกอบขึ้นมาอย่างไร ตั้งแต่การแบ่ง partition/volume การ mount ไปจนถึงการแชร์ไฟล์ข้ามเครือข่ายด้วย NFS</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>ch15.pdf</code> ทั้ง 27 หน้า · วิชา 01204332 Operating Systems · อ้างอิง Silberschatz, Galvin and Gagne, <i>Operating System Concepts</i>, 10th Edition ©2018</p>
+
+<div class="box note"><p class="box-t"><span class="ico">📖</span> วิธีใช้บทเรียนนี้</p><p>อ่านทีละหัวข้อ ดูภาพประกอบ แล้วลองตอบคำถามสั้นๆ ก่อนเลื่อนต่อ บทเรียนเรียบเรียงสาระจากสไลด์หลักครบทุกหน้า เลขหน้าในคำอธิบายช่วยให้ย้อนตรวจต้นฉบับได้ กล่องสีม่วง (<em>extra</em>) คือตัวอย่าง/analogy ที่เติมเองไม่ได้อยู่ในสไลด์ต้นฉบับ</p></div>
+
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ…</p><ul>
+<li>อธิบายได้ว่าคอมพิวเตอร์จัดโครงสร้าง storage device/partition/volume/file system อย่างไร และยกตัวอย่าง fs หลายชนิดที่อยู่ในเครื่องเดียวกันได้</li>
+<li>อธิบายกระบวนการ mount ตั้งแต่ raw/cooked partition, boot block, root partition จนถึงการตรวจสอบ consistency ตอน mount</li>
+<li>อธิบายแนวคิด Virtual File System (VFS) ว่าทำไมต้องมี และรู้จัก object ที่ Linux ใช้ implement</li>
+<li>เปรียบเทียบวิธีแชร์ไฟล์ข้ามเครือข่าย 3 แบบ และอธิบาย client-server model, distributed information systems, consistency semantics แบบ UNIX กับ session</li>
+<li>อธิบายสถาปัตยกรรมและโพรโทคอลของ NFS ครบทุกชั้น ตั้งแต่ mount protocol, NFS protocol แบบ stateless, สามชั้นสถาปัตยกรรม ไปจนถึงการแปลง path name และการ cache</li>
+</ul></div>
+
+<h2 id="s1"><span class="num">1.</span> ภาพรวมไฟล์ซิสเทมและการจัดโครงสร้างพื้นที่เก็บข้อมูล</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายหัวข้อนี้</p><p>เข้าใจว่าคอมพิวเตอร์เครื่องหนึ่งมักมี storage device หลายตัว แต่ละตัวถูกแบ่งเป็น partition ที่เก็บ volume และ volume แต่ละอันมักถูก format เป็น file system หนึ่งชนิด — พร้อมเห็นตัวอย่างจริงว่าเครื่องเดียวมี fs ได้หลายสิบชนิดพร้อมกัน</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 4–5</p>
+
+<h3 id="s1-1">1.1 มุมมองของไฟล์ซิสเทมและอุปกรณ์เก็บข้อมูล</h3>
+<p>คอมพิวเตอร์ทั่วไป (general-purpose computer) มักมี <strong>storage device หลายตัว</strong>พร้อมกัน — ไม่ใช่แค่ฮาร์ดดิสก์ลูกเดียว อาจมี SSD, HDD, external drive รวมกันหลายตัวในเครื่องเดียว</p>
+<p>อุปกรณ์แต่ละตัวถูก "หั่น" ออกเป็น <strong>partition</strong> ได้ และแต่ละ partition ก็เก็บ <strong>volume</strong> เอาไว้ — ที่น่าสนใจคือ volume หนึ่งอันไม่จำเป็นต้องอยู่ใน partition เดียว มัน<u>span ข้าม partition ได้</u> (เช่น รวมพื้นที่จากหลาย partition หรือแม้แต่หลาย storage device เข้าด้วยกันเป็น volume เดียว)</p>
+<ul>
+  <li>แต่ละ volume มักถูก <strong>format เป็น file system</strong> หนึ่งชนิด</li>
+  <li>จำนวนชนิดของ file system ที่มีให้เลือกนั้นเยอะมาก — โดยทั่วไปมีให้เลือก<strong>หลายสิบชนิด</strong></li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>ลองนึกภาพ<u>อาคารสำนักงานหนึ่งหลัง</u> (storage device) ถูกแบ่งเป็นหลายชั้น (partition) แต่ละชั้นอาจเป็นของบริษัทเดียว (volume) หรือบางบริษัทอาจเช่าพื้นที่คร่อมสองชั้น (volume span ข้าม partition) และแต่ละบริษัทก็จัดวางเฟอร์นิเจอร์/ระบบงานภายในต่างกัน (file system ต่างชนิด) แม้จะอยู่ในอาคารเดียวกัน</p>
+</div>
+<figure>
+<svg viewBox="0 0 980 410" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="orgTitle orgDesc">
+<title id="orgTitle">โครงสร้างทั่วไปของ storage device: partition, volume, directory, files</title>
+<desc id="orgDesc">ซ้าย: storage device 1 แบ่งเป็น partition A (volume 1) และ partition B (volume 2) แต่ละอันมี directory และ files ของตัวเอง ขวา: volume 3 เดียวครอบ partition C (อยู่บน storage device 2) และ partition D (อยู่บน storage device 3) มี directory เดียวด้านบนและพื้นที่ files ต่อเนื่องข้ามทั้งสอง partition</desc>
+<g font-size="13" fill="var(--fg)">
+<text x="135" y="125" text-anchor="end">volume 1</text>
+<path d="M153 40 L145 40 L145 200 L153 200" fill="none" stroke="var(--line)" stroke-width="2"/>
+<text x="135" y="290" text-anchor="end">volume 2</text>
+<path d="M153 205 L145 205 L145 365 L153 365" fill="none" stroke="var(--line)" stroke-width="2"/>
+<text x="242" y="125" text-anchor="end">partition A</text>
+<path d="M258 40 L250 40 L250 200 L258 200" fill="none" stroke="var(--line)" stroke-width="2"/>
+<text x="242" y="290" text-anchor="end">partition B</text>
+<path d="M258 205 L250 205 L250 365 L258 365" fill="none" stroke="var(--line)" stroke-width="2"/>
+<rect x="262" y="40" width="120" height="22" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="322" y="56" text-anchor="middle" font-size="12">directory</text>
+<rect x="262" y="62" width="120" height="138" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="322" y="135" text-anchor="middle" font-size="12">files</text>
+<rect x="262" y="205" width="120" height="22" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="322" y="221" text-anchor="middle" font-size="12">directory</text>
+<rect x="262" y="227" width="120" height="138" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="322" y="300" text-anchor="middle" font-size="12">files</text>
+<path d="M387 40 L395 40 L395 365 L387 365" fill="none" stroke="var(--line)" stroke-width="2"/>
+<text x="403" y="207">storage device 1</text>
+<text x="585" y="210" text-anchor="end" font-weight="700">volume 3</text>
+<path d="M603 30 L595 30 L595 380 L603 380" fill="none" stroke="var(--accent)" stroke-width="2"/>
+<text x="702" y="121" text-anchor="end">partition C</text>
+<path d="M718 30 L710 30 L710 203 L718 203" fill="none" stroke="var(--line)" stroke-width="2"/>
+<text x="702" y="299" text-anchor="end">partition D</text>
+<path d="M718 210 L710 210 L710 380 L718 380" fill="none" stroke="var(--line)" stroke-width="2"/>
+<rect x="722" y="30" width="120" height="22" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="782" y="46" text-anchor="middle" font-size="12">directory</text>
+<rect x="722" y="52" width="120" height="328" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="782" y="215" text-anchor="middle" font-size="12">files</text>
+<path d="M847 30 L855 30 L855 203 L847 203" fill="none" stroke="var(--line)" stroke-width="2"/>
+<text x="863" y="121">storage device 2</text>
+<path d="M847 210 L855 210 L855 380 L847 380" fill="none" stroke="var(--line)" stroke-width="2"/>
+<text x="863" y="299">storage device 3</text>
+<text x="782" y="400" text-anchor="middle" font-size="11" fill="var(--fg-soft)">directory เดียว + files ต่อเนื่องข้าม 2 partition / 2 device</text>
+</g>
+</svg>
+<figcaption>storage device 1 มีสอง partition (A, B) แต่ละอันเป็นหนึ่ง volume (volume 1, 2) ที่มี directory และ files ของตัวเอง; ส่วน volume 3 ครอบ partition C (บน storage device 2) กับ partition D (บน storage device 3) และมี directory เดียวกับพื้นที่ files ต่อเนื่องข้ามทั้งสอง partition — ตัวอย่างของ volume ที่ span หลาย partition · สไลด์ 15.4</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: partition/volume/file system",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายความสัมพันธ์ระหว่าง partition กับ volume ตามสไลด์ได้ถูกต้องที่สุด?",
+      "options": [
+        {
+          "t": "partition หนึ่งอันเก็บได้แค่ volume เดียว และ volume หนึ่งอันต้องอยู่ในหนึ่ง partition เท่านั้น",
+          "why": "ผิด — สไลด์ระบุชัดว่า volume สามารถ span ข้ามหลาย partition ได้ ไม่ได้ผูกกันแบบ 1:1 เสมอไป"
+        },
+        {
+          "t": "partition คือพื้นที่ที่เก็บ volume และ volume สามารถ span ข้ามหลาย partition ได้",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Devices can be sliced into partitions, which hold volumes; Volumes can span multiple partitions'"
+        },
+        {
+          "t": "volume คือพื้นที่ที่เก็บ partition และ partition หนึ่งอันครอบคลุมได้หลาย storage device",
+          "why": "ผิด — สลับทิศทางความสัมพันธ์ ตามสไลด์ partition ต่างหากที่เก็บ volume ไม่ใช่กลับกัน"
+        },
+        {
+          "t": "partition กับ volume เป็นคำพ้องความหมายที่ใช้แทนกันได้เสมอในทุกบริบท",
+          "why": "ผิด — สไลด์แยกสองคำนี้ชัดเจนและอธิบายความสัมพันธ์ระหว่างกันโดยเฉพาะ ไม่ใช่คำพ้องความหมาย"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามภาพ storage device organization ในสไลด์ storage device 2 และ storage device 3 รวมกันเป็น volume 3 เดียว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ภาพแสดง volume 3 ครอบคลุม partition C (บน storage device 2) และ partition D (บน storage device 3) โดยมี directory เดียวและ files ต่อเนื่องข้ามทั้งสอง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ภาพสไลด์แสดงชัดว่า volume 3 กินพื้นที่ข้ามสอง storage device จริง เป็นตัวอย่างของ volume ที่ span ข้ามได้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ในภาพ storage device organization ของสไลด์ นับจำนวน partition ทั้งหมดที่ปรากฏรวมกันทุก storage device ได้กี่ partition?",
+      "answer": 4,
+      "tol": 0,
+      "unit": "partition",
+      "explain": "ภาพมี partition A, B บน storage device 1 และ partition C, D บน storage device 2/3 รวมเป็น 4 partition",
+      "wrongHint": "อย่านับ volume ปนกับ partition — ภาพมี volume แค่ 3 อัน (volume 1, 2, 3) แต่ partition มี 4 อัน"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 ตัวอย่างไฟล์ซิสเทมหลากหลายชนิดใน Solaris</h3>
+<p>เพื่อให้เห็นภาพว่า "เครื่องเดียวมี file system หลายสิบชนิด" หมายความว่าอย่างไรจริงๆ สไลด์ยกตัวอย่างการ mount ของ Solaris ที่ mount point ต่างๆ ใช้ file system type ต่างกันไปตามหน้าที่ของมัน</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมต้องมีหลายชนิดในเครื่องเดียว (นอกสไลด์)</p>
+  <p>บาง mount point ไม่ได้เก็บ "ไฟล์" จริงๆ บนดิสก์เลยด้วยซ้ำ เช่น <code>/proc</code> ที่ใช้ fs ชนิด <code>proc</code> จริงๆ แล้วคือหน้าต่างให้มองเข้าไปในหน่วยความจำของ process ที่กำลังรันอยู่ ส่วน <code>/tmp</code> ใช้ <code>tmpfs</code> ซึ่งเก็บข้อมูลใน RAM ล้วนๆ (หายเมื่อรีบูต) — แต่ละชนิดถูกออกแบบมาให้เหมาะกับงานเฉพาะของ mount point นั้น</p>
+</div>
+<table>
+<caption>ตัวอย่าง mount point และชนิด file system ใน Solaris (สไลด์ 15.5)</caption>
+<thead><tr><th>Mount point</th><th>File system type</th><th>Mount point</th><th>File system type</th></tr></thead>
+<tbody>
+<tr><td><code>/</code></td><td>ufs</td><td><code>/tmp</code></td><td>tmpfs</td></tr>
+<tr><td><code>/devices</code></td><td>devfs</td><td><code>/var/run</code></td><td>tmpfs</td></tr>
+<tr><td><code>/dev</code></td><td>dev</td><td><code>/opt</code></td><td>ufs</td></tr>
+<tr><td><code>/system/contract</code></td><td>ctfs</td><td><code>/zpbge</code></td><td>zfs</td></tr>
+<tr><td><code>/proc</code></td><td>proc</td><td><code>/zpbge/backup</code></td><td>zfs</td></tr>
+<tr><td><code>/etc/mnttab</code></td><td>mntfs</td><td><code>/export/home</code></td><td>zfs</td></tr>
+<tr><td><code>/etc/svc/volatile</code></td><td>tmpfs</td><td><code>/var/mail</code></td><td>zfs</td></tr>
+<tr><td><code>/system/object</code></td><td>objfs</td><td><code>/var/spool/mqueue</code></td><td>zfs</td></tr>
+<tr><td><code>/lib/libc.so.1</code></td><td>lofs</td><td><code>/zpbg</code></td><td>zfs</td></tr>
+<tr><td><code>/dev/fd</code></td><td>fd</td><td><code>/zpbg/zones</code></td><td>zfs</td></tr>
+<tr><td><code>/var</code></td><td>ufs</td><td></td><td></td></tr>
+</tbody>
+</table>
+<p>สรุปแล้วเครื่อง Solaris เครื่องเดียวในตัวอย่างนี้ใช้ file system ถึง <strong>11 ชนิดที่ต่างกัน</strong> (ufs, devfs, dev, ctfs, proc, mntfs, tmpfs, objfs, lofs, fd, zfs) พร้อมกันในเวลาเดียวกัน ซึ่งเป็นเรื่องปกติมากในระบบสมัยใหม่</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Solaris file systems",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "จากตาราง Solaris file systems ข้อใดต่อไปนี้ใช้ file system type เป็น zfs? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "/export/home",
+          "why": "ถูกต้อง — /export/home ใช้ zfs ตามตาราง"
+        },
+        {
+          "t": "/var/mail",
+          "why": "ถูกต้อง — /var/mail ใช้ zfs ตามตาราง"
+        },
+        {
+          "t": "/tmp",
+          "why": "ผิด — /tmp ใช้ tmpfs ไม่ใช่ zfs ตามตาราง"
+        },
+        {
+          "t": "/dev",
+          "why": "ผิด — /dev ใช้ dev ไม่ใช่ zfs ตามตาราง"
+        }
+      ],
+      "correct": [
+        0,
+        1
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามตัวอย่างในสไลด์ เครื่อง Solaris เครื่องหนึ่งสามารถใช้ file system หลายชนิดพร้อมกันในเวลาเดียวกันได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตารางแสดงให้เห็นว่า mount point ต่างๆ ในเครื่องเดียวกันใช้ fs type ต่างกันถึง 11 ชนิด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตัวอย่างจากสไลด์แสดงชัดเจนว่าเครื่องเดียวใช้ fs หลายชนิดพร้อมกันได้จริง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อ 1</p><ul>
+<li>Storage device → partition → volume → file system เป็นลำดับชั้นการจัดพื้นที่ที่ volume span ข้าม partition ได้</li>
+<li>เครื่องจริงมักมี file system หลายสิบชนิดให้เลือก และเครื่องเดียวก็ใช้ได้หลายชนิดพร้อมกันตามหน้าที่ของแต่ละ mount point</li>
+</ul></div>
+
+<h2 id="s2"><span class="num">2.</span> Partition และการ Mount</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายหัวข้อนี้</p><p>เข้าใจความต่างของ raw กับ cooked partition, บทบาทของ boot block และ root partition, และกระบวนการ mount ตั้งแต่การเลือก mount point จนถึงการตรวจสอบ consistency</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 6–7</p>
+
+<h3 id="s2-1">2.1 Raw Partition กับ Cooked Partition และ Boot Block</h3>
+<p>Partition หนึ่งอันมีได้สองสถานะหลักๆ:</p>
+<ul>
+  <li><strong>"Cooked" partition</strong> — เป็น volume ที่มี file system อยู่ในนั้นแล้ว พร้อมใช้งานแบบไฟล์/โฟลเดอร์ตามปกติ</li>
+  <li><strong>Raw partition</strong> — เป็นแค่ลำดับของ block เปล่าๆ <u>ไม่มี</u> file system ใดๆ อยู่เลย (ตัวอย่างนอกสไลด์: มักถูกใช้โดยโปรแกรมพิเศษที่ต้องการควบคุม disk โดยตรง เช่น database บางระบบ หรือ swap space)</li>
+</ul>
+<p>ทุกเครื่องต้องมีวิธี "เริ่มต้น" หา OS ให้เจอตอนเปิดเครื่อง นั่นคือหน้าที่ของ <strong>boot block</strong>:</p>
+<ul>
+  <li>boot block ชี้ไปยัง <strong>boot volume</strong> หรือชุด block ของ <strong>boot loader</strong> ที่มีโค้ดมากพอจะรู้วิธีโหลด kernel จาก file system ได้</li>
+  <li>หรืออาจเป็น <strong>boot management program</strong> สำหรับกรณีเครื่องมีหลาย OS ให้เลือกตอนบูต (multi-OS booting)</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>raw partition เหมือน<u>ที่ดินเปล่ายังไม่ได้ปลูกบ้าน</u> — มีพื้นที่แน่นอนแต่ไม่มีถนน ไม่มีเลขบ้าน เดินเข้าไปหาของไม่เจอ ต้องรู้พิกัดเป๊ะๆ เอง ส่วน cooked partition คือที่ดินที่สร้างบ้านพร้อมเลขที่และถนนแล้ว (มี directory structure ให้เดินตามได้) boot block ก็เหมือนป้ายบอกทางตรงทางเข้าหมู่บ้านที่บอกว่า "ตึกที่ทำการอยู่ตรงไหน" (kernel อยู่ตรงไหน)</p>
+</div>
+
+<h3 id="s2-2">2.2 Root Partition, Mount Point และการตรวจสอบตอน Mount</h3>
+<p><strong>Root partition</strong> คือ partition ที่มี OS อยู่ — เป็น partition ที่ถูก <strong>mount ตอน boot time</strong> เสมอ ส่วน partition อื่นๆ ในเครื่องเดียวกัน:</p>
+<ul>
+  <li>เก็บ OS อื่นก็ได้ (multi-boot)</li>
+  <li>เก็บ file system อื่นก็ได้</li>
+  <li>หรือเป็น raw partition เปล่าๆ ก็ได้</li>
+</ul>
+<p>Partition ที่ไม่ใช่ root สามารถ mount ได้สองแบบ: <strong>อัตโนมัติ</strong> (เช่นตั้งไว้ล่วงหน้าให้ mount ทุกครั้งที่ boot) หรือ <strong>manual</strong> (ผู้ใช้สั่ง mount เอง) โดยจะไป mount ที่ <strong>mount point</strong> — ตำแหน่งในต้นไม้ directory ที่จะสามารถเข้าถึงเนื้อหาของ partition นั้นได้</p>
+<p>เวลา mount เกิดขึ้นจริง ระบบจะ<strong>ตรวจสอบ consistency ของ file system</strong> ก่อนเสมอ ขั้นตอนคือ:</p>
+<ol>
+  <li>ตรวจว่า metadata ทั้งหมดถูกต้องหรือไม่</li>
+  <li>ถ้า<strong>ไม่ถูกต้อง</strong> → พยายามแก้ไข (fix) แล้วลองตรวจใหม่</li>
+  <li>ถ้า<strong>ถูกต้อง</strong> → เพิ่มเข้า mount table แล้วอนุญาตให้เข้าถึงได้</li>
+</ol>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>การตรวจ consistency ตอน mount เหมือนพนักงานรักษาความปลอดภัยที่ตรวจสอบบัตรก่อนเปิดประตูให้เข้าตึก — ถ้าบัตรเสียหรืออ่านไม่ออก (metadata ผิดปกติ) จะพยายามซ่อม/ตรวจซ้ำก่อน ไม่ใช่ปล่อยให้เข้าไปเลยทั้งที่ข้อมูลอาจเสียหาย เพราะถ้าปล่อยผ่านไป โปรแกรมที่มาอ่านไฟล์ในนั้นอาจเจอโครงสร้างที่พังและพาให้ระบบทั้งหมดล่มได้</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: raw/cooked partition และการ mount",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบาย raw partition ได้ถูกต้อง?",
+      "options": [
+        {
+          "t": "partition ที่ format เป็น file system มาตรฐานอย่าง ufs หรือ ext4 แล้วพร้อมใช้งานทันที",
+          "why": "ผิด — นี่คือคำอธิบายของ 'cooked' partition ไม่ใช่ raw"
+        },
+        {
+          "t": "partition ที่ถูกสงวนไว้สำหรับเก็บ boot loader เท่านั้น ใช้เก็บข้อมูลอื่นไม่ได้",
+          "why": "ผิด — boot block เป็นแนวคิดแยกต่างหาก ไม่ใช่นิยามของ raw partition"
+        },
+        {
+          "t": "ลำดับของ block เปล่าๆ ที่ยังไม่มี file system ใดๆ อยู่บนนั้นเลย",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'raw – just a sequence of blocks with no file system'"
+        },
+        {
+          "t": "partition ที่ OS ห้ามเข้าถึงโดยเด็ดขาดเพราะสงวนไว้สำหรับฮาร์ดแวร์เท่านั้น",
+          "why": "ผิด — raw partition ยังเข้าถึงได้ตามปกติ เพียงแต่ไม่มี file system มาช่วยจัดโครงสร้างให้"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ root partition อาจไม่ถูก mount โดยอัตโนมัติตอน boot ก็ได้ ขึ้นอยู่กับผู้ดูแลระบบตั้งค่า",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุชัดว่า root partition ถูก mount ตอน boot time เสมอ ('Mounted at boot time')"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — root partition ต้องถูก mount ตอน boot time เสมอ เพราะมี OS อยู่ในนั้น ส่วน partition อื่นต่างหากที่เลือก mount อัตโนมัติหรือ manual ได้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ตอน mount file system ถ้าระบบตรวจพบว่า metadata ไม่ถูกต้อง ระบบจะทำอะไรเป็นลำดับถัดไปตามสไลด์?",
+      "options": [
+        {
+          "t": "ปฏิเสธการ mount ทันทีโดยไม่พยายามแก้ไขใดๆ",
+          "why": "ผิด — สไลด์ระบุว่า 'If not, fix it, try again' คือพยายามแก้ก่อน ไม่ใช่ปฏิเสธทันที"
+        },
+        {
+          "t": "เพิ่มเข้า mount table ไปก่อนแล้วค่อยแก้ไขทีหลังระหว่างใช้งาน",
+          "why": "ผิด — การเพิ่มเข้า mount table เกิดขึ้นเฉพาะกรณี metadata ถูกต้องแล้วเท่านั้น"
+        },
+        {
+          "t": "ลบ partition นั้นทิ้งเพื่อป้องกันความเสียหายลุกลาม",
+          "why": "ผิด — ไม่มีขั้นตอนลบ partition ในกระบวนการตรวจสอบตอน mount"
+        },
+        {
+          "t": "พยายามแก้ไข (fix) metadata แล้วตรวจสอบซ้ำอีกครั้ง",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'If not, fix it, try again'"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 ต้นไม้ไดเรกทอรีก่อน–หลัง Mount</h3>
+<p>เพื่อให้เห็นภาพการ mount ชัดขึ้น สไลด์ยกตัวอย่างระบบแบบ Unix ที่มีต้นไม้ directory (a) อยู่แล้วคือ <code>/</code> → <code>users</code> → <code>bill</code>, <code>fred</code> → <code>help</code> และมี file system อีกก้อนหนึ่ง (b) ที่ยังไม่ได้ mount ซึ่ง root ของมันมี <code>sue</code> กับ <code>jane</code> และใต้ <code>jane</code> มี <code>prog</code>, <code>doc</code></p>
+<div class="box warn"><p class="box-t"><span class="ico">⚠️</span> ป้ายกำกับซ้ำในสไลด์ 15.7</p><p>ข้อความด้านซ้ายของสไลด์เขียนป้ายเป็น "(a)" ทั้งสองบรรทัด คือ "(a) Unix-like file system directory tree" และ "(a) Unmounted file system" แต่ภาพด้านขวาติดป้าย (a) กับ (b) แยกกัน บรรทัดที่สองจึงควรอ่านเป็น <strong>(b) Unmounted file system</strong> ซึ่งตรงกับบรรทัดล่างของสไลด์ที่เขียนว่า "After mounting (b) into the existing directory tree"</p></div>
+<p>เมื่อนำ file system (b) มา<strong>mount เข้ากับต้นไม้เดิม</strong> (โดยเลือก mount point ที่ตำแหน่ง <code>users</code>) ผลลัพธ์คือต้นไม้ทั้งสองรวมเป็นโครงสร้างเดียว — <code>sue</code> และ <code>jane</code>/<code>prog</code>/<code>doc</code> ที่เคยอยู่ใน file system (b) จะปรากฏราวกับเป็นส่วนหนึ่งของต้นไม้เดิมตั้งแต่แรก</p>
+<figure>
+<svg viewBox="0 0 880 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mountTitle mountDesc">
+<title id="mountTitle">ต้นไม้ directory ก่อนและหลัง mount</title>
+<desc id="mountDesc">ซ้าย: ต้นไม้เดิม (a) ที่ / มี users ซึ่งมี bill และ fred และใต้ fred มี help กับ file system (b) ที่ยังไม่ mount ซึ่ง root ของมันมี sue และ jane และใต้ jane มี prog กับ doc ขวา: หลัง mount (b) ที่ users แล้ว users มี sue และ jane (ซึ่งมี prog, doc) แทน bill/fred/help เดิม</desc>
+<g font-size="13" fill="var(--fg)" stroke="var(--line)" stroke-width="2">
+<text x="150" y="24" text-anchor="middle" fill="var(--fg)" font-weight="700" stroke="none">ก่อน mount</text>
+<text x="40" y="50" stroke="none" font-size="12">(a)</text>
+<circle cx="80" cy="50" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="90" y="55" stroke="none">/</text>
+<path d="M80 56 L55 90"/>
+<path d="M80 56 L80 90"/>
+<circle cx="80" cy="96" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="92" y="100" stroke="none">users</text>
+<path d="M80 102 L50 140 M80 102 L120 140"/>
+<circle cx="50" cy="146" r="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="20" y="168" stroke="none">bill</text>
+<circle cx="120" cy="146" r="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="126" y="150" stroke="none">fred</text>
+<path d="M120 152 L150 190"/>
+<circle cx="150" cy="196" r="6" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="156" y="200" stroke="none">help</text>
+<text x="255" y="130" stroke="none" fill="var(--fg)">(b) file system ที่ยังไม่ mount</text>
+<circle cx="310" cy="150" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<path d="M310 156 L274 190 M310 156 L346 190"/>
+<circle cx="270" cy="196" r="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="240" y="215" stroke="none">sue</text>
+<circle cx="350" cy="196" r="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="356" y="200" stroke="none">jane</text>
+<path d="M350 202 L324 240 M350 202 L381 240"/>
+<circle cx="320" cy="246" r="6" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="290" y="265" stroke="none" font-size="11">prog</text>
+<circle cx="385" cy="246" r="6" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="391" y="250" stroke="none" font-size="11">doc</text>
+</g>
+<path d="M425 190 L475 190" stroke="var(--accent)" stroke-width="3" marker-end="url(#mountArrow)"/>
+<text x="450" y="178" text-anchor="middle" font-size="12" fill="var(--accent)">mount</text>
+<defs><marker id="mountArrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--accent)"/></marker></defs>
+<g font-size="13" fill="var(--fg)" stroke="var(--line)" stroke-width="2">
+<text x="660" y="24" text-anchor="middle" fill="var(--fg)" font-weight="700" stroke="none">หลัง mount (b) ที่ users</text>
+<circle cx="580" cy="50" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="590" y="55" stroke="none">/</text>
+<path d="M580 56 L580 90"/>
+<circle cx="580" cy="96" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="592" y="100" stroke="none">users</text>
+<path d="M580 102 L550 140 M580 102 L620 140"/>
+<circle cx="550" cy="146" r="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="520" y="168" stroke="none">sue</text>
+<circle cx="620" cy="146" r="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<text x="626" y="150" stroke="none">jane</text>
+<path d="M620 152 L600 185 M620 152 L650 185"/>
+<circle cx="600" cy="191" r="6" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="570" y="210" stroke="none" font-size="11">prog</text>
+<circle cx="650" cy="191" r="6" fill="var(--bg-soft)" stroke="var(--line)"/>
+<text x="656" y="195" stroke="none" font-size="11">doc</text>
+<rect x="510" y="120" width="180" height="100" fill="none" stroke="var(--accent)" stroke-dasharray="4 3" stroke-width="1.5"/>
+<text x="600" y="240" text-anchor="middle" stroke="none" font-size="11" fill="var(--accent)">ส่วนที่ mount เข้ามาแทน bill/fred/help เดิม</text>
+</g>
+</svg>
+<figcaption>ก่อน mount มีต้นไม้ unix-like tree เดิม (bill, fred, help) กับ file system (b) แยกกันสองก้อน; หลัง mount (b) เข้าที่ node users แล้ว sue/jane/prog/doc กลายเป็นส่วนหนึ่งของต้นไม้เดียวกัน แทนที่ subtree เดิม · สไลด์ 15.7</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การ mount directory tree",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "หลังจาก mount file system (b) เข้ากับต้นไม้เดิมที่ node users แล้ว ผู้ใช้จะมองเห็นทั้ง bill/fred/help เดิม และ sue/jane/prog/doc ใหม่พร้อมกันทั้งหมด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตามภาพในสไลด์ หลัง mount โครงสร้างใหม่ (sue/jane/prog/doc) จะเข้ามาแทนที่ subtree เดิมที่ node users ไม่ใช่แสดงทั้งสองพร้อมกัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — mounted directory ทำหน้าที่แทนที่ subtree เดิมที่ descend จาก mount point นั้น ไม่ใช่แสดงร่วมกัน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "แนวคิดเรื่อง mount point ในหัวข้อนี้ตรงกับข้อใด?",
+      "options": [
+        {
+          "t": "พื้นที่สำรองที่กันไว้เผื่อ partition เต็ม",
+          "why": "ผิด — ไม่มีความหมายเช่นนี้ในสไลด์"
+        },
+        {
+          "t": "ชื่อไฟล์พิเศษที่บันทึกรายการ user ทุกคนที่มีสิทธิ์ mount",
+          "why": "ผิด — ไม่เกี่ยวกับสิทธิ์ผู้ใช้ mount point เป็นเรื่องตำแหน่งในต้นไม้ directory"
+        },
+        {
+          "t": "จุดที่ boot loader ใช้เริ่มโหลด kernel เสมอ",
+          "why": "ผิด — สับสนกับ boot block ซึ่งเป็นแนวคิดคนละเรื่องกัน"
+        },
+        {
+          "t": "ตำแหน่งในต้นไม้ directory เดิมที่จะใช้เข้าถึงเนื้อหาของ file system ที่ถูก mount เข้ามา",
+          "why": "ถูกต้อง — ตรงกับนิยามในสไลด์เรื่อง partitions/mounting: mount point คือตำแหน่งที่เข้าถึง partition/fs นั้นได้"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อ 2</p><ul>
+<li>Raw partition ไม่มี file system ส่วน cooked partition มี file system พร้อมใช้; boot block ทำหน้าที่ชี้ให้เครื่องหา kernel เจอตอน boot</li>
+<li>Root partition mount ตอน boot เสมอ; partition อื่น mount อัตโนมัติหรือ manual ที่ mount point ก็ได้ และทุกครั้งที่ mount ต้องผ่านการตรวจสอบ consistency ของ metadata ก่อน</li>
+<li>การ mount คือการนำ file system อีกก้อนมาต่อเข้ากับต้นไม้ directory เดิมที่ mount point ที่เลือกไว้ แทนที่ subtree เดิมตรงนั้น</li>
+</ul></div>
+
+<h2 id="s3"><span class="num">3.</span> File Sharing และ Virtual File System (VFS)</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายหัวข้อนี้</p><p>เข้าใจว่าทำไมต้องมี permission เมื่อแชร์ไฟล์ระหว่างผู้ใช้/ระบบ และเข้าใจว่า Virtual File System (VFS) แก้ปัญหาอะไรให้กับนักพัฒนาที่ต้องเขียนโปรแกรมคุยกับ file system หลายชนิด</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 8–11</p>
+
+<h3 id="s3-1">3.1 File Sharing: การแชร์ไฟล์ระหว่างผู้ใช้/ระบบ</h3>
+<p>File sharing คือการที่<strong>ผู้ใช้หรือระบบหลายตัวเข้าถึงไฟล์เดียวกันได้</strong> ซึ่งฟังดูง่ายแต่ต้องมีกลไกรองรับเสมอ:</p>
+<ul>
+  <li>ต้อง <strong>implement permission/protection</strong> ให้ถูกต้องและแม่นยำ — ไม่ใช่ให้เข้าถึงได้แบบเปิดเผยหมด</li>
+  <li>ระบบส่วนใหญ่มี concept ของ <strong>owner</strong> (เจ้าของไฟล์) และ <strong>group member</strong> (สมาชิกกลุ่ม) เพื่อกำหนดสิทธิ์แบบละเอียดขึ้น</li>
+  <li>ที่ท้าทายกว่าคือ ต้องมี<strong>วิธี apply concept เหล่านี้ระหว่างระบบที่ต่างกัน</strong> (เช่น เครื่อง A รู้จัก user ในเครื่อง B ได้อย่างไร) — ประเด็นนี้จะกลับมาสำคัญมากตอนพูดถึง remote file systems ในหัวข้อถัดไป</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: File Sharing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ สิ่งที่ต้องมีเมื่อระบบรองรับการแชร์ไฟล์ระหว่างผู้ใช้หลายคนคืออะไร?",
+      "options": [
+        {
+          "t": "ต้อง implement permission/protection ให้ถูกต้องและแม่นยำ",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Permissions / protection must be implemented and accurate'"
+        },
+        {
+          "t": "ต้องปิดการเข้าถึงไฟล์จากผู้ใช้อื่นทั้งหมดเสมอเพื่อความปลอดภัย",
+          "why": "ผิด — ขัดกับเป้าหมายของ file sharing ซึ่งคือการให้เข้าถึงร่วมกันได้ ไม่ใช่ปิดกั้น"
+        },
+        {
+          "t": "ต้องแปลงไฟล์ทุกไฟล์เป็น read-only ก่อนแชร์เสมอ",
+          "why": "ผิด — ไม่มีข้อกำหนดเช่นนี้ในสไลด์ การแชร์ยังรองรับการเขียนได้ตาม permission ที่กำหนด"
+        },
+        {
+          "t": "ต้องลบ concept owner/group ออกเพื่อให้ทุกคนเท่าเทียมกัน",
+          "why": "ผิด — สไลด์ระบุตรงข้าม คือระบบส่วนใหญ่ 'provide concepts of owner, group member' เพื่อช่วยจัดการสิทธิ์"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 Virtual File System (VFS) คืออะไร</h3>
+<p>ปัญหาคือ: ถ้าเครื่องหนึ่งมี file system หลายชนิด (ตามที่เห็นในหัวข้อ 1) แล้วโปรแกรมที่เขียนไปเรียก system call แบบอ่าน/เขียนไฟล์จะต้องรู้รายละเอียดของทุกชนิด fs เลยหรือไม่? คำตอบคือไม่ต้อง เพราะมี <strong>Virtual File System (VFS)</strong></p>
+<ul>
+  <li>VFS บน Unix ให้วิธี <strong>object-oriented</strong> ในการ implement file system</li>
+  <li>ทำให้ <strong>system call interface (API) เดียวกัน</strong> ใช้ได้กับ file system หลายชนิดพร้อมกัน</li>
+  <li>แยก <strong>generic operations</strong> (เช่น open, read, write ที่โปรแกรมทั่วไปเรียกใช้) ออกจาก <strong>implementation details</strong> ของ fs แต่ละชนิด</li>
+  <li>Implementation ที่อยู่เบื้องหลังอาจเป็น local file system ชนิดใดก็ได้ หรือแม้แต่ <strong>network file system</strong> ก็ได้</li>
+  <li>VFS implement <strong>vnodes</strong> ที่เก็บได้ทั้ง inode (สำหรับ fs local) หรือรายละเอียดของ network file (สำหรับ fs ระยะไกล)</li>
+  <li>แล้ว dispatch การเรียกใช้งานไปยัง fs implementation routine ที่เหมาะสมโดยอัตโนมัติ</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>VFS เหมือน<u>ปลั๊กไฟสากลที่มีอะแดปเตอร์ในตัว</u> — ไม่ว่าเครื่องใช้ไฟฟ้าจะผลิตจากประเทศไหน (fs ชนิดไหน) คุณก็เสียบปลั๊กแบบเดียวกันได้เสมอ (เรียก API เดียวกันคือ open/read/write) ส่วนงานแปลงไฟฟ้าให้เข้ากับปลั๊กจริงของแต่ละประเทศ (การแปลง generic call ไปเป็นคำสั่งเฉพาะของ fs นั้นๆ) เป็นหน้าที่ของ VFS ที่ซ่อนอยู่ข้างในไม่ให้ผู้ใช้ต้องยุ่งเอง</p>
+</div>
+<p>ประเด็นสำคัญคือ <strong>API ที่โปรแกรมเมอร์เรียกใช้คือ VFS interface</strong> ไม่ใช่ interface ของ file system ชนิดใดชนิดหนึ่งโดยเฉพาะ ตามภาพตัวอย่างด้านล่าง</p>
+<figure>
+<svg viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="vfsTitle vfsDesc">
+<title id="vfsTitle">ชั้นของ VFS: file-system interface ถึง local/remote file system</title>
+<desc id="vfsDesc">file-system interface เชื่อมลงมาที่ VFS interface แล้วแตกสามทางไปยัง local file system type 1, local file system type 2 (ต่อไปยังดิสก์) และ remote file system type 1 (ต่อไปยังเครือข่าย)</desc>
+<g font-size="13" fill="var(--fg)">
+<rect x="270" y="20" width="220" height="46" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="380" y="48" text-anchor="middle">file-system interface</text>
+<path d="M380 66 L380 100" stroke="var(--line)" stroke-width="2" marker-end="url(#vArr)"/>
+<rect x="270" y="100" width="220" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="380" y="128" text-anchor="middle">VFS interface</text>
+<path d="M380 146 L380 173 M150 173 L610 173" stroke="var(--line)" stroke-width="2" fill="none"/>
+<path d="M150 173 L150 200" stroke="var(--line)" stroke-width="2" marker-end="url(#vArr)"/>
+<path d="M380 173 L380 200" stroke="var(--line)" stroke-width="2" marker-end="url(#vArr)"/>
+<path d="M610 173 L610 200" stroke="var(--line)" stroke-width="2" marker-end="url(#vArr)"/>
+<rect x="55" y="200" width="190" height="52" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="150" y="222" text-anchor="middle" font-size="12">local file system</text>
+<text x="150" y="240" text-anchor="middle" font-size="12">type 1</text>
+<rect x="285" y="200" width="190" height="52" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="380" y="222" text-anchor="middle" font-size="12">local file system</text>
+<text x="380" y="240" text-anchor="middle" font-size="12">type 2</text>
+<rect x="515" y="200" width="190" height="52" rx="6" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2"/>
+<text x="610" y="222" text-anchor="middle" font-size="12">remote file system</text>
+<text x="610" y="240" text-anchor="middle" font-size="12">type 1</text>
+<path d="M150 252 L150 285" stroke="var(--line)" stroke-width="2" marker-end="url(#vArr)"/>
+<ellipse cx="150" cy="300" rx="34" ry="14" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="150" y="304" text-anchor="middle" font-size="12">disk</text>
+<path d="M380 252 L380 285" stroke="var(--line)" stroke-width="2" marker-end="url(#vArr)"/>
+<ellipse cx="380" cy="300" rx="34" ry="14" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="380" y="304" text-anchor="middle" font-size="12">disk</text>
+<path d="M610 252 L610 285" stroke="var(--line)" stroke-width="2" marker-end="url(#vArr)"/>
+<text x="610" y="305" text-anchor="middle" font-size="12">network ⚡</text>
+</g>
+<defs><marker id="vArr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--line)"/></marker></defs>
+</svg>
+<figcaption>โปรแกรมเรียกผ่าน file-system interface → VFS interface เดียวเสมอ แล้ว VFS ถึงจะ dispatch ต่อไปยัง local fs type 1, local fs type 2 (เชื่อม disk) หรือ remote fs type 1 (เชื่อม network) ตามจริง · สไลด์ 15.10</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: แนวคิด VFS",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ประโยชน์หลักของ VFS ตามสไลด์คือข้อใด?",
+      "options": [
+        {
+          "t": "ทำให้ดิสก์ทุกลูกมีความเร็วเท่ากันโดยอัตโนมัติ",
+          "why": "ผิด — VFS ไม่เกี่ยวกับการปรับความเร็วฮาร์ดแวร์ เป็นเรื่องของ interface ระดับซอฟต์แวร์"
+        },
+        {
+          "t": "ลดขนาดไฟล์ลงอัตโนมัติเพื่อประหยัดพื้นที่ดิสก์",
+          "why": "ผิด — ไม่ใช่หน้าที่ของ VFS เรื่องนี้เป็นเรื่อง compression ซึ่งเป็นคนละแนวคิด"
+        },
+        {
+          "t": "บังคับให้ทุก file system ต้องแปลงเป็น zfs ก่อนใช้งาน",
+          "why": "ผิด — VFS ไม่ได้บังคับแปลงชนิด fs เพียงแต่ให้ API กลางมาคุยกับ fs หลายชนิดที่ยังคงเป็นของเดิม"
+        },
+        {
+          "t": "ให้ system call interface เดียวกันใช้ได้กับ file system หลายชนิด โดยแยก generic operation ออกจาก implementation details",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'VFS allows the same system call interface (the API) to be used for different types of file systems'"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "vnode ที่ VFS implement นั้นสามารถเก็บได้ทั้ง inode ของไฟล์ local และรายละเอียดของไฟล์ network",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Implements vnodes which hold inodes or network file details'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุชัดว่า vnode เก็บได้ทั้ง inode และ network file details ไม่ใช่อย่างใดอย่างหนึ่งตายตัว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 การ Implement VFS: Object Types และ Function Table</h3>
+<p>ยกตัวอย่างการ implement จริงใน Linux — Linux มี object 4 ชนิดที่ VFS ใช้:</p>
+<ul>
+  <li><strong>inode</strong></li>
+  <li><strong>file</strong></li>
+  <li><strong>superblock</strong></li>
+  <li><strong>dentry</strong> (directory entry)</li>
+</ul>
+<p>VFS กำหนดชุด operations ที่ต้อง implement สำหรับแต่ละ object เหล่านี้ โดยแต่ละ object จะมี <strong>pointer ไปยัง function table</strong> ที่เก็บ address ของ routine ที่ implement function นั้นๆ บน object นั้นๆ — ตัวอย่างฟังก์ชันในกลุ่ม file operations เช่น</p>
+<ul>
+  <li><code>int open(...)</code> — เปิดไฟล์</li>
+  <li><code>int close(...)</code> — ปิดไฟล์ที่เปิดอยู่แล้ว</li>
+  <li><code>ssize_t read(...)</code> — อ่านจากไฟล์</li>
+  <li><code>ssize_t write(...)</code> — เขียนลงไฟล์</li>
+  <li><code>int mmap(...)</code> — memory-map ไฟล์</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>function table เหมือน<u>เมนูร้านอาหารสากลที่แปลเมนูให้เข้ากับครัวของแต่ละร้าน</u> — ลูกค้า (โปรแกรม) สั่ง "read" เหมือนกันทุกร้าน แต่แต่ละร้าน (fs ชนิดต่างๆ) จะมีสูตรทำอาหารของตัวเอง (routine ของตัวเอง) ที่ผูกไว้กับชื่อเมนูนั้น การมี pointer ไปยัง function table ทำให้ VFS ไม่ต้องรู้ล่วงหน้าว่าร้านไหนทำอย่างไร แค่เรียกชื่อเมนูแล้วส่งต่อไปที่สูตรที่ผูกไว้ถูกร้าน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: VFS object types ใน Linux",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ตามสไลด์ Linux มี VFS object type ใดบ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "inode",
+          "why": "ถูกต้อง — เป็นหนึ่งใน 4 object type ที่สไลด์ระบุ"
+        },
+        {
+          "t": "superblock",
+          "why": "ถูกต้อง — เป็นหนึ่งใน 4 object type ที่สไลด์ระบุ"
+        },
+        {
+          "t": "vnode",
+          "why": "ผิด — vnode เป็นแนวคิดทั่วไปของ VFS (ที่พูดถึงในหัวข้อ 3.2) แต่สไลด์หน้านี้ระบุ 4 object type ของ Linux โดยเฉพาะว่าคือ inode, file, superblock, dentry — ไม่ได้เอ่ยถึง vnode แยกต่างหากในหน้านี้"
+        },
+        {
+          "t": "dentry",
+          "why": "ถูกต้อง — เป็นหนึ่งใน 4 object type ที่สไลด์ระบุ (directory entry)"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "กลไก 'function table' ที่แต่ละ VFS object ชี้ไปถึง ทำหน้าที่อะไร?",
+      "options": [
+        {
+          "t": "เก็บ address ของ routine ที่ implement function นั้นบน object นั้นโดยเฉพาะ",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Function table has addresses of routines to implement that function on that object'"
+        },
+        {
+          "t": "เก็บ log การเข้าถึงไฟล์ทั้งหมดเพื่อการตรวจสอบความปลอดภัย",
+          "why": "ผิด — ไม่ใช่หน้าที่ของ function table ตามที่สไลด์อธิบาย"
+        },
+        {
+          "t": "เก็บรายชื่อผู้ใช้ที่มีสิทธิ์เข้าถึงไฟล์นั้น",
+          "why": "ผิด — นี่คือหน้าที่ของ permission/protection ไม่ใช่ function table"
+        },
+        {
+          "t": "เก็บสำเนาข้อมูลไฟล์ไว้ล่วงหน้าเพื่อความเร็ว",
+          "why": "ผิด — นี่คือแนวคิดของ caching ซึ่งเป็นคนละกลไกกับ function table"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อ 3</p><ul>
+<li>File sharing ต้องมี permission/protection พร้อม concept owner/group และต้องมีวิธี apply สิทธิ์เหล่านี้ข้ามระบบ</li>
+<li>VFS ให้ API เดียวใช้กับ fs หลายชนิดได้ โดยแยก generic operation จาก implementation และ dispatch ผ่าน vnode</li>
+<li>Linux implement VFS ด้วย object 4 ชนิด (inode, file, superblock, dentry) ที่แต่ละอันมี pointer ไปยัง function table ของตัวเอง</li>
+</ul></div>
+
+<h2 id="s4"><span class="num">4.</span> Remote File Systems</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายหัวข้อนี้</p><p>เข้าใจวิธีแชร์ไฟล์ข้ามเครือข่าย 3 แบบ, client-server model, บริการที่ทำหน้าที่ระบุตัวตนข้ามระบบ (distributed information systems) และเกณฑ์ consistency semantics สองแบบที่ใช้เปรียบเทียบ file-sharing system</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 12–15</p>
+
+<h3 id="s4-1">4.1 วิธีแชร์ไฟล์ข้ามเครือข่าย 3 แบบ</h3>
+<p>Remote file system คือการแชร์ไฟล์ข้าม network ซึ่งพัฒนามาเป็น 3 วิธีตามลำดับเวลา:</p>
+<ol>
+  <li><strong>วิธีที่ 1 — แชร์ไฟล์ทีละไฟล์ด้วยมือ</strong> เช่นใช้โปรแกรมอย่าง <strong>ftp</strong> ดาวน์โหลด/อัปโหลดไฟล์ทีละไฟล์</li>
+  <li><strong>วิธีที่ 2 — ใช้ Distributed File System (DFS)</strong> ที่ทำให้ remote directory มองเห็นได้จากเครื่อง local โดยตรง เหมือนเป็นส่วนหนึ่งของ fs local เลย (นี่คือแนวทางที่ NFS ในหัวข้อ 5 ใช้)</li>
+  <li><strong>วิธีที่ 3 — World Wide Web</strong> ซึ่งเป็นการปรับปรุงจากวิธีที่ 1 อีกที ใช้ browser ค้นหาไฟล์แล้วดาวน์โหลด/อัปโหลด โดยรองรับ <strong>anonymous access</strong> ที่ไม่ต้อง authenticate ก็เข้าถึงได้</li>
+</ol>
+
+<h3 id="s4-2">4.2 Client-Server Model</h3>
+<p>การแชร์ remote file system อาศัย <strong>client-server model</strong> เป็นพื้นฐาน:</p>
+<ul>
+  <li><strong>Server</strong> — ให้บริการเข้าถึง file system ผ่าน network protocol</li>
+  <li><strong>Client</strong> — ใช้ protocol นั้นเข้าถึง remote file system</li>
+</ul>
+<p>ความท้าทายสำคัญ: การระบุตัวตนของ client/server กันผ่าน <strong>network ID สามารถถูกปลอมได้ (spoofed)</strong> ขณะที่การใช้ <strong>encryption</strong> เพื่อป้องกันก็มี<strong>ค่าใช้จ่ายด้าน performance</strong> ที่ต้องแลก</p>
+<p>สไลด์ยก <strong>NFS</strong> เป็นตัวอย่าง แสดงลำดับการทำงานทั้งหมด:</p>
+<ol>
+  <li>User auth info บน client และ server ต้อง<strong>ตรงกัน</strong> (เช่น UserID ต้องตรงกันทั้งสองฝั่ง)</li>
+  <li>Remote file system ถูก mount แล้ว file operation จะถูกส่งแทนผู้ใช้ (on behalf of user) ข้าม network ไปยัง server</li>
+  <li>Server ตรวจสอบ permission แล้วคืน <strong>file handle</strong> กลับมา</li>
+  <li>Handle นั้นถูกใช้สำหรับ read/write ต่อไปจนกว่าไฟล์จะถูกปิด</li>
+</ol>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: วิธีแชร์ไฟล์และ client-server model",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นวิธีแชร์ไฟล์ข้ามเครือข่ายตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "แชร์ไฟล์ทีละไฟล์ด้วยโปรแกรมอย่าง ftp",
+          "why": "ถูกต้อง — เป็นวิธีที่ 1 ตามสไลด์"
+        },
+        {
+          "t": "ใช้ Distributed File System (DFS) ให้ remote directory มองเห็นจาก local ได้",
+          "why": "ถูกต้อง — เป็นวิธีที่ 2 ตามสไลด์"
+        },
+        {
+          "t": "ใช้ browser ผ่าน World Wide Web ค้นหาและดาวน์โหลด/อัปโหลดไฟล์",
+          "why": "ถูกต้อง — เป็นวิธีที่ 3 ตามสไลด์"
+        },
+        {
+          "t": "ส่งไฟล์ผ่านอีเมลเข้ารหัสแบบ end-to-end เท่านั้น",
+          "why": "ผิด — ไม่ใช่วิธีที่สไลด์กล่าวถึงในหัวข้อ remote file systems นี้"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ การระบุตัวตนของ client/server ผ่าน network ID เป็นวิธีที่ปลอดภัยและไม่มีความเสี่ยงถูกปลอม",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุตรงข้ามว่า 'Identifying each other via network ID can be spoofed'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — network ID สามารถถูกปลอม (spoofed) ได้ตามที่สไลด์ระบุ ส่วน encryption ที่ช่วยป้องกันก็มีค่าใช้จ่ายด้าน performance แลกมา"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ในตัวอย่างการทำงานของ NFS ตามสไลด์ หลังจาก server ตรวจสอบ permission ผ่านแล้ว server จะส่งอะไรกลับมาให้ client?",
+      "options": [
+        {
+          "t": "รหัสผ่านใหม่สำหรับ session นั้น",
+          "why": "ผิด — ไม่มีการส่งรหัสผ่านกลับในขั้นตอนนี้ตามสไลด์"
+        },
+        {
+          "t": "สำเนาไฟล์ทั้งหมดที่ถูก compress ไว้ล่วงหน้า",
+          "why": "ผิด — ไม่ตรงกับขั้นตอนที่สไลด์อธิบาย ยังไม่มีการส่งข้อมูลไฟล์จริงในขั้นตอนนี้"
+        },
+        {
+          "t": "file handle ที่ใช้สำหรับ read/write ต่อไปจนกว่าไฟล์จะปิด",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Server checks permissions, file handle returned... Handle used for reads and writes until file closed'"
+        },
+        {
+          "t": "รายชื่อผู้ใช้อื่นที่กำลังเปิดไฟล์เดียวกันอยู่",
+          "why": "ผิด — ไม่ใช่สิ่งที่ server ส่งกลับตามลำดับขั้นตอนในสไลด์"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 Distributed Information Systems: DNS, NIS, CIFS, LDAP</h3>
+<p>เมื่อระบบต้องแชร์ข้อมูลเรื่อง "ใครคือใคร" ข้าม network จำเป็นต้องมี <strong>distributed information systems</strong> (หรือเรียกอีกชื่อว่า <strong>distributed naming services</strong>) ที่ให้ unified access ต่อข้อมูลที่จำเป็นสำหรับ remote computing</p>
+<table>
+<caption>บริการ distributed naming ที่สไลด์กล่าวถึง (สไลด์ 15.14)</caption>
+<thead><tr><th>บริการ</th><th>หน้าที่หลัก</th></tr></thead>
+<tbody>
+<tr><td><strong>DNS</strong> (Domain Name System)</td><td>แปลง host-name ↔ network-address สำหรับอินเทอร์เน็ต</td></tr>
+<tr><td><strong>NIS</strong> (Network Information Service)</td><td>ให้ข้อมูล user-name, password, userID, group</td></tr>
+<tr><td><strong>CIFS</strong> (Common Internet File System — ของ Microsoft)</td><td>ใช้ network info ร่วมกับ user authentication สร้าง network login ที่ server ใช้ตัดสินใจ allow/deny การเข้าถึง — มี <strong>Active Directory</strong> เป็น distributed naming service และ <strong>Kerberos-derived</strong> เป็น network authentication protocol</td></tr>
+<tr><td><strong>LDAP</strong> (Lightweight Directory-Access Protocol)</td><td>ทิศทางที่อุตสาหกรรมกำลังมุ่งไปใช้เป็นกลไก secure distributed naming</td></tr>
+</tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Distributed Information Systems",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริการใดในตารางที่ทำหน้าที่แปลง host-name เป็น network-address สำหรับอินเทอร์เน็ต?",
+      "options": [
+        {
+          "t": "NIS",
+          "why": "ผิด — NIS ให้ข้อมูล user-name/password/userID/group ไม่ใช่การแปลง host-name"
+        },
+        {
+          "t": "DNS",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Domain name system (DNS) provides host-name-to-network-address translations for the Internet'"
+        },
+        {
+          "t": "CIFS",
+          "why": "ผิด — CIFS เกี่ยวกับ network login/authentication ไม่ใช่การแปลงชื่อโฮสต์"
+        },
+        {
+          "t": "LDAP",
+          "why": "ผิด — LDAP เป็นทิศทางของ secure distributed naming mechanism ในภาพรวม ไม่ใช่การแปลง host-name โดยเฉพาะตามที่สไลด์ระบุ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ Active Directory เป็น distributed naming service ที่เกี่ยวข้องกับ CIFS ของ Microsoft",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุว่า Active Directory เป็น 'distributed naming service' ภายใต้หัวข้อ CIFS"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตรงกันข้าม Active Directory คือ distributed naming service ที่เกี่ยวข้องกับ CIFS จริง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 Consistency Semantics: UNIX Semantics กับ Session Semantics</h3>
+<p><strong>Consistency semantics</strong> คือเกณฑ์สำคัญสำหรับประเมิน file-sharing file system — มันระบุว่า<strong>เมื่อผู้ใช้หลายคนเข้าถึงไฟล์เดียวกันพร้อมกัน การแก้ไขข้อมูลของคนหนึ่งจะถูกอีกคนเห็นเมื่อไร</strong></p>
+<ul>
+  <li>เกี่ยวข้องโดยตรงกับ process synchronization algorithms แต่การทำ atomicity ข้าม network มี overhead สูงมาก (ดูตัวอย่าง Andrew File System)</li>
+  <li>ช่วงของการเข้าถึงไฟล์ตั้งแต่ open จนถึง close เรียกว่า <strong>file session</strong></li>
+</ul>
+<p>สไลด์เปรียบเทียบสองแบบ:</p>
+<table>
+<caption>เปรียบเทียบ UNIX semantics กับ Session semantics (สไลด์ 15.15)</caption>
+<thead><tr><th></th><th>UNIX semantics</th><th>Session semantics (Andrew File System / OpenAFS)</th></tr></thead>
+<tbody>
+<tr><td>เวลาที่เห็นการเขียนของคนอื่น</td><td>เขียนไปยังไฟล์ที่เปิดอยู่ <strong>เห็นทันที</strong> โดยผู้ใช้อื่นที่เปิดไฟล์นั้นอยู่ด้วย</td><td>เขียนไปยังไฟล์ที่เปิด <strong>ไม่เห็น</strong>ระหว่าง session เห็นเฉพาะตอน close เท่านั้น</td></tr>
+<tr><td>โมเดลการแชร์</td><td>โหมดหนึ่งให้ผู้ใช้แชร์ pointer ตำแหน่ง I/O ปัจจุบันร่วมกัน</td><td>อาจมีหลายสำเนา แต่ละสำเนาถูกแก้ไขอิสระจากกัน</td></tr>
+<tr><td>ผลกระทบด้าน concurrency</td><td>มี single physical image ที่เข้าถึงแบบ exclusive — ถ้าแย่งกันใช้จะเกิด process delay</td><td>— (สไลด์ไม่ได้ระบุข้อนี้สำหรับ session semantics)</td></tr>
+</tbody>
+</table>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>UNIX semantics เหมือน<u>กระดานไวท์บอร์ดในห้องประชุมที่ทุกคนเห็นการเขียนของคนอื่นทันที</u> ส่วน session semantics เหมือน<u>เอกสารที่ทุกคนดาวน์โหลดไปแก้ไขในเครื่องตัวเองก่อน แล้วค่อยอัปโหลดกลับตอนปิดไฟล์</u> — คนอื่นจะไม่เห็นการแก้ไขของคุณจนกว่าคุณจะ "อัปโหลด" (close) เสร็จ ซึ่งอาจทำให้มีหลายเวอร์ชันที่ขัดแย้งกันได้ถ้าหลายคนแก้พร้อมกัน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Consistency Semantics",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ภายใต้ UNIX semantics เมื่อผู้ใช้ A เขียนข้อมูลลงไฟล์ที่เปิดอยู่ ผู้ใช้ B ที่เปิดไฟล์เดียวกันอยู่จะเห็นการเปลี่ยนแปลงเมื่อไร?",
+      "options": [
+        {
+          "t": "เห็นเฉพาะเมื่อทั้งสองคนอยู่คนละเครื่องเท่านั้น",
+          "why": "ผิด — เงื่อนไขเรื่องเครื่องไม่เกี่ยวข้องกับนิยาม UNIX semantics ในสไลด์"
+        },
+        {
+          "t": "เห็นก็ต่อเมื่อผู้ใช้ A ปิดไฟล์แล้วเท่านั้น",
+          "why": "ผิด — นี่คือพฤติกรรมของ session semantics (Andrew File System) ไม่ใช่ UNIX semantics"
+        },
+        {
+          "t": "ไม่มีทางเห็นเลยจนกว่าจะรีสตาร์ทเครื่อง",
+          "why": "ผิด — ไม่ตรงกับคำอธิบายใดๆ ในสไลด์"
+        },
+        {
+          "t": "เห็นทันที เพราะเป็นการเขียนไปยังไฟล์ที่เปิดอยู่ ซึ่ง UNIX semantics ระบุว่ามองเห็นได้ทันที",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Writes to open file immediately visible to others with file open'"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ภายใต้ session semantics ของ Andrew File System ไฟล์หนึ่งไฟล์อาจมีหลายสำเนาที่ถูกแก้ไขอิสระจากกันได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Can be several copies, each changed independently'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุชัดว่า session semantics อนุญาตให้มีหลายสำเนาที่ถูกแก้ไขอิสระกันได้จริง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อ 4</p><ul>
+<li>แชร์ไฟล์ข้ามเครือข่ายมี 3 วิธีหลัก: ftp แบบทีละไฟล์, DFS ที่มองเห็น remote directory แบบ transparent, และ WWW ผ่าน browser</li>
+<li>Client-server model ต้องแลกระหว่างความสะดวกกับความเสี่ยง spoofing/overhead ของ encryption; NFS เป็นตัวอย่างที่ใช้ file handle หลัง permission check ผ่าน</li>
+<li>Distributed information systems อย่าง DNS/NIS/CIFS/LDAP ช่วยให้ระบุตัวตนและสิทธิ์ข้ามเครื่องได้</li>
+<li>Consistency semantics มีสองขั้ว: UNIX semantics (เห็นการเขียนทันที) กับ session semantics (เห็นเฉพาะตอน close)</li>
+</ul></div>
+
+<h2 id="s5"><span class="num">5.</span> NFS: สถาปัตยกรรมและโพรโทคอลระดับ Mount</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายหัวข้อนี้</p><p>เข้าใจภาพรวมของ NFS, วิธี mount แบบ transparent/non-transparent, ตัวอย่างการ mount รวมถึง cascading mount, ขั้นตอนของ NFS mount protocol และลักษณะสำคัญของ NFS protocol ที่เป็น stateless</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 16–22</p>
+
+<h3 id="s5-1">5.1 NFS คืออะไร</h3>
+<p><strong>Network File System (NFS)</strong> ของ Sun เป็นทั้ง <strong>implementation</strong> และ <strong>specification</strong> ของ software system สำหรับเข้าถึง remote file ข้าม LAN (หรือแม้แต่ WAN)</p>
+<ul>
+  <li>Implementation เดิมเป็นส่วนหนึ่งของ <strong>SunOS</strong> operating system แต่ปัจจุบันกลายเป็น<strong>มาตรฐานอุตสาหกรรม</strong>ที่ใช้กันแพร่หลายมาก</li>
+  <li>สามารถใช้ได้ทั้ง <strong>unreliable datagram protocol (UDP/IP)</strong> หรือ <strong>TCP/IP</strong> โดยรันบน Ethernet หรือ network ชนิดอื่นก็ได้</li>
+</ul>
+
+<h3 id="s5-2">5.2 การ Mount แบบ Transparent และ Non-Transparent</h3>
+<p>NFS มองกลุ่ม workstation ที่เชื่อมต่อกันเป็น<strong>ชุดเครื่องอิสระที่มี file system อิสระของตัวเอง</strong> แล้วเปิดให้แชร์ระหว่าง fs เหล่านี้แบบ <strong>transparent</strong> (ผู้ใช้ไม่รู้สึกว่ากำลังใช้ไฟล์จากเครื่องอื่น)</p>
+<ul>
+  <li>Remote directory ถูก <strong>mount ทับ</strong> local file system directory ที่เลือกไว้</li>
+  <li>Directory ที่ mount เข้ามาจะดูเหมือนเป็น <strong>subtree ที่แท้จริง</strong>ของ local fs ทันที แทนที่ subtree เดิมที่เคย descend มาจาก local directory นั้น</li>
+</ul>
+<p>แต่ตัวขั้นตอนการ mount เองนั้น<strong>ไม่ transparent</strong> — ผู้ใช้ต้องระบุ <strong>host name ของ remote directory</strong> เองตอนสั่ง mount (ระบบไม่ได้เดาให้อัตโนมัติ) หลังจากนั้นเท่านั้นที่ไฟล์ใน remote directory จะเข้าถึงได้แบบ transparent</p>
+<p>ทั้งหมดนี้ขึ้นอยู่กับ <strong>access-rights accreditation</strong> — โดยหลักการแล้ว file system (หรือแม้แต่ directory ย่อยใน fs) ใดก็ตาม สามารถถูก mount แบบ remote ทับ local directory ใดก็ได้</p>
+<p>NFS ถูกออกแบบให้ทำงานได้ใน <strong>heterogeneous environment</strong> คือเครื่อง/OS/network architecture ต่างชนิดกัน โดย NFS specification เป็นอิสระจาก media เหล่านี้ ความเป็นอิสระนี้ทำได้ผ่าน <strong>RPC primitives</strong> ที่สร้างอยู่บนโพรโทคอล <strong>External Data Representation (XDR)</strong> ซึ่งใช้ระหว่าง implementation-independent interface สองฝั่ง — และ NFS specification ยังแยกชัดเจนระหว่าง service ที่ <strong>mount mechanism</strong> ให้ กับ <strong>remote-file-access service</strong> ที่แท้จริง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: NFS overview และการ mount",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ขั้นตอนการระบุ remote directory สำหรับ mount operation ของ NFS เป็นแบบ transparent ผู้ใช้ไม่ต้องระบุ host name เอง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุตรงข้ามว่า 'Specification of the remote directory for the mount operation is nontransparent; the host name of the remote directory has to be provided'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — การระบุ remote directory ตอน mount นั้น non-transparent ต้องระบุ host name เอง หลังจากนั้นการเข้าถึงไฟล์ถึงจะ transparent"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "NFS ทำให้ specification เป็นอิสระจากความหลากหลายของเครื่อง/OS/network architecture ได้ด้วยกลไกใด?",
+      "options": [
+        {
+          "t": "การบังคับให้ทุกเครื่องต้องใช้ OS เดียวกันก่อนเชื่อมต่อ",
+          "why": "ผิด — ขัดกับเป้าหมายของ NFS ที่ต้องการรองรับ heterogeneous environment ไม่ใช่บังคับความเหมือนกัน"
+        },
+        {
+          "t": "การแปลงทุก request เป็นไฟล์ข้อความธรรมดาก่อนส่ง",
+          "why": "ผิด — ไม่ใช่กลไกที่สไลด์กล่าวถึง"
+        },
+        {
+          "t": "RPC primitives ที่สร้างอยู่บน External Data Representation (XDR) protocol",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'This independence is achieved through the use of RPC primitives built on top of an External Data Representation (XDR) protocol'"
+        },
+        {
+          "t": "การจำกัดให้ใช้ได้เฉพาะบน Ethernet เท่านั้น",
+          "why": "ผิด — สไลด์ระบุว่าใช้ Ethernet หรือ network อื่นก็ได้ ไม่ได้จำกัดเฉพาะ Ethernet"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 ตัวอย่างการ Mount และ Cascading Mounts</h3>
+<p>สไลด์ยกตัวอย่างสามไฟล์ซิสเทมที่เริ่มต้นเป็น<strong>อิสระต่อกัน</strong>:</p>
+<ul>
+  <li><strong>U:</strong> มีโครงสร้าง <code>usr</code> → <code>local</code></li>
+  <li><strong>S1:</strong> มีโครงสร้าง <code>usr</code> → <code>shared</code> → <code>dir1</code></li>
+  <li><strong>S2:</strong> มีโครงสร้าง <code>usr</code> → <code>dir2</code></li>
+</ul>
+<figure>
+<svg viewBox="0 0 720 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="threeTitle threeDesc">
+<title id="threeTitle">สามไฟล์ซิสเทมอิสระก่อน mount: U:, S1:, S2:</title>
+<desc id="threeDesc">U: มี usr แล้ว local (มี subtree ของตัวเอง); S1: มี usr แล้ว shared และภายใน subtree ของ shared มี dir1; S2: มี usr แล้ว dir2 ทั้งสามต้นแยกจากกันสิ้นเชิง สีของ subtree ใช้ระบุที่มาเมื่อ mount ในภาพถัดไป</desc>
+<g font-size="13" fill="var(--fg)" stroke="var(--line)" stroke-width="2">
+<text x="85" y="30" stroke="none" font-weight="700" font-style="italic">U:</text>
+<path d="M110 40 L75 90"/>
+<path d="M110 40 L137 89"/>
+<circle cx="140" cy="94" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="152" y="98" stroke="none" font-style="italic">usr</text>
+<path d="M143 100 L167 141"/>
+<polygon points="170,152 135,215 205,215" fill="var(--bg-soft)" stroke="var(--line)"/>
+<circle cx="170" cy="146" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="182" y="150" stroke="none" font-style="italic">local</text>
+<text x="170" y="207" stroke="none" font-size="10" text-anchor="middle" fill="var(--fg)">เนื้อหาเดิม</text>
+<text x="305" y="30" stroke="none" font-weight="700" font-style="italic">S1:</text>
+<path d="M330 40 L295 90"/>
+<path d="M330 40 L357 89"/>
+<circle cx="360" cy="94" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="372" y="98" stroke="none" font-style="italic">usr</text>
+<path d="M363 100 L387 141"/>
+<polygon points="390,152 355,215 425,215" fill="var(--warn-bg)" stroke="var(--warn)"/>
+<circle cx="390" cy="146" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="402" y="150" stroke="none" font-style="italic">shared</text>
+<text x="390" y="207" stroke="none" font-size="10" text-anchor="middle" fill="var(--fg)">shared</text>
+<polygon points="425,221 390,280 460,280" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<circle cx="425" cy="215" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="437" y="219" stroke="none" font-style="italic">dir1</text>
+<text x="425" y="272" stroke="none" font-size="10" text-anchor="middle" fill="var(--fg)">dir1</text>
+<text x="535" y="30" stroke="none" font-weight="700" font-style="italic">S2:</text>
+<path d="M560 40 L525 90"/>
+<path d="M560 40 L587 89"/>
+<circle cx="590" cy="94" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="602" y="98" stroke="none" font-style="italic">usr</text>
+<path d="M593 100 L617 141"/>
+<polygon points="620,152 585,215 655,215" fill="var(--info)" stroke="var(--info)"/>
+<circle cx="620" cy="146" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="632" y="150" stroke="none" font-style="italic">dir2</text>
+<text x="620" y="207" stroke="none" font-size="10" text-anchor="middle" fill="var(--bg)">dir2</text>
+</g>
+</svg>
+<figcaption>สามไฟล์ซิสเทมอิสระก่อน mount: U:, S1:, S2: แต่ละอันมีโครงสร้างของตัวเอง ยังไม่เกี่ยวข้องกัน · สไลด์ 15.19</figcaption>
+</figure>
+<p>เมื่อนำมา <strong>mount</strong> จริง สไลด์แสดงสองกรณีเทียบกัน:</p>
+<ul>
+  <li><strong>(a) Mounts</strong> — เครื่อง <code>U:</code> mount <code>S1:/usr/shared</code> ทับ <code>U:/usr/local</code> ผลคือ subtree ใต้ <code>local</code> ถูกแทนด้วยเนื้อหาของ <code>shared</code> (ลายตารางในสไลด์) รวมถึง <code>dir1</code> ของ S1 ด้วย ผู้ใช้บน U: จึงเข้าถึง <code>dir1</code> ได้ที่ <code>/usr/local/dir1</code> ส่วนเนื้อหาเดิมของ <code>local</code> (สีเทา) ถูกบังไว้</li>
+  <li><strong>(b) Cascading mounts</strong> — ต่อจาก (a) mount <code>S2:/usr/dir2</code> ทับ <code>U:/usr/local/dir1</code> ซึ่งตัวมันเอง<strong>อยู่ใน file system ที่ mount มาจากเครื่องอื่นแล้ว</strong> ใต้ <code>dir1</code> จึงกลายเป็นเนื้อหาของ <code>dir2</code> (สีดำทึบในสไลด์) — คือ mount ซ้อนทับบน mount (cascade) ได้</li>
+</ul>
+<div class="box warn"><p class="box-t"><span class="ico">⚠️</span> สไลด์ 15.20 มีแต่ภาพ ไม่ได้เขียนว่า mount อะไรทับอะไร</p><p>สไลด์ 15.19–15.20 ไม่มีข้อความบอกว่า directory ใดถูก mount ทับที่ใด คำอธิบายข้างบนอ่านจาก<strong>ลวดลายของ subtree</strong>: ใต้ <code>local</code> ใน (a) เป็นลายตารางเหมือน subtree ของ <code>S1:/usr/shared</code> (ไม่ใช่สีเทาของ local เดิม) และใต้ <code>dir1</code> ใน (b) เป็นสีดำทึบเหมือน <code>S2:/usr/dir2</code> ซึ่งตรงกับคำอธิบายของภาพนี้ในตำรา Silberschatz</p>
+<p>แม้ทั้ง (a) และ (b) จะมีโหนด <code>dir1</code> อยู่ใต้ <code>local</code> ก็อย่าอ่านว่าเป็นการ mount <code>dir1</code> ของ S1 ทับ <code>local/dir1</code> ตรงๆ ในภาพข้างล่างใช้สีแทนลวดลายในสไลด์ และเขียนที่มา (S1 shared / S1 dir1 / S2 dir2) ไว้ในสามเหลี่ยมแต่ละอัน</p></div>
+<figure>
+<svg viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cascTitle cascDesc">
+<title id="cascTitle">Mounts เทียบกับ Cascading mounts บนเครื่อง U:</title>
+<desc id="cascDesc">(a) mount S1:/usr/shared ทับ U:/usr/local ทำให้ใต้ local กลายเป็นเนื้อหาของ shared รวมถึง dir1 ของ S1 (b) cascading mounts: ต่อจาก (a) mount S2:/usr/dir2 ทับ U:/usr/local/dir1 ซึ่งตัวมันเองมาจาก remote mount อยู่แล้ว ใต้ dir1 จึงกลายเป็นเนื้อหาของ dir2</desc>
+<g font-size="13" fill="var(--fg)" stroke="var(--line)" stroke-width="2">
+<text x="180" y="12" stroke="none" font-weight="700" text-anchor="middle">(a) Mounts</text>
+<text x="95" y="30" stroke="none" font-weight="700" font-style="italic">U:</text>
+<path d="M120 40 L85 90"/>
+<path d="M120 40 L147 89"/>
+<circle cx="150" cy="94" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="162" y="98" stroke="none" font-style="italic">usr</text>
+<path d="M153 100 L177 141"/>
+<polygon points="180,152 145,215 215,215" fill="var(--warn-bg)" stroke="var(--warn)"/>
+<circle cx="180" cy="146" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="192" y="150" stroke="none" font-style="italic">local</text>
+<text x="180" y="207" stroke="none" font-size="10" text-anchor="middle" fill="var(--fg)">S1: shared</text>
+<polygon points="215,221 180,280 250,280" fill="var(--accent-soft)" stroke="var(--accent)"/>
+<circle cx="215" cy="215" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="227" y="219" stroke="none" font-style="italic">dir1</text>
+<text x="215" y="272" stroke="none" font-size="10" text-anchor="middle" fill="var(--fg)">S1: dir1</text>
+<text x="540" y="12" stroke="none" font-weight="700" text-anchor="middle">(b) Cascading mounts</text>
+<text x="455" y="30" stroke="none" font-weight="700" font-style="italic">U:</text>
+<path d="M480 40 L445 90"/>
+<path d="M480 40 L507 89"/>
+<circle cx="510" cy="94" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="522" y="98" stroke="none" font-style="italic">usr</text>
+<path d="M513 100 L537 141"/>
+<polygon points="540,152 505,215 575,215" fill="var(--warn-bg)" stroke="var(--warn)"/>
+<circle cx="540" cy="146" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="552" y="150" stroke="none" font-style="italic">local</text>
+<text x="540" y="207" stroke="none" font-size="10" text-anchor="middle" fill="var(--fg)">S1: shared</text>
+<polygon points="575,221 540,280 610,280" fill="var(--info)" stroke="var(--info)"/>
+<circle cx="575" cy="215" r="6" fill="var(--info-bg)" stroke="var(--info)"/>
+<text x="587" y="219" stroke="none" font-style="italic">dir1</text>
+<text x="575" y="272" stroke="none" font-size="10" text-anchor="middle" fill="var(--bg)">S2: dir2</text>
+<text x="180" y="305" stroke="none" font-size="12" text-anchor="middle">mount S1:/usr/shared ทับ U:/usr/local</text>
+<text x="540" y="305" stroke="none" font-size="12" text-anchor="middle">ต่อจาก (a): mount S2:/usr/dir2</text>
+<text x="540" y="323" stroke="none" font-size="12" text-anchor="middle">ทับ U:/usr/local/dir1 (ซึ่งเป็น remote mount อยู่แล้ว)</text>
+</g>
+</svg>
+<figcaption>(a) mount S1:/usr/shared ทับ U:/usr/local ทำให้เห็น dir1 ของ S1 ที่ /usr/local/dir1; (b) cascading mounts: mount S2:/usr/dir2 ทับ /usr/local/dir1 ที่มาจาก remote mount อยู่แล้ว — mount ซ้อนบน mount · สไลด์ 15.20</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตัวอย่างการ mount ของ NFS",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ก่อน mount ตามตัวอย่างในสไลด์ S1: มีโครงสร้างอย่างไร?",
+      "options": [
+        {
+          "t": "usr → local",
+          "why": "ผิด — นี่คือโครงสร้างของ U: ไม่ใช่ S1:"
+        },
+        {
+          "t": "usr → shared → dir1",
+          "why": "ถูกต้อง — ตรงกับภาพในสไลด์: S1: มี usr แล้วแตกไปที่ shared แล้วมี dir1 อยู่ข้างใน"
+        },
+        {
+          "t": "usr → dir2",
+          "why": "ผิด — นี่คือโครงสร้างของ S2: ไม่ใช่ S1:"
+        },
+        {
+          "t": "usr → dir1 → shared",
+          "why": "ผิด — สลับลำดับผิด ตามภาพคือ shared อยู่ก่อน dir1 ไม่ใช่กลับกัน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "cascading mounts หมายถึงการ mount file system ระยะไกลทับ directory ที่ตัวมันเองอยู่ใน file system ที่ถูก mount มาจากเครื่องอื่นแล้ว (mount ซ้อนบน mount)",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ในภาพ (b) หลังจาก S1:/usr/shared ถูก mount ทับ U:/usr/local แล้ว ก็ mount S2:/usr/dir2 ทับ /usr/local/dir1 ซึ่งมาจาก S1 อีกชั้นหนึ่ง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ภาพ (b) cascading mounts แสดงความหมายนี้จริง: dir2 ของ S2 ถูก mount ทับ dir1 ที่มาจาก remote mount ของ S1 อยู่ก่อนแล้ว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 NFS Mount Protocol</h3>
+<p>NFS Mount Protocol ทำหน้าที่ <strong>สร้าง logical connection เริ่มต้น</strong> ระหว่าง server กับ client:</p>
+<ol>
+  <li>Mount operation ระบุ <strong>ชื่อ remote directory</strong> ที่จะ mount และ <strong>ชื่อ server machine</strong> ที่เก็บมันไว้</li>
+  <li>Mount request ถูก map เป็น RPC ที่สอดคล้อง แล้วส่งต่อไปยัง <strong>mount server</strong> ที่รันอยู่บน server machine นั้น</li>
+  <li>Server มี <strong>export list</strong> — ระบุ local file system ที่ server ยอม export ให้ mount ได้ พร้อมชื่อเครื่องที่ได้รับอนุญาตให้ mount</li>
+  <li>เมื่อ mount request ตรงกับ export list แล้ว server จะคืน <strong>file handle</strong> กลับมา ซึ่งเป็น key สำหรับการเข้าถึงครั้งต่อๆ ไป</li>
+</ol>
+<p><strong>File handle</strong> ประกอบด้วย <strong>file-system identifier</strong> และ <strong>inode number</strong> ที่ใช้ระบุ mounted directory ภายใน exported file system นั้น</p>
+<p>ข้อสังเกตสำคัญ: <strong>mount operation เปลี่ยนแค่มุมมองของ user</strong> (client) เท่านั้น <strong>ไม่กระทบฝั่ง server</strong> เลย</p>
+
+<h3 id="s5-5">5.5 NFS Protocol: Operations และ Stateless Server</h3>
+<p>NFS Protocol ให้ชุด remote procedure call (RPC) สำหรับ remote file operations ครอบคลุม:</p>
+<ul>
+  <li>searching หาไฟล์ภายใน directory</li>
+  <li>reading ชุด directory entries</li>
+  <li>manipulating links และ directories</li>
+  <li>accessing file attributes</li>
+  <li>reading และ writing files</li>
+</ul>
+<p>คุณสมบัติสำคัญที่สุดของ NFS server (เวอร์ชันดั้งเดิม) คือ <strong>stateless</strong> — ทุก request ต้องให้ argument ครบชุดในตัวมันเอง server <u>ไม่จำสถานะ</u>ของ request ก่อนหน้าไว้เลย (ส่วน NFS V4 ที่ใหม่กว่าจะเป็น stateful แต่ใช้น้อยกว่ามาก และมีความต่างค่อนข้างเยอะ)</p>
+<ul>
+  <li><strong>Modified data ต้อง commit ไปยัง disk ของ server ก่อน</strong> ที่ผลลัพธ์จะถูกส่งกลับไปยัง client — นี่ทำให้<strong>เสียประโยชน์ของการ caching</strong>ไปบางส่วน เพราะต้องรอเขียนจริงก่อนตอบกลับเสมอ</li>
+  <li><strong>NFS protocol ไม่มี concurrency-control mechanism</strong> ในตัว — การจัดการการเข้าถึงพร้อมกันต้องอาศัยกลไกอื่นเสริม</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม stateless ถึงสำคัญ (นอกสไลด์)</p>
+  <p>ลองนึกภาพพนักงานเสิร์ฟที่<u>จำไม่ได้เลยว่าคุณสั่งอะไรไปก่อนหน้า</u> — ทุกครั้งที่คุณขออะไรเพิ่ม คุณต้องบอกรายละเอียดครบทุกอย่างใหม่ (โต๊ะไหน สั่งอะไร) ฟังดูไม่สะดวก แต่ข้อดีคือถ้าพนักงานคนนั้นลาออกกะทันหัน (server ล่ม) พนักงานคนใหม่ (server ที่ restart แล้ว) ก็รับช่วงต่อได้ทันทีโดยไม่ต้องมานั่งงงว่าลูกค้าแต่ละโต๊ะสั่งอะไรค้างไว้ นี่คือข้อดีหลักของการออกแบบ stateless server</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: NFS Mount Protocol และ NFS Protocol",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "file handle ที่ server ส่งกลับมาหลัง mount request ผ่าน export list แล้ว ประกอบด้วยอะไรบ้าง?",
+      "options": [
+        {
+          "t": "file-system identifier และ inode number ที่ระบุ mounted directory ภายใน exported file system",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'File handle – a file-system identifier, and an inode number to identify the mounted directory within the exported file system'"
+        },
+        {
+          "t": "username และ password ของผู้ใช้ที่ขอ mount",
+          "why": "ผิด — ไม่ใช่ข้อมูลที่ file handle เก็บ นี่คือข้อมูล authentication คนละส่วนกัน"
+        },
+        {
+          "t": "ขนาดไฟล์ทั้งหมดในระบบและเวลาที่เหลือของ session",
+          "why": "ผิด — ไม่ตรงกับนิยามของ file handle ในสไลด์"
+        },
+        {
+          "t": "รายชื่อ RPC ทั้งหมดที่เคยเรียกมาก่อนหน้านี้",
+          "why": "ผิด — ขัดกับหลักการ stateless ของ NFS server ที่ไม่เก็บ history ของ request ไว้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ mount operation ของ NFS มีผลกระทบต่อมุมมองของทั้ง client และ server เท่าๆ กัน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุชัดว่า 'The mount operation changes only the user's view and does not affect the server side'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — mount operation เปลี่ยนแค่มุมมองฝั่ง user/client เท่านั้น ไม่กระทบฝั่ง server เลยตามสไลด์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นการทำงานที่ NFS protocol รองรับผ่าน RPC ตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "searching หาไฟล์ภายใน directory",
+          "why": "ถูกต้อง — อยู่ในรายการ operations ที่สไลด์ระบุ"
+        },
+        {
+          "t": "accessing file attributes",
+          "why": "ถูกต้อง — อยู่ในรายการ operations ที่สไลด์ระบุ"
+        },
+        {
+          "t": "การคำนวณ checksum ของทั้ง volume โดยอัตโนมัติทุกคืน",
+          "why": "ผิด — ไม่ใช่ operation ที่สไลด์กล่าวถึงในหัวข้อ NFS protocol นี้"
+        },
+        {
+          "t": "reading และ writing files",
+          "why": "ถูกต้อง — อยู่ในรายการ operations ที่สไลด์ระบุ"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "NFS protocol เวอร์ชันดั้งเดิม (ที่สไลด์อธิบายเป็นหลัก) มีกลไก concurrency-control ในตัวเองอยู่แล้ว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุชัดว่า 'The NFS protocol does not provide concurrency-control mechanisms'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — NFS protocol ไม่มี concurrency-control mechanism ในตัวตามสไลด์ ต้องอาศัยกลไกอื่นเสริมถ้าต้องการ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อ 5</p><ul>
+<li>NFS เป็นทั้ง implementation และ spec สำหรับเข้าถึง remote file ข้าม LAN/WAN โดยใช้ UDP/IP หรือ TCP/IP ก็ได้</li>
+<li>การ mount ต้องระบุ host name เอง (non-transparent) แต่หลังจากนั้นการเข้าถึงไฟล์ transparent เต็มรูปแบบ; mount point ซ้อนกันได้แบบ cascading mount</li>
+<li>NFS Mount Protocol สร้าง connection เริ่มต้นและคืน file handle ผ่าน export list; NFS Protocol ให้ RPC สำหรับ operation ต่างๆ โดย server เป็น stateless และไม่มี concurrency control ในตัว</li>
+</ul></div>
+
+<h2 id="s6"><span class="num">6.</span> NFS: สถาปัตยกรรมสามชั้น การแปลง Path Name และการ Cache</h2>
+<div class="box goals"><p class="box-t"><span class="ico">🎯</span> เป้าหมายหัวข้อนี้</p><p>เข้าใจสถาปัตยกรรม 3 ชั้นของ NFS, ดูภาพรวม schematic การทำงานฝั่ง client/server, วิธีแปลง path name เป็น vnode ทีละส่วน และกลไก caching ที่ NFS ใช้เพื่อ performance</p></div>
+<p class="srcline">หัวข้อนี้เรียบเรียงจากสไลด์หน้า 23–26</p>
+
+<h3 id="s6-1">6.1 สามชั้นสถาปัตยกรรมของ NFS</h3>
+<p>สถาปัตยกรรมของ NFS แบ่งเป็น 3 ชั้นหลัก:</p>
+<ol>
+  <li><strong>UNIX file-system interface</strong> — อยู่บนพื้นฐานของ <code>open</code>, <code>read</code>, <code>write</code>, <code>close</code> calls และ <strong>file descriptors</strong></li>
+  <li><strong>Virtual File System (VFS) layer</strong> — แยกไฟล์ local ออกจาก remote และไฟล์ local ก็ยังถูกแยกย่อยตาม file-system type อีกชั้นหนึ่ง
+    <ul>
+      <li>VFS จะเรียก <strong>fs-specific operations</strong> เพื่อจัดการ local request ตาม fs type ของมัน</li>
+      <li>และเรียก <strong>NFS protocol procedures</strong> สำหรับ remote request</li>
+    </ul>
+  </li>
+  <li><strong>NFS service layer</strong> — เป็นชั้นล่างสุดของสถาปัตยกรรม ทำหน้าที่ <strong>implement NFS protocol</strong> โดยตรง</li>
+</ol>
+<p>ภาพรวมทั้งฝั่ง client และ server แสดงอยู่ในแผนภาพต่อไปนี้:</p>
+<figure>
+<svg viewBox="0 0 900 420" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="schemTitle schemDesc">
+<title id="schemTitle">Schematic view ของสถาปัตยกรรม NFS ฝั่ง client และ server</title>
+<desc id="schemDesc">ฝั่ง client: system-calls interface ต่อ VFS interface แตกเป็น other types of fs, UNIX file system ที่ต่อ disk, และ NFS client ที่ต่อ RPC/XDR แล้วออก network; ฝั่ง server: network เข้า RPC/XDR แล้วเข้า NFS server แล้วเข้า VFS interface แล้วเข้า UNIX file system ที่ต่อ disk</desc>
+<g font-size="12" fill="var(--fg)">
+<rect x="10" y="10" width="430" height="30" fill="var(--bg-soft)" stroke="none"/>
+<text x="225" y="30" text-anchor="middle" font-weight="700">client</text>
+<rect x="460" y="10" width="430" height="30" fill="var(--bg-soft)" stroke="none"/>
+<text x="675" y="30" text-anchor="middle" font-weight="700">server</text>
+
+<rect x="120" y="55" width="200" height="36" rx="4" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="220" y="78" text-anchor="middle">system-calls interface</text>
+<path d="M220 91 L220 118" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+<rect x="120" y="118" width="200" height="36" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="220" y="141" text-anchor="middle">VFS interface</text>
+<path d="M220 154 L220 172 M65 172 L340 172" stroke="var(--line)" stroke-width="2" fill="none"/>
+<path d="M65 172 L65 190" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+<path d="M220 172 L220 190" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+<path d="M340 172 L340 190" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+
+<rect x="10" y="190" width="110" height="42" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="65" y="208" text-anchor="middle" font-size="11">other types of</text>
+<text x="65" y="222" text-anchor="middle" font-size="11">file systems</text>
+<rect x="165" y="190" width="110" height="42" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="220" y="216" text-anchor="middle">UNIX file system</text>
+<rect x="290" y="190" width="100" height="42" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2"/>
+<text x="340" y="216" text-anchor="middle">NFS client</text>
+
+<path d="M220 232 L220 265" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+<ellipse cx="220" cy="280" rx="34" ry="14" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="220" y="284" text-anchor="middle" font-size="12">disk</text>
+
+<path d="M340 232 L340 265" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+<rect x="290" y="265" width="100" height="34" rx="4" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="340" y="286" text-anchor="middle" font-size="11">RPC/XDR</text>
+<path d="M340 299 L340 335" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+
+<rect x="290" y="335" width="325" height="34" rx="4" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="452" y="356" text-anchor="middle">network</text>
+
+<path d="M565 335 L565 299" stroke="var(--line)" stroke-width="2" fill="none" marker-end="url(#sArr)"/>
+<rect x="515" y="265" width="100" height="34" rx="4" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="565" y="286" text-anchor="middle" font-size="11">RPC/XDR</text>
+<path d="M565 265 L565 232" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+<rect x="515" y="190" width="100" height="42" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2"/>
+<text x="565" y="216" text-anchor="middle">NFS server</text>
+<path d="M565 190 L565 136 L620 136" stroke="var(--line)" stroke-width="2" fill="none" marker-end="url(#sArr)"/>
+<rect x="620" y="118" width="200" height="36" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="720" y="141" text-anchor="middle">VFS interface</text>
+<path d="M720 154 L720 190" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+<rect x="665" y="190" width="110" height="42" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="720" y="216" text-anchor="middle">UNIX file system</text>
+<path d="M720 232 L720 265" stroke="var(--line)" stroke-width="2" marker-end="url(#sArr)"/>
+<ellipse cx="720" cy="280" rx="34" ry="14" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="720" y="284" text-anchor="middle" font-size="12">disk</text>
+</g>
+<defs><marker id="sArr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0L6 3L0 6" fill="var(--line)"/></marker></defs>
+</svg>
+<figcaption>ฝั่ง client: system-calls interface → VFS interface → แตกเป็น local fs อื่นๆ, UNIX file system (ต่อ disk) หรือ NFS client (ต่อ RPC/XDR → network); ฝั่ง server: network → RPC/XDR → NFS server → VFS interface → UNIX file system → disk · สไลด์ 15.24</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: สถาปัตยกรรม 3 ชั้นของ NFS",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ชั้นใดของสถาปัตยกรรม NFS ที่ทำหน้าที่แยกไฟล์ local ออกจาก remote และเรียก NFS protocol procedures สำหรับ remote request?",
+      "options": [
+        {
+          "t": "UNIX file-system interface",
+          "why": "ผิด — ชั้นนี้เป็นแค่ interface ระดับ open/read/write/close และ file descriptor เท่านั้น ไม่ได้ทำหน้าที่แยก local/remote"
+        },
+        {
+          "t": "NFS service layer",
+          "why": "ผิด — ชั้นนี้เป็นชั้นล่างสุดที่ implement NFS protocol โดยตรง ไม่ใช่ชั้นที่แยก local/remote"
+        },
+        {
+          "t": "Virtual File System (VFS) layer",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'VFS layer – distinguishes local files from remote ones... Calls the NFS protocol procedures for remote requests'"
+        },
+        {
+          "t": "RPC/XDR layer",
+          "why": "ผิด — RPC/XDR เป็นกลไกที่ทำให้ NFS protocol เป็นอิสระจาก media ไม่ใช่หนึ่งในสามชั้นสถาปัตยกรรมที่สไลด์ระบุ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามภาพ schematic ฝั่ง client การเรียกไฟล์ local ผ่าน UNIX file system จะต่อไปยัง disk โดยตรง ในขณะที่การเรียกผ่าน NFS client จะต่อไปยัง RPC/XDR แล้วออก network แทน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตรงกับภาพ schematic: UNIX file system → disk (ทาง local) ส่วน NFS client → RPC/XDR → network (ทาง remote)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ภาพ schematic แสดงเส้นทางตรงนี้ถูกต้องแล้วตามที่อธิบาย ทั้งสองเส้นทางแยกกันชัดเจน"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 NFS Path-Name Translation และ DNLC</h3>
+<p>การแปลง path name (เช่น <code>/export/home/boom/notes.txt</code>) เป็นไฟล์จริงบน remote server ทำได้โดย:</p>
+<ul>
+  <li>แบ่ง path เป็น <strong>component names</strong> ทีละส่วน (เช่น <code>export</code>, <code>home</code>, <code>boom</code>, <code>notes.txt</code>)</li>
+  <li>เรียก <strong>NFS lookup call แยกต่างหาก</strong> สำหรับ<strong>ทุกคู่</strong>ของ (component name, directory vnode) — คือต้อง lookup ทีละขั้นไปเรื่อยๆ จนถึงปลายทาง</li>
+</ul>
+<p>เพื่อให้ lookup เร็วขึ้น (ไม่ต้องถาม server ซ้ำทุกครั้ง) client จะมี <strong>directory name lookup cache (DNLC)</strong> ที่เก็บ vnode ของ remote directory names เอาไว้</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>การ lookup ทีละ component เหมือน<u>การถามทางทีละแยก</u> — จะไปที่ <code>/export/home/boom</code> ต้องถามทางแยกแรกว่า "export อยู่ไหน" ก่อน พอถึงแยกนั้นแล้วค่อยถามต่อว่า "home อยู่ไหน" ไปเรื่อยๆ ไม่ใช่ถามทีเดียวจบ ส่วน DNLC ก็เหมือน<u>โน้ตที่คุณจดทางที่เคยถามไว้แล้ว</u> — ครั้งหน้าถ้าจะไปทางเดิมก็ไม่ต้องถามใหม่ ดูโน้ตแล้วเดินตรงไปได้เลย</p>
+</div>
+
+<h3 id="s6-3">6.3 NFS Remote Operations และกลไก Caching</h3>
+<p>NFS มี <strong>correspondence เกือบ 1:1</strong> ระหว่าง UNIX system call ปกติกับ NFS protocol RPC — <u>ยกเว้น</u>การเปิด/ปิดไฟล์ (open/close) ที่ไม่มี RPC ตรงๆ แบบนั้น (เพราะ server เป็น stateless ไม่ต้องมีสถานะ "เปิดไฟล์ค้างไว้")</p>
+<p>แม้ NFS จะยึด <strong>remote-service paradigm</strong> เป็นหลัก แต่ก็ยังใช้ <strong>buffering และ caching</strong> เพื่อประสิทธิภาพ โดยแบ่งเป็นสองส่วน:</p>
+<ul>
+  <li><strong>File-blocks cache</strong> — ตอนเปิดไฟล์ kernel จะเช็คกับ remote server ว่าควร fetch attribute ใหม่ หรือ revalidate cached attribute ที่มีอยู่ cached file blocks จะถูกใช้<strong>ก็ต่อเมื่อ</strong> cached attributes ที่ตรงกันยัง up to date เท่านั้น</li>
+  <li><strong>File-attribute cache</strong> — attribute cache จะถูกอัปเดตทุกครั้งที่ attribute ใหม่มาถึงจาก server</li>
+</ul>
+<p>อีกข้อที่สไลด์ระบุ: <strong>client จะไม่ free delayed-write blocks</strong> จนกว่า server จะยืนยันว่าข้อมูลถูกเขียนลง disk จริงแล้ว — ป้องกันไม่ให้ client ทิ้งข้อมูลก่อนที่จะมั่นใจว่า server เก็บสำเร็จ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Path-name translation และ caching",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "การแปลง path name เป็นไฟล์จริงบน NFS ทำอย่างไรตามสไลด์?",
+      "options": [
+        {
+          "t": "ส่ง path ทั้งเส้นทางเดียวไปให้ server แปลให้ครบในครั้งเดียว",
+          "why": "ผิด — สไลด์ระบุว่าต้องแบ่งเป็น component name แล้วเรียก lookup call แยกทีละคู่ ไม่ใช่ส่งทีเดียวจบ"
+        },
+        {
+          "t": "แบ่ง path เป็น component names แล้วเรียก NFS lookup call แยกสำหรับทุกคู่ของ component name และ directory vnode",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Performed by breaking the path into component names and performing a separate NFS lookup call for every pair of component name and directory vnode'"
+        },
+        {
+          "t": "ใช้ DNS แปลง path name โดยตรงเหมือนแปลง host name",
+          "why": "ผิด — DNS ใช้แปลง host-name เป็น network-address (หัวข้อ 4.3) ไม่เกี่ยวกับการแปลง path name ภายใน NFS"
+        },
+        {
+          "t": "client ต้องขอ user เพิ่มพิมพ์ path เต็มใหม่ทุกครั้งที่ cache หมดอายุ",
+          "why": "ผิด — ไม่มีขั้นตอนเช่นนี้ในสไลด์ DNLC ทำหน้าที่ cache แทนการถามซ้ำอยู่แล้ว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "cached file blocks ของ NFS จะถูกใช้ได้ก็ต่อเมื่อ cached attributes ที่เกี่ยวข้องยัง up to date เท่านั้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Cached file blocks are used only if the corresponding cached attributes are up to date'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุเงื่อนไขนี้ชัดเจนว่าต้องใช้ attribute ที่ up to date เท่านั้นจึงจะใช้ cached blocks ได้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ทำไม client ถึงไม่ free delayed-write blocks ทันทีหลังส่งข้อมูลไปให้ server?",
+      "options": [
+        {
+          "t": "เพราะต้องรอให้ผู้ใช้กดยืนยันด้วยตัวเองก่อนทุกครั้ง",
+          "why": "ผิด — ไม่มีขั้นตอนที่ต้องให้ผู้ใช้ยืนยันด้วยตนเองตามสไลด์"
+        },
+        {
+          "t": "เพราะ client ต้องรอ server ยืนยันว่าข้อมูลถูกเขียนลง disk จริงแล้วก่อน",
+          "why": "ถูกต้อง — ตรงกับสไลด์: 'Clients do not free delayed-write blocks until the server confirms that the data have been written to disk'"
+        },
+        {
+          "t": "เพราะ block เหล่านั้นถูกใช้แสดงผล progress bar ของการอัปโหลด",
+          "why": "ผิด — ไม่ใช่เหตุผลที่สไลด์อธิบาย"
+        },
+        {
+          "t": "เพราะระบบต้องเก็บไว้เผื่อ rollback แบบ version control",
+          "why": "ผิด — NFS แบบดั้งเดิมไม่มีกลไก version control เช่นนี้ตามที่สไลด์อธิบาย"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap"><p class="box-t"><span class="ico">📌</span> สรุปหัวข้อ 6</p><ul>
+<li>NFS มี 3 ชั้น: UNIX file-system interface, VFS layer (แยก local/remote), NFS service layer (implement protocol) และภาพ schematic แสดงเส้นทาง client→network→server ครบวงจร</li>
+<li>Path-name translation ทำทีละ component ผ่าน lookup call แยก โดยมี DNLC ช่วยให้เร็วขึ้น</li>
+<li>NFS ใช้ file-blocks cache และ file-attribute cache เพื่อ performance และไม่ free delayed-write block จนกว่า server ยืนยันการเขียนสำเร็จ</li>
+</ul></div>
+
+<h2 id="final"><span class="num">📝</span> แบบฝึกหัดท้ายบท</h2>
+<p>ทบทวนภาพรวมทั้งบทที่ 15 — ตั้งแต่การจัดโครงสร้าง storage, การ mount, VFS, ไปจนถึงสถาปัตยกรรมและโพรโทคอลของ NFS</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: File System Internals",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "สมมติเครื่องหนึ่งมี storage device 2 ตัว แต่ละตัวถูกแบ่งเป็น 2 partition และแต่ละ partition format เป็น file system คนละชนิด ข้อใดสอดคล้องกับแนวคิดในบทนี้มากที่สุด?",
+      "options": [
+        {
+          "t": "เป็นไปไม่ได้ เพราะเครื่องหนึ่งใช้ได้แค่ file system ชนิดเดียวเท่านั้น",
+          "why": "ผิด — ขัดกับตัวอย่าง Solaris ในหัวข้อ 1.2 ที่แสดงว่าเครื่องเดียวใช้ fs ได้หลายชนิดพร้อมกันจริง"
+        },
+        {
+          "t": "เป็นไปได้ก็ต่อเมื่อทุก partition อยู่ใน storage device เดียวกันเท่านั้น",
+          "why": "ผิด — ไม่มีข้อจำกัดเช่นนี้ในสไลด์ volume ยังข้าม storage device ได้ด้วยซ้ำ (ดูตัวอย่าง volume 3 ในหัวข้อ 1.1)"
+        },
+        {
+          "t": "เป็นไปได้ตามปกติ เพราะแต่ละ partition/volume สามารถ format เป็น file system คนละชนิดกันได้อย่างอิสระ",
+          "why": "ถูกต้อง — ตรงกับหัวข้อ 1.1–1.2 ที่ partition หนึ่งเก็บ volume ที่ format เป็น fs ได้อิสระ และตัวอย่าง Solaris ก็ยืนยันว่าเครื่องเดียวใช้ fs หลายชนิดพร้อมกันได้จริง"
+        },
+        {
+          "t": "เป็นไปได้เฉพาะเมื่อใช้ NFS เชื่อมทุก partition เข้าด้วยกันเท่านั้น",
+          "why": "ผิด — NFS เป็นเรื่องการแชร์ไฟล์ข้ามเครือข่าย ไม่เกี่ยวกับการที่ partition ภายในเครื่องเดียวกันจะ format เป็น fs ต่างชนิดกันได้"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "raw partition สามารถ mount แล้วเข้าถึงผ่าน directory/file ตามปกติได้ทันทีเหมือน cooked partition",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — raw partition เป็นแค่ลำดับ block เปล่าไม่มี file system เลย จึงไม่มีโครงสร้าง directory/file ให้เข้าถึงแบบปกติ ต้องอาศัยโปรแกรมพิเศษที่จัดการ block โดยตรง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — raw partition ไม่มี file system จึงเข้าถึงแบบ directory/file ปกติไม่ได้ ต่างจาก cooked partition ที่มี fs พร้อมใช้แล้ว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นหน้าที่ของ Virtual File System (VFS) ตามที่อธิบายในบทนี้? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ให้ system call interface เดียวกันใช้ได้กับ file system หลายชนิด",
+          "why": "ถูกต้อง — ตรงกับหัวข้อ 3.2"
+        },
+        {
+          "t": "implement vnode ที่เก็บ inode หรือ network file details",
+          "why": "ถูกต้อง — ตรงกับหัวข้อ 3.2"
+        },
+        {
+          "t": "เข้ารหัส (encrypt) ข้อมูลทุกไฟล์ก่อนบันทึกลงดิสก์โดยอัตโนมัติ",
+          "why": "ผิด — ไม่ใช่หน้าที่ของ VFS ตามที่สไลด์อธิบาย เป็นคนละแนวคิดกับ generic operation/dispatch ที่ VFS ทำ"
+        },
+        {
+          "t": "dispatch operation ไปยัง file system implementation routine ที่เหมาะสม",
+          "why": "ถูกต้อง — ตรงกับหัวข้อ 3.2"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "เปรียบเทียบ UNIX semantics กับ session semantics ข้อใดถูกต้อง?",
+      "options": [
+        {
+          "t": "UNIX semantics เห็นการเขียนทันที ส่วน session semantics เห็นเฉพาะตอนไฟล์ถูกปิด (close)",
+          "why": "ถูกต้อง — ตรงกับหัวข้อ 4.4 ที่เปรียบเทียบทั้งสองแบบไว้ชัดเจน"
+        },
+        {
+          "t": "ทั้งสองแบบเห็นการเขียนทันทีเหมือนกันทุกประการ ต่างกันแค่ชื่อเรียก",
+          "why": "ผิด — ขัดกับสไลด์ที่แยกพฤติกรรมชัดเจนว่า session semantics ไม่เห็นการเขียนจนกว่าจะ close"
+        },
+        {
+          "t": "UNIX semantics ใช้กับ Andrew File System เท่านั้น ส่วน session semantics ใช้กับ UNIX เท่านั้น",
+          "why": "ผิด — สลับกัน ตามสไลด์ UNIX semantics คือของ UNIX ทั่วไป ส่วน session semantics คือของ Andrew File System (OpenAFS)"
+        },
+        {
+          "t": "ทั้งสองแบบไม่เกี่ยวข้องกับการแชร์ไฟล์ระหว่างผู้ใช้เลย",
+          "why": "ผิด — ทั้งสองแบบเป็นเกณฑ์ประเมิน file-sharing file system โดยตรงตามหัวข้อ 4.4"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ตามสถาปัตยกรรม NFS ในหัวข้อ 6.1 มีทั้งหมดกี่ชั้นหลัก (major layers)?",
+      "answer": 3,
+      "tol": 0,
+      "unit": "ชั้น",
+      "explain": "สไลด์ระบุ 'Three Major Layers of NFS Architecture' คือ UNIX file-system interface, VFS layer, และ NFS service layer",
+      "wrongHint": "อย่านับ RPC/XDR หรือ network รวมเป็นชั้นสถาปัตยกรรม เพราะสไลด์จัดสามชั้นหลักไว้ชัดเจนแค่ 3 ชั้นเท่านั้น"
+    },
+    {
+      "type": "tf",
+      "q": "NFS server แบบดั้งเดิม (ที่อธิบายในบทนี้เป็นหลัก) เป็นแบบ stateful คือจำสถานะของแต่ละ request ก่อนหน้าไว้ตลอดเวลา",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุชัดว่า 'NFS servers are stateless; each request has to provide a full set of arguments' ส่วน NFS V4 ที่เป็น stateful นั้นใหม่กว่าและใช้น้อยกว่ามาก"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — NFS server แบบดั้งเดิมเป็น stateless ทุก request ต้องให้ argument ครบชุดในตัวเอง ไม่พึ่งพาสถานะที่จำไว้จาก request ก่อนหน้า"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+</div></main>
+</div>
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
