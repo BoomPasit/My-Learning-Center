@@ -7,384 +7,954 @@
 <link rel="stylesheet" href="_shared/style.css">
 </head>
 <body>
-<div id="progress-wrap"><div id="progress"></div></div>
+
+<div id="progress-wrap"><div id="progress"></div>
+</div>
+
 <div class="shell">
+
 <nav id="toc">
 <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
 <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
-<h2 id="toc-title">สารบัญ</h2><ol id="toclist"></ol>
+
+<h2 id="toc-title">สารบัญ</h2>
+<ol id="toclist"></ol>
+
 <div class="toc-meta">สร้างจากสไลด์ 10-datalink-v2.pdf (75 หน้า)<br>วิชา 01204325 Data Communications and Computer Networks<br>อ. Anan Phonphoem, Chaiporn Jaikaeo, Aphirak Jansang, Withawat Tangtrongpairoj<br>ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์</div>
+
 </nav>
+
 <main><div class="wrap">
+
 <h1>บทที่ 10: การควบคุมลิงก์ข้อมูล<br>(Data Link Control)</h1>
+
 <p class="subtitle">จากการหา “ขอบเฟรม” ไปถึงการส่งซ้ำอย่างคุ้มค่า แล้วดูว่า HDLC กับ PPP นำแนวคิดเหล่านี้ไปใช้อย่างไร</p>
+
 <p class="srcline">สร้างจากสไลด์ 10-datalink-v2.pdf 75 หน้า • วิชา 01204325 Data Communications and Computer Networks • Anan Phonphoem, Chaiporn Jaikaeo, Aphirak Jansang, Withawat Tangtrongpairoj • Kasetsart University • อ้างอิง Data Communications and Networking, 5th ed., Behrouz A. Forouzan, McGraw Hill, 2012 • สไลด์ปรับปรุง 2026-09-01</p>
-<div class="box note"><p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียน</p><ul><li>อ่านตามลำดับ และหยุดทำ quiz ท้ายทุกหัวข้อย่อย: ตอบแล้วดูเหตุผลของทุกตัวเลือก</li><li>สัญลักษณ์ <strong>S</strong> คือหมายเลขเฟรมถัดไปที่ผู้ส่งจะส่ง; <strong>R</strong> คือหมายเลขเฟรมถัดไปที่ผู้รับรอ ในแผนภาพที่ระบุเช่นนั้น</li><li>กล่อง <strong>extra</strong> คืออุปมาหรือการคำนวณเสริมที่ผู้เขียนเพิ่มเพื่อช่วยคิด ไม่ได้อ้างว่าอยู่บนสไลด์</li><li>เลข “หน้า PDF” ในแต่ละหัวข้อช่วยไล่กลับไปภาพจริง; เลขสไลด์ที่พิมพ์บนหน้าอาจต่างจากลำดับหน้า PDF เพราะมีสไลด์ที่ไม่อยู่ในไฟล์นี้</li></ul></div>
-<div class="box goals"><p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p><ul><li>อธิบาย framing และทำ byte stuffing / bit stuffing ย้อนกลับได้</li><li>แยก flow control จาก error control และไล่เหตุการณ์เมื่อเฟรม, ACK หายหรือมาช้าได้</li><li>คำนวณ timeout เบื้องต้น, bandwidth–delay product, link utilization และขนาดหน้าต่างได้</li><li>เทียบ Stop-and-Wait, Go-Back-N และ Selective Repeat จากพฤติกรรมจริงของ sender/receiver</li><li>อ่านโครง HDLC และ PPP frame รวมถึงลำดับตั้งลิงก์, ยืนยันตัวตน, ส่ง IP และปิดลิงก์</li></ul></div>
+
+<div class="box note">
+<p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียน</p>
+
+<ul><li>อ่านตามลำดับ และหยุดทำ quiz ท้ายทุกหัวข้อย่อย: ตอบแล้วดูเหตุผลของทุกตัวเลือก</li>
+<li>สัญลักษณ์ <strong>S</strong> คือหมายเลขเฟรมถัดไปที่ผู้ส่งจะส่ง; <strong>R</strong> คือหมายเลขเฟรมถัดไปที่ผู้รับรอ ในแผนภาพที่ระบุเช่นนั้น</li>
+<li>กล่อง <strong>extra</strong> คืออุปมาหรือการคำนวณเสริมที่ผู้เขียนเพิ่มเพื่อช่วยคิด ไม่ได้อ้างว่าอยู่บนสไลด์</li>
+<li>เลข “หน้า PDF” ในแต่ละหัวข้อช่วยไล่กลับไปภาพจริง; เลขสไลด์ที่พิมพ์บนหน้าอาจต่างจากลำดับหน้า PDF เพราะมีสไลด์ที่ไม่อยู่ในไฟล์นี้</li>
+</ul>
+</div>
+
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+
+<ul><li>อธิบาย framing และทำ byte stuffing / bit stuffing ย้อนกลับได้</li>
+<li>แยก flow control จาก error control และไล่เหตุการณ์เมื่อเฟรม, ACK หายหรือมาช้าได้</li>
+<li>คำนวณ timeout เบื้องต้น, bandwidth–delay product, link utilization และขนาดหน้าต่างได้</li>
+<li>เทียบ Stop-and-Wait, Go-Back-N และ Selective Repeat จากพฤติกรรมจริงของ sender/receiver</li>
+<li>อ่านโครง HDLC และ PPP frame รวมถึงลำดับตั้งลิงก์, ยืนยันตัวตน, ส่ง IP และปิดลิงก์</li>
+</ul>
+</div>
 
 <h2 id="s1"><span class="num">1.</span> Framing: เปลี่ยน bit stream ให้เป็นเฟรม</h2>
-<div class="box goals"><p class="box-t">🎯 ในหมวดนี้</p><ul><li>หาขอบเขตเฟรมและแยกส่วนประกอบได้</li><li>อธิบายความต่าง byte-oriented กับ bit-oriented และแก้กรณี payload ชน flag ได้</li></ul></div>
+
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหมวดนี้</p>
+
+<ul><li>หาขอบเขตเฟรมและแยกส่วนประกอบได้</li>
+<li>อธิบายความต่าง byte-oriented กับ bit-oriented และแก้กรณี payload ชน flag ได้</li>
+</ul>
+</div>
+
 <h3 id="s1-1">1.1 ทำไมบิตต่อเนื่องต้องมีขอบเขต — หน้า PDF 1–4</h3>
+
 <p>สไลด์เปิดบทด้วย <strong>Data Link Control</strong> แล้ววางโครงไว้สามเรื่อง: framing, flow/error control และ protocols. เริ่มจากคำถามง่าย ๆ: ถ้าผู้รับเห็น 101101001110100101101000… ต่อเนื่อง เขาจะรู้ได้อย่างไรว่าข้อมูลก้อนแรกจบตรงไหน? หน้า 4 แสดงว่าบิตชุดเดียวแบ่งเป็นก้อนได้หลายแบบหากไม่มีขอบเขต</p>
-<ul><li><strong>Framing (การใส่กรอบ)</strong> คือการห่อข้อมูลจากชั้นบนด้วยข้อมูลควบคุม ก่อนปล่อยเป็น frame ไปบนลิงก์</li><li><strong>Flag</strong> บอกจุดเริ่มและจบ; <strong>header</strong> มีที่อยู่ต้นทาง/ปลายทางและข้อมูลควบคุม; <strong>data</strong> เป็นข้อมูลจากชั้นบน; <strong>trailer</strong> มีรหัสตรวจหรือแก้ข้อผิดพลาด</li><li>ขนาด data อาจเปลี่ยนได้ จึงอาศัยขอบเขตหรือข้อมูลความยาวให้ผู้รับแยกแต่ละเฟรมถูกต้อง</li></ul>
-<figure><svg viewBox="0 0 720 125" role="img" aria-label="ผังเฟรมประกอบด้วย flag header payload trailer และ flag"><rect x="10" y="35" width="85" height="55" fill="var(--accent-soft)" stroke="currentColor"/><rect x="95" y="35" width="120" height="55" fill="none" stroke="currentColor"/><rect x="215" y="35" width="290" height="55" fill="var(--accent-soft)" stroke="currentColor"/><rect x="505" y="35" width="120" height="55" fill="none" stroke="currentColor"/><rect x="625" y="35" width="85" height="55" fill="var(--accent-soft)" stroke="currentColor"/><g fill="currentColor" font-size="17" text-anchor="middle"><text x="52" y="69">Flag</text><text x="155" y="69">Header</text><text x="360" y="69">Data จากชั้นบน</text><text x="565" y="69">Trailer</text><text x="667" y="69">Flag</text></g></svg><figcaption>วาดใหม่จากหน้า PDF 3: flag กำกับสองข้าง ส่วน header/trailer ดูแลที่อยู่ การควบคุม และความถูกต้องของข้อมูล</figcaption></figure>
-<div class="box extra"><p class="box-t">➕ เทียบให้เห็นภาพ (เสริม)</p><p>เหมือนส่งพัสดุ: ที่อยู่หน้ากล่องคือ header, ของข้างในคือ data, แถบตรวจสภาพกล่องคือ trailer และรอยปิดผนึกบอกว่ากล่องหนึ่งเริ่ม/จบตรงไหน</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>Framing (การใส่กรอบ)</strong> คือการห่อข้อมูลจากชั้นบนด้วยข้อมูลควบคุม ก่อนปล่อยเป็น frame ไปบนลิงก์</li>
+<li><strong>Flag</strong> บอกจุดเริ่มและจบ; <strong>header</strong> มีที่อยู่ต้นทาง/ปลายทางและข้อมูลควบคุม; <strong>data</strong> เป็นข้อมูลจากชั้นบน; <strong>trailer</strong> มีรหัสตรวจหรือแก้ข้อผิดพลาด</li>
+<li>ขนาด data อาจเปลี่ยนได้ จึงอาศัยขอบเขตหรือข้อมูลความยาวให้ผู้รับแยกแต่ละเฟรมถูกต้อง</li>
+</ul>
+
+<figure><svg viewBox="0 0 720 125" role="img" aria-label="ผังเฟรมประกอบด้วย flag header payload trailer และ flag"><rect x="10" y="35" width="85" height="55" fill="var(--accent-soft)" stroke="currentColor"/><rect x="95" y="35" width="120" height="55" fill="none" stroke="currentColor"/><rect x="215" y="35" width="290" height="55" fill="var(--accent-soft)" stroke="currentColor"/><rect x="505" y="35" width="120" height="55" fill="none" stroke="currentColor"/><rect x="625" y="35" width="85" height="55" fill="var(--accent-soft)" stroke="currentColor"/><g fill="currentColor" font-size="17" text-anchor="middle"><text x="52" y="69">Flag</text><text x="155" y="69">Header</text><text x="360" y="69">Data จากชั้นบน</text><text x="565" y="69">Trailer</text><text x="667" y="69">Flag</text></g></svg><figcaption>วาดใหม่จากหน้า PDF 3: flag กำกับสองข้าง ส่วน header/trailer ดูแลที่อยู่ การควบคุม และความถูกต้องของข้อมูล</figcaption>
+</figure>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p>
+
+<p>เหมือนส่งพัสดุ: ที่อยู่หน้ากล่องคือ header, ของข้างในคือ data, แถบตรวจสภาพกล่องคือ trailer และรอยปิดผนึกบอกว่ากล่องหนึ่งเริ่ม/จบตรงไหน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 1.1: ขอบเขตและส่วนของเฟรม","questions":[
 {"type":"mc","q":"ผู้รับเห็นบิตต่อเนื่องแต่ไม่รู้ว่าข้อมูลก้อนหนึ่งจบตรงไหน ควรเพิ่มสิ่งใดในชั้น data link?","options":[{"t":"ขอบเฟรมและข้อมูลควบคุม","why":"ถูก — framing ทำให้แยกข้อมูลแต่ละก้อนและอ่าน header/trailer ได้"},{"t":"เพิ่มความเร็วส่งบิตอย่างเดียว","why":"ความเร็วไม่ได้บอกว่าก้อนไหนเริ่มหรือจบ"},{"t":"เพิ่มขนาด payload อย่างเดียว","why":"payload ที่ยาวขึ้นก็ยังต้องมีวิธีระบุขอบเขต"},{"t":"ส่งข้อมูลซ้ำทุกก้อน","why":"การส่งซ้ำไม่ช่วยชี้ตำแหน่งแบ่งเฟรม"}],"correct":0},
 {"type":"tf","q":"trailer ในภาพเฟรมใช้เก็บรหัสตรวจหรือแก้ข้อผิดพลาด ส่วนข้อมูลจากชั้นบนอยู่ใน data","options":[{"t":"ถูก","why":"ถูก — ทั้งสองส่วนมีหน้าที่ต่างกันตามโครงเฟรม"},{"t":"ผิด","why":"ไม่ใช่ — data บรรทุกข้อมูลจากชั้นบน และ trailer เกี่ยวกับความถูกต้อง"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s1-2">1.2 Byte-oriented กับ bit-oriented — หน้า PDF 5</h3>
+
 <p>สไลด์เทียบวิธีมองข้อมูลสองแบบ: แบบแรกนับหน่วยเป็น <strong>byte/character</strong> ส่วนแบบหลังมองเป็น <strong>บิต</strong> ดังนั้น payload ไม่จำเป็นต้องมีความยาวเป็นจำนวนอักขระในแบบ bit-oriented</p>
-<ul><li><strong>Byte-oriented</strong> มี flag เป็น byte และอาจมี flag/escape byte โผล่ใน payload จึงต้องจัดการชนกันด้วย byte stuffing</li><li><strong>Bit-oriented</strong> ใช้ flag เป็นรูปแบบบิตเฉพาะ เช่น <code>01111110</code> และแก้ปัญหารูปแบบนี้โผล่ใน payload ด้วย bit stuffing</li><li>ทั้งสองแบบกำลังแก้โจทย์เดียวกัน: ผู้รับต้องแยก <u>ตัวคั่นจริง</u> ออกจาก <u>ข้อมูลที่หน้าตาเหมือนตัวคั่น</u></li></ul>
-<div class="box extra"><p class="box-t">➕ เทียบให้เห็นภาพ (เสริม)</p><p>ถ้าเอกสารใช้เครื่องหมายคำพูดคั่นข้อความ แล้วข้อความข้างในมีเครื่องหมายคำพูดอีกตัว เราต้องมีวิธีบอกว่าอันในเป็น “เนื้อหา” ไม่ใช่จุดปิดข้อความ</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>Byte-oriented</strong> มี flag เป็น byte และอาจมี flag/escape byte โผล่ใน payload จึงต้องจัดการชนกันด้วย byte stuffing</li>
+<li><strong>Bit-oriented</strong> ใช้ flag เป็นรูปแบบบิตเฉพาะ เช่น <code>01111110</code> และแก้ปัญหารูปแบบนี้โผล่ใน payload ด้วย bit stuffing</li>
+<li>ทั้งสองแบบกำลังแก้โจทย์เดียวกัน: ผู้รับต้องแยก <u>ตัวคั่นจริง</u> ออกจาก <u>ข้อมูลที่หน้าตาเหมือนตัวคั่น</u></li>
+</ul>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p>
+
+<p>ถ้าเอกสารใช้เครื่องหมายคำพูดคั่นข้อความ แล้วข้อความข้างในมีเครื่องหมายคำพูดอีกตัว เราต้องมีวิธีบอกว่าอันในเป็น “เนื้อหา” ไม่ใช่จุดปิดข้อความ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 1.2: มองเป็น byte หรือ bit","questions":[
 {"type":"mc","q":"payload มีลายบิตเหมือน flag 01111110 ในระบบ bit-oriented ควรใช้กลไกใด?","options":[{"t":"เติม ESC ก่อน byte พิเศษ","why":"นี่เป็นวิธีของ byte-oriented ไม่ใช่การจัดการลายบิต"},{"t":"ใช้ bit stuffing ใน payload","why":"ถูก — ทำให้ลายบิตในข้อมูลไม่ถูกอ่านเป็น flag จริง"},{"t":"ตัด payload ตรงลาย flag","why":"จะทำให้ข้อมูลเดิมขาดหาย"},{"t":"เปลี่ยน header เป็น trailer","why":"ตำแหน่ง header/trailer ไม่แก้ flag ปลอมใน payload"}],"correct":1},
 {"type":"tf","q":"bit-oriented บังคับให้ payload ต้องแบ่งเป็นอักขระจำนวนเต็มก่อนจึงจะส่งได้","options":[{"t":"ถูก","why":"ไม่ใช่ — วิธีนี้มองหน่วยเป็นบิต"},{"t":"ผิด","why":"ถูก — bit-oriented ไม่ได้บังคับขอบเขตอักขระแบบ byte-oriented"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s1-3">1.3 Byte stuffing: เจอ FLAG หรือ ESC ในข้อมูลทำอย่างไร — หน้า PDF 6</h3>
+
 <p>ภาพหน้า 6 เริ่มจาก payload ที่มีทั้ง <strong>Flag</strong> และ <strong>ESC</strong> อยู่ภายใน ถ้าส่งตรง ๆ ผู้รับอาจเข้าใจ Flag ในเนื้อหาเป็นท้ายเฟรม จึงต้องใส่ ESC ไว้หน้าทุก byte พิเศษทั้งสองชนิด</p>
-<ol><li>ผู้ส่งครอบเฟรมด้วย Flag จริงที่ต้นและท้าย</li><li>ไล่ payload: ก่อน Flag ในข้อมูลใส่ ESC; ก่อน ESC ในข้อมูลก็ใส่ ESC อีกตัว</li><li>ผู้รับตัด Flag ขอบเฟรมออก แล้วอ่าน ESC เป็นคำสั่งให้ถือ byte ถัดไปเป็นข้อมูล จากนั้นเอา ESC ที่เติมออก</li></ol>
+
+<ol><li>ผู้ส่งครอบเฟรมด้วย Flag จริงที่ต้นและท้าย</li>
+<li>ไล่ payload: ก่อน Flag ในข้อมูลใส่ ESC; ก่อน ESC ในข้อมูลก็ใส่ ESC อีกตัว</li>
+<li>ผู้รับตัด Flag ขอบเฟรมออก แล้วอ่าน ESC เป็นคำสั่งให้ถือ byte ถัดไปเป็นข้อมูล จากนั้นเอา ESC ที่เติมออก</li>
+</ol>
+
 <p>ดังนั้นข้อมูลเดิม <code>… Flag … ESC …</code> จะกลายเป็น <code>… ESC Flag … ESC ESC …</code> ภายในเฟรมที่ส่ง ตำแหน่งตัวคั่นนอกสุดยังเป็น Flag จริง</p>
-<figure><svg viewBox="0 0 720 170" role="img" aria-label="byte stuffing เพิ่ม ESC หน้า Flag และ ESC ใน payload"><g font-size="15" text-anchor="middle" fill="currentColor"><text x="65" y="32">ข้อมูลเดิม</text><text x="65" y="105">ข้อมูลบนสาย</text></g><g stroke="currentColor" fill="none"><rect x="140" y="8" width="92" height="38"/><rect x="232" y="8" width="92" height="38"/><rect x="324" y="8" width="92" height="38"/><rect x="416" y="8" width="92" height="38"/><rect x="140" y="82" width="72" height="38"/><rect x="212" y="82" width="72" height="38" fill="var(--accent-soft)"/><rect x="284" y="82" width="72" height="38"/><rect x="356" y="82" width="72" height="38"/><rect x="428" y="82" width="72" height="38" fill="var(--accent-soft)"/><rect x="500" y="82" width="72" height="38"/></g><g font-size="15" text-anchor="middle" fill="currentColor"><text x="186" y="33">data</text><text x="278" y="33">FLAG</text><text x="370" y="33">data</text><text x="462" y="33">ESC</text><text x="176" y="107">data</text><text x="248" y="107">ESC</text><text x="320" y="107">FLAG</text><text x="392" y="107">data</text><text x="464" y="107">ESC</text><text x="536" y="107">ESC</text><text x="390" y="154">ESC ที่เติมจะถูกเอาออกเมื่อรับ</text></g><defs><marker id="dl10-arrow-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><path d="M278 49L320 78" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-2)"/><path d="M462 49L536 78" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-2)"/></svg><figcaption>วาดใหม่ตามลำดับก่อน/หลัง stuffing ในหน้า PDF 6; ภาพย่อเฉพาะ payload เพื่อให้เห็น byte ที่เพิ่ม</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<figure><svg viewBox="0 0 720 170" role="img" aria-label="byte stuffing เพิ่ม ESC หน้า Flag และ ESC ใน payload"><g font-size="15" text-anchor="middle" fill="currentColor"><text x="65" y="32">ข้อมูลเดิม</text><text x="65" y="105">ข้อมูลบนสาย</text></g><g stroke="currentColor" fill="none"><rect x="140" y="8" width="92" height="38"/><rect x="232" y="8" width="92" height="38"/><rect x="324" y="8" width="92" height="38"/><rect x="416" y="8" width="92" height="38"/><rect x="140" y="82" width="72" height="38"/><rect x="212" y="82" width="72" height="38" fill="var(--accent-soft)"/><rect x="284" y="82" width="72" height="38"/><rect x="356" y="82" width="72" height="38"/><rect x="428" y="82" width="72" height="38" fill="var(--accent-soft)"/><rect x="500" y="82" width="72" height="38"/></g><g font-size="15" text-anchor="middle" fill="currentColor"><text x="186" y="33">data</text><text x="278" y="33">FLAG</text><text x="370" y="33">data</text><text x="462" y="33">ESC</text><text x="176" y="107">data</text><text x="248" y="107">ESC</text><text x="320" y="107">FLAG</text><text x="392" y="107">data</text><text x="464" y="107">ESC</text><text x="536" y="107">ESC</text><text x="390" y="154">ESC ที่เติมจะถูกเอาออกเมื่อรับ</text></g><defs><marker id="dl10-arrow-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><path d="M278 49L320 78" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-2)"/><path d="M462 49L536 78" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-2)"/></svg><figcaption>วาดใหม่ตามลำดับก่อน/หลัง stuffing ในหน้า PDF 6; ภาพย่อเฉพาะ payload เพื่อให้เห็น byte ที่เพิ่ม</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 1.3: Byte stuffing","questions":[
 {"type":"mc","q":"payload เดิมเรียงเป็น FLAG, ESC; ก่อนส่งสอง byte นี้ภายในเฟรมจะเป็นลำดับใด?","options":[{"t":"FLAG, ESC, ESC","why":"ยังไม่มี ESC นำหน้า FLAG ในข้อมูล"},{"t":"ESC, FLAG, ESC","why":"ESC เดิมก็ต้องมี ESC นำหน้าอีกตัว"},{"t":"ESC, FLAG, ESC, ESC","why":"ถูก — เติม ESC หน้าทั้ง FLAG และ ESC ที่เป็นข้อมูล"},{"t":"ESC, ESC, FLAG","why":"ลำดับ payload เดิมถูกสลับ และ FLAG ยังไม่อยู่ในตำแหน่งเดิม"}],"correct":2},
 {"type":"tf","q":"ผู้ส่งต้องเติม ESC ก่อน ESC ที่อยู่ใน payload ด้วย ไม่เช่นนั้นปลายรับอาจตีความ ESC เดิมเป็นคำสั่ง escape","options":[{"t":"ถูก","why":"ถูก — byte พิเศษทั้ง FLAG และ ESC ต้องถูก escape"},{"t":"ผิด","why":"ไม่ใช่ — ปล่อย ESC เดิมตรง ๆ จะทำให้การถอด byte ถัดไปกำกวม"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s1-4">1.4 Bit stuffing: ทำไมต้องเติมศูนย์หลัง 1 ห้าตัว — หน้า PDF 7</h3>
+
 <p>ในภาพ bit-oriented ใช้ flag <code>01111110</code> เป็นขอบเฟรม สังเกตว่ามีเลข 1 ติดกัน <strong>หกตัว</strong> หาก payload มีลายบิตแบบนี้ ผู้รับอาจเห็น flag ปลอม</p>
-<ul><li>ผู้ส่งไล่บิตของข้อมูล: เมื่อเจอ <strong>1 ติดต่อกันห้าตัว</strong> ให้เติม <strong>0 หนึ่งบิต</strong> ทันที</li><li>ผู้รับที่อยู่ภายในเฟรมเห็น 1 ห้าตัวตามด้วย 0 จะตัด 0 ตัวนั้นออก แล้วคืนบิตเดิมให้ชั้นบน</li><li>flag ที่ขอบเฟรมไม่ได้ทำ stuffing จึงยังเป็น <code>01111110</code>; payload ที่ถูกเติมแล้วจะไม่สร้าง flag ปลอม</li><li>ภาพสไลด์ตัวอย่างมีจุดเติม <strong>2 บิต</strong> (สีชมพู) ก่อนที่ปลายรับจะ unstuff กลับ</li></ul>
-<figure><svg viewBox="0 0 720 185" role="img" aria-label="ตัวอย่างหลัง 11111 เติมศูนย์หนึ่งบิต"><defs><marker id="dl10-arrow-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="16" y="33" fill="currentColor" font-size="18" text-anchor="start">Flag จริง:</text><text x="16" y="78" fill="currentColor" font-size="18" text-anchor="start">ข้อมูลเดิม:</text><text x="16" y="123" fill="currentColor" font-size="18" text-anchor="start">ส่งบนสาย:</text><text x="160" y="33" fill="currentColor" font-size="18" text-anchor="start">0 111111 0</text><text x="160" y="78" fill="currentColor" font-size="18" text-anchor="start">… 11111 1 …</text><text x="160" y="123" fill="currentColor" font-size="18" text-anchor="start">… 11111</text><text x="245" y="123" fill="var(--accent)" font-size="18" text-anchor="start">0</text><text x="269" y="123" fill="currentColor" font-size="18" text-anchor="start">1 …</text><path d="M395 152H251V134" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-3)"/><text x="405" y="158" fill="currentColor" font-size="16" text-anchor="start">ศูนย์ที่เติมหลัง 1 ห้าตัว</text></svg><figcaption>วาดใหม่จากกติกาและลำดับ stuffing/unstuffing หน้า PDF 7; จุดสำคัญคือเติม 0 หลัง 1 ห้าตัว ไม่ใช่หลังหกตัว</figcaption></figure>
-<div class="box extra"><p class="box-t">➕ ลองคิดต่อ (เสริม)</p><p>ผู้รับไม่ต้องเดาว่า 0 ตัวไหนถูกเติม เพราะกติกา “หลัง 1 ห้าตัว” กำหนดตำแหน่งไว้ชัดเจน คล้ายการแทรกตัวอักษร escape ก่อนเครื่องหมายพิเศษใน byte stuffing</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>ผู้ส่งไล่บิตของข้อมูล: เมื่อเจอ <strong>1 ติดต่อกันห้าตัว</strong> ให้เติม <strong>0 หนึ่งบิต</strong> ทันที</li>
+<li>ผู้รับที่อยู่ภายในเฟรมเห็น 1 ห้าตัวตามด้วย 0 จะตัด 0 ตัวนั้นออก แล้วคืนบิตเดิมให้ชั้นบน</li>
+<li>flag ที่ขอบเฟรมไม่ได้ทำ stuffing จึงยังเป็น <code>01111110</code>; payload ที่ถูกเติมแล้วจะไม่สร้าง flag ปลอม</li>
+<li>ภาพสไลด์ตัวอย่างมีจุดเติม <strong>2 บิต</strong> (สีชมพู) ก่อนที่ปลายรับจะ unstuff กลับ</li>
+</ul>
+
+<figure><svg viewBox="0 0 720 185" role="img" aria-label="ตัวอย่างหลัง 11111 เติมศูนย์หนึ่งบิต"><defs><marker id="dl10-arrow-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="16" y="33" fill="currentColor" font-size="18" text-anchor="start">Flag จริง:</text><text x="16" y="78" fill="currentColor" font-size="18" text-anchor="start">ข้อมูลเดิม:</text><text x="16" y="123" fill="currentColor" font-size="18" text-anchor="start">ส่งบนสาย:</text><text x="160" y="33" fill="currentColor" font-size="18" text-anchor="start">0 111111 0</text><text x="160" y="78" fill="currentColor" font-size="18" text-anchor="start">… 11111 1 …</text><text x="160" y="123" fill="currentColor" font-size="18" text-anchor="start">… 11111</text><text x="245" y="123" fill="var(--accent)" font-size="18" text-anchor="start">0</text><text x="269" y="123" fill="currentColor" font-size="18" text-anchor="start">1 …</text><path d="M395 152H251V134" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-3)"/><text x="405" y="158" fill="currentColor" font-size="16" text-anchor="start">ศูนย์ที่เติมหลัง 1 ห้าตัว</text></svg><figcaption>วาดใหม่จากกติกาและลำดับ stuffing/unstuffing หน้า PDF 7; จุดสำคัญคือเติม 0 หลัง 1 ห้าตัว ไม่ใช่หลังหกตัว</figcaption>
+</figure>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> ลองคิดต่อ (เสริม)</p>
+
+<p>ผู้รับไม่ต้องเดาว่า 0 ตัวไหนถูกเติม เพราะกติกา “หลัง 1 ห้าตัว” กำหนดตำแหน่งไว้ชัดเจน คล้ายการแทรกตัวอักษร escape ก่อนเครื่องหมายพิเศษใน byte stuffing</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 1.4: Bit stuffing","questions":[
 {"type":"mc","q":"ผู้ส่งพบ 111111 ใน payload ต้องเปลี่ยนลำดับนี้บนสายอย่างไรตามกติกา bit stuffing?","options":[{"t":"1111110","why":"เติมหลังหนึ่งหกตัวช้าเกินไป อาจเกิดลาย flag แล้ว"},{"t":"0111111","why":"ศูนย์ต้องเติมหลังหนึ่งห้าตัว ไม่ใช่ก่อนชุดข้อมูล"},{"t":"1111011","why":"ศูนย์ถูกแทรกหลังหนึ่งสี่ตัว จึงไม่ตรงกติกา"},{"t":"1111101","why":"ถูก — หลังหนึ่งห้าตัวเติมศูนย์ แล้วจึงส่งหนึ่งตัวที่หก"}],"correct":3},
 {"type":"tf","q":"flag 01111110 ที่ใช้คั่นขอบเฟรมต้องถูกเติมศูนย์หลัง 1 ห้าตัวเช่นเดียวกับ payload","options":[{"t":"ถูก","why":"ไม่ใช่ — หากเปลี่ยน flag จริง ผู้รับจะไม่เห็นตัวคั่นเดิม"},{"t":"ผิด","why":"ถูก — stuffing ทำใน payload ส่วน flag ขอบเฟรมคงเดิม"}],"correct":1}
-]}</script></div>
-<div class="box recap"><p class="box-t">สรุปหมวด 1</p><ul><li>frame ใส่ขอบเขตและข้อมูลควบคุมให้ bit stream</li><li>byte stuffing เติม ESC ทั้งก่อน Flag และ ESC ใน payload; bit stuffing เติม 0 หลัง 1 ห้าตัว</li></ul></div>
+]}</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหมวด 1</p>
+
+<ul><li>frame ใส่ขอบเขตและข้อมูลควบคุมให้ bit stream</li>
+<li>byte stuffing เติม ESC ทั้งก่อน Flag และ ESC ใน payload; bit stuffing เติม 0 หลัง 1 ห้าตัว</li>
+</ul>
+</div>
 
 <h2 id="s2"><span class="num">2.</span> Flow control กับโปรโตคอลบนช่องสัญญาณสมมติว่าไม่ผิดพลาด</h2>
-<div class="box goals"><p class="box-t">🎯 ในหมวดนี้</p><ul><li>แยกปัญหารับไม่ทันจากข้อมูลเสีย/หาย</li><li>ไล่ pseudocode และ flow diagram ของ Simplest กับ Stop-and-Wait ได้</li></ul></div>
+
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหมวดนี้</p>
+
+<ul><li>แยกปัญหารับไม่ทันจากข้อมูลเสีย/หาย</li>
+<li>ไล่ pseudocode และ flow diagram ของ Simplest กับ Stop-and-Wait ได้</li>
+</ul>
+</div>
+
 <h3 id="s2-1">2.1 Flow control ต่างจาก error control อย่างไร — หน้า PDF 8–9</h3>
+
 <p>เมื่อรู้ขอบเฟรมแล้ว ยังมีสองคำถาม: “ผู้รับรับทันไหม?” และ “สิ่งที่รับถูกต้องไหม?” สไลด์หน้า 8 แยกสองงานนี้ชัด ส่วนหน้า 9 จัดกลุ่มโปรโตคอลเป็นช่องสัญญาณไร้ noise กับช่องสัญญาณมี noise</p>
-<ul><li><strong>Flow control (ควบคุมอัตราการไหล)</strong> กำหนดว่าผู้ส่งส่งได้เท่าไร ก่อนต้องรอ acknowledgment (ACK) เพื่อไม่ให้ buffer ผู้รับล้น</li><li><strong>Error control (ควบคุมข้อผิดพลาด)</strong> เกี่ยวกับตรวจ/แก้ความผิดพลาด รวมถึงแจ้งเฟรมสูญหายหรือซ้ำ; กลไกหลักในบทคือ <strong>ARQ</strong> (Automatic Repeat reQuest)</li><li>บนช่องสมมติที่เฟรมไม่หาย ไม่เสีย ไม่ซ้ำ ยังต้องมี flow control ได้ถ้าผู้รับมี buffer จำกัด</li></ul>
-<figure><svg viewBox="0 0 700 165" role="img" aria-label="ผังแบ่งโปรโตคอลไร้ noise และมี noise"><g stroke="currentColor" fill="none" stroke-width="2"><path d="M350 40v25M170 65h360M170 65v22M530 65v22"/></g><g fill="var(--accent-soft)" stroke="currentColor"><rect x="245" y="5" width="210" height="36" rx="7"/><rect x="60" y="87" width="220" height="58" rx="7"/><rect x="420" y="87" width="220" height="58" rx="7"/></g><g fill="currentColor" font-size="17" text-anchor="middle"><text x="350" y="29">Data Link Protocols</text><text x="170" y="110">Noiseless</text><text x="170" y="132">Simplest · Stop-and-Wait</text><text x="530" y="110">Noisy</text><text x="530" y="132">S&amp;W ARQ · GBN · SR</text></g></svg><figcaption>วาดใหม่ตามแผนผังหน้า PDF 9 และ 19: ชื่อ Stop-and-Wait แบบไม่มี noise แยกจาก Stop-and-Wait ARQ แบบมี noise</figcaption></figure>
-<div class="box extra"><p class="box-t">➕ เทียบให้เห็นภาพ (เสริม)</p><p>ร้านรับพัสดุที่เคาน์เตอร์เล็ก: flow control คือบอกคนส่งให้รอจนพนักงานจัดของทัน; error control คือเช็กว่ากล่องไม่หายหรือแตก และให้ส่งใหม่เมื่อจำเป็น</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>Flow control (ควบคุมอัตราการไหล)</strong> กำหนดว่าผู้ส่งส่งได้เท่าไร ก่อนต้องรอ acknowledgment (ACK) เพื่อไม่ให้ buffer ผู้รับล้น</li>
+<li><strong>Error control (ควบคุมข้อผิดพลาด)</strong> เกี่ยวกับตรวจ/แก้ความผิดพลาด รวมถึงแจ้งเฟรมสูญหายหรือซ้ำ; กลไกหลักในบทคือ <strong>ARQ</strong> (Automatic Repeat reQuest)</li>
+<li>บนช่องสมมติที่เฟรมไม่หาย ไม่เสีย ไม่ซ้ำ ยังต้องมี flow control ได้ถ้าผู้รับมี buffer จำกัด</li>
+</ul>
+
+<figure><svg viewBox="0 0 700 165" role="img" aria-label="ผังแบ่งโปรโตคอลไร้ noise และมี noise"><g stroke="currentColor" fill="none" stroke-width="2"><path d="M350 40v25M170 65h360M170 65v22M530 65v22"/></g><g fill="var(--accent-soft)" stroke="currentColor"><rect x="245" y="5" width="210" height="36" rx="7"/><rect x="60" y="87" width="220" height="58" rx="7"/><rect x="420" y="87" width="220" height="58" rx="7"/></g><g fill="currentColor" font-size="17" text-anchor="middle"><text x="350" y="29">Data Link Protocols</text><text x="170" y="110">Noiseless</text><text x="170" y="132">Simplest · Stop-and-Wait</text><text x="530" y="110">Noisy</text><text x="530" y="132">S&amp;W ARQ · GBN · SR</text></g></svg><figcaption>วาดใหม่ตามแผนผังหน้า PDF 9 และ 19: ชื่อ Stop-and-Wait แบบไม่มี noise แยกจาก Stop-and-Wait ARQ แบบมี noise</figcaption>
+</figure>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p>
+
+<p>ร้านรับพัสดุที่เคาน์เตอร์เล็ก: flow control คือบอกคนส่งให้รอจนพนักงานจัดของทัน; error control คือเช็กว่ากล่องไม่หายหรือแตก และให้ส่งใหม่เมื่อจำเป็น</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 2.1: Flow กับ error control","questions":[
 {"type":"mc","q":"ลิงก์ไม่ทำเฟรมหายหรือเสีย แต่ buffer ผู้รับเต็มได้ ปัญหานี้ต้องใช้กลไกใดก่อน?","options":[{"t":"Flow control เพื่อจำกัดจังหวะส่ง","why":"ถูก — ป้องกันผู้รับรับไม่ทันแม้ไม่มี noise"},{"t":"Error control เพื่อแก้บิตเสีย","why":"โจทย์กำหนดว่าเฟรมไม่เสีย ปัญหาคือความเร็วรับ"},{"t":"Framing เพื่อเพิ่มขนาดเฟรม","why":"ขอบเฟรมไม่ได้ควบคุมปริมาณที่ผู้รับต้องพักไว้"},{"t":"Retransmission เพื่อส่งให้ถี่ขึ้น","why":"ส่งซ้ำยิ่งเพิ่มภาระ buffer"}],"correct":0},
 {"type":"tf","q":"ถ้าช่องสัญญาณสมมติว่าไม่มี noise ก็ไม่จำเป็นต้องมี flow control แม้ผู้รับมี buffer จำกัด","options":[{"t":"ถูก","why":"ไม่ใช่ — buffer อาจล้นจากการส่งเร็วเกินไป"},{"t":"ผิด","why":"ถูก — flow control ยังจำเป็นได้โดยไม่เกี่ยวกับความเสียหายของเฟรม"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s2-2">2.2 Simplest protocol: ส่งต่อเนื่องได้เพราะสมมติอะไร — หน้า PDF 10–13</h3>
+
 <p>สไลด์ย้ำว่า <strong>noiseless channel เป็นสมมติฐาน ไม่สมจริง</strong>: เฟรมไม่หาย ไม่เสีย ไม่ซ้ำ Simplest เพิ่มเงื่อนไขว่าผู้รับมี buffer และความเร็วพอแบบไม่จำกัด จึงไม่ใช้ ACK, timer หรือ retransmission</p>
-<ol><li>ฝั่งส่งวนรอ <code>RequestToSend</code> จาก network layer</li><li>เมื่อมีข้อมูล: <code>GetData → MakeFrame → SendFrame</code></li><li>ฝั่งรับวนรอ <code>ArrivalNotification</code> แล้ว <code>ReceiveFrame → ExtractData → DeliverData</code></li><li>flow diagram หน้า 13 จึงเห็นเฟรมหลายอันเรียงลงไป ไม่ต้องมีลูกศร ACK ย้อนกลับ</li></ol>
-<figure><svg viewBox="0 0 700 270" role="img" aria-label="ไทม์ไลน์ Simplest protocol ส่งสามเฟรมต่อเนื่อง ไม่มี ACK"><defs><marker id="dl10-arrow-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-5-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">Sender</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">Receiver</text><path d="M145 42V234" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-5)"/><text x="145" y="258" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V234" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-5)"/><text x="555" y="258" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M145 65L555 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-5-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">Frame</text><path d="M145 115L555 143" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-5-data)"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">Frame</text><path d="M145 165L555 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-5-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">Frame</text></svg><figcaption>วาดใหม่จาก flow diagram หน้า PDF 13: เวลาเดินลง ผู้ส่งส่งเฟรมใหม่โดยไม่รอคำตอบ</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ol><li>ฝั่งส่งวนรอ <code>RequestToSend</code> จาก network layer</li>
+<li>เมื่อมีข้อมูล: <code>GetData → MakeFrame → SendFrame</code></li>
+<li>ฝั่งรับวนรอ <code>ArrivalNotification</code> แล้ว <code>ReceiveFrame → ExtractData → DeliverData</code></li>
+<li>flow diagram หน้า 13 จึงเห็นเฟรมหลายอันเรียงลงไป ไม่ต้องมีลูกศร ACK ย้อนกลับ</li>
+</ol>
+
+<figure><svg viewBox="0 0 700 270" role="img" aria-label="ไทม์ไลน์ Simplest protocol ส่งสามเฟรมต่อเนื่อง ไม่มี ACK"><defs><marker id="dl10-arrow-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-5-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">Sender</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">Receiver</text><path d="M145 42V234" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-5)"/><text x="145" y="258" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V234" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-5)"/><text x="555" y="258" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M145 65L555 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-5-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">Frame</text><path d="M145 115L555 143" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-5-data)"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">Frame</text><path d="M145 165L555 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-5-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">Frame</text></svg><figcaption>วาดใหม่จาก flow diagram หน้า PDF 13: เวลาเดินลง ผู้ส่งส่งเฟรมใหม่โดยไม่รอคำตอบ</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 2.2: Simplest protocol","questions":[
 {"type":"mc","q":"เหตุใด flow diagram ของ Simplest protocol จึงไม่มี ACK ย้อนกลับ?","options":[{"t":"เฟรมทุกอันมี sequence number อยู่แล้ว","why":"Simplest ไม่อาศัยเลขลำดับหรือ ACK"},{"t":"ลิงก์ไร้ noise และผู้รับรับได้ไม่จำกัด","why":"ถูก — จึงส่งเฟรมต่อเนื่องโดยไม่ต้องรอ"},{"t":"ผู้ส่งมี timer ที่เร็วมาก","why":"โปรโตคอลนี้ไม่ต้องใช้ timer"},{"t":"ผู้รับส่ง ACK ใน trailer ทุกครั้ง","why":"ACK ไม่ได้ซ่อนอยู่ใน trailer ของแบบจำลองนี้"}],"correct":1},
 {"type":"tf","q":"Simplest protocol เป็นแบบจำลองที่ผู้รับมี buffer จำกัด จึงหยุดรอ ACK หลังทุกเฟรม","options":[{"t":"ถูก","why":"ไม่ใช่ — นั่นเป็นเงื่อนไขของ Stop-and-Wait แบบไม่มี noise"},{"t":"ผิด","why":"ถูก — Simplest สมมติผู้รับพร้อมรับต่อเนื่อง"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s2-3">2.3 Stop-and-Wait แบบไม่มี noise: รับทันก่อนค่อยส่งใหม่ — หน้า PDF 14–15</h3>
+
 <p>คราวนี้ช่องสัญญาณยังไม่ทำเฟรมหายหรือเสีย แต่ <strong>ผู้รับมี buffer จำกัด</strong> จึงปล่อยให้ส่งรัวแบบ Simplest ไม่ได้ หน้า 14–15 เพิ่ม ACK เป็นสัญญาณเปิดทางให้ส่งเฟรมถัดไป</p>
-<ul><li>ผู้ส่งส่งได้ครั้งละ <strong>หนึ่งเฟรม</strong> แล้วหยุดรอ ACK</li><li>ผู้รับรับเฟรม ดึงข้อมูล ส่งขึ้น network layer แล้วตอบ ACK</li><li>ACK ในที่นี้ใช้คุมจังหวะเป็นหลัก เพราะสมมติว่าไม่มีความผิดพลาด; อย่าสับสนกับ ARQ ในหมวดถัดไปที่ต้องใช้หมายเลขลำดับและ timeout</li></ul>
-<div class="box extra"><p class="box-t">➕ เทียบให้เห็นภาพ (เสริม)</p><p>เหมือนยื่นเอกสารให้เจ้าหน้าที่ทีละแผ่น รอเขาบอก “รับแล้ว ส่งแผ่นถัดไป” แม้เอกสารไม่มีทางหาย ก็ยังต้องรอเพราะโต๊ะวางเอกสารเล็ก</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>ผู้ส่งส่งได้ครั้งละ <strong>หนึ่งเฟรม</strong> แล้วหยุดรอ ACK</li>
+<li>ผู้รับรับเฟรม ดึงข้อมูล ส่งขึ้น network layer แล้วตอบ ACK</li>
+<li>ACK ในที่นี้ใช้คุมจังหวะเป็นหลัก เพราะสมมติว่าไม่มีความผิดพลาด; อย่าสับสนกับ ARQ ในหมวดถัดไปที่ต้องใช้หมายเลขลำดับและ timeout</li>
+</ul>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p>
+
+<p>เหมือนยื่นเอกสารให้เจ้าหน้าที่ทีละแผ่น รอเขาบอก “รับแล้ว ส่งแผ่นถัดไป” แม้เอกสารไม่มีทางหาย ก็ยังต้องรอเพราะโต๊ะวางเอกสารเล็ก</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 2.3: Stop-and-Wait แบบไร้ noise","questions":[
 {"type":"mc","q":"ส่งเฟรมหนึ่งแล้วผู้รับยังไม่ตอบ ACK; ใน Stop-and-Wait แบบไม่มี noise ผู้ส่งควรทำอย่างไร?","options":[{"t":"ส่งเฟรมถัดไปทันที","why":"จะข้ามการคุมจังหวะที่ป้องกัน buffer ล้น"},{"t":"ส่งเฟรมเดิมซ้ำทันที","why":"แบบจำลองนี้ไม่มีเหตุให้สันนิษฐานว่าเฟรมหาย"},{"t":"รอ ACK ก่อนส่งเฟรมถัดไป","why":"ถูก — ACK เป็นสัญญาณว่าผู้รับพร้อมรับอีกเฟรม"},{"t":"ย้าย ACK ไปไว้ใน payload","why":"การย้ายตำแหน่งข้อมูลไม่ทำให้ผู้รับพร้อมเร็วขึ้น"}],"correct":2},
 {"type":"tf","q":"ACK ใน Stop-and-Wait แบบไร้ noise ใช้คุมจังหวะเป็นหลัก เพราะแบบจำลองสมมติว่าเฟรมไม่หายหรือเสีย","options":[{"t":"ถูก","why":"ถูก — ผู้ส่งรอความพร้อมของผู้รับ"},{"t":"ผิด","why":"ไม่ใช่ — กรณีสูญหายและ timeout เป็นเรื่องของ ARQ ถัดไป"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s2-4">2.4 อ่าน pseudocode และ flow diagram ของ Stop-and-Wait — หน้า PDF 16–18</h3>
+
 <p>ฝั่งส่งในหน้า 16 เริ่มด้วย <code>canSend = true</code> เมื่อมี request และ <code>canSend</code> เป็นจริง จึง <code>GetData → MakeFrame → SendFrame</code> แล้วตั้ง <code>canSend = false</code>. พอได้รับ ACK ผ่าน <code>ArrivalNotification</code> จึง <code>ReceiveFrame</code> และตั้งกลับเป็น true</p>
+
 <p>ฝั่งรับในหน้า 17 ทำ <code>ReceiveFrame → ExtractData → Deliver(data) → SendFrame()</code> โดย <code>SendFrame()</code> รอบนี้คือส่ง ACK. Flow diagram หน้า 18 วาดเฟรมจากซ้ายไปขวา และ ACK วิ่งย้อนกลับ ก่อนจะเห็นเฟรมถัดไป</p>
-<figure><svg viewBox="0 0 700 320" role="img" aria-label="Stop-and-Wait ส่งหนึ่งเฟรม รอ ACK แล้วส่งเฟรมถัดไป"><defs><marker id="dl10-arrow-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-6-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">Sender</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">Receiver</text><path d="M145 42V284" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-6)"/><text x="145" y="308" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V284" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-6)"/><text x="555" y="308" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M145 65L555 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-6-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">Frame</text><path d="M555 115L145 143" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-6)" stroke-dasharray="6 5"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">ACK</text><path d="M145 165L555 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-6-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">Frame</text><path d="M555 215L145 243" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-6)" stroke-dasharray="6 5"/><text x="350.0" y="213" fill="currentColor" font-size="16" text-anchor="middle">ACK</text></svg><figcaption>วาดใหม่ตาม flow diagram หน้า PDF 18: ACK กลับถึง sender ก่อนเริ่ม frame ถัดไป</figcaption></figure>
-<div class="box recap"><p class="box-t">สรุปหมวด 2</p><ul><li>flow control ดูความสามารถผู้รับ; error control ดูความถูกต้องและการสูญหาย</li><li>Simplest ไม่ต้องรอเพราะสมมติผู้รับไม่จำกัด; Stop-and-Wait เพิ่ม ACK เพื่อคุมจังหวะ</li></ul></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<figure><svg viewBox="0 0 700 320" role="img" aria-label="Stop-and-Wait ส่งหนึ่งเฟรม รอ ACK แล้วส่งเฟรมถัดไป"><defs><marker id="dl10-arrow-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-6-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">Sender</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">Receiver</text><path d="M145 42V284" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-6)"/><text x="145" y="308" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V284" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-6)"/><text x="555" y="308" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M145 65L555 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-6-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">Frame</text><path d="M555 115L145 143" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-6)" stroke-dasharray="6 5"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">ACK</text><path d="M145 165L555 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-6-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">Frame</text><path d="M555 215L145 243" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-6)" stroke-dasharray="6 5"/><text x="350.0" y="213" fill="currentColor" font-size="16" text-anchor="middle">ACK</text></svg><figcaption>วาดใหม่ตาม flow diagram หน้า PDF 18: ACK กลับถึง sender ก่อนเริ่ม frame ถัดไป</figcaption>
+</figure>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหมวด 2</p>
+
+<ul><li>flow control ดูความสามารถผู้รับ; error control ดูความถูกต้องและการสูญหาย</li>
+<li>Simplest ไม่ต้องรอเพราะสมมติผู้รับไม่จำกัด; Stop-and-Wait เพิ่ม ACK เพื่อคุมจังหวะ</li>
+</ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 2.4: สถานะ canSend","questions":[
 {"type":"mc","q":"ใน pseudocode ผู้ส่งตั้ง canSend=false หลัง SendFrame; เหตุการณ์ใดทำให้กลับเป็น true?","options":[{"t":"network layer ขอส่งอีกครั้ง","why":"คำขอใหม่ไม่ปลดล็อกการรอ ACK"},{"t":"ครบเวลารอ timer","why":"แบบไร้ noise นี้ไม่ได้ใช้ timer เพื่อปลดล็อก"},{"t":"ผู้รับเริ่ม ExtractData","why":"ผู้ส่งยังไม่รู้ว่าผู้รับทำงานถึงจุดใด"},{"t":"ArrivalNotification แจ้ง ACK","why":"ถูก — เมื่อรับ ACK จึงพร้อมส่งเฟรมถัดไป"}],"correct":3},
 {"type":"tf","q":"ใน flow diagram ของ Stop-and-Wait เฟรมถัดไปออกจากผู้ส่งก่อน ACK ของเฟรมก่อนหน้าเดินทางกลับ","options":[{"t":"ถูก","why":"ไม่ใช่ — ผู้ส่งต้องรอ ACK ก่อน"},{"t":"ผิด","why":"ถูก — ลำดับเป็น data frame แล้ว ACK ย้อนกลับจึงส่งต่อ"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
 
 <h2 id="s3"><span class="num">3.</span> Stop-and-Wait ARQ บนช่องสัญญาณที่ผิดพลาดได้</h2>
-<div class="box goals"><p class="box-t">🎯 ในหมวดนี้</p><ul><li>ตามตัวแปร S/R และ ACK ของเหตุการณ์ปกติ สูญหาย และล่าช้า</li><li>คำนวณความคุ้มของลิงก์ 1 Mbps/10 ms ในสไลด์</li></ul></div>
+
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหมวดนี้</p>
+
+<ul><li>ตามตัวแปร S/R และ ACK ของเหตุการณ์ปกติ สูญหาย และล่าช้า</li>
+<li>คำนวณความคุ้มของลิงก์ 1 Mbps/10 ms ในสไลด์</li>
+</ul>
+</div>
+
 <h3 id="s3-1">3.1 เพิ่มอะไรเมื่อช่องสัญญาณมี noise — หน้า PDF 19–22</h3>
+
 <p>ช่องสัญญาณจริงทำเฟรมหรือ ACK หาย/เสียได้ หน้า 19–20 จึงเปลี่ยนจากแบบจำลองไร้ noise มาเป็นสามกลไก <strong>Stop-and-Wait ARQ, Go-Back-N ARQ และ Selective Repeat ARQ</strong>. ARQ คือผู้รับตอบสถานะ แล้วผู้ส่งส่งซ้ำเมื่อจำเป็น</p>
-<ul><li><strong>เก็บสำเนาเฟรม</strong> ที่ส่งไว้จนกว่าจะได้รับ ACK มิฉะนั้นจะไม่มีอะไรให้ส่งซ้ำ</li><li><strong>หมายเลขลำดับ</strong> บน data frame และ ACK ช่วยแยกของใหม่กับของซ้ำ</li><li><strong>timeout</strong> คือเส้นตายรอ ACK; พอหมดเวลา ผู้ส่งสันนิษฐานว่ามีบางอย่างหายแล้วส่งซ้ำ</li><li>ภาพหน้า 22 มี “next frame to send” ที่ sender และ “next frame to receive” ที่ receiver พร้อม timer ฝั่งส่ง</li></ul>
-<div class="box extra"><p class="box-t">➕ เทียบให้เห็นภาพ (เสริม)</p><p>การส่งเอกสารแบบต้องเซ็นรับ: ถ้าใบเซ็นไม่กลับมา เราเก็บสำเนาเอกสารไว้และส่งอีกครั้ง แต่ต้องมีเลขเอกสารเพื่อไม่ให้ฝ่ายรับบันทึกซ้ำ</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>เก็บสำเนาเฟรม</strong> ที่ส่งไว้จนกว่าจะได้รับ ACK มิฉะนั้นจะไม่มีอะไรให้ส่งซ้ำ</li>
+<li><strong>หมายเลขลำดับ</strong> บน data frame และ ACK ช่วยแยกของใหม่กับของซ้ำ</li>
+<li><strong>timeout</strong> คือเส้นตายรอ ACK; พอหมดเวลา ผู้ส่งสันนิษฐานว่ามีบางอย่างหายแล้วส่งซ้ำ</li>
+<li>ภาพหน้า 22 มี “next frame to send” ที่ sender และ “next frame to receive” ที่ receiver พร้อม timer ฝั่งส่ง</li>
+</ul>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p>
+
+<p>การส่งเอกสารแบบต้องเซ็นรับ: ถ้าใบเซ็นไม่กลับมา เราเก็บสำเนาเอกสารไว้และส่งอีกครั้ง แต่ต้องมีเลขเอกสารเพื่อไม่ให้ฝ่ายรับบันทึกซ้ำ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 3.1: เครื่องมือของ ARQ","questions":[
 {"type":"mc","q":"ACK หายและผู้ส่งหมดเวลา หากไม่ได้เก็บสำเนาเฟรมที่ส่งไว้ จะขาดความสามารถใด?","options":[{"t":"ส่งเฟรมเดิมซ้ำ","why":"ถูก — ARQ ต้องมีสำเนาไว้ retransmit"},{"t":"ใส่ flag ขอบเฟรม","why":"flag เป็นเรื่อง framing ไม่ต้องใช้สำเนา payload"},{"t":"อ่านที่อยู่ใน header","why":"การอ่าน header ไม่ขึ้นกับสำเนาฝั่งส่ง"},{"t":"คำนวณ propagation delay","why":"การวัดเวลาไม่ทดแทนข้อมูลที่ต้องส่งซ้ำ"}],"correct":0},
 {"type":"tf","q":"หมายเลขลำดับช่วยให้ผู้รับแยกเฟรมใหม่จากเฟรมเดิมที่ถูกส่งซ้ำหลัง timeout","options":[{"t":"ถูก","why":"ถูก — ป้องกันการส่งข้อมูลซ้ำขึ้นชั้นบน"},{"t":"ผิด","why":"ไม่ใช่ — นี่เป็นหน้าที่สำคัญของ sequence number ใน ARQ"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s3-2">3.2 เหตุการณ์ปกติ: Frame 0 → ACK 1 → Frame 1 — หน้า PDF 23–24</h3>
+
 <p>เริ่มที่ sender มี <strong>S=0</strong> และ receiver รอ <strong>R=0</strong>. เมื่อ Frame 0 ถึงอย่างถูกต้อง ผู้รับส่งข้อมูลขึ้นชั้นบนเพียงครั้งเดียว เปลี่ยนเป็น R=1 และส่ง <strong>ACK 1</strong> หมายความว่า “ต่อไปขอ Frame 1” ไม่ได้หมายถึงเพิ่งได้รับ Frame 1</p>
+
 <p>sender รับ ACK 1 จึงเปลี่ยน S=1 ส่ง Frame 1; receiver รับแล้ว R วนกลับ 0 และตอบ ACK 0. หมายเลขมีแค่ <strong>0 กับ 1</strong> ก็พอเพราะมีเฟรมค้างรอ ACK ได้ทีละหนึ่ง. นี่คือคำตอบของ thinking corner หน้า 24: ถ้าไม่ติดเลข เฟรมที่ถูกส่งซ้ำจะดูเหมือนเฟรมใหม่</p>
-<figure><svg viewBox="0 0 700 320" role="img" aria-label="ไทม์ไลน์ Stop-and-Wait ARQ ปกติ เฟรม 0 ACK 1 เฟรม 1 ACK 0"><defs><marker id="dl10-arrow-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-7-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">Sender</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">Receiver</text><path d="M145 42V284" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-7)"/><text x="145" y="308" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V284" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-7)"/><text x="555" y="308" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M145 65L555 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-7-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">Frame 0</text><path d="M555 115L145 143" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-7)" stroke-dasharray="6 5"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">ACK 1</text><path d="M145 165L555 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-7-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">Frame 1</text><path d="M555 215L145 243" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-7)" stroke-dasharray="6 5"/><text x="350.0" y="213" fill="currentColor" font-size="16" text-anchor="middle">ACK 0</text><text x="570" y="94" fill="currentColor" font-size="14" text-anchor="start">R: 0→1</text><text x="570" y="194" fill="currentColor" font-size="14" text-anchor="start">R: 1→0</text></svg><figcaption>วาดใหม่จากหน้า PDF 23: เลข ACK คือเฟรมถัดไปที่ผู้รับคาดหวัง</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<figure><svg viewBox="0 0 700 320" role="img" aria-label="ไทม์ไลน์ Stop-and-Wait ARQ ปกติ เฟรม 0 ACK 1 เฟรม 1 ACK 0"><defs><marker id="dl10-arrow-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-7-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">Sender</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">Receiver</text><path d="M145 42V284" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-7)"/><text x="145" y="308" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V284" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-7)"/><text x="555" y="308" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M145 65L555 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-7-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">Frame 0</text><path d="M555 115L145 143" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-7)" stroke-dasharray="6 5"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">ACK 1</text><path d="M145 165L555 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-7-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">Frame 1</text><path d="M555 215L145 243" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-7)" stroke-dasharray="6 5"/><text x="350.0" y="213" fill="currentColor" font-size="16" text-anchor="middle">ACK 0</text><text x="570" y="94" fill="currentColor" font-size="14" text-anchor="start">R: 0→1</text><text x="570" y="194" fill="currentColor" font-size="14" text-anchor="start">R: 1→0</text></svg><figcaption>วาดใหม่จากหน้า PDF 23: เลข ACK คือเฟรมถัดไปที่ผู้รับคาดหวัง</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 3.2: ACK ระบุเฟรมที่รอ","questions":[
 {"type":"mc","q":"ผู้รับ Stop-and-Wait ARQ รับ Frame 0 ถูกต้องแล้วส่ง ACK 1; ACK นี้สื่ออะไร?","options":[{"t":"Frame 1 ถูกส่งขึ้นชั้นบนแล้ว","why":"Frame 1 ยังไม่มาถึง"},{"t":"ผู้รับรอ Frame 1 เป็นเฟรมถัดไป","why":"ถูก — ACK ใช้เลขเฟรมถัดไปที่คาดหวัง"},{"t":"Frame 0 ต้องส่งซ้ำหนึ่งครั้ง","why":"ACK 1 ยืนยันความคืบหน้า ไม่ได้ขอส่งซ้ำ"},{"t":"ผู้รับเหลือ buffer หนึ่งช่อง","why":"เลข ACK ในตัวอย่างคือเลขลำดับ ไม่ใช่จำนวน buffer"}],"correct":1},
 {"type":"tf","q":"เมื่อรับ Frame 1 หลัง Frame 0 ผู้รับในระบบเลข 0/1 จะวนกลับไปส่ง ACK 0","options":[{"t":"ถูก","why":"ถูก — หมายเลขลำดับวนแบบ modulo 2"},{"t":"ผิด","why":"ไม่ใช่ — หลัง Frame 1 เฟรมถัดไปที่รอคือ Frame 0"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s3-3">3.3 เฟรมหายกับ ACK หาย: เหตุใดต้องมีทั้ง timer และเลข ACK — หน้า PDF 25–27</h3>
+
 <p><strong>เฟรมหาย (หน้า 25):</strong> Frame 1 ไม่ถึง receiver จึงไม่มี ACK 0. เมื่อ timeout ผู้ส่งส่ง <u>Frame 1 เดิม</u> อีกครั้ง ผู้รับยัง R=1 จึงรับและส่งขึ้นชั้นบน แล้วตอบ ACK 0</p>
+
 <p><strong>ACK หาย (หน้า 26):</strong> Frame 1 ถึงแล้ว ผู้รับส่งขึ้นชั้นบนและเปลี่ยน R=0 แต่ ACK 0 หาย ผู้ส่ง timeout แล้วส่ง Frame 1 ซ้ำ. ผู้รับที่รอ Frame 0 รู้ว่า Frame 1 เป็นของซ้ำ จึง <strong>ทิ้งโดยไม่ deliver ซ้ำ</strong> และตอบ ACK 0 อีกครั้ง</p>
+
 <p>Thinking corner หน้า 27 ถามว่า ACK ต้องมีเลขเพราะอะไร: ผู้ส่งต้องรู้ว่า ACK ที่มาชี้ถึงเฟรมใด/เฟรมถัดไปใด โดยเฉพาะเมื่อ ACK หายหรือมาช้า ถ้าใช้เพียง “รับแล้ว” จะเสี่ยงเอาคำตอบเก่ามาปลดล็อกเฟรมใหม่</p>
-<figure><svg viewBox="0 0 720 185" role="img" aria-label="เปรียบเทียบกรณี frame หายและ ACK หาย"><g fill="currentColor" font-size="17"><text x="18" y="28">Frame หาย</text><text x="375" y="28">ACK หาย</text><text x="18" y="72">ส่ง 1 → × → timeout</text><text x="18" y="122">ส่ง 1 ซ้ำ → รับ/Deliver</text><text x="375" y="72">ส่ง 1 → รับ/Deliver → ACK ×</text><text x="375" y="122">timeout → ส่ง 1 ซ้ำ → ทิ้งซ้ำ</text><text x="18" y="166">ผล: ส่งขึ้นชั้นบนหนึ่งครั้ง</text><text x="375" y="166">ผล: ส่งขึ้นชั้นบนหนึ่งครั้ง</text></g><path d="M355 12v160" stroke="var(--accent)" stroke-width="2"/></svg><figcaption>วาดใหม่จาก flow diagram หน้า PDF 25–26: timeout เกิดทั้งสองกรณี แต่การจัดการที่ receiver ต่างกัน</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<figure><svg viewBox="0 0 720 185" role="img" aria-label="เปรียบเทียบกรณี frame หายและ ACK หาย"><g fill="currentColor" font-size="17"><text x="18" y="28">Frame หาย</text><text x="375" y="28">ACK หาย</text><text x="18" y="72">ส่ง 1 → × → timeout</text><text x="18" y="122">ส่ง 1 ซ้ำ → รับ/Deliver</text><text x="375" y="72">ส่ง 1 → รับ/Deliver → ACK ×</text><text x="375" y="122">timeout → ส่ง 1 ซ้ำ → ทิ้งซ้ำ</text><text x="18" y="166">ผล: ส่งขึ้นชั้นบนหนึ่งครั้ง</text><text x="375" y="166">ผล: ส่งขึ้นชั้นบนหนึ่งครั้ง</text></g><path d="M355 12v160" stroke="var(--accent)" stroke-width="2"/></svg><figcaption>วาดใหม่จาก flow diagram หน้า PDF 25–26: timeout เกิดทั้งสองกรณี แต่การจัดการที่ receiver ต่างกัน</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 3.3: Frame หายกับ ACK หาย","questions":[
 {"type":"mc","q":"Frame 1 ถึงผู้รับและถูก deliver แล้ว แต่ ACK 0 หาย; หลัง sender ส่ง Frame 1 ซ้ำ ผู้รับควรทำอย่างไร?","options":[{"t":"deliver Frame 1 ซ้ำแล้วตอบ ACK 1","why":"จะทำให้ข้อมูลชั้นบนซ้ำ และ ACK ผิดเลขที่รอ"},{"t":"เก็บ Frame 1 ซ้ำจน Frame 0 มาถึง","why":"เฟรมนี้เป็นของเก่าที่ส่งซ้ำ ไม่ต้องพักไว้"},{"t":"ทิ้ง Frame 1 ซ้ำแล้วตอบ ACK 0 อีกครั้ง","why":"ถูก — ผู้รับรอ Frame 0 อยู่และยืนยันความคืบหน้าเดิม"},{"t":"เริ่ม session ใหม่ทันที","why":"ACK หายหนึ่งครั้งแก้ได้ด้วย timeout และเลขลำดับ"}],"correct":2},
 {"type":"tf","q":"ถ้า Frame 1 หายจริง ผู้รับที่ยังรอ Frame 1 จะ deliver เฟรมนี้ได้เมื่อ sender ส่งซ้ำหลัง timeout","options":[{"t":"ถูก","why":"ถูก — เฟรมเดิมที่ส่งซ้ำเติมสิ่งที่หายไป"},{"t":"ผิด","why":"ไม่ใช่ — กรณี frame หายต่างจาก ACK หายตรงที่ผู้รับยังไม่ได้ deliver"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s3-4">3.4 ACK ล่าช้าและ piggybacking — หน้า PDF 28–29</h3>
+
 <p>ACK ที่ <strong>มาช้า</strong> อันตรายกว่าหายเฉย ๆ: ในรูปหน้า 28 sender timeout ส่ง Frame 0 ซ้ำ; receiver รอ Frame 1 จึงทิ้งของซ้ำและตอบ ACK 1 อีกครั้ง ต่อมา ACK 1 เก่าถึง sender และ Frame 1 ที่เริ่มส่งภายหลังหาย. sender รอจน timeout แล้วส่ง Frame 1 ใหม่ ผู้รับจึง deliver ได้ในที่สุด</p>
-<ul><li>เลข ACK จึงบอก “ความคืบหน้าของผู้รับ” ให้ sender ตีความคำตอบเก่าได้ถูก</li><li>เมื่อข้อมูลวิ่ง <strong>สองทิศทาง</strong> สามารถแนบ ACK ไปกับ data frame ที่กำลังส่งกลับ เรียก <strong>piggybacking</strong> (หน้า 29)</li><li>ในภาพสองทาง แต่ละเฟรมมีทั้งหมายเลข data ของผู้ส่งฝั่งนั้นและ ACK ของข้อมูลฝั่งตรงข้าม เช่น A ส่ง Frame 0 พร้อม ACK 0 และ B ตอบ Frame 0 พร้อม ACK 1</li></ul>
-<div class="box extra"><p class="box-t">➕ เทียบให้เห็นภาพ (เสริม)</p><p>piggybacking เหมือนฝากข้อความ “ได้รับจดหมายฉบับก่อนแล้ว” ไปในซองจดหมายที่กำลังจะส่งกลับอยู่แล้ว ประหยัดซอง ACK แยก</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>เลข ACK จึงบอก “ความคืบหน้าของผู้รับ” ให้ sender ตีความคำตอบเก่าได้ถูก</li>
+<li>เมื่อข้อมูลวิ่ง <strong>สองทิศทาง</strong> สามารถแนบ ACK ไปกับ data frame ที่กำลังส่งกลับ เรียก <strong>piggybacking</strong> (หน้า 29)</li>
+<li>ในภาพสองทาง แต่ละเฟรมมีทั้งหมายเลข data ของผู้ส่งฝั่งนั้นและ ACK ของข้อมูลฝั่งตรงข้าม เช่น A ส่ง Frame 0 พร้อม ACK 0 และ B ตอบ Frame 0 พร้อม ACK 1</li>
+</ul>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p>
+
+<p>piggybacking เหมือนฝากข้อความ “ได้รับจดหมายฉบับก่อนแล้ว” ไปในซองจดหมายที่กำลังจะส่งกลับอยู่แล้ว ประหยัดซอง ACK แยก</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 3.4: ACK ช้าและ piggybacking","questions":[
 {"type":"mc","q":"A และ B มีข้อมูลจะส่งสวนกันอยู่แล้ว ถ้าต้องตอบรับเฟรมของอีกฝั่ง วิธีใดลดเฟรม ACK แยกได้?","options":[{"t":"เพิ่ม timer ของ data frame","why":"timer ไม่ได้พา ACK กลับไปด้วย"},{"t":"ส่ง data frame เดิมซ้ำทันที","why":"การส่งซ้ำไม่ใช่การแนบ ACK"},{"t":"ละเลข ACK จากการตอบรับ","why":"เลข ACK ยังจำเป็นต่อการตีความความคืบหน้า"},{"t":"แนบ ACK ไปกับ data frame ขากลับ","why":"ถูก — นี่คือ piggybacking"}],"correct":3},
 {"type":"tf","q":"ACK ที่มาช้าอาจเป็นคำตอบของเฟรมเก่า จึงต้องอ่านเลข ACK ร่วมกับสถานะเฟรมที่รออยู่","options":[{"t":"ถูก","why":"ถูก — ข้อความรับแล้วอย่างเดียวกำกวมเมื่อมี timeout และการส่งซ้ำ"},{"t":"ผิด","why":"ไม่ใช่ — เลข ACK ช่วยกันการนำคำตอบเก่ามาปลดล็อกผิดเฟรม"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s3-5">3.5 ตัวอย่าง 1 Mbps, propagation 10 ms: utilization เท่าไร — หน้า PDF 30–31</h3>
+
 <p>สไลด์ให้ <strong>bandwidth 1 Mbps</strong>, <strong>one-way propagation delay 10 ms</strong>, เฟรมข้อมูล <strong>1,000 bits</strong> และสื่อสารทิศเดียว. แยกเวลาสองอย่างก่อน: เวลา “ฉีด” เฟรมขึ้นสาย <code>T<sub>tx</sub> = 1,000 / 1,000,000 = 1 ms</code>; เวลาแพร่จากปลายหนึ่งไปอีกปลาย <code>T<sub>p</sub> = 10 ms</code></p>
-<ul><li><strong>RTT ของ propagation</strong> ≈ 20 ms; bandwidth × RTT = 1,000,000 × 0.020 = <strong>20,000 bits</strong> หรือเท่ากับเฟรมขนาด 1,000 บิต <strong>20 เฟรม</strong></li><li>ถ้าเริ่ม timer ตอนเริ่มส่ง และ ACK มีเวลาส่งเล็กจนละได้ ACK กลับประมาณ <strong>1+10+10 = 21 ms</strong>; timeout ต้องเผื่อมากกว่านั้นตามการประมวลผล/ความผันผวน. หากเริ่ม timer หลังส่งครบ ค่าขั้นต่ำจะอ้างอิงประมาณ 20 ms — ต้องระบุจุดเริ่ม timer ด้วย</li><li>Stop-and-Wait ส่งข้อมูลจริง 1 ms ในรอบ ~21 ms ⇒ <strong>utilization ≈ 1/21 = 4.76%</strong></li><li>ถ้าส่งได้ถึง <strong>15 เฟรม</strong> ก่อนรอ ACK และไม่มี overhead/ความผิดพลาด: <strong>15/21 ≈ 71.43%</strong> (ยังไม่เต็ม 100%; ต้องมีหน้าต่างอย่างน้อยราว 21 เฟรมภายใต้สมมติฐานนี้)</li></ul>
-<div class="box warn"><p class="box-t">⚠️ ขอบเขตของคำตอบจากสไลด์</p><p>หน้า 30–31 ให้ข้อมูลและคำถาม แต่ไม่ได้กำหนดเวลาส่ง ACK หรือจุดที่เริ่ม timer จึงไม่มีค่า timeout ตัวเดียวที่ “ถูกเสมอ” ตัวเลข 21 ms เป็นเวลารอบขั้นต่ำตามสมมติฐาน ACK เล็กมากและเริ่มจับเวลาเมื่อเริ่มส่ง; การตั้งใช้งานจริงควรมากกว่า 21 ms</p></div>
-<figure><svg viewBox="0 0 700 155" role="img" aria-label="หนึ่งรอบใช้ 21 มิลลิวินาที ส่งจริง 1 มิลลิวินาที รออีก 20 มิลลิวินาที"><g stroke="currentColor" fill="none"><rect x="30" y="45" width="630" height="52"/><rect x="30" y="45" width="30" height="52" fill="var(--accent-soft)"/></g><g fill="currentColor" font-size="17"><text x="30" y="30">หนึ่งรอบ ≈ 21 ms</text><text x="27" y="127">1 ms ส่ง</text><text x="255" y="77">20 ms รอ propagation ไป-กลับ</text><text x="480" y="132">15 เฟรม ≈ 71.43%</text></g></svg><figcaption>วาดใหม่โดยคำนวณจากหน้า PDF 30–31: ความกว้างช่วงส่ง 1/21 ของรอบ; ค่าร้อยละละ ACK overhead</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>RTT ของ propagation</strong> ≈ 20 ms; bandwidth × RTT = 1,000,000 × 0.020 = <strong>20,000 bits</strong> หรือเท่ากับเฟรมขนาด 1,000 บิต <strong>20 เฟรม</strong></li>
+<li>ถ้าเริ่ม timer ตอนเริ่มส่ง และ ACK มีเวลาส่งเล็กจนละได้ ACK กลับประมาณ <strong>1+10+10 = 21 ms</strong>; timeout ต้องเผื่อมากกว่านั้นตามการประมวลผล/ความผันผวน. หากเริ่ม timer หลังส่งครบ ค่าขั้นต่ำจะอ้างอิงประมาณ 20 ms — ต้องระบุจุดเริ่ม timer ด้วย</li>
+<li>Stop-and-Wait ส่งข้อมูลจริง 1 ms ในรอบ ~21 ms ⇒ <strong>utilization ≈ 1/21 = 4.76%</strong></li>
+<li>ถ้าส่งได้ถึง <strong>15 เฟรม</strong> ก่อนรอ ACK และไม่มี overhead/ความผิดพลาด: <strong>15/21 ≈ 71.43%</strong> (ยังไม่เต็ม 100%; ต้องมีหน้าต่างอย่างน้อยราว 21 เฟรมภายใต้สมมติฐานนี้)</li>
+</ul>
+
+<div class="box warn">
+<p class="box-t"><span class="ico">⚠️</span> ขอบเขตของคำตอบจากสไลด์</p>
+
+<p>หน้า 30–31 ให้ข้อมูลและคำถาม แต่ไม่ได้กำหนดเวลาส่ง ACK หรือจุดที่เริ่ม timer จึงไม่มีค่า timeout ตัวเดียวที่ “ถูกเสมอ” ตัวเลข 21 ms เป็นเวลารอบขั้นต่ำตามสมมติฐาน ACK เล็กมากและเริ่มจับเวลาเมื่อเริ่มส่ง; การตั้งใช้งานจริงควรมากกว่า 21 ms</p>
+</div>
+
+<figure><svg viewBox="0 0 700 155" role="img" aria-label="หนึ่งรอบใช้ 21 มิลลิวินาที ส่งจริง 1 มิลลิวินาที รออีก 20 มิลลิวินาที"><g stroke="currentColor" fill="none"><rect x="30" y="45" width="630" height="52"/><rect x="30" y="45" width="30" height="52" fill="var(--accent-soft)"/></g><g fill="currentColor" font-size="17"><text x="30" y="30">หนึ่งรอบ ≈ 21 ms</text><text x="27" y="127">1 ms ส่ง</text><text x="255" y="77">20 ms รอ propagation ไป-กลับ</text><text x="480" y="132">15 เฟรม ≈ 71.43%</text></g></svg><figcaption>วาดใหม่โดยคำนวณจากหน้า PDF 30–31: ความกว้างช่วงส่ง 1/21 ของรอบ; ค่าร้อยละละ ACK overhead</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 3.5: เวลาและ utilization","questions":[
 {"type":"num","q":"ลิงก์ 1 Mbps ส่งเฟรม 1,000 bits ใช้เวลาส่งเฟรมขึ้นสายกี่ ms?","answer":1,"tol":0.01,"unit":"ms","explain":"1,000 / 1,000,000 วินาที = 0.001 วินาที = 1 ms","wrongHint":"แยก transmission time จาก propagation delay 10 ms"},
 {"type":"mc","q":"ถ้ารอบ Stop-and-Wait ใช้ประมาณ 21 ms และเวลาส่งข้อมูลจริง 1 ms utilization ใกล้ข้อใด?","options":[{"t":"ประมาณ 4.76%","why":"ถูก — 1/21 × 100 ≈ 4.76%"},{"t":"ประมาณ 21%","why":"นำ 21 ไปใช้เป็นร้อยละโดยไม่หารเวลาส่งจริงด้วยรอบ"},{"t":"ประมาณ 50%","why":"ไม่สอดคล้องกับเวลาว่าง 20 ms ต่อรอบ"},{"t":"ประมาณ 95%","why":"ต้องใช้ pipeline หรือหน้าต่างใหญ่จึงเข้าใกล้ค่านี้"}],"correct":0},
 {"type":"tf","q":"จากตัวเลขในหัวข้อนี้ timeout ที่ใช้งานจริงต้องเท่ากับ 21 ms พอดีโดยไม่ขึ้นกับจุดเริ่มจับเวลา","options":[{"t":"ถูก","why":"ไม่ใช่ — จุดเริ่ม timer และเวลาประมวลผล/ACK เปลี่ยนค่าที่เหมาะสม"},{"t":"ผิด","why":"ถูก — 21 ms เป็นเวลารอบขั้นต่ำภายใต้สมมติฐานที่ระบุ"}],"correct":1}
-]}</script></div>
-<div class="box recap"><p class="box-t">สรุปหมวด 3</p><ul><li>ARQ ต้องมีสำเนาเฟรม หมายเลขลำดับ ACK และ timeout</li><li>เมื่อ ACK หาย ผู้รับต้องทิ้งเฟรมซ้ำเพื่อไม่ให้ส่งข้อมูลขึ้นชั้นบนสองครั้ง</li><li>Stop-and-Wait ใช้ลิงก์ได้เพียง ~4.76% ในตัวอย่าง เพราะเวลารอไกลกว่าเวลาส่งเฟรมมาก</li></ul></div>
+]}</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหมวด 3</p>
+
+<ul><li>ARQ ต้องมีสำเนาเฟรม หมายเลขลำดับ ACK และ timeout</li>
+<li>เมื่อ ACK หาย ผู้รับต้องทิ้งเฟรมซ้ำเพื่อไม่ให้ส่งข้อมูลขึ้นชั้นบนสองครั้ง</li>
+<li>Stop-and-Wait ใช้ลิงก์ได้เพียง ~4.76% ในตัวอย่าง เพราะเวลารอไกลกว่าเวลาส่งเฟรมมาก</li>
+</ul>
+</div>
 
 <h2 id="s4"><span class="num">4.</span> Go-Back-N: ส่งหลายเฟรม แต่รับตามลำดับ</h2>
-<div class="box goals"><p class="box-t">🎯 ในหมวดนี้</p><ul><li>ตาม send/receive window และ cumulative ACK</li><li>อธิบายเหตุผลที่ send window สูงสุด 2<sup>m</sup>−1</li></ul></div>
+
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหมวดนี้</p>
+
+<ul><li>ตาม send/receive window และ cumulative ACK</li>
+<li>อธิบายเหตุผลที่ send window สูงสุด 2<sup>m</sup>−1</li>
+</ul>
+</div>
+
 <h3 id="s4-1">4.1 ทำไมต้องส่งแบบ pipeline และใส่ sequence number — หน้า PDF 32–33</h3>
+
 <p>คำตอบต่อ utilization ต่ำคือ <strong>ส่งหลายเฟรมก่อนรอ ACK</strong>. Go-Back-N (GBN) ยอมให้มีหลายเฟรมค้างบนลิงก์ แต่ทุกเฟรมต้องมี <strong>sequence number</strong> ต่างกันเพื่อรู้ว่าอันไหนได้รับแล้ว อันไหนต้องส่งซ้ำ</p>
-<ul><li>ถ้า header กัน <strong>m bits</strong> สำหรับ sequence number จะมีหมายเลข <strong>2<sup>m</sup> ค่า</strong> วนจาก 0 ถึง 2<sup>m</sup>−1</li><li>ผู้รับ GBN ต้องรับ <u>ตามลำดับ</u>. ถ้าเฟรมหนึ่งหาย เฟรมถัด ๆ ไปที่มาถึงก่อนจะถูกทิ้ง</li><li>ผู้ส่งจึงอาจต้องส่งซ้ำตั้งแต่เฟรมที่หายและเฟรมต่อ ๆ ไป ซึ่งเป็นที่มาของชื่อ Go-Back-N</li></ul>
-<div class="box extra"><p class="box-t">➕ เทียบให้เห็นภาพ (เสริม)</p><p>เหมือนส่งหน้าหนังสือทีละหลายหน้าให้คนเรียงเข้าแฟ้ม หากหน้า 4 หาย คนรับ GBN ไม่เก็บหน้า 5–7 ที่มาถึงก่อน ต้องขอให้เริ่มจากหน้า 4 ใหม่</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>ถ้า header กัน <strong>m bits</strong> สำหรับ sequence number จะมีหมายเลข <strong>2<sup>m</sup> ค่า</strong> วนจาก 0 ถึง 2<sup>m</sup>−1</li>
+<li>ผู้รับ GBN ต้องรับ <u>ตามลำดับ</u>. ถ้าเฟรมหนึ่งหาย เฟรมถัด ๆ ไปที่มาถึงก่อนจะถูกทิ้ง</li>
+<li>ผู้ส่งจึงอาจต้องส่งซ้ำตั้งแต่เฟรมที่หายและเฟรมต่อ ๆ ไป ซึ่งเป็นที่มาของชื่อ Go-Back-N</li>
+</ul>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p>
+
+<p>เหมือนส่งหน้าหนังสือทีละหลายหน้าให้คนเรียงเข้าแฟ้ม หากหน้า 4 หาย คนรับ GBN ไม่เก็บหน้า 5–7 ที่มาถึงก่อน ต้องขอให้เริ่มจากหน้า 4 ใหม่</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 4.1: Pipeline และเลขลำดับ","questions":[
 {"type":"mc","q":"GBN ส่งหลายเฟรมค้างได้ แต่ Frame 4 หายและ Frame 5–7 ถึงผู้รับก่อน จะเกิดอะไรขึ้น?","options":[{"t":"ผู้รับเก็บ 5–7 รอ 4","why":"นั่นเป็นพฤติกรรมของ SR"},{"t":"ผู้รับทิ้ง 5–7 แล้วรอ 4","why":"ถูก — GBN รับตามลำดับเท่านั้น"},{"t":"ผู้รับ deliver 5–7 ก่อน 4","why":"จะทำให้ข้อมูลถึงชั้นบนผิดลำดับ"},{"t":"ผู้รับลบเลขลำดับทั้งหมด","why":"เลขลำดับจำเป็นเพื่อบอกสิ่งที่หายและส่งซ้ำ"}],"correct":1},
 {"type":"tf","q":"ถ้า sequence number มี 3 bits หมายเลขที่ใช้ได้คือ 0 ถึง 7 แล้ววนกลับ 0","options":[{"t":"ถูก","why":"ถูก — 2^3 = 8 ค่า"},{"t":"ผิด","why":"ไม่ใช่ — สามบิตแทนได้แปดค่า"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s4-2">4.2 Send window เลื่อนเมื่อ ACK มา — หน้า PDF 34–35</h3>
+
 <p>เมื่อส่งพร้อมกันหลายเฟรม sender ต้องเก็บสำเนาทุกเฟรมที่ยังไม่ได้รับ ACK ใน <strong>sending window</strong>. ภาพหน้า 34 ใช้ window size <strong>7</strong>: หมายเลข 0–6 อยู่ในหน้าต่าง ส่วน 7 และ 0 รอบถัดไปยังส่งไม่ได้</p>
+
 <p>หน้า 35 แสดงเมื่อเฟรมต้น ๆ ได้ ACK แล้วจึงเอาสำเนาออก และหน้าต่าง <strong>เลื่อนขวา</strong> เปิดที่ให้เฟรมใหม่. ช่วงก่อนเลื่อนเป็น 0–6; หลัง ACK สองเฟรม หน้าต่างเป็น 2–0 (นับ modulo 8)</p>
-<figure><svg viewBox="0 0 720 175" role="img" aria-label="หน้าต่างส่งขนาดเจ็ด เลื่อนจาก 0 ถึง 6 เป็น 2 ถึง 0"><text x="18" y="25" fill="currentColor" font-size="15" text-anchor="start">ก่อนเลื่อน: window = 0,1,2,3,4,5,6</text><text x="18" y="102" fill="currentColor" font-size="15" text-anchor="start">หลังรับ ACK 2 (ยืนยันเฟรม 0,1): window = 2,3,4,5,6,7,0</text><rect x="18" y="38" width="68" height="38" fill="none" stroke="currentColor" /><text x="52" y="63" fill="currentColor" font-size="16" text-anchor="middle">7</text><rect x="86" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="120" y="63" fill="currentColor" font-size="16" text-anchor="middle">0</text><rect x="154" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="188" y="63" fill="currentColor" font-size="16" text-anchor="middle">1</text><rect x="222" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="256" y="63" fill="currentColor" font-size="16" text-anchor="middle">2</text><rect x="290" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="324" y="63" fill="currentColor" font-size="16" text-anchor="middle">3</text><rect x="358" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="392" y="63" fill="currentColor" font-size="16" text-anchor="middle">4</text><rect x="426" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="460" y="63" fill="currentColor" font-size="16" text-anchor="middle">5</text><rect x="494" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="528" y="63" fill="currentColor" font-size="16" text-anchor="middle">6</text><rect x="562" y="38" width="68" height="38" fill="none" stroke="currentColor" /><text x="596" y="63" fill="currentColor" font-size="16" text-anchor="middle">7</text><rect x="630" y="38" width="68" height="38" fill="none" stroke="currentColor" /><text x="664" y="63" fill="currentColor" font-size="16" text-anchor="middle">0</text><rect x="18" y="115" width="68" height="38" fill="none" stroke="currentColor" /><text x="52" y="140" fill="currentColor" font-size="16" text-anchor="middle">7</text><rect x="86" y="115" width="68" height="38" fill="none" stroke="currentColor" /><text x="120" y="140" fill="currentColor" font-size="16" text-anchor="middle">0 ✓</text><rect x="154" y="115" width="68" height="38" fill="none" stroke="currentColor" /><text x="188" y="140" fill="currentColor" font-size="16" text-anchor="middle">1 ✓</text><rect x="222" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="256" y="140" fill="currentColor" font-size="16" text-anchor="middle">2</text><rect x="290" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="324" y="140" fill="currentColor" font-size="16" text-anchor="middle">3</text><rect x="358" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="392" y="140" fill="currentColor" font-size="16" text-anchor="middle">4</text><rect x="426" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="460" y="140" fill="currentColor" font-size="16" text-anchor="middle">5</text><rect x="494" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="528" y="140" fill="currentColor" font-size="16" text-anchor="middle">6</text><rect x="562" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="596" y="140" fill="currentColor" font-size="16" text-anchor="middle">7</text><rect x="630" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="664" y="140" fill="currentColor" font-size="16" text-anchor="middle">0</text></svg><figcaption>วาดใหม่ตามหน้า PDF 34–35: ทั้งก่อนและหลังเลื่อนมีหน้าต่าง 7 ช่อง; ACK 2 ยืนยันเฟรม 0,1 แล้วเปิดให้ส่ง 7 และ 0 รอบถัดไป</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<figure><svg viewBox="0 0 720 175" role="img" aria-label="หน้าต่างส่งขนาดเจ็ด เลื่อนจาก 0 ถึง 6 เป็น 2 ถึง 0"><text x="18" y="25" fill="currentColor" font-size="15" text-anchor="start">ก่อนเลื่อน: window = 0,1,2,3,4,5,6</text><text x="18" y="102" fill="currentColor" font-size="15" text-anchor="start">หลังรับ ACK 2 (ยืนยันเฟรม 0,1): window = 2,3,4,5,6,7,0</text><rect x="18" y="38" width="68" height="38" fill="none" stroke="currentColor" /><text x="52" y="63" fill="currentColor" font-size="16" text-anchor="middle">7</text><rect x="86" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="120" y="63" fill="currentColor" font-size="16" text-anchor="middle">0</text><rect x="154" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="188" y="63" fill="currentColor" font-size="16" text-anchor="middle">1</text><rect x="222" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="256" y="63" fill="currentColor" font-size="16" text-anchor="middle">2</text><rect x="290" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="324" y="63" fill="currentColor" font-size="16" text-anchor="middle">3</text><rect x="358" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="392" y="63" fill="currentColor" font-size="16" text-anchor="middle">4</text><rect x="426" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="460" y="63" fill="currentColor" font-size="16" text-anchor="middle">5</text><rect x="494" y="38" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="528" y="63" fill="currentColor" font-size="16" text-anchor="middle">6</text><rect x="562" y="38" width="68" height="38" fill="none" stroke="currentColor" /><text x="596" y="63" fill="currentColor" font-size="16" text-anchor="middle">7</text><rect x="630" y="38" width="68" height="38" fill="none" stroke="currentColor" /><text x="664" y="63" fill="currentColor" font-size="16" text-anchor="middle">0</text><rect x="18" y="115" width="68" height="38" fill="none" stroke="currentColor" /><text x="52" y="140" fill="currentColor" font-size="16" text-anchor="middle">7</text><rect x="86" y="115" width="68" height="38" fill="none" stroke="currentColor" /><text x="120" y="140" fill="currentColor" font-size="16" text-anchor="middle">0 ✓</text><rect x="154" y="115" width="68" height="38" fill="none" stroke="currentColor" /><text x="188" y="140" fill="currentColor" font-size="16" text-anchor="middle">1 ✓</text><rect x="222" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="256" y="140" fill="currentColor" font-size="16" text-anchor="middle">2</text><rect x="290" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="324" y="140" fill="currentColor" font-size="16" text-anchor="middle">3</text><rect x="358" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="392" y="140" fill="currentColor" font-size="16" text-anchor="middle">4</text><rect x="426" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="460" y="140" fill="currentColor" font-size="16" text-anchor="middle">5</text><rect x="494" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="528" y="140" fill="currentColor" font-size="16" text-anchor="middle">6</text><rect x="562" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="596" y="140" fill="currentColor" font-size="16" text-anchor="middle">7</text><rect x="630" y="115" width="68" height="38" fill="var(--accent-soft)" stroke="currentColor" /><text x="664" y="140" fill="currentColor" font-size="16" text-anchor="middle">0</text></svg><figcaption>วาดใหม่ตามหน้า PDF 34–35: ทั้งก่อนและหลังเลื่อนมีหน้าต่าง 7 ช่อง; ACK 2 ยืนยันเฟรม 0,1 แล้วเปิดให้ส่ง 7 และ 0 รอบถัดไป</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 4.2: Send window","questions":[
 {"type":"mc","q":"หน้าต่างผู้ส่ง GBN เริ่มที่ 0–6 ในเลข modulo 8; หลังยืนยันเฟรม 0 และ 1 แล้ว ช่วงใหม่คือข้อใด?","options":[{"t":"0–6 เหมือนเดิม","why":"ACK ทำให้ฐานหน้าต่างเลื่อน"},{"t":"1–7","why":"ยืนยันไปแล้วสองเฟรม จึงต้องเลื่อนสองตำแหน่ง"},{"t":"2–0","why":"ถูก — นับ 2,3,4,5,6,7,0 รวมเจ็ดช่อง"},{"t":"2–7","why":"มีเพียงหกช่อง ไม่ครบ window size 7"}],"correct":2},
 {"type":"tf","q":"ผู้ส่งลบสำเนาเฟรมที่ยังไม่ได้ ACK ได้ทันทีเมื่อเฟรมนั้นถูกส่งออกจากสาย","options":[{"t":"ถูก","why":"ไม่ใช่ — ยังอาจต้องส่งซ้ำถ้าเฟรมหรือ ACK หาย"},{"t":"ผิด","why":"ถูก — ต้องเก็บสำเนาจนทราบว่าได้รับแล้ว"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s4-3">4.3 Receive window = 1 และ ACK แบบ cumulative — หน้า PDF 36–40</h3>
+
 <p>ผู้รับ GBN มี <strong>receive window ขนาด 1</strong>: ณ เวลาใดรับเฉพาะหมายเลขที่กำลังรอ. หน้า 36–37 ใช้ลูกศร R ชี้เฟรมที่ต้องการ; เฟรมอื่นแม้มาถึงปลอดภัยก็ยังรับไม่ได้</p>
-<ul><li>รูปเปรียบเทียบหน้า 37 แยกฝั่ง sender: เฟรมได้รับ ACK แล้ว / ส่งแต่ยังไม่ ACK / รอส่ง กับฝั่ง receiver: เฟรมรับแล้วและยืนยัน / เฟรมถัดไปที่รับได้ / เฟรมที่ยังรับไม่ได้</li><li>หน้า 39 วาด Frame 0, 1, 2, 3 เรียงกัน; เมื่อรับถึง Frame 1 ผู้รับส่ง <strong>ACK 2</strong> แปลว่ารับทุกเฟรมก่อน 2 ครบแล้ว</li><li>หลังรับ Frame 2 ส่ง <strong>ACK 3</strong>. นี่คือ <strong>cumulative ACK</strong>: ACK 3 ครอบคลุม 0,1,2 แม้ ACK 2 ระหว่างทางจะหาย</li></ul>
-<figure><svg viewBox="0 0 700 170" role="img" aria-label="ตัวอย่าง ACK สะสม ACK 3 หมายถึงรับ 0 ถึง 2"><g stroke="currentColor" fill="var(--accent-soft)"><rect x="30" y="54" width="120" height="55"/><rect x="150" y="54" width="120" height="55"/><rect x="270" y="54" width="120" height="55"/><rect x="390" y="54" width="120" height="55" fill="none"/><rect x="510" y="54" width="120" height="55" fill="none"/></g><g fill="currentColor" font-size="17" text-anchor="middle"><text x="90" y="87">0 ✓</text><text x="210" y="87">1 ✓</text><text x="330" y="87">2 ✓</text><text x="450" y="87">3 ← R</text><text x="570" y="87">4</text><text x="270" y="30">ACK 3 = รับก่อนเลข 3 ครบแล้ว</text><text x="270" y="145">ยังไม่รับ 3; ไม่ได้หมายถึง ACK เฟรม 3</text></g></svg><figcaption>วาดใหม่จากการทำงานหน้า PDF 39–40: ACK 3 เป็น cumulative acknowledgment ของเฟรมก่อน 3</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>รูปเปรียบเทียบหน้า 37 แยกฝั่ง sender: เฟรมได้รับ ACK แล้ว / ส่งแต่ยังไม่ ACK / รอส่ง กับฝั่ง receiver: เฟรมรับแล้วและยืนยัน / เฟรมถัดไปที่รับได้ / เฟรมที่ยังรับไม่ได้</li>
+<li>หน้า 39 วาด Frame 0, 1, 2, 3 เรียงกัน; เมื่อรับถึง Frame 1 ผู้รับส่ง <strong>ACK 2</strong> แปลว่ารับทุกเฟรมก่อน 2 ครบแล้ว</li>
+<li>หลังรับ Frame 2 ส่ง <strong>ACK 3</strong>. นี่คือ <strong>cumulative ACK</strong>: ACK 3 ครอบคลุม 0,1,2 แม้ ACK 2 ระหว่างทางจะหาย</li>
+</ul>
+
+<figure><svg viewBox="0 0 700 170" role="img" aria-label="ตัวอย่าง ACK สะสม ACK 3 หมายถึงรับ 0 ถึง 2"><g stroke="currentColor" fill="var(--accent-soft)"><rect x="30" y="54" width="120" height="55"/><rect x="150" y="54" width="120" height="55"/><rect x="270" y="54" width="120" height="55"/><rect x="390" y="54" width="120" height="55" fill="none"/><rect x="510" y="54" width="120" height="55" fill="none"/></g><g fill="currentColor" font-size="17" text-anchor="middle"><text x="90" y="87">0 ✓</text><text x="210" y="87">1 ✓</text><text x="330" y="87">2 ✓</text><text x="450" y="87">3 ← R</text><text x="570" y="87">4</text><text x="270" y="30">ACK 3 = รับก่อนเลข 3 ครบแล้ว</text><text x="270" y="145">ยังไม่รับ 3; ไม่ได้หมายถึง ACK เฟรม 3</text></g></svg><figcaption>วาดใหม่จากการทำงานหน้า PDF 39–40: ACK 3 เป็น cumulative acknowledgment ของเฟรมก่อน 3</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 4.3: Cumulative ACK","questions":[
 {"type":"mc","q":"ผู้รับ GBN ส่ง ACK 3 หลังรับ Frame 0, 1, 2; แม้ ACK 2 ก่อนหน้าหาย ผู้ส่งตีความอย่างไร?","options":[{"t":"ต้องส่ง Frame 2 ซ้ำก่อน","why":"ACK 3 ครอบคลุม Frame 2 แล้ว"},{"t":"รู้เฉพาะ Frame 3 ถึงแล้ว","why":"ACK 3 หมายถึงรอ 3 ไม่ใช่ได้รับ 3"},{"t":"รู้เฉพาะ Frame 0 ถึงแล้ว","why":"นี่ละเลยการยืนยันสะสมถึง Frame 2"},{"t":"รู้ว่า 0–2 ถึงครบและผู้รับรอ 3","why":"ถูก — เป็นความหมายของ cumulative ACK"}],"correct":3},
 {"type":"tf","q":"receive window ของ GBN มีขนาด 1 จึงไม่เก็บเฟรมที่มาถึงก่อนหมายเลขที่กำลังรอ","options":[{"t":"ถูก","why":"ถูก — เฟรมผิดลำดับถูกทิ้ง"},{"t":"ผิด","why":"ไม่ใช่ — การ buffer เฟรมผิดลำดับเป็นลักษณะของ SR"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s4-4">4.4 เฟรมหาย, ACK หาย และขอบเขต 2<sup>m</sup>−1 — หน้า PDF 38, 40–43</h3>
+
 <p>ถ้า Frame 2 หายแต่ Frame 3 ถึง ผู้รับที่รอ 2 <strong>ทิ้ง 3</strong>. หลัง timeout sender ส่ง 2 และ 3 ซ้ำ; ผู้รับจึงรับตามลำดับและส่ง ACK 3 เมื่อรับ 2. นี่คือภาพหน้า 40 และแสดงต้นทุนเมื่อ noise สูง</p>
-<ul><li>สำหรับ sequence number <strong>m bits</strong>, GBN ใช้ <strong>send window ≤ 2<sup>m</sup>−1</strong> และ <strong>receive window = 1</strong> (หน้า 38)</li><li>หน้า 41 แสดงกรณี ACK หายแต่หน้าต่างเล็กกว่า 2<sup>m</sup>: เมื่อ timeout เฟรมเก่าเลข 0 มาถึง ผู้รับที่ขยับไปคาดหวัง 3 จึงทิ้งถูกต้อง</li><li>หน้า 43 เทียบกรณีหน้าต่างใหญ่เท่ากับ <strong>2<sup>m</sup></strong>: เมื่อเลขวนกลับ เฟรมเก่าเลข 0 ที่ถูกส่งซ้ำอาจตรงกับ R=0 และถูก <strong>รับผิดเป็นเฟรมใหม่</strong></li><li>คำตอบ thinking corner หน้า 42 จึงเป็น “เลขเก่ากับเลขใหม่หลังวนชนกัน” ไม่ใช่แค่ buffer ใหญ่เกิน</li></ul>
-<figure><svg viewBox="0 0 700 205" role="img" aria-label="ตัวอย่างเลขลำดับสองบิต เมื่อหน้าต่างสี่ เลขศูนย์เก่าอาจถูกเข้าใจเป็นเลขศูนย์ใหม่"><g fill="currentColor" font-size="16"><text x="22" y="26">m=2 → หมายเลข 0,1,2,3</text><text x="22" y="65">ส่งครบ 0,1,2,3; ACK ทั้งหมดหาย</text><text x="22" y="105">ผู้รับวน R กลับมา 0</text><text x="22" y="145">sender timeout → ส่ง 0 เก่าอีกครั้ง</text><text x="22" y="185">R=0 จึงเสี่ยงรับของเก่าเป็น 0 รอบใหม่</text></g><path d="M520 28c120 5 120 135 0 143" marker-end="url(#dl10-arrow-12)" fill="none" stroke="var(--accent)" stroke-width="3"/><text x="533" y="103" fill="currentColor" font-size="17">เลขวน</text><defs><marker id="dl10-arrow-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs></svg><figcaption>วาดใหม่ตามกรณีหน้าต่าง 2^m ในหน้า PDF 43; ต้องเหลืออย่างน้อยหนึ่งหมายเลขว่างเพื่อกันความกำกวม</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>สำหรับ sequence number <strong>m bits</strong>, GBN ใช้ <strong>send window ≤ 2<sup>m</sup>−1</strong> และ <strong>receive window = 1</strong> (หน้า 38)</li>
+<li>หน้า 41 แสดงกรณี ACK หายแต่หน้าต่างเล็กกว่า 2<sup>m</sup>: เมื่อ timeout เฟรมเก่าเลข 0 มาถึง ผู้รับที่ขยับไปคาดหวัง 3 จึงทิ้งถูกต้อง</li>
+<li>หน้า 43 เทียบกรณีหน้าต่างใหญ่เท่ากับ <strong>2<sup>m</sup></strong>: เมื่อเลขวนกลับ เฟรมเก่าเลข 0 ที่ถูกส่งซ้ำอาจตรงกับ R=0 และถูก <strong>รับผิดเป็นเฟรมใหม่</strong></li>
+<li>คำตอบ thinking corner หน้า 42 จึงเป็น “เลขเก่ากับเลขใหม่หลังวนชนกัน” ไม่ใช่แค่ buffer ใหญ่เกิน</li>
+</ul>
+
+<figure><svg viewBox="0 0 700 205" role="img" aria-label="ตัวอย่างเลขลำดับสองบิต เมื่อหน้าต่างสี่ เลขศูนย์เก่าอาจถูกเข้าใจเป็นเลขศูนย์ใหม่"><g fill="currentColor" font-size="16"><text x="22" y="26">m=2 → หมายเลข 0,1,2,3</text><text x="22" y="65">ส่งครบ 0,1,2,3; ACK ทั้งหมดหาย</text><text x="22" y="105">ผู้รับวน R กลับมา 0</text><text x="22" y="145">sender timeout → ส่ง 0 เก่าอีกครั้ง</text><text x="22" y="185">R=0 จึงเสี่ยงรับของเก่าเป็น 0 รอบใหม่</text></g><path d="M520 28c120 5 120 135 0 143" marker-end="url(#dl10-arrow-12)" fill="none" stroke="var(--accent)" stroke-width="3"/><text x="533" y="103" fill="currentColor" font-size="17">เลขวน</text><defs><marker id="dl10-arrow-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs></svg><figcaption>วาดใหม่ตามกรณีหน้าต่าง 2^m ในหน้า PDF 43; ต้องเหลืออย่างน้อยหนึ่งหมายเลขว่างเพื่อกันความกำกวม</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 4.4: เฟรมหายและขอบเขต GBN","questions":[
 {"type":"mc","q":"GBN ใช้ sequence number 2 bits; send window สูงสุดที่เลี่ยงเลขเก่าชนเลขใหม่คือเท่าไร?","options":[{"t":"3 เฟรม","why":"ถูก — 2^2−1 = 3 ต้องเว้นหนึ่งหมายเลข"},{"t":"4 เฟรม","why":"ขนาดเท่า sequence space ทำให้เฟรมเก่าหลังเลขวนถูกเข้าใจเป็นใหม่"},{"t":"2 เฟรม","why":"ใช้ได้แต่ไม่ใช่ค่าสูงสุด"},{"t":"1 เฟรม","why":"เป็น Stop-and-Wait แต่ไม่ใช่ค่าสูงสุดของ GBN กรณีนี้"}],"correct":0},
 {"type":"tf","q":"ถ้า Frame 2 หายใน GBN แต่ Frame 3 ถึง ผู้รับที่รอ 2 จะเก็บ 3 ไว้เพื่อไม่ต้องส่งซ้ำ","options":[{"t":"ถูก","why":"ไม่ใช่ — GBN ทิ้ง 3 ที่มาผิดลำดับ"},{"t":"ผิด","why":"ถูก — sender อาจต้องส่งทั้ง 2 และ 3 ซ้ำ"}],"correct":1},
 {"type":"num","q":"GBN มี sequence number 4 bits; send window สูงสุดตามสูตร 2^m−1 คือกี่เฟรม?","answer":15,"tol":0,"unit":"เฟรม","explain":"2^4−1 = 16−1 = 15 เฟรม","wrongHint":"อย่าลืมเว้นหมายเลขหนึ่งค่าเพื่อกันเลขเก่าชนเลขใหม่"}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s4-5">4.5 Stop-and-Wait คือ GBN ขนาดหนึ่ง — หน้า PDF 44</h3>
+
 <p>Thinking corner หน้า 44 ผูกเรื่องกลับไปตอนต้น: ถ้า GBN ตั้ง <strong>send window = 1</strong> ผู้ส่งก็ส่งได้เพียงหนึ่งเฟรมแล้วรอ ACK จึงทำงานแบบ Stop-and-Wait. ในช่องมี noise จะต้องคง timeout และเลขลำดับไว้เหมือน Stop-and-Wait ARQ</p>
-<ul><li><strong>หน้าต่าง 1</strong> แลกความเรียบง่ายกับเวลาว่างของลิงก์</li><li>หน้าต่างใหญ่ขึ้นช่วยให้มีเฟรมหลายอันอยู่บนสาย แต่ถ้าใช้ GBN เฟรมที่มาผิดลำดับยังถูกทิ้ง</li><li>ในตัวอย่าง 1 Mbps หน้า 30–31 ถ้าต้องการ window 15 ต้องมี sequence space มากกว่า 15: <strong>m=4</strong> ให้ 16 หมายเลขและ GBN window สูงสุด 15</li></ul>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>หน้าต่าง 1</strong> แลกความเรียบง่ายกับเวลาว่างของลิงก์</li>
+<li>หน้าต่างใหญ่ขึ้นช่วยให้มีเฟรมหลายอันอยู่บนสาย แต่ถ้าใช้ GBN เฟรมที่มาผิดลำดับยังถูกทิ้ง</li>
+<li>ในตัวอย่าง 1 Mbps หน้า 30–31 ถ้าต้องการ window 15 ต้องมี sequence space มากกว่า 15: <strong>m=4</strong> ให้ 16 หมายเลขและ GBN window สูงสุด 15</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 4.5: กรณีหน้าต่างหนึ่ง","questions":[
 {"type":"mc","q":"ตั้ง send window ของ GBN เป็น 1 บนช่องที่มี noise; พฤติกรรมผู้ส่งใกล้โปรโตคอลใดที่สุด?","options":[{"t":"SR ที่เก็บเฟรมผิดลำดับ","why":"เมื่อส่งค้างได้หนึ่งเฟรม ไม่มีชุดเฟรมผิดลำดับให้ buffer"},{"t":"Stop-and-Wait ARQ","why":"ถูก — ส่งหนึ่งเฟรมแล้วรอ ACK พร้อม timeout/เลขลำดับ"},{"t":"Simplest protocol ที่ไม่รอ ACK","why":"GBN ขนาดหนึ่งยังต้องรอ ACK"},{"t":"PPP ที่ใช้ Protocol field","why":"PPP เป็นรูปแบบโปรโตคอลลิงก์คนละเรื่องกับขนาดหน้าต่าง"}],"correct":1},
 {"type":"tf","q":"หน้าต่าง GBN ขนาด 15 ใช้เลขลำดับ 4 bits ได้ เพราะมี 16 ค่าและขอบเขตสูงสุดคือ 15","options":[{"t":"ถูก","why":"ถูก — 2^4−1 = 15"},{"t":"ผิด","why":"ไม่ใช่ — หมายเลข 0–15 มี 16 ค่า จึงเปิดหน้าต่างได้สูงสุด 15"}],"correct":0}
-]}</script></div>
-<div class="box recap"><p class="box-t">สรุปหมวด 4</p><ul><li>GBN ส่งหลายเฟรมพร้อมกัน แต่ receiver รับได้เพียงเลขที่รอ</li><li>ACK เป็น cumulative; เฟรมหายทำให้ส่งซ้ำตั้งแต่จุดนั้น</li><li>หน้าต่างผู้ส่งสูงสุด 2<sup>m</sup>−1 เพื่อไม่ให้เลขเก่าหลังวนถูกเข้าใจเป็นของใหม่</li></ul></div>
+]}</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหมวด 4</p>
+
+<ul><li>GBN ส่งหลายเฟรมพร้อมกัน แต่ receiver รับได้เพียงเลขที่รอ</li>
+<li>ACK เป็น cumulative; เฟรมหายทำให้ส่งซ้ำตั้งแต่จุดนั้น</li>
+<li>หน้าต่างผู้ส่งสูงสุด 2<sup>m</sup>−1 เพื่อไม่ให้เลขเก่าหลังวนถูกเข้าใจเป็นของใหม่</li>
+</ul>
+</div>
 
 <h2 id="s5"><span class="num">5.</span> Selective Repeat: เก็บเฟรมที่มาก่อน แล้วซ่อมเฉพาะที่หาย</h2>
-<div class="box goals"><p class="box-t">🎯 ในหมวดนี้</p><ul><li>แยกพฤติกรรม SR ออกจาก GBN เมื่อเฟรมผิดลำดับ</li><li>ตามหน้าต่างสองฝั่งและอธิบายขอบเขตครึ่งหนึ่งของ sequence space</li></ul></div>
+
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหมวดนี้</p>
+
+<ul><li>แยกพฤติกรรม SR ออกจาก GBN เมื่อเฟรมผิดลำดับ</li>
+<li>ตามหน้าต่างสองฝั่งและอธิบายขอบเขตครึ่งหนึ่งของ sequence space</li>
+</ul>
+</div>
+
 <h3 id="s5-1">5.1 จาก “ทิ้งแล้วส่งใหม่ยกชุด” เป็น “เก็บแล้วเติมช่องว่าง” — หน้า PDF 45</h3>
+
 <p>GBN ทิ้งเฟรมที่มาผิดลำดับและอาจต้องส่งซ้ำหลายเฟรมทั้งที่บางเฟรมไม่เสีย โดยเฉพาะลิงก์มี noise มาก. <strong>Selective Repeat (SR)</strong> ยอมรับเฟรมที่มาผิดลำดับและ <strong>buffer</strong> รอเฟรมที่ขาด จึงต้องมี receive window มากกว่า 1</p>
-<ul><li>ถ้า Frame 2 หายแต่ Frame 3 และ 4 มาถึง SR เก็บ 3,4 ไว้ก่อน</li><li>เมื่อ Frame 2 มาถึง จึงจัดเรียงและส่ง 2,3,4 ขึ้นชั้นบนตามลำดับ</li><li>ผู้ส่งส่งซ้ำเฉพาะเฟรมที่หาย/ยังไม่ได้ ACK ไม่ต้องย้อนส่งทั้งชุดแบบ GBN</li></ul>
-<div class="box extra"><p class="box-t">➕ เทียบให้เห็นภาพ (เสริม)</p><p>คนเรียงหน้าหนังสือแบบ SR วางหน้า 5–7 ในถาด “รอหน้า 4” พอหน้า 4 มา ก็เรียงทั้งหมดได้โดยไม่ต้องขอหน้า 5–7 ใหม่</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>ถ้า Frame 2 หายแต่ Frame 3 และ 4 มาถึง SR เก็บ 3,4 ไว้ก่อน</li>
+<li>เมื่อ Frame 2 มาถึง จึงจัดเรียงและส่ง 2,3,4 ขึ้นชั้นบนตามลำดับ</li>
+<li>ผู้ส่งส่งซ้ำเฉพาะเฟรมที่หาย/ยังไม่ได้ ACK ไม่ต้องย้อนส่งทั้งชุดแบบ GBN</li>
+</ul>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p>
+
+<p>คนเรียงหน้าหนังสือแบบ SR วางหน้า 5–7 ในถาด “รอหน้า 4” พอหน้า 4 มา ก็เรียงทั้งหมดได้โดยไม่ต้องขอหน้า 5–7 ใหม่</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 5.1: Selective Repeat","questions":[
 {"type":"mc","q":"Frame 2 หาย แต่ 3 และ 4 ถึงก่อนใน SR ผู้รับควรจัดการอย่างไร?","options":[{"t":"ทิ้ง 3 และ 4 เหมือน GBN","why":"SR ต่างจาก GBN เพราะเก็บเฟรมที่มาผิดลำดับ"},{"t":"deliver 3 และ 4 ก่อน 2","why":"SR ยังส่งข้อมูลขึ้นชั้นบนตามลำดับ"},{"t":"เก็บ 3,4 รอ 2","why":"ถูก — เติมช่องว่างก่อนส่ง 2,3,4 ขึ้นชั้นบน"},{"t":"ขอส่ง 2,3,4 ซ้ำทั้งหมด","why":"SR ส่งซ้ำเฉพาะเฟรมที่หายหรือยังไม่ ACK"}],"correct":2},
 {"type":"tf","q":"SR ต้องมี receive window มากกว่า 1 เพื่อรับและพักเฟรมที่มาถึงก่อนเฟรมที่รอ","options":[{"t":"ถูก","why":"ถูก — ช่อง buffer หลายหมายเลขรองรับ out-of-order frame"},{"t":"ผิด","why":"ไม่ใช่ — หน้าต่างรับขนาดหนึ่งจะเก็บได้เฉพาะเฟรมที่รอ"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s5-2">5.2 หน้าต่างผู้ส่งและผู้รับแบ่งพื้นที่หมายเลขกัน — หน้า PDF 46–48</h3>
+
 <p>สไลด์ให้ SR ที่มีเลขลำดับ <strong>m bits</strong> ตั้ง <strong>send window ≤ 2<sup>m−1</sup></strong> และ <strong>receive window ≤ 2<sup>m−1</sup></strong>. ตัวอย่างภาพหน้า 47–48 ใช้ <strong>m=4</strong> มีเลข 0–15, หน้าต่างขนาด <strong>8</strong></p>
-<ul><li>ฝั่งส่งภาพหน้า 47: 0–3 ส่งแล้วแต่ยังไม่ ACK; 4–7 ยังส่งได้; 8 เป็นต้นไปยังส่งไม่ได้</li><li>ฝั่งรับหน้า 48: คาดหมาย <strong>R=3</strong> และเปิดรับช่วง 3–10; ช่องสีที่เลข 4,7,9 หมายถึงรับมาผิดลำดับและเก็บไว้แล้ว</li><li>เลข 0–2 อยู่นอกหน้าต่างฝั่งรับ เป็นเฟรมที่รับแล้ว; เลข 11–15 ยังไม่อยู่ในช่วงที่รับได้</li></ul>
-<figure><svg viewBox="0 0 760 200" role="img" aria-label="หน้าต่าง SR เลขศูนย์ถึงสิบห้า ขนาดแปด ฝั่งรับรอสามและเก็บสี่เจ็ดเก้า"><text x="15" y="27" fill="currentColor" font-size="15" text-anchor="start">Sender: window 0–7 | ส่งแล้วรอ ACK 0–3 | ยังส่งได้ 4–7</text><text x="15" y="99" fill="currentColor" font-size="15" text-anchor="start">Receiver: R=3 | window 3–10 | buffer 4,7,9</text><rect x="15" y="39" width="45" height="34" fill="var(--warn-bg)" stroke="currentColor" /><text x="37.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">0</text><rect x="60" y="39" width="45" height="34" fill="var(--warn-bg)" stroke="currentColor" /><text x="82.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">1</text><rect x="105" y="39" width="45" height="34" fill="var(--warn-bg)" stroke="currentColor" /><text x="127.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">2</text><rect x="150" y="39" width="45" height="34" fill="var(--warn-bg)" stroke="currentColor" /><text x="172.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">3</text><rect x="195" y="39" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="217.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">4</text><rect x="240" y="39" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="262.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">5</text><rect x="285" y="39" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="307.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">6</text><rect x="330" y="39" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="352.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">7</text><rect x="375" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="397.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">8</text><rect x="420" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="442.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">9</text><rect x="465" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="487.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">10</text><rect x="510" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="532.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">11</text><rect x="555" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="577.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">12</text><rect x="600" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="622.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">13</text><rect x="645" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="667.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">14</text><rect x="690" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="712.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">15</text><rect x="15" y="39" width="360" height="34" fill="none" stroke="var(--accent)" stroke-width="3"/><rect x="15" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="37.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">0</text><rect x="60" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="82.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">1</text><rect x="105" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="127.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">2</text><rect x="150" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="172.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">3</text><rect x="195" y="111" width="45" height="34" fill="var(--ok-bg)" stroke="currentColor" /><text x="217.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">4 ✓</text><rect x="240" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="262.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">5</text><rect x="285" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="307.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">6</text><rect x="330" y="111" width="45" height="34" fill="var(--ok-bg)" stroke="currentColor" /><text x="352.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">7 ✓</text><rect x="375" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="397.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">8</text><rect x="420" y="111" width="45" height="34" fill="var(--ok-bg)" stroke="currentColor" /><text x="442.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">9 ✓</text><rect x="465" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="487.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">10</text><rect x="510" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="532.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">11</text><rect x="555" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="577.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">12</text><rect x="600" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="622.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">13</text><rect x="645" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="667.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">14</text><rect x="690" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="712.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">15</text><rect x="150" y="111" width="360" height="34" fill="none" stroke="var(--accent)" stroke-width="3"/><text x="15" y="178" fill="currentColor" font-size="14" text-anchor="start">กรอบ = window 8 ช่อง; ✓ = รับแล้วและเก็บรอส่งขึ้นชั้นบน</text></svg><figcaption>วาดใหม่จากหน้า PDF 47–48: เป็นตัวอย่างฝั่งส่งและฝั่งรับแยกกัน ไม่ใช่สถานะขณะเดียวกัน; แต่ละหน้าต่างมี 8 ช่อง และฝั่งรับเก็บเฟรมผิดลำดับ 4,7,9</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>ฝั่งส่งภาพหน้า 47: 0–3 ส่งแล้วแต่ยังไม่ ACK; 4–7 ยังส่งได้; 8 เป็นต้นไปยังส่งไม่ได้</li>
+<li>ฝั่งรับหน้า 48: คาดหมาย <strong>R=3</strong> และเปิดรับช่วง 3–10; ช่องสีที่เลข 4,7,9 หมายถึงรับมาผิดลำดับและเก็บไว้แล้ว</li>
+<li>เลข 0–2 อยู่นอกหน้าต่างฝั่งรับ เป็นเฟรมที่รับแล้ว; เลข 11–15 ยังไม่อยู่ในช่วงที่รับได้</li>
+</ul>
+
+<figure><svg viewBox="0 0 760 200" role="img" aria-label="หน้าต่าง SR เลขศูนย์ถึงสิบห้า ขนาดแปด ฝั่งรับรอสามและเก็บสี่เจ็ดเก้า"><text x="15" y="27" fill="currentColor" font-size="15" text-anchor="start">Sender: window 0–7 | ส่งแล้วรอ ACK 0–3 | ยังส่งได้ 4–7</text><text x="15" y="99" fill="currentColor" font-size="15" text-anchor="start">Receiver: R=3 | window 3–10 | buffer 4,7,9</text><rect x="15" y="39" width="45" height="34" fill="var(--warn-bg)" stroke="currentColor" /><text x="37.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">0</text><rect x="60" y="39" width="45" height="34" fill="var(--warn-bg)" stroke="currentColor" /><text x="82.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">1</text><rect x="105" y="39" width="45" height="34" fill="var(--warn-bg)" stroke="currentColor" /><text x="127.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">2</text><rect x="150" y="39" width="45" height="34" fill="var(--warn-bg)" stroke="currentColor" /><text x="172.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">3</text><rect x="195" y="39" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="217.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">4</text><rect x="240" y="39" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="262.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">5</text><rect x="285" y="39" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="307.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">6</text><rect x="330" y="39" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="352.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">7</text><rect x="375" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="397.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">8</text><rect x="420" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="442.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">9</text><rect x="465" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="487.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">10</text><rect x="510" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="532.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">11</text><rect x="555" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="577.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">12</text><rect x="600" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="622.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">13</text><rect x="645" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="667.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">14</text><rect x="690" y="39" width="45" height="34" fill="none" stroke="currentColor" /><text x="712.5" y="62" fill="currentColor" font-size="13" text-anchor="middle">15</text><rect x="15" y="39" width="360" height="34" fill="none" stroke="var(--accent)" stroke-width="3"/><rect x="15" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="37.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">0</text><rect x="60" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="82.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">1</text><rect x="105" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="127.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">2</text><rect x="150" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="172.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">3</text><rect x="195" y="111" width="45" height="34" fill="var(--ok-bg)" stroke="currentColor" /><text x="217.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">4 ✓</text><rect x="240" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="262.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">5</text><rect x="285" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="307.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">6</text><rect x="330" y="111" width="45" height="34" fill="var(--ok-bg)" stroke="currentColor" /><text x="352.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">7 ✓</text><rect x="375" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="397.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">8</text><rect x="420" y="111" width="45" height="34" fill="var(--ok-bg)" stroke="currentColor" /><text x="442.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">9 ✓</text><rect x="465" y="111" width="45" height="34" fill="var(--accent-soft)" stroke="currentColor" /><text x="487.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">10</text><rect x="510" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="532.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">11</text><rect x="555" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="577.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">12</text><rect x="600" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="622.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">13</text><rect x="645" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="667.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">14</text><rect x="690" y="111" width="45" height="34" fill="none" stroke="currentColor" /><text x="712.5" y="134" fill="currentColor" font-size="13" text-anchor="middle">15</text><rect x="150" y="111" width="360" height="34" fill="none" stroke="var(--accent)" stroke-width="3"/><text x="15" y="178" fill="currentColor" font-size="14" text-anchor="start">กรอบ = window 8 ช่อง; ✓ = รับแล้วและเก็บรอส่งขึ้นชั้นบน</text></svg><figcaption>วาดใหม่จากหน้า PDF 47–48: เป็นตัวอย่างฝั่งส่งและฝั่งรับแยกกัน ไม่ใช่สถานะขณะเดียวกัน; แต่ละหน้าต่างมี 8 ช่อง และฝั่งรับเก็บเฟรมผิดลำดับ 4,7,9</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 5.2: หน้าต่างสองฝั่งของ SR","questions":[
 {"type":"mc","q":"ในตัวอย่าง m=4, R=3 และ receive window 3–10; Frame 9 มาถึงก่อน Frame 3 ผู้รับ SR ทำอย่างไร?","options":[{"t":"ทิ้ง 9 เพราะยังไม่ใช่ R","why":"9 อยู่ในหน้าต่างรับของ SR จึงเก็บได้"},{"t":"deliver 9 ทันที","why":"ต้องรอช่องว่างก่อนเพื่อส่งขึ้นชั้นบนตามลำดับ"},{"t":"เลื่อน R ไป 10 ทันที","why":"R ยังชี้เลข 3 ที่ขาดอยู่"},{"t":"เก็บ 9 ใน buffer แล้วรอ 3","why":"ถูก — 9 อยู่ในช่วง 3–10 ที่รับได้"}],"correct":3},
 {"type":"msq","q":"เมื่อ R=3 และ receive window คือ 3–10 เฟรมใดรับเข้าหน้าต่างได้? เลือกได้มากกว่า 1 ข้อ","options":[{"t":"Frame 2","why":"ไม่ได้ — เป็นเลขที่อยู่นอกหน้าต่างด้านซ้าย"},{"t":"Frame 3","why":"ได้ — เป็นเฟรมที่รออยู่"},{"t":"Frame 9","why":"ได้ — อยู่ในหน้าต่างและพักแบบผิดลำดับได้"},{"t":"Frame 11","why":"ไม่ได้ — อยู่ถัดจากขอบหน้าต่างด้านขวา"}],"correct":[1,2]}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s5-3">5.3 Negative ACK ช่วยชี้เฟรมที่หาย — หน้า PDF 49</h3>
+
 <p>สไลด์หน้า 49 แสดง <strong>NAK 2</strong> เมื่อ Frame 2 หาย แต่ Frame 3 ถึง ผู้รับ SR เก็บ Frame 3 ไว้และแจ้งว่าขาดหมายเลข 2. ผู้ส่งจึงส่งซ้ำเฉพาะ Frame 2; เมื่อมาถึง ผู้รับต่อช่องว่างและปล่อยข้อมูลตามลำดับได้</p>
-<ul><li><strong>ACK 2</strong> ในภาพ GBN ก่อนหน้าเป็นคำยืนยันสะสมว่าเฟรมก่อนเลข 2 ถึงแล้ว</li><li><strong>NAK 2</strong> ในภาพ SR นี้เป็นการแจ้งว่า <u>Frame 2 ยังไม่ถึง</u>; สัญลักษณ์คล้ายกันแต่คนละความหมาย</li><li>แม้มี NAK ก็ยังต้องมี timeout สำหรับกรณี NAK เองหายหรือไม่มีเฟรมถัดไปมากระตุ้นให้ตรวจพบช่องว่าง</li></ul>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>ACK 2</strong> ในภาพ GBN ก่อนหน้าเป็นคำยืนยันสะสมว่าเฟรมก่อนเลข 2 ถึงแล้ว</li>
+<li><strong>NAK 2</strong> ในภาพ SR นี้เป็นการแจ้งว่า <u>Frame 2 ยังไม่ถึง</u>; สัญลักษณ์คล้ายกันแต่คนละความหมาย</li>
+<li>แม้มี NAK ก็ยังต้องมี timeout สำหรับกรณี NAK เองหายหรือไม่มีเฟรมถัดไปมากระตุ้นให้ตรวจพบช่องว่าง</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 5.3: NAK และ timeout","questions":[
 {"type":"mc","q":"SR ได้ Frame 3 แต่ยังขาด Frame 2 และส่ง NAK 2; ฝั่งส่งควรทำอะไร?","options":[{"t":"ส่ง Frame 2 ซ้ำโดยเฉพาะ","why":"ถูก — NAK 2 ระบุช่องว่างที่ต้องซ่อม"},{"t":"ส่ง Frame 3 ซ้ำอย่างเดียว","why":"Frame 3 มาถึงแล้ว ปัญหาคือ Frame 2"},{"t":"ล้างทุกเฟรมและเริ่มจาก 0","why":"ไม่จำเป็นสำหรับการขาดเพียงหมายเลข 2"},{"t":"ตีความ NAK 2 ว่ารับถึง Frame 2 แล้ว","why":"NAK 2 ในภาพแจ้งว่า Frame 2 ยังไม่ถึง"}],"correct":0},
 {"type":"tf","q":"เมื่อ SR ใช้ NAK แล้วสามารถตัด timeout ออกได้ เพราะ NAK จะกลับถึงผู้ส่งทุกกรณี","options":[{"t":"ถูก","why":"ไม่ใช่ — NAK อาจหาย หรือไม่มีเฟรมถัดไปให้เห็นช่องว่าง"},{"t":"ผิด","why":"ถูก — timeout ยังเป็นทางกู้กรณี NAK ไม่ถึง"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s5-4">5.4 ทำไมหน้าต่าง SR เกินครึ่งไม่ได้ — หน้า PDF 50–51</h3>
+
 <p>ภาพหน้า 50 เทียบกรณีเลขลำดับ <strong>m=2</strong> (0,1,2,3). เมื่อหน้าต่าง SR มีขนาด <strong>2 = 2<sup>m−1</sup></strong> เฟรม 0 เก่าที่ส่งซ้ำหลัง timeout อยู่นอกหน้าต่างผู้รับ จึงทิ้งถูกต้อง</p>
+
 <p>ถ้าขยายหน้าต่างเป็น <strong>3 &gt; 2<sup>m−1</sup></strong> หลังผู้รับเลื่อนหน้าต่างและเลขวน เฟรม 0 เก่ากลับอยู่ในช่วงที่รับได้ จึงเสี่ยงถูก <strong>รับผิดเป็นเฟรม 0 รอบใหม่</strong>. นี่ร้ายแรงกว่า GBN เพราะ SR ยอม buffer เฟรมผิดลำดับ</p>
-<ul><li>สูตรใช้งาน: <strong>GBN: W<sub>s</sub> ≤ 2<sup>m</sup>−1, W<sub>r</sub>=1</strong></li><li><strong>SR: W<sub>s</sub>, W<sub>r</sub> ≤ 2<sup>m−1</sup></strong> (ในแบบจำลองหน้าต่างคู่ที่สไลด์ใช้)</li><li>หน้า 51 เป็นภาพรวบยอด Data Link Control = Framing + Flow Control + Error Control + Link Management ก่อนเปลี่ยนไปโปรโตคอลจริง</li></ul>
-<figure><svg viewBox="0 0 700 145" role="img" aria-label="GBN และ SR ใช้ขอบเขตหน้าต่างต่างกันเมื่อเลขลำดับ m บิต"><g stroke="currentColor" fill="none"><rect x="18" y="20" width="310" height="100"/><rect x="372" y="20" width="310" height="100"/></g><g fill="currentColor" font-size="18" text-anchor="middle"><text x="173" y="48">GBN</text><text x="173" y="78">Wส่ง ≤ 2^m − 1</text><text x="173" y="103">Wรับ = 1</text><text x="527" y="48">Selective Repeat</text><text x="527" y="78">Wส่ง ≤ 2^(m−1)</text><text x="527" y="103">Wรับ ≤ 2^(m−1)</text></g></svg><figcaption>วาดใหม่ตามข้อจำกัดหน้า PDF 38, 46 และกรณีเลขเก่าชนเลขใหม่หน้า 50</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>สูตรใช้งาน: <strong>GBN: W<sub>s</sub> ≤ 2<sup>m</sup>−1, W<sub>r</sub>=1</strong></li>
+<li><strong>SR: W<sub>s</sub>, W<sub>r</sub> ≤ 2<sup>m−1</sup></strong> (ในแบบจำลองหน้าต่างคู่ที่สไลด์ใช้)</li>
+<li>หน้า 51 เป็นภาพรวบยอด Data Link Control = Framing + Flow Control + Error Control + Link Management ก่อนเปลี่ยนไปโปรโตคอลจริง</li>
+</ul>
+
+<figure><svg viewBox="0 0 700 145" role="img" aria-label="GBN และ SR ใช้ขอบเขตหน้าต่างต่างกันเมื่อเลขลำดับ m บิต"><g stroke="currentColor" fill="none"><rect x="18" y="20" width="310" height="100"/><rect x="372" y="20" width="310" height="100"/></g><g fill="currentColor" font-size="18" text-anchor="middle"><text x="173" y="48">GBN</text><text x="173" y="78">Wส่ง ≤ 2^m − 1</text><text x="173" y="103">Wรับ = 1</text><text x="527" y="48">Selective Repeat</text><text x="527" y="78">Wส่ง ≤ 2^(m−1)</text><text x="527" y="103">Wรับ ≤ 2^(m−1)</text></g></svg><figcaption>วาดใหม่ตามข้อจำกัดหน้า PDF 38, 46 และกรณีเลขเก่าชนเลขใหม่หน้า 50</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 5.4: ขอบเขตหน้าต่าง SR","questions":[
 {"type":"mc","q":"SR ใช้เลขลำดับ 2 bits (0–3); ขนาดหน้าต่างรับสูงสุดตามแบบจำลองในบทคือเท่าไร?","options":[{"t":"1 เฟรม","why":"ปลอดภัยแต่ไม่ใช่ค่าสูงสุด"},{"t":"2 เฟรม","why":"ถูก — ครึ่งหนึ่งของ 2^2"},{"t":"3 เฟรม","why":"เลขเก่า 0 หลังวนอาจเข้าหน้าต่างรับใหม่"},{"t":"4 เฟรม","why":"ครอบทุกหมายเลขจนแยกเฟรมเก่ากับใหม่ไม่ได้"}],"correct":1},
 {"type":"tf","q":"ข้อจำกัดหน้าต่าง SR ที่ไม่เกินครึ่ง sequence space ช่วยป้องกันเฟรมเก่าหลัง timeout ถูกมองเป็นเฟรมรอบใหม่","options":[{"t":"ถูก","why":"ถูก — กันความกำกวมเมื่อเลขลำดับวนกลับ"},{"t":"ผิด","why":"ไม่ใช่ — นี่คือเหตุผลของขอบเขต 2^(m−1)"}],"correct":0},
 {"type":"num","q":"SR ใช้เลขลำดับ 5 bits; ขนาดหน้าต่างสูงสุดตามสูตร 2^(m−1) คือกี่เฟรม?","answer":16,"tol":0,"unit":"เฟรม","explain":"2^(5−1) = 2^4 = 16 เฟรม","wrongHint":"SR ใช้ได้ไม่เกินครึ่งหนึ่งของ sequence space 32 ค่า"}
-]}</script></div>
-<div class="box recap"><p class="box-t">สรุปหมวด 5</p><ul><li>SR เก็บเฟรมผิดลำดับและขอเฉพาะหมายเลขที่หาย</li><li>หน้าต่างทั้งสองฝั่งไม่เกินครึ่งหนึ่งของจำนวน sequence number เพื่อกันเลขเก่ากลายเป็นของใหม่</li></ul></div>
+]}</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหมวด 5</p>
+
+<ul><li>SR เก็บเฟรมผิดลำดับและขอเฉพาะหมายเลขที่หาย</li>
+<li>หน้าต่างทั้งสองฝั่งไม่เกินครึ่งหนึ่งของจำนวน sequence number เพื่อกันเลขเก่ากลายเป็นของใหม่</li>
+</ul>
+</div>
 
 <h2 id="s6"><span class="num">6.</span> HDLC: โปรโตคอลแบบ bit-oriented ที่ใส่แนวคิดเหล่านี้ลงเฟรม</h2>
-<div class="box goals"><p class="box-t">🎯 ในหมวดนี้</p><ul><li>อ่านชนิด I/S/U frame และ N(S), N(R), P/F</li><li>ตามลำดับตั้งลิงก์ ส่งข้อมูล แก้ error และตัดลิงก์จากภาพ</li></ul></div>
+
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหมวดนี้</p>
+
+<ul><li>อ่านชนิด I/S/U frame และ N(S), N(R), P/F</li>
+<li>ตามลำดับตั้งลิงก์ ส่งข้อมูล แก้ error และตัดลิงก์จากภาพ</li>
+</ul>
+</div>
+
 <h3 id="s6-1">6.1 HDLC, NRM และ ABM — หน้า PDF 52–55</h3>
+
 <p>หน้า 52 เปิดหมวดตัวอย่างโปรโตคอล <strong>HDLC และ PPP</strong>. HDLC ย่อจาก <strong>High-level Data Link Control</strong> เป็นโปรโตคอล <strong>bit-oriented</strong> รองรับทั้งลิงก์ point-to-point (สองปลาย) และ multipoint (หลายสถานีร่วมลิงก์)</p>
-<ul><li><strong>NRM (Normal Response Mode)</strong> ใช้ได้ทั้งสองแบบ; มี <strong>primary</strong> ส่ง command และ <strong>secondary</strong> ตอบ response. ภาพหน้า 54 วาด primary คุยกับ secondary หนึ่งหรือหลายตัว</li><li><strong>ABM (Asynchronous Balanced Mode)</strong> ใช้ point-to-point; แต่ละปลายทำหน้าที่ได้ทั้ง primary และ secondary จึงส่ง command/response ได้ทั้งคู่ (หน้า 55)</li><li>อย่าอ่าน “asynchronous” ใน ABM ว่าเป็นวิธีใส่ขอบเฟรม: HDLC ยังคงเป็น bit-oriented; คำนี้อยู่ในชื่อ mode ของความสัมพันธ์ระหว่างสถานี</li></ul>
-<figure><svg viewBox="0 0 700 165" role="img" aria-label="NRM มี primary ควบคุม secondary ส่วน ABM สองฝั่งมีสิทธิเท่ากัน"><g fill="var(--accent-soft)" stroke="currentColor"><rect x="20" y="50" width="120" height="60" rx="8"/><rect x="245" y="50" width="120" height="60" rx="8"/><rect x="405" y="50" width="120" height="60" rx="8"/><rect x="560" y="50" width="120" height="60" rx="8"/></g><g fill="currentColor" font-size="16" text-anchor="middle"><text x="80" y="34">NRM</text><text x="80" y="85">Primary</text><text x="305" y="85">Secondary</text><text x="465" y="34">ABM</text><text x="465" y="85">Combined A</text><text x="620" y="85">Combined B</text><text x="155" y="140">Command → · ← Response</text><text x="550" y="140">Command/response ↔</text></g><defs><marker id="dl10-arrow-15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><path d="M140 70H245" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-15)"/><path d="M245 90H140" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-15)"/><path d="M525 70H560" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-15)"/><path d="M560 90H525" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-15)"/></svg><figcaption>วาดใหม่จากหน้า PDF 54–55: NRM แยกบทบาท primary/secondary ส่วน ABM เป็นคู่สถานะเท่ากัน</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>NRM (Normal Response Mode)</strong> ใช้ได้ทั้งสองแบบ; มี <strong>primary</strong> ส่ง command และ <strong>secondary</strong> ตอบ response. ภาพหน้า 54 วาด primary คุยกับ secondary หนึ่งหรือหลายตัว</li>
+<li><strong>ABM (Asynchronous Balanced Mode)</strong> ใช้ point-to-point; แต่ละปลายทำหน้าที่ได้ทั้ง primary และ secondary จึงส่ง command/response ได้ทั้งคู่ (หน้า 55)</li>
+<li>อย่าอ่าน “asynchronous” ใน ABM ว่าเป็นวิธีใส่ขอบเฟรม: HDLC ยังคงเป็น bit-oriented; คำนี้อยู่ในชื่อ mode ของความสัมพันธ์ระหว่างสถานี</li>
+</ul>
+
+<figure><svg viewBox="0 0 700 165" role="img" aria-label="NRM มี primary ควบคุม secondary ส่วน ABM สองฝั่งมีสิทธิเท่ากัน"><g fill="var(--accent-soft)" stroke="currentColor"><rect x="20" y="50" width="120" height="60" rx="8"/><rect x="245" y="50" width="120" height="60" rx="8"/><rect x="405" y="50" width="120" height="60" rx="8"/><rect x="560" y="50" width="120" height="60" rx="8"/></g><g fill="currentColor" font-size="16" text-anchor="middle"><text x="80" y="34">NRM</text><text x="80" y="85">Primary</text><text x="305" y="85">Secondary</text><text x="465" y="34">ABM</text><text x="465" y="85">Combined A</text><text x="620" y="85">Combined B</text><text x="155" y="140">Command → · ← Response</text><text x="550" y="140">Command/response ↔</text></g><defs><marker id="dl10-arrow-15" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><path d="M140 70H245" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-15)"/><path d="M245 90H140" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-15)"/><path d="M525 70H560" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-15)"/><path d="M560 90H525" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-15)"/></svg><figcaption>วาดใหม่จากหน้า PDF 54–55: NRM แยกบทบาท primary/secondary ส่วน ABM เป็นคู่สถานะเท่ากัน</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 6.1: บทบาทสถานีใน HDLC","questions":[
 {"type":"mc","q":"สองสถานีบนลิงก์ point-to-point ต้องการส่ง command และ response ได้ทั้งคู่ ควรใช้ mode ใดของ HDLC?","options":[{"t":"NRM ที่มี primary ตัวเดียว","why":"NRM แยก primary ควบคุมกับ secondary ตอบ"},{"t":"NRM แบบ multipoint","why":"ยังคงมีความสัมพันธ์ primary/secondary ไม่สมดุล"},{"t":"ABM ที่สองฝั่งมีบทบาทเท่าเทียม","why":"ถูก — combined station ทั้งคู่ส่ง command/response ได้"},{"t":"byte-oriented mode ของ PPP","why":"PPP เป็นโปรโตคอลอีกตัว ไม่ใช่ mode ของ HDLC"}],"correct":2},
 {"type":"tf","q":"คำว่า asynchronous ในชื่อ ABM หมายความว่า HDLC เปลี่ยนจาก bit-oriented เป็น byte-oriented","options":[{"t":"ถูก","why":"ไม่ใช่ — ABM เป็น mode ความสัมพันธ์ระหว่างสถานี"},{"t":"ผิด","why":"ถูก — HDLC ยังคงเป็น bit-oriented"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s6-2">6.2 I-frame, S-frame, U-frame และ FCS — หน้า PDF 56</h3>
+
 <p>HDLC ใช้โครงภายนอกคล้ายกัน: <strong>Flag | Address | Control | ส่วนข้อมูลถ้ามี | FCS | Flag</strong>. <strong>FCS (Frame Check Sequence)</strong> คือรหัสตรวจข้อผิดพลาดใน trailer. ภาพหน้า 56 แยกสามชนิดด้วยหน้าที่</p>
-<ul><li><strong>I-frame (Information)</strong> มี <em>User information</em> และ control สำหรับลำดับ/ACK; ใช้ขนข้อมูล</li><li><strong>S-frame (Supervisory)</strong> ไม่มีส่วน user information ในภาพ ใช้สื่อสถานะควบคุม เช่น ACK/การขอส่งใหม่</li><li><strong>U-frame (Unnumbered)</strong> มี management information ได้ ใช้ดูแลการตั้ง/ปิดลิงก์และงานควบคุมแบบไม่อิงเลข I-frame</li></ul>
-<figure><svg viewBox="0 0 730 185" role="img" aria-label="รูปแบบ HDLC I S U frame แตกต่างกันที่ส่วน payload"><g fill="currentColor" font-size="16"><text x="15" y="35">I-frame</text><text x="15" y="95">S-frame</text><text x="15" y="155">U-frame</text></g><g stroke="currentColor" fill="var(--accent-soft)"><rect x="120" y="10" width="60" height="44"/><rect x="180" y="10" width="90" height="44"/><rect x="270" y="10" width="90" height="44"/><rect x="360" y="10" width="190" height="44"/><rect x="550" y="10" width="75" height="44"/><rect x="625" y="10" width="60" height="44"/><rect x="120" y="70" width="60" height="44"/><rect x="180" y="70" width="90" height="44"/><rect x="270" y="70" width="90" height="44"/><rect x="360" y="70" width="75" height="44"/><rect x="435" y="70" width="60" height="44"/><rect x="120" y="130" width="60" height="44"/><rect x="180" y="130" width="90" height="44"/><rect x="270" y="130" width="90" height="44"/><rect x="360" y="130" width="190" height="44"/><rect x="550" y="130" width="75" height="44"/><rect x="625" y="130" width="60" height="44"/></g><g fill="currentColor" font-size="14" text-anchor="middle"><text x="150" y="38">Flag</text><text x="225" y="38">Addr</text><text x="315" y="38">Control</text><text x="455" y="38">User info</text><text x="587" y="38">FCS</text><text x="655" y="38">Flag</text><text x="150" y="98">Flag</text><text x="225" y="98">Addr</text><text x="315" y="98">Control</text><text x="397" y="98">FCS</text><text x="465" y="98">Flag</text><text x="150" y="158">Flag</text><text x="225" y="158">Addr</text><text x="315" y="158">Control</text><text x="455" y="158">Mgmt info</text><text x="587" y="158">FCS</text><text x="655" y="158">Flag</text></g></svg><figcaption>วาดใหม่ตามหน้า PDF 56: I/U frame มีช่องข้อมูลคนละหน้าที่ ส่วน S-frame เน้นควบคุมโดยไม่มี user information</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>I-frame (Information)</strong> มี <em>User information</em> และ control สำหรับลำดับ/ACK; ใช้ขนข้อมูล</li>
+<li><strong>S-frame (Supervisory)</strong> ไม่มีส่วน user information ในภาพ ใช้สื่อสถานะควบคุม เช่น ACK/การขอส่งใหม่</li>
+<li><strong>U-frame (Unnumbered)</strong> มี management information ได้ ใช้ดูแลการตั้ง/ปิดลิงก์และงานควบคุมแบบไม่อิงเลข I-frame</li>
+</ul>
+
+<figure><svg viewBox="0 0 730 185" role="img" aria-label="รูปแบบ HDLC I S U frame แตกต่างกันที่ส่วน payload"><g fill="currentColor" font-size="16"><text x="15" y="35">I-frame</text><text x="15" y="95">S-frame</text><text x="15" y="155">U-frame</text></g><g stroke="currentColor" fill="var(--accent-soft)"><rect x="120" y="10" width="60" height="44"/><rect x="180" y="10" width="90" height="44"/><rect x="270" y="10" width="90" height="44"/><rect x="360" y="10" width="190" height="44"/><rect x="550" y="10" width="75" height="44"/><rect x="625" y="10" width="60" height="44"/><rect x="120" y="70" width="60" height="44"/><rect x="180" y="70" width="90" height="44"/><rect x="270" y="70" width="90" height="44"/><rect x="360" y="70" width="75" height="44"/><rect x="435" y="70" width="60" height="44"/><rect x="120" y="130" width="60" height="44"/><rect x="180" y="130" width="90" height="44"/><rect x="270" y="130" width="90" height="44"/><rect x="360" y="130" width="190" height="44"/><rect x="550" y="130" width="75" height="44"/><rect x="625" y="130" width="60" height="44"/></g><g fill="currentColor" font-size="14" text-anchor="middle"><text x="150" y="38">Flag</text><text x="225" y="38">Addr</text><text x="315" y="38">Control</text><text x="455" y="38">User info</text><text x="587" y="38">FCS</text><text x="655" y="38">Flag</text><text x="150" y="98">Flag</text><text x="225" y="98">Addr</text><text x="315" y="98">Control</text><text x="397" y="98">FCS</text><text x="465" y="98">Flag</text><text x="150" y="158">Flag</text><text x="225" y="158">Addr</text><text x="315" y="158">Control</text><text x="455" y="158">Mgmt info</text><text x="587" y="158">FCS</text><text x="655" y="158">Flag</text></g></svg><figcaption>วาดใหม่ตามหน้า PDF 56: I/U frame มีช่องข้อมูลคนละหน้าที่ ส่วน S-frame เน้นควบคุมโดยไม่มี user information</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 6.2: ชนิดเฟรม HDLC","questions":[
 {"type":"mc","q":"ต้องส่งสถานะ ACK โดยไม่มี user information ตามภาพ HDLC ควรเลือกเฟรมชนิดใด?","options":[{"t":"I-frame สำหรับขน user data","why":"I-frame มีส่วนข้อมูลผู้ใช้"},{"t":"U-frame สำหรับจัดการลิงก์","why":"U-frame ใช้ management มากกว่า ACK แบบ supervisory"},{"t":"Flag frame สำหรับบอกขอบ","why":"Flag เป็นตัวคั่น ไม่ใช่ชนิดเฟรม ACK"},{"t":"S-frame สำหรับควบคุมสถานะ","why":"ถูก — S-frame ไม่มี user information ในภาพ"}],"correct":3},
 {"type":"msq","q":"ส่วนใดปรากฏในโครงภายนอกของ I-, S- และ U-frame ตามภาพ? เลือกได้มากกว่า 1 ข้อ","options":[{"t":"Flag ที่ขอบ","why":"ถูก — ใช้คั่นเฟรมทุกชนิด"},{"t":"User information","why":"ไม่ใช่ — S-frame ในภาพไม่มีส่วนนี้"},{"t":"Control field","why":"ถูก — ใช้ระบุชนิด/หน้าที่ของเฟรม"},{"t":"FCS","why":"ถูก — ตรวจข้อผิดพลาดในโครงเฟรม"}],"correct":[0,2,3]}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s6-3">6.3 อ่าน control field และตาราง U-frame codes — หน้า PDF 57–58</h3>
+
 <p>ภาพหน้า 57 ระบุตัวแยกชนิดใน control field: <strong>I-frame เริ่ม 0</strong>, <strong>S-frame เริ่ม 10</strong>, <strong>U-frame เริ่ม 11</strong>. ใน I-frame มี <strong>N(S)</strong> หมายเลขเฟรมที่ส่ง และ <strong>N(R)</strong> หมายเลขที่คาดว่าจะรับ/ใช้ ACK. S-frame มี code, P/F และ N(R); U-frame ใช้กลุ่ม code สองด้านของ P/F</p>
-<ul><li><strong>P/F</strong> บิตเดียวกันอ่านเป็น <strong>Poll</strong> เมื่อ primary ส่งไป secondary และ <strong>Final</strong> เมื่อ secondary ตอบกลับ primary</li><li>ตารางหน้า 58 เป็นรหัสของ U-frame; ดู <u>บทบาท command/response</u> ประกอบรหัส เพราะบาง code มีชื่อสองด้าน</li></ul>
-<table><caption>รหัส U-frame จากหน้า PDF 58 (คอลัมน์ code คงรูปกลุ่มบิตตามสไลด์)</caption><thead><tr><th>Code</th><th>Command</th><th>Response</th><th>ความหมาย</th></tr></thead><tbody>
+
+<ul><li><strong>P/F</strong> บิตเดียวกันอ่านเป็น <strong>Poll</strong> เมื่อ primary ส่งไป secondary และ <strong>Final</strong> เมื่อ secondary ตอบกลับ primary</li>
+<li>ตารางหน้า 58 เป็นรหัสของ U-frame; ดู <u>บทบาท command/response</u> ประกอบรหัส เพราะบาง code มีชื่อสองด้าน</li>
+</ul>
+
+<table><caption>รหัส U-frame จากหน้า PDF 58 (คอลัมน์ code คงรูปกลุ่มบิตตามสไลด์)</caption><thead><tr><th>Code</th><th>Command</th><th>Response</th><th>ความหมาย</th></tr>
+</thead>
+<tbody>
 <tr><td>00 001</td><td>SNRM</td><td>—</td><td>ตั้ง normal response mode</td></tr>
+
 <tr><td>11 011</td><td>SNRME</td><td>—</td><td>ตั้ง normal response mode แบบ extended</td></tr>
+
 <tr><td>11 100</td><td>SABM</td><td>DM</td><td>ตั้ง asynchronous balanced mode / disconnected mode</td></tr>
+
 <tr><td>11 110</td><td>SABME</td><td>—</td><td>ตั้ง asynchronous balanced mode แบบ extended</td></tr>
+
 <tr><td>00 000</td><td>UI</td><td>UI</td><td>unnumbered information</td></tr>
+
 <tr><td>00 110</td><td>—</td><td>UA</td><td>unnumbered acknowledgment</td></tr>
+
 <tr><td>00 010</td><td>DISC</td><td>RD</td><td>disconnect / request disconnect</td></tr>
+
 <tr><td>10 000</td><td>SIM</td><td>RIM</td><td>set initialization / request information mode</td></tr>
+
 <tr><td>00 100</td><td>UP</td><td>—</td><td>unnumbered poll</td></tr>
+
 <tr><td>11 001</td><td>RSET</td><td>—</td><td>reset</td></tr>
+
 <tr><td>11 101</td><td>XID</td><td>XID</td><td>exchange ID</td></tr>
+
 <tr><td>10 001</td><td>FRMR</td><td>FRMR</td><td>frame reject</td></tr>
-</tbody></table>
+
+</tbody>
+</table>
+
 <p>สไลด์ให้ลิงก์อ่านเพิ่มเรื่อง HDLC Operations and Frame Types ไว้ใต้ตาราง. สำหรับการเรียนบทนี้ ให้จับหน้าที่ของ <strong>SABM, UA, DISC, RR, REJ</strong> จากตัวอย่างการทำงานถัดไปก่อนท่องทุกรหัส</p>
-<div class="quiz" data-quiz><script type="application/json">
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 6.3: Control field","questions":[
 {"type":"mc","q":"อ่าน control field แล้วเห็นบิตต้นเป็น 10 ตามรูปหน้า 57 ควรตีความเป็นเฟรมชนิดใด?","options":[{"t":"S-frame","why":"ถูก — I เริ่ม 0, S เริ่ม 10, U เริ่ม 11"},{"t":"I-frame","why":"I-frame เริ่มด้วย 0"},{"t":"U-frame","why":"U-frame เริ่มด้วย 11"},{"t":"PPP payload","why":"payload ไม่ใช่ชนิดที่บิตต้นของ HDLC control field ระบุ"}],"correct":0},
 {"type":"tf","q":"ใน I-frame ค่า N(S) บอกหมายเลขเฟรมที่ส่ง ส่วน N(R) บอกหมายเลขที่คาดว่าจะรับ","options":[{"t":"ถูก","why":"ถูก — สองฟิลด์ติดตามคนละทิศของข้อมูล"},{"t":"ผิด","why":"ไม่ใช่ — สไลด์แยก N(S) กับ N(R) ตามนี้"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s6-4">6.4 ตั้ง/ปิดลิงก์ และส่งข้อมูลเมื่อไม่มี error — หน้า PDF 59–60</h3>
+
 <p>ภาพหน้า 59 วาดลำดับการเชื่อมต่อ: <strong>Node A ส่ง U-frame SABM → Node B ตอบ U-frame UA</strong>; หลังจากนั้นจึงส่งข้อมูล เมื่อจะปิด A ส่ง <strong>DISC</strong> และ B ตอบ <strong>UA</strong>. จะเห็นว่า U-frame คุมวงจรชีวิตของลิงก์</p>
+
 <p>ภาพหน้า 60 แสดง I-frame ข้อมูลเดินสองทาง: B ส่ง data frame 0,1 ไป A; A ส่ง data frame 0,1,2 กลับ. ใน I-frame ของ A ค่า <strong>N(R)=2</strong> บอกว่า A รับจาก B ถึงเลข 1 แล้วและรอ 2. สุดท้าย B ส่ง <strong>S-frame RR, N(R)=3</strong> เป็น ACK ว่ารับข้อมูลจาก A ถึงเลข 2 แล้วและพร้อมรับ 3</p>
-<figure><svg viewBox="0 0 700 420" role="img" aria-label="ลำดับ SABM UA data DISC UA ของ HDLC"><defs><marker id="dl10-arrow-17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-17-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">Node A</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">Node B</text><path d="M145 42V384" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)"/><text x="145" y="408" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V384" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)"/><text x="555" y="408" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M145 65L555 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-17-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">SABM</text><path d="M555 115L145 143" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)" stroke-dasharray="6 5"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">UA</text><path d="M145 165L555 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-17-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">I-frame</text><path d="M555 215L145 243" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)" stroke-dasharray="6 5"/><text x="350.0" y="213" fill="currentColor" font-size="16" text-anchor="middle">I/S-frame</text><path d="M145 265L555 293" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-17-data)"/><text x="350.0" y="263" fill="currentColor" font-size="16" text-anchor="middle">DISC</text><path d="M555 315L145 343" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)" stroke-dasharray="6 5"/><text x="350.0" y="313" fill="currentColor" font-size="16" text-anchor="middle">UA</text></svg><figcaption>วาดใหม่ตามการตั้ง/ตัดลิงก์หน้า PDF 59 และช่วงส่งข้อมูลหน้า 60; ลำดับย่อให้เห็นบทบาทของ U/I/S frame</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<figure><svg viewBox="0 0 700 420" role="img" aria-label="ลำดับ SABM UA data DISC UA ของ HDLC"><defs><marker id="dl10-arrow-17" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-17-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">Node A</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">Node B</text><path d="M145 42V384" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)"/><text x="145" y="408" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V384" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)"/><text x="555" y="408" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M145 65L555 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-17-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">SABM</text><path d="M555 115L145 143" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)" stroke-dasharray="6 5"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">UA</text><path d="M145 165L555 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-17-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">I-frame</text><path d="M555 215L145 243" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)" stroke-dasharray="6 5"/><text x="350.0" y="213" fill="currentColor" font-size="16" text-anchor="middle">I/S-frame</text><path d="M145 265L555 293" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-17-data)"/><text x="350.0" y="263" fill="currentColor" font-size="16" text-anchor="middle">DISC</text><path d="M555 315L145 343" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-17)" stroke-dasharray="6 5"/><text x="350.0" y="313" fill="currentColor" font-size="16" text-anchor="middle">UA</text></svg><figcaption>วาดใหม่ตามการตั้ง/ตัดลิงก์หน้า PDF 59 และช่วงส่งข้อมูลหน้า 60; ลำดับย่อให้เห็นบทบาทของ U/I/S frame</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 6.4: เปิด ส่ง และปิดลิงก์","questions":[
 {"type":"mc","q":"Node A ขอเริ่ม ABM ด้วย SABM; Node B ตอบรับด้วยเฟรมใดก่อนส่งข้อมูล?","options":[{"t":"REJ","why":"REJ ใช้แจ้งการปฏิเสธเฟรม/ขอส่งใหม่"},{"t":"UA","why":"ถูก — U-frame UA ยืนยันคำขอตั้งลิงก์"},{"t":"RR","why":"RR เป็น supervisory ACK เมื่อส่งข้อมูล"},{"t":"DISC","why":"DISC เป็นคำขอปิดลิงก์"}],"correct":1},
 {"type":"tf","q":"I-frame ของ A มี N(R)=2 หมายความว่า A รอข้อมูลจาก B หมายเลข 2 หลังรับ 0 และ 1 แล้ว","options":[{"t":"ถูก","why":"ถูก — N(R) ใช้ตอบรับความคืบหน้าของทิศตรงข้าม"},{"t":"ผิด","why":"ไม่ใช่ — ค่า 2 บอกเลขถัดไปที่คาดหวังจาก B"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s6-5">6.5 เมื่อเกิด error ในตัวอย่าง HDLC — หน้า PDF 61</h3>
+
 <p>อ่านภาพหน้า 61 จากบนลงล่างตามเวลา: B ส่ง <strong>I-frame 0</strong> ให้ A ได้รับ; I-frame 1 <strong>หาย</strong>; I-frame 2 ตามมาถึง แต่ A ทิ้งเพราะยังรอ 1. A ตอบ <strong>S-frame REJ 1</strong> เป็นคำขอเริ่มแก้จากเฟรม 1</p>
-<ul><li>B ส่ง I-frame <strong>1 ซ้ำ</strong> แล้วส่ง <strong>2 ซ้ำ</strong> ตามลำดับ (พฤติกรรมแบบ Go-Back-N ในภาพนี้)</li><li>A รับสองเฟรมได้แล้วจึงส่ง <strong>RR 3</strong> หมายถึงพร้อมรับเฟรม 3</li><li>FCS ในทุกเฟรมเป็นส่วนตรวจข้อผิดพลาด แต่การกู้ลำดับจากเฟรมที่หายต้องอาศัย control/response และการส่งซ้ำ</li></ul>
-<figure><svg viewBox="0 0 700 470" role="img" aria-label="HDLC I-frame 1 หาย REJ 1 แล้วส่ง 1 กับ 2 ซ้ำ ก่อน RR 3"><defs><marker id="dl10-arrow-18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-18-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">A (ผู้รับ)</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">B (ผู้ส่ง)</text><path d="M145 42V434" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)"/><text x="145" y="458" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V434" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)"/><text x="555" y="458" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 65L145 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-18-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">I 0</text><path d="M555 115L350.0 133" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">I 1 — หาย</text><path d="M344.0 127l12 12M356.0 127l-12 12" fill="none" stroke="var(--bad)" stroke-width="3"/><path d="M555 165L145 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-18-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">I 2 — ทิ้ง</text><path d="M145 215L555 243" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)" stroke-dasharray="6 5"/><text x="350.0" y="213" fill="currentColor" font-size="16" text-anchor="middle">REJ 1</text><path d="M555 265L145 293" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-18-data)"/><text x="350.0" y="263" fill="currentColor" font-size="16" text-anchor="middle">I 1 — ส่งซ้ำ</text><path d="M555 315L145 343" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-18-data)"/><text x="350.0" y="313" fill="currentColor" font-size="16" text-anchor="middle">I 2 — ส่งซ้ำ</text><path d="M145 365L555 393" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)" stroke-dasharray="6 5"/><text x="350.0" y="363" fill="currentColor" font-size="16" text-anchor="middle">RR 3</text></svg><figcaption>วาดใหม่ตามเหตุการณ์หน้า PDF 61: B ส่งข้อมูลไป A; A ส่ง REJ 1 กลับไป B เพื่อขอส่งซ้ำตั้งแต่ 1 และส่ง RR 3 หลังรับ 1,2 ครบแล้ว</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>B ส่ง I-frame <strong>1 ซ้ำ</strong> แล้วส่ง <strong>2 ซ้ำ</strong> ตามลำดับ (พฤติกรรมแบบ Go-Back-N ในภาพนี้)</li>
+<li>A รับสองเฟรมได้แล้วจึงส่ง <strong>RR 3</strong> หมายถึงพร้อมรับเฟรม 3</li>
+<li>FCS ในทุกเฟรมเป็นส่วนตรวจข้อผิดพลาด แต่การกู้ลำดับจากเฟรมที่หายต้องอาศัย control/response และการส่งซ้ำ</li>
+</ul>
+
+<figure><svg viewBox="0 0 700 470" role="img" aria-label="HDLC I-frame 1 หาย REJ 1 แล้วส่ง 1 กับ 2 ซ้ำ ก่อน RR 3"><defs><marker id="dl10-arrow-18" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-18-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">A (ผู้รับ)</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">B (ผู้ส่ง)</text><path d="M145 42V434" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)"/><text x="145" y="458" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V434" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)"/><text x="555" y="458" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 65L145 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-18-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">I 0</text><path d="M555 115L350.0 133" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">I 1 — หาย</text><path d="M344.0 127l12 12M356.0 127l-12 12" fill="none" stroke="var(--bad)" stroke-width="3"/><path d="M555 165L145 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-18-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">I 2 — ทิ้ง</text><path d="M145 215L555 243" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)" stroke-dasharray="6 5"/><text x="350.0" y="213" fill="currentColor" font-size="16" text-anchor="middle">REJ 1</text><path d="M555 265L145 293" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-18-data)"/><text x="350.0" y="263" fill="currentColor" font-size="16" text-anchor="middle">I 1 — ส่งซ้ำ</text><path d="M555 315L145 343" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-18-data)"/><text x="350.0" y="313" fill="currentColor" font-size="16" text-anchor="middle">I 2 — ส่งซ้ำ</text><path d="M145 365L555 393" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-18)" stroke-dasharray="6 5"/><text x="350.0" y="363" fill="currentColor" font-size="16" text-anchor="middle">RR 3</text></svg><figcaption>วาดใหม่ตามเหตุการณ์หน้า PDF 61: B ส่งข้อมูลไป A; A ส่ง REJ 1 กลับไป B เพื่อขอส่งซ้ำตั้งแต่ 1 และส่ง RR 3 หลังรับ 1,2 ครบแล้ว</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 6.5: ซ่อมลำดับ HDLC","questions":[
 {"type":"mc","q":"B ส่ง I-frame 1 หาย แล้ว 2 ถึง A ที่ยังรอ 1; หลัง A ตอบ REJ 1 จะเกิดอะไรขึ้นในภาพ?","options":[{"t":"A เก็บ 2 และขอเฉพาะ 1","why":"ภาพนี้ใช้พฤติกรรม GBN คือทิ้ง 2"},{"t":"B ส่งเฉพาะ 2 ซ้ำ","why":"เฟรมที่ขาดคือ 1 และ 2 ต้องกลับมาหลัง 1"},{"t":"B ส่ง 1 และ 2 ซ้ำตามลำดับ","why":"ถูก — REJ 1 ให้กลับไปเริ่มที่ 1"},{"t":"A ส่ง DISC ปิดลิงก์","why":"error นี้แก้ด้วย REJ และ retransmission"}],"correct":2},
 {"type":"tf","q":"RR 3 หลังรับเฟรมที่ส่งซ้ำแล้วหมายความว่าผู้รับพร้อมรับเฟรมหมายเลข 3 ถัดไป","options":[{"t":"ถูก","why":"ถูก — รับถึง 2 และคาดหวัง 3"},{"t":"ผิด","why":"ไม่ใช่ — เลขใน RR เป็นเลขที่รอถัดไป"}],"correct":0}
-]}</script></div>
-<div class="box recap"><p class="box-t">สรุปหมวด 6</p><ul><li>HDLC เป็น bit-oriented; NRM มี primary/secondary, ABM ให้สองปลายทำหน้าที่ได้ทั้งคู่</li><li>I ขนข้อมูล, S แจ้งสถานะ, U ดูแลลิงก์; SABM/UA และ DISC/UA เป็นคู่ตั้ง/ตัดลิงก์ในสไลด์</li><li>REJ 1 และ RR 3 แสดงการขอแก้จากเฟรม 1 และการยืนยันพร้อมรับเฟรม 3</li></ul></div>
+]}</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหมวด 6</p>
+
+<ul><li>HDLC เป็น bit-oriented; NRM มี primary/secondary, ABM ให้สองปลายทำหน้าที่ได้ทั้งคู่</li>
+<li>I ขนข้อมูล, S แจ้งสถานะ, U ดูแลลิงก์; SABM/UA และ DISC/UA เป็นคู่ตั้ง/ตัดลิงก์ในสไลด์</li>
+<li>REJ 1 และ RR 3 แสดงการขอแก้จากเฟรม 1 และการยืนยันพร้อมรับเฟรม 3</li>
+</ul>
+</div>
 
 <h2 id="s7"><span class="num">7.</span> PPP: ลิงก์ point-to-point ตั้งแต่เปิดถึงปิด session</h2>
-<div class="box goals"><p class="box-t">🎯 ในหมวดนี้</p><ul><li>อ่าน PPP frame, protocol field และ state transition</li><li>แยกงาน LCP, PAP/CHAP, NCP และตามตัวอย่าง session ทั้งชุด</li></ul></div>
+
+<div class="box goals">
+<p class="box-t"><span class="ico">🎯</span> ในหมวดนี้</p>
+
+<ul><li>อ่าน PPP frame, protocol field และ state transition</li>
+<li>แยกงาน LCP, PAP/CHAP, NCP และตามตัวอย่าง session ทั้งชุด</li>
+</ul>
+</div>
+
 <h3 id="s7-1">7.1 PPP และรูปแบบเฟรม — หน้า PDF 62–63</h3>
+
 <p><strong>PPP (Point-to-Point Protocol)</strong> เป็นโปรโตคอล <strong>byte-oriented</strong> สำหรับลิงก์ระหว่างสองปลาย. สไลด์ยกตัวอย่าง dial-up, ADSL และ GPRS/EDGE/3G. ตรงนี้ทำให้เห็นว่า “เทคโนโลยีการเข้าถึง” ที่เรียนก่อนหน้าอาจใช้โปรโตคอลลิงก์เดียวกัน</p>
-<ul><li>โครงเฟรม: <strong>Flag (1 byte) | Address (1) | Control (1) | Protocol (1 หรือ 2) | Payload (ยืดหยุ่น) | FCS (2 หรือ 4) | Flag (1)</strong></li><li>ภาพระบุ Address เป็น <code>11111111</code> และ Control เป็น <code>11000000</code>; escape byte คือ <code>01111101</code></li><li>Control ใช้รูปแบบ U-frame ของ HDLC; สไลด์ระบุว่า PPP ในโครงนี้ <strong>ไม่มี flow หรือ error control แบบ ARQ</strong>. FCS ยังใช้ <u>ตรวจความผิดพลาด</u> ได้ แต่ไม่ได้หมายความว่า PPP ส่งซ้ำเอง</li></ul>
-<div class="box warn"><p class="box-t">⚠️ อ่าน “ไม่มี error control” ให้ตรงบริบท</p><p>หน้า PDF 63 เขียน “No flow or error control” พร้อมวาด FCS ในเฟรมเดียวกัน จึงต้องแยกว่า FCS <strong>ตรวจพบ</strong> ความผิดพลาดได้ แต่ PPP ไม่มีกลไก ARQ/ส่งซ้ำในส่วน control ตามที่สไลด์พูด ไม่ควรตีความว่าไม่ตรวจบิตเสียเลย</p></div>
-<figure><svg viewBox="0 0 760 125" role="img" aria-label="PPP frame และขนาดแต่ละฟิลด์"><g stroke="currentColor" fill="var(--accent-soft)"><rect x="5" y="18" width="75" height="52"/><rect x="80" y="18" width="95" height="52"/><rect x="175" y="18" width="95" height="52"/><rect x="270" y="18" width="110" height="52"/><rect x="380" y="18" width="190" height="52"/><rect x="570" y="18" width="95" height="52"/><rect x="665" y="18" width="75" height="52"/></g><g fill="currentColor" font-size="14" text-anchor="middle"><text x="42" y="49">Flag</text><text x="127" y="49">Address</text><text x="222" y="49">Control</text><text x="325" y="49">Protocol</text><text x="475" y="49">Payload</text><text x="617" y="49">FCS</text><text x="702" y="49">Flag</text><text x="42" y="95">1 B</text><text x="127" y="95">1 B</text><text x="222" y="95">1 B</text><text x="325" y="95">1–2 B</text><text x="475" y="95">variable</text><text x="617" y="95">2/4 B</text><text x="702" y="95">1 B</text></g></svg><figcaption>วาดใหม่จากหน้า PDF 63: ขนาดฟิลด์อยู่ใต้ช่องตามที่สไลด์ระบุ</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>โครงเฟรม: <strong>Flag (1 byte) | Address (1) | Control (1) | Protocol (1 หรือ 2) | Payload (ยืดหยุ่น) | FCS (2 หรือ 4) | Flag (1)</strong></li>
+<li>ภาพระบุ Address เป็น <code>11111111</code> และ Control เป็น <code>11000000</code>; escape byte คือ <code>01111101</code></li>
+<li>Control ใช้รูปแบบ U-frame ของ HDLC; สไลด์ระบุว่า PPP ในโครงนี้ <strong>ไม่มี flow หรือ error control แบบ ARQ</strong>. FCS ยังใช้ <u>ตรวจความผิดพลาด</u> ได้ แต่ไม่ได้หมายความว่า PPP ส่งซ้ำเอง</li>
+</ul>
+
+<div class="box warn">
+<p class="box-t"><span class="ico">⚠️</span> อ่าน “ไม่มี error control” ให้ตรงบริบท</p>
+
+<p>หน้า PDF 63 เขียน “No flow or error control” พร้อมวาด FCS ในเฟรมเดียวกัน จึงต้องแยกว่า FCS <strong>ตรวจพบ</strong> ความผิดพลาดได้ แต่ PPP ไม่มีกลไก ARQ/ส่งซ้ำในส่วน control ตามที่สไลด์พูด ไม่ควรตีความว่าไม่ตรวจบิตเสียเลย</p>
+</div>
+
+<figure><svg viewBox="0 0 760 125" role="img" aria-label="PPP frame และขนาดแต่ละฟิลด์"><g stroke="currentColor" fill="var(--accent-soft)"><rect x="5" y="18" width="75" height="52"/><rect x="80" y="18" width="95" height="52"/><rect x="175" y="18" width="95" height="52"/><rect x="270" y="18" width="110" height="52"/><rect x="380" y="18" width="190" height="52"/><rect x="570" y="18" width="95" height="52"/><rect x="665" y="18" width="75" height="52"/></g><g fill="currentColor" font-size="14" text-anchor="middle"><text x="42" y="49">Flag</text><text x="127" y="49">Address</text><text x="222" y="49">Control</text><text x="325" y="49">Protocol</text><text x="475" y="49">Payload</text><text x="617" y="49">FCS</text><text x="702" y="49">Flag</text><text x="42" y="95">1 B</text><text x="127" y="95">1 B</text><text x="222" y="95">1 B</text><text x="325" y="95">1–2 B</text><text x="475" y="95">variable</text><text x="617" y="95">2/4 B</text><text x="702" y="95">1 B</text></g></svg><figcaption>วาดใหม่จากหน้า PDF 63: ขนาดฟิลด์อยู่ใต้ช่องตามที่สไลด์ระบุ</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 7.1: เฟรม PPP","questions":[
 {"type":"mc","q":"PPP frame มี FCS แต่ไม่มี ARQ ใน control ตามสไลด์ ควรสรุปอย่างไร?","options":[{"t":"FCS ส่งเฟรมเสียซ้ำให้อัตโนมัติ","why":"FCS ใช้ตรวจ ไม่ใช่กลไก retransmission"},{"t":"PPP ไม่ตรวจความผิดพลาดเลย","why":"ยังมี FCS สำหรับตรวจบิตเสีย"},{"t":"PPP ใช้ receive window ของ SR","why":"สไลด์ไม่ได้ให้ PPP ส่งซ้ำแบบ SR"},{"t":"ตรวจ error ได้ แต่ไม่ส่งซ้ำเอง","why":"ถูก — แยกการตรวจจากการกู้ด้วยส่งซ้ำ"}],"correct":3},
 {"type":"tf","q":"PPP ในหัวข้อนี้เป็น byte-oriented และ Protocol field ระบุชนิดข้อมูลที่อยู่ใน payload","options":[{"t":"ถูก","why":"ถูก — ใช้เฟรมร่วมกันหลายชนิด payload"},{"t":"ผิด","why":"ไม่ใช่ — โครงเฟรม PPP มี Protocol field โดยตรง"}],"correct":0}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s7-2">7.2 PPP เปลี่ยนสถานะอย่างไร — หน้า PDF 64</h3>
+
 <p>สถานะในภาพหน้า 64 เรียงเป็น <strong>Dead → Establish → Authenticate → Network → Open → Terminate → Dead</strong>. ไม่ใช่ทุก session ต้องยืนยันตัวตน: มีเส้นประข้าม Authenticate ไป Network เมื่อไม่ต้องใช้ authentication</p>
-<ul><li><strong>Dead → Establish:</strong> ตรวจพบ carrier; LCP เจรจาตัวเลือกให้ทั้งสองฝั่งตกลงกัน</li><li><strong>Authenticate:</strong> ถ้ากำหนดไว้ ให้ทำ PAP หรือ CHAP; ล้มเหลวไป Terminate</li><li><strong>Network:</strong> NCP จัดค่าระดับเครือข่าย; เสร็จแล้วเข้า Open เพื่อส่งข้อมูล</li><li><strong>Terminate:</strong> ปิดลิงก์เสร็จ/ carrier หลุด จึงกลับ Dead; การเจรจาใน Establish ล้มเหลวก็ย้อน Dead ได้</li></ul>
-<figure><svg viewBox="0 0 820 425" role="img" aria-label="PPP state machine Dead Establish Authenticate Network Open Terminate"><defs><marker id="dl10-arrow-20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-20-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><rect x="80" y="80" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="155" y="109" fill="currentColor" font-size="16" text-anchor="middle">Dead</text><rect x="480" y="80" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="555" y="109" fill="currentColor" font-size="16" text-anchor="middle">Establish</text><rect x="480" y="210" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="555" y="239" fill="currentColor" font-size="16" text-anchor="middle">Authenticate</text><rect x="480" y="340" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="555" y="369" fill="currentColor" font-size="16" text-anchor="middle">Network</text><rect x="80" y="340" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="155" y="369" fill="currentColor" font-size="16" text-anchor="middle">Open</text><rect x="80" y="210" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="155" y="239" fill="currentColor" font-size="16" text-anchor="middle">Terminate</text><path d="M230 102H480" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M555 125V210" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M555 255V340" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M480 362H230" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M155 340V255" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M155 210V125" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M555 80V45H155V80" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-20)"/><path d="M480 232H230" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-20)"/><path d="M630 102H750V362H630" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-20)" stroke-dasharray="6 5"/><text x="355" y="88" fill="currentColor" font-size="14" text-anchor="middle">Carrier detected</text><text x="355" y="32" fill="currentColor" font-size="14" text-anchor="middle">Failed</text><text x="355" y="218" fill="currentColor" font-size="14" text-anchor="middle">Failed</text><text x="350" y="388" fill="currentColor" font-size="14" text-anchor="middle">Network layer configuration</text><text x="190" y="301" fill="currentColor" font-size="14" text-anchor="middle">Done</text><text x="650" y="157" fill="currentColor" font-size="13" text-anchor="middle">Options agreed</text><text x="650" y="177" fill="currentColor" font-size="13" text-anchor="middle">by both sides</text><text x="650" y="287" fill="currentColor" font-size="13" text-anchor="middle">Authentication</text><text x="650" y="307" fill="currentColor" font-size="13" text-anchor="middle">successful</text><text x="83" y="162" fill="currentColor" font-size="13" text-anchor="middle">Carrier</text><text x="83" y="182" fill="currentColor" font-size="13" text-anchor="middle">dropped</text><text x="690" y="208" fill="currentColor" font-size="13" text-anchor="middle">ไม่ต้อง</text><text x="690" y="228" fill="currentColor" font-size="13" text-anchor="middle">ยืนยันตัวตน</text></svg><figcaption>วาดใหม่ตามวงจรสถานะหน้า PDF 64: ลูกศรระบุทิศและเงื่อนไข รวมทั้ง Establish ล้มเหลวกลับ Dead และ Authenticate ล้มเหลวไป Terminate; เส้นประใช้เมื่อไม่ต้องยืนยันตัวตน</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li><strong>Dead → Establish:</strong> ตรวจพบ carrier; LCP เจรจาตัวเลือกให้ทั้งสองฝั่งตกลงกัน</li>
+<li><strong>Authenticate:</strong> ถ้ากำหนดไว้ ให้ทำ PAP หรือ CHAP; ล้มเหลวไป Terminate</li>
+<li><strong>Network:</strong> NCP จัดค่าระดับเครือข่าย; เสร็จแล้วเข้า Open เพื่อส่งข้อมูล</li>
+<li><strong>Terminate:</strong> ปิดลิงก์เสร็จ/ carrier หลุด จึงกลับ Dead; การเจรจาใน Establish ล้มเหลวก็ย้อน Dead ได้</li>
+</ul>
+
+<figure><svg viewBox="0 0 820 425" role="img" aria-label="PPP state machine Dead Establish Authenticate Network Open Terminate"><defs><marker id="dl10-arrow-20" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-20-flow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><rect x="80" y="80" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="155" y="109" fill="currentColor" font-size="16" text-anchor="middle">Dead</text><rect x="480" y="80" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="555" y="109" fill="currentColor" font-size="16" text-anchor="middle">Establish</text><rect x="480" y="210" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="555" y="239" fill="currentColor" font-size="16" text-anchor="middle">Authenticate</text><rect x="480" y="340" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="555" y="369" fill="currentColor" font-size="16" text-anchor="middle">Network</text><rect x="80" y="340" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="155" y="369" fill="currentColor" font-size="16" text-anchor="middle">Open</text><rect x="80" y="210" width="150" height="45" fill="var(--accent-soft)" stroke="currentColor" rx="18"/><text x="155" y="239" fill="currentColor" font-size="16" text-anchor="middle">Terminate</text><path d="M230 102H480" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M555 125V210" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M555 255V340" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M480 362H230" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M155 340V255" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M155 210V125" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-20-flow)"/><path d="M555 80V45H155V80" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-20)"/><path d="M480 232H230" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-20)"/><path d="M630 102H750V362H630" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-20)" stroke-dasharray="6 5"/><text x="355" y="88" fill="currentColor" font-size="14" text-anchor="middle">Carrier detected</text><text x="355" y="32" fill="currentColor" font-size="14" text-anchor="middle">Failed</text><text x="355" y="218" fill="currentColor" font-size="14" text-anchor="middle">Failed</text><text x="350" y="388" fill="currentColor" font-size="14" text-anchor="middle">Network layer configuration</text><text x="190" y="301" fill="currentColor" font-size="14" text-anchor="middle">Done</text><text x="650" y="157" fill="currentColor" font-size="13" text-anchor="middle">Options agreed</text><text x="650" y="177" fill="currentColor" font-size="13" text-anchor="middle">by both sides</text><text x="650" y="287" fill="currentColor" font-size="13" text-anchor="middle">Authentication</text><text x="650" y="307" fill="currentColor" font-size="13" text-anchor="middle">successful</text><text x="83" y="162" fill="currentColor" font-size="13" text-anchor="middle">Carrier</text><text x="83" y="182" fill="currentColor" font-size="13" text-anchor="middle">dropped</text><text x="690" y="208" fill="currentColor" font-size="13" text-anchor="middle">ไม่ต้อง</text><text x="690" y="228" fill="currentColor" font-size="13" text-anchor="middle">ยืนยันตัวตน</text></svg><figcaption>วาดใหม่ตามวงจรสถานะหน้า PDF 64: ลูกศรระบุทิศและเงื่อนไข รวมทั้ง Establish ล้มเหลวกลับ Dead และ Authenticate ล้มเหลวไป Terminate; เส้นประใช้เมื่อไม่ต้องยืนยันตัวตน</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 7.2: สถานะ PPP","questions":[
 {"type":"mc","q":"session PPP ไม่ต้องยืนยันตัวตน หลัง LCP เจรจาใน Establish สำเร็จควรไปสถานะใด?","options":[{"t":"Network เพื่อให้ NCP จัดค่าชั้นเครือข่าย","why":"ถูก — ข้าม Authenticate ได้เมื่อไม่ต้องใช้"},{"t":"Open เพื่อส่ง IP ทันทีโดยไม่ตั้งค่า network","why":"ยังมีขั้น Network ตามผัง"},{"t":"Terminate เพื่อปิดลิงก์","why":"ลิงก์เพิ่งตั้งสำเร็จ ยังไม่ต้องปิด"},{"t":"Dead เพื่อเริ่ม carrier ใหม่","why":"Dead เป็นสถานะก่อนตั้งหรือหลังจบลิงก์"}],"correct":0},
 {"type":"tf","q":"PPP ทุก session ต้องผ่าน Authenticate แม้ไม่ได้กำหนดให้ยืนยันตัวตน","options":[{"t":"ถูก","why":"ไม่ใช่ — ผังมีเส้นทางข้าม Authenticate"},{"t":"ผิด","why":"ถูก — สามารถไป Network ได้โดยไม่ยืนยันตัวตน"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s7-3">7.3 Protocol field ทำ multiplexing; LCP ดูแลลิงก์ — หน้า PDF 65–67</h3>
+
 <p>เฟรม PPP หน้าตาคล้ายกัน แต่ <strong>Protocol field</strong> บอกว่า payload เป็นอะไร. หน้า 65 แสดงหลายโปรโตคอลแชร์เฟรมเดียว: LCP, AP, NCP และข้อมูลจาก network layer. ตัวเลขตัวอย่างที่รูปให้คือ <code>0xC021</code> (LCP), <code>0xC023</code>/<code>0xC223</code> (AP), <code>0x8021</code> (IPCP), <code>0x0021</code> (IP data)</p>
+
 <p><strong>LCP (Link Control Protocol)</strong> รับผิดชอบตั้ง รักษา กำหนดค่า และปิดลิงก์ (หน้า 66–67). LCP packet ในภาพมี <strong>Code 1 byte | ID 1 byte | Length 2 bytes | Information ยืดหยุ่น</strong> แล้วอยู่ใน PPP payload โดย Protocol field เป็น <code>0xC021</code></p>
-<table><caption>ตัวอย่าง Protocol field จากหน้า PDF 65–67</caption><thead><tr><th>ค่า</th><th>Payload ที่แยกได้</th><th>ใช้ช่วงใด</th></tr></thead><tbody><tr><td>0xC021</td><td>LCP</td><td>ตั้งค่า/ดูแล/ปิดลิงก์</td></tr><tr><td>0xC023</td><td>PAP</td><td>ยืนยันตัวตน</td></tr><tr><td>0xC223</td><td>CHAP</td><td>ยืนยันตัวตน</td></tr><tr><td>0x8021</td><td>IPCP</td><td>เจรจาค่า IP ระดับเครือข่าย</td></tr><tr><td>0x0021</td><td>IP packet</td><td>ส่งข้อมูลใช้งาน</td></tr></tbody></table>
-<figure><svg viewBox="0 0 690 160" role="img" aria-label="โปรโตคอลหลายชนิดใช้ PPP frame ร่วมกันโดยแยกจาก Protocol field"><g fill="var(--accent-soft)" stroke="currentColor"><rect x="25" y="18" width="110" height="50"/><rect x="195" y="18" width="110" height="50"/><rect x="365" y="18" width="110" height="50"/><rect x="535" y="18" width="110" height="50"/><rect x="185" y="115" width="320" height="40"/></g><g fill="currentColor" font-size="16" text-anchor="middle"><text x="80" y="49">LCP</text><text x="250" y="49">PAP/CHAP</text><text x="420" y="49">NCP/IPCP</text><text x="590" y="49">IP data</text><text x="345" y="140">PPP Protocol field + Payload</text></g><g stroke="currentColor"><path d="M80 68L230 115M250 68L290 115M420 68L400 115M590 68L460 115"/></g></svg><figcaption>วาดใหม่จากผัง multiplexing หน้า PDF 65: Protocol field ทำหน้าที่แยกชนิด payload ในกรอบ PPP เดียวกัน</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<table><caption>ตัวอย่าง Protocol field จากหน้า PDF 65–67</caption><thead><tr><th>ค่า</th><th>Payload ที่แยกได้</th><th>ใช้ช่วงใด</th></tr>
+</thead>
+<tbody><tr><td>0xC021</td><td>LCP</td><td>ตั้งค่า/ดูแล/ปิดลิงก์</td></tr>
+<tr><td>0xC023</td><td>PAP</td><td>ยืนยันตัวตน</td></tr>
+<tr><td>0xC223</td><td>CHAP</td><td>ยืนยันตัวตน</td></tr>
+<tr><td>0x8021</td><td>IPCP</td><td>เจรจาค่า IP ระดับเครือข่าย</td></tr>
+<tr><td>0x0021</td><td>IP packet</td><td>ส่งข้อมูลใช้งาน</td></tr>
+</tbody>
+</table>
+
+<figure><svg viewBox="0 0 690 160" role="img" aria-label="โปรโตคอลหลายชนิดใช้ PPP frame ร่วมกันโดยแยกจาก Protocol field"><g fill="var(--accent-soft)" stroke="currentColor"><rect x="25" y="18" width="110" height="50"/><rect x="195" y="18" width="110" height="50"/><rect x="365" y="18" width="110" height="50"/><rect x="535" y="18" width="110" height="50"/><rect x="185" y="115" width="320" height="40"/></g><g fill="currentColor" font-size="16" text-anchor="middle"><text x="80" y="49">LCP</text><text x="250" y="49">PAP/CHAP</text><text x="420" y="49">NCP/IPCP</text><text x="590" y="49">IP data</text><text x="345" y="140">PPP Protocol field + Payload</text></g><g stroke="currentColor"><path d="M80 68L230 115M250 68L290 115M420 68L400 115M590 68L460 115"/></g></svg><figcaption>วาดใหม่จากผัง multiplexing หน้า PDF 65: Protocol field ทำหน้าที่แยกชนิด payload ในกรอบ PPP เดียวกัน</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 7.3: Protocol field และ LCP","questions":[
 {"type":"mc","q":"PPP Protocol field เป็น 0xC021; payload ควรถูกส่งให้โปรโตคอลใดตีความ?","options":[{"t":"PAP","why":"PAP ใช้ 0xC023"},{"t":"LCP","why":"ถูก — LCP ใช้ตั้ง ดูแล และปิดลิงก์"},{"t":"IPCP","why":"IPCP ใช้ 0x8021"},{"t":"IP data","why":"IP packet ใช้ 0x0021"}],"correct":1},
 {"type":"msq","q":"ค่า Protocol field ใดใช้กับการยืนยันตัวตนในตาราง PPP? เลือกได้มากกว่า 1 ข้อ","options":[{"t":"0xC021 (LCP)","why":"ไม่ใช่ — ใช้จัดการลิงก์"},{"t":"0xC023 (PAP)","why":"ถูก — PAP เป็นวิธี authentication"},{"t":"0xC223 (CHAP)","why":"ถูก — CHAP เป็นอีกวิธี authentication"},{"t":"0x8021 (IPCP)","why":"ไม่ใช่ — ใช้เจรจาค่าระดับ network"}],"correct":[1,2]}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s7-4">7.4 PAP: ส่งคำขอพร้อม username/password — หน้า PDF 68–69</h3>
+
 <p>PPP รองรับ authentication สองแบบในสไลด์: <strong>PAP</strong> และ <strong>CHAP</strong>. PAP (Password Authentication Protocol) มีการโต้ตอบหลักสองจังหวะ: user ส่ง <strong>Authenticate-Request</strong> แล้วระบบตอบ <strong>Authenticate-Ack</strong> หรือ <strong>Authenticate-Nak</strong></p>
-<ul><li>ในภาพ request เป็น <strong>Code=1, ID 1 byte, Length 2 bytes</strong> แล้วตามด้วย username length (1 byte), username (variable), password length (1 byte), password (variable)</li><li>คำตอบ Ack/Nak ใช้ <strong>Code=2/3</strong> ตามลำดับ พร้อม ID, Length และข้อความประกอบ</li><li>เฟรม PPP ที่บรรจุ PAP มี Protocol field <strong>0xC023</strong>; ต้องแยก “ชนิด payload” ออกจาก code ภายใน PAP packet</li></ul>
-<div class="box extra"><p class="box-t">➕ เทียบให้เห็นภาพ (เสริม)</p><p>PAP คล้ายการยื่นบัตรชื่อพร้อมรหัสผ่านให้เจ้าหน้าที่ตรวจแล้วตอบรับ/ปฏิเสธ ส่วน CHAP ในหัวข้อถัดไปเปลี่ยนเป็นการถามโจทย์เฉพาะครั้ง</p></div>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>ในภาพ request เป็น <strong>Code=1, ID 1 byte, Length 2 bytes</strong> แล้วตามด้วย username length (1 byte), username (variable), password length (1 byte), password (variable)</li>
+<li>คำตอบ Ack/Nak ใช้ <strong>Code=2/3</strong> ตามลำดับ พร้อม ID, Length และข้อความประกอบ</li>
+<li>เฟรม PPP ที่บรรจุ PAP มี Protocol field <strong>0xC023</strong>; ต้องแยก “ชนิด payload” ออกจาก code ภายใน PAP packet</li>
+</ul>
+
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (เสริม)</p>
+
+<p>PAP คล้ายการยื่นบัตรชื่อพร้อมรหัสผ่านให้เจ้าหน้าที่ตรวจแล้วตอบรับ/ปฏิเสธ ส่วน CHAP ในหัวข้อถัดไปเปลี่ยนเป็นการถามโจทย์เฉพาะครั้ง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 7.4: PAP","questions":[
 {"type":"mc","q":"PAP Authenticate-Request ส่ง username/password แล้วระบบไม่ยอมรับ; คำตอบใช้ Code ใด?","options":[{"t":"Code 1 (Request)","why":"Code 1 เป็นคำขอจาก user"},{"t":"Code 2 (Ack)","why":"Ack หมายถึงยอมรับ"},{"t":"Code 3 (Nak)","why":"ถูก — Nak คือปฏิเสธการยืนยันตัวตน"},{"t":"Code 4 (Failure)","why":"Code 4 เป็น Failure ของ CHAP ในหัวข้อถัดไป"}],"correct":2},
 {"type":"tf","q":"ใน PPP frame ที่บรรจุ PAP ค่า Protocol field 0xC023 กับ Code 1 ใน PAP packet เป็นฟิลด์เดียวกัน","options":[{"t":"ถูก","why":"ไม่ใช่ — Protocol field แยกชนิด payload ส่วน Code ระบุคำสั่งภายใน PAP"},{"t":"ผิด","why":"ถูก — ทั้งสองค่าอยู่คนละระดับของการห่อข้อมูล"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s7-5">7.5 CHAP: Challenge → Response → Success/Failure — หน้า PDF 70</h3>
+
 <p><strong>CHAP (Challenge Handshake Authentication Protocol)</strong> ใช้สามจังหวะตามภาพ: ระบบส่ง <strong>Challenge</strong> ไปหา user; user ส่ง <strong>Response</strong>; ระบบตอบ <strong>Success</strong> หรือ <strong>Failure</strong>. ลำดับต่างจาก PAP ที่ผู้ใช้เริ่มด้วย request</p>
-<ul><li>CHAP packet ทุกชนิดเริ่มด้วย <strong>Code 1 byte | ID 1 byte | Length 2 bytes</strong></li><li>Challenge (Code 1) มี challenge length/value และ name; Response (Code 2) มี response length/value และ name</li><li>Success (Code 3) หรือ Failure (Code 4) มี message; ทั้งหมดอยู่ใน PPP frame ที่ Protocol field <strong>0xC223</strong></li><li>สไลด์แสดงโครง message และลำดับเท่านั้น; รายละเอียดอัลกอริทึมสร้าง response ไม่ได้ระบุ จึงไม่ควรเดาวิธี hash จากภาพนี้</li></ul>
-<figure><svg viewBox="0 0 700 270" role="img" aria-label="CHAP สามขั้น Challenge Response Success หรือ Failure"><defs><marker id="dl10-arrow-22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-22-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">User</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">System</text><path d="M145 42V234" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-22)"/><text x="145" y="258" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V234" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-22)"/><text x="555" y="258" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 65L145 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-22-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">Challenge (1)</text><path d="M145 115L555 143" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-22-data)"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">Response (2)</text><path d="M555 165L145 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-22-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">Success (3) / Failure (4)</text></svg><figcaption>วาดใหม่ตามหน้า PDF 70: ทิศของ Challenge เริ่มจากระบบ ส่วน Response กลับจากผู้ใช้</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>CHAP packet ทุกชนิดเริ่มด้วย <strong>Code 1 byte | ID 1 byte | Length 2 bytes</strong></li>
+<li>Challenge (Code 1) มี challenge length/value และ name; Response (Code 2) มี response length/value และ name</li>
+<li>Success (Code 3) หรือ Failure (Code 4) มี message; ทั้งหมดอยู่ใน PPP frame ที่ Protocol field <strong>0xC223</strong></li>
+<li>สไลด์แสดงโครง message และลำดับเท่านั้น; รายละเอียดอัลกอริทึมสร้าง response ไม่ได้ระบุ จึงไม่ควรเดาวิธี hash จากภาพนี้</li>
+</ul>
+
+<figure><svg viewBox="0 0 700 270" role="img" aria-label="CHAP สามขั้น Challenge Response Success หรือ Failure"><defs><marker id="dl10-arrow-22" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="currentColor"/></marker></defs><defs><marker id="dl10-arrow-22-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><text x="145" y="28" fill="currentColor" font-size="17" text-anchor="middle">User</text><text x="555" y="28" fill="currentColor" font-size="17" text-anchor="middle">System</text><path d="M145 42V234" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-22)"/><text x="145" y="258" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 42V234" fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#dl10-arrow-22)"/><text x="555" y="258" fill="currentColor" font-size="14" text-anchor="middle">Time ↓</text><path d="M555 65L145 93" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-22-data)"/><text x="350.0" y="63" fill="currentColor" font-size="16" text-anchor="middle">Challenge (1)</text><path d="M145 115L555 143" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-22-data)"/><text x="350.0" y="113" fill="currentColor" font-size="16" text-anchor="middle">Response (2)</text><path d="M555 165L145 193" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-22-data)"/><text x="350.0" y="163" fill="currentColor" font-size="16" text-anchor="middle">Success (3) / Failure (4)</text></svg><figcaption>วาดใหม่ตามหน้า PDF 70: ทิศของ Challenge เริ่มจากระบบ ส่วน Response กลับจากผู้ใช้</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 7.5: CHAP","questions":[
 {"type":"mc","q":"ใน CHAP ใครเริ่ม Challenge และหลัง user ส่ง Response แล้วระบบตอบอะไร?","options":[{"t":"user เริ่ม Challenge แล้วระบบตอบ Ack/Nak","why":"สลับผู้เริ่มและใช้ชื่อคำตอบของ PAP"},{"t":"user เริ่ม Challenge แล้วระบบตอบ Configure-Ack","why":"Configure-Ack เป็นงานเจรจาของ LCP/IPCP"},{"t":"ระบบเริ่ม Challenge แล้ว user ตอบ Success","why":"Success/Failure มาจากระบบหลังตรวจ Response"},{"t":"ระบบเริ่ม Challenge แล้วจบที่ Success/Failure","why":"ถูก — เป็นลำดับสามจังหวะของ CHAP"}],"correct":3},
 {"type":"tf","q":"สไลด์ CHAP ระบุอัลกอริทึม hash สำหรับสร้าง Response อย่างละเอียด จึงคำนวณค่าได้จากภาพเดียว","options":[{"t":"ถูก","why":"ไม่ใช่ — ภาพให้โครง message และลำดับ แต่ไม่ได้ระบุวิธี hash"},{"t":"ผิด","why":"ถูก — ไม่ควรเดาอัลกอริทึมจากภาพ"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s7-6">7.6 NCP/IPCP และการห่อ IP packet — หน้า PDF 71–72</h3>
+
 <p>หลังลิงก์พร้อมและยืนยันตัวตนแล้ว <strong>NCP (Network Control Protocol)</strong> เป็นกลุ่มโปรโตคอลที่เตรียมการให้ข้อมูลชั้นเครือข่ายถูกห่อใน PPP. ตัวอย่างในสไลด์คือ <strong>IPCP (Internetwork Protocol Control Protocol)</strong> ใช้เจรจาระดับ network layer</p>
-<ul><li>IPCP packet มี <strong>Code 1 byte | ID 1 byte | Length 2 bytes | IPCP information ยืดหยุ่น</strong> และใช้ Protocol field <strong>0x8021</strong></li><li>เมื่อเข้าสู่ data transfer แล้ว <strong>IP packet</strong> ทั้ง header และ user data กลายเป็น PPP payload; Protocol field เปลี่ยนเป็น <strong>0x0021</strong></li><li>ภาพหน้า 72 ทำให้เห็นการห่อสองชั้น: IP มี header+data ของตัวเอง ส่วน PPP เพิ่ม flag/address/control/protocol/FCS ครอบข้างนอก</li></ul>
-<figure><svg viewBox="0 0 770 180" role="img" aria-label="IP packet ถูกห่อใน PPP payload พร้อม protocol 0x0021"><rect x="290" y="20" width="120" height="42" fill="var(--accent-soft)" stroke="currentColor" /><rect x="410" y="20" width="245" height="42" fill="var(--accent-soft)" stroke="currentColor" /><text x="350" y="47" fill="currentColor" font-size="15" text-anchor="middle">IP header</text><text x="532" y="47" fill="currentColor" font-size="15" text-anchor="middle">User data</text><rect x="15" y="110" width="65" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="47.5" y="138" fill="currentColor" font-size="15" text-anchor="middle">Flag</text><rect x="80" y="110" width="90" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="125.0" y="138" fill="currentColor" font-size="15" text-anchor="middle">Address</text><rect x="170" y="110" width="90" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="215.0" y="138" fill="currentColor" font-size="15" text-anchor="middle">Control</text><rect x="260" y="110" width="100" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="310.0" y="138" fill="currentColor" font-size="15" text-anchor="middle">0x0021</text><rect x="360" y="110" width="245" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="482.5" y="138" fill="currentColor" font-size="15" text-anchor="middle">IP packet payload</text><rect x="605" y="110" width="80" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="645.0" y="138" fill="currentColor" font-size="15" text-anchor="middle">FCS</text><rect x="685" y="110" width="65" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="717.5" y="138" fill="currentColor" font-size="15" text-anchor="middle">Flag</text><path d="M290 62L360 110M655 62L605 110" fill="none" stroke="currentColor" stroke-width="2"/></svg><figcaption>วาดใหม่จาก data encapsulation หน้า PDF 72: ค่า 0x0021 ระบุว่า payload เป็น IP packet</figcaption></figure>
-<div class="quiz" data-quiz><script type="application/json">
+
+<ul><li>IPCP packet มี <strong>Code 1 byte | ID 1 byte | Length 2 bytes | IPCP information ยืดหยุ่น</strong> และใช้ Protocol field <strong>0x8021</strong></li>
+<li>เมื่อเข้าสู่ data transfer แล้ว <strong>IP packet</strong> ทั้ง header และ user data กลายเป็น PPP payload; Protocol field เปลี่ยนเป็น <strong>0x0021</strong></li>
+<li>ภาพหน้า 72 ทำให้เห็นการห่อสองชั้น: IP มี header+data ของตัวเอง ส่วน PPP เพิ่ม flag/address/control/protocol/FCS ครอบข้างนอก</li>
+</ul>
+
+<figure><svg viewBox="0 0 770 180" role="img" aria-label="IP packet ถูกห่อใน PPP payload พร้อม protocol 0x0021"><rect x="290" y="20" width="120" height="42" fill="var(--accent-soft)" stroke="currentColor" /><rect x="410" y="20" width="245" height="42" fill="var(--accent-soft)" stroke="currentColor" /><text x="350" y="47" fill="currentColor" font-size="15" text-anchor="middle">IP header</text><text x="532" y="47" fill="currentColor" font-size="15" text-anchor="middle">User data</text><rect x="15" y="110" width="65" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="47.5" y="138" fill="currentColor" font-size="15" text-anchor="middle">Flag</text><rect x="80" y="110" width="90" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="125.0" y="138" fill="currentColor" font-size="15" text-anchor="middle">Address</text><rect x="170" y="110" width="90" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="215.0" y="138" fill="currentColor" font-size="15" text-anchor="middle">Control</text><rect x="260" y="110" width="100" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="310.0" y="138" fill="currentColor" font-size="15" text-anchor="middle">0x0021</text><rect x="360" y="110" width="245" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="482.5" y="138" fill="currentColor" font-size="15" text-anchor="middle">IP packet payload</text><rect x="605" y="110" width="80" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="645.0" y="138" fill="currentColor" font-size="15" text-anchor="middle">FCS</text><rect x="685" y="110" width="65" height="45" fill="var(--accent-soft)" stroke="currentColor" /><text x="717.5" y="138" fill="currentColor" font-size="15" text-anchor="middle">Flag</text><path d="M290 62L360 110M655 62L605 110" fill="none" stroke="currentColor" stroke-width="2"/></svg><figcaption>วาดใหม่จาก data encapsulation หน้า PDF 72: ค่า 0x0021 ระบุว่า payload เป็น IP packet</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 7.6: IPCP และ IP payload","questions":[
 {"type":"mc","q":"หลัง IPCP เจรจาค่า IP ด้วย Protocol field 0x8021 แล้ว เฟรม PPP ที่ขน IP packet จริงใช้ค่าใด?","options":[{"t":"0x0021","why":"ถูก — ระบุ IP packet เป็น payload"},{"t":"0x8021","why":"ค่านี้ระบุ IPCP สำหรับเจรจา ไม่ใช่ IP data"},{"t":"0xC021","why":"ค่านี้ระบุ LCP"},{"t":"0xC223","why":"ค่านี้ระบุ CHAP"}],"correct":0},
 {"type":"tf","q":"เมื่อ IP packet อยู่ใน PPP payload แล้ว IP header จะถูกแทนที่ด้วย PPP header ทั้งหมด","options":[{"t":"ถูก","why":"ไม่ใช่ — IP header ยังคงอยู่ภายใน IP packet"},{"t":"ผิด","why":"ถูก — PPP เพิ่มส่วนห่อภายนอก ส่วน IP packet ยังมี header และ data"}],"correct":1}
-]}</script></div>
+]}</script>
+</div>
+
 <h3 id="s7-7">7.7 อ่าน PPP session ตั้งแต่เริ่มจนจบ — หน้า PDF 73–75</h3>
+
 <p>ภาพตัวอย่างสองหน้าปิดบทด้วยลำดับเต็ม สังเกตว่า <strong>Protocol field เปลี่ยนตามงานแต่ละช่วง</strong> และ Code ภายใน packet ก็เปลี่ยนตามคำสั่ง</p>
-<ol><li><strong>Establish:</strong> LCP <code>0xC021</code> ส่ง Configure-Request (Code 01) และรับ Configure-Ack (Code 02) เพื่อยอมรับ options</li><li><strong>Authenticate:</strong> ตัวอย่างเลือก PAP <code>0xC023</code> ส่ง Authenticate-Request (Code 01) พร้อม name/password แล้วรับ Authenticate-Ack (Code 02)</li><li><strong>Network:</strong> IPCP <code>0x8021</code> ส่ง Configure-Request (Code 01) และรับ Configure-Ack (Code 02)</li><li><strong>Data transfer:</strong> ส่ง IP packet โดยใช้ <code>0x0021</code> ซ้ำได้หลายเฟรม; ชั้น IP ข้างในยังมี header และ data</li><li><strong>Termination:</strong> LCP <code>0xC021</code> ส่ง Terminate-Request (Code 05) แล้วรับ Terminate-Ack (Code 06)</li></ol>
-<figure><svg viewBox="0 0 750 245" role="img" aria-label="PPP session ลำดับ LCP PAP IPCP IP LCP"><g fill="var(--accent-soft)" stroke="currentColor"><rect x="25" y="30" width="125" height="75" rx="7"/><rect x="170" y="30" width="125" height="75" rx="7"/><rect x="315" y="30" width="125" height="75" rx="7"/><rect x="460" y="30" width="125" height="75" rx="7"/><rect x="605" y="30" width="125" height="75" rx="7"/></g><g fill="currentColor" font-size="15" text-anchor="middle"><text x="87" y="57">LCP</text><text x="87" y="82">C021 · 01/02</text><text x="232" y="57">PAP</text><text x="232" y="82">C023 · 01/02</text><text x="377" y="57">IPCP</text><text x="377" y="82">8021 · 01/02</text><text x="522" y="57">IP data</text><text x="522" y="82">0021</text><text x="667" y="57">LCP</text><text x="667" y="82">C021 · 05/06</text></g><defs><marker id="dl10-arrow-24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><path d="M150 67h20" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-24)"/><path d="M295 67h20" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-24)"/><path d="M440 67h20" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-24)"/><path d="M585 67h20" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-24)"/><g fill="currentColor" font-size="16" text-anchor="middle"><text x="87" y="145">Establish</text><text x="232" y="145">Authenticate</text><text x="377" y="145">Network</text><text x="522" y="145">Open</text><text x="667" y="145">Terminate</text><text x="375" y="211">Protocol field ระบุผู้รับ payload; Code ระบุคำสั่งภายในโปรโตคอลนั้น</text></g></svg><figcaption>วาดใหม่ตามลำดับตัวอย่างหน้า PDF 73–74: ค่า Protocol เป็นเลขฐานสิบหก; PAP Authenticate-Ack ใช้ Code 02 ตามหน้า 69 (หน้า 73 พิมพ์ 01 คลาดเคลื่อน); หน้า 75 สรุปบท</figcaption></figure>
+
+<ol><li><strong>Establish:</strong> LCP <code>0xC021</code> ส่ง Configure-Request (Code 01) และรับ Configure-Ack (Code 02) เพื่อยอมรับ options</li>
+<li><strong>Authenticate:</strong> ตัวอย่างเลือก PAP <code>0xC023</code> ส่ง Authenticate-Request (Code 01) พร้อม name/password แล้วรับ Authenticate-Ack (Code 02)</li>
+<li><strong>Network:</strong> IPCP <code>0x8021</code> ส่ง Configure-Request (Code 01) และรับ Configure-Ack (Code 02)</li>
+<li><strong>Data transfer:</strong> ส่ง IP packet โดยใช้ <code>0x0021</code> ซ้ำได้หลายเฟรม; ชั้น IP ข้างในยังมี header และ data</li>
+<li><strong>Termination:</strong> LCP <code>0xC021</code> ส่ง Terminate-Request (Code 05) แล้วรับ Terminate-Ack (Code 06)</li>
+</ol>
+
+<figure><svg viewBox="0 0 750 245" role="img" aria-label="PPP session ลำดับ LCP PAP IPCP IP LCP"><g fill="var(--accent-soft)" stroke="currentColor"><rect x="25" y="30" width="125" height="75" rx="7"/><rect x="170" y="30" width="125" height="75" rx="7"/><rect x="315" y="30" width="125" height="75" rx="7"/><rect x="460" y="30" width="125" height="75" rx="7"/><rect x="605" y="30" width="125" height="75" rx="7"/></g><g fill="currentColor" font-size="15" text-anchor="middle"><text x="87" y="57">LCP</text><text x="87" y="82">C021 · 01/02</text><text x="232" y="57">PAP</text><text x="232" y="82">C023 · 01/02</text><text x="377" y="57">IPCP</text><text x="377" y="82">8021 · 01/02</text><text x="522" y="57">IP data</text><text x="522" y="82">0021</text><text x="667" y="57">LCP</text><text x="667" y="82">C021 · 05/06</text></g><defs><marker id="dl10-arrow-24" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--accent)"/></marker></defs><path d="M150 67h20" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-24)"/><path d="M295 67h20" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-24)"/><path d="M440 67h20" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-24)"/><path d="M585 67h20" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#dl10-arrow-24)"/><g fill="currentColor" font-size="16" text-anchor="middle"><text x="87" y="145">Establish</text><text x="232" y="145">Authenticate</text><text x="377" y="145">Network</text><text x="522" y="145">Open</text><text x="667" y="145">Terminate</text><text x="375" y="211">Protocol field ระบุผู้รับ payload; Code ระบุคำสั่งภายในโปรโตคอลนั้น</text></g></svg><figcaption>วาดใหม่ตามลำดับตัวอย่างหน้า PDF 73–74: ค่า Protocol เป็นเลขฐานสิบหก; PAP Authenticate-Ack ใช้ Code 02 ตามหน้า 69 (หน้า 73 พิมพ์ 01 คลาดเคลื่อน); หน้า 75 สรุปบท</figcaption>
+</figure>
+
 <p>หน้า 75 ปิดบทด้วยหลักใหญ่: data link control มี flow/error control, Stop-and-Wait ยืนยันการรับก่อนส่งต่อ, ARQ ใช้ส่งซ้ำแก้ error, GBN/SR เพิ่ม utilization และ HDLC/PPP เป็นตัวอย่างโปรโตคอลจริง. ลองมองทั้งบทเป็นเส้นเดียว: <u>หาขอบเฟรม → คุมจังหวะ → รับมือสูญหาย → เลือก protocol ที่เหมาะ</u></p>
-<div class="quiz" data-quiz><script type="application/json">
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"ทบทวน 7.7: อ่าน PPP session ทั้งรอบ","questions":[
 {"type":"mc","q":"ในตัวอย่าง PPP หลัง PAP Authenticate-Ack และก่อนเริ่มส่ง IP packet ขั้นถัดไปคืออะไร?","options":[{"t":"LCP Terminate-Request","why":"ใช้เมื่อจะจบ session"},{"t":"IPCP Configure-Request/Ack","why":"ถูก — เข้าช่วง Network เพื่อเจรจาค่าระดับ IP"},{"t":"CHAP Challenge","why":"ตัวอย่างเลือก PAP แล้ว ไม่ได้ทำ CHAP ต่อ"},{"t":"HDLC REJ 1","why":"เป็นการกู้ error ในตัวอย่าง HDLC"}],"correct":1},
 {"type":"msq","q":"ในลำดับตัวอย่างนี้ Protocol field ใช้ค่าใดบ้างก่อนเริ่มส่ง IP data? เลือกได้มากกว่า 1 ข้อ","options":[{"t":"0xC021 สำหรับ LCP","why":"ถูก — ตั้งลิงก์ก่อน"},{"t":"0xC223 สำหรับ CHAP","why":"ไม่ใช่ — ตัวอย่างใช้ PAP"},{"t":"0xC023 สำหรับ PAP","why":"ถูก — ยืนยันตัวตนในตัวอย่าง"},{"t":"0x8021 สำหรับ IPCP","why":"ถูก — เจรจาค่า IP ก่อนส่ง data"}],"correct":[0,2,3]},
 {"type":"tf","q":"ตอนปิด session ตัวอย่างใช้ LCP Protocol 0xC021 กับ Terminate-Request Code 05 และ Terminate-Ack Code 06","options":[{"t":"ถูก","why":"ถูก — Protocol ระบุ LCP และ Code ระบุคำสั่งปิดลิงก์"},{"t":"ผิด","why":"ไม่ใช่ — ค่านี้ตรงกับลำดับ termination ในสไลด์"}],"correct":0}
-]}</script></div>
-<div class="box recap"><p class="box-t">สรุปหมวด 7</p><ul><li>PPP ใช้ byte-oriented frame มี Protocol field แยก LCP, authentication, NCP และ IP</li><li>state ของ session เดินจาก Establish ผ่าน Authenticate/Network ไป Open และจบที่ Terminate</li><li>FCS ตรวจข้อผิดพลาดได้ แต่ PPP ในสไลด์ไม่มีกลไก ARQ ส่งซ้ำแบบ HDLC</li></ul></div>
+]}</script>
+</div>
+
+<div class="box recap">
+<p class="box-t"><span class="ico">✅</span> สรุปหมวด 7</p>
+
+<ul><li>PPP ใช้ byte-oriented frame มี Protocol field แยก LCP, authentication, NCP และ IP</li>
+<li>state ของ session เดินจาก Establish ผ่าน Authenticate/Network ไป Open และจบที่ Terminate</li>
+<li>FCS ตรวจข้อผิดพลาดได้ แต่ PPP ในสไลด์ไม่มีกลไก ARQ ส่งซ้ำแบบ HDLC</li>
+</ul>
+</div>
 
 <h2 id="sf"><span class="num">✳</span> แบบฝึกหัดท้ายบท</h2>
+
 <p>ลองเชื่อมหลายหมวดเข้าด้วยกันก่อนเปิดเฉลย: จากขอบเฟรมไปจนถึงหมายเลข ACK, ขนาดหน้าต่าง และค่า Protocol ใน PPP</p>
-<div class="quiz" data-quiz><script type="application/json">
+
+<div class="quiz" data-quiz>
+<script type="application/json">
 {"title":"แบบฝึกหัดท้ายบทที่ 10: Data Link Control","questions":[
 {"type":"mc","q":"ผู้รับต้องแยก FLAG ที่เป็น payload จาก FLAG คั่นเฟรมในระบบ byte-oriented; ฝั่งส่งควรทำอย่างไร?","options":[{"t":"เติมศูนย์หลังบิต 1 ห้าตัวใน payload","why":"เป็น bit stuffing ของระบบ bit-oriented"},{"t":"เติม ESC หน้า FLAG และ ESC ใน payload","why":"ถูก — byte stuffing ป้องกันการอ่าน byte พิเศษเป็นตัวคั่น"},{"t":"ขยาย receive window เป็นสองเท่า","why":"หน้าต่างรับเกี่ยวกับ ARQ ไม่ใช่การชนของ flag"},{"t":"เปลี่ยน ACK เป็น NAK ทุกเฟรม","why":"การตอบรับไม่แยกตัวคั่นจากข้อมูล"}],"correct":1},
 {"type":"tf","q":"เมื่อ ACK ของ Stop-and-Wait ARQ หาย ผู้รับอาจเห็นเฟรมเดิมซ้ำหลัง timeout แต่ไม่ควร deliver ซ้ำขึ้นชั้นบน","options":[{"t":"ถูก","why":"ถูก — sequence number ช่วยตรวจว่ารับเฟรมนี้แล้ว"},{"t":"ผิด","why":"ไม่ใช่ — deliver ซ้ำทำให้ข้อมูลชั้นบนซ้ำ"}],"correct":0},
@@ -392,8 +962,13 @@
 {"type":"msq","q":"Frame 2 หายแต่ Frame 3 ถึงก่อน ข้อใดตรงกับการทำงานของ GBN หรือ SR? เลือกได้มากกว่า 1 ข้อ","options":[{"t":"GBN ทิ้ง Frame 3 เพราะยังรอ 2","why":"ถูก — receive window ของ GBN รับตามลำดับ"},{"t":"GBN buffer Frame 3 แล้วส่งเฉพาะ 2 ซ้ำ","why":"ไม่ใช่ — นี่เป็นแนวของ SR"},{"t":"SR เก็บ Frame 3 ไว้รอ 2","why":"ถูก — SR รับผิดลำดับในหน้าต่างได้"},{"t":"SR อาจส่ง NAK 2 เพื่อแจ้งช่องว่าง","why":"ถูก — ชี้เฟรมที่หายให้ส่งซ้ำ"}],"correct":[0,2,3]},
 {"type":"mc","q":"ระบบใช้เลขลำดับ 3 bits; คู่ขนาดหน้าต่างสูงสุด GBN / SR ตามสูตรในบทคือข้อใด?","options":[{"t":"GBN 4 / SR 7","why":"กลับค่าขอบเขตของสองวิธี"},{"t":"GBN 8 / SR 8","why":"เท่ากับ sequence space ทั้งหมด ทำให้เลขเก่าชนเลขใหม่"},{"t":"GBN 7 / SR 4","why":"ถูก — 2^3−1 = 7 และ 2^(3−1) = 4"},{"t":"GBN 3 / SR 3","why":"ต่ำกว่าค่าสูงสุดทั้งคู่"}],"correct":2},
 {"type":"mc","q":"PPP เพิ่งจบ IPCP และเริ่มขน IP packet; Protocol field ของเฟรม data นี้ควรเป็นค่าใด?","options":[{"t":"0xC021 สำหรับ LCP","why":"ใช้จัดการลิงก์ ไม่ใช่ IP data"},{"t":"0xC023 สำหรับ PAP","why":"ใช้ยืนยันตัวตน ไม่ใช่ IP data"},{"t":"0x8021 สำหรับ IPCP","why":"ใช้ช่วงเจรจาค่า IP ก่อน data transfer"},{"t":"0x0021 สำหรับ IP packet","why":"ถูก — ระบุ payload ว่าเป็น IP packet"}],"correct":3}
-]}</script></div>
-</div></main></div>
+]}</script>
+</div>
+
+</div>
+</main></div>
+
 <button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
 <script src="_shared/quiz-engine.js"></script>
+
 </body></html>
