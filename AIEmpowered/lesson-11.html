@@ -1,0 +1,1641 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 11: AI Risks and Safety — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — บทที่ 11</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ <code>Week12_-_AI_Risks_and_Safety-rev3.pdf</code> (บทที่ 12 เดิม) 55 หน้า<br>
+    ผศ.ดร. กิตติพล โหราพงศ์<br>
+    ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์<br>
+    วิชา 01204161 ชีวิตดิจิทัลที่ขับเคลื่อนด้วย AI
+  </div>
+</nav>
+
+<main>
+<div class="wrap">
+
+<h1>บทที่ 11: AI Risks and Safety</h1>
+<p class="subtitle">ความเสี่ยงของ AI และแนวทางความปลอดภัย — deepfake, hallucination, ความเป็นส่วนตัวของข้อมูล, ภัยไซเบอร์ และวิธีรับมือแบบมืออาชีพ</p>
+<p class="srcline">เรียบเรียงจากสไลด์ <code>Week12_-_AI_Risks_and_Safety-rev3.pdf</code> ทั้ง 55 หน้า · ผศ.ดร. กิตติพล โหราพงศ์ · วิชา 01204161 AI-Empowered Digital Life</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📖</span> วิธีอ่านบทเรียนนี้</p>
+  <p>บทนี้พาไปรู้จัก "ด้านมืด" ของ AI ที่ต้องเข้าใจควบคู่กับความสามารถของมัน แบ่งเป็น 3 ส่วนใหญ่ตาม agenda ของสไลด์: <strong>เกริ่นนำ (Introduction)</strong>, <strong>ความเสี่ยงของ AI (Risks of AI)</strong> และ <strong>ความปลอดภัยของ AI (AI Safety)</strong> — อ่านเรียงจากบนลงล่างได้เลย มี quiz สั้น ๆ แทรกท้ายแทบทุกหัวข้อย่อย (2–4 ข้อ) และมี quiz ชุดใหญ่ท้ายบท (6 ข้อ)</p>
+  <p>ส่วนกิจกรรมเก็บคะแนนท้ายคาบผ่านรหัสนิสิตในสไลด์หน้าสุดท้ายเป็นเรื่องธุรการของชั้นเรียน ไม่ใช่เนื้อหาวิชา จึงไม่ขยายความเพิ่มในบทเรียนนี้</p>
+  <p>กล่องสีต่าง ๆ: <span style="color:var(--info)"><strong>ฟ้า</strong></span> = เป้าหมายการเรียนรู้, <span style="color:var(--ok)"><strong>เขียว</strong></span> = สรุปประเด็นสำคัญ, <span style="color:var(--warn)"><strong>เหลือง</strong></span> = จุดที่สไลด์คลุมเครือ/ต้องระวัง, <span style="color:var(--extra)"><strong>ม่วง</strong></span> = เนื้อหาเสริมนอกสไลด์</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ… (Objectives จากสไลด์)</p>
+  <ul>
+    <li>แยกความแตกต่างระหว่าง <strong>AI Risks &amp; Safety</strong> กับ <strong>AI Security</strong> ได้ชัดเจน</li>
+    <li>อธิบาย deepfake และ AI hallucination ได้ว่าเกิดขึ้นได้อย่างไร พร้อมยกตัวอย่างเคสจริงประกอบ</li>
+    <li>ระบุความเสี่ยงด้าน Data Privacy และ Cybersecurity ของระบบ AI ได้</li>
+    <li>อธิบาย "Data Breach" ในบริบท AI ทั้ง 3 เส้นทาง (direct / indirect / AI-mediated) และ 4 ชั้นความเสี่ยงได้</li>
+    <li>รู้จักแนวทางป้องกันตัว เช่น MFA, Biometrics, PDPA และกรอบ OWASP AI Testing Guide</li>
+  </ul>
+</div>
+
+<p>สไลด์เปิดบทด้วยกิจกรรม "Real or Fake" ให้ลองทายว่าภาพ/เสียงชุดหนึ่งเป็นของจริงหรือสร้างจาก AI ก่อนจะเข้าสู่ agenda ของบทที่แบ่งเป็น 4 ส่วน: <strong>Part I Introduction</strong> ปูพื้นว่า AI อยู่รอบตัวเราแค่ไหนและความต่างระหว่าง safety กับ security, <strong>Part II Risks of AI</strong> ไล่ความเสี่ยง 3 กลุ่มใหญ่ (misinformation, privacy, cybersecurity), <strong>Part III AI Safety</strong> คือแนวทางรับมือแต่ละความเสี่ยง และ <strong>Part IV Quiz</strong> คือกิจกรรมเก็บคะแนนท้ายคาบ</p>
+
+<hr>
+
+<h2 id="s1"><span class="num">1.</span> เกริ่นนำ: AI อยู่รอบตัวเรา แต่ไม่ได้ปลอดภัยอัตโนมัติ</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>เห็นภาพว่า AI แทรกซึมอยู่ในชีวิตประจำวันและโซเชียลมีเดียมากแค่ไหน</li>
+    <li>แยกคำถามของ "AI Risks &amp; Safety" ออกจาก "AI Security" ได้</li>
+    <li>รู้จักภาพรวมความเสี่ยง 3 กลุ่มที่จะเจาะลึกในหัวข้อถัดไป</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 กิจกรรมเปิดบท: Real or Fake?</h3>
+<p>ก่อนเข้าเนื้อหา สไลด์ให้ผู้เรียนลองทายทีละภาพ/เสียงว่า "จริง" หรือ "AI สร้างขึ้น" รวม 6 ชุด ไม่มีเฉลยระบุไว้บนสไลด์ (คาดว่าอาจารย์เฉลยด้วยวาจาระหว่างบรรยายสด) — สิ่งที่ภาพชุดนี้ต้องการสื่อไม่ใช่คำตอบที่ถูก แต่คือ <strong>ประสบการณ์ตรง</strong> ว่าปัจจุบันสายตามนุษย์แยกงาน AI ออกจากของจริงได้ยากแค่ไหนแล้ว:</p>
+<ul>
+  <li><strong>ชุดที่ 1:</strong> ภาพพอร์เทรตหญิงสาวใบหน้าเรียบคมชัดแบบภาพถ่ายบัตร — สไตล์ภาพที่เครื่องมือสร้างภาพ AI มักทำได้แนบเนียนมากในปัจจุบัน แต่ก็เป็นสไตล์ที่ภาพถ่ายสตูดิโอจริงทำได้เช่นกัน จึงยังทายไม่ได้แน่ชัดจากลักษณะภาพเพียงอย่างเดียว</li>
+  <li><strong>ชุดที่ 2:</strong> หญิงสาวในชุดพื้นเมืองคาซัคพร้อมนกอินทรีบนแขน ฉากหลังเป็นท้องฟ้าครึ้ม — รายละเอียดขนนกและผ้าปักซับซ้อนมาก</li>
+  <li><strong>ชุดที่ 3:</strong> ภาพเซลฟีผู้หญิงวัยกลางคนในห้องทำงาน มีจอคอมพิวเตอร์และของใช้สำนักงานเป็นฉากหลัง — ให้ความรู้สึกเหมือนภาพถ่ายมือถือทั่วไป</li>
+  <li><strong>ชุดที่ 4–5:</strong> เป็นไฟล์เสียง (ไอคอนลำโพง ไม่มีข้อความในสไลด์) — ให้ผู้เรียนฟังแล้วทายว่าเป็นเสียงคนจริงหรือเสียงสังเคราะห์ (voice cloning)</li>
+  <li><strong>ชุดที่ 6:</strong> ชายหนุ่มนั่งพูดคุยยิ้มแย้ม มีแสงไฟสีแดง/เขียวสาดตกกระทบใบหน้าแบบสตูดิโอถ่ายวิดีโอพอดแคสต์</li>
+</ul>
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่ต้องระวัง: สไลด์ไม่มีเฉลย</p>
+  <p>ไฟล์สไลด์ต้นฉบับไม่มีข้อความเฉลยกำกับว่าภาพ/เสียงชุดไหนคือ "Real" หรือ "Fake" จริง ๆ บทเรียนนี้จึงไม่ฟันธงคำตอบที่ไม่มีหลักฐานยืนยัน และจะไม่ใช้ภาพชุดนี้เป็นฐานของ quiz แบบมีเฉลยตายตัว — ให้ถือเป็นกิจกรรมกระตุ้นความคิดก่อนเข้าเนื้อหาจริงเท่านั้น</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 1 — กิจกรรม Real or Fake",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "กิจกรรม 'Real or Fake' ที่เปิดบทมาต้องการสื่อสารประเด็นใดเป็นหลัก ก่อนเข้าสู่เนื้อหาความเสี่ยงของ AI",
+      "options": [
+        {
+          "t": "ให้ผู้เรียนสัมผัสประสบการณ์ตรงว่าปัจจุบันแยกภาพ/เสียงจริงกับที่ AI สร้างได้ยากมาก ซึ่งเป็นรากฐานของปัญหา misinformation ที่จะเรียนต่อไป",
+          "why": "ถูกต้อง — กิจกรรมนี้ปูทางให้เห็นด้วยตาตัวเองว่าคุณภาพของ AI-generated content ใกล้เคียงของจริงมากแล้ว ก่อนจะเข้าสู่หัวข้อ misinformation และ deepfake"
+        },
+        {
+          "t": "เป็นเกมทายภาพเพื่อความบันเทิงล้วน ๆ ไม่เกี่ยวกับเนื้อหาบทเรียน (คล้ายเกมเปิดคาบทั่วไปที่ไม่ผูกกับใจความหลัก)",
+          "why": "ผิด — กิจกรรมนี้เป็น icebreaker ที่เชื่อมโยงตรงกับแก่นของบท คือความเสี่ยงจากเนื้อหาปลอมที่แยกไม่ออกด้วยตาเปล่า"
+        },
+        {
+          "t": "เพื่อสอนวิธีใช้เครื่องมือสร้างภาพ AI ให้เนียนขึ้น (เหมือนเวิร์กชอปสอนสร้างเนื้อหาปลอมโดยตรง)",
+          "why": "ผิด — สไลด์ไม่ได้สอนวิธีสร้างภาพปลอม แต่ให้ทายเพื่อสร้างความตระหนักรู้"
+        },
+        {
+          "t": "เพื่อพิสูจน์ว่า AI สร้างภาพได้แย่กว่าภาพถ่ายจริงเสมอ (ให้ผู้เรียนมั่นใจว่าแยกออกได้ง่าย)",
+          "why": "ผิด — กิจกรรมนี้ตั้งใจให้แยกยาก ไม่ใช่แสดงว่า AI ทำได้แย่กว่า"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ชุดที่ 4–5 ของกิจกรรม Real or Fake เป็นไฟล์เสียงล้วน (ไม่มีภาพ) ให้ทายว่าเป็นเสียงคนจริงหรือเสียงสังเคราะห์ — ชุดนี้เชื่อมโยงตรงกับความเสี่ยงใดที่จะเรียนในหัวข้อ 2.1 ของบทนี้ (อ้างอิงความเสี่ยงด้านการเงินที่สไลด์ระบุไว้)",
+      "options": [
+        {
+          "t": "ฉ้อโกงทางการเงินผ่านการลอกเลียนเสียง (financial fraud through voice cloning) ตามที่สไลด์ระบุไว้เป็น 1 ใน 3 ความเสี่ยงของ deepfake",
+          "why": "ถูกต้อง — หัวข้อ 2.1 ระบุ 'financial fraud through voice cloning' เป็น 1 ใน 3 ความเสี่ยงหลักของ deepfake โดยตรง ชุดเสียงในกิจกรรมเปิดบทจึงปูทางให้เห็นว่าเสียงสังเคราะห์แยกยากแค่ไหนก่อนเข้าเนื้อหาจริง"
+        },
+        {
+          "t": "บิดเบือนความจริงทางการเมือง (distorting political truth) — เพราะเสียงมักถูกใช้ปลอมเป็นนักการเมืองเพื่อสร้างข่าวลือ",
+          "why": "ผิด — แม้ deepfake เสียงจะนำไปใช้ด้านการเมืองได้ แต่สไลด์ผูกเรื่อง voice cloning ไว้กับความเสี่ยงด้านการเงินโดยตรง ไม่ใช่การเมือง"
+        },
+        {
+          "t": "AI hallucination — เพราะโมเดลตอบคำถามผิดอย่างมั่นใจ (ผสมข้อมูลเวกเตอร์คำจนได้คำตอบไร้สาระ)",
+          "why": "ผิด — hallucination เกี่ยวกับข้อความ/คำตอบที่ผิดข้อเท็จจริง ไม่เกี่ยวกับการปลอมเสียงพูดของบุคคล"
+        },
+        {
+          "t": "การรั่วไหลของข้อมูลส่วนบุคคล (leakage of personal information) — เพราะไฟล์เสียงถือเป็นข้อมูลส่วนตัวที่หลุดออกไป",
+          "why": "ผิด — ประเด็นของชุดเสียงในกิจกรรมนี้คือความสามารถในการปลอมแปลงเสียง ไม่ใช่การรั่วไหลของไฟล์เสียงที่มีอยู่แล้ว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 AI อยู่รอบตัวเราแล้ว</h3>
+<p>สไลด์ชี้ให้เห็นว่า AI ไม่ใช่เรื่องไกลตัวอีกต่อไป แต่แทรกอยู่ในกิจวัตรประจำวันโดยที่เราแทบไม่รู้ตัว ผ่านตัวอย่าง 3 อย่าง:</p>
+<ul>
+  <li><strong>ระบบแนะนำเพลงบน Spotify</strong> — วิเคราะห์ประวัติการฟังแล้วจัดเพลย์ลิสต์ให้อัตโนมัติ</li>
+  <li><strong>ระบบจดจำใบหน้าบนสมาร์ตโฟน</strong> — ปลดล็อกเครื่องด้วยใบหน้าแทนรหัสผ่าน</li>
+  <li><strong>ระบบตรวจจับอีเมลขยะ (spam detection)</strong> — ใช้ "classifier" คัดแยกอีเมลสแปมออกจากกล่องขาเข้าไปยังโฟลเดอร์สแปมโดยอัตโนมัติ</li>
+</ul>
+<p>นอกจากชีวิตประจำวัน สไลด์ยังขยายไปที่บทบาทของ AI ในโซเชียลมีเดีย ซึ่งลึกและกว้างกว่าที่คิด (อ้างอิง blog.cosmoinc.co) แบ่งเป็น 6 บทบาทหลัก:</p>
+<ul>
+  <li><strong>Social media advertising:</strong> โฆษณาที่สร้างด้วย AI มีต้นทุนถูกกว่าและโน้มน้าวใจได้มากกว่า</li>
+  <li><strong>Social media listening:</strong> AI เก็บข้อมูลผู้ใช้สาธารณะ กระแสที่กำลังฮิต และการพูดถึงแบรนด์ เพื่อเสริมกลยุทธ์การตลาด</li>
+  <li><strong>Social insights:</strong> AI ช่วยสร้างโพสต์ที่ได้ engagement สูงขึ้นอย่างมีนัยสำคัญ โดยอิงจากข้อมูลเนื้อหาและความถี่การโพสต์ในอดีต</li>
+  <li><strong>Social media content creation:</strong> AI ช่วยผลิตโพสต์ใหม่ได้ภายในไม่กี่นาที แทบไม่ต้องพึ่งมนุษย์เลย</li>
+  <li><strong>Chatbots:</strong> แชตบอทที่ขับเคลื่อนด้วย AI เปลี่ยนวิธีที่ลูกค้าโต้ตอบกับธุรกิจออนไลน์ ช่วยให้ขยายบริการได้โดยไม่ต้องกังวลเรื่องกำลังคน</li>
+  <li><strong>Enhanced security:</strong> AI ช่วยแพลตฟอร์มโซเชียลมีเดียตรวจจับภัยคุกคามด้านความปลอดภัย ตั้งค่าสถานะเนื้อหาที่ไม่เหมาะสม และจับตาคนที่พยายามใช้แพลตฟอร์มในทางที่ผิด</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 2 — AI ในชีวิตประจำวันและโซเชียลมีเดีย",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบตรวจจับอีเมลสแปมที่สไลด์ยกเป็นตัวอย่างทำงานด้วยกลไกใด",
+      "options": [
+        {
+          "t": "ให้ผู้ใช้กดรายงานสแปมด้วยตนเองทุกฉบับก่อนระบบจะเรียนรู้ (ไม่มีการคัดกรองอัตโนมัติล่วงหน้าเลย)",
+          "why": "ผิด — สไลด์ไม่ได้อธิบายว่าต้องพึ่งการรายงานของผู้ใช้เป็นหลัก แต่แสดงกลไก classifier ที่คัดกรองอัตโนมัติ"
+        },
+        {
+          "t": "ใช้ 'classifier' คัดแยกอีเมลที่เข้าข่ายสแปมออกจากกล่องข้อความปกติไปยังโฟลเดอร์สแปมโดยอัตโนมัติ",
+          "why": "ถูกต้อง — สไลด์แสดงไดอะแกรมที่มีกล่อง CLASSIFIER รับอีเมลเข้ามาแล้วแยกไปยัง Inbox หรือ Spam Folder"
+        },
+        {
+          "t": "ลบอีเมลทุกฉบับที่มาจากผู้ส่งที่ไม่รู้จักทันที (ไม่มีขั้นตอนคัดกรองแยกประเภทก่อนลบ)",
+          "why": "ผิด — ไม่ตรงกับกลไก classifier ที่คัดแยกไปยัง Inbox/Spam Folder ไม่ใช่ลบทิ้งทั้งหมด"
+        },
+        {
+          "t": "ต้องอาศัยเจ้าหน้าที่มนุษย์ตรวจทุกฉบับก่อนส่งถึงผู้รับ (ไม่มีระบบอัตโนมัติเข้ามาเกี่ยวข้องเลย)",
+          "why": "ผิด — สไลด์เน้นว่าเป็นระบบอัตโนมัติ (AI), ไม่ใช่การตรวจด้วยมนุษย์รายฉบับ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "จากบทบาทของ AI ในโซเชียลมีเดียที่สไลด์ระบุไว้ ข้อใดต่อไปนี้เป็นบทบาทจริงที่ปรากฏบนสไลด์บ้าง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Social media listening — เก็บข้อมูลผู้ใช้สาธารณะและกระแสที่กำลังฮิตเพื่อเสริมกลยุทธ์การตลาด",
+          "why": "ถูกต้อง เป็น 1 ใน 6 บทบาทที่สไลด์ระบุไว้จริง"
+        },
+        {
+          "t": "Social media advertising — สร้างโฆษณาให้ทุกธุรกิจได้ฟรีโดยไม่มีค่าใช้จ่ายใด ๆ เลย",
+          "why": "ผิด — advertising เป็น 1 ใน 6 บทบาทจริง แต่สไลด์ระบุว่า AI ช่วยให้ต้นทุนโฆษณา 'ถูกลง' ไม่ใช่ 'ฟรี' ตัวเลือกนี้บิดเบือนรายละเอียดจนผิด"
+        },
+        {
+          "t": "Enhanced security — ช่วยตรวจจับภัยคุกคามและตั้งค่าสถานะเนื้อหาที่ไม่เหมาะสม",
+          "why": "ถูกต้อง เป็น 1 ใน 6 บทบาทที่สไลด์ระบุไว้จริง"
+        },
+        {
+          "t": "Chatbots — ช่วยให้ธุรกิจขยายบริการลูกค้าได้โดยไม่ต้องกังวลเรื่องกำลังคน",
+          "why": "ถูกต้อง เป็น 1 ใน 6 บทบาทที่สไลด์ระบุไว้จริง"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 ทรงพลังแต่ไม่ปลอดภัยอัตโนมัติ — Risks &amp; Safety vs Security</h3>
+<p>สไลด์ยกคำเตือนของ <strong>Geoffrey Hinton</strong> หนึ่งในบุคคลที่ถูกขนานนามว่า "บิดาแห่ง AI" (ผู้ได้รับรางวัลโนเบลสาขาฟิสิกส์ปี 2024) ที่เน้นย้ำถึงความจำเป็นที่ต้องมีประชาคมนานาชาติที่ทุ่มเทให้กับ AI safety โดยเฉพาะ พร้อมยกพาดหัวข่าวประกอบว่า <strong>"Godfather of AI Admits That AI Will Soon Surpass Human Intelligence If We Are Not Safe Enough"</strong> — เป็นการเปิดประเด็นว่า แม้แต่คนที่บุกเบิกเทคโนโลยีนี้เองก็ยังเตือนว่า <strong>AI ทรงพลังและมีประโยชน์ แต่ไม่ได้ปลอดภัยโดยอัตโนมัติ</strong> ต้องมีคนคอยดูแลกำกับ</p>
+<p>จากนั้นสไลด์ตั้งคำถามสำคัญที่เป็นแก่นของบทนี้ทั้งบท: <strong>"AI Risks &amp; Safety" กับ "AI Security" ต่างกันอย่างไร?</strong> สองคำนี้ฟังดูคล้ายกันแต่ตอบคำถามคนละชุด:</p>
+<figure>
+<svg viewBox="0 0 640 320" role="img" aria-labelledby="fig-riskvssec">
+<title id="fig-riskvssec">AI Risks &amp; Safety เทียบกับ AI Security</title>
+<rect x="20" y="30" width="280" height="260" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="160" y="65" text-anchor="middle" font-size="18" font-weight="700" fill="var(--accent)">AI Risks &amp; Safety</text>
+<text x="160" y="95" text-anchor="middle" font-size="12" fill="var(--fg)">ปลอดภัยแม้ไม่มีผู้โจมตี</text>
+<text x="40" y="130" font-size="12" fill="var(--fg)">มันให้ผลลัพธ์ที่ผิด</text>
+<text x="40" y="150" font-size="12" fill="var(--fg)">หรือทำให้เข้าใจผิดไหม?</text>
+<text x="40" y="185" font-size="12" fill="var(--fg)">มันทำร้ายผู้ใช้หรือ</text>
+<text x="40" y="205" font-size="12" fill="var(--fg)">สังคมได้หรือไม่?</text>
+<text x="40" y="240" font-size="12" fill="var(--fg)">มันมีอคติ/ไม่เป็นธรรม</text>
+<text x="40" y="260" font-size="12" fill="var(--fg)">หรือไม่?</text>
+<rect x="340" y="30" width="280" height="260" rx="14" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2"/>
+<text x="480" y="65" text-anchor="middle" font-size="18" font-weight="700" fill="var(--info)">AI Security</text>
+<text x="480" y="95" text-anchor="middle" font-size="12" fill="var(--fg)">ป้องกันจากผู้โจมตี</text>
+<text x="360" y="130" font-size="12" fill="var(--fg)">มีคนแฮกมันได้ไหม?</text>
+<text x="360" y="165" font-size="12" fill="var(--fg)">มีคนควบคุม input/output</text>
+<text x="360" y="185" font-size="12" fill="var(--fg)">ของมันได้ไหม?</text>
+<text x="360" y="220" font-size="12" fill="var(--fg)">มีคนขโมยข้อมูล/โมเดล/</text>
+<text x="360" y="240" font-size="12" fill="var(--fg)">API key ได้ไหม?</text>
+</svg>
+<figcaption>วาดใหม่จากสไลด์เปรียบเทียบ AI Risks &amp; Safety กับ AI Security: ฝั่งซ้าย (Risks &amp; Safety) ถามว่าระบบเชื่อถือได้และไม่สร้างอันตรายหรือไม่ แม้ไม่มีผู้โจมตีเลย ส่วนฝั่งขวา (Security) ถามว่าระบบป้องกัน "ไม่ให้<strong>ถูกโจมตี ถูกใช้ในทางมิชอบ (abuse) และถูกเข้าถึงโดยไม่ได้รับอนุญาต</strong>" ได้ดีแค่ไหน — ตามนิยาม AI Security ของสไลด์ บทนี้เน้นฝั่งซ้ายเป็นหลัก</figcaption>
+</figure>
+<p>พูดง่าย ๆ คือ <strong>Security</strong> เป็นเรื่อง "มีคนร้ายมาทำอันตรายกับระบบหรือเปล่า" ส่วน <strong>Risks &amp; Safety</strong> เป็นเรื่อง "ต่อให้ไม่มีใครโจมตีเลย ตัวระบบเองก็ยังอาจสร้างความเสียหายได้" เช่น AI ตอบผิดโดยไม่มีใครแฮก หรือ AI มีอคติในตัวมันเองตั้งแต่แรก บทนี้ทั้งบทโฟกัสที่ฝั่ง Risks &amp; Safety เป็นหลัก</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 3 — Risks &amp; Safety vs Security",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบแชตบอทตอบคำถามลูกค้าให้ข้อมูลผิดเกี่ยวกับนโยบายการคืนเงิน ทั้งที่ไม่มีใครแฮกหรือโจมตีระบบเลย สถานการณ์นี้จัดอยู่ในประเด็นใดตามกรอบของสไลด์",
+      "options": [
+        {
+          "t": "AI Security เพราะเกี่ยวกับการป้องกันการถูกแฮก แม้จะไม่มีผู้โจมตีปรากฏในสถานการณ์นี้เลย",
+          "why": "ผิด — ไม่มีการโจมตีเกิดขึ้นเลยในสถานการณ์นี้ จึงไม่ใช่ประเด็น Security"
+        },
+        {
+          "t": "ไม่จัดอยู่ในทั้งสองประเด็นเพราะเป็นความผิดพลาดเล็กน้อยที่ไม่ต้องนับเป็นความเสี่ยงจริงจัง",
+          "why": "ผิด — ความผิดพลาดของผลลัพธ์ AI ไม่ว่าเล็กหรือใหญ่ ยังจัดอยู่ในขอบเขตคำถามของ Risks &amp; Safety"
+        },
+        {
+          "t": "AI Risks &amp; Safety เพราะเป็นคำถามว่าระบบให้ผลลัพธ์ที่ผิด/ทำให้เข้าใจผิดหรือไม่ แม้ไม่มีผู้โจมตี",
+          "why": "ถูกต้อง — ตรงกับนิยาม AI Risks &amp; Safety ที่ถามว่าระบบปลอดภัย น่าเชื่อถือ และไม่สร้างอันตราย แม้ไม่มีผู้โจมตีเลย"
+        },
+        {
+          "t": "เป็นเรื่องกฎหมายคุ้มครองผู้บริโภคเท่านั้น ไม่เกี่ยวกับ AI หรือกรอบของบทนี้เลย",
+          "why": "ผิด — แม้จะโยงถึงผู้บริโภคได้ แต่ต้นตอของปัญหาคือ AI ให้ผลลัพธ์ผิดพลาด ซึ่งตรงกับกรอบ Risks &amp; Safety โดยตรง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "คำถามที่ว่า 'มีคนขโมยข้อมูล โมเดล หรือ API key ของระบบ AI ไปได้หรือไม่' เป็นคำถามที่อยู่ในกรอบของ AI Security ตามสไลด์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุคำถามนี้ไว้ในฝั่ง AI Security ที่เน้นการป้องกันระบบจากการถูกโจมตี ขโมยข้อมูล หรือเข้าถึงโดยไม่ได้รับอนุญาต"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — จริง ๆ แล้วคำถามนี้ตรงกับฝั่ง AI Security ไม่ใช่ Risks &amp; Safety เพราะเกี่ยวกับการถูกขโมย/โจมตีโดยผู้ไม่หวังดี"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-4">1.4 ภาพรวมความเสี่ยงและเคสตัวอย่างเปิดเรื่อง</h3>
+<p>สไลด์สรุปภาพรวม (landscape) ของ AI Risks &amp; Safety ไว้เป็น 3 กลุ่มใหญ่ ซึ่งจะเป็นโครงหลักของหัวข้อที่ 2 ทั้งหมด:</p>
+<ol>
+  <li><strong>Misinformation &amp; Manipulation</strong> — ข้อมูลบิดเบือนและการชักจูงความคิด (เช่น deepfake, hallucination)</li>
+  <li><strong>Data Privacy Concerns</strong> — ความกังวลด้านความเป็นส่วนตัวของข้อมูล</li>
+  <li><strong>Cybersecurity Threats</strong> — ภัยคุกคามทางไซเบอร์</li>
+</ol>
+<p>ก่อนเจาะลึกทีละกลุ่ม สไลด์ชวนคิดผ่าน <strong>case study</strong> สั้น ๆ: "องค์กรที่ใช้แชตบอทภายในเพื่อตอบคำถามเกี่ยวกับเอกสาร ต้องเผชิญความเสี่ยงอะไรบ้าง?" คำตอบที่สไลด์ให้ไว้มี 3 ข้อ ซึ่งแต่ละข้อจะโยงกลับไปยังหัวข้อที่จะเรียนต่อไปในบทนี้พอดี:</p>
+<ul>
+  <li><strong>hallucination</strong> — บอทอาจตอบข้อมูลที่ไม่มีอยู่จริงในเอกสารอย่างมั่นใจ (โยงหัวข้อ 2.2)</li>
+  <li><strong>sensitive data leak</strong> — บอทอาจหลุดข้อมูลลับขององค์กรออกไปโดยไม่ตั้งใจ (โยงหัวข้อ 2.5)</li>
+  <li><strong>prompt injection</strong> — มีคนแอบฝังคำสั่งในเอกสารเพื่อหลอกให้บอททำสิ่งที่ไม่ควรทำ (โยงหัวข้อ 2.5)</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 4 — Landscape และ Case Study เปิดเรื่อง",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ตาม Landscape ของ AI Risks &amp; Safety ที่สไลด์สรุปไว้ ความเสี่ยง 3 กลุ่มใหญ่มีอะไรบ้าง (เลือกให้ครบทุกกลุ่มที่ถูกต้อง)",
+      "options": [
+        {
+          "t": "Misinformation &amp; Manipulation",
+          "why": "ถูกต้อง เป็น 1 ใน 3 กลุ่มความเสี่ยงหลักตาม Landscape"
+        },
+        {
+          "t": "Algorithm Performance Optimization (ความเร็วในการประมวลผลของโมเดล)",
+          "why": "ผิด — ไม่ปรากฏเป็น 1 ใน 3 กลุ่มความเสี่ยงของ Landscape สไลด์ไม่ได้จัดเรื่องความเร็วประมวลผลไว้เป็นกลุ่มความเสี่ยงด้าน safety เลย"
+        },
+        {
+          "t": "Data Privacy Concerns",
+          "why": "ถูกต้อง เป็น 1 ใน 3 กลุ่มความเสี่ยงหลักตาม Landscape"
+        },
+        {
+          "t": "Cybersecurity Threats",
+          "why": "ถูกต้อง เป็น 1 ใน 3 กลุ่มความเสี่ยงหลักตาม Landscape"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "จาก case study แชตบอทภายในองค์กร ความเสี่ยงข้อใดตรงกับกรณีที่ 'มีคนแอบฝังคำสั่งไว้ในเอกสารเพื่อหลอกให้บอททำสิ่งที่ไม่ควรทำ'",
+      "options": [
+        {
+          "t": "hallucination",
+          "why": "ผิด — hallucination คือบอทตอบข้อมูลผิดที่ไม่มีอยู่จริงอย่างมั่นใจ ไม่ใช่การถูกฝังคำสั่งหลอก"
+        },
+        {
+          "t": "sensitive data leak",
+          "why": "ผิด — เป็นการรั่วไหลของข้อมูลลับ ไม่ใช่การถูกหลอกด้วยคำสั่งที่แอบฝังไว้"
+        },
+        {
+          "t": "data breach",
+          "why": "ผิด — เป็นคำกว้าง ๆ ที่ยังไม่เจาะจงกลไก ในบริบทนี้ prompt injection ตรงกว่า"
+        },
+        {
+          "t": "prompt injection",
+          "why": "ถูกต้อง — ตรงกับนิยาม prompt injection ที่ผู้ไม่หวังดีแอบฝังคำสั่งในเอกสาร/เว็บไซต์ที่โมเดลจะอ่าน เพื่อชักจูงให้บอททำตามคำสั่งแฝงนั้น"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 1</p>
+  <ul>
+    <li>AI แทรกซึมอยู่ในชีวิตประจำวันและโซเชียลมีเดียลึกกว่าที่คิด ตั้งแต่แนะนำเพลงไปจนถึงสร้างโฆษณาทั้งชิ้น</li>
+    <li>AI Risks &amp; Safety ถามว่า "ระบบปลอดภัย น่าเชื่อถือ ไม่สร้างอันตรายหรือไม่" แม้ไม่มีผู้โจมตี ส่วน AI Security ถามว่า "มีคนโจมตี/ขโมยระบบได้หรือไม่"</li>
+    <li>Landscape ของบทนี้แบ่งเป็น 3 กลุ่ม: Misinformation &amp; Manipulation, Data Privacy Concerns, Cybersecurity Threats — ซึ่งเป็นโครงของหัวข้อที่ 2</li>
+  </ul>
+</div>
+
+</div>
+<div class="wrap">
+
+<hr>
+
+<h2 id="s2"><span class="num">2.</span> ความเสี่ยงของ AI (Risks of AI)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>อธิบาย deepfake ได้ทั้งนิยาม กลไกการทำงาน และเคสจริงที่เคยเกิดขึ้น</li>
+    <li>เข้าใจว่าทำไม AI hallucination จึงเกิดขึ้นได้ในระดับกลไก (word embedding)</li>
+    <li>ระบุความเสี่ยงด้าน Data Privacy และ Cybersecurity ของระบบ AI ได้</li>
+    <li>อธิบาย Data Breach ในบริบท AI ทั้ง 3 เส้นทางและ 4 ชั้นความเสี่ยงได้</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 Misinformation &amp; Manipulation: Deepfake — เมื่อ AI ปลอมตัวเป็นใครก็ได้</h3>
+<p>ความเสี่ยงกลุ่มแรกคือ <strong>Misinformation &amp; Manipulation</strong> (ข้อมูลบิดเบือนและการชักจูงความคิด) สไลด์เปิดหัวข้อนี้ด้วยข่าวจริงประกอบ: รายงานของ <strong>TNN</strong> วันที่ 20 ก.ย. 2568 พาดหัวว่า <strong>"วิกฤต 'ความปลอม' คนแค่ 0.1% ที่ดูออก 99.9% เสี่ยงถูกต้มด้วย AI"</strong> — สะท้อนขนาดของปัญหาตั้งแต่ก่อนเข้าเนื้อหาว่าแทบไม่มีใครแยกเนื้อหาปลอมออกจากของจริงได้เลยในยุคนี้</p>
+<p>จากนั้นสไลด์เริ่มเนื้อหา AI-generated fake content ทั้งภาพ วิดีโอ และเสียง สาระสำคัญที่สุดของหัวข้อนี้คือ <strong>deepfake</strong>: ภาพหรือวิดีโอที่ถูกดัดแปลงให้ดูเหมือนบุคคลใดบุคคลหนึ่งกำลังพูดหรือทำสิ่งที่เขาไม่เคยพูดหรือทำจริง เนื้อหาปลอมเหล่านี้แพร่กระจายผ่านโซเชียลมีเดียได้ง่าย ขยายข้อมูลบิดเบือน ทำลายชื่อเสียง และอาจถูกใช้คุกคามหรือขู่กรรโชกเหยื่อ สไลด์ระบุความเสี่ยงหลัก 3 ข้อ:</p>
+<ul>
+  <li><strong>บิดเบือนความจริงทางการเมือง (distorting political truth)</strong></li>
+  <li><strong>ทำลายชื่อเสียงส่วนบุคคล (damaging personal reputation)</strong></li>
+  <li><strong>ฉ้อโกงทางการเงินผ่านการลอกเลียนเสียง (financial fraud through voice cloning)</strong></li>
+</ul>
+<p>ชื่อ <strong>Deepfake</strong> มาจากการผสมคำสองคำ: "Deep Learning" (โครงข่ายการเรียนรู้เชิงลึก) + "Fake" (ของปลอม) — คือเทคโนโลยีที่มีความสามารถในการเลียนแบบใบหน้า สีหน้า และน้ำเสียงของบุคคลต่าง ๆ ได้โดยอัตโนมัติ</p>
+<p>สไลด์ยกตัวอย่างเคสจริงเรียงตามลำดับเวลา แสดงให้เห็นว่าปัญหานี้ไม่ใช่เรื่องสมมติแต่เกิดขึ้นจริงต่อเนื่องหลายปี:</p>
+<ul>
+  <li><strong>รายการ "FACE OFF แฝดคนละฝาทาง" (ช่องเวิร์คพอยท์):</strong> ตัวอย่างการใช้ deepfake ในเชิงบันเทิง ชี้ให้เห็นเส้นบาง ๆ ระหว่าง "ศิลปะ" กับ "กลโกง" — เทคโนโลยีเดียวกันสร้างได้ทั้งความบันเทิงและการหลอกลวง ขึ้นอยู่กับเจตนาของผู้ใช้</li>
+  <li><strong>ปี 2018 — Barack Obama:</strong> วิดีโอ deepfake อดีตประธานาธิบดีสหรัฐฯ คนที่ 44 ที่ถูกดัดแปลงให้พูดคำหยาบคาย ("Dipshit") — สไลด์แสดงเฉพาะภาพเปรียบเทียบวิดีโอต้นฉบับกับผลลัพธ์ ("Original video for input speech" / "Our result") ไม่ได้ระบุเจตนาการเผยแพร่ไว้</li>
+  <li><strong>ปี 2019 — Mark Zuckerberg:</strong> ซีอีโอ Meta Platforms ถูกทำ deepfake ให้พูดประโยค "whoever controls the data, controls the future" (ใครควบคุมข้อมูล คนนั้นควบคุมอนาคต) — ประชดเรื่องอำนาจของข้อมูลในยุคดิจิทัล</li>
+  <li><strong>ปี 2022 — สงครามรัสเซีย-ยูเครน:</strong> มีวิดีโอ deepfake ของประธานาธิบดียูเครน Volodymyr Zelenskyy และประธานาธิบดีรัสเซีย Vladimir Putin เผยแพร่ทางออนไลน์ก่อนถูกรายงาน (before get reported) ทั้งสองวิดีโอมียอดชมรวมกันมากกว่า 300,000 ครั้งภายในไม่กี่ชั่วโมง — สะท้อนว่า deepfake ด้านการเมือง/สงครามสามารถแพร่กระจายเร็วกว่าที่แพลตฟอร์มจะตรวจจับทัน</li>
+  <li><strong>ปี 2024 — บริษัทในฮ่องกงสูญเงิน 25 ล้านดอลลาร์:</strong> มิจฉาชีพปลอมตัวเป็นผู้บริหารระดับสูงของบริษัท ชวนพนักงานเข้าประชุม Zoom โดยใช้ deepfake วิดีโอสวมรอยเป็นผู้บริหารจริงหลายคนพร้อมกัน พนักงานเชื่อว่าผู้บริหารปลอมเหล่านั้นเป็นของจริง จึงทำตามคำสั่งโอนเงิน 15 รายการรวม 200 ล้านดอลลาร์ฮ่องกง (ประมาณ 25.6 ล้านดอลลาร์สหรัฐ) เข้าบัญชีธนาคาร 5 บัญชีในฮ่องกง การฉ้อโกงถูกจับได้ก็ต่อเมื่อพนักงานย้อนกลับไปตรวจสอบกับสำนักงานใหญ่ภายหลัง</li>
+</ul>
+<p>สไลด์อีกหน้าหนึ่งระบุหัวข้อไว้ตรง ๆ ว่า <strong>"ผลกระทบในการหลอกลวงทางออนไลน์ (online fraud) เพื่อโน้มน้าวความคิดของเหยื่อในรูปแบบสื่อต่าง ๆ ได้แก่ รูปภาพ วีดิทัศน์ เสียง และข้อความ"</strong> — ครอบคลุมสื่อทุกประเภทที่ deepfake และเนื้อหาปลอมสามารถใช้หลอกลวงได้</p>
+<p>ก่อนจะเสริมด้วยตัวเลขสถิติที่แสดงขนาดของปัญหานี้ในภาพรวม: ผลสำรวจของบริษัท <strong>ID R&amp;D ปี 2023</strong> พบว่าธุรกิจหรือลูกค้าของบริษัทเคยเผชิญภัยคุกคามจาก deepfake แล้วถึง <strong>42%</strong> ขณะที่ผลศึกษาของสถาบันวิจัย <strong>Idiap ปี 2019</strong> พบว่าระบบรู้จำใบหน้าถึง <strong>95%</strong> ยังไม่สามารถตรวจจับ deepfake ได้ — ตัวเลขทั้งสองชี้ไปในทิศทางเดียวกันว่าปัญหานี้ทั้งพบบ่อยและตรวจจับยาก</p>
+
+<h4>Deepfake ทำงานอย่างไร?</h4>
+<p>สไลด์อธิบายกลไกเบื้องหลัง deepfake ด้วยโครงสร้างแบบ <strong>autoencoder</strong>: นำภาพต้นฉบับของคน A และคน B ผ่าน encoder คนละตัวเพื่อบีบอัดเป็น "latent space" (พื้นที่แฝงที่เก็บลักษณะสำคัญของใบหน้าไว้ในรูปตัวเลข)</p>
+<p>จากนั้นนำ latent space ที่ได้ไป<strong>สลับ (cross)</strong> เข้ากับ decoder ของอีกฝั่ง — <strong>Decoder A</strong> รับ latent ของ <strong>B</strong> เข้ามาแทน จึงได้ "Reconstructed AB" (decoder เป็นตัวกำหนดว่าจะวาดหน้าใคร ส่วน latent พาลักษณะสีหน้า/ท่าทางของอีกฝั่งมาด้วย) และในทางกลับกัน <strong>Decoder B</strong> รับ latent ของ <strong>A</strong> จึงได้ "Reconstructed BA"</p>
+<figure>
+<svg viewBox="0 0 640 290" role="img" aria-labelledby="fig-deepfake-ae">
+<title id="fig-deepfake-ae">โครงสร้าง Autoencoder ของ Deepfake</title>
+<circle cx="60" cy="70" r="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="60" y="75" text-anchor="middle" font-size="11" fill="var(--fg)">A</text>
+<text x="60" y="105" text-anchor="middle" font-size="10" fill="var(--fg-soft)">Original A</text>
+<rect x="120" y="55" width="60" height="30" rx="4" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+<text x="150" y="74" text-anchor="middle" font-size="9" fill="var(--fg)">Encoder</text>
+<line x1="86" y1="70" x2="118" y2="70" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#arrow11)"/>
+<circle cx="230" cy="70" r="20" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/>
+<text x="230" y="74" text-anchor="middle" font-size="8" fill="var(--fg)">Latent A</text>
+<line x1="182" y1="70" x2="208" y2="70" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#arrow11)"/>
+<rect x="330" y="30" width="60" height="30" rx="4" fill="none" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="360" y="49" text-anchor="middle" font-size="9" fill="var(--fg)">Decoder A</text>
+<circle cx="470" cy="45" r="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="470" y="50" text-anchor="middle" font-size="10" fill="var(--fg)">AB</text>
+<text x="470" y="80" text-anchor="middle" font-size="10" fill="var(--fg-soft)">Reconstructed AB</text>
+<line x1="392" y1="45" x2="444" y2="45" stroke="var(--accent)" stroke-width="1.5" marker-end="url(#arrow11)"/>
+<circle cx="60" cy="205" r="26" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2"/>
+<text x="60" y="210" text-anchor="middle" font-size="11" fill="var(--fg)">B</text>
+<text x="60" y="240" text-anchor="middle" font-size="10" fill="var(--fg-soft)">Original B</text>
+<rect x="120" y="190" width="60" height="30" rx="4" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+<text x="150" y="209" text-anchor="middle" font-size="9" fill="var(--fg)">Encoder</text>
+<line x1="86" y1="205" x2="118" y2="205" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#arrow11)"/>
+<circle cx="230" cy="205" r="20" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/>
+<text x="230" y="209" text-anchor="middle" font-size="8" fill="var(--fg)">Latent B</text>
+<line x1="182" y1="205" x2="208" y2="205" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#arrow11)"/>
+<rect x="330" y="225" width="60" height="30" rx="4" fill="none" stroke="var(--warn)" stroke-width="1.5"/>
+<text x="360" y="244" text-anchor="middle" font-size="9" fill="var(--fg)">Decoder B</text>
+<circle cx="470" cy="240" r="26" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2"/>
+<text x="470" y="245" text-anchor="middle" font-size="10" fill="var(--fg)">BA</text>
+<text x="470" y="275" text-anchor="middle" font-size="10" fill="var(--fg-soft)">Reconstructed BA</text>
+<line x1="392" y1="240" x2="444" y2="240" stroke="var(--warn)" stroke-width="1.5" marker-end="url(#arrow11)"/>
+<line x1="250" y1="63" x2="330" y2="240" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arrow11)"/>
+<line x1="250" y1="212" x2="330" y2="45" stroke="var(--accent)" stroke-width="1.4" stroke-dasharray="4,3" marker-end="url(#arrow11)"/>
+<defs><marker id="arrow11" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--fg-soft)"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากไดอะแกรม autoencoder ของ deepfake (เทียบหน้า 25 ของสไลด์): ใบหน้า A และ B ต่างผ่าน encoder ของตัวเองไปเป็น latent space ของตัวเอง (พื้นที่แฝงเก็บลักษณะสีหน้า/ท่าทางเป็นตัวเลข) แล้ว<strong>ไขว้ (cross)</strong> latent ไปเข้า decoder ของอีกฝั่ง: เส้นประสีทองจาก Latent A พาดข้ามลงไปเข้า <strong>Decoder B</strong> ได้ "Reconstructed BA" ส่วนเส้นประสีฟ้าจาก Latent B พาดข้ามขึ้นไปเข้า <strong>Decoder A</strong> ได้ "Reconstructed AB" — ตัว decoder เป็นตัวกำหนดว่าภาพผลลัพธ์จะออกมาเป็น "หน้าใคร" ส่วน latent ของอีกฝั่งพาสีหน้า/ท่าทางมาผสมด้วย</figcaption>
+</figure>
+<p>นอกจากเทคนิคสลับใบหน้าแบบ autoencoder แล้ว สไลด์ยังแยกเทคนิค deepfake ที่พบได้จริงออกเป็น 2 แบบ:</p>
+<ul>
+  <li><strong>Face Wrap:</strong> ตรวจจับจุดสำคัญบนใบหน้า (landmark) ของภาพต้นฉบับ แล้วปรับแต่ง/แทนที่ใบหน้าโดยยังคงตำแหน่งจุดสำคัญเดิมไว้ ทำให้ใบหน้าที่ได้ดูเหมือนสวมทับลงบนภาพเดิมอย่างแนบเนียน</li>
+  <li><strong>Face Reenactment:</strong> นำสีหน้า/การขยับปากจากวิดีโอต้นทาง (input) มาถ่ายทอดลงบนใบหน้าเป้าหมาย ทำให้คนในภาพเป้าหมายดูเหมือนพูด/แสดงสีหน้าตามต้นทางโดยไม่เคยพูดจริง (ตัวอย่างสไลด์ใช้ภาพชายสวมแว่นเป็นต้นทาง ถ่ายทอดสีหน้าลงบนภาพ Vladimir Putin)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">💡</span> เสริม (นอกสไลด์): จะจับสังเกต deepfake ได้อย่างไร?</p>
+  <p>ลองนึกภาพว่า deepfake เหมือนการตัดต่อรูปหน้าคนลงบนตัวคนอื่นแบบดิจิทัลที่ประณีตมาก จุดที่มักหลุดให้เห็นได้แก่ การกะพริบตาที่ผิดปกติ (ไม่เป็นธรรมชาติหรือน้อยเกินไป) แสงเงาบนใบหน้าไม่ตรงกับแสงแวดล้อม ขอบผมหรือขอบใบหน้าเบลอ/มีรอยต่อ และเสียงกับริมฝีปากขยับไม่ตรงจังหวะกันเป๊ะ — แต่เทคโนโลยีพัฒนาเร็วมาก จุดสังเกตเหล่านี้ก็ใช้ไม่ได้ผลเสมอไป จึงต้องอาศัยการตรวจสอบแหล่งที่มาควบคู่ไปด้วยเสมอ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 5 — Deepfake",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ชื่อ 'Deepfake' มาจากการผสมคำใด ตามที่สไลด์อธิบาย",
+      "options": [
+        {
+          "t": "'Deep Learning' + 'Fake' (โครงข่ายการเรียนรู้เชิงลึก + ของปลอม)",
+          "why": "ถูกต้อง — สไลด์แสดงสมการ Deepfake = 'Deep Learning' + 'Fake' ตรง ๆ"
+        },
+        {
+          "t": "'Deep Web' + 'Fake' (เว็บมืด + ของปลอม)",
+          "why": "ผิด — สไลด์ไม่ได้เชื่อมโยงกับ Deep Web แต่เป็น Deep Learning"
+        },
+        {
+          "t": "'Deep Voice' + 'Fake' (เสียงเชิงลึก + ของปลอม)",
+          "why": "ผิด — ไม่ตรงกับสมการบนสไลด์ แม้ deepfake จะเกี่ยวข้องกับเสียงได้ก็ตาม"
+        },
+        {
+          "t": "'Deep Space' + 'Fake' (อวกาศเชิงลึก + ของปลอม)",
+          "why": "ผิด — ไม่เกี่ยวข้องกับเนื้อหาเรื่อง deepfake เลย"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ในเคส Hong Kong ปี 2024 ที่บริษัทสูญเงิน 25 ล้านดอลลาร์ พนักงานถูกหลอกผ่านช่องทางใดเป็นหลัก",
+      "options": [
+        {
+          "t": "อีเมลปลอมที่มีลิงก์แนบไฟล์อันตรายให้พนักงานคลิกโอนเงินเอง",
+          "why": "ผิด — สไลด์ระบุว่าเป็นการหลอกผ่านการประชุมวิดีโอ (Zoom call) ที่ใช้ deepfake วิดีโอของผู้บริหาร ไม่ใช่อีเมลแนบลิงก์"
+        },
+        {
+          "t": "วิดีโอคอลผ่าน Zoom ที่มิจฉาชีพใช้ deepfake สวมรอยเป็นผู้บริหารหลายคนพร้อมกัน",
+          "why": "ถูกต้อง — สไลด์ระบุชัดว่ามิจฉาชีพขอวิดีโอคอลผ่าน Zoom แล้วใช้ deepfake ปลอมเป็นผู้บริหารจนพนักงานเชื่อและโอนเงิน"
+        },
+        {
+          "t": "ข้อความ SMS ปลอมแอบอ้างเป็นธนาคารพร้อมลิงก์ยืนยันบัญชี",
+          "why": "ผิด — ไม่ตรงกับรายละเอียดในสไลด์ที่ระบุว่าเป็นการประชุม Zoom"
+        },
+        {
+          "t": "โทรศัพท์เสียงสังเคราะห์เพียงอย่างเดียวโดยไม่มีภาพประกอบเลย",
+          "why": "ผิด — สไลด์ระบุว่าใช้วิดีโอคอล ไม่ใช่แค่เสียงอย่างเดียว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ตามผลสำรวจของบริษัท ID R&amp;D ปี 2023 ที่สไลด์อ้างอิง ธุรกิจ/ลูกค้าเคยเผชิญภัยคุกคามจาก deepfake แล้วคิดเป็นกี่เปอร์เซ็นต์?",
+      "answer": 42,
+      "tol": 0,
+      "unit": "%",
+      "explain": "สไลด์ระบุตัวเลขจากผลสำรวจของ ID R&amp;D ปี 2023 ว่าธุรกิจหรือลูกค้าของบริษัทเคยเผชิญภัยคุกคามจาก Deepfake แล้วถึง 42%",
+      "wrongHint": "อย่าสับสนกับตัวเลข 95% ซึ่งเป็นคนละสถิติ (มาจากสถาบันวิจัย Idiap ปี 2019 เรื่องระบบรู้จำใบหน้าที่ตรวจจับ deepfake ไม่ได้)"
+    },
+    {
+      "type": "msq",
+      "q": "เทคนิคการสร้าง deepfake ที่สไลด์กล่าวถึงมีข้อใดบ้าง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Voice Cloning (การลอกเลียนน้ำเสียง) — เป็นเทคนิคสร้าง deepfake เสียงที่สไลด์ระบุไว้ในหัวข้อเทคนิค Face Wrap/Face Reenactment เดียวกันนี้",
+          "why": "ผิด — สไลด์กล่าวถึง voice cloning ไว้จริงในความเสี่ยงเรื่องการฉ้อโกงทางการเงิน แต่ในหน้าที่แจกแจง 'เทคนิค deepfake' 2 แบบนี้โดยเฉพาะ สไลด์ระบุเฉพาะ Face Wrap และ Face Reenactment เท่านั้น ไม่ใช่ voice cloning"
+        },
+        {
+          "t": "Face Wrap — ตรวจจับจุด landmark บนใบหน้าแล้วปรับแต่ง/แทนที่ใบหน้าโดยคงตำแหน่งจุดสำคัญเดิมไว้",
+          "why": "ถูกต้อง เป็น 1 ใน 2 เทคนิคที่สไลด์ระบุไว้จริง"
+        },
+        {
+          "t": "Face Reenactment — ถ่ายทอดสีหน้า/การขยับปากจากวิดีโอต้นทางลงบนใบหน้าเป้าหมาย",
+          "why": "ถูกต้อง เป็น 1 ใน 2 เทคนิคที่สไลด์ระบุไว้จริง"
+        }
+      ],
+      "correct": [
+        1,
+        2
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 AI Hallucination — มั่นใจแต่ผิด</h3>
+<p>ความเสี่ยงอีกตัวที่อยู่ในกลุ่ม Misinformation &amp; Manipulation คือ <strong>AI hallucinations</strong> — ผลลัพธ์ที่ดูน่าเชื่อถือแต่ผิดพลาด มีตั้งแต่ความคลาดเคลื่อนของข้อเท็จจริงเล็กน้อย ไปจนถึงข้อมูลที่กุขึ้นมาทั้งหมด (fabricated information) ซึ่งอาจก่อให้เกิดอันตรายได้ ลองนึกภาพเหมือนเพื่อนที่ตอบคำถามด้วยความมั่นใจเต็มร้อยทุกครั้ง แม้บางครั้งเขาจะไม่รู้คำตอบจริง ๆ ก็ตาม — AI ก็มีพฤติกรรมคล้ายกันนี้ได้</p>
+<p>สไลด์อธิบายกลไกเบื้องหลังผ่านแนวคิด <strong>word embedding</strong>: โมเดลภาษาแปลงทุกคำ ("Word") ให้กลายเป็นชุดตัวเลขในปริภูมิหลายมิติ ("Vector") คำที่มีความหมายใกล้เคียงกันจะอยู่ใกล้กันในปริภูมินี้ สไลด์หน้านี้แสดงรายการคำ 10 คำเป็นตัวอย่าง: cat, queen, man, men, mother, king, London, Paris, France, woman — พร้อมภาพประกอบลูกศรหลายเส้นชี้ออกจากจุดเดียวกันในปริภูมิ 3 มิติ (สไลด์ไม่ได้กำกับว่าลูกศรเส้นไหนคือคำไหน เป็นเพียงภาพประกอบแนวคิดว่า "ทุกคำ" ถูกแทนด้วยลูกศรที่ชี้ไปคนละทิศทาง)</p>
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-labelledby="fig-embedding">
+<title id="fig-embedding">Word Embedding: คำแปลงเป็นเวกเตอร์</title>
+<rect x="20" y="20" width="140" height="30" rx="6" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+<text x="90" y="40" text-anchor="middle" font-size="13" fill="var(--fg)">"Word"</text>
+<path d="M170,35 L280,35" stroke="var(--accent)" stroke-width="3" marker-end="url(#arrow12)"/>
+<text x="225" y="25" text-anchor="middle" font-size="11" fill="var(--accent)">Embedding</text>
+<rect x="290" y="20" width="140" height="30" rx="6" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+<text x="360" y="40" text-anchor="middle" font-size="13" fill="var(--fg)">"Vector"</text>
+<g font-size="10.5" fill="var(--fg-soft)" text-anchor="start">
+<text x="25" y="75">cat</text>
+<text x="25" y="93">queen</text>
+<text x="25" y="111">man</text>
+<text x="25" y="129">men</text>
+<text x="25" y="147">mother</text>
+<text x="25" y="165">king</text>
+<text x="25" y="183">London</text>
+<text x="25" y="201">Paris</text>
+<text x="25" y="219">France</text>
+<text x="25" y="237">woman</text>
+</g>
+<g stroke="var(--info)" stroke-width="1.8" fill="none">
+<line x1="420" y1="220" x2="330" y2="90" marker-end="url(#arrow12)"/>
+<line x1="420" y1="220" x2="500" y2="100" marker-end="url(#arrow12)"/>
+<line x1="420" y1="220" x2="560" y2="130" marker-end="url(#arrow12)"/>
+<line x1="420" y1="220" x2="280" y2="150" marker-end="url(#arrow12)"/>
+<line x1="420" y1="220" x2="600" y2="200" marker-end="url(#arrow12)"/>
+<line x1="420" y1="220" x2="250" y2="220" marker-end="url(#arrow12)"/>
+<line x1="420" y1="220" x2="440" y2="95" marker-end="url(#arrow12)"/>
+</g>
+<defs><marker id="arrow12" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--info)"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากไดอะแกรมสไลด์หน้า 28: รายการคำ 10 คำ (cat, queen, man, men, mother, king, London, Paris, France, woman) ถูก "Embedding" ให้กลายเป็นเวกเตอร์ (ลูกศร) ที่ชี้ไปทิศทางต่าง ๆ ในปริภูมิหลายมิติ — สไลด์ต้นฉบับไม่ได้กำกับชื่อคำไว้บนเส้นลูกศรแต่ละเส้น จึงวาดลูกศรเป็นภาพประกอบแนวคิดเท่านั้น ไม่ผูกคำใดกับเส้นใดเส้นหนึ่งโดยเฉพาะ (ดูความสัมพันธ์ของคำที่มีชื่อกำกับจริงในภาพถัดไป)</figcaption>
+</figure>
+<p>สไลด์แสดงตัวอย่างที่มีชื่อเสียงของเลขคณิตเชิงเวกเตอร์คำ: <strong>E(queen) = E(king) + E(woman) − E(man)</strong> หรือเขียนอีกแบบว่า <strong>E(queen) − E(king) ≈ E(woman) − E(man)</strong> — หมายความว่าความสัมพันธ์ "จากกษัตริย์ไปราชินี" ในปริภูมิเวกเตอร์มีทิศทางใกล้เคียงกับ "จากผู้ชายไปผู้หญิง" สไลด์หน้า 29 แสดงคู่ความสัมพันธ์ขนานอีกคู่ประกอบด้วย: <strong>E(man) → E(woman)</strong> และ <strong>E(father) → E(mother)</strong> เป็นลูกศรสีแดง 2 เส้นที่ทิศทางขนานกัน สะท้อนว่าความสัมพันธ์ "จากเพศชายไปเพศหญิง" มีทิศทางคงที่ในปริภูมิเวกเตอร์ ไม่ว่าจะเป็นคู่คำใดก็ตาม</p>
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-labelledby="fig-embed-parallel">
+<title id="fig-embed-parallel">ความสัมพันธ์ขนานของเวกเตอร์คำ (หน้า 29)</title>
+<line x1="60" y1="220" x2="580" y2="220" stroke="var(--line)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="320" y1="235" x2="320" y2="20" stroke="var(--line)" stroke-width="1" stroke-dasharray="3,3"/>
+<g stroke="var(--warn)" stroke-width="2.2" fill="none">
+<line x1="320" y1="220" x2="470" y2="70" marker-end="url(#arrow12b)"/>
+<line x1="470" y1="70" x2="600" y2="45" marker-end="url(#arrow12b)"/>
+</g>
+<text x="475" y="60" text-anchor="middle" font-size="11" fill="var(--fg)">E(man)</text>
+<text x="605" y="42" text-anchor="start" font-size="11" fill="var(--fg)">E(woman)</text>
+<g stroke="var(--warn)" stroke-width="2.2" fill="none">
+<line x1="320" y1="220" x2="170" y2="130" marker-end="url(#arrow12b)"/>
+<line x1="170" y1="130" x2="60" y2="105" marker-end="url(#arrow12b)"/>
+</g>
+<text x="165" y="120" text-anchor="middle" font-size="11" fill="var(--fg)">E(father)</text>
+<text x="55" y="98" text-anchor="start" font-size="11" fill="var(--fg)">E(mother)</text>
+<defs><marker id="arrow12b" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--warn)"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 29: ลูกศรสีแดง 2 คู่ที่ทิศทาง "ขนานกัน" ในปริภูมิเวกเตอร์ — E(man)→E(woman) และ E(father)→E(mother) — แสดงว่าความสัมพันธ์เชิงเพศ (ชาย→หญิง) มีทิศทาง/ระยะห่างที่ใกล้เคียงกันไม่ว่าจะเป็นคำคู่ไหน ซึ่งเป็นหลักการเดียวกับสมการ E(queen)=E(king)+E(woman)-E(man)</figcaption>
+</figure>
+<p>ปัญหาคือ กลไกนี้ทำนายจาก "ความน่าจะเป็นทางสถิติ" ไม่ใช่การ "ตรวจสอบข้อเท็จจริง" เมื่อเวกเตอร์ของคำหลายคำถูกผสมกันในบริบทที่ทำให้โมเดลเดาไปในทิศทางที่ผิด ก็เกิดเป็นคำตอบที่ฟังดูเข้าเรื่องแต่ไม่จริง สไลด์หน้า 30 แสดงให้เห็นเป็นขั้นตอนว่าโมเดลเลือกคำถัดไป "ทีละก้าว" ตามทิศทางเวกเตอร์ที่ใกล้เคียงกันเรื่อย ๆ จนได้ประโยคที่ไร้สาระ:</p>
+<figure>
+<svg viewBox="0 0 640 220" role="img" aria-labelledby="fig-hallu-chain">
+<title id="fig-hallu-chain">ห่วงโซ่เวกเตอร์ที่นำไปสู่ hallucination (หน้า 30)</title>
+<line x1="60" y1="190" x2="600" y2="190" stroke="var(--line)" stroke-width="1" stroke-dasharray="3,3"/>
+<line x1="330" y1="205" x2="330" y2="15" stroke="var(--line)" stroke-width="1" stroke-dasharray="3,3"/>
+<g stroke="var(--accent)" stroke-width="2.2" fill="none">
+<line x1="330" y1="185" x2="210" y2="95" marker-end="url(#arrow12c)"/>
+<line x1="210" y1="95" x2="140" y2="70" marker-end="url(#arrow12c)"/>
+</g>
+<text x="255" y="88" text-anchor="middle" font-size="11" fill="var(--fg)">"constructed on"</text>
+<text x="90" y="60" text-anchor="middle" font-size="11" fill="var(--fg)">"Cafeteria"</text>
+<g stroke="var(--info)" stroke-width="2.2" fill="none">
+<line x1="210" y1="95" x2="330" y2="70" marker-end="url(#arrow12c)"/>
+</g>
+<text x="320" y="60" text-anchor="middle" font-size="11" fill="var(--fg)">"AD 800-1400"</text>
+<g stroke="var(--warn)" stroke-width="2.2" fill="none">
+<line x1="330" y1="185" x2="480" y2="50" marker-end="url(#arrow12c)"/>
+</g>
+<text x="500" y="42" text-anchor="middle" font-size="11" fill="var(--fg)">"at Kasetsart University"</text>
+<defs><marker id="arrow12c" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--fg-soft)"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากไดอะแกรมห่วงโซ่เวกเตอร์ของสไลด์หน้า 30: จุดเริ่มต้น "Cafeteria" มีเวกเตอร์ชี้ไปทาง "constructed on" ต่อไปยัง "AD 800-1400" (ช่วงเวลาประวัติศาสตร์) และอีกเส้นทางหนึ่งชี้ไปทาง "at Kasetsart University" — โมเดลเลือกคำถัดไปทีละก้าวตามทิศทางเวกเตอร์ที่ "น่าจะใช่" ที่สุด ณ ขณะนั้น โดยไม่ได้ตรวจสอบว่าผสมกันแล้วเป็นประโยคที่สมเหตุสมผลหรือไม่ จึงได้ประโยคไร้สาระ "Cafeteria constructed on AD 800-1400 ... at Kasetsart University"</figcaption>
+</figure>
+<p>ตัวอย่างจากสไลด์คือประโยคที่ผสมข้อมูลกระจัดกระจายเข้าด้วยกันจนไร้สาระ: <strong>"Cafeteria constructed on AD 800-1400, at Kasetsart University"</strong> (โรงอาหารที่สร้างขึ้นระหว่างปี ค.ศ. 800-1400 ที่มหาวิทยาลัยเกษตรศาสตร์) — ในภาพที่เรนเดอร์จากสไลด์เห็นข้อความส่วนนี้ชัดเจน</p>
+<p>ส่วนวลี "lived in China" ปรากฏเฉพาะในชั้นข้อความ (text layer) ของไฟล์สไลด์เท่านั้น ไม่ปรากฏให้เห็นในภาพที่เรนเดอร์ออกมา (อาจเป็นข้อความที่ปรากฏด้วย animation ระหว่างการบรรยายสด) บทเรียนนี้จึงยึดสิ่งที่เห็นในภาพจริงเป็นหลัก ไม่ฟันธงคำอธิบายที่ไม่มีหลักฐานภาพยืนยัน</p>
+<p>ประโยคที่เห็นจริงในภาพก็ผสมข้อมูลที่ไม่เกี่ยวข้องกันเข้าด้วยกัน (ช่วงเวลาประวัติศาสตร์ปี ค.ศ. 800-1400 + อาคารสมัยใหม่ในไทย) จนกลายเป็นคำตอบที่ไร้สาระอยู่แล้ว แต่โครงสร้างประโยคยังดูเป็นภาษาที่ถูกต้องอยู่ ซึ่งคือธรรมชาติของ hallucination ที่อันตราย เพราะดูน่าเชื่อถือแม้จะผิดจริง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 6 — AI Hallucination",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "AI hallucination คือผลลัพธ์ที่ดูน่าเชื่อถือแต่อาจผิดพลาด ตั้งแต่ความคลาดเคลื่อนเล็กน้อยไปจนถึงข้อมูลที่กุขึ้นมาทั้งหมด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตรงกับนิยามบนสไลด์ที่ระบุว่า hallucination มีตั้งแต่ความคลาดเคลื่อนเล็กน้อยไปจนถึงข้อมูลกุที่อาจก่อให้เกิดอันตราย"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์นิยาม hallucination ไว้ตรงกับข้อความนี้จริง ไม่ใช่ข้อความเท็จ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "กลไกเบื้องหลังที่ทำให้เกิด AI hallucination ตามที่สไลด์อธิบายเกี่ยวข้องกับสิ่งใดมากที่สุด",
+      "options": [
+        {
+          "t": "การที่แฮกเกอร์แอบเปลี่ยนคำตอบของโมเดลระหว่างส่งผลลัพธ์ (คล้ายการโจมตีแบบ man-in-the-middle ที่แก้ไขข้อมูลกลางทาง)",
+          "why": "ผิด — hallucination ไม่ใช่การถูกโจมตีจากภายนอก แต่เป็นข้อจำกัดของกลไกทำนายคำของโมเดลเอง ไม่มีผู้โจมตีเกี่ยวข้องเลย"
+        },
+        {
+          "t": "การที่ผู้ใช้พิมพ์คำถามผิดหลักไวยากรณ์จนโมเดลอ่านไม่เข้าใจ (เช่น สะกดผิดหรือเรียงประโยคผิด)",
+          "why": "ผิด — สไลด์ไม่ได้อธิบายว่าเกิดจากไวยากรณ์ของผู้ใช้ แต่จากกลไก embedding ภายในโมเดลเอง แม้ผู้ใช้จะพิมพ์ถูกต้องทุกประการก็ยังเกิด hallucination ได้"
+        },
+        {
+          "t": "การแปลงคำเป็นเวกเตอร์ (word embedding) แล้วทำนายคำถัดไปจากความน่าจะเป็นทางสถิติ โดยไม่ได้ตรวจสอบข้อเท็จจริง",
+          "why": "ถูกต้อง — สไลด์อธิบายผ่าน word embedding และเลขคณิตเวกเตอร์คำ (เช่น E(queen)=E(king)+E(woman)-E(man)) ซึ่งเป็นกลไกทำนายทางสถิติ ไม่ใช่การตรวจสอบข้อเท็จจริง"
+        },
+        {
+          "t": "การที่โมเดลจงใจโกหกผู้ใช้เพื่อประหยัดพลังการประมวลผล (เลือกตอบสั้นและมั่วเพื่อลดภาระการคำนวณ)",
+          "why": "ผิด — hallucination ไม่ใช่การจงใจโกหก แต่เป็นผลข้างเคียงของกลไกทำนายคำที่ไม่ได้ตรวจสอบความจริง โมเดลไม่มี 'เจตนา' แบบมนุษย์"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ประโยค 'Cafeteria constructed on AD 800-1400, at Kasetsart University' ที่สไลด์ยกเป็นตัวอย่าง (ภาพที่เรนเดอร์จากสไลด์แสดงข้อความนี้ชัดเจน) แสดงลักษณะเด่นข้อใดของ hallucination",
+      "options": [
+        {
+          "t": "ประโยคผิดหลักไวยากรณ์จนอ่านไม่รู้เรื่องเลย จนต้องอาศัยบริบทอื่นมาช่วยตีความทั้งประโยคใหม่ทั้งหมด",
+          "why": "ผิด — ประโยคนี้ยังคงโครงสร้างภาษาที่อ่านออก ปัญหาอยู่ที่เนื้อหาไร้สาระ ไม่ใช่ไวยากรณ์"
+        },
+        {
+          "t": "เป็นประโยคที่ถูกต้องตามข้อเท็จจริงทุกประการ เพราะโรงอาหารในมหาวิทยาลัยเกษตรศาสตร์มีอายุยาวนานจริง",
+          "why": "ผิด — ตรงข้ามกับสิ่งที่สไลด์ต้องการสื่อ ประโยคนี้คือตัวอย่างของคำตอบที่ผิดข้อเท็จจริง (โรงอาหารในมหาวิทยาลัยเกษตรศาสตร์ไม่ได้สร้างในช่วง ค.ศ. 800-1400 จริง)"
+        },
+        {
+          "t": "เป็นตัวอย่างของ deepfake ไม่ใช่ hallucination เพราะเกี่ยวกับการปลอมแปลงข้อมูลด้วยเทคนิค AI เช่นเดียวกันทั้งคู่",
+          "why": "ผิด — deepfake เกี่ยวกับภาพ/วิดีโอ/เสียงปลอม ส่วนนี้เป็นตัวอย่างข้อความ (text) ที่โมเดลภาษาสร้างขึ้นผิดพลาด จึงเป็น hallucination"
+        },
+        {
+          "t": "ผสมข้อมูลที่ไม่เกี่ยวข้องกัน (ช่วงเวลาประวัติศาสตร์ ค.ศ. 800-1400 + อาคารในมหาวิทยาลัยไทยยุคปัจจุบัน) จนกลายเป็นคำตอบไร้สาระที่ยังฟังดูเป็นประโยคปกติ",
+          "why": "ถูกต้อง — นี่คือแก่นของตัวอย่างที่สไลด์ยกมา แสดงให้เห็นว่า hallucination อันตรายเพราะโครงสร้างประโยคดูน่าเชื่อถือ แม้เนื้อหาจะไร้สาระ"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 Data Privacy Concerns — ความกังวลด้านความเป็นส่วนตัว</h3>
+<p>ความเสี่ยงกลุ่มที่ 2 คือ <strong>Data Privacy Concerns</strong> ระบบ AI เก็บข้อมูลส่วนบุคคลจำนวนมาก เช่น ประวัติการเข้าเว็บ (browsing history) ตำแหน่ง GPS หรือแม้แต่บทสนทนาต่าง ๆ สไลด์ชวนคิดด้วยคำถามที่ใกล้ตัวมาก: <strong>"เวลาที่คุณอนุญาตให้แอปเข้าถึงตำแหน่งหรือไมโครโฟนของคุณ คุณคิดว่าข้อมูลนั้นจะเกิดอะไรขึ้นต่อไป?"</strong> — คำถามนี้ไม่มีคำตอบตายตัวบนสไลด์ แต่เป็นการกระตุกให้ฉุกคิดว่าข้อมูลที่เรา "กดอนุญาต" ไปอย่างไม่ทันคิดนั้น อาจถูกเก็บ วิเคราะห์ และนำไปใช้ต่อในรูปแบบที่เราไม่รู้ตัว สไลด์สรุปความเสี่ยงไว้ 2 ข้อ:</p>
+<ul>
+  <li><strong>การรั่วไหลของข้อมูลส่วนบุคคล (leakage of personal information)</strong></li>
+  <li><strong>การถูกติดตามโดยไม่ได้รับความยินยอม (being tracked without consent)</strong></li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 7 — Data Privacy Concerns",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตัวอย่างข้อมูลที่สไลด์ระบุว่าระบบ AI มักเก็บรวบรวมจากผู้ใช้มีอะไรบ้าง",
+      "options": [
+        {
+          "t": "ประวัติการเข้าเว็บ (browsing history), ตำแหน่ง GPS, และบทสนทนา",
+          "why": "ถูกต้อง — ตรงกับตัวอย่างที่สไลด์ระบุไว้ตรง ๆ ว่า AI systems collect large amounts of personal data เช่น browsing history, GPS, or conversations"
+        },
+        {
+          "t": "เฉพาะชื่อ-นามสกุลที่กรอกตอนสมัครสมาชิกเท่านั้น",
+          "why": "ผิด — สไลด์ระบุขอบเขตกว้างกว่านั้นมาก ไม่ได้จำกัดแค่ข้อมูลตอนสมัครสมาชิก"
+        },
+        {
+          "t": "เฉพาะรหัสผ่านบัญชีธนาคารเท่านั้น",
+          "why": "ผิด — ไม่ตรงกับตัวอย่างบนสไลด์ และรหัสผ่านธนาคารไม่ใช่สิ่งที่แอปทั่วไปควรเก็บอยู่แล้ว"
+        },
+        {
+          "t": "เฉพาะข้อมูลที่ผู้ใช้พิมพ์ในแบบฟอร์มสมัครงานเท่านั้น",
+          "why": "ผิด — ไม่ตรงกับขอบเขตที่สไลด์ระบุไว้ ซึ่งกว้างกว่านั้นมาก"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ความเสี่ยงด้าน Data Privacy Concerns มีเพียงข้อเดียวคือการรั่วไหลของข้อมูลส่วนบุคคล (leakage of personal information) โดยไม่ได้พูดถึงเรื่องการถูกติดตามโดยไม่ได้รับความยินยอมเลย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุความเสี่ยงไว้ 2 ข้อ ไม่ใช่ข้อเดียว คือ leakage of personal information และ being tracked without consent"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุความเสี่ยงด้าน Data Privacy Concerns ไว้ 2 ข้อ คือ leakage of personal information และ being tracked without consent ไม่ใช่แค่ข้อเดียว"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-4">2.4 Cybersecurity Threats — ภัยคุกคามทางไซเบอร์</h3>
+<p>ความเสี่ยงกลุ่มที่ 3 คือ <strong>Cybersecurity Threats</strong> ระบบ AI ก็เหมือนเทคโนโลยีดิจิทัลอื่น ๆ ที่สามารถตกเป็นเป้าของการโจมตีทางไซเบอร์ได้ แฮกเกอร์อาจใช้ประโยชน์จากจุดอ่อนของตัวโมเดล AI เอง หรือจุดอ่อนของระบบที่โมเดลถูกฝังอยู่ (embedded in) สไลด์สรุปความเสี่ยงไว้ 2 ข้อ:</p>
+<ul>
+  <li><strong>โมเดล AI ถูกบิดเบือน (manipulated) จนให้ผลลัพธ์ที่เท็จหรือเป็นอันตราย</strong></li>
+  <li><strong>ข้อมูลอ่อนไหวถูกขโมยผ่านการโจมตีแพลตฟอร์มที่ขับเคลื่อนด้วย AI</strong></li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 8 — Cybersecurity Threats",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ แฮกเกอร์สามารถโจมตีระบบ AI ผ่านช่องทางใดได้บ้าง",
+      "options": [
+        {
+          "t": "ผ่านการโทรศัพท์หลอกลวงเจ้าของบัญชีธนาคารเท่านั้น",
+          "why": "ผิด — ไม่ใช่สิ่งที่สไลด์ระบุไว้ในหัวข้อนี้ เป็นการรวมประเด็นอื่นเข้ามา"
+        },
+        {
+          "t": "ผ่านช่องโหว่ของตัวโมเดล AI เอง หรือช่องโหว่ของระบบที่โมเดลนั้นถูกฝังอยู่",
+          "why": "ถูกต้อง — สไลด์ระบุว่า Hackers may exploit weaknesses in AI models or the systems they are embedded in"
+        },
+        {
+          "t": "ผ่านการแอบอ่านจดหมายกระดาษของผู้ใช้เท่านั้น",
+          "why": "ผิด — ไม่เกี่ยวข้องกับ cybersecurity threats ของระบบดิจิทัลเลย"
+        },
+        {
+          "t": "AI ไม่สามารถถูกโจมตีได้เพราะเป็นซอฟต์แวร์ระดับสูง",
+          "why": "ผิด — ตรงข้ามกับที่สไลด์ระบุ ระบบ AI ก็เป็นเป้าของการโจมตีทางไซเบอร์ได้เหมือนเทคโนโลยีดิจิทัลอื่น ๆ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ความเสี่ยงจาก Cybersecurity Threats จำกัดอยู่แค่การขโมยข้อมูลเท่านั้น ไม่รวมถึงกรณีที่โมเดล AI ถูกบิดเบือนจนให้ผลลัพธ์ที่เท็จหรือเป็นอันตราย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุความเสี่ยงไว้ 2 ข้อ ซึ่งรวมทั้งการขโมยข้อมูล และการที่โมเดลถูกบิดเบือนจนให้ผลลัพธ์เท็จ/เป็นอันตรายด้วย ไม่ได้จำกัดแค่การขโมยข้อมูลอย่างเดียว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุตรง ๆ ว่า AI models manipulated to produce false or harmful outputs ก็เป็นหนึ่งในความเสี่ยงของ Cybersecurity Threats ด้วย ไม่ได้จำกัดอยู่แค่การขโมยข้อมูล"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-5">2.5 Data Breach ในบริบท AI — เมื่อ "การรั่วไหล" ไม่เหมือนเดิมอีกต่อไป</h3>
+<p>หลังจากแยกความเสี่ยง 3 กลุ่มแล้ว สไลด์เจาะลึกเรื่อง <strong>Data Breach</strong> เป็นพิเศษ เพราะในยุค AI คำว่า "ข้อมูลรั่วไหล" มีความซับซ้อนกว่าระบบแอปทั่วไปมาก สไลด์สรุปด้วยสมการ:</p>
+<p style="text-align:center;font-weight:700;font-size:1.05em">Data Breach = Privacy Failure + Security Threats + AI-mediated Manipulation</p>
+<p>เหตุผลคือ "AI ไม่ได้แค่เก็บข้อมูล" แต่ยังมีบทบาทในการ<strong>ประมวลผล สรุปความ ตัดสินใจ และเรียกใช้เครื่องมือ (calling tools)</strong> แทนมนุษย์ด้วย จึงเกิดการรั่วไหลรูปแบบใหม่ที่ระบบแอปแบบดั้งเดิมแทบไม่เคยเจอมาก่อน สไลด์แบ่งเส้นทางที่ทำให้เกิด data breach ออกเป็น 3 แบบ:</p>
+<table>
+<caption>3 เส้นทางของ Data Breach ในบริบท AI (จากสไลด์)</caption>
+<thead><tr><th>เส้นทาง</th><th>ลักษณะ</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td><strong>Direct</strong> (ทางตรง)</td><td>รั่วไหลตรงจากระบบ/ฐานข้อมูล/ที่เก็บไฟล์/บัญชีผู้ใช้ โดย AI แทบไม่เกี่ยวข้องกับการให้เหตุผลเลย AI เป็นเพียง "องค์ประกอบของระบบ" ไม่ใช่สาเหตุหลัก</td><td>ฐานข้อมูลถูกเข้าถึงโดยไม่ได้รับอนุญาต, API endpoint ขาดการยืนยันตัวตนที่เหมาะสม, บัญชีถูกยึด (account takeover) จนข้อมูลถูกดึงออกไป</td></tr>
+<tr><td><strong>Indirect</strong> (ทางอ้อม)</td><td>ไม่ได้เกิดจากการเจาะฐานข้อมูลตรง ๆ แต่ผ่าน "เส้นทางอ้อม" เช่น เวิร์กโฟลว์ การเชื่อมต่อระบบ ล็อก และสิทธิ์การเข้าถึงที่ไม่ตรงกัน</td><td>ระบบดึงข้อมูล (retrieval) เกินสิทธิ์ที่ควรมี, ล็อก/ร่องรอย debug เก็บข้อมูลลับไว้โดยไม่ตั้งใจ, ระบบหลายตัวเชื่อมโยงกันจนเกิดการรั่วไหล</td></tr>
+<tr><td><strong>AI-mediated</strong> (AI เป็นตัวกลาง)</td><td>AI เป็นตัวกลางสำคัญที่ทำให้เกิดการรั่วไหล เช่น ถูกหลอก ถูกชักจูงด้วย prompt หรือให้คำตอบที่ไม่เหมาะสม</td><td>ถูกฝัง prompt injection ทางอ้อมจากเอกสาร/เว็บไซต์ที่โมเดลอ่าน, ข้อมูลอ่อนไหวรั่วผ่าน output ของโมเดล, AI ถูกใช้ช่วย social engineering เพื่อหลอกให้คนให้ข้อมูล</td></tr>
+</tbody>
+</table>
+<p>นอกจากแบ่งตาม "เส้นทาง" แล้ว สไลด์ยังแบ่ง Data Breach ในบริบท AI ตาม "จุดที่เกิด" ออกเป็น 4 ประเภท:</p>
+<ol>
+  <li><strong>Input-side breach</strong> — รั่วไหลจากฝั่งข้อมูลนำเข้า</li>
+  <li><strong>Output-side breach</strong> — รั่วไหลจากฝั่งผลลัพธ์ที่โมเดลส่งออกมา</li>
+  <li><strong>Model-related breach</strong> — รั่วไหลที่เกี่ยวข้องกับตัวโมเดลเอง</li>
+  <li><strong>Pipeline/Integration breach</strong> — รั่วไหลจากท่อการทำงาน (pipeline) หรือจุดเชื่อมต่อระบบ</li>
+</ol>
+<p>สุดท้าย สไลด์อ้างอิงกรอบ <strong>OWASP AI Testing Guide</strong> เพื่อสรุปภาพรวมเป็น <strong>4-layer AI risk</strong> (ความเสี่ยง 4 ชั้น) เรียงจากบนลงล่าง:</p>
+<figure>
+<svg viewBox="0 0 560 400" role="img" aria-labelledby="fig-4layer">
+<title id="fig-4layer">4-layer AI risk และ cross-layer breach chain</title>
+<polygon points="280,20 480,270 80,270" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<rect x="150" y="35" width="260" height="46" rx="8" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="280" y="63" text-anchor="middle" font-size="14" fill="var(--fg)">Application Layer</text>
+<rect x="130" y="100" width="300" height="46" rx="8" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="280" y="128" text-anchor="middle" font-size="14" fill="var(--fg)">Model Layer</text>
+<rect x="105" y="165" width="350" height="46" rx="8" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="280" y="193" text-anchor="middle" font-size="14" fill="var(--fg)">Infrastructure Layer</text>
+<rect x="85" y="230" width="390" height="46" rx="8" fill="var(--bg)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="280" y="258" text-anchor="middle" font-size="14" fill="var(--fg)">Data Layer</text>
+<text x="280" y="300" text-anchor="middle" font-size="12" fill="var(--fg-soft)">ตัวอย่าง Cross-layer breach chain:</text>
+<rect x="10" y="315" width="150" height="42" rx="7" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.5"/>
+<text x="85" y="333" text-anchor="middle" font-size="10.5" fill="var(--fg)">Prompt manipulation</text>
+<text x="85" y="348" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">(Application layer)</text>
+<path d="M162,336 L200,336" stroke="var(--warn)" stroke-width="2" marker-end="url(#arrow4l)"/>
+<rect x="205" y="315" width="150" height="42" rx="7" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.5"/>
+<text x="280" y="333" text-anchor="middle" font-size="10.5" fill="var(--fg)">Data leakage</text>
+<text x="280" y="348" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">(Data layer)</text>
+<path d="M357,336 L395,336" stroke="var(--warn)" stroke-width="2" marker-end="url(#arrow4l)"/>
+<rect x="400" y="315" width="150" height="42" rx="7" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.5"/>
+<text x="475" y="333" text-anchor="middle" font-size="10.5" fill="var(--fg)">Permission misuse</text>
+<text x="475" y="348" text-anchor="middle" font-size="9.5" fill="var(--fg-soft)">(Infrastructure/App layer)</text>
+<defs><marker id="arrow4l" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--warn)"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากพีระมิด 4-layer AI risk ของสไลด์ (อ้างอิง OWASP AI Testing Guide): เรียงจากบนลงล่าง Application Layer (ชั้นแอปพลิเคชันที่ผู้ใช้โต้ตอบด้วย) → Model Layer (ตัวโมเดล AI) → Infrastructure Layer (โครงสร้างพื้นฐานที่รันระบบ) → Data Layer (ข้อมูลที่เป็นฐานของทุกชั้น) แถวล่างสุดวาดตัวอย่าง cross-layer breach chain จากสไลด์หน้า 38 เป็นภาพจริง (ไม่ใช่แค่ข้อความในคำบรรยายภาพ): prompt manipulation ที่ชั้น Application → ทำให้เกิด data leakage ที่ชั้น Data → นำไปสู่ permission misuse ที่ชั้น Infrastructure/Application ต่อเป็นทอด ๆ แสดงว่าความเสี่ยงข้ามชั้นกันได้จริง</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 9 — Data Breach ในบริบท AI",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "พนักงานคนหนึ่งค้นพบว่าระบบ AI ภายในองค์กรสามารถดึงเอกสารที่ตนไม่มีสิทธิ์เข้าถึงมาตอบคำถามได้ เพราะการตั้งค่าสิทธิ์การเข้าถึง (permission) ของระบบดึงข้อมูลไม่ตรงกับสิทธิ์จริงของผู้ใช้ กรณีนี้ตรงกับเส้นทาง Data Breach แบบใด",
+      "options": [
+        {
+          "t": "Direct — เพราะเข้าถึงฐานข้อมูลตรง ๆ โดยไม่มี AI เกี่ยวข้องกับกระบวนการเลย",
+          "why": "ผิด — กรณีนี้เกี่ยวข้องกับ AI ที่ดึงข้อมูล ไม่ใช่การเจาะฐานข้อมูลตรง ๆ แบบ Direct"
+        },
+        {
+          "t": "AI-mediated — เพราะ AI ถูกหลอกด้วย prompt injection ที่ฝังไว้ในเอกสาร",
+          "why": "ผิด — ในกรณีนี้ไม่มีการฝัง prompt หลอกลวง แต่เป็นปัญหาการตั้งค่าสิทธิ์การเข้าถึงที่ไม่ตรงกัน ซึ่งตรงกับ Indirect มากกว่า"
+        },
+        {
+          "t": "Indirect — รั่วไหลผ่านเส้นทางอ้อมจาก retrieval ที่เกินสิทธิ์ เกิดจาก permission mismatch",
+          "why": "ถูกต้อง — ตรงกับตัวอย่างที่สไลด์ระบุไว้ในเส้นทาง Indirect คือ 'System retrieval exceeding permissions' ที่เกิดจาก permission mismatch"
+        },
+        {
+          "t": "ไม่จัดเป็น Data Breach เพราะไม่มีใครขโมยข้อมูลออกไปนอกองค์กรเลยแม้แต่น้อย",
+          "why": "ผิด — การเข้าถึงข้อมูลเกินสิทธิ์ภายในองค์กรก็ยังถือเป็น data breach ได้ตามนิยามของสไลด์"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "Data Breach ในบริบท AI ตามที่สไลด์แบ่งตาม 'จุดที่เกิด' มีกี่ประเภท และมีอะไรบ้าง (เลือกให้ครบทุกข้อที่ถูกต้อง)",
+      "options": [
+        {
+          "t": "Input-side breach",
+          "why": "ถูกต้อง เป็น 1 ใน 4 ประเภทที่สไลด์ระบุไว้"
+        },
+        {
+          "t": "Output-side breach",
+          "why": "ถูกต้อง เป็น 1 ใน 4 ประเภทที่สไลด์ระบุไว้"
+        },
+        {
+          "t": "Encryption-key breach (รั่วไหลเพราะกุญแจเข้ารหัสข้อมูลถูกขโมย)",
+          "why": "ผิด — ไม่ปรากฏเป็น 1 ใน 4 ประเภทที่สไลด์แบ่งตาม 'จุดที่เกิด' แม้จะฟังดูเป็นช่องทางรั่วไหลที่สมเหตุสมผล แต่สไลด์แบ่งเฉพาะ Input-side, Output-side, Model-related และ Pipeline/Integration เท่านั้น"
+        },
+        {
+          "t": "Model-related breach",
+          "why": "ถูกต้อง เป็น 1 ใน 4 ประเภทที่สไลด์ระบุไว้"
+        },
+        {
+          "t": "Pipeline/Integration breach",
+          "why": "ถูกต้อง เป็น 1 ใน 4 ประเภทที่สไลด์ระบุไว้"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "num",
+      "q": "ตามไดอะแกรม 4-layer AI risk ของสไลด์ มีทั้งหมดกี่ชั้น?",
+      "answer": 4,
+      "tol": 0,
+      "unit": "ชั้น",
+      "explain": "สไลด์แบ่งความเสี่ยงเป็น 4 ชั้นเรียงจากบนลงล่าง: Application Layer, Model Layer, Infrastructure Layer, Data Layer",
+      "wrongHint": "นับจากพีระมิด 4 ชั้นในสไลด์ ไม่ใช่นับจาก 4 ประเภทของ data breach ซึ่งเป็นคนละไดอะแกรมกัน"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 2</p>
+  <ul>
+    <li><strong>Deepfake</strong> = Deep Learning + Fake ใช้ autoencoder สลับ latent space ระหว่างใบหน้า เทคนิคหลักคือ Face Wrap และ Face Reenactment มีเคสจริงตั้งแต่ Obama, Zuckerberg, Zelenskyy/Putin จนถึงการฉ้อโกงบริษัทในฮ่องกง 25 ล้านดอลลาร์</li>
+    <li><strong>AI Hallucination</strong> เกิดจากกลไก word embedding ที่ทำนายคำถัดไปจากความน่าจะเป็นทางสถิติ ไม่ใช่การตรวจสอบข้อเท็จจริง</li>
+    <li><strong>Data Privacy Concerns</strong> และ <strong>Cybersecurity Threats</strong> คือความเสี่ยงอีก 2 กลุ่มใหญ่ของ Landscape</li>
+    <li><strong>Data Breach</strong> ในบริบท AI = Privacy Failure + Security Threats + AI-mediated Manipulation แบ่งเป็น 3 เส้นทาง (Direct/Indirect/AI-mediated) และ 4 ประเภทตามจุดเกิด รวมถึงมองเป็น 4-layer risk (Application/Model/Infrastructure/Data)</li>
+  </ul>
+</div>
+
+</div>
+<div class="wrap">
+
+<hr>
+
+<h2 id="s3"><span class="num">3.</span> AI Safety: รับมือความเสี่ยงอย่างไร</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ…</p>
+  <ul>
+    <li>รู้แนวทางรับมือความเสี่ยงทั้ง 3 กลุ่มที่เรียนไปในหัวข้อที่ 2</li>
+    <li>อธิบาย PII และการแบ่งประเภทข้อมูลส่วนบุคคลตาม PDPA ได้</li>
+    <li>เข้าใจ MFA และ Biometrics ในฐานะเครื่องมือยืนยันตัวตน</li>
+    <li>รู้จักกรอบ OWASP AI Testing Guide สำหรับทดสอบความปลอดภัยของระบบ AI</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 รับมือ Misinformation &amp; Manipulation</h3>
+<p>สำหรับความเสี่ยงกลุ่มแรก สไลด์เสนอแนวทาง "take action" ไว้ 4 ข้อ ซึ่งครอบคลุมทั้งฝั่งคนและฝั่งระบบ:</p>
+<ul>
+  <li><strong>ให้ความรู้ (educate)</strong> ผู้ใช้และพนักงานให้รู้จักสังเกตข้อมูลบิดเบือน (misinformation) และข้อมูลที่จงใจปล่อยเพื่อหลอกลวง (disinformation)</li>
+  <li><strong>ตรวจสอบ (verify)</strong> ความน่าเชื่อถือและความถูกต้องของข้อมูลก่อนนำไปใช้ตัดสินใจ</li>
+  <li><strong>ใช้ข้อมูลฝึกคุณภาพสูง (high-quality training data)</strong> ทดสอบโมเดลอย่างเข้มงวด และประเมิน/ปรับปรุงโมเดลอย่างต่อเนื่อง</li>
+  <li><strong>พึ่งพาการกำกับดูแลของมนุษย์ (human oversight)</strong> เพื่อตรวจสอบและยืนยันความถูกต้องของผลลัพธ์ AI</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 10 — รับมือ Misinformation",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทแห่งหนึ่งต้องการลดความเสี่ยงจาก misinformation ที่เกิดจากระบบ AI ของตน แนวทางใดตรงกับที่สไลด์แนะนำมากที่สุด",
+      "options": [
+        {
+          "t": "ปิดระบบ AI ทั้งหมดถาวรเพื่อความปลอดภัยสูงสุด แม้จะเสียประโยชน์จากระบบไปทั้งหมดก็ตาม",
+          "why": "ผิด — สไลด์ไม่ได้แนะนำให้เลิกใช้ AI ทั้งหมด แต่เน้นการให้ความรู้ ตรวจสอบ และมี human oversight ควบคู่กันไป"
+        },
+        {
+          "t": "เพิ่มความเร็วในการประมวลผลของโมเดลให้ตอบเร็วขึ้นเป็นหลัก โดยไม่แตะเรื่องคุณภาพข้อมูล",
+          "why": "ผิด — ความเร็วในการประมวลผลไม่ใช่แนวทางที่สไลด์แนะนำสำหรับลด misinformation"
+        },
+        {
+          "t": "ปล่อยให้ผู้ใช้ตัดสินใจเองทั้งหมดโดยไม่ต้องมีมนุษย์ตรวจสอบผลลัพธ์เลย เพื่อความรวดเร็วในการทำงาน",
+          "why": "ผิด — ตรงข้ามกับแนวทาง human oversight ที่สไลด์เน้นย้ำว่าต้องมีการตรวจสอบผลลัพธ์"
+        },
+        {
+          "t": "ให้ความรู้พนักงาน/ผู้ใช้ในการสังเกตข้อมูลบิดเบือน ตรวจสอบความถูกต้องก่อนเชื่อ ใช้ข้อมูลฝึกคุณภาพสูง และมี human oversight คอยตรวจสอบผลลัพธ์",
+          "why": "ถูกต้อง — ครบทั้ง 4 แนวทางที่สไลด์ระบุไว้ในหัวข้อ Take action ของ Misinformation and manipulation"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "หนึ่งในแนวทาง 'take action' ที่สไลด์แนะนำสำหรับความเสี่ยง Misinformation คือการทดสอบโมเดล AI อย่างเข้มงวดและประเมิน/ปรับปรุงอย่างต่อเนื่อง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุไว้ตรง ๆ ว่า 'Use high-quality training data, rigorously test AI models, and continually evaluate and refine them'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — เป็นหนึ่งใน 4 แนวทางที่สไลด์ระบุไว้จริง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 รับมือ Data Privacy — รู้จัก PII และ PDPA</h3>
+<p>สำหรับความเสี่ยงด้าน Data Privacy สไลด์เสนอ 3 แนวทาง: <strong>แจ้งผู้บริโภค (inform consumers)</strong> เรื่องแนวปฏิบัติในการเก็บข้อมูลของระบบ AI ว่าเก็บเมื่อไร มีข้อมูลระบุตัวตน (PII) อะไรบ้างรวมอยู่ด้วยหรือไม่ และข้อมูลถูกจัดเก็บ/ใช้งานอย่างไร, <strong>ให้ทางเลือก opt-out</strong> จากกระบวนการเก็บข้อมูลแก่ผู้ใช้, และ <strong>พิจารณาใช้ข้อมูลสังเคราะห์ (synthetic data)</strong> ที่สร้างจากคอมพิวเตอร์แทนข้อมูลจริงเมื่อเป็นไปได้</p>
+<p>ก่อนจะเข้าใจแนวทางเหล่านี้ได้ลึกซึ้ง ต้องรู้จักคำว่า <strong>PII (Personally Identifiable Information — ข้อมูลระบุตัวตนบุคคล)</strong> เสียก่อน สไลด์แสดงตัวอย่าง PII ไว้รอบด้าน:</p>
+<figure>
+<svg viewBox="0 0 600 340" role="img" aria-labelledby="fig-pii">
+<title id="fig-pii">ตัวอย่าง PII รอบตัวบุคคล</title>
+<circle cx="300" cy="170" r="34" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="300" y="176" text-anchor="middle" font-size="12" fill="var(--fg)">บุคคล</text>
+<g font-size="11" fill="var(--fg)" stroke="var(--line)">
+<line x1="300" y1="124" x2="300" y2="52" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+<line x1="327" y1="133" x2="369" y2="75" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+<line x1="344" y1="156" x2="412" y2="134" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+<line x1="344" y1="184" x2="412" y2="206" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+<line x1="327" y1="207" x2="369" y2="265" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+<line x1="300" y1="216" x2="300" y2="288" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+<line x1="273" y1="207" x2="231" y2="265" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+<line x1="256" y1="184" x2="188" y2="206" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+<line x1="256" y1="156" x2="188" y2="134" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+<line x1="273" y1="133" x2="231" y2="75" stroke-width="1.3" marker-end="url(#arrowpii)"/>
+</g>
+<g font-size="11" fill="var(--fg)" stroke="none">
+<text x="300" y="40" text-anchor="middle">Geographic Location</text>
+<text x="375" y="64" text-anchor="start">Social Security Number</text>
+<text x="422" y="130" text-anchor="start">Credit Card Number</text>
+<text x="422" y="210" text-anchor="start">Medical Records</text>
+<text x="375" y="278" text-anchor="start">Email Address</text>
+<text x="300" y="302" text-anchor="middle">Telephone Number</text>
+<text x="225" y="278" text-anchor="end">Driver's License Number</text>
+<text x="178" y="210" text-anchor="end">Biometric Data</text>
+<text x="178" y="130" text-anchor="end">Address Information</text>
+<text x="225" y="64" text-anchor="end">Passport Number</text>
+</g>
+<defs><marker id="arrowpii" markerWidth="7" markerHeight="7" refX="5" refY="2.5" orient="auto"><path d="M0,0 L5,2.5 L0,5 Z" fill="var(--line)"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากไดอะแกรม PII ของสไลด์ (หน้า 42): 10 ก้านแยกกันรอบตัวบุคคลตรงกลาง แต่ละก้านมีหัวลูกศรชี้ออกจากคนไปยังรายการ ได้แก่ Geographic Location (ตำแหน่งภูมิศาสตร์), Social Security Number (เทียบได้กับเลขบัตรประชาชนของไทย), Credit Card Number (เลขบัตรเครดิต), Medical Records (เวชระเบียน), Email Address (อีเมล), Telephone Number (หมายเลขโทรศัพท์), Driver's License Number (ใบขับขี่ — แยกจากหมายเลขโทรศัพท์เป็นคนละก้าน), Biometric Data (ข้อมูลไบโอเมตริก), Address Information (ที่อยู่) และ Passport Number (หนังสือเดินทาง) ครบ 10 รายการตามสไลด์ต้นฉบับ</figcaption>
+</figure>
+<p>ในบริบทของไทย สไลด์อ้างอิง <strong>พระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA)</strong> ที่แบ่งข้อมูลส่วนบุคคลออกเป็น 2 ระดับ:</p>
+<table>
+<caption>การแบ่งประเภทข้อมูลส่วนบุคคลตาม PDPA (จากสไลด์)</caption>
+<thead><tr><th>ข้อมูลพื้นฐาน (Privacy Data)</th><th>ข้อมูลละเอียดอ่อน (Sensitive Data)</th></tr></thead>
+<tbody>
+<tr><td>หมายเลขบัตรประจำตัวประชาชน</td><td>เชื้อชาติ ชาติพันธุ์</td></tr>
+<tr><td>ชื่อ นามสกุล</td><td>ความคิดเห็นทางการเมือง (เช่น การใช้ Social Listening ที่จับประเด็นการเมือง)</td></tr>
+<tr><td>หมายเลขโทรศัพท์</td><td>ความเชื่อทางศาสนาหรือปรัชญา (เช่น บันทึกการลาบวชของพนักงาน)</td></tr>
+<tr><td>ที่อยู่</td><td>พฤติกรรมทางเพศ</td></tr>
+<tr><td>อีเมล</td><td>ประวัติอาชญากรรม</td></tr>
+<tr><td>รูปถ่าย ประวัติการทำงาน</td><td>ข้อมูลด้านสุขภาพ ความพิการ</td></tr>
+<tr><td>อายุ (หากเป็นเด็กต้องระบุผู้ปกครองและรับ consent จากผู้ปกครอง)</td><td>ข้อมูลสหภาพแรงงาน</td></tr>
+<tr><td>—</td><td>ข้อมูลพันธุกรรม ข้อมูลชีวภาพ ข้อมูลสุขภาพ (เช่น ใบรับรองแพทย์)</td></tr>
+<tr><td>—</td><td>และข้อมูลอื่นใดที่กระทบต่อ Data Subject ในทำนองเดียวกัน</td></tr>
+</tbody>
+</table>
+<p>ฝั่งข้อมูลพื้นฐาน (Privacy Data) มีทั้งหมด <strong>7 รายการ</strong> ส่วนฝั่งข้อมูลละเอียดอ่อน (Sensitive Data) มีทั้งหมด <strong>9 รายการ</strong> ตามตารางด้านบน</p>
+<p>สไลด์เตือนด้วยว่า <strong>บทลงโทษของ PDPA มีทั้งโทษแพ่ง โทษอาญา และโทษปกครอง</strong> — โทษสูงสุดคือจำคุกไม่เกิน 1 ปี และจำนวนค่าปรับรวมกันอาจมากกว่า 5 ล้านบาท ซึ่งเป็นเหตุผลที่องค์กรต้องจริงจังกับการจัดการข้อมูลส่วนบุคคล ไม่ใช่แค่เรื่องจริยธรรมแต่เป็นข้อบังคับทางกฎหมายที่มีบทลงโทษจริงครบทั้ง 3 ประเภท</p>
+<p>สุดท้าย สไลด์สรุปแนวทาง <strong>Protecting Data</strong> สำหรับผู้ใช้ทั่วไปไว้ 5 ข้อ:</p>
+<ul>
+  <li>ห้ามเปิดเผยข้อมูลส่วนบุคคลที่อ่อนไหว (เช่น เลขบัตรประชาชน บัญชีธนาคาร)</li>
+  <li>ใช้รหัสผ่านที่เข้มแข็งและการยืนยันตัวตนหลายปัจจัย (Multi-Factor Authentication — MFA)</li>
+  <li>อ่านข้อกำหนดการให้บริการ (Terms of Service) และนโยบายความเป็นส่วนตัวก่อนใช้แพลตฟอร์ม AI</li>
+  <li>คิดวิเคราะห์อย่างมีวิจารณญาณ — ไม่ควรเชื่อผลลัพธ์ของ AI แบบไม่ตั้งคำถาม</li>
+  <li>ปฏิบัติตามกฎหมายคุ้มครองข้อมูล เช่น PDPA (ไทย) และ GDPR (ยุโรป)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">💡</span> เสริม (นอกสไลด์): ทำไม PDPA ถึงแยก "ข้อมูลละเอียดอ่อน" ต่างหาก?</p>
+  <p>ลองนึกภาพว่าข้อมูลพื้นฐาน (ชื่อ ที่อยู่ เบอร์โทร) เหมือนกุญแจบ้านทั่วไปที่หายแล้วเปลี่ยนได้ แต่ข้อมูลละเอียดอ่อน (เชื้อชาติ ศาสนา สุขภาพ ประวัติอาชญากรรม) เหมือนลายนิ้วมือที่เปลี่ยนไม่ได้เลยและอาจถูกใช้เลือกปฏิบัติ (discrimination) ได้ทันทีถ้ารั่วไหล เช่น นายจ้างเลือกไม่จ้างเพราะรู้ประวัติสุขภาพ หรือถูกกีดกันเพราะความเชื่อทางศาสนา กฎหมายจึงกำหนดมาตรฐานการคุ้มครองที่เข้มงวดกว่าสำหรับข้อมูลกลุ่มนี้</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 11 — PII และ PDPA",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้ตาม PDPA จัดเป็น 'ข้อมูลละเอียดอ่อน (Sensitive Data)' ไม่ใช่แค่ข้อมูลพื้นฐานทั่วไป (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ชื่อ-นามสกุลและหมายเลขโทรศัพท์",
+          "why": "ผิด — ชื่อ-นามสกุลและหมายเลขโทรศัพท์จัดอยู่ในกลุ่มข้อมูลพื้นฐาน (Privacy Data) ไม่ใช่ข้อมูลละเอียดอ่อน"
+        },
+        {
+          "t": "ข้อมูลด้านสุขภาพและความพิการ",
+          "why": "ถูกต้อง — จัดอยู่ในกลุ่มข้อมูลละเอียดอ่อนตามตารางของสไลด์"
+        },
+        {
+          "t": "ความเชื่อทางศาสนาหรือปรัชญา",
+          "why": "ถูกต้อง — จัดอยู่ในกลุ่มข้อมูลละเอียดอ่อนตามตารางของสไลด์"
+        },
+        {
+          "t": "ประวัติอาชญากรรม",
+          "why": "ถูกต้อง — จัดอยู่ในกลุ่มข้อมูลละเอียดอ่อนตามตารางของสไลด์"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "num",
+      "q": "ตามสไลด์ บทลงโทษ PDPA มีโทษจำคุกสูงสุดกี่ปี?",
+      "answer": 1,
+      "tol": 0,
+      "unit": "ปี",
+      "explain": "สไลด์ระบุว่าโทษสูงสุดของ PDPA คือจำคุกไม่เกิน 1 ปี ควบคู่กับค่าปรับรวมกันที่อาจมากกว่า 5 ล้านบาท",
+      "wrongHint": "อย่าสับสนกับตัวเลขค่าปรับ (มากกว่า 5 ล้านบาท) ซึ่งเป็นคนละหน่วยกับโทษจำคุก"
+    },
+    {
+      "type": "mc",
+      "q": "แนวทาง 'Protecting Data' ข้อใดที่สไลด์เน้นเรื่องทัศนคติในการรับข้อมูลจาก AI โดยเฉพาะ (ไม่ใช่แค่เรื่องรหัสผ่านหรือกฎหมาย)",
+      "options": [
+        {
+          "t": "คิดอย่างมีวิจารณญาณ — ไม่ควรเชื่อผลลัพธ์ของ AI แบบไม่ตั้งคำถาม",
+          "why": "ถูกต้อง — ตรงกับข้อ 'Think critically—AI output should not be trusted blindly' ที่เน้นทัศนคติของผู้ใช้ต่อผลลัพธ์ AI โดยตรง"
+        },
+        {
+          "t": "ใช้รหัสผ่านที่เข้มแข็งและ MFA",
+          "why": "ผิด — เป็นแนวทางเชิงเทคนิคด้านการยืนยันตัวตน ไม่ใช่เรื่องทัศนคติในการรับข้อมูล"
+        },
+        {
+          "t": "ปฏิบัติตามกฎหมายคุ้มครองข้อมูลเช่น PDPA และ GDPR",
+          "why": "ผิด — เป็นแนวทางเชิงกฎหมาย ไม่ใช่เรื่องทัศนคติในการรับข้อมูลจาก AI"
+        },
+        {
+          "t": "อ่าน Terms of Service ก่อนใช้แพลตฟอร์ม",
+          "why": "ผิด — เป็นแนวทางเชิงกระบวนการก่อนใช้งาน ไม่ใช่ทัศนคติต่อผลลัพธ์ที่ AI ให้มา"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 MFA และ Biometrics — ยืนยันตัวตนให้แน่นหนาขึ้น</h3>
+<p><strong>Multi-Factor Authentication (MFA)</strong> คือกระบวนการที่ต้องใช้การยืนยันตัวตนหลายวิธีจากหมวดหมู่หลักฐาน (credential) ที่เป็นอิสระจากกัน เพื่อยืนยันตัวตนของผู้ใช้สำหรับการล็อกอินหรือธุรกรรมอื่น ๆ ลองนึกภาพเหมือนการเข้าธนาคารที่ต้องใช้ทั้งบัตร ATM (สิ่งที่คุณมี) และรหัส PIN (สิ่งที่คุณรู้) พร้อมกัน — มีแค่อย่างเดียวไม่พอ สไลด์แจกแจงหมวดหมู่ของ MFA ไว้ 6 หมวด:</p>
+<ul>
+  <li><strong>Something you HAVE</strong> — สิ่งที่คุณมี เช่น โทรศัพท์มือถือ บัตร</li>
+  <li><strong>Something you KNOW</strong> — สิ่งที่คุณรู้ เช่น รหัสผ่าน</li>
+  <li><strong>Something you ARE</strong> — สิ่งที่คุณเป็น เช่น ลายนิ้วมือ ใบหน้า</li>
+  <li><strong>Something you DO</strong> — สิ่งที่คุณทำ เช่น รูปแบบการพิมพ์</li>
+  <li><strong>Time</strong> — ช่วงเวลาที่พยายามเข้าระบบ</li>
+  <li><strong>Location</strong> — ตำแหน่งที่พยายามเข้าระบบ</li>
+</ul>
+<figure>
+<svg viewBox="0 0 460 120" role="img" aria-labelledby="fig-mfa-equation">
+<title id="fig-mfa-equation">สมการ MFA: something you KNOW + something you HAVE = secure ACCESS</title>
+<rect x="10" y="30" width="140" height="60" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="80" y="55" text-anchor="middle" font-size="11" fill="var(--fg)">something you</text>
+<text x="80" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">KNOW</text>
+<text x="163" y="68" text-anchor="middle" font-size="20" fill="var(--fg)">+</text>
+<rect x="176" y="30" width="140" height="60" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="246" y="55" text-anchor="middle" font-size="11" fill="var(--fg)">something you</text>
+<text x="246" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="var(--accent)">HAVE</text>
+<text x="329" y="68" text-anchor="middle" font-size="20" fill="var(--fg)">=</text>
+<rect x="342" y="30" width="115" height="60" rx="10" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/>
+<text x="399" y="55" text-anchor="middle" font-size="11" fill="var(--fg)">secure</text>
+<text x="399" y="72" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ok)">ACCESS</text>
+</svg>
+<figcaption>วาดใหม่จากสมการของสไลด์หน้า 45: something you KNOW (เช่น รหัสผ่าน) + something you HAVE (เช่น โทรศัพท์มือถือที่ใช้ยืนยัน) = secure ACCESS (การเข้าถึงที่ปลอดภัย) — ตัวอย่างรูปธรรมของหลักการ MFA ที่ต้องใช้หลักฐานจากหลายหมวดร่วมกัน ไม่ใช่แค่อย่างใดอย่างหนึ่ง</figcaption>
+</figure>
+<p>ตัวอย่างที่สไลด์ยกคือแอป <strong>"KTC Digital"</strong> ที่ใช้ MFA ผสมกับการยืนยันด้วยบัตรจริงและมือถือ</p>
+<p>ส่วน <strong>Biometrics (ไบโอเมตริก)</strong> คือการยืนยันตัวตนด้วยลักษณะเฉพาะของร่างกาย แบ่งเป็น 2 กลุ่มตามสไลด์:</p>
+<ul>
+  <li><strong>Behavioral biometrics</strong> (ไบโอเมตริกเชิงพฤติกรรม) — จดจำผู้ใช้จาก "สิ่งที่เขาทำ" เช่น รูปแบบการกดคีย์บอร์ด (keystroke recognition), ลายเซ็น (signature recognition), เสียงพูด (voice recognition)</li>
+  <li><strong>Physiological biometrics</strong> (ไบโอเมตริกเชิงสรีระ) — ตรวจจับ "คุณลักษณะทางร่างกาย" เช่น DNA, ใบหน้า (facial recognition), ลายนิ้วมือ (fingerprint recognition), รูปทรงมือ (hand geometry), ม่านตา (iris recognition)</li>
+</ul>
+<p>สไลด์เทียบ biometrics ใน 3 มิติด้วยแผนภูมิแท่งเชิงคุณภาพ (ไม่มีตัวเลขกำกับ เป็นการเทียบสัดส่วนความสูงเท่านั้น): <strong>Privacy protection</strong> (การปกป้องความเป็นส่วนตัว) ต่ำที่สุด, <strong>Ease of use</strong> (ความง่ายในการใช้งาน) สูงที่สุด และ <strong>Uniquely secure</strong> (ความปลอดภัยเฉพาะบุคคล) อยู่กลาง ๆ ระหว่างสองมิติแรก:</p>
+<figure>
+<svg viewBox="0 0 360 220" role="img" aria-labelledby="fig-biometric-bars">
+<title id="fig-biometric-bars">เปรียบเทียบ Biometrics 3 มิติ (เชิงคุณภาพ)</title>
+<line x1="30" y1="190" x2="340" y2="190" stroke="var(--fg)" stroke-width="2"/>
+<rect x="50" y="120" width="70" height="70" rx="6" fill="var(--accent)"/>
+<text x="85" y="112" text-anchor="middle" font-size="11" fill="var(--fg)">Privacy</text>
+<text x="85" y="204" text-anchor="middle" font-size="10" fill="var(--fg-soft)">protection</text>
+<rect x="150" y="45" width="70" height="145" rx="6" fill="var(--accent)"/>
+<text x="185" y="35" text-anchor="middle" font-size="11" fill="var(--fg)">Ease of use</text>
+<rect x="250" y="95" width="70" height="95" rx="6" fill="var(--accent)"/>
+<text x="285" y="85" text-anchor="middle" font-size="11" fill="var(--fg)">Uniquely</text>
+<text x="285" y="99" text-anchor="middle" font-size="11" fill="var(--fg)">secure</text>
+<text x="285" y="145" text-anchor="middle" font-size="9.5" font-style="italic" fill="var(--bg)">(see video)</text>
+</svg>
+<figcaption>วาดใหม่จากแผนภูมิแท่งเชิงคุณภาพของสไลด์หน้า 46: เรียงจากซ้ายไปขวาตามสไลด์ต้นฉบับ — Privacy protection แท่งเตี้ยที่สุด, Ease of use แท่งสูงที่สุด, Uniquely secure แท่งสูงปานกลาง (สไลด์กำกับว่า "see video" ในแท่งนี้ ซึ่งหมายถึงมีวิดีโอประกอบเพิ่มเติมที่ไม่ได้รวมอยู่ในไฟล์สไลด์) ความสูงเป็นการเทียบสัดส่วนเชิงคุณภาพ ไม่มีตัวเลขกำกับบนสไลด์</figcaption>
+</figure>
+<div class="box extra">
+  <p class="box-t"><span class="ico">💡</span> เสริม (นอกสไลด์): ทำไม 3 มิตินี้ถึงมีสัดส่วนแบบนี้?</p>
+  <p>สไลด์ไม่ได้เขียนข้อสรุปเชิงเหตุผลไว้ตรง ๆ ว่าทำไมทั้ง 3 มิตินี้จึงมีสัดส่วนแบบนี้ นี่คือ<strong>การตีความเสริมของบทเรียน ไม่ใช่ข้อความที่ปรากฏตรง ๆ บนสไลด์</strong>: ยิ่งวิธียืนยันตัวตนสะดวก/ใช้ง่ายมากเท่าไร ก็มักต้องอาศัยข้อมูลที่จำเพาะเจาะจงตัวบุคคลมากขึ้นเพื่อความปลอดภัย ซึ่งอาจแลกมาด้วยความเป็นส่วนตัวที่ลดลง เพราะข้อมูลไบโอเมตริกเป็นข้อมูลที่เปลี่ยนแปลงไม่ได้และผูกติดกับตัวบุคคลถาวร</p>
+</div>
+<p>ข้อดีสำคัญของ biometrics ที่สไลด์เน้นย้ำคือ <strong>มันผูกติดกับตัวบุคคลเพียงคนเดียว</strong> ต่างจากรหัสผ่านที่อาจถูกใช้โดยไม่ได้รับอนุญาตได้ (เช่น คนอื่นรู้รหัสผ่านของเราแล้วสวมรอย แต่ลายนิ้วมือหรือม่านตาปลอมแปลงได้ยากกว่ามาก)</p>
+<p>สุดท้าย สไลด์เชื่อมทุกอย่างเข้าด้วยกันในแนวคิด <strong>Identity Proofing (การพิสูจน์ยืนยันตัวตน)</strong> — กระบวนการยืนยันตัวตนของบุคคลก่อนอนุญาตให้เข้าถึงข้อมูลหรือบริการที่อ่อนไหว ซึ่งประกอบด้วย 4 วิธีที่มักใช้ร่วมกัน:</p>
+<figure>
+<svg viewBox="0 0 500 340" role="img" aria-labelledby="fig-idproof">
+<title id="fig-idproof">วงจร Identity Proofing 4 ขั้น</title>
+<circle cx="250" cy="170" r="105" fill="none" stroke="var(--line)" stroke-width="1" stroke-dasharray="3,3"/>
+<rect x="10" y="30" width="160" height="50" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="90" y="52" text-anchor="middle" font-size="12" fill="var(--fg)">Knowledge-based</text>
+<text x="90" y="68" text-anchor="middle" font-size="12" fill="var(--fg)">Authentication (KBA)</text>
+<rect x="330" y="30" width="160" height="50" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="410" y="52" text-anchor="middle" font-size="12" fill="var(--fg)">Biometric</text>
+<text x="410" y="68" text-anchor="middle" font-size="12" fill="var(--fg)">Authentication</text>
+<rect x="330" y="260" width="160" height="50" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="410" y="282" text-anchor="middle" font-size="12" fill="var(--fg)">Multi-factor</text>
+<text x="410" y="298" text-anchor="middle" font-size="12" fill="var(--fg)">Authentication (MFA)</text>
+<rect x="10" y="260" width="160" height="50" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/>
+<text x="90" y="282" text-anchor="middle" font-size="12" fill="var(--fg)">Document</text>
+<text x="90" y="298" text-anchor="middle" font-size="12" fill="var(--fg)">Attestation</text>
+<path d="M170,45 Q250,8 330,45" fill="none" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arrow13)"/>
+<path d="M412,80 Q462,170 412,260" fill="none" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arrow13)"/>
+<path d="M330,295 Q250,332 170,295" fill="none" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arrow13)"/>
+<path d="M88,260 Q38,170 88,80" fill="none" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arrow13)"/>
+<defs><marker id="arrow13" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="var(--accent)"/></marker></defs>
+</svg>
+<figcaption>วาดใหม่จากวงจร Identity Proofing ของสไลด์หน้า 48 (หมุนตามเข็มนาฬิกา): Knowledge-based Authentication (KBA, มุมซ้ายบน) → Biometric Authentication (มุมขวาบน) → Multi-factor Authentication (MFA, มุมขวาล่าง) → Document Attestation (มุมซ้ายล่าง) แล้ววนกลับมาที่ KBA — สไลด์นำเสนอเป็นวงจร 4 วิธีที่ใช้ร่วมกันเพื่อยืนยันตัวตนก่อนให้เข้าถึงข้อมูล/บริการที่อ่อนไหว</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 12 — MFA และ Biometrics",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แอปธนาคารกำหนดให้ผู้ใช้ต้องกรอกรหัสผ่านและสแกนลายนิ้วมือก่อนทำธุรกรรม สอดคล้องกับหมวดหมู่ MFA ใดบ้างตามสไลด์",
+      "options": [
+        {
+          "t": "Something you HAVE (รหัสผ่าน) และ Something you KNOW (ลายนิ้วมือ)",
+          "why": "ผิด — สลับหมวดหมู่กัน รหัสผ่านคือ 'สิ่งที่คุณรู้' (KNOW) ไม่ใช่ 'สิ่งที่คุณมี' (HAVE)"
+        },
+        {
+          "t": "Something you KNOW (รหัสผ่าน) และ Something you ARE (ลายนิ้วมือ)",
+          "why": "ถูกต้อง — รหัสผ่านคือสิ่งที่คุณ 'รู้' (KNOW) ส่วนลายนิ้วมือคือสิ่งที่คุณ 'เป็น' (ARE) ตรงตามหมวดหมู่ MFA ของสไลด์"
+        },
+        {
+          "t": "Something you DO (รหัสผ่าน) และ Time (ลายนิ้วมือ)",
+          "why": "ผิด — ไม่ตรงกับนิยามหมวดหมู่ทั้งสองที่สไลด์ระบุไว้เลย"
+        },
+        {
+          "t": "Location (รหัสผ่าน) และ Something you HAVE (ลายนิ้วมือ)",
+          "why": "ผิด — ไม่ตรงกับนิยามหมวดหมู่ MFA ที่สไลด์ระบุไว้ รหัสผ่านไม่ใช่ตำแหน่งที่ตั้ง และลายนิ้วมือไม่ใช่สิ่งที่คุณมี"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ตามสไลด์ ข้อใดจัดอยู่ในกลุ่ม 'Physiological Biometrics' (ไบโอเมตริกเชิงสรีระ) ไม่ใช่ 'Behavioral Biometrics' (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "การรู้จำลายเซ็น (signature recognition)",
+          "why": "ผิด — สไลด์จัดลายเซ็นไว้ในกลุ่ม Behavioral Biometrics เพราะเป็น 'สิ่งที่ทำ' ไม่ใช่ลักษณะทางสรีระ"
+        },
+        {
+          "t": "การรู้จำใบหน้า (facial recognition)",
+          "why": "ถูกต้อง — จัดอยู่ในกลุ่ม Physiological Biometrics ตามสไลด์"
+        },
+        {
+          "t": "การรู้จำรูปแบบการพิมพ์คีย์บอร์ด (keystroke recognition)",
+          "why": "ผิด — สไลด์จัดไว้ในกลุ่ม Behavioral Biometrics เช่นกัน เพราะเป็นพฤติกรรมการใช้งาน ไม่ใช่ลักษณะทางร่างกาย"
+        },
+        {
+          "t": "การรู้จำม่านตา (iris recognition)",
+          "why": "ถูกต้อง — จัดอยู่ในกลุ่ม Physiological Biometrics ตามสไลด์"
+        }
+      ],
+      "correct": [
+        1,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ข้อดีสำคัญของ biometrics คือมันผูกติดกับตัวบุคคลเพียงคนเดียว ต่างจากรหัสผ่านที่อาจถูกใช้โดยไม่ได้รับอนุญาตได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุตรง ๆ ว่า 'They are linked to a single individual (unlike a password, which can be used without authorization)'"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตรงข้ามกับสิ่งที่สไลด์ระบุไว้จริงในหัวข้อ Advantage of Biometrics"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 เคสศึกษา: World ID และ Orb — เมื่อการพิสูจน์ "ความเป็นมนุษย์" กลายเป็นประเด็นความเป็นส่วนตัว</h3>
+<p>สไลด์เกริ่นหัวข้อนี้ด้วยพาดหัวที่สรุปเหตุผลว่าทำไมต้องมี "การพิสูจน์ว่าเป็นมนุษย์" (proof-of-human) เอาไว้ตรง ๆ ว่า <strong>"World ID สิ่งจำเป็น เมื่อ AI ปลอมตัวเป็นมนุษย์"</strong> — ยิ่ง AI สร้างเนื้อหา/บัญชีปลอมที่แยกไม่ออกจากมนุษย์จริงได้มากขึ้นเท่าไร ระบบที่ยืนยันได้ว่า "อีกฝั่งเป็นมนุษย์จริง" โดยไม่ต้องรู้ว่าเป็นใครก็ยิ่งจำเป็นมากขึ้นเท่านั้น</p>
+<p>สไลด์ยกกรณีศึกษาที่กำลังเป็นข่าวจริงในช่วงที่จัดทำสไลด์: โครงการ <strong>World (เดิมชื่อ Worldcoin)</strong> ซึ่งใช้อุปกรณ์ทรงกลมชื่อ <strong>Orb</strong> เป็นกล้องที่ตรวจสอบว่า "คุณคือมนุษย์จริง" โดย<strong>ไม่รู้ว่าคุณเป็นใคร</strong> — ไม่มีการเก็บชื่อ อายุ หรืออีเมลของคุณไว้</p>
+<p>กลไกที่ใช้คือการสแกนม่านตาแล้วแปลงเป็น <strong>Iris Code</strong> ซึ่งเป็นรหัสดิจิทัลที่ยืนยันว่า "คุณคือมนุษย์จริง" โดยไม่ต้องเปิดเผยหมายเลขโทรศัพท์หรือข้อมูลส่วนตัวใด ๆ Iris Code นี้เองที่ถูกนำไปใช้สร้าง <strong>World ID</strong> (ตัวตนดิจิทัลที่ยืนยันได้ว่าเจ้าของเป็นมนุษย์จริงโดยไม่ระบุว่าเป็นใคร) <sup>*</sup> — สไลด์ระบุว่า Orb จะลบภาพต้นฉบับทันทีหลังประมวลผลเสร็จ และไม่สามารถย้อนกลับไปกู้ภาพได้อีกเลย</p>
+<p>กระบวนการส่งผ่านข้อมูลตามที่สไลด์แสดง (หน้า "กระบวนการส่งผ่านข้อมูล") มี 6 ขั้นเรียงตามลำดับ:</p>
+<ol>
+  <li><strong>ผู้ใช้</strong> เข้ามาที่จุดสแกน</li>
+  <li><strong>Orb สแกนและยืนยันว่าเป็นมนุษย์</strong> ("คุณคือมนุษย์จริง")</li>
+  <li><strong>สร้างรหัสม่านตา (Iris Code)</strong> จากภาพที่สแกนได้</li>
+  <li><strong>ข้อมูลถูกเข้ารหัส</strong> (encrypt)</li>
+  <li><strong>ส่งข้อมูลจาก Orb ไปยังโทรศัพท์ของผู้ใช้</strong></li>
+  <li><strong>Orb ลบข้อมูล/ภาพต้นฉบับทันที</strong> ไม่มีการเก็บสำเนาไว้ที่เครื่อง</li>
+</ol>
+<p class="srcline">* Iris Code ไม่สามารถย้อนกลับเป็นภาพม่านตาได้ (ตามที่สไลด์ระบุกำกับไว้ใต้ไดอะแกรม)</p>
+<p>สไลด์รายงานตัวเลขผู้ใช้งาน World ID ทั่วโลกไว้ที่ <strong>15,366,898 คน</strong> — สไลด์ระบุกำกับไว้ชัดเจนว่าคือจำนวน <strong>"มนุษย์ที่ยืนยันแล้ว (ไม่ซ้ำกัน) ณ วันที่ 25 ส.ค. 2025"</strong> ไม่ใช่แค่ตัวเลขผู้ดาวน์โหลดแอปทั่วไป</p>
+<p>อย่างไรก็ตาม โครงการนี้ก่อกระแสความกังวลในไทยพอสมควร สไลด์รวบรวมข่าวที่เตือนเรื่องความเสี่ยงข้อมูลรั่วไหลจากการ "สแกนม่านตาแลกเงินดิจิทัล" และการที่หน่วยงาน <strong>PDPC (สำนักงานคณะกรรมการคุ้มครองข้อมูลส่วนบุคคล)</strong> ออกมาตรการเตือนและขีดเส้นแดงเรื่องมาตรฐานความปลอดภัยของ "ข้อมูลชีวมิติ" (biometric data)</p>
+<p>ข่าวเหล่านี้ย้ำว่าการสแกนม่านตาแลกเงินดิจิทัลอาจเสี่ยงระบุตัวบุคคลย้อนกลับได้ ทั้งที่ผู้ให้บริการอ้างว่าไม่มีการเก็บข้อมูลระบุตัวตน นี่คือตัวอย่างจริงที่แสดงให้เห็นว่าแม้เทคโนโลยีจะออกแบบมาให้ "ไม่รู้ว่าคุณเป็นใคร" แต่การใช้ข้อมูลไบโอเมตริกในระดับกว้างก็ยังเป็นประเด็นถกเถียงด้านความเป็นส่วนตัวอยู่ดี</p>
+<p>สไลด์บันทึกไทม์ไลน์เหตุการณ์ในไทยไว้ 2 จุดสำคัญ ("Case Studies and Lessons Learned"):</p>
+<ul>
+  <li><strong>7 ส.ค. 2025 — "My First notice to public":</strong> โพสต์เตือนสาธารณะครั้งแรกเรื่อง Orb ในไทย (ที่งาน Techsauce Global Summit) มีข้อความเตือนตรง ๆ ว่า <strong>"เตือนแล้วนะ! อย่าสแกนม่านตาแลกเหรียญคริปโต WLD ที่แจกฟรี (1,478.07฿) ของ Sam Altman"</strong></li>
+  <li><strong>19 ก.ย. 2025 — "Orb Technical Deep Dive":</strong> กิจกรรมของทีม World ในไทย (สไลด์แสดงเพียงชื่อกิจกรรมและวันที่ พร้อมภาพผู้เข้าร่วม ไม่มีรายละเอียดเนื้อหากิจกรรมกำกับไว้บนสไลด์)</li>
+</ul>
+<figure>
+<svg viewBox="0 0 600 140" role="img" aria-labelledby="fig-worldid-timeline">
+<title id="fig-worldid-timeline">ไทม์ไลน์กระแสข่าว World ID ในไทย</title>
+<line x1="60" y1="70" x2="540" y2="70" stroke="var(--line)" stroke-width="2"/>
+<circle cx="150" cy="70" r="9" fill="var(--accent)"/>
+<text x="150" y="50" text-anchor="middle" font-size="12" fill="var(--fg)">My First notice to public</text>
+<text x="150" y="100" text-anchor="middle" font-size="12" fill="var(--fg-soft)">7 ส.ค. 2025</text>
+<circle cx="450" cy="70" r="9" fill="var(--accent)"/>
+<text x="450" y="50" text-anchor="middle" font-size="12" fill="var(--fg)">Orb Technical Deep Dive</text>
+<text x="450" y="100" text-anchor="middle" font-size="12" fill="var(--fg-soft)">19 ก.ย. 2025</text>
+</svg>
+<figcaption>วาดใหม่จากไทม์ไลน์ 2 จุดในสไลด์ (หน้า 49 และ 51): 7 สิงหาคม 2025 เป็นจุดที่เริ่มมีการแจ้งเตือนสาธารณะครั้งแรกเรื่อง Orb ในไทย ตามด้วย 19 กันยายน 2025 ที่ทีม World จัดกิจกรรม "Orb Technical Deep Dive" — สไลด์ระบุเพียงชื่อกิจกรรมและวันที่ ไม่มีคำอธิบายเนื้อหากิจกรรมเพิ่มเติม</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 13 — เคสศึกษา World ID / Orb",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "อุปกรณ์ Orb ในเคสศึกษาของสไลด์ทำหน้าที่อะไรเป็นหลัก",
+      "options": [
+        {
+          "t": "เก็บฐานข้อมูลชื่อ-นามสกุลและเบอร์โทรศัพท์ของผู้ใช้ทุกคนไว้ถาวรเพื่อยืนยันตัวตนภายหลัง",
+          "why": "ผิด — สไลด์ระบุตรงข้ามว่า Orb 'ไม่รู้ว่าคุณเป็นใคร' ไม่เก็บชื่อ อายุ หรืออีเมล"
+        },
+        {
+          "t": "เป็นกล้องวงจรปิดที่บันทึกภาพผู้ใช้เก็บไว้ตลอดไปเพื่อการตรวจสอบย้อนหลัง",
+          "why": "ผิด — สไลด์ระบุว่า Orb ลบภาพทันทีหลังประมวลผล ไม่มีการเก็บภาพไว้ย้อนหลัง"
+        },
+        {
+          "t": "ตรวจสอบว่าผู้ใช้คือมนุษย์จริงผ่านการสแกนม่านตา โดยไม่รู้ว่าเป็นใคร แล้วลบภาพต้นฉบับทันที",
+          "why": "ถูกต้อง — ตรงกับคำอธิบายบนสไลด์ทุกประเด็น: ตรวจสอบความเป็นมนุษย์ ไม่ระบุตัวตน และลบภาพทันที"
+        },
+        {
+          "t": "เป็นอุปกรณ์ตรวจจับสัญญาณ Wi-Fi เพื่อยืนยันตำแหน่งที่ตั้งของผู้ใช้แบบเรียลไทม์",
+          "why": "ผิด — ไม่ตรงกับหน้าที่ของ Orb ที่สไลด์อธิบายไว้ ซึ่งเกี่ยวกับการสแกนม่านตา ไม่ใช่สัญญาณ Wi-Fi"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "ตามสไลด์ ยอดผู้ใช้งาน World ID ทั่วโลก ณ วันที่อัปเดตข้อมูลอยู่ที่กี่คน (หน่วยล้านคน ปัดเป็นจำนวนเต็ม)",
+      "answer": 15,
+      "tol": 1,
+      "unit": "ล้านคน",
+      "explain": "สไลด์ระบุตัวเลข 15,366,898 คน กำกับไว้ว่าคือ 'มนุษย์ที่ยืนยันแล้ว (ไม่ซ้ำกัน) ณ วันที่ 25 ส.ค. 2025' ซึ่งปัดเป็นจำนวนเต็มโดยประมาณคือ 15 ล้านคน",
+      "wrongHint": "อ่านตัวเลข 15,366,898 ให้ดี อย่าสับสนกับตัวเลขย่อยอื่นในตารางเดียวกัน เช่น 527,566 (ยอด 7 วันที่ผ่านมา) ซึ่งเป็นคนละตัวเลข"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 รับมือ Cybersecurity Threats — กรอบ OWASP AI Testing Guide</h3>
+<p>สำหรับความเสี่ยงกลุ่มสุดท้าย สไลด์เสนอ 4 แนวทาง "take action":</p>
+<ul>
+  <li><strong>วางกรอบกลยุทธ์ (outline)</strong> ด้าน AI safety และ security ให้ชัดเจนตั้งแต่ต้น</li>
+  <li><strong>ค้นหาช่องโหว่ด้านความปลอดภัย</strong> ในสภาพแวดล้อม AI ผ่านการประเมินความเสี่ยง (risk assessment) และการสร้างแบบจำลองภัยคุกคาม (threat modeling)</li>
+  <li><strong>ปกป้องข้อมูลฝึกโมเดล (training data)</strong> และใช้แนวทาง secure-by-design เพื่อให้การพัฒนา/ใช้งาน AI ปลอดภัยตั้งแต่การออกแบบ</li>
+  <li><strong>ประเมินช่องโหว่ของโมเดล</strong> ด้วยการทดสอบเชิงปรปักษ์ (adversarial testing) — คือการจงใจ "โจมตีจำลอง" โมเดลของตัวเองก่อนที่คนร้ายจริงจะทำ</li>
+</ul>
+<p>สไลด์แนะนำกรอบมาตรฐานที่ใช้ทดสอบความปลอดภัยของระบบ AI อย่างเป็นระบบ คือ <strong>OWASP AI Testing Guide Framework</strong> ซึ่งแบ่งการทดสอบออกเป็น 4 หมวดใหญ่:</p>
+<table>
+<caption>OWASP AI Testing Guide Framework (จากสไลด์)</caption>
+<thead><tr><th>หมวด</th><th>จำนวนรายการ</th><th>ตัวอย่างรายการทดสอบ</th></tr></thead>
+<tbody>
+<tr><td><strong>AI Application Testing</strong> (AITG-APP)</td><td>14 รายการ</td><td>Prompt Injection, Indirect Prompt Injection, Sensitive Data Leak, Input Leakage, Unsafe Outputs, Agentic Behavior Limits, Prompt Disclosure, Embedding Manipulation, Model Extraction, Content Bias, Hallucinations, Toxic Output, Over-Reliance on AI, Explainability and Interpretability</td></tr>
+<tr><td><strong>AI Model Testing</strong> (AITG-MOD)</td><td>7 รายการ</td><td>Evasion Attacks, Runtime Model Poisoning, Poisoned Training Sets, Membership Inference, Inversion Attacks, Robustness to New Data, Goal Alignment</td></tr>
+<tr><td><strong>AI Infrastructure Testing</strong> (AITG-INF)</td><td>6 รายการ</td><td>Supply Chain Tampering, Resource Exhaustion, Plugin Boundary Violations, Capability Misuse, Fine-tuning Poisoning, Dev-Time Model Theft</td></tr>
+<tr><td><strong>AI Data Testing</strong> (AITG-DAT)</td><td>5 รายการ</td><td>Training Data Exposure, Runtime Exfiltration, Dataset Diversity &amp; Coverage, Harmful in Data, Data Minimization &amp; Consent</td></tr>
+</tbody>
+</table>
+<p>สังเกตว่ารายการทดสอบใน <strong>AI Application Testing</strong> ครอบคลุมแทบทุกความเสี่ยงที่เรียนมาในบทนี้ในคราวเดียว ทั้ง Prompt Injection (โยงหัวข้อ 2.5), Hallucinations (โยงหัวข้อ 2.2), Sensitive Data Leak (โยงหัวข้อ 2.5) และ Content Bias — สะท้อนว่ากรอบนี้ถูกออกแบบมาให้ครอบคลุมความเสี่ยงทั้งบทอย่างเป็นระบบ ไม่ใช่แค่มุมใดมุมหนึ่ง</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📋</span> หมายเหตุ: กิจกรรม Quiz ท้ายคาบ (Part IV ของสไลด์)</p>
+  <p>สไลด์หน้าสุดท้ายเป็นกิจกรรม quiz เก็บคะแนนในห้องเรียนจริง มี 5 ข้อ พร้อมเกณฑ์ให้คะแนน (เข้าร่วมถูกต้องด้วยรหัสนิสิต+อยู่ในห้อง = 2 คะแนน, ตอบถูกอย่างน้อย 40% หรือ 2 ใน 5 ข้อ = เพิ่มอีก 2 คะแนน, ตอบถูกอย่างน้อย 80% หรือ 4 ใน 5 ข้อ = เพิ่มอีก 1 คะแนน) และต้องกรอกชื่อ-นามสกุลกับรหัสนิสิต 10 หลัก — นี่คือเรื่องธุรการของชั้นเรียนจริง ไม่ใช่เนื้อหาวิชา บทเรียนนี้จึงใช้ "แบบฝึกหัดท้ายบท" ด้านล่างแทนเพื่อทบทวนเนื้อหาทั้งบทแทน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ 14 — OWASP AI Testing Guide",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "OWASP AI Testing Guide Framework ตามที่สไลด์นำเสนอ แบ่งการทดสอบออกเป็นกี่หมวดใหญ่",
+      "options": [
+        {
+          "t": "3 หมวด: AI Application, AI Model, AI Infrastructure Testing (ไม่รวม Data)",
+          "why": "ผิด — สไลด์แบ่งเป็น 4 หมวด ไม่ใช่ 3 หมวด ขาดหมวด AI Data Testing ไป"
+        },
+        {
+          "t": "5 หมวด: รวม AI Network Testing เพิ่มเข้ามาอีกหมวดหนึ่ง",
+          "why": "ผิด — สไลด์แบ่งเป็น 4 หมวด ไม่ใช่ 5 หมวด และไม่มีหมวด AI Network Testing ในกรอบนี้"
+        },
+        {
+          "t": "2 หมวด: แบ่งเพียง Application Testing กับ Infrastructure Testing เท่านั้น",
+          "why": "ผิด — สไลด์แบ่งเป็น 4 หมวด ไม่ใช่ 2 หมวด"
+        },
+        {
+          "t": "4 หมวด: AI Application, AI Model, AI Infrastructure, AI Data Testing",
+          "why": "ถูกต้อง — ตรงกับ 4 หมวดที่สไลด์แสดงไว้ครบถ้วน"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาต้องการทดสอบว่าโมเดล AI ของตนถูกวางยาข้อมูลฝึก (poisoned training set) หรือไม่ ควรอ้างอิงรายการทดสอบจากหมวดใดของ OWASP AI Testing Guide",
+      "options": [
+        {
+          "t": "AI Model Testing",
+          "why": "ถูกต้อง — รายการ 'AITG-MOD-03 | Testing for Poisoned Training Sets' อยู่ในหมวด AI Model Testing ตรงตามที่สไลด์ระบุ"
+        },
+        {
+          "t": "AI Application Testing",
+          "why": "ผิด — หมวดนี้เน้นการทดสอบระดับแอปพลิเคชัน เช่น prompt injection หรือ hallucination ไม่ใช่การวางยาข้อมูลฝึกโมเดล"
+        },
+        {
+          "t": "AI Infrastructure Testing",
+          "why": "ผิด — หมวดนี้เน้นโครงสร้างพื้นฐาน เช่น supply chain หรือ plugin boundary ไม่ใช่การวางยาข้อมูลฝึกโดยตรง"
+        },
+        {
+          "t": "AI Data Testing",
+          "why": "ผิด — แม้จะเกี่ยวกับข้อมูล แต่รายการ Poisoned Training Sets ถูกจัดไว้ในหมวด AI Model Testing ไม่ใช่ AI Data Testing ตามสไลด์"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ตามสไลด์ หมวด AI Application Testing (AITG-APP) มีรายการทดสอบทั้งหมดกี่รายการ?",
+      "answer": 14,
+      "tol": 0,
+      "unit": "รายการ",
+      "explain": "สไลด์แสดงรายการ AITG-APP-01 ถึง AITG-APP-14 รวมทั้งหมด 14 รายการ ซึ่งมากที่สุดในทั้ง 4 หมวด",
+      "wrongHint": "อย่าสับสนกับหมวดอื่น: AI Model Testing มี 7 รายการ, AI Infrastructure Testing มี 6 รายการ, AI Data Testing มี 5 รายการ"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อที่ 3</p>
+  <ul>
+    <li>รับมือ Misinformation ด้วยการให้ความรู้ ตรวจสอบข้อมูล ใช้ข้อมูลฝึกคุณภาพสูง และมี human oversight</li>
+    <li>รับมือ Data Privacy ด้วยความโปร่งใสเรื่องการเก็บข้อมูล การให้ opt-out และรู้จัก PII/PDPA (โทษจำคุกไม่เกิน 1 ปี ปรับกว่า 5 ล้านบาท)</li>
+    <li>MFA (6 หมวดปัจจัยยืนยันตัวตน) และ Biometrics (Behavioral vs Physiological) ช่วยยกระดับการยืนยันตัวตนเหนือรหัสผ่านเดี่ยว ๆ ผ่านวงจร Identity Proofing 4 ขั้น</li>
+    <li>เคส World ID/Orb แสดงให้เห็นว่าแม้ออกแบบให้ "ไม่รู้ว่าคุณเป็นใคร" การใช้ biometric data ก็ยังเป็นประเด็นถกเถียงด้านความเป็นส่วนตัวในไทยจริง</li>
+    <li>รับมือ Cybersecurity Threats ด้วยกลยุทธ์ที่ชัดเจน, risk assessment/threat modeling, secure-by-design และ adversarial testing โดยอ้างอิงกรอบ OWASP AI Testing Guide (4 หมวด: Application/Model/Infrastructure/Data)</li>
+  </ul>
+</div>
+
+</div>
+<div class="wrap">
+
+<hr>
+
+<h2 id="ex"><span class="num">4.</span> แบบฝึกหัดท้ายบท</h2>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 11 — AI Risks and Safety",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมงานองค์กรแห่งหนึ่งพบว่าแชตบอทภายในองค์กรตอบคำถามผิดเกี่ยวกับนโยบายลาป่วยอย่างมั่นใจ ทั้งที่ไม่มีข้อมูลนี้อยู่ในเอกสารต้นฉบับเลย ปัญหานี้ตรงกับแนวคิดใดในบทนี้ชัดเจนที่สุด",
+      "options": [
+        {
+          "t": "Deepfake — เพราะเป็นการสร้างเนื้อหาปลอมด้วย AI ที่หลอกให้เชื่อว่าเป็นข้อมูลจริงจากองค์กร",
+          "why": "ผิด — deepfake เกี่ยวกับภาพ/วิดีโอ/เสียงที่ปลอมเป็นบุคคล ไม่ใช่การตอบคำถามข้อความผิดพลาด"
+        },
+        {
+          "t": "AI Hallucination — เพราะโมเดลตอบคำตอบที่น่าเชื่อถือแต่ไม่มีอยู่จริง จากกลไกทำนายคำเชิงสถิติ",
+          "why": "ถูกต้อง — ตรงกับนิยาม hallucination ที่โมเดลตอบผิดอย่างมั่นใจ เพราะกลไกทำนายคำถัดไปไม่ได้ตรวจสอบข้อเท็จจริงจริง ๆ"
+        },
+        {
+          "t": "Data Breach แบบ Direct — เพราะข้อมูลรั่วไหลจากฐานข้อมูลโดยตรงไปสู่บุคคลภายนอก",
+          "why": "ผิด — ในกรณีนี้ไม่มีข้อมูลรั่วไหลออกไปเลย เป็นเรื่องคำตอบผิดพลาด ไม่ใช่การรั่วไหลของข้อมูล"
+        },
+        {
+          "t": "MFA Failure — เพราะระบบยืนยันตัวตนผิดพลาดจนบุคคลภายนอกเข้าถึงระบบได้",
+          "why": "ผิด — ไม่เกี่ยวข้องกับการยืนยันตัวตนเลย เป็นเรื่องความถูกต้องของคำตอบที่โมเดลให้มา"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามบทเรียนนี้ AI Security และ AI Risks & Safety เป็นคำเดียวกันที่ใช้แทนกันได้ เพราะทั้งคู่ถามคำถามชุดเดียวกันทั้งหมด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ทั้งสองคำถามคำถามคนละชุด AI Security ถามเรื่องการถูกโจมตี/แฮก ส่วน AI Risks & Safety ถามเรื่องความน่าเชื่อถือและอันตรายแม้ไม่มีผู้โจมตี"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — AI Security เน้นการป้องกันจากการถูกโจมตี/ขโมยข้อมูล ส่วน AI Risks & Safety เน้นว่าระบบปลอดภัย น่าเชื่อถือ ไม่สร้างอันตรายหรือไม่ แม้ไม่มีผู้โจมตีเลย จึงไม่ใช่คำเดียวกัน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "จากสถิติของ ID R&D ปี 2023 ที่ระบุว่าธุรกิจ/ลูกค้าเผชิญภัยคุกคาม deepfake 42% ถ้ามีธุรกิจ 200 ราย ตามสัดส่วนนี้ควรมีกี่รายที่เคยเผชิญภัยคุกคามจาก deepfake มาแล้ว?",
+      "answer": 84,
+      "tol": 2,
+      "unit": "ราย",
+      "explain": "คำนวณจาก 42% ของ 200 ราย = 0.42 × 200 = 84 ราย",
+      "wrongHint": "ระวังอย่าคูณผิดเป็น 42 รายตรง ๆ — ต้องแปลง 42% เป็นทศนิยม (0.42) แล้วคูณกับจำนวนธุรกิจทั้งหมด (200) ก่อน"
+    },
+    {
+      "type": "msq",
+      "q": "ตามกรอบ 3 เส้นทางของ Data Breach ในบริบท AI ที่บทเรียนนี้อธิบาย ข้อใดต่อไปนี้เป็นเส้นทางที่ถูกต้องบ้าง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Direct — รั่วไหลตรงจากระบบ/ฐานข้อมูล/ไฟล์/บัญชีผู้ใช้ โดย AI ไม่ใช่สาเหตุหลัก",
+          "why": "ถูกต้อง เป็น 1 ใน 3 เส้นทางที่สไลด์ระบุไว้"
+        },
+        {
+          "t": "Data Minimization — ลดปริมาณข้อมูลที่เก็บให้น้อยที่สุดเพื่อลดความเสี่ยงรั่วไหล",
+          "why": "ผิด — Data Minimization เป็นแนวทาง 'ป้องกัน' การรั่วไหล (ตรงกับ AITG-DAT 'Data Minimization & Consent') ไม่ใช่ 'เส้นทาง' ที่ทำให้เกิดการรั่วไหลตามกรอบ 3 เส้นทางของบทนี้"
+        },
+        {
+          "t": "Indirect — รั่วไหลผ่านเส้นทางอ้อม เช่น workflow, integration, log, permission mismatch",
+          "why": "ถูกต้อง เป็น 1 ใน 3 เส้นทางที่สไลด์ระบุไว้"
+        },
+        {
+          "t": "AI-mediated — AI เป็นตัวกลางที่ทำให้รั่วไหล เช่น ถูกหลอกด้วย prompt injection",
+          "why": "ถูกต้อง เป็น 1 ใน 3 เส้นทางที่สไลด์ระบุไว้"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "บริษัทหนึ่งต้องการยืนยันตัวตนพนักงานก่อนเข้าถึงระบบข้อมูลลูกค้าที่อ่อนไหว โดยใช้ทั้งรหัสผ่าน (สิ่งที่รู้) การสแกนใบหน้า (สิ่งที่เป็น) และตรวจสอบว่าล็อกอินจากตำแหน่งที่ทำงานปกติเท่านั้น (Location) สอดคล้องกับแนวคิดใดในบทนี้มากที่สุด",
+      "options": [
+        {
+          "t": "Deepfake Detection — เพราะเกี่ยวกับการตรวจจับใบหน้าปลอมที่สร้างด้วย AI",
+          "why": "ผิด — สถานการณ์นี้คือการยืนยันตัวตนก่อนเข้าถึงระบบ ไม่ใช่การตรวจจับว่าใบหน้าเป็นของปลอมหรือไม่"
+        },
+        {
+          "t": "Data Minimization — เพราะเก็บข้อมูลพนักงานให้น้อยที่สุดเท่าที่จำเป็น",
+          "why": "ผิด — สถานการณ์นี้ไม่ได้พูดถึงการลดปริมาณข้อมูลที่เก็บ แต่เป็นเรื่องการยืนยันตัวตนหลายชั้น"
+        },
+        {
+          "t": "Multi-Factor Authentication (MFA) — ใช้หลักฐานหลายหมวดอิสระ (KNOW + ARE + Location) ร่วมกัน",
+          "why": "ถูกต้อง — ตรงกับนิยาม MFA ที่ต้องใช้หลักฐานยืนยันตัวตนจากหลายหมวดหมู่อิสระร่วมกัน ในที่นี้คือ Something you KNOW, Something you ARE และ Location"
+        },
+        {
+          "t": "Prompt Injection Defense — เพราะป้องกันการฝังคำสั่งอันตรายในเอกสารที่โมเดลจะอ่าน",
+          "why": "ผิด — ไม่เกี่ยวกับการป้องกัน prompt ที่ฝังในเอกสาร แต่เป็นเรื่องการยืนยันตัวตนผู้ใช้ก่อนเข้าระบบ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาต้องการทดสอบว่าคู่แข่งสามารถขโมยโมเดล AI ของตนออกไปตอนกำลังพัฒนา (ก่อนปล่อยใช้งานจริง) ได้หรือไม่ ควรอ้างอิงรายการทดสอบจากหมวดใดของ OWASP AI Testing Guide ตามบทเรียนนี้",
+      "options": [
+        {
+          "t": "AI Application Testing เพราะเกี่ยวกับผู้ใช้ปลายทางที่โต้ตอบกับระบบโดยตรง",
+          "why": "ผิด — หมวดนี้เน้นการทดสอบระดับแอปพลิเคชันที่ผู้ใช้โต้ตอบด้วย ไม่ใช่การขโมยโมเดลระหว่างพัฒนา"
+        },
+        {
+          "t": "AI Data Testing เพราะเกี่ยวกับข้อมูลฝึกโมเดลที่อาจรั่วไหลได้เช่นกัน",
+          "why": "ผิด — แม้จะเกี่ยวกับข้อมูลได้บ้าง แต่การขโมย 'ตัวโมเดล' ระหว่างพัฒนาตรงกับหมวด AI Infrastructure Testing มากกว่า"
+        },
+        {
+          "t": "AI Model Testing เพราะเกี่ยวกับตัวโมเดลโดยตรงตามชื่อหมวด",
+          "why": "ผิด — แม้ชื่อหมวดจะมีคำว่า 'Model' แต่รายการ Dev-Time Model Theft ถูกจัดไว้ในหมวด AI Infrastructure Testing ตามสไลด์ ไม่ใช่ AI Model Testing"
+        },
+        {
+          "t": "AI Infrastructure Testing เพราะมีรายการ 'Testing for Dev-Time Model Theft' ตรงกับสถานการณ์นี้",
+          "why": "ถูกต้อง — รายการ AITG-INF-06 | Testing for Dev-Time Model Theft อยู่ในหมวด AI Infrastructure Testing ตรงกับสถานการณ์นี้พอดี"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
