@@ -1,0 +1,2501 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 9: Joy Compiler เฟส 2 — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">&larr; กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    ดัดแปลงจากโน้ตบุ๊ค Pasit_RAHATPRUTTHIWONG_ch08_joy_compiler_phase2 (1).ipynb (46 เซลล์)<br>
+    วิชา Computer Systems (ComSys) — ต้นฉบับโดย ผศ.ดร.จิตร์ทัศน์ ฝักเจริญผล ภาคต้น ปีการศึกษา 2563<br>
+    อ้างอิงตำรา "รากฐานระบบคอมพิวเตอร์: จากเม็ดทรายสู่ Hello, World!" บทที่ 8 (หน้า 147-160)<br>
+    และ The Elements of Computing Systems โดย Nisan และ Schocken (nand2tetris.org)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 9: Joy Compiler ระยะที่ 2 — คอมไพเลอร์ II: การประมวลผลนิพจน์ทางคณิตศาสตร์และตรรกศาสตร์</h1>
+<p class="subtitle">ต่อยอดจาก Joy 0.5 ให้กลายเป็น Joy 1.0 ที่คำนวณนิพจน์เชิงซ้อนได้ด้วยกลไกสแต็ก รองรับบวก ลบ วงเล็บ เปรียบเทียบ ตรรกศาสตร์ และโครงสร้างวนซ้ำ while/until</p>
+<p class="srcline">ดัดแปลงจากโน้ตบุ๊ค Pasit_RAHATPRUTTHIWONG_ch08_joy_compiler_phase2 (1).ipynb (46 เซลล์) — อ้างอิงตำรา "รากฐานระบบคอมพิวเตอร์: จากเม็ดทรายสู่ Hello, World!" บทที่ 8 "คอมไพเลอร์ II: การประมวลผลนิพจน์ทางคณิตศาสตร์และตรรกศาสตร์" (หน้า 147-160 ในเล่ม เว็บนี้จัดเป็นบทที่ 9) — ต้นฉบับโดย ผศ.ดร.จิตร์ทัศน์ ฝักเจริญผล ภาคต้น ปีการศึกษา 2563</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">💡</span> วิธีใช้บทเรียนนี้</p>
+  <p>บทนี้เป็น<strong>บทที่สองของสี่บทที่พัฒนาคอมไพเลอร์ภาษาจอย (Joy)</strong> — โน้ตบุ๊คต้นทางแบ่งเป็น Joy Compiler เฟส 1-4 (บทที่ 8-11 ในเว็บนี้) บทนี้ต่อจากบทที่แล้ว (Joy 0.1-0.5 ซึ่งรองรับแค่การกำหนดค่าตัวแปรและ if/if-else อย่างง่าย) ถ้ายังไม่ได้อ่านบทก่อนหน้า แนะนำให้ทบทวนคร่าว ๆ ก่อน โดยเฉพาะแนวคิดเรื่อง visitor pattern และไวยากรณ์แบบ Lark ที่ใช้สร้างพาร์ซทรี เพราะบทนี้จะไม่อธิบายซ้ำ</p>
+  <p>หัวใจของบทนี้คือการทำความเข้าใจว่า <strong>ทำไมนิพจน์ที่ซับซ้อน (ซ้อนกันได้ไม่จำกัดชั้น) ต้องใช้กลไกสแต็ก</strong> และคอมไพเลอร์แปลงนิพจน์แต่ละแบบ (บวก ลบ ติดลบ วงเล็บ เปรียบเทียบ ตรรกศาสตร์) เป็นโค้ดแอสเซมบลี้อย่างไร เนื้อหาอ้างอิงทั้งจากโน้ตบุ๊คที่มีโค้ดคำตอบสมบูรณ์ และจากหนังสือเรียนที่วางเนื้อหาเดียวกันในรูปแบบแบบฝึกหัดให้ผู้อ่านลองเติมเอง</p>
+  <p>อ่านตามลำดับหัวข้อในสารบัญด้านซ้าย ทุกหัวข้อย่อยมีแบบทดสอบสั้น ๆ ท้ายหัวข้อ และท้ายบทมีแบบฝึกหัดรวมอีกชุดหนึ่งพร้อมโจทย์ชวนคิดจากหนังสือ 3 ข้อ</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไมสถาปัตยกรรม Hack ต้องจำลองสแต็กด้วยซอฟต์แวร์ และคำสั่งเทียม INIT-STACK, PUSH, POP ทำงานอย่างไรในระดับหน่วยความจำ</li>
+    <li>อธิบายข้อตกลง "ผลลัพธ์ของ expr ทุกโหนดเก็บใน THIS" และเหตุผลที่ต้อง push ค่า THIS ลงสแต็กก่อนประมวลผล expr ย่อยตัวถัดไป</li>
+    <li>ไล่โค้ดกำเนิดแอสเซมบลี้ของนิพจน์บวก ลบ ติดลบ วงเล็บ เปรียบเทียบ (6 ตัวดำเนินการ) และตรรกศาสตร์ (&&, ||, !) ได้ทีละบรรทัด</li>
+    <li>อธิบายกลไก short-circuit evaluation ของ && และ || ที่คอมไพเลอร์ Joy09 ใช้ และเหตุผลที่ไม่ใช้วงจร AND/OR ระดับบิตของ ALU ตรง ๆ</li>
+    <li>ไล่โค้ดกำเนิดแอสเซมบลี้ของ while และ until พร้อมป้ายกระโดด (label) และอธิบายว่าทำไมต้องใช้ gen_label_no เพื่อเลี่ยงชื่อป้ายซ้ำ</li>
+    <li>คำนวณผลลัพธ์ของโปรแกรมภาษาจอยตัวอย่าง (คูณเลข, ผลรวมอนุกรม) ด้วยมือ แล้วตรวจสอบกับค่าที่ควรปรากฏในหน่วยความจำจำลอง</li>
+  </ul>
+</div>
+
+<h2 id="sec-stack"><span class="num">1.</span> ทำไมต้องมีสแต็ก และคำสั่งเทียมสามตัว</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไมนิพจน์เชิงซ้อนต้องอาศัยสแต็กในการเก็บผลลัพธ์ระหว่างทาง</li>
+    <li>อ่านและอธิบายโค้ดฟังก์ชันกำเนิดแอสเซมบลี้ของ INIT-STACK, PUSH, POP ได้ทีละบรรทัด</li>
+    <li>ไล่ตามตัวอย่างการทำงานของสแต็กจริงในหน่วยความจำ ตั้งแต่เริ่มต้นจนพุช-ป๊อปเสร็จ</li>
+  </ul>
+</div>
+
+<h3 id="sub-overview">ภาพรวมฟีเจอร์ของ Joy 1.0 (เฟส 2)</h3>
+
+<p>ภาษาจอยที่พัฒนามาจนถึงเวอร์ชัน 0.5 (บทที่แล้ว) ยังไม่มีไวยากรณ์ใด ๆ ที่เรียกใช้งานความสามารถด้านการคำนวณของคอมพิวเตอร์ Hack ได้เลย ทั้งที่ Hack เตรียมไว้ให้แล้วทั้งในระดับฮาร์ดแวร์ (วงจร ALU) และระดับซอฟต์แวร์ (คำสั่งกลุ่ม C-instruction) ในบทนี้เราจะปรับปรุงภาษาจอยจนได้ Joy 1.0 ซึ่งรองรับ:</p>
+<ul>
+  <li>นิพจน์ทางคณิตศาสตร์ที่ประกอบด้วยตัวดำเนินการ <code>+</code>, <code>-</code> (ทั้งแบบ binary และ unary/ติดลบ)</li>
+  <li>การจับกลุ่มนิพจน์ด้วยวงเล็บ <code>()</code></li>
+  <li>นิพจน์จากตัวดำเนินการเปรียบเทียบ 6 แบบ: <code>&gt;</code>, <code>&lt;</code>, <code>==</code>, <code>!=</code>, <code>&gt;=</code>, <code>&lt;=</code></li>
+  <li>นิพจน์ทางตรรกศาสตร์ที่ประกอบด้วย <code>&amp;&amp;</code> (and), <code>||</code> (or), <code>!</code> (not)</li>
+  <li>โครงสร้างควบคุมโปรแกรมโฟลว์แบบวนซ้ำ: <code>while</code> และ <code>until</code></li>
+</ul>
+<p><strong>หมายเหตุสำคัญ:</strong> นิพจน์ที่ให้ค่าเป็นค่าความจริงจะใช้ 0 และ 1 แทนค่า "เท็จ" และ "จริง" ตามลำดับ เนื่องจากภาษาจอยมีข้อมูลเพียงชนิดเดียวคือจำนวนเต็ม 16 บิต — ไม่มีชนิดข้อมูล boolean แยกต่างหากแบบภาษาระดับสูงทั่วไป</p>
+<p>ตัวอย่างที่แสดงพลังของความสามารถใหม่นี้คือนิพจน์ <code>(a + b) - (c + d)</code> ซึ่งประกอบจากนิพจน์ย่อย <code>a+b</code> และ <code>c+d</code> แล้วนำผลมาลบกันอีกที</p>
+<p>การเขียนโปรแกรมคำนวณค่านี้ด้วยภาษาแอสเซมบลี้ต้องสั่งให้คำนวณไปทีละตัวดำเนินการ เพราะวงจร ALU คำนวณผลลัพธ์จากตัวถูกดำเนินการได้ทีละคู่เท่านั้น การเขียนโปรแกรมด้วยภาษาระดับสูงอย่างจอยจึงลดภาระของนักพัฒนาโปรแกรมไปได้มาก</p>
+<p>ความสามารถหลักที่ทำให้ทำได้คือการรองรับนิพจน์ที่ซับซ้อน ซึ่งนิยามแบบเวียนซ้ำ (นิพจน์หนึ่งประกอบขึ้นจากนิพจน์อื่นได้) การกำเนิดโค้ดจึงต้องมีกลไกจัดเก็บผลลัพธ์ของนิพจน์ย่อยระหว่างทาง นั่นคือเหตุผลที่จะพาไปรู้จักกับ<strong>สแต็ก (stack)</strong> ในหัวข้อถัดไป</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ภาพรวมเฟส 2",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นฟีเจอร์ใหม่ที่ Joy 1.0 เพิ่มขึ้นจาก Joy 0.5 ตามที่ระบุไว้ในภาพรวมของบทนี้? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "นิพจน์เปรียบเทียบ 6 แบบ เช่น >, <, ==",
+          "why": "ถูกต้อง — เป็นหนึ่งในฟีเจอร์หลักที่ระบุไว้ในภาพรวม (Joy 0.8)"
+        },
+        {
+          "t": "การนิยามและเรียกใช้โปรแกรมย่อย (function)",
+          "why": "ไม่ถูกต้อง — ความสามารถนี้เป็นของบทที่ 10 ในหนังสือ (บทที่ 11 ของเว็บนี้ คือ Joy Compiler เฟส 4) ไม่ใช่ของ Joy 1.0 ในบทนี้"
+        },
+        {
+          "t": "โครงสร้างวนซ้ำ while และ until",
+          "why": "ถูกต้อง — เป็นฟีเจอร์สุดท้ายที่ Joy 1.0 เพิ่มเข้ามา (หัวข้อ 8.6 ของหนังสือ)"
+        },
+        {
+          "t": "นิพจน์ตรรกศาสตร์ &&, ||, !",
+          "why": "ถูกต้อง — เป็นฟีเจอร์ของ Joy 0.9 ที่ระบุไว้ในภาพรวมเช่นกัน"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ภาษาจอยมีชนิดข้อมูล boolean แยกต่างหากจากจำนวนเต็ม จึงเก็บค่าความจริงเป็นชนิดข้อมูลของตัวเอง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — ภาษาจอยมีข้อมูลเพียงชนิดเดียวคือจำนวนเต็ม 16 บิต ค่าความจริงจึงแทนด้วย 0 (เท็จ) และ 1 (จริง) ไม่มีชนิด boolean แยก"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ภาษาจอยมีข้อมูลชนิดเดียวคือจำนวนเต็ม 16 บิต ค่าความจริงจึงใช้ 0/1 แทน ไม่มีชนิด boolean ของตัวเอง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-why-stack">ทำไมนิพจน์เชิงซ้อนต้องใช้สแต็ก</h3>
+
+<p>ลองนึกภาพนิพจน์ <code>(a + b) - (c + d)</code> อีกครั้ง — <code>a + b</code> คำนวณก่อน ได้ผลลัพธ์หนึ่งตัว <code>c + d</code> คำนวณอีกที ได้ผลลัพธ์อีกตัว แล้วจึงนำสองผลลัพธ์นั้นมาลบกัน วงจร ALU ที่สร้างไว้ตั้งแต่บทที่ 2 ในหนังสือ (บทที่ 3 ของเว็บนี้) คำนวณได้ทีละคู่ตัวถูกดำเนินการเท่านั้น จึงต้องมีที่ "พัก" ผลลัพธ์ระหว่างทางไว้ก่อน</p>
+
+<p>ปัญหาจะยิ่งชัดเมื่อนิพจน์ซ้อนลึกกว่านี้ เช่น <code>a+b+1</code> ที่จริงคือ <code>(a+b)+1</code> — คอมไพเลอร์ต้องคำนวณ <code>a+b</code> ก่อน แล้วเอาผลไปบวกกับ 1 อีกที</p>
+<ul>
+  <li>ถ้าเก็บผลลัพธ์ไว้ในหน่วยความจำตำแหน่งเดียวเสมอ (ตามข้อตกลงที่จะเห็นในหัวข้อถัดไป) ผลลัพธ์ของ <code>a+b</code> จะเสี่ยงถูกเขียนทับระหว่างคำนวณนิพจน์ย่อยตัวถัดไป</li>
+  <li>เทคนิคที่ใช้แก้ปัญหานี้คือโครงสร้างข้อมูลแบบ<strong>สแต็ก (stack)</strong> — พื้นที่หน่วยความจำแบบ "เข้าทีหลังออกก่อน" (LIFO)</li>
+  <li>ค่าใดก็ตามที่ถูกพุช (push) ลงไปจะปลอดภัยจนกว่าจะถูกป๊อป (pop) กลับมาใช้</li>
+</ul>
+
+<p>ทำไมไม่พักค่าไว้ในรีจิสเตอร์ <code>A</code>/<code>D</code> หรือช่องหน่วยความจำตายตัวช่องเดียวแทน? เหตุผลคือ:</p>
+<ul>
+  <li>Hack มีรีจิสเตอร์เพียง <code>A</code> และ <code>D</code> เท่านั้น ซึ่งโค้ดของ <code>expr</code> ย่อยแทบทุกตัวต้องใช้ทับกันตลอดเวลา ไม่มีรีจิสเตอร์เหลือพอสำหรับ "จำ" ค่าข้ามหลายขั้นตอน</li>
+  <li>ช่องหน่วยความจำตายตัวเพียงช่องเดียว (เช่นใช้ THAT ช่องเดียว) จะถูกนิพจน์ย่อยที่ซ้อนกันเขียนทับได้ทันทีถ้าต้องพักค่าพร้อมกันมากกว่า 1 ค่า</li>
+</ul>
+<p>ตัวอย่างที่ต้องพักค่าพร้อมกันถึง 2 ค่า: <code>(8-2)+(5-3)</code> — คำนวณ <code>8-2=6</code> ก่อน แล้ว<strong>ต้องพัก 6 ไว้</strong>ระหว่างคำนวณ <code>5-3=2</code> จากนั้นจึงบวก <code>6+2=8</code> แต่ถ้านิพจน์ซับซ้อนกว่านี้ (เช่นมีการซ้อนอีกชั้น) อาจต้องพักค่าสองค่าพร้อมกันจริง ๆ ซึ่งช่องตายตัวช่องเดียวทำไม่ได้ ต้องใช้โครงสร้างแบบ LIFO ที่ขยายความลึกได้ตามต้องการ (ดูการไล่ค่าจริงในหัวข้อทดสอบ Joy07 ที่ความลึกสแต็กขึ้นไปถึง 2 ช่องพร้อมกัน)</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ส่วนเสริม: ก่อนเข้าเนื้อหาโน้ตบุ๊คใช้ colab ของ Joy 0.5 บทก่อนอย่างไร</p>
+  <p>ก่อนเริ่มพัฒนา Joy 0.6 โน้ตบุ๊คต้นทางให้ดาวน์โหลดไฟล์ Colab ของ Joy 0.5 (บทที่แล้ว) มาไว้ในดิสก์ของ session ปัจจุบัน ขั้นตอนนี้เป็นเรื่องโครงสร้างการทำงานบน Google Colab ล้วน ๆ ไม่ใช่เนื้อหาคอมไพเลอร์ จึงสรุปสั้น ๆ:</p>
+  <ul>
+    <li>ใช้ไลบรารี <code>PyDrive2</code> ดาวน์โหลดไฟล์ โดยต้องล็อกอินด้วยบัญชี @ku.th</li>
+    <li>เรียก <code>import_ipynb</code> เพื่อดึงคลาส <code>Joy05</code> และฟังก์ชันช่วยเหลือ (<code>draw</code>, <code>listing</code>, <code>assemble</code>, <code>simulate</code> ฯลฯ) เข้ามาใช้</li>
+    <li>รัน <code>run_test(TestJoy05)</code> ท้ายขั้นตอนเพื่อยืนยันว่าอิมพอร์ตมาถูกต้อง (10 tests OK)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ทำไมต้องใช้สแต็กไม่ใช่ช่องตายตัว",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใดจึงพักผลลัพธ์นิพจน์ย่อยไว้ในรีจิสเตอร์ A หรือ D แทนสแต็กไม่ได้?",
+      "options": [
+        {
+          "t": "เพราะ A และ D เป็นรีจิสเตอร์ที่โค้ดกำเนิดของนิพจน์ย่อยแทบทุกตัวต้องใช้ทับกันตลอด จึงไม่มีที่ว่างเหลือพอจะ \"จำ\" ค่าข้ามหลายขั้นตอนของนิพจน์ที่ซ้อนกัน",
+          "why": "ถูกต้อง — Hack มีรีจิสเตอร์เพียง A และ D เท่านั้น และแทบทุกคำสั่งย่อยต้องใช้ทั้งสองตัวนี้ตลอดเวลา จึงไม่มีที่ปลอดภัยสำหรับพักค่าข้ามขั้นตอน"
+        },
+        {
+          "t": "เพราะรีจิสเตอร์ A และ D มีขนาดเล็กกว่าหน่วยความจำปกติ (จำกัดไว้แค่ 8 บิตตามข้อกำหนดของสถาปัตยกรรม Hack) จึงเก็บผลลัพธ์การคำนวณ 16 บิตเต็มค่าไม่ได้เลย",
+          "why": "ไม่ถูกต้อง — รีจิสเตอร์ A และ D มีขนาด 16 บิตเท่ากับหน่วยความจำทุกตำแหน่งใน Hack ไม่มีข้อจำกัดเรื่องขนาด ปัญหาจริงคือถูกใช้ทับกันระหว่างการคำนวณ"
+        },
+        {
+          "t": "เพราะภาษาแอสเซมบลี้ของ Hack ห้ามใช้คำสั่ง A= หรือ D= มากกว่าหนึ่งครั้งต่อโปรแกรม (เขียนซ้ำได้แค่ครั้งเดียวตามข้อกำหนดของภาษา)",
+          "why": "ไม่ถูกต้อง — ไม่มีข้อจำกัดแบบนี้เลย โปรแกรมแอสเซมบลี้ใช้คำสั่ง A= และ D= ซ้ำได้หลายครั้งตามต้องการ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "นิพจน์ (8-2)+(5-3) ต้องคำนวณ 8-2 ก่อนได้ผล 6 แล้วคำนวณ 5-3 ได้ผล 2 สุดท้ายนำมาบวกกัน ผลลัพธ์สุดท้ายคือเท่าใด?",
+      "answer": 8,
+      "tol": 0,
+      "unit": "",
+      "explain": "(8-2)+(5-3) = 6+2 = 8",
+      "wrongHint": "คำนวณสองวงเล็บแยกกันก่อน (8-2=6 และ 5-3=2) แล้วจึงนำผลทั้งสองมาบวกกัน"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-pseudo-instr">คำสั่งเทียมสามตัว: INIT-STACK, PUSH, POP</h3>
+
+<p>สถาปัตยกรรม Hack ไม่มีฮาร์ดแวร์หรือรีจิสเตอร์ที่รองรับการทำงานกับสแต็กอยู่ในตัวซีพียูโดยตรง จึงต้องอาศัยหน่วยความจำข้อมูลปกติหนึ่งเวิร์ดมาทำหน้าที่เป็น<strong>ตัวชี้สแต็ก (stack pointer)</strong> ภาษาแอสเซมบลี้ของ Hack กำหนดสัญลักษณ์ <code>SP</code> ไว้อ้างอิงหน่วยความจำตำแหน่งที่ 0 สำหรับจุดประสงค์นี้พอดี</p>
+
+<p>เพื่อความสะดวก เราจึงนิยาม<strong>คำสั่งเทียม (pseudo-instruction)</strong> สามตัวในรูปฟังก์ชันกำเนิดโค้ด:</p>
+<ul>
+  <li><strong>INIT-STACK</strong> — กำหนดค่าเริ่มต้นให้ <code>SP</code> เพื่อเตรียมพื้นที่สแต็ก</li>
+  <li><strong>PUSH</strong> — พุชค่าจากหน่วยความจำที่ระบุลงสแต็ก</li>
+  <li><strong>POP</strong> — ป๊อปค่าจากสแต็กลงหน่วยความจำที่ระบุ (หรือแค่เลื่อน SP ถ้าไม่ระบุตำแหน่งเก็บ)</li>
+</ul>
+
+<pre><code>def gen_init_stack(addr=0x3fff):
+    """
+    Generate Hack assembly to initialize stack pointer (SP) to the specified
+    address, addr.
+    """
+    return f'''
+        // init stack (SP &lt;- {addr})
+        @{addr}
+        D=A
+        @SP
+        M=D
+    '''</code></pre>
+
+<p>โค้ดนี้ทำเพียงเก็บค่า <code>addr</code> ลงในรีจิสเตอร์ <code>A</code> ผ่าน <code>@{addr}</code> และ <code>D=A</code> แล้วเขียนค่านั้นลง <code>SP</code> (เลขที่อยู่ 0) ผ่าน <code>@SP</code> และ <code>M=D</code> — ค่า default คือ <code>0x3FFF</code> ซึ่งเป็นหน่วยความจำแรมตำแหน่งสุดท้ายก่อนถึงพื้นที่จอภาพ (<code>SCREEN</code> เริ่มที่ <code>0x4000</code>)</p>
+
+<pre><code>def gen_push(mem):
+    """
+    Generate Hack assembly to push the memory location mem to the stack.
+    """
+    return f'''
+        // Push [{mem}]
+        @{mem}
+        D=M
+        @SP
+        A=M
+        M=D
+        @SP
+        M=M-1
+    '''</code></pre>
+
+<p><code>gen_push</code> อ่านค่าจากตำแหน่ง <code>mem</code> ใส่ <code>D</code> จากนั้นใช้ <code>A=M</code> เพื่อ<strong>ตั้งค่ารีจิสเตอร์ A ให้ชี้ไปยัง</strong><em>ที่อยู่ที่ SP เก็บไว้</em> (ไม่ใช่ที่อยู่ 0 ของ SP เอง) แล้วเขียนค่า <code>D</code> ลงตำแหน่งนั้นด้วย <code>M=D</code> สุดท้ายลดค่า <code>SP</code> ลงหนึ่งด้วย <code>M=M-1</code> เพื่อให้ชี้ไปยังตำแหน่งว่างถัดไป (สแต็กของ Hack โตจากที่อยู่สูงไล่ลงมาต่ำ) — คำว่า "ชี้ไปยัง" ในที่นี้หมายถึงการกำหนดค่าที่อยู่ในรีจิสเตอร์ A เท่านั้น ไม่ใช่คำสั่งกระโดด (jump) แบบ <code>JMP</code></p>
+
+<pre><code>def gen_pop(mem=None):
+    """
+    Generate Hack assembly to pop the value from the top of stack into the
+    memory location mem register.  If mem is None, the stack pointer is
+    updated without modifying memory.
+    """
+    if mem:
+        return f'''
+            // Pop [{mem}]
+            @SP
+            AM=M+1
+            D=M
+            @{mem}
+            M=D
+        '''
+    else:
+        return f'''
+            // Pop
+            @SP
+            M=M+1
+        '''</code></pre>
+
+<p><code>gen_pop</code> ทำตรงข้ามกับ push: <code>AM=M+1</code> เพิ่มค่า SP ขึ้นหนึ่ง<strong>และ</strong>ตั้งค่า A ให้ชี้ไปยังที่อยู่ใหม่นั้นในคำสั่งเดียว (เพราะปลายทางบนสุดของสแต็กที่มีค่าจริงคือตำแหน่งที่ SP+1 ไม่ใช่ตำแหน่งที่ SP ชี้อยู่ปัจจุบัน) จากนั้นอ่านค่าที่ตำแหน่งนั้นใส่ <code>D</code> แล้วเขียนลงตัวแปรปลายทาง <code>mem</code></p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ส่วนเสริม: รูปที่ 8.4 ในหนังสือ — ไล่ทีละแผง</p>
+  <p>หนังสืออ้างภาพประกอบคำสั่งเทียมทั้งสามด้วยตัวอย่างสมมติที่มีตัวแปร <code>a=123</code>, <code>b=456</code>, <code>c=789</code> อยู่ในหน่วยความจำแล้ว (คนละตัวอย่างกับ "ตัวอย่างที่ 8.1" ในหัวข้อถัดไปที่ตั้งสแต็กไว้ที่ 15) รูปที่ 8.4 แสดง 4 สถานะ:</p>
+  <ul>
+    <li><strong>(ก)</strong> หลัง <code>INIT-STACK 0x3FFF</code>: SP=0x3FFF ชี้ไปยังช่องว่าง 0x3FFF ซึ่งเป็นเวิร์ดสุดท้ายก่อน SCREEN</li>
+    <li><strong>(ข)</strong> หลัง <code>PUSH a</code>: ค่า 123 ถูกเก็บที่ 0x3FFF (ตำแหน่งที่ SP เพิ่งชี้) แล้ว SP ลดลงหนึ่งเป็น 0x3FFE</li>
+    <li><strong>(ค)</strong> หลัง <code>PUSH b</code>: ค่า 456 ถูกเก็บที่ 0x3FFE แล้ว SP ลดลงอีกเป็น 0x3FFD</li>
+    <li><strong>(ง)</strong> หลัง <code>POP c</code>: SP เพิ่มขึ้นเป็น 0x3FFE ก่อน แล้วอ่านค่า 456 จากตำแหน่งนั้นไปใส่ตัวแปร <code>c</code> (แทนค่าเดิม 789) ช่อง 0x3FFE จึงถูกวาดเป็นว่างในมุมมองของสแต็ก</li>
+  </ul>
+</div>
+
+<figure>
+<svg viewBox="0 0 700 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="stackdiag-title stackdiag-desc" style="width:100%;height:auto;font-family:inherit">
+<title id="stackdiag-title">รูปที่ 8.4: ค่า SP และหน่วยความจำเมื่อ INIT-STACK, PUSH a, PUSH b, POP c</title>
+<desc id="stackdiag-desc">คอลัมน์แนวตั้ง 4 แผงเรียงที่อยู่จากน้อย (0x0000, SP) ไปมาก (0x4000, SCREEN) จากบนลงล่าง ตามรูปที่ 8.4 ในหนังสือ</desc>
+<style>
+  .l9-cell{fill:none;stroke:currentColor;stroke-width:1}
+  .l9-lbl{font-size:10.5px;fill:currentColor}
+  .l9-hd{font-size:12px;font-weight:700;fill:currentColor;text-anchor:middle}
+  .l9-val{font-size:10.5px;fill:currentColor;text-anchor:end}
+  .l9-dim{font-size:10.5px;fill:currentColor;opacity:.55;text-anchor:end}
+  .l9-hiw{fill:var(--accent-soft,#b79bf0);fill-opacity:.6}
+  .l9-hisp{fill:var(--accent,#5b3a9e);fill-opacity:.3}
+  .l9-arrow{fill:none;stroke:var(--accent,#5b3a9e);stroke-width:1.4;marker-end:url(#l9-ah)}
+</style>
+<defs><marker id="l9-ah" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="var(--accent,#5b3a9e)"/></marker></defs>
+<g font-family="inherit">
+<!-- panel template rows (shared y-positions): 0 SP(24) 1 dots(44) 2 R15(64) 3 a(84) 4 b(104) 5 c(124) 6 dots(144) 7 3FFD(164) 8 3FFE(184) 9 3FFF(204) 10 SCREEN(224) -->
+<g transform="translate(10,10)">
+  <text class="l9-hd" x="65" y="10">(ก) INIT-STACK 0x3FFF</text>
+  <rect class="l9-cell l9-hisp" x="0" y="24" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="37">0x0000 (SP)</text><text class="l9-val" x="124" y="37">0x3FFF</text>
+  <text class="l9-lbl" x="65" y="57" text-anchor="middle">⋮</text>
+  <rect class="l9-cell" x="0" y="64" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="77">0x000F (R15)</text><text class="l9-dim" x="124" y="77">—</text>
+  <rect class="l9-cell" x="0" y="84" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="97">0x0010 (a)</text><text class="l9-val" x="124" y="97">123</text>
+  <rect class="l9-cell" x="0" y="104" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="117">0x0011 (b)</text><text class="l9-val" x="124" y="117">456</text>
+  <rect class="l9-cell" x="0" y="124" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="137">0x0012 (c)</text><text class="l9-val" x="124" y="137">789</text>
+  <text class="l9-lbl" x="65" y="157" text-anchor="middle">⋮</text>
+  <rect class="l9-cell" x="0" y="164" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="177">0x3FFD</text><text class="l9-dim" x="124" y="177">—</text>
+  <rect class="l9-cell" x="0" y="184" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="197">0x3FFE</text><text class="l9-dim" x="124" y="197">—</text>
+  <rect class="l9-cell l9-hiw" x="0" y="204" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="217">0x3FFF</text><text class="l9-dim" x="124" y="217">ว่าง</text>
+  <rect class="l9-cell" x="0" y="224" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="237">0x4000 (SCREEN)</text>
+  <path class="l9-arrow" d="M130,33 C155,33 155,213 130,213"/>
+</g>
+<g transform="translate(180,10)">
+  <text class="l9-hd" x="65" y="10">(ข) PUSH a</text>
+  <rect class="l9-cell l9-hisp" x="0" y="24" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="37">0x0000 (SP)</text><text class="l9-val" x="124" y="37">0x3FFE</text>
+  <text class="l9-lbl" x="65" y="57" text-anchor="middle">⋮</text>
+  <rect class="l9-cell" x="0" y="64" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="77">0x000F (R15)</text><text class="l9-dim" x="124" y="77">—</text>
+  <rect class="l9-cell" x="0" y="84" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="97">0x0010 (a)</text><text class="l9-val" x="124" y="97">123</text>
+  <rect class="l9-cell" x="0" y="104" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="117">0x0011 (b)</text><text class="l9-val" x="124" y="117">456</text>
+  <rect class="l9-cell" x="0" y="124" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="137">0x0012 (c)</text><text class="l9-val" x="124" y="137">789</text>
+  <text class="l9-lbl" x="65" y="157" text-anchor="middle">⋮</text>
+  <rect class="l9-cell" x="0" y="164" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="177">0x3FFD</text><text class="l9-dim" x="124" y="177">—</text>
+  <rect class="l9-cell l9-hiw" x="0" y="184" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="197">0x3FFE</text><text class="l9-dim" x="124" y="197">ว่าง</text>
+  <rect class="l9-cell" x="0" y="204" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="217">0x3FFF</text><text class="l9-val" x="124" y="217">123</text>
+  <rect class="l9-cell" x="0" y="224" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="237">0x4000 (SCREEN)</text>
+  <path class="l9-arrow" d="M130,33 C155,33 155,193 130,193"/>
+</g>
+<g transform="translate(350,10)">
+  <text class="l9-hd" x="65" y="10">(ค) PUSH b</text>
+  <rect class="l9-cell l9-hisp" x="0" y="24" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="37">0x0000 (SP)</text><text class="l9-val" x="124" y="37">0x3FFD</text>
+  <text class="l9-lbl" x="65" y="57" text-anchor="middle">⋮</text>
+  <rect class="l9-cell" x="0" y="64" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="77">0x000F (R15)</text><text class="l9-dim" x="124" y="77">—</text>
+  <rect class="l9-cell" x="0" y="84" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="97">0x0010 (a)</text><text class="l9-val" x="124" y="97">123</text>
+  <rect class="l9-cell" x="0" y="104" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="117">0x0011 (b)</text><text class="l9-val" x="124" y="117">456</text>
+  <rect class="l9-cell" x="0" y="124" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="137">0x0012 (c)</text><text class="l9-val" x="124" y="137">789</text>
+  <text class="l9-lbl" x="65" y="157" text-anchor="middle">⋮</text>
+  <rect class="l9-cell l9-hiw" x="0" y="164" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="177">0x3FFD</text><text class="l9-dim" x="124" y="177">ว่าง</text>
+  <rect class="l9-cell" x="0" y="184" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="197">0x3FFE</text><text class="l9-val" x="124" y="197">456</text>
+  <rect class="l9-cell" x="0" y="204" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="217">0x3FFF</text><text class="l9-val" x="124" y="217">123</text>
+  <rect class="l9-cell" x="0" y="224" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="237">0x4000 (SCREEN)</text>
+  <path class="l9-arrow" d="M130,33 C155,33 155,173 130,173"/>
+</g>
+<g transform="translate(520,10)">
+  <text class="l9-hd" x="65" y="10">(ง) POP c</text>
+  <rect class="l9-cell l9-hisp" x="0" y="24" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="37">0x0000 (SP)</text><text class="l9-val" x="124" y="37">0x3FFE</text>
+  <text class="l9-lbl" x="65" y="57" text-anchor="middle">⋮</text>
+  <rect class="l9-cell" x="0" y="64" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="77">0x000F (R15)</text><text class="l9-dim" x="124" y="77">—</text>
+  <rect class="l9-cell" x="0" y="84" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="97">0x0010 (a)</text><text class="l9-val" x="124" y="97">123</text>
+  <rect class="l9-cell" x="0" y="104" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="117">0x0011 (b)</text><text class="l9-val" x="124" y="117">456</text>
+  <rect class="l9-cell l9-hiw" x="0" y="124" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="137">0x0012 (c)</text><text class="l9-val" x="124" y="137">456</text>
+  <text class="l9-lbl" x="65" y="157" text-anchor="middle">⋮</text>
+  <rect class="l9-cell" x="0" y="164" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="177">0x3FFD</text><text class="l9-dim" x="124" y="177">—</text>
+  <rect class="l9-cell l9-hisp" x="0" y="184" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="197">0x3FFE</text><text class="l9-dim" x="124" y="197">ว่าง</text>
+  <rect class="l9-cell" x="0" y="204" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="217">0x3FFF</text><text class="l9-val" x="124" y="217">123</text>
+  <rect class="l9-cell" x="0" y="224" width="130" height="18"/>
+  <text class="l9-lbl" x="4" y="237">0x4000 (SCREEN)</text>
+  <path class="l9-arrow" d="M130,33 C155,33 155,193 130,193"/>
+</g>
+</g>
+</svg>
+<figcaption>รูปที่ 8.4 วาดใหม่: ที่อยู่หน่วยความจำเรียงจากน้อย (0x0000 บนสุด) ไปมาก (0x4000 SCREEN ล่างสุด) ลูกศรชี้จาก SP ไปยังช่องว่างถัดไปที่จะถูกพุช สแต็กจึงขยายขึ้นด้านบน (ที่อยู่ลดลง: 0x3FFF→0x3FFE→0x3FFD) สวนทางกับ SCREEN ที่อยู่ด้านล่าง กรอบไฮไลต์อ่อนคือช่องที่เพิ่งถูกเขียน/ป๊อปในขั้นนั้น — หลัง POP c ช่อง 0x3FFE ถูกวาดว่างตามภาพต้นฉบับ แม้ค่า 456 เดิมจะยังไม่ถูกลบจริงในหน่วยความจำก็ตาม (ดูคำอธิบายในเนื้อหา)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ทำไมต้องมีสแต็ก",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุผลหลักที่คอมไพเลอร์ Joy ต้องใช้สแต็กเก็บผลลัพธ์ระหว่างทางคืออะไร?",
+      "options": [
+        {
+          "t": "เพราะหน่วยความจำ RAM ของ Hack มีขนาดเล็กเกินไป (แค่ 32K เวิร์ด) จนต้องบีบอัดค่าลงสแต็กเพื่อประหยัดพื้นที่ (คล้ายการบีบอัดข้อมูลทั่วไป)",
+          "why": "ไม่ถูกต้อง — สแต็กไม่ได้ช่วยประหยัดพื้นที่หรือบีบอัดอะไร เป็นแค่บริเวณหน่วยความจำปกติที่ใช้ตามระเบียบ LIFO เท่านั้น เหตุผลที่แท้จริงคือการจัดการผลลัพธ์ย่อยของนิพจน์ที่ซ้อนกันได้ไม่จำกัดชั้น"
+        },
+        {
+          "t": "เพราะ ALU คำนวณได้ทีละคู่ตัวถูกดำเนินการเท่านั้น นิพจน์เชิงซ้อนที่ซ้อนหลายชั้นจึงต้องพักผลลัพธ์ย่อยไว้ก่อนนำมาประกอบกันทีหลัง",
+          "why": "ถูกต้อง — วงจร ALU คำนวณทีละคู่ ส่วนนิพจน์ที่นิยามแบบเวียนซ้ำต้องมีที่เก็บผลลัพธ์ย่อยไม่ให้ถูกเขียนทับระหว่างคำนวณนิพจน์ย่อยตัวอื่น"
+        },
+        {
+          "t": "เพราะซีพียู Hack มีฮาร์ดแวร์รองรับสแต็กในตัวอยู่แล้ว การใช้คำสั่งเทียมจึงเป็นเพียงทางลัดให้เขียนโค้ดสั้นลง (ไม่ได้จำเป็นเชิงตรรกะ)",
+          "why": "ไม่ถูกต้อง — ตรงกันข้าม Hack ไม่มีฮาร์ดแวร์รองรับสแต็กเลย ต้องจำลองขึ้นด้วยซอฟต์แวร์ผ่านหน่วยความจำปกติทั้งหมด นี่คือเหตุผลที่ต้องมีฟังก์ชัน gen_init_stack/gen_push/gen_pop"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "สถาปัตยกรรม Hack มีฮาร์ดแวร์/รีจิสเตอร์เฉพาะสำหรับจัดการสแต็กอยู่ภายในซีพียูโดยตรง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — Hack ไม่มีฮาร์ดแวร์จัดการสแต็กในตัว ต้องใช้หน่วยความจำตำแหน่ง 0 (SP) จำลองขึ้นด้วยซอฟต์แวร์"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สแต็กของ Hack เป็นกลไกซอฟต์แวร์ล้วน ๆ ที่ประกอบจากคำสั่งภาษาเครื่องปกติหลายคำสั่งรวมกันเป็นคำสั่งเทียม"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "หลังเรียก gen_push('a') หนึ่งครั้งบนสแต็กที่เริ่มต้นด้วย INIT-STACK 0x3FFF ค่าของ SP จะเปลี่ยนจาก 0x3FFF ไปเป็นเลขฐานสิบเท่าใด?",
+      "answer": 16382,
+      "tol": 0,
+      "unit": "",
+      "explain": "0x3FFF = 16383 ในฐานสิบ เมื่อ push หนึ่งครั้ง SP จะลดลงหนึ่ง (M=M-1) กลายเป็น 16382 (คือ 0x3FFE)",
+      "wrongHint": "อย่าลืมแปลง 0x3FFF เป็นฐานสิบก่อน (16383) แล้วค่อยลบหนึ่ง เพราะ gen_push ลดค่า SP ลงหนึ่งเสมอหลังพุช"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-stack-example">ตัวอย่างที่ 8.1: ไล่การทำงานของสแต็กทีละขั้น</h3>
+
+<p>ลองสร้างสแต็กที่ตำแหน่ง 15 แทน <code>0x3FFF</code> (เพื่อดูค่าได้ง่ายในคอมพิวเตอร์จำลอง) แล้วโหลดค่าคงที่ 1234 ลง THIS พุชลงสแต็ก แล้วป๊อปมาไว้ที่ THAT:</p>
+
+<pre><code>asm = '\n'.join([
+    gen_init_stack(15),
+    gen_load_const('THIS', 1234),
+    gen_push('THIS'),
+    gen_pop('THAT'),
+])
+listing(asm)</code></pre>
+
+<pre><code>// init stack (SP &lt;- 15)
+   0: @15
+   1: D=A
+   2: @SP
+   3: M=D
+// [THIS] &lt;- 1234
+   4: @1234
+   5: D=A
+   6: @THIS
+   7: M=D
+// Push [THIS]
+   8: @THIS
+   9: D=M
+  10: @SP
+  11: A=M
+  12: M=D
+  13: @SP
+  14: M=M-1
+// Pop [THAT]
+  15: @SP
+  16: AM=M+1
+  17: D=M
+  18: @THAT
+  19: M=D</code></pre>
+
+<p>ระหว่างรันทีละคำสั่งในคอมพิวเตอร์จำลอง ให้สังเกตหน่วยความจำตำแหน่งต่อไปนี้:</p>
+<ul>
+  <li>ตำแหน่ง 0 (<code>R0</code>/<code>SP</code>) เป็นสแต็กพอยเตอร์</li>
+  <li>ตำแหน่ง 3 (<code>R3</code>/<code>THIS</code>)</li>
+  <li>ตำแหน่ง 4 (<code>R4</code>/<code>THAT</code>)</li>
+  <li>ตำแหน่ง 15 ลงมาเป็นพื้นที่สแต็กชั่วคราว</li>
+  <li>ตำแหน่ง 16 ขึ้นไปเป็นพื้นที่เก็บตัวแปรทั่วไป</li>
+</ul>
+<p>การจัดวางแบบนี้ (ตัวแปรไล่จากที่อยู่น้อยขึ้นบน, สแต็กไล่จากที่อยู่มากลงล่าง) ช่วยลดโอกาสชนกันของพื้นที่สองส่วนถ้าโปรแกรมไม่ได้ใช้ตัวแปรหรือความลึกสแต็กมากเกินไป — ดูรูปที่ 8.4 ในหัวข้อก่อนหน้าประกอบ (คนละตัวอย่างกัน: รูปที่ 8.4 ใช้สแต็กจริงที่ 0x3FFF ส่วนที่นี่ตั้งสแต็กไว้ที่ 15 เพื่อดูง่ายในตัวจำลองเท่านั้น)</p>
+
+<table>
+<caption>ตารางไล่สถานะหน่วยความจำของตัวอย่างที่ 8.1 หลังแต่ละคำสั่งเทียม</caption>
+<thead><tr><th>หลังคำสั่งเทียม</th><th>SP</th><th>RAM[15]</th><th>THIS (R3)</th><th>THAT (R4)</th></tr></thead>
+<tbody>
+<tr><td>INIT-STACK 15</td><td>15</td><td>— (ยังไม่กำหนด)</td><td>— (ยังไม่กำหนด)</td><td>— (ยังไม่กำหนด)</td></tr>
+<tr><td>[THIS] &lt;- 1234</td><td>15</td><td>— (ยังไม่กำหนด)</td><td>1234</td><td>— (ยังไม่กำหนด)</td></tr>
+<tr><td>PUSH THIS</td><td>14</td><td>1234</td><td>1234</td><td>— (ยังไม่กำหนด)</td></tr>
+<tr><td>POP THAT</td><td>15</td><td>1234 (ค้างอยู่ ไม่ถูกลบ)</td><td>1234</td><td>1234</td></tr>
+</tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ไล่การทำงานของสแต็ก",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "หลังทำ POP c ในภาพด้านบน เหตุใดค่า 456 ที่ตำแหน่ง 0x3FFE จึง \"ยังไม่ถูกลบ\" ทั้งที่ป๊อปออกมาแล้ว?",
+      "options": [
+        {
+          "t": "เพราะฮาร์ดแวร์ RAM ของ Hack ออกแบบให้ค่าที่เพิ่งอ่านไปแล้วจะคงอยู่ในบัฟเฟอร์พิเศษเสมอ ต้องรอสัญญาณนาฬิกาอีกรอบจึงจะลบจริง",
+          "why": "ไม่ถูกต้อง — ไม่มีบัฟเฟอร์พิเศษแบบนี้ใน RAM ของ Hack เหตุผลที่ค่ายังอยู่ง่ายกว่านั้นมาก คือคำสั่ง POP ไม่ได้เขียนทับตำแหน่งเดิมเลย"
+        },
+        {
+          "t": "เพราะโปรแกรมยังไม่ได้เรียก assemble_and_simulate() ซ้ำอีกครั้ง ค่าในซิมูเลเตอร์จึงยังไม่อัปเดตตามจริง",
+          "why": "ไม่ถูกต้อง — ไม่เกี่ยวกับการเรียกฟังก์ชันซ้ำ พฤติกรรมนี้เกิดจากตัวคำสั่งแอสเซมบลี้ของ POP เองที่ไม่ได้ล้างค่าตำแหน่งเดิม"
+        },
+        {
+          "t": "เพราะคำสั่ง POP เพียงเลื่อนค่า SP กลับไปหนึ่งตำแหน่งเท่านั้น ไม่ได้เขียนค่าใด ๆ ทับตำแหน่งเดิม ค่าเก่าจึงยังอยู่จนกว่าจะมีการ push ทับ",
+          "why": "ถูกต้อง — AM=M+1 แค่เปลี่ยน SP ให้ชี้ไปที่ตำแหน่งเดิม (ที่มีค่า 456) แล้วอ่านออกไปเก็บที่ THAT/ตัวแปรปลายทาง ไม่มีคำสั่งใดล้างค่าตำแหน่งเดิมเลย มันจึงถูกมองว่า \"ว่าง\" เชิงตรรกะเท่านั้น"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นเหตุผลที่การออกแบบให้สแต็กเริ่มจาก 0x3FFF แล้วโตย้อนลงมา (แทนที่จะเริ่มจาก 16 แล้วโตขึ้น) ช่วยได้จริง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ลดโอกาสที่สแต็กจะล้น (overflow) ไปทับพื้นที่ตัวแปรทั่วไป เพราะตัวแปรเริ่มจากที่อยู่ 16 ไล่ขึ้น สวนทางกับทิศทางการโตของสแต็ก",
+          "why": "ถูกต้อง — นี่คือเหตุผลหลักที่หนังสือระบุไว้ตรง ๆ พื้นที่ทั้งสองฝั่งมีทิศทางตรงข้ามกัน ต้องใช้พื้นที่หมดทั้งสองฝั่งพร้อมกันจึงจะชนกัน"
+        },
+        {
+          "t": "ทำให้สแต็กเข้าถึงข้อมูลได้เร็วกว่า เพราะที่อยู่หน่วยความจำสูง ๆ ถูกออกแบบให้มีความหน่วง (latency) ต่ำกว่าที่อยู่ต่ำ ๆ ในฮาร์ดแวร์ RAM ของ Hack",
+          "why": "ไม่ถูกต้อง — RAM ของ Hack เป็นหน่วยความจำเข้าถึงโดยสุ่ม (random access) ทุกตำแหน่งมีความเร็วเท่ากันหมด ไม่มีตำแหน่งไหนเร็วกว่ากันเพราะเลขที่อยู่"
+        },
+        {
+          "t": "ใช้พื้นที่ว่างระหว่างตัวแปรกับ SCREEN ได้เต็มที่จากทั้งสองฝั่ง เพราะตัวแปรไล่จากที่อยู่น้อยขึ้นไป ส่วนสแต็กไล่จากที่อยู่มากลงมา พื้นที่ตรงกลางทั้งหมดจึงใช้ร่วมกันได้อย่างยืดหยุ่นตามการใช้งานจริงของแต่ละโปรแกรม",
+          "why": "ถูกต้อง — เพราะจุดชนกันของทั้งสองฝั่งไม่ได้ถูกกำหนดตายตัวไว้กลางพื้นที่ พื้นที่ทั้งหมดระหว่างตัวแปรกับ SCREEN จึงถูกใช้ได้เต็มที่ไม่ว่าโปรแกรมจะใช้ตัวแปรเยอะหรือสแต็กลึกกว่ากันในแต่ละกรณี"
+        },
+        {
+          "t": "ทำให้ไม่ต้องกำหนดขนาดสูงสุดของสแต็กไว้ล่วงหน้าเลย เพราะสแต็กแบบนี้สามารถขยายได้ไม่จำกัดโดยอัตโนมัติ",
+          "why": "ไม่ถูกต้อง — สแต็กยังคงมีขอบเขตจำกัดเสมอ (พื้นที่ว่างระหว่างตัวแปรกับ SCREEN) เพียงแค่ทิศทางการโตช่วยเลื่อนจุดที่จะชนกันออกไปให้ไกลที่สุดเท่านั้น ไม่ได้ทำให้ไม่จำกัด"
+        }
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>Hack ไม่มีฮาร์ดแวร์สแต็ก ต้องจำลองด้วยหน่วยความจำตำแหน่ง 0 (SP) ผ่านคำสั่งเทียม INIT-STACK, PUSH, POP</li>
+    <li>สแต็กจำเป็นเพราะนิพจน์เชิงซ้อนนิยามแบบเวียนซ้ำ ต้องพักผลลัพธ์ย่อยไว้ก่อนนำมาประกอบกัน</li>
+    <li>สแต็กโตจาก 0x3FFF ลงมา สวนทางกับตัวแปรที่โตจากตำแหน่ง 16 ขึ้นไป เพื่อลดโอกาสชนกัน</li>
+    <li>POP ไม่ได้ลบค่าตำแหน่งเดิม เพียงเลื่อน SP กลับ — ค่าเก่าจะถูกเขียนทับเมื่อมีการพุชครั้งถัดไป</li>
+  </ul>
+</div>
+
+<h2 id="sec-joy06"><span class="num">2.</span> Joy 0.6 — นิพจน์การบวก</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อ่านไวยากรณ์แบบเวียนซ้ำของ expr_add และอธิบายพาร์ซทรีที่ได้</li>
+    <li>อธิบายข้อตกลง "ผลลัพธ์ของทุกโหนด expr อยู่ใน THIS" และวิธีสร้างโค้ดของ expr_add ทีละขั้น</li>
+  </ul>
+</div>
+
+<h3 id="sub-joy06-grammar">แก้ไวยากรณ์ให้รองรับนิพจน์การบวก</h3>
+
+<p>Joy 0.6 มีความสามารถทั้งหมดของ Joy 0.5 (จากบทที่แล้ว) และเพิ่มการรองรับนิพจน์ในรูป <code>expr + expr</code> กฎ <code>expr</code> เดิมของ Joy 0.5 มีเพียง</p>
+
+<pre><code>expr: expr_const
+    | expr_id</code></pre>
+
+<p>ให้เพิ่มกฎสำหรับนิพจน์การบวกลงไป:</p>
+
+<pre><code>expr: expr_const
+    | expr_id
+    | expr_add
+
+expr_add: expr "+" expr</code></pre>
+
+<p>สังเกตว่ากฎ <code>expr_add</code> อ้างถึง <code>expr</code> ทั้งสองข้าง (ซ้ายและขวาของเครื่องหมาย <code>+</code>) ซึ่งตัว <code>expr</code> เองก็นิยามรวม <code>expr_add</code> ไว้ด้วย นี่คือไวยากรณ์แบบ<strong>เวียนซ้ำ (recursive)</strong> — โหนด <code>expr</code> จึงงอกลึกลงไปได้เรื่อย ๆ ไม่จำกัดชั้น ตัวอย่างเช่นโค้ด</p>
+
+<pre><code>tree = Joy06().parse('''
+    let a = 8;
+    let b = a+2;
+    let c = a+b+1;
+''')
+draw(tree)</code></pre>
+
+<h3 id="sub-joy06-parsetree">พาร์ซทรีของนิพจน์การบวก</h3>
+
+<p>โค้ดตัวอย่างข้างต้นมี 3 statement: <code>let a = 8;</code> ใช้ค่าคงที่ตรง ๆ, <code>let b = a+2;</code> ใช้นิพจน์บวกซ้อนชั้นเดียว, และ <code>let c = a+b+1;</code> ซึ่งเทียบเท่า <code>(a+b)+1</code> ซ้อนสองชั้น รูปที่ 8.5 ในหนังสือวาดพาร์ซทรีเต็มทั้ง 3 statement ตั้งแต่โหนด <code>program</code> ลงไปจนถึงใบ <code>ID</code>/<code>NUMBER</code> ทุกโหนด ไม่ใช่แค่กิ่งของ <code>c</code> เท่านั้น</p>
+
+<figure>
+<svg viewBox="0 0 920 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ptree-title ptree-desc" style="width:100%;height:auto;font-family:inherit">
+<title id="ptree-title">รูปที่ 8.5: พาร์ซทรีเต็มของโค้ดตัวอย่าง 3 statement</title>
+<desc id="ptree-desc">ต้นไม้เริ่มจาก program ลงมาถึง statements และ statement 3 กิ่ง (a=8, b=a+2, c=a+b+1) แต่ละกิ่งแตกจนถึงใบ ID และ NUMBER ครบทุกโหนด</desc>
+<style>
+  .l9t-box{fill:none;stroke:currentColor;stroke-width:1.2}
+  .l9t-lab{font-size:10.5px;fill:currentColor;text-anchor:middle}
+  .l9t-edge{stroke:currentColor;stroke-width:1;fill:none;opacity:.55}
+  .l9t-hi{fill:var(--accent-soft,#b79bf0);fill-opacity:.3;stroke:var(--accent,#5b3a9e);stroke-width:1.5;stroke-dasharray:3 2}
+</style>
+<g font-family="inherit">
+<!-- shared top -->
+<rect class="l9t-box" x="410" y="6" width="100" height="22"/><text class="l9t-lab" x="460" y="21">program</text>
+<line class="l9t-edge" x1="460" y1="28" x2="460" y2="44"/>
+<rect class="l9t-box" x="405" y="44" width="110" height="22"/><text class="l9t-lab" x="460" y="59">statements</text>
+<!-- three statement branches -->
+<line class="l9t-edge" x1="460" y1="66" x2="85" y2="82"/>
+<line class="l9t-edge" x1="460" y1="66" x2="310" y2="82"/>
+<line class="l9t-edge" x1="460" y1="66" x2="605" y2="82"/>
+<rect class="l9t-box" x="45" y="82" width="80" height="20"/><text class="l9t-lab" x="85" y="96">statement</text>
+<rect class="l9t-box" x="270" y="82" width="80" height="20"/><text class="l9t-lab" x="310" y="96">statement</text>
+<rect class="l9t-box" x="565" y="82" width="80" height="20"/><text class="l9t-lab" x="605" y="96">statement</text>
+<line class="l9t-edge" x1="85" y1="102" x2="85" y2="118"/>
+<line class="l9t-edge" x1="310" y1="102" x2="310" y2="118"/>
+<line class="l9t-edge" x1="605" y1="102" x2="605" y2="118"/>
+<rect class="l9t-box" x="40" y="118" width="90" height="20"/><text class="l9t-lab" x="85" y="132">stmt_assign</text>
+<rect class="l9t-box" x="265" y="118" width="90" height="20"/><text class="l9t-lab" x="310" y="132">stmt_assign</text>
+<rect class="l9t-box" x="560" y="118" width="90" height="20"/><text class="l9t-lab" x="605" y="132">stmt_assign</text>
+<!-- column A: let a = 8 -->
+<line class="l9t-edge" x1="85" y1="138" x2="45" y2="150"/>
+<line class="l9t-edge" x1="85" y1="138" x2="125" y2="150"/>
+<rect class="l9t-box" x="10" y="150" width="70" height="20"/><text class="l9t-lab" x="45" y="164">ID: a</text>
+<rect class="l9t-box" x="90" y="150" width="70" height="20"/><text class="l9t-lab" x="125" y="164">expr</text>
+<line class="l9t-edge" x1="125" y1="170" x2="125" y2="188"/>
+<rect class="l9t-box" x="90" y="188" width="70" height="20"/><text class="l9t-lab" x="125" y="202">expr_const</text>
+<line class="l9t-edge" x1="125" y1="208" x2="125" y2="226"/>
+<rect class="l9t-box" x="88" y="226" width="74" height="20"/><text class="l9t-lab" x="125" y="240" font-size="10">NUMBER: 8</text>
+<!-- column B: let b = a+2 -->
+<line class="l9t-edge" x1="310" y1="138" x2="245" y2="150"/>
+<line class="l9t-edge" x1="310" y1="138" x2="365" y2="150"/>
+<rect class="l9t-box" x="210" y="150" width="70" height="20"/><text class="l9t-lab" x="245" y="164">ID: b</text>
+<rect class="l9t-box" x="330" y="150" width="70" height="20"/><text class="l9t-lab" x="365" y="164">expr</text>
+<line class="l9t-edge" x1="365" y1="170" x2="365" y2="188"/>
+<rect class="l9t-box" x="325" y="188" width="90" height="20"/><text class="l9t-lab" x="370" y="202" font-size="10">expr_add</text>
+<line class="l9t-edge" x1="370" y1="208" x2="300" y2="226"/>
+<line class="l9t-edge" x1="370" y1="208" x2="430" y2="226"/>
+<rect class="l9t-box" x="265" y="226" width="70" height="20"/><text class="l9t-lab" x="300" y="240">expr</text>
+<rect class="l9t-box" x="395" y="226" width="70" height="20"/><text class="l9t-lab" x="430" y="240">expr</text>
+<line class="l9t-edge" x1="300" y1="246" x2="300" y2="264"/>
+<line class="l9t-edge" x1="430" y1="246" x2="430" y2="264"/>
+<rect class="l9t-box" x="262" y="264" width="76" height="20"/><text class="l9t-lab" x="300" y="278" font-size="10">expr_id</text>
+<rect class="l9t-box" x="392" y="264" width="76" height="20"/><text class="l9t-lab" x="430" y="278" font-size="10">expr_const</text>
+<line class="l9t-edge" x1="300" y1="284" x2="300" y2="302"/>
+<line class="l9t-edge" x1="430" y1="284" x2="430" y2="302"/>
+<rect class="l9t-box" x="265" y="302" width="70" height="20"/><text class="l9t-lab" x="300" y="316">ID: a</text>
+<rect class="l9t-box" x="388" y="302" width="84" height="20"/><text class="l9t-lab" x="430" y="316" font-size="10">NUMBER: 2</text>
+<!-- column C: let c = a+b+1 -->
+<line class="l9t-edge" x1="605" y1="138" x2="530" y2="150"/>
+<line class="l9t-edge" x1="605" y1="138" x2="690" y2="150"/>
+<rect class="l9t-box" x="495" y="150" width="70" height="20"/><text class="l9t-lab" x="530" y="164">ID: c</text>
+<rect class="l9t-box" x="655" y="150" width="70" height="20"/><text class="l9t-lab" x="690" y="164">expr</text>
+<line class="l9t-edge" x1="690" y1="170" x2="690" y2="188"/>
+<rect class="l9t-box" x="635" y="188" width="110" height="20"/><text class="l9t-lab" x="690" y="202" font-size="10">expr_add (นอก)</text>
+<line class="l9t-edge" x1="690" y1="208" x2="625" y2="226"/>
+<line class="l9t-edge" x1="690" y1="208" x2="825" y2="226"/>
+<rect class="l9t-box" x="590" y="226" width="70" height="20"/><text class="l9t-lab" x="625" y="240">expr</text>
+<rect class="l9t-box" x="790" y="226" width="70" height="20"/><text class="l9t-lab" x="825" y="240">expr</text>
+<rect class="l9t-hi" x="535" y="252" width="190" height="168"/>
+<text class="l9t-lab" x="690" y="264" font-size="9.5" fill="var(--accent,#5b3a9e)">ซ้อนอีกชั้น (a+b)</text>
+<line class="l9t-edge" x1="625" y1="246" x2="625" y2="278"/>
+<line class="l9t-edge" x1="825" y1="246" x2="825" y2="264"/>
+<rect class="l9t-box" x="580" y="278" width="90" height="20"/><text class="l9t-lab" x="625" y="292" font-size="10">expr_add (ใน)</text>
+<rect class="l9t-box" x="787" y="264" width="76" height="20"/><text class="l9t-lab" x="825" y="278" font-size="10">expr_const</text>
+<line class="l9t-edge" x1="625" y1="298" x2="585" y2="316"/>
+<line class="l9t-edge" x1="625" y1="298" x2="675" y2="316"/>
+<line class="l9t-edge" x1="825" y1="284" x2="825" y2="302"/>
+<rect class="l9t-box" x="550" y="316" width="70" height="20"/><text class="l9t-lab" x="585" y="330">expr</text>
+<rect class="l9t-box" x="640" y="316" width="70" height="20"/><text class="l9t-lab" x="675" y="330">expr</text>
+<rect class="l9t-box" x="783" y="302" width="84" height="20"/><text class="l9t-lab" x="825" y="316" font-size="10">NUMBER: 1</text>
+<line class="l9t-edge" x1="585" y1="336" x2="585" y2="354"/>
+<line class="l9t-edge" x1="675" y1="336" x2="675" y2="354"/>
+<rect class="l9t-box" x="547" y="354" width="76" height="20"/><text class="l9t-lab" x="585" y="368" font-size="10">expr_id</text>
+<rect class="l9t-box" x="637" y="354" width="76" height="20"/><text class="l9t-lab" x="675" y="368" font-size="10">expr_id</text>
+<line class="l9t-edge" x1="585" y1="374" x2="585" y2="392"/>
+<line class="l9t-edge" x1="675" y1="374" x2="675" y2="392"/>
+<rect class="l9t-box" x="550" y="392" width="70" height="20"/><text class="l9t-lab" x="585" y="406">ID: a</text>
+<rect class="l9t-box" x="640" y="392" width="70" height="20"/><text class="l9t-lab" x="675" y="406">ID: b</text>
+</g>
+</svg>
+<figcaption>รูปที่ 8.5 วาดใหม่ครบทั้ง 3 statement: program → statements → statement ×3 → stmt_assign ลงไปจนถึงใบ ID/NUMBER ทุกโหนด กรอบเส้นประเน้นส่วน expr_add (ใน) ที่แทนนิพจน์ย่อย a+b ซึ่งซ้อนอยู่ใต้ expr_add (นอก) ของ c — แสดงให้เห็นว่าโหนด expr งอกซ้อนกันได้กี่ชั้นก็ได้ตามความซับซ้อนของนิพจน์จริง</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ไวยากรณ์และพาร์ซทรีของ Joy 0.6",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "กฎ expr_add: expr \"+\" expr เป็นไวยากรณ์แบบเวียนซ้ำ เพราะ expr ทางซ้ายและขวาของ + สามารถขยายกลับไปเป็น expr_add ได้อีก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — expr นิยามรวม expr_add ไว้ในตัวเอง จึงทำให้ expr_add ขยายซ้อนลงไปได้ไม่จำกัดชั้น เช่น a+b+1 ที่ขยายเป็น (a+b)+1"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — กฎนี้เวียนซ้ำจริง สังเกตจากกฎ expr ที่มี | expr_add รวมอยู่ด้วย และ expr_add เองก็อ้างถึง expr ทั้งสองข้าง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "นิพจน์ a+b+1 ถูกพาร์ซเป็นโครงสร้างใดตามที่แสดงในพาร์ซทรีจริงจาก draw(tree)?",
+      "options": [
+        {
+          "t": "(a+b)+1 — expr_add ตัวนอกมีลูกซ้ายเป็น expr_add ย่อย (a+b) และลูกขวาเป็น expr_const (1)",
+          "why": "ถูกต้อง — ตรงกับรูปที่ 8.5 ในหนังสือและผลลัพธ์จริงจาก draw(tree) ในโน้ตบุ๊ค"
+        },
+        {
+          "t": "a+(b+1) — expr_add ตัวนอกมีลูกซ้ายเป็น expr_id (a) และลูกขวาเป็น expr_add ย่อย (b+1)",
+          "why": "ไม่ถูกต้อง — พาร์ซทรีจริงจาก draw(tree) แสดงโครงสร้าง (a+b)+1 ไม่ใช่ a+(b+1) แม้ผลลัพธ์ตัวเลขจะเท่ากัน แต่รูปทรงของพาร์ซทรีต่างกัน"
+        },
+        {
+          "t": "ไม่สามารถระบุโครงสร้างที่แน่นอนได้เลย เพราะไวยากรณ์ของ Joy 0.6 ไม่ได้กำหนดลำดับการจับกลุ่มไว้ชัดเจน จึงกำกวมเสมอ",
+          "why": "ไม่ถูกต้อง — แม้ไวยากรณ์นี้จะเปิดโอกาสให้กำกวมได้ในทางทฤษฎี (ดูแบบฝึกหัดท้ายบทข้อ 1) แต่พาร์ซทรีจริงที่ได้จากการรันโค้ดมีโครงสร้างที่แน่นอนหนึ่งแบบเสมอ ซึ่งคือ (a+b)+1 ตามรูปที่ 8.5"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-joy06-convention">ข้อตกลง THIS + สแต็ก และเมท็อด expr_add()</h3>
+
+<p>เพราะโหนด <code>expr</code> ซ้อนกันได้ไม่จำกัดชั้น การสร้างโค้ดให้กับแต่ละโหนดต้องระวังไม่ให้ผลลัพธ์ของ <code>expr</code> ย่อยระหว่างทางถูกเขียนทับ คอมไพเลอร์ Joy ออกแบบกติกาไว้ดังนี้:</p>
+<ul>
+  <li><strong>ทุกโหนด <code>expr</code></strong> สร้างโค้ดที่เก็บผลลัพธ์ไว้ในหน่วยความจำ <code>THIS</code> (หรือ <code>R3</code>) เสมอ ไม่ว่าจะเป็น <code>expr</code> ชนิดใด</li>
+  <li>โหนด <code>expr</code> ที่ต้องประมวลผลนิพจน์เชิงซ้อน (เช่น <code>expr_add</code>) เมื่อคำนวณ <code>expr</code> ตัวซ้ายมือเสร็จแล้ว ต้อง<strong>พุชค่า THIS ลงสแต็กก่อน</strong>จะคำนวณ <code>expr</code> ตัวขวามือ — ไม่เช่นนั้น <code>THIS</code> จะถูกเขียนทับ เมื่อคำนวณฝั่งขวาเสร็จจึงค่อยป๊อปค่ากลับมาคำนวณผลลัพธ์สุดท้าย</li>
+</ul>
+
+<p>คลาส <code>Joy06</code> ฉบับสมบูรณ์:</p>
+
+<pre><code>class Joy06(Joy05):
+
+    GRAMMAR = r'''
+        program: statements
+        statements: statement*
+        statement: stmt_assign
+                 | stmt_if
+                 | stmt_if_else
+        stmt_assign: "let" ID "=" expr ";"
+        stmt_if: "if" expr "{" statements "}"
+        stmt_if_else: "if" expr "{" statements "}" "else" "{" statements "}"
+        expr: expr_const
+            | expr_id
+            | expr_add
+        expr_add: expr "+" expr
+        expr_const: NUMBER
+        expr_id: ID
+
+        ID: /[_A-Za-z][_0-9A-Za-z]*/
+        NUMBER: /-?[0-9]+/
+        WS: /[ \t\f\r\n]+/
+        %ignore WS
+    '''
+
+    def __init__(self, init_sp=0x3fff):
+        # เรียก __init__ ของ Joy05 ซึ่งเป็นซูเปอร์คลาสก่อน
+        super().__init__()
+        # สร้างโค้ดกำหนดค่าเริ่มต้นให้ SP
+        self.gen_init_stack(init_sp)
+
+    def gen_init_stack(self, addr=0x3fff):
+        self._asm.append(f'''
+            // init stack (SP &lt;- {addr})
+            @{addr}
+            D=A
+            @SP
+            M=D
+        ''')
+
+    def gen_push(self, mem):
+        self._asm.append(f'''
+            // Push [{mem}]
+            @{mem}
+            D=M
+            @SP
+            A=M
+            M=D
+            @SP
+            M=M-1
+        ''')
+
+    def gen_pop(self, mem=None):
+        if mem:
+            self._asm.append(f'''
+                // Pop [{mem}]
+                @SP
+                AM=M+1
+                D=M
+                @{mem}
+                M=D
+            ''')
+        else:
+            self._asm.append(f'''
+                // Pop
+                @SP
+                M=M+1
+            ''')
+
+    def expr_add(self, tree):
+        [expr1, expr2] = tree.children
+        # กำเนิดโค้ดคำนวณ expr1 ผลลัพธ์จะอยู่ใน THIS
+        self.visit(expr1)
+        # เก็บค่า THIS ลงสแต็กก่อนคำนวณ expr2 (ซึ่งจะเขียนทับ THIS)
+        self.gen_push('THIS')
+        # กำเนิดโค้ดคำนวณ expr2 ผลลัพธ์จะอยู่ใน THIS
+        self.visit(expr2)
+        # ป๊อปค่าของ expr1 กลับมาไว้ใน THAT
+        self.gen_pop('THAT')
+
+        # ตอนนี้ THIS = expr2, THAT = expr1
+        # บวก THIS เข้ากับ THAT เก็บผลลัพธ์ลงใน THIS
+        self._asm.append('''
+            // [THIS] &lt;- [THAT] + [THIS]
+            @THAT
+            D=M
+            @THIS
+            D=D+M
+            M=D
+        ''')</code></pre>
+
+<p>สรุปขั้นตอนของ <code>expr_add</code>: (1) เรียก <code>visit()</code> นิพจน์ด้านซ้าย ได้ผลลัพธ์ใน <code>THIS</code> (2) พุชผลลัพธ์นั้นลงสแต็ก (3) เรียก <code>visit()</code> นิพจน์ด้านขวา ได้ผลลัพธ์ใหม่ใน <code>THIS</code> (4) ป๊อปค่าเดิม (ผลของฝั่งซ้าย) มาไว้ใน <code>THAT</code> แล้วบวกเข้ากับ <code>THIS</code> — ผลบวกสุดท้ายจึงอยู่ใน <code>THIS</code> ตามข้อตกลง พร้อมส่งต่อให้โหนดแม่ใช้งานต่อได้ทันที</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ข้อตกลง THIS และเมท็อด expr_add()",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นส่วนหนึ่งของข้อตกลง (convention) ที่คอมไพเลอร์ Joy ใช้ในการกำเนิดโค้ดให้กับโหนด expr? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ทุกโหนด expr เก็บผลลัพธ์สุดท้ายไว้ในหน่วยความจำ THIS เสมอ ไม่ว่าจะเป็น expr ชนิดใด",
+          "why": "ถูกต้อง — เป็นข้อตกลงหลักที่ทำให้โหนดแม่เรียกใช้ผลลัพธ์ของโหนดลูกได้อย่างสม่ำเสมอโดยไม่ต้องรู้ว่าลูกเป็น expr ชนิดไหน"
+        },
+        {
+          "t": "ก่อนคำนวณ expr ตัวที่สองของนิพจน์เชิงซ้อน ต้อง push ค่า THIS ของตัวแรกลงสแต็กก่อนเสมอ",
+          "why": "ถูกต้อง — ป้องกันไม่ให้ค่าของ expr ตัวแรกถูกเขียนทับตอนคำนวณ expr ตัวที่สอง"
+        },
+        {
+          "t": "ทุกเมท็อดกำเนิดโค้ดต้องเรียก self.gen_label_no() เสมอ ไม่ว่าจะมีการกระโดดหรือไม่",
+          "why": "ไม่ถูกต้อง — gen_label_no() ใช้เฉพาะเมท็อดที่ต้องสร้างป้ายกระโดด (เช่น expr_compare, expr_and) เท่านั้น expr_add ไม่ได้ใช้เลยเพราะไม่มีการกระโดด"
+        },
+        {
+          "t": "ผลลัพธ์ของ expr_add ต้องเก็บใน THAT ไม่ใช่ THIS เพื่อไม่ให้ชนกับผลลัพธ์ของ expr1",
+          "why": "ไม่ถูกต้อง — ผลลัพธ์สุดท้ายของ expr_add ต้องอยู่ใน THIS ตามข้อตกลงเดียวกับ expr ทุกชนิด ส่วน THAT เป็นเพียงที่พักชั่วคราวระหว่างคำนวณเท่านั้น"
+        }
+      ],
+      "correct": [
+        0,
+        1
+      ]
+    },
+    {
+      "type": "num",
+      "q": "ในเมท็อด expr_add เมื่อ gen_pop('THAT') ทำงานเสร็จ ค่าใน THIS คือผลของนิพจน์ตัวใด (ซ้ายหรือขวา)? ตอบเป็น 1 ถ้าเป็นฝั่งขวา หรือ 0 ถ้าเป็นฝั่งซ้าย",
+      "answer": 1,
+      "tol": 0,
+      "unit": "",
+      "explain": "หลัง visit(expr2) ค่า THIS ถูกเขียนทับเป็นผลของ expr2 (ฝั่งขวา) แล้ว ส่วน gen_pop('THAT') แค่ดึงผลของ expr1 (ฝั่งซ้าย) จากสแต็กมาไว้ที่ THAT เท่านั้น ไม่แตะ THIS เลย",
+      "wrongHint": "ไล่ลำดับคำสั่งในโค้ด: visit(expr1)→push→visit(expr2)→pop ขั้นตอน pop ไม่ได้เปลี่ยนค่า THIS"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-joy06-trace">ไล่ผลลัพธ์การคอมไพล์จริง</h3>
+
+<p>ทดสอบด้วยการตั้ง <code>SP</code> เริ่มต้นที่ 15 (แทน 0x3FFF) เพื่อดูค่าในสแต็กได้ง่าย:</p>
+
+<pre><code>asm = Joy06(init_sp=15).compile('''
+    let a = 8;
+    let b = a+2;
+    let c = a+b+1;
+''')
+listing(asm)</code></pre>
+
+<p>ผลลัพธ์ย่อยที่สำคัญ (โค้ดเต็มมี 91 คำสั่ง เลข 0-90 แสดงเฉพาะช่วงคำนวณ <code>c = a+b+1</code> ช่วงท้าย):</p>
+
+<pre><code>// [THIS] &lt;- [.var.a]      (visit expr1 ของ a+b)
+  41: @.var.a
+  42: D=M
+  43: @THIS
+  44: M=D
+// Push [THIS]              (เก็บ a ไว้ในสแต็ก)
+  45..51
+// [THIS] &lt;- [.var.b]      (visit expr2 ของ a+b)
+  52: @.var.b
+  53: D=M
+  54: @THIS
+  55: M=D
+// Pop [THAT]                (ดึง a กลับมา, THAT=a, THIS=b)
+  56..60
+// [THIS] &lt;- [THAT] + [THIS]  (THIS = a+b)
+  61..65
+// Push [THIS]               (เก็บ a+b ไว้ในสแต็ก ก่อนคำนวณ +1)
+  66..72
+// [THIS] &lt;- 1
+  73..76
+// Pop [THAT]                (ดึง a+b กลับมา, THAT=a+b, THIS=1)
+  77..81
+// [THIS] &lt;- [THAT] + [THIS]  (THIS = (a+b)+1)
+  82..86
+// [.var.c] &lt;- [THIS]
+  87..90</code></pre>
+
+<p>ไล่สถานะ SP, RAM[15] (ช่องสแต็กบนสุด), THIS, THAT ที่ตำแหน่งคำสั่งสำคัญตลอดทั้งการคอมไพล์ (จากผลจำลองจริง) เพื่อให้เห็นว่าค่าไหลผ่านสแต็กอย่างไร:</p>
+
+<table>
+<caption>ตารางไล่สถานะระหว่างคอมไพล์ let a=8; let b=a+2; let c=a+b+1; (SP เริ่มที่ 15)</caption>
+<thead><tr><th>คำสั่งที่</th><th>เหตุการณ์</th><th>SP</th><th>RAM[15]</th><th>THIS</th><th>THAT</th></tr></thead>
+<tbody>
+<tr><td>7</td><td>[THIS] &lt;- 8 (a เสร็จ)</td><td>15</td><td>—</td><td>8</td><td>—</td></tr>
+<tr><td>14</td><td>Push THIS ก่อนคำนวณ +2</td><td>14</td><td>8</td><td>8</td><td>—</td></tr>
+<tr><td>22</td><td>[THIS] &lt;- 2</td><td>14</td><td>8</td><td>2</td><td>—</td></tr>
+<tr><td>28</td><td>Pop THAT (ดึง a กลับมา)</td><td>15</td><td>8 (ค้าง)</td><td>2</td><td>8</td></tr>
+<tr><td>36</td><td>[THIS] &lt;- [THAT]+[THIS] (b=a+2 เสร็จ)</td><td>15</td><td>8 (ค้าง)</td><td>10</td><td>8</td></tr>
+<tr><td>44</td><td>[THIS] &lt;- [.var.a] (เริ่ม a+b)</td><td>15</td><td>8 (ค้าง)</td><td>8</td><td>8</td></tr>
+<tr><td>51</td><td>Push THIS ก่อนคำนวณ b</td><td>14</td><td>8</td><td>8</td><td>8</td></tr>
+<tr><td>57</td><td>Pop THAT (ดึง a กลับมา)</td><td>15</td><td>8 (ค้าง)</td><td>10</td><td>8</td></tr>
+<tr><td>65</td><td>[THIS] &lt;- [THAT]+[THIS] (a+b=18)</td><td>15</td><td>8 (ค้าง)</td><td>18</td><td>8</td></tr>
+<tr><td>72</td><td>Push THIS ก่อนคำนวณ +1</td><td>14</td><td>18</td><td>18</td><td>8</td></tr>
+<tr><td>78</td><td>Pop THAT (ดึง a+b กลับมา)</td><td>15</td><td>18 (ค้าง)</td><td>1</td><td>18</td></tr>
+<tr><td>86</td><td>[THIS] &lt;- [THAT]+[THIS] (c=19 เสร็จ)</td><td>15</td><td>18 (ค้าง)</td><td>19</td><td>18</td></tr>
+</tbody>
+</table>
+
+<p>สังเกตว่า RAM[15] (ช่องสแต็กบนสุด) มีค่า 8 หรือ 18 "ค้างอยู่" หลังการ pop ไปแล้วหลายครั้ง เพราะ pop ไม่ได้ลบค่าเดิม เพียงเลื่อน SP กลับเท่านั้น (เหมือนที่เห็นในรูปที่ 8.4) — นิพจน์ในตัวอย่างนี้ใช้สแต็กลึกสุดแค่ 1 ช่องเสมอ (SP แกว่งระหว่าง 15 กับ 14 เท่านั้น ไม่เคยลงไปถึง 13) เพราะแต่ละ <code>expr_add</code> พุชแล้วป๊อปออกก่อนที่ <code>expr_add</code> ชั้นถัดไปจะพุชอีกที</p>
+<p>ตรวจค่าสุดท้ายด้วยมือ: <code>a=8</code>, <code>b=a+2=10</code>, <code>c=a+b+1=8+10+1=19</code> — ค่าเหล่านี้จะปรากฏในหน่วยความจำที่ตำแหน่ง 16 (<code>a</code>), 17 (<code>b</code>), 18 (<code>c</code>) และเมื่อจบโปรแกรม <code>SP</code> ต้องกลับมาเท่ากับค่าตั้งต้น (15) เสมอ เพราะทุกคู่ push/pop สมดุลกัน</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">💡</span> ข้อควรสังเกต: SP ชนกับตำแหน่งทดสอบเดิมของ R0</p>
+  <p>ในบทที่แล้ว (Joy 0.2) มีสคริปต์ทดสอบที่ตรวจว่าคำสั่ง <code>let R0 = 100;</code> ต้องไม่กระทบค่าในหน่วยความจำตำแหน่งที่ 0 (คาดว่าจะยังเป็น 0 เมื่อจบโปรแกรม)</p>
+  <p>แต่ <code>Joy06</code> สร้างโค้ดกำหนดค่าเริ่มต้นให้ <code>SP</code> (ซึ่งอยู่ตำแหน่ง 0 เช่นกัน) เป็น <code>0x3FFF</code> ไว้ที่ต้นโปรแกรมเสมอ ทำให้สคริปต์ทดสอบเดิมรันไม่ผ่านอีกต่อไป</p>
+  <p>เป็นตัวอย่างที่ดีว่าเมื่อเพิ่มฟีเจอร์ใหม่ (ที่นี่คือ SP) บางครั้งต้องปรับปรุงชุดทดสอบเก่าตามไปด้วย ไม่ใช่ทุกฟีเจอร์จะเพิ่มเข้ามาแบบไม่กระทบของเดิมเลย — นี่เป็นข้อควรระวัง ไม่ใช่ความขัดแย้งของเนื้อหาต้นฉบับ</p>
+</div>
+
+<p>ชุดทดสอบของ <code>Joy06</code> เอง (ต่อยอดจาก <code>TestJoy05</code>) มีเพียงเมท็อดเดียวที่เพิ่มเข้ามา และตรวจ <code>SP</code> กลับมาว่างเปล่าเสมอตามหลักการที่ทุก test ในบทนี้ยึดถือร่วมกัน:</p>
+
+<pre><code>class TestJoy06(TestJoy05):
+
+    JOY_COMPILER = Joy06
+
+    def test_expr_add(self):
+        self.compile_and_run('''
+            let a = 3+4;
+        ''')
+        self.assertEqual(self.cpu.ram[16], 7)
+        self.assertEqual(self.cpu.ram[0], 0x3fff)  # สแต็กต้องกลับมาว่างเปล่า
+
+run_test(TestJoy06)  # Ran 11 tests ... OK</code></pre>
+
+<p>สังเกตหลักการที่ใช้ร่วมกันตลอดทั้งบท: <strong>ทุก test ตรวจ <code>ram[0] == 0x3fff</code> เสมอ</strong> เพื่อยืนยันว่า push กับ pop ทุกคู่สมดุลกันจริง ไม่มีค่าใดหลงเหลือค้างอยู่ในสแต็กหลังจบโปรแกรม — ถ้า <code>ram[0]</code> ไม่เท่ากับ <code>0x3fff</code> แปลว่าโค้ดกำเนิดของนิพจน์บางตัว push โดยไม่ pop คืน (หรือ pop เกิน) ซึ่งเป็นบั๊กที่พบบ่อยเวลาพัฒนาเมท็อดกำเนิดโค้ดใหม่</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่โน้ตบุ๊คขัดแย้งกันเอง: markdown อ้างเมท็อดที่ไม่มีอยู่จริงในโค้ด</p>
+  <p>เซลล์ markdown ของโน้ตบุ๊ค (cell 27) เขียนไว้ว่า "มีการสร้างสคริปต์ทดสอบ <code>test_expr_avoid_predefined_symbol()</code> ขึ้นมาทับของเดิมที่เคยนิยามเอาไว้ใน Joy02" แต่เมื่อตรวจโค้ดจริงในเซลล์ถัดไป (cell 28) กลับพบเพียงเมท็อด <code>test_expr_add</code> เท่านั้น ไม่มีเมท็อดชื่อ <code>test_expr_avoid_predefined_symbol</code> ปรากฏอยู่เลย</p>
+  <p>บทเรียนนี้จึงอ้างอิงเฉพาะโค้ดจริงที่มีอยู่ (<code>test_expr_add</code>) และตั้งข้อสังเกตความไม่ตรงกันนี้ไว้ตรงนี้ แทนที่จะยืนยันว่าโน้ตบุ๊คเขียนเมท็อดตามชื่อที่กล่าวถึงไว้จริง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: expr_add และการไล่ผลลัพธ์",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้าโปรแกรมภาษาจอยคือ let a = 8; let b = a+2; let c = a+b+1; ค่าของ c ที่ควรปรากฏในหน่วยความจำคือเท่าใด?",
+      "answer": 19,
+      "tol": 0,
+      "unit": "",
+      "explain": "a=8, b=a+2=10, c=a+b+1=8+10+1=19",
+      "wrongHint": "คำนวณทีละตัวแปรตามลำดับการประกาศ: หา a ก่อน แล้ว b แล้วจึงแทนค่าทั้งคู่ลงใน c"
+    },
+    {
+      "type": "mc",
+      "q": "เหตุใดชุดทดสอบเดิมของ Joy 0.2 ที่ตรวจ let R0 = 100; จึงรันไม่ผ่านหลังพัฒนามาเป็น Joy06?",
+      "options": [
+        {
+          "t": "เพราะโน้ตบุ๊คลบคำสั่ง let R0 = ... ออกจากไวยากรณ์ของ Joy06 ไปแล้วโดยไม่ได้แจ้งไว้ล่วงหน้า ทำให้คำสั่งนี้กลายเป็น syntax error ทันทีที่คอมไพล์ และผู้ใช้ต้องแก้ไขโค้ดทดสอบเดิมทุกไฟล์ด้วยมือก่อนจึงจะคอมไพล์ผ่านได้อีกครั้ง",
+          "why": "ไม่ถูกต้อง — ไวยากรณ์ยังรองรับการกำหนดค่าตัวแปรตามปกติ ปัญหาไม่ได้อยู่ที่ syntax แต่อยู่ที่ค่าในหน่วยความจำตำแหน่ง 0 เปลี่ยนไปเพราะ SP"
+        },
+        {
+          "t": "เพราะ Joy06 สร้างโค้ดกำหนดค่า SP ที่ตำแหน่งหน่วยความจำ 0 (ตำแหน่งเดียวกับ R0) เป็น 0x3FFF ตั้งแต่ต้นโปรแกรม ทำให้ค่าที่ตำแหน่งนี้ไม่เป็น 0 เหมือนที่ทดสอบเดิมคาดไว้",
+          "why": "ถูกต้อง — R0 กับ SP คือหน่วยความจำตำแหน่งเดียวกัน (ตำแหน่งที่ 0) การเพิ่มฟีเจอร์สแต็กจึงกระทบชุดทดสอบเก่าที่สมมติว่าตำแหน่งนี้ไม่เปลี่ยนแปลง"
+        },
+        {
+          "t": "เพราะ Joy06 เปลี่ยนหมายเลขตำแหน่งของ R0 จาก 0 ไปเป็นตำแหน่งอื่น (เช่นย้ายไปไว้ที่ตำแหน่งสูงกว่า) เพื่อเปิดพื้นที่ให้ SP ใช้งานแทนโดยเฉพาะ",
+          "why": "ไม่ถูกต้อง — R0 ยังคงหมายถึงตำแหน่ง 0 เหมือนเดิมเสมอ (R0 กับ SP เป็นชื่อสัญลักษณ์คนละชื่อที่ชี้ตำแหน่งเดียวกัน) ไม่มีการย้ายตำแหน่งใด ๆ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>expr_add: expr "+" expr เป็นไวยากรณ์เวียนซ้ำ ทำให้นิพจน์บวกซ้อนกันได้ไม่จำกัดชั้น</li>
+    <li>ข้อตกลงหลัก: ทุกโหนด expr เก็บผลลัพธ์ใน THIS เสมอ และต้อง push THIS ก่อนคำนวณ expr ย่อยตัวถัดไปเสมอถ้าจำเป็น</li>
+    <li>expr_add() ทำ 4 ขั้น: visit ซ้าย → push THIS → visit ขวา → pop มาบวกเข้า THIS</li>
+    <li>ฟีเจอร์ใหม่ (SP ที่ตำแหน่ง 0) อาจกระทบชุดทดสอบเดิมที่เขียนไว้ก่อนหน้า ต้องปรับปรุงตามไปด้วย</li>
+  </ul>
+</div>
+
+<h2 id="sec-joy07"><span class="num">3.</span> Joy 0.7 — นิพจน์ติดลบ นิพจน์การลบ และวงเล็บ</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไมไวยากรณ์ต้องแยก term ออกจาก expr เมื่อเพิ่มตัวดำเนินการ - และ -expr เข้ามา</li>
+    <li>อธิบายได้ว่าทำไมนิพจน์วงเล็บใช้งานได้ทันทีโดยไม่ต้องเขียนเมท็อดกำเนิดโค้ดเพิ่ม</li>
+  </ul>
+</div>
+
+<h3 id="sub-joy07-grammar">ไวยากรณ์ที่ซับซ้อนขึ้น: term กับ expr</h3>
+
+<p>Joy 0.7 เพิ่มความสามารถขึ้นจาก Joy 0.6 ให้รองรับนิพจน์ทางคณิตศาสตร์เพิ่มเติม 3 แบบ: นิพจน์ติดลบ <code>-expr</code>, นิพจน์การลบ <code>expr1 - expr2</code>, และนิพจน์แบบวงเล็บ <code>(expr)</code></p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">💡</span> หนังสือให้เป็นแบบฝึกหัด ส่วนโน้ตบุ๊คให้เฉลยสมบูรณ์</p>
+  <p>ตรงจุดนี้หนังสือเรียน (<strong>แบบฝึกหัดที่ 8.1: นิยามคลาส Joy07</strong>) ให้เพียงโครงคลาสเปล่า พร้อมคอมเมนต์ <code>// วางไวยากรณ์ของภาษาจอย 0.7 ไว้ตรงนี้</code> ให้ผู้อ่านลองวิเคราะห์และเติมไวยากรณ์กับเมท็อดกำเนิดโค้ดด้วยตนเอง — นี่เป็นความต่างเชิงรูปแบบการนำเสนอ ไม่ใช่ความขัดแย้งของเนื้อหา:</p>
+  <ul>
+    <li>ในขณะที่โน้ตบุ๊คต้นทาง (ที่ใช้สอนจริง) ให้คลาส <code>Joy07</code> ฉบับสมบูรณ์มาทั้งหมดเป็นเฉลยอ้างอิง</li>
+    <li>แบบฝึกหัดชุดเดียวกันนี้ปรากฏต่อเนื่องเป็น <strong>แบบฝึกหัดที่ 8.2</strong> (Joy08: กฎเดียว + COMPARE_OP), <strong>8.3</strong> (Joy09: นิพจน์ตรรกศาสตร์) และ <strong>8.4</strong> (Joy10: flowchart + gen_label_no สำหรับโครงสร้างซ้อน) ในหัวข้อถัดไป</li>
+    <li>บทเรียนนี้ใช้โค้ดจากโน้ตบุ๊คมาอธิบายเป็นตัวอย่างคำตอบ แต่แนะนำว่าถ้าอ่านหนังสือประกอบ ควรลองเขียนเองก่อนดูเฉลย</li>
+  </ul>
+</div>
+
+<p>โจทย์ที่ต้องแก้ในขั้นนี้คือ: กฎ <code>expr</code> เดิมของ Joy 0.6 มีแค่ <code>expr_const | expr_id | expr_add</code> ถ้าเพิ่มกฎลบและติดลบตรง ๆ แบบเดิม (<code>expr "-" expr</code> และ <code>"-" expr</code>) ไวยากรณ์จะเริ่มกำกวมมากขึ้น เพราะทั้งด้านซ้ายและขวาของ <code>-</code> ยังคงเป็น <code>expr</code> เต็มรูปแบบซึ่งอาจขยายเป็นนิพจน์บวก/ลบซ้อนกันอีกได้ไม่จำกัด ผลกระทบจริงมีดังนี้:</p>
+<ul>
+  <li>ถ้าใช้ <code>expr_sub: expr "-" expr</code> ตรง ๆ นิพจน์ <code>8-2-1</code> อาจถูกพาร์ซเป็น <code>8-(2-1)</code> ซึ่งเท่ากับ <code>8-1=7</code> (ผิดความหมายที่ต้องการ) แทนที่จะเป็น <code>(8-2)-1=5</code> ตามลำดับซ้ายไปขวาที่ถูกต้องของการลบ</li>
+  <li>การแก้ไขคือให้ <code>expr_sub</code>/<code>expr_add</code> รับ <code>term</code> ทางขวาเสมอ (ไม่ใช่ <code>expr</code> เต็ม) นิพจน์ <code>8-2-1</code> จึงถูกบังคับให้พาร์ซเป็น <code>(8-2)-1</code> เท่านั้น เพราะฝั่งขวาของ <code>-</code> จะขยายเป็นนิพจน์ลบซ้อนอีกไม่ได้ (ต้องเป็นหน่วยที่ "จบในตัวเอง")</li>
+  <li>ในทำนองเดียวกัน <code>expr_neg: "-" term</code> ทำให้ <code>-a+b</code> พาร์ซเป็น <code>(-a)+b</code> เสมอ (นิเสธแค่ <code>a</code> ตัวเดียว ไม่ใช่นิเสธทั้งนิพจน์ <code>a+b</code>)</li>
+  <li>สังเกตว่าโทเค็น <code>NUMBER</code> เปลี่ยนจาก <code>/-?[0-9]+/</code> ใน Joy06 (ยอมให้ <code>-</code> เป็นส่วนหนึ่งของตัวเลขติดลบได้) มาเป็น <code>/[0-9]+/</code> ใน Joy07 (ไม่มี <code>-</code> นำหน้าอีกต่อไป) เพื่อให้ <code>-</code> เป็น<strong>ตัวดำเนินการ</strong>เสมอไม่ปนกับส่วนหนึ่งของตัวเลข — <code>let a = -2;</code> จึงกลายเป็นการเรียก <code>expr_neg</code> ของ <code>expr_const: 2</code> แทนที่จะเป็น <code>expr_const: -2</code> ตัวเดียว</li>
+</ul>
+<p>คำตอบของโน้ตบุ๊คแก้ปัญหานี้ด้วยการแยกกฎ <code>term</code> ออกมาต่างหาก สำหรับหน่วยนิพจน์ที่ "จบในตัวเอง" (ค่าคงที่ ตัวแปร วงเล็บ นิพจน์ติดลบ) แล้วให้กฎ <code>expr_add</code>/<code>expr_sub</code> รับ <code>term</code> ทางขวาแทนที่จะรับ <code>expr</code> เต็ม ๆ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ทำไมต้องแยก term ออกจาก expr",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้าไวยากรณ์ใช้ expr_sub: expr \"-\" expr ตรง ๆ (ไม่มี term) นิพจน์ 8-2-1 อาจถูกพาร์ซผิดเป็น 8-(2-1) ผลลัพธ์ของการพาร์ซผิดแบบนี้คือเท่าใด?",
+      "answer": 7,
+      "tol": 0,
+      "unit": "",
+      "explain": "8-(2-1) = 8-1 = 7 ซึ่งผิดจากคำตอบที่ถูกต้องคือ (8-2)-1 = 5",
+      "wrongHint": "คำนวณวงเล็บด้านในก่อน: 2-1=1 แล้วนำ 8 มาลบด้วย 1"
+    },
+    {
+      "type": "mc",
+      "q": "การบังคับให้ expr_sub รับ term ทางขวาเสมอ (แทนที่จะรับ expr เต็ม) แก้ปัญหาอะไร?",
+      "options": [
+        {
+          "t": "ทำให้โปรแกรมคอมไพล์เร็วขึ้นมาก เพราะ parser ไม่ต้องตรวจสอบ expr ที่ซ้อนกันหลายชั้นซ้ำไปมาเหมือนแบบเดิม ซึ่งทำให้เวลาที่ใช้แปลงซอร์สโค้ดเป็นแอสเซมบลี้ลดลงอย่างเห็นได้ชัดเมื่อเทียบกับไวยากรณ์เดิมของ Joy06",
+          "why": "ไม่ถูกต้อง — การแยก term ไม่ได้ทำเพื่อความเร็ว แต่เพื่อกำหนดความหมายของการจับกลุ่มให้แน่นอนไม่กำกวม"
+        },
+        {
+          "t": "ทำให้ตัวแปรและค่าคงที่ไม่ต้องผ่านวงจร ALU อีกต่อไป เพราะ term ถูกออกแบบให้ประมวลผลนอกวงจร ALU โดยตรง",
+          "why": "ไม่ถูกต้อง — term ยังคงต้องผ่านการคำนวณผ่าน ALU ตามปกติทุกกรณี term เป็นเพียงหมวดหมู่ไวยากรณ์ ไม่ใช่กลไกฮาร์ดแวร์ที่ต่างออกไป"
+        },
+        {
+          "t": "บังคับให้ 8-2-1 พาร์ซเป็น (8-2)-1 เท่านั้น เพราะฝั่งขวาของ - ต้องเป็นหน่วยที่จบในตัวเอง ไม่สามารถขยายเป็นนิพจน์ลบซ้อนอีกได้",
+          "why": "ถูกต้อง — term ไม่รวม expr_sub/expr_add ไว้ในตัวเอง ฝั่งขวาของ - จึงขยายซ้อนไม่ได้ บังคับให้การจับกลุ่มเป็นแบบซ้ายไปขวาเท่านั้น"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-joy07-code">คลาส Joy07 ฉบับสมบูรณ์</h3>
+
+<pre><code>class Joy07(Joy06):
+
+    GRAMMAR = r'''
+        program: statements
+        statements: statement*
+        statement: stmt_assign
+                 | stmt_if
+                 | stmt_if_else
+        stmt_assign: "let" ID "=" expr ";"
+        stmt_if: "if" expr "{" statements "}"
+        stmt_if_else: "if" expr "{" statements "}" "else" "{" statements "}"
+
+        term: expr_const
+            | expr_id
+            | expr_paren
+            | expr_neg
+
+        expr: expr_add
+            | expr_sub
+            | term
+
+        expr_paren: "(" expr ")"
+        expr_add: expr "+" term
+        expr_sub: expr "-" term
+        expr_neg: "-" term
+        expr_const: NUMBER
+        expr_id: ID
+
+        ID: /[_A-Za-z][_0-9A-Za-z]*/
+        NUMBER: /[0-9]+/
+        WS: /[ \t\f\r\n]+/
+        %ignore WS
+    '''
+
+    def expr_sub(self, tree):
+        [expr1, expr2] = tree.children
+        self.visit(expr1)
+        self.gen_push('THIS')
+        self.visit(expr2)
+        self.gen_pop('THAT')
+        self._asm.append('''
+            // [THIS] &lt;- [THAT] - [THIS]
+            @THIS
+            D=M
+            @THAT
+            D=M-D
+            @THIS
+            M=D
+        ''')
+
+    def expr_neg(self, tree):
+        [expr] = tree.children
+        self.visit(expr)
+        self._asm.append('''
+            // [THIS] &lt;- -[THIS]
+            @THIS
+            M=-M
+        ''')</code></pre>
+
+<p><code>expr_sub</code> ใช้แพทเทิร์นเดียวกับ <code>expr_add</code> เป๊ะ (visit ซ้าย → push → visit ขวา → pop) ต่างกันแค่บรรทัดสุดท้ายที่คำนวณ <code>THAT - THIS</code> แทน <code>THAT + THIS</code> — ลำดับต้องเป็น <em>ซ้ายลบขวา</em> ไม่ใช่ขวาลบซ้าย เพราะ <code>THAT</code> เก็บผลของ <code>expr1</code> ซึ่งเป็นตัวตั้ง ส่วน <code>expr_neg</code> ง่ายกว่านั้นอีก เพียง visit นิพจน์ข้างในแล้วกลับเครื่องหมายด้วยคำสั่ง ALU <code>M=-M</code> ทีเดียวจบ ไม่ต้องยุ่งกับสแต็กเลยเพราะมีตัวถูกดำเนินการตัวเดียว</p>
+
+<p>ที่น่าสนใจที่สุดคือ<strong>นิพจน์วงเล็บ <code>(expr)</code> ไม่ต้องมีเมท็อดกำเนิดโค้ดเลย</strong> ทั้งที่กฎ <code>expr_paren: "(" expr ")"</code> ถูกเพิ่มเข้ามาในไวยากรณ์แล้ว เหตุผลมีสามขั้น:</p>
+<ul>
+  <li>Lark parser (ที่ Joy ใช้) จะ<strong>ทิ้งโทเค็นสัญลักษณ์คงที่</strong> (เช่น <code>"("</code>, <code>")"</code>) ออกจากพาร์ซทรีให้อัตโนมัติเมื่อมันไม่ได้ถูกอ้างชื่อในกฎ</li>
+  <li>ทำให้โหนด <code>expr_paren</code> เหลือลูกเพียงตัวเดียวคือ <code>expr</code> ที่อยู่ข้างใน</li>
+  <li>เมื่อ visitor ไปเจอโหนดที่ไม่มีเมท็อดกำหนดไว้เฉพาะ ตัว visitor framework (ที่นิยามไว้ตั้งแต่บทก่อน) จะ<strong>เรียก visit ลงไปที่ลูกของมันต่อโดยอัตโนมัติ</strong></li>
+</ul>
+<p>ผลคือโค้ดที่ได้จากนิพจน์ในวงเล็บจะถูกสร้างขึ้นเหมือนไม่มีวงเล็บอยู่เลย ซึ่งก็ถูกต้องตามความหมายทางคณิตศาสตร์ วงเล็บมีหน้าที่แค่ "จัดลำดับการจับกลุ่มตอนพาร์ซ" เท่านั้น ไม่ได้เปลี่ยนแปลงค่าของนิพจน์ข้างในแต่อย่างใด</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ส่วนเสริม: เทียบกับวงเล็บในเครื่องคิดเลข</p>
+  <p>ลองเทียบกับตอนกดเครื่องคิดเลข: <code>(3+4)*2</code> วงเล็บไม่ได้ "ทำอะไร" กับตัวเลขข้างในเลย มันแค่บอกเครื่องคิดเลขว่าให้คำนวณ <code>3+4</code> เป็นก้อนเดียวก่อน แล้วค่อยเอาผลลัพธ์ไปคูณ 2</p>
+  <p>ในโลกของพาร์ซทรีก็เช่นกัน วงเล็บทำหน้าที่กำหนดว่า node ไหนเป็นลูกของ node ไหนตอนพาร์ซ พอพาร์ซเสร็จแล้ว วงเล็บก็หมดหน้าที่ ต้นไม้ที่ได้จึงไม่มีร่องรอยของวงเล็บอยู่เลย เหลือแต่โครงสร้างการซ้อนที่ถูกต้องแล้ว</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: expr_sub, expr_neg และวงเล็บ",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นเมท็อดที่ต้องใช้สแต็ก (push/pop) ในการกำเนิดโค้ด? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "expr_sub (นิพจน์การลบ expr1 - expr2)",
+          "why": "ถูกต้อง — มีตัวถูกดำเนินการ 2 ตัว ต้อง push ผลของ expr1 ก่อนคำนวณ expr2 เหมือน expr_add"
+        },
+        {
+          "t": "expr_neg (นิพจน์ติดลบ -expr)",
+          "why": "ไม่ถูกต้อง — มีตัวถูกดำเนินการตัวเดียว ใช้ M=-M คำนวณในที่ (in-place) ได้เลย ไม่ต้องพักค่าใด ๆ"
+        },
+        {
+          "t": "expr_add (นิพจน์การบวก expr1 + expr2)",
+          "why": "ถูกต้อง — เหมือน expr_sub มีตัวถูกดำเนินการ 2 ตัว ต้องใช้สแต็กพักผลของ expr1"
+        },
+        {
+          "t": "expr_paren (นิพจน์วงเล็บ)",
+          "why": "ไม่ถูกต้อง — expr_paren ไม่มีเมท็อดกำเนิดโค้ดของตัวเองเลย จึงไม่มีการใช้สแต็กเพิ่มเติมใด ๆ"
+        }
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    {
+      "type": "num",
+      "q": "expr_sub คำนวณ [THIS] <- [THAT] - [THIS] ถ้า expr1 (ฝั่งซ้าย) มีค่า 20 และ expr2 (ฝั่งขวา) มีค่า 7 ผลลัพธ์คือเท่าใด?",
+      "answer": 13,
+      "tol": 0,
+      "unit": "",
+      "explain": "THAT เก็บผลของ expr1=20, THIS เก็บผลของ expr2=7 ก่อนคำนวณ ผลลัพธ์ = THAT-THIS = 20-7 = 13",
+      "wrongHint": "จำไว้ว่า THAT คือฝั่งซ้าย (ตัวตั้ง) และ THIS คือฝั่งขวา (ตัวลบ) ก่อนคำนวณบรรทัดสุดท้าย"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-joy07-test">ทดสอบ Joy07</h3>
+
+<pre><code>class TestJoy07(TestJoy06):
+    JOY_COMPILER = Joy07
+
+    def test_sub(self):
+        self.compile_and_run('''
+            let a = 8;
+            let b = 5;
+            let c = a - b;
+            let d = (8-2)+(5-3);
+        ''')
+        self.assertEqual(self.cpu.ram[18], 3)   # c = 8-5
+        self.assertEqual(self.cpu.ram[19], 8)   # d = 6+2
+        self.assertEqual(self.cpu.ram[0], 0x3fff)
+
+    def test_negate(self):
+        self.compile_and_run('''
+            let a = 8;
+            let b = -a;
+            let c = 10 + b;
+        ''')
+        self.assertEqual(self.cpu.ram[17], 65536-8)  # b = -8 (เลขเสริมสอง 16 บิต)
+        self.assertEqual(self.cpu.ram[18], 2)         # c = 10 + (-8) = 2
+        self.assertEqual(self.cpu.ram[0], 0x3fff)
+
+    def test_expr_paren(self):
+        self.compile_and_run('''
+            let a = 3;
+            let b = (a+3)+(5+a);
+        ''')
+        self.assertEqual(self.cpu.ram[16], 3)   # a
+        self.assertEqual(self.cpu.ram[17], 14)  # b = (3+3)+(5+3) = 6+8
+        self.assertEqual(self.cpu.ram[0], 0x3fff)
+
+run_test(TestJoy07)  # Ran 14 tests ... OK</code></pre>
+
+<p>ตรวจเลขด้วยมือ: <code>c = a-b = 8-5 = 3</code>, <code>d = (8-2)+(5-3) = 6+2 = 8</code>, <code>b = -a = -8</code> ซึ่งในหน่วยความจำ 16 บิตแบบเลขเสริมสอง (two's complement) แทนด้วย <code>65536-8 = 65528</code>, และ <code>c = 10+b = 10+(-8) = 2</code> ส่วนตัวอย่างวงเล็บ <code>b = (3+3)+(5+3) = 6+8 = 14</code> ทุกค่าตรงกับที่ assertEqual ตรวจไว้</p>
+<table>
+<caption>ไล่สแต็กของ (8-2)+(5-3) ตามโค้ด gen_push/gen_pop/expr_sub/expr_add (สแต็กเริ่มที่ 0x3FFF, ลึกสุด 2 ช่อง, ผลลัพธ์สุดท้าย 8)</caption>
+<thead><tr><th>คำสั่งเทียม</th><th>SP</th><th>RAM[0x3FFF]</th><th>RAM[0x3FFE]</th><th>THIS/THAT</th></tr></thead>
+<tbody>
+<tr><td>INIT-STACK 0x3FFF</td><td>0x3FFF</td><td>—</td><td>—</td><td>—/—</td></tr>
+<tr><td>[THIS] &lt;- 8</td><td>0x3FFF</td><td>—</td><td>—</td><td>8/—</td></tr>
+<tr><td>Push THIS</td><td>0x3FFE</td><td>8</td><td>—</td><td>8/—</td></tr>
+<tr><td>[THIS] &lt;- 2</td><td>0x3FFE</td><td>8</td><td>—</td><td>2/—</td></tr>
+<tr><td>Pop THAT</td><td>0x3FFF</td><td>8 (ค้าง)</td><td>—</td><td>2/8</td></tr>
+<tr><td>[THIS] &lt;- THAT-THIS (8-2)</td><td>0x3FFF</td><td>8</td><td>—</td><td>6/8</td></tr>
+<tr><td>Push THIS (ของ + ชั้นนอก พัก 6)</td><td>0x3FFE</td><td>6</td><td>—</td><td>6/8</td></tr>
+<tr><td>[THIS] &lt;- 5</td><td>0x3FFE</td><td>6</td><td>—</td><td>5/8</td></tr>
+<tr><td>Push THIS (พัก 5 ลึก 2 ช่อง)</td><td>0x3FFD</td><td>6</td><td>5</td><td>5/8</td></tr>
+<tr><td>[THIS] &lt;- 3</td><td>0x3FFD</td><td>6</td><td>5</td><td>3/8</td></tr>
+<tr><td>Pop THAT</td><td>0x3FFE</td><td>6</td><td>5 (ค้าง)</td><td>3/5</td></tr>
+<tr><td>[THIS] &lt;- THAT-THIS (5-3)</td><td>0x3FFE</td><td>6</td><td>5</td><td>2/5</td></tr>
+<tr><td>Pop THAT (ของ + ชั้นนอก)</td><td>0x3FFF</td><td>6 (ค้าง)</td><td>5</td><td>2/6</td></tr>
+<tr><td>[THIS] &lt;- THAT+THIS</td><td>0x3FFF</td><td>6</td><td>5</td><td>8/6</td></tr>
+</tbody>
+</table>
+
+<p>สังเกตช่วงที่ SP=0x3FFD: ค่า 6 (ผลของ <code>8-2</code>) และ 5 (ตัวตั้งของ <code>5-3</code>) ต้องถูกพักไว้พร้อมกัน แต่ THIS/THAT มีที่พักเพียงตัวละหนึ่งค่า และ THAT ถูกเขียนทับด้วย 5 ทันที (จาก 8 เป็น 5) ถ้าใช้รีจิสเตอร์หรือช่องตายตัวพักค่า 6 จะถูกทับก่อนได้บวก สแต็กแบบ LIFO จึงเก็บได้ทั้งสองค่าโดยไม่ชนกัน</p>
+
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การลบ ติดลบ และวงเล็บ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุใดนิพจน์วงเล็บ (expr) จึงไม่ต้องมีการนิยามเมท็อดกำเนิดโค้ดเพิ่มเติมเลย?",
+      "options": [
+        {
+          "t": "เพราะ Lark parser ตัดโทเค็น ( และ ) ที่ไม่ได้ถูกอ้างชื่อออกจากพาร์ซทรีให้อัตโนมัติ เหลือแค่ expr ข้างในเป็นลูกเดียว แล้ว visitor framework จะเรียก visit ลงไปที่ลูกนั้นต่อเองเมื่อไม่มีเมท็อดเฉพาะของ expr_paren",
+          "why": "ถูกต้อง — นี่คือกลไกจริงตามคำใบ้ในโน้ตบุ๊ค (cell 29) และเป็นสิ่งที่แบบฝึกหัดท้ายบทข้อ 2 ของหนังสือให้วิเคราะห์ วงเล็บมีบทบาทแค่ตอนพาร์ซ ไม่มีผลต่อการกำเนิดโค้ดเลย"
+        },
+        {
+          "t": "เพราะวงเล็บในภาษาจอยไม่มีผลต่อความหมายของโปรแกรมเลย คอมไพเลอร์จึงลบคำสั่งวงเล็บทิ้งตั้งแต่ขั้นตอนการอ่านซอร์สโค้ด (lexing) ก่อนที่จะพาร์ซด้วยซ้ำ",
+          "why": "ไม่ถูกต้อง — วงเล็บมีผลต่อการจัดกลุ่มพาร์ซทรีจริง (กำหนดว่าโหนดไหนเป็นลูกของโหนดไหน) เพียงแต่ไม่ต้องมีเมท็อดกำเนิดโค้ดของตัวเองเพิ่มเติม ไม่ใช่ถูกลบทิ้งตั้งแต่ต้น"
+        },
+        {
+          "t": "เพราะทุกเมท็อด expr_add, expr_sub, expr_compare ที่มีอยู่แล้วถูกเขียนให้ตรวจสอบและจัดการวงเล็บด้วยตัวเองภายในโค้ดของมันโดยอัตโนมัติทุกครั้งที่ถูกเรียก รวมถึงไม่ต้องพึ่งกลไกของ visitor framework ในการส่งต่อการ visit ลงไปยังโหนดลูกของ expr_paren อีกด้วย",
+          "why": "ไม่ถูกต้อง — expr_add และ expr_sub ไม่มีโค้ดตรวจสอบวงเล็บใด ๆ เลย เหตุผลที่แท้จริงอยู่ที่กลไกของ parser และ visitor framework ไม่ใช่โค้ดในเมท็อดเหล่านี้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "let a = 8; let b = -a; let c = 10 + b; ค่า c ที่ได้คือเท่าใด?",
+      "answer": 2,
+      "tol": 0,
+      "unit": "",
+      "explain": "b = -a = -8, c = 10 + (-8) = 2",
+      "wrongHint": "คำนวณ b ก่อน (ติดลบของ a) แล้วนำไปบวกกับ 10 อย่าลืมว่า b เป็นค่าลบทางคณิตศาสตร์ แม้ในหน่วยความจำจะเก็บเป็นเลขเสริมสองก็ตาม"
+    },
+    {
+      "type": "tf",
+      "q": "หน่วยความจำของ Hack เก็บค่าลบด้วยวิธีเก็บเครื่องหมายแยกต่างหากจากตัวเลข (sign-magnitude) ไม่ใช่เลขเสริมสอง (two's complement) เช่นค่า -8 จะเก็บเป็นบิตเครื่องหมาย 1 ตามด้วยเลข 8 ธรรมดา",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — Hack ใช้เลขเสริมสอง (two's complement) 16 บิตแทนจำนวนเต็มเสมอ ไม่ใช่ sign-magnitude ค่า -8 จึงเก็บเป็น 2^16-8 = 65528 ไม่ใช่บิตเครื่องหมายแยกกับเลข 8"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Hack ใช้เลขเสริมสอง 16 บิตแทนจำนวนเต็มทั้งหมด ค่า -8 จึงถูกเก็บเป็น 2^16-8 = 65528 ตามที่ test_negate ตรวจไว้ที่ ram[17] ไม่ใช่วิธี sign-magnitude"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>Joy07 เพิ่ม expr_sub, expr_neg, expr_paren โดยแยกกฎ term ออกจาก expr เพื่อคุมความซับซ้อนของไวยากรณ์</li>
+    <li>expr_sub ใช้แพทเทิร์นเดียวกับ expr_add แต่คำนวณ THAT-THIS (ลำดับซ้ายลบขวาสำคัญ)</li>
+    <li>expr_neg คำนวณด้วย M=-M ตัวเดียวจบ ไม่ต้องใช้สแต็กเพราะมีตัวถูกดำเนินการเดียว</li>
+    <li>วงเล็บไม่ต้องมีเมท็อดกำเนิดโค้ด เพราะ parser ตัดโทเค็น ( ) ทิ้ง แล้ว visitor framework เรียก visit ต่อไปที่ expr ข้างในอัตโนมัติ</li>
+  </ul>
+</div>
+
+<h2 id="sec-joy08"><span class="num">4.</span> Joy 0.8 — นิพจน์เปรียบเทียบค่า</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไมนิยามตัวดำเนินการเปรียบเทียบ 6 ตัวเป็นกฎเดียวได้ด้วยเทอร์มินัล COMPARE_OP</li>
+    <li>ไล่โค้ดแอสเซมบลี้ที่ใช้การกระโดดแบบมีเงื่อนไข (conditional jump) เพื่อแปลงผลเปรียบเทียบเป็นค่า 0/1</li>
+  </ul>
+</div>
+
+<h3 id="sub-joy08-code">กฎเดียวสำหรับตัวดำเนินการเปรียบเทียบ 6 แบบ</h3>
+
+<p>Joy 0.8 เพิ่มการรองรับนิพจน์เปรียบเทียบ 6 แบบ: <code>&gt;=</code>, <code>&gt;</code>, <code>&lt;=</code>, <code>&lt;</code>, <code>==</code>, <code>!=</code> โดยผลลัพธ์เป็น 1 เมื่อจริง และ 0 เมื่อเท็จ แทนที่จะนิยามกฎแยกเป็น 6 กฎสำหรับตัวดำเนินการแต่ละตัว หนังสือแนะนำให้รวมเป็นกฎเดียวโดยใช้เทอร์มินัล (terminal) ที่มีค่าได้หลายแบบ:</p>
+
+<pre><code>expr_compare: expr COMPARE_OP expr
+
+COMPARE_OP: ">=" | "<=" | "==" | ">" | "<" | "!="</code></pre>
+
+<p>วิธีนี้ทำให้ต้องนิยามเมท็อดกำเนิดโค้ดเพียงเมท็อดเดียว (<code>expr_compare</code>) แล้วอ่านค่า <code>COMPARE_OP</code> จริงจากพาร์ซทรีมาตัดสินใจว่าจะสร้างโค้ดกระโดดแบบไหน แทนที่จะต้องเขียนเมท็อดซ้ำ ๆ กัน 6 ตัวที่โครงสร้างเกือบเหมือนกันทุกประการ</p>
+
+<pre><code>class Joy08(Joy07):
+
+    GRAMMAR = r'''
+        ...
+        expr: expr_add
+            | expr_sub
+            | term
+            | expr_compare
+
+        expr_compare: expr COMPARE_OP expr
+        ...
+        COMPARE_OP: ">=" | "<=" | "==" | ">" | "<" | "!="
+        ...
+    '''
+
+    COMPARE_JUMP = {
+        '>': 'JGT', '<': 'JLT', '>=': 'JGE',
+        '<=': 'JLE', '==': 'JEQ', '!=': 'JNE',
+    }
+
+    def expr_compare(self, tree):
+        [expr1, op, expr2] = tree.children
+        jump = self.COMPARE_JUMP[str(op)]
+
+        self.visit(expr1)
+        self.gen_push('THIS')
+        self.visit(expr2)
+        self.gen_pop('THAT')
+
+        n = self.gen_label_no()
+        label_true = f'CMP_TRUE_{n}'
+        label_end = f'CMP_END_{n}'
+
+        self._asm.append(f'''
+            // [THIS] &lt;- ([THAT] {op} [THIS]) ? 1 : 0
+            @THIS
+            D=M
+            @THAT
+            D=M-D
+            @{label_true}
+            D;{jump}
+            @THIS
+            M=0
+            @{label_end}
+            0;JMP
+        ({label_true})
+            @THIS
+            M=1
+        ({label_end})
+        ''')</code></pre>
+
+<p>โครง 4 บรรทัดแรก (visit ซ้าย → push → visit ขวา → pop) เหมือน <code>expr_add</code>/<code>expr_sub</code> ทุกประการ ส่วนที่ต่างคือหลังจากนั้น: คำนวณ <code>D = THAT - THIS</code> (ผลต่างของสองตัวถูกดำเนินการ) แล้วใช้คำสั่งกระโดดแบบมีเงื่อนไข <code>D;{jump}</code> โดย <code>jump</code> คือรหัสเงื่อนไขของ ALU ที่ตรงกับตัวดำเนินการนั้น เช่น <code>&gt;</code> ใช้ <code>JGT</code> (jump if greater than 0)</p>
+<ul>
+  <li>ถ้าเงื่อนไขเป็นจริง กระโดดไปตั้ง <code>THIS=1</code> ที่ป้าย <code>label_true</code></li>
+  <li>ถ้าเป็นเท็จ (ไม่กระโดด) จะไหลผ่านไปตั้ง <code>THIS=0</code> แล้วกระโดดข้ามป้าย <code>label_true</code> ไปที่ <code>label_end</code> ด้วย <code>0;JMP</code> (กระโดดไม่มีเงื่อนไข)</li>
+</ul>
+
+<p>สังเกตการใช้ <code>self.gen_label_no()</code> เพื่อสร้างเลขกำกับป้าย (<code>n</code>) ที่ไม่ซ้ำกันในแต่ละครั้งที่เรียก — จำเป็นมากเพราะถ้าโปรแกรมมีการเปรียบเทียบหลายจุด ป้าย <code>CMP_TRUE</code>/<code>CMP_END</code> แบบไม่มีเลขกำกับจะชนกันทันที ทำให้แอสเซมเบลอร์สับสนว่าจะกระโดดไปที่ไหน</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ส่วนเสริม: ข้อจำกัดที่ไม่ได้พูดถึงในต้นฉบับ — overflow ของ D=THAT-THIS</p>
+  <p>ทั้งต้นฉบับหนังสือและโน้ตบุ๊คไม่ได้พูดถึงกรณีขอบ (edge case) นี้ไว้: การคำนวณ <code>D = THAT - THIS</code> ในนิพจน์เปรียบเทียบใช้เลข 16 บิตแบบเสริมสอง ถ้าตัวถูกดำเนินการทั้งสองมีค่าห่างกันมากจนผลต่างเกินขอบเขตที่ 16 บิตเก็บได้ (เช่น ตัวหนึ่งเป็นบวกมาก อีกตัวเป็นลบมาก) ผลลัพธ์ของการลบอาจ overflow กลับไปมีเครื่องหมายผิด ทำให้ผลเปรียบเทียบผิดพลาดได้ในทางทฤษฎี</p>
+  <p>ส่วนเสริมนี้ไม่ได้มาจากต้นฉบับ เป็นข้อสังเกตเพิ่มเติมเพื่อความเข้าใจขอบเขตของเทคนิคนี้เท่านั้น</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การกำเนิดโค้ดของ expr_compare",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในเมท็อด expr_compare เพราะเหตุใดจึงต้องคำนวณ D = THAT - THIS ก่อนแล้วจึงใช้คำสั่งกระโดดแบบมีเงื่อนไข แทนที่จะเปรียบเทียบ THAT กับ THIS ตรง ๆ ด้วยคำสั่งเดียว?",
+      "options": [
+        {
+          "t": "เพราะ ALU ของ Hack คำนวณการลบได้เร็วกว่าการเปรียบเทียบโดยตรงหลายเท่า จึงเลือกใช้วิธีนี้เพื่อประสิทธิภาพของโปรแกรมที่คอมไพล์ได้ และการลบยังช่วยให้โค้ดแอสเซมบลี้ที่ได้สั้นลงกว่าการเขียนเปรียบเทียบตรง ๆ ประมาณครึ่งหนึ่งโดยเฉลี่ย",
+          "why": "ไม่ถูกต้อง — ไม่มีคำสั่งเปรียบเทียบตรงให้เลือกใช้เลยตั้งแต่แรก จึงไม่ใช่เรื่องของการเลือกวิธีที่เร็วกว่า"
+        },
+        {
+          "t": "เพราะภาษาแอสเซมบลี้ของ Hack ไม่มีคำสั่งเปรียบเทียบค่าสองตัวโดยตรง มีแต่คำสั่งกระโดดตามเงื่อนไขว่าค่าที่คำนวณได้ (D) เทียบกับศูนย์เป็นอย่างไร (JGT, JLT, JEQ ฯลฯ)",
+          "why": "ถูกต้อง — ชุดคำสั่งกระโดดของ Hack (JGT, JLT, JGE, JLE, JEQ, JNE) ทั้งหมดเทียบค่า D กับ 0 เท่านั้น การเปรียบเทียบ THAT กับ THIS จึงต้องแปลงเป็นการลบก่อนแล้วดูว่าผลต่างเทียบกับ 0 อย่างไร"
+        },
+        {
+          "t": "เพราะค่า THAT และ THIS อาจมีชนิดข้อมูลไม่ตรงกัน ต้องแปลงเป็นผลต่างก่อนจึงจะเปรียบเทียบกันได้อย่างถูกต้องเสมอ",
+          "why": "ไม่ถูกต้อง — ภาษาจอยมีข้อมูลชนิดเดียวคือจำนวนเต็ม 16 บิต ไม่มีปัญหาชนิดข้อมูลไม่ตรงกัน เหตุผลจริงคือชุดคำสั่งกระโดดของ Hack เทียบกับศูนย์เท่านั้น"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "expr_compare ใช้ jump = COMPARE_JUMP['>='] เมื่อ THAT=5 และ THIS=5 ผลลัพธ์ (0 หรือ 1) ที่ควรได้คือเท่าใด?",
+      "answer": 1,
+      "tol": 0,
+      "unit": "",
+      "explain": "5 >= 5 เป็นจริง เพราะ >= รวมกรณีเท่ากันด้วย ผลลัพธ์คือ 1 (D=THAT-THIS=0 เข้าเงื่อนไข JGE ซึ่งกระโดดเมื่อ D>=0)",
+      "wrongHint": ">= ต่างจาก > ตรงที่รวมกรณีค่าเท่ากันไว้ด้วย ลองคำนวณ D=THAT-THIS=0 แล้วดูว่า JGE กระโดดเมื่อ D>=0 หรือไม่"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-joy08-test">ทดสอบ Joy08 ด้วยชุดข้อมูล 5 คู่</h3>
+
+<pre><code>class TestJoy08(TestJoy07):
+    JOY_COMPILER = Joy08
+
+    def base_test_compare(self, comp_op, comp_func):
+        template = '''
+            let a = {a};
+            let b = {b};
+            let result1 = (a {op} b);
+            let result2 = (a {op} b);
+        '''
+        data = [(1,2), (2,1), (2,2), (-2,1), (-1,2)]
+        for a, b in data:
+            result = 1 if comp_func(a, b) else 0
+            self.compile_and_run(template.format(a=a, b=b, op=comp_op))
+            self.assertEqual(self.cpu.ram[16], a%65536)
+            self.assertEqual(self.cpu.ram[17], b%65536)
+            self.assertEqual(self.cpu.ram[18], result)
+            self.assertEqual(self.cpu.ram[19], result)
+            self.assertEqual(self.cpu.ram[0], 0x3fff)  # สแต็กต้องกลับมาว่างเปล่าทุกครั้ง
+
+    def test_comp_gt(self):  self.base_test_compare('>', lambda a,b: a>b)
+    def test_comp_lt(self):  self.base_test_compare('&lt;', lambda a,b: a&lt;b)
+    def test_comp_eq(self):  self.base_test_compare('==', lambda a,b: a==b)
+    def test_comp_neq(self): self.base_test_compare('!=', lambda a,b: a!=b)
+    def test_comp_gte(self): self.base_test_compare('>=', lambda a,b: a>=b)
+    def test_comp_lte(self): self.base_test_compare('&lt;=', lambda a,b: a&lt;=b)
+
+run_test(TestJoy08)  # Ran 20 tests ... OK</code></pre>
+
+<p>ตรวจผล <code>&gt;</code> ด้วยมือสำหรับคู่ (a,b) ทั้ง 5 คู่: (1,2)→เท็จ→0, (2,1)→จริง→1, (2,2)→เท็จ→0, (-2,1)→เท็จ→0, (-1,2)→เท็จ→0 ส่วนตัวแปร <code>a</code>, <code>b</code> ที่เป็นค่าลบ (เช่น -2) จะถูกเก็บเป็นเลขเสริมสอง 16 บิต คือ <code>-2 % 65536 = 65534</code> ตามที่โค้ดทดสอบตรวจด้วย <code>a%65536</code></p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: นิพจน์เปรียบเทียบ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมการนิยามกฎ expr_compare: expr COMPARE_OP expr กฎเดียว แทนการแยกเป็น 6 กฎ จึงเป็นการออกแบบที่ดีกว่า?",
+      "options": [
+        {
+          "t": "เพราะ Lark parser ไม่รองรับการนิยามกฎที่มีชื่อคล้ายกันเกิน 3 กฎในไวยากรณ์เดียวกันเลย จึงจำเป็นต้องรวมเป็นกฎเดียวเพื่อเลี่ยงข้อจำกัดทางเทคนิคนี้ และการแยกเป็นหกกฎยังทำให้พาร์ซทรีลึกขึ้นจนเมท็อดกำเนิดโค้ดทำงานผิดพลาดได้ในบางกรณีพิเศษ",
+          "why": "ไม่ถูกต้อง — Lark ไม่มีข้อจำกัดแบบนี้ สามารถนิยามกฎจำนวนเท่าใดก็ได้ เหตุผลที่รวมเป็นกฎเดียวคือการลดโค้ดซ้ำซ้อน ไม่ใช่ข้อจำกัดทางเทคนิคของ parser"
+        },
+        {
+          "t": "เพราะผลลัพธ์ของการเปรียบเทียบทุกแบบมีค่าเดียวกันเสมอไม่ว่าจะใช้ตัวดำเนินการใด การแยกกฎออกจากกันจึงไม่มีประโยชน์อะไรเลยตั้งแต่ต้น",
+          "why": "ไม่ถูกต้อง — ผลลัพธ์ของแต่ละตัวดำเนินการต่างกันไปตามค่า a และ b จริง (เช่น a>b กับ a<b ให้ผลตรงข้ามกันเมื่อ a≠b) การรวมกฎไม่ได้เกี่ยวกับผลลัพธ์ที่เหมือนกัน"
+        },
+        {
+          "t": "เพราะทั้ง 6 ตัวดำเนินการมีโครงสร้างการกำเนิดโค้ดที่เหมือนกันเกือบทั้งหมด ต่างกันแค่รหัสกระโดด (jump code) ที่ใช้ การรวมเป็นกฎเดียวจึงลดการเขียนโค้ดซ้ำซ้อนและมีจุดแก้ไขเดียวถ้าต้องปรับ",
+          "why": "ถูกต้อง — COMPARE_JUMP dict ทำหน้าที่แมปตัวดำเนินการไปยังรหัสกระโดดที่ต่างกัน ส่วนโครงสร้างโค้ดที่เหลือ (visit, push, pop, สร้างป้าย) เหมือนกันหมดทั้ง 6 แบบ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "let a = -2; let b = 1; let result = (a >= b); ค่าผลลัพธ์ (0 หรือ 1) ของ result คือเท่าใด?",
+      "answer": 0,
+      "tol": 0,
+      "unit": "",
+      "explain": "-2 >= 1 เป็นเท็จ เพราะ -2 น้อยกว่า 1 ดังนั้นผลลัพธ์คือ 0",
+      "wrongHint": "เปรียบเทียบด้วยค่าทางคณิตศาสตร์จริง (-2 น้อยกว่า 1) ไม่ใช่ค่าเลขเสริมสองในหน่วยความจำ"
+    },
+    {
+      "type": "tf",
+      "q": "การใช้ self.gen_label_no() ในเมท็อด expr_compare มีความจำเป็น เพราะถ้าไม่ใส่เลขกำกับป้าย ชื่อป้าย CMP_TRUE/CMP_END จะชนกันเมื่อโปรแกรมมีการเปรียบเทียบมากกว่าหนึ่งจุด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ถ้าไม่มีเลขกำกับ ทุกครั้งที่เรียก expr_compare จะสร้างป้ายชื่อ CMP_TRUE, CMP_END ซ้ำกันหมด ทำให้แอสเซมเบลอร์กระโดดผิดตำแหน่งเมื่อมีการเปรียบเทียบหลายจุดในโปรแกรมเดียว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — gen_label_no() จำเป็นจริง เพราะไม่เช่นนั้นโปรแกรมที่มีนิพจน์เปรียบเทียบมากกว่า 1 จุดจะมีชื่อป้ายซ้ำกัน ทำให้การกระโดดผิดพลาด"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>expr_compare: expr COMPARE_OP expr รวม 6 ตัวดำเนินการเปรียบเทียบเป็นกฎเดียว ลดโค้ดซ้ำซ้อน</li>
+    <li>ใช้ COMPARE_JUMP dict แมปตัวดำเนินการไปยังรหัสกระโดดของ ALU (JGT, JLT, JGE, JLE, JEQ, JNE)</li>
+    <li>โค้ดคำนวณ D=THAT-THIS แล้วกระโดดแบบมีเงื่อนไข เพื่อแปลงผลเปรียบเทียบเป็นค่า 0/1 ที่เก็บใน THIS</li>
+    <li>ต้องใช้ gen_label_no() สร้างเลขกำกับป้ายไม่ให้ชนกันเมื่อมีการเปรียบเทียบหลายจุดในโปรแกรมเดียว</li>
+  </ul>
+</div>
+
+<h2 id="sec-joy09"><span class="num">5.</span> Joy 0.9 — นิพจน์ตรรกศาสตร์</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายกลไก short-circuit evaluation ของ && และ || ได้ทีละขั้น</li>
+    <li>วิเคราะห์ได้ว่าทำไมไม่ใช้วงจร AND/OR ระดับบิตของ ALU มากำเนิดโค้ดนิพจน์ตรรกศาสตร์ตรง ๆ</li>
+  </ul>
+</div>
+
+<h3 id="sub-joy09-code">แอนด์ ออร์ นิเสธ และ short-circuit evaluation</h3>
+
+<p>Joy 0.9 เพิ่มนิพจน์ทางตรรกศาสตร์ 3 แบบ: <code>expr && expr</code> (และ), <code>expr || expr</code> (หรือ), <code>!expr</code> (นิเสธ) โดยตีความว่าค่า <code>expr</code> ที่<strong>เท่ากับศูนย์คือเท็จ</strong> และ<strong>ไม่เท่ากับศูนย์คือจริง</strong> ผลลัพธ์ของนิพจน์ทั้งสามแบบให้ค่าเป็น 0 หรือ 1 เสมอ ตัวอย่างเช่น <code>2 &amp;&amp; 0</code> ให้ 0, <code>2 &amp;&amp; 1</code> ให้ 1, <code>2 || 0</code> ให้ 1, <code>!0</code> ให้ 1, <code>!50</code> ให้ 0</p>
+
+<p>ไวยากรณ์ที่เพิ่มขึ้นจาก Joy08 (คลาส <code>Joy09</code> เต็มในโน้ตบุ๊ค):</p>
+
+<pre><code>class Joy09(Joy08):
+
+    GRAMMAR = r'''
+        ...
+        expr: expr_add
+            | expr_sub
+            | term
+            | expr_compare
+            | expr_and
+            | expr_or
+            | expr_not
+
+        expr_and: expr "&&" expr
+        expr_or: expr "||" expr
+        expr_not: "!" expr
+        ...
+    '''</code></pre>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ส่วนเสริม: ไวยากรณ์นี้ยังกำกวมอยู่ — ควรใส่วงเล็บเสมอ</p>
+  <p>สังเกตว่ากฎ <code>expr_compare</code>, <code>expr_and</code>, <code>expr_or</code> และ <code>expr_not</code> ทั้งหมดอ้างถึง <code>expr</code> เต็มรูปแบบทั้งสองข้าง โดยไม่มีการกำหนดลำดับความสำคัญ (precedence) ระหว่างตัวดำเนินการเลขคณิต เปรียบเทียบ และตรรกะไว้เลย นิพจน์เช่น <code>a &gt; b + 1</code> จึงอาจถูกพาร์ซกำกวมเป็น <code>a &gt; (b+1)</code> หรือ <code>(a&gt;b) + 1</code> ก็ได้ ขึ้นกับว่า parser จับกลุ่มกฎไหนก่อน</p>
+  <p>นี่คือเหตุผลที่โค้ดทดสอบในบทนี้ทุกจุดใส่วงเล็บรอบนิพจน์เปรียบเทียบเสมอ เช่น <code>(a {op} b)</code> เพื่อไม่ให้ผลลัพธ์กำกวม</p>
+  <p>จนกว่าจะมีการกำหนดลำดับความสำคัญของตัวดำเนินการ (operator precedence) อย่างเป็นระบบในไวยากรณ์รุ่นถัดไป ผู้เขียนโปรแกรมภาษาจอยจึงควรใส่วงเล็บกำกับความหมายที่ต้องการเองเสมอเมื่อผสมตัวดำเนินการหลายประเภทในนิพจน์เดียว</p>
+</div>
+
+<pre><code>def expr_not(self, tree):
+    [expr] = tree.children
+    self.visit(expr)
+
+    n = self.gen_label_no()
+    label_true = f'CMP_TRUE_{n}'
+    label_end = f'CMP_END_{n}'
+    self._asm.append(f'''
+        // [THIS] &lt;- ([THIS] == 0) ? 1 : 0
+        @THIS
+        D=M
+        @{label_true}
+        D;JEQ
+        @THIS
+        M=0
+        @{label_end}
+        0;JMP
+    ({label_true})
+        @THIS
+        M=1
+    ({label_end})
+    ''')
+
+def expr_and(self, tree):
+    [expr1, expr2] = tree.children
+    n = self.gen_label_no()
+    label_false = f'AND_FALSE_{n}'
+    label_end = f'AND_END_{n}'
+
+    self.visit(expr1)
+    self._asm.append(f'''
+        @THIS
+        D=M
+        @{label_false}
+        D;JEQ
+    ''')
+    self.visit(expr2)
+    self._asm.append(f'''
+        @THIS
+        D=M
+        @{label_false}
+        D;JEQ
+        @THIS
+        M=1
+        @{label_end}
+        0;JMP
+    ({label_false})
+        @THIS
+        M=0
+    ({label_end})
+    ''')
+
+def expr_or(self, tree):
+    [expr1, expr2] = tree.children
+    n = self.gen_label_no()
+    label_true = f'OR_TRUE_{n}'
+    label_end = f'OR_END_{n}'
+
+    self.visit(expr1)
+    self._asm.append(f'''
+        @THIS
+        D=M
+        @{label_true}
+        D;JNE
+    ''')
+    self.visit(expr2)
+    self._asm.append(f'''
+        @THIS
+        D=M
+        @{label_true}
+        D;JNE
+        @THIS
+        M=0
+        @{label_end}
+        0;JMP
+    ({label_true})
+        @THIS
+        M=1
+    ({label_end})
+    ''')</code></pre>
+
+<p><code>expr_not</code> ใช้แพทเทิร์นเหมือน <code>expr_compare</code>: ตรวจว่า <code>THIS==0</code> หรือไม่ (<code>D;JEQ</code>) ถ้าใช่ (เดิมเป็นเท็จ) กระโดดไปตั้งผลเป็น 1 (นิเสธของเท็จคือจริง) ไม่เช่นนั้นตั้งผลเป็น 0</p>
+
+<p>ส่วน <code>expr_and</code> และ <code>expr_or</code> ใช้เทคนิคที่เรียกว่า<strong>short-circuit evaluation</strong>:</p>
+<ul>
+  <li><code>expr_and</code> จะ visit <code>expr1</code> ก่อน แล้วตรวจทันทีว่าเป็น 0 (เท็จ) หรือไม่ ถ้าใช่ <strong>กระโดดออกไปตั้งผลเป็น 0 เลยโดยไม่ต้อง visit expr2 เลย</strong> เพราะ "เท็จ AND อะไรก็ตาม" ต้องเป็นเท็จเสมอ</li>
+  <li>ในทางกลับกัน <code>expr_or</code> จะตรวจ <code>expr1</code> ก่อนเช่นกัน ถ้าไม่เท่ากับ 0 (จริง) ก็กระโดดออกไปตั้งผลเป็น 1 ทันทีโดยไม่ต้อง visit <code>expr2</code> เพราะ "จริง OR อะไรก็ตาม" ต้องเป็นจริงเสมอ</li>
+</ul>
+
+<p>สังเกตว่า <code>expr_and</code>/<code>expr_or</code> <strong>ไม่ใช้สแต็กเลย</strong> ต่างจาก <code>expr_add</code>/<code>expr_sub</code>/<code>expr_compare</code> — เหตุผลคือ short-circuit evaluation ไม่จำเป็นต้องคงค่าของ <code>expr1</code> ไว้พร้อมกับผลของ <code>expr2</code> ในเวลาเดียวกัน (ต่างจากการบวกที่ต้องมีทั้งสองค่าพร้อมกันถึงจะบวกได้) เพียงแค่ตรวจค่า <code>expr1</code> แล้วตัดสินใจทันทีว่าจะข้าม <code>expr2</code> ไปเลยหรือไม่เท่านั้น</p>
+
+<figure>
+<svg viewBox="0 0 660 320" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="shortcirc-title shortcirc-desc" style="width:100%;height:auto;font-family:inherit">
+<title id="shortcirc-title">Short-circuit evaluation ของ expr_and และ expr_or แยกผัง</title>
+<desc id="shortcirc-desc">สองผังงานแยกกัน ผังซ้ายคือ expr_and ที่กระโดดไป AND_FALSE เมื่อพบค่าเท็จ ผังขวาคือ expr_or ที่กระโดดไป OR_TRUE เมื่อพบค่าจริง ทั้งสองผังมีเส้นทางไปจบที่ป้าย END ของตัวเอง</desc>
+<style>
+  .l9sc-n{fill:none;stroke:currentColor;stroke-width:1.2}
+  .l9sc-d{fill:none;stroke:currentColor;stroke-width:1.2}
+  .l9sc-t{font-size:9.5px;fill:currentColor;text-anchor:middle}
+  .l9sc-h{font-size:12px;font-weight:700;fill:currentColor;text-anchor:middle}
+  .l9sc-e{stroke:currentColor;stroke-width:1;fill:none;marker-end:url(#l9sc-ah)}
+</style>
+<defs><marker id="l9sc-ah" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="currentColor"/></marker></defs>
+<g font-family="inherit">
+<!-- AND column -->
+<text class="l9sc-h" x="130" y="14">expr_and</text>
+<rect class="l9sc-n" x="70" y="24" width="120" height="24"/><text class="l9sc-t" x="130" y="40">visit(expr1)</text>
+<line class="l9sc-e" x1="130" y1="48" x2="130" y2="62"/>
+<polygon class="l9sc-d" points="130,62 200,88 130,114 60,88"/><text class="l9sc-t" x="130" y="91">expr1==0 ?</text>
+<line class="l9sc-e" x1="200" y1="88" x2="250" y2="88"/><text class="l9sc-t" x="228" y="80">ใช่</text>
+<line class="l9sc-e" x1="250" y1="88" x2="250" y2="240"/>
+<line class="l9sc-e" x1="130" y1="114" x2="130" y2="130"/><text class="l9sc-t" x="152" y="124">ไม่ใช่</text>
+<rect class="l9sc-n" x="70" y="130" width="120" height="24"/><text class="l9sc-t" x="130" y="146">visit(expr2)</text>
+<line class="l9sc-e" x1="130" y1="154" x2="130" y2="168"/>
+<polygon class="l9sc-d" points="130,168 200,194 130,220 60,194"/><text class="l9sc-t" x="130" y="197">expr2==0 ?</text>
+<line class="l9sc-e" x1="200" y1="194" x2="250" y2="194"/><text class="l9sc-t" x="228" y="186">ใช่</text>
+<line class="l9sc-e" x1="250" y1="194" x2="250" y2="240"/>
+<line class="l9sc-e" x1="130" y1="220" x2="130" y2="240"/><text class="l9sc-t" x="152" y="234">ไม่ใช่</text>
+<rect class="l9sc-n" x="70" y="240" width="120" height="24"/><text class="l9sc-t" x="130" y="256">THIS=1</text>
+<rect class="l9sc-n" x="190" y="240" width="120" height="24"/><text class="l9sc-t" x="250" y="252" font-size="9">(AND_FALSE)</text><text class="l9sc-t" x="250" y="261" font-size="9">THIS=0</text>
+<line class="l9sc-e" x1="130" y1="264" x2="130" y2="284"/>
+<line class="l9sc-e" x1="250" y1="264" x2="130" y2="284"/>
+<rect class="l9sc-n" x="70" y="284" width="120" height="24"/><text class="l9sc-t" x="130" y="300" font-size="9">(AND_END)</text>
+<!-- OR column -->
+<text class="l9sc-h" x="470" y="14">expr_or</text>
+<rect class="l9sc-n" x="410" y="24" width="120" height="24"/><text class="l9sc-t" x="470" y="40">visit(expr1)</text>
+<line class="l9sc-e" x1="470" y1="48" x2="470" y2="62"/>
+<polygon class="l9sc-d" points="470,62 540,88 470,114 400,88"/><text class="l9sc-t" x="470" y="91">expr1≠0 ?</text>
+<line class="l9sc-e" x1="540" y1="88" x2="590" y2="88"/><text class="l9sc-t" x="568" y="80">ใช่</text>
+<line class="l9sc-e" x1="590" y1="88" x2="590" y2="240"/>
+<line class="l9sc-e" x1="470" y1="114" x2="470" y2="130"/><text class="l9sc-t" x="492" y="124">ไม่ใช่</text>
+<rect class="l9sc-n" x="410" y="130" width="120" height="24"/><text class="l9sc-t" x="470" y="146">visit(expr2)</text>
+<line class="l9sc-e" x1="470" y1="154" x2="470" y2="168"/>
+<polygon class="l9sc-d" points="470,168 540,194 470,220 400,194"/><text class="l9sc-t" x="470" y="197">expr2≠0 ?</text>
+<line class="l9sc-e" x1="540" y1="194" x2="590" y2="194"/><text class="l9sc-t" x="568" y="186">ใช่</text>
+<line class="l9sc-e" x1="590" y1="194" x2="590" y2="240"/>
+<line class="l9sc-e" x1="470" y1="220" x2="470" y2="240"/><text class="l9sc-t" x="492" y="234">ไม่ใช่</text>
+<rect class="l9sc-n" x="410" y="240" width="120" height="24"/><text class="l9sc-t" x="470" y="256">THIS=0</text>
+<rect class="l9sc-n" x="530" y="240" width="120" height="24"/><text class="l9sc-t" x="590" y="252" font-size="9">(OR_TRUE)</text><text class="l9sc-t" x="590" y="261" font-size="9">THIS=1</text>
+<line class="l9sc-e" x1="470" y1="264" x2="470" y2="284"/>
+<line class="l9sc-e" x1="590" y1="264" x2="470" y2="284"/>
+<rect class="l9sc-n" x="410" y="284" width="120" height="24"/><text class="l9sc-t" x="470" y="300" font-size="9">(OR_END)</text>
+</g>
+</svg>
+<figcaption>ผังซ้าย (expr_and): ถ้า expr1 หรือ expr2 ตัวใดตัวหนึ่งเป็น 0 (เท็จ) จะกระโดดไปตั้ง THIS=0 ที่ป้าย AND_FALSE ทันที ไม่ต้องประเมินอีกตัว — ถ้าไม่ลัดทั้งคู่ (ทั้งสองไม่เป็นศูนย์) จึงไหลไปตั้ง THIS=1 ผังขวา (expr_or) ทำงานสมมาตรกัน: ลัดไปตั้ง THIS=1 ที่ป้าย OR_TRUE ทันทีที่พบตัวใดตัวหนึ่งไม่เป็นศูนย์ ไม่เช่นนั้น (ทั้งคู่เป็นศูนย์) จึงตั้ง THIS=0</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ส่วนเสริม: ทำไมไม่ใช้วงจร AND/OR ของ ALU ตรง ๆ (เชื่อมโยงแบบฝึกหัดท้ายบทข้อ 3)</p>
+  <p>วงจร ALU ที่ออกแบบในบทที่ 2 ของหนังสือ (บทที่ 3 ของเว็บนี้) รองรับการดำเนินการ <code>and</code> (<code>&amp;</code>), <code>or</code> (<code>|</code>) และ <code>not</code> (<code>!</code>) ในภาษาแอสเซมบลี้ Hack ได้จริง แต่การดำเนินการเหล่านี้ทำงาน<strong>ระดับบิต (bitwise)</strong> คือเปรียบเทียบบิตต่อบิตของเลข 16 บิตสองตัว ไม่ใช่การดำเนินการทาง<strong>ตรรกศาสตร์ (logical)</strong> ที่สนใจแค่ "จริง/เท็จ" ของทั้งค่า</p>
+  <p>ตัวอย่างเช่น <code>2 &amp; 1</code> (bitwise and ของ 0b010 กับ 0b001) ได้ผลเป็น <code>0</code> ทั้งที่ทั้ง 2 และ 1 ต่างก็เป็นค่าที่ภาษาจอยถือว่า "จริง" (ไม่เท่ากับศูนย์) ทั้งคู่ ถ้านำ <code>&amp;</code> มาใช้ตรง ๆ แทนที่ <code>&amp;&amp;</code> ผลลัพธ์ของ <code>2 &amp;&amp; 1</code> จะผิดทันที (ได้ 0 แทนที่จะเป็น 1) นี่คือเหตุผลที่ Joy09 ต้องเขียนโค้ดกระโดดตามเงื่อนไข "เท่ากับ/ไม่เท่ากับศูนย์" แทนที่จะเรียกใช้การดำเนินการบิตของ ALU ตรง ๆ</p>
+  <p>ปัญหาเดียวกันนี้เกิดกับ <code>or</code> และ <code>not</code> ด้วย:</p>
+  <ul>
+    <li><code>2 | 0</code> (bitwise or) ได้ผลเป็น <code>2</code> ไม่ใช่ <code>1</code> ทั้งที่ภาษาจอยกำหนดว่าผลของนิพจน์ตรรกศาสตร์ต้องเป็น 0 หรือ 1 เท่านั้น (<code>2 || 0</code> ที่ถูกต้องควรได้ 1)</li>
+    <li><code>!1</code> (bitwise not แบบ 16 บิต) ได้ผลเป็น <code>0xFFFE</code> ซึ่งคือ <code>-2</code> ในเลขเสริมสอง ไม่ใช่ <code>0</code> ตามที่นิเสธเชิงตรรกะของค่าจริงควรให้</li>
+    <li><code>!0</code> (bitwise not) ได้ผลเป็น <code>0xFFFF</code> คือ <code>-1</code> ไม่ใช่ <code>1</code> ตามที่นิเสธเชิงตรรกะของค่าเท็จควรให้</li>
+  </ul>
+  <p>ทางเลือกที่ยังพอใช้การดำเนินการบิตของ ALU ได้บ้างคือ<strong>แปลงค่าให้เป็น 0/1 ก่อนเสมอ</strong> (เช่นด้วยกลไกกระโดดแบบเดียวกับ <code>expr_not</code>) แล้วจึงค่อยนำผลที่เป็น 0/1 แล้วมาใช้ <code>&amp;</code> หรือ <code>|</code> ต่อได้อย่างปลอดภัย เพราะเมื่อทั้งสองค่าเป็น 0 หรือ 1 เท่านั้น bitwise และ logical จะให้ผลตรงกันพอดี แต่นั่นก็คือส่วนหนึ่งของสิ่งที่ <code>expr_and</code>/<code>expr_or</code>/<code>expr_not</code> ทำอยู่แล้วผ่านกลไกกระโดด ไม่ใช่การเรียกใช้ <code>&amp;</code>/<code>|</code>/<code>!</code> ของ ALU ตรง ๆ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: short-circuit evaluation ของ && และ ||",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "expr_and สำหรับนิพจน์ (a>0) && (b>0) เมื่อ a=-5 กระบวนการทำงานเป็นอย่างไร?",
+      "options": [
+        {
+          "t": "visit((a>0)) ได้ผล 0 (เท็จ) แล้วกระโดดไปตั้ง THIS=0 ทันทีที่ป้าย AND_FALSE โดยไม่ต้อง visit((b>0)) เลย ไม่ว่า b จะเป็นค่าใด",
+          "why": "ถูกต้อง — เมื่อ a=-5 นิพจน์ (a>0) เป็นเท็จ (0) expr_and จึงลัดวงจรไปที่ AND_FALSE ทันที ไม่ประเมิน (b>0) เลย"
+        },
+        {
+          "t": "visit ทั้งสองนิพจน์เสมอไม่ว่าผลจะเป็นอย่างไร เพราะ expr_and ถูกออกแบบให้ต้องรู้ผลลัพธ์ทั้งสองฝั่งก่อนตัดสินใจทุกครั้ง",
+          "why": "ไม่ถูกต้อง — นี่คือสิ่งที่ short-circuit evaluation ออกแบบมาเพื่อหลีกเลี่ยงโดยเฉพาะ เมื่อรู้ว่าฝั่งซ้ายเป็นเท็จแล้ว ไม่จำเป็นต้องประเมินฝั่งขวาอีกเลย"
+        },
+        {
+          "t": "เกิด error ทันทีเพราะ a เป็นค่าลบ ทำให้นิพจน์ a>0 ไม่สามารถประเมินผลได้อย่างถูกต้อง",
+          "why": "ไม่ถูกต้อง — a>0 ประเมินผลได้ปกติสำหรับค่าลบ (ได้ผลเป็นเท็จ/0) ไม่มี error ใด ๆ เกิดขึ้น"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ผลของ 2 | 0 แบบ bitwise มีค่าเท่ากับผลของ 2 || 0 แบบตรรกศาสตร์ในภาษาจอย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — 2|0 แบบ bitwise ได้ 2 แต่ 2||0 แบบตรรกศาสตร์ต้องได้ 1 (เพราะกำหนดว่าผลต้องเป็น 0 หรือ 1 เท่านั้น) ค่าทั้งสองไม่เท่ากัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — 2|0 (bitwise) ได้ 2 ในขณะที่ 2||0 (logical) ต้องได้ 1 ตามข้อกำหนดของภาษาจอยว่าผลของนิพจน์ตรรกศาสตร์ต้องเป็น 0 หรือ 1 เท่านั้น"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-joy09-test">ทดสอบ Joy09</h3>
+
+<pre><code>class TestJoy09(TestJoy08):
+
+    JOY_COMPILER = Joy09
+
+    def base_test_and_or(self, bool_op, bool_func):
+        template = '''
+            let a = {a};
+            let b = {b};
+            let result1 = a {op} b;
+            let result2 = a {op} b;
+        '''
+        data = [(x, y) for x in [0, 1, 2] for y in [0, 1, 2]]
+        for a, b in data:
+            result = 1 if bool_func(a, b) else 0
+            self.compile_and_run(template.format(a=a, b=b, op=bool_op))
+            self.assertEqual(self.cpu.ram[16], a)
+            self.assertEqual(self.cpu.ram[17], b)
+            self.assertEqual(self.cpu.ram[18], result)
+            self.assertEqual(self.cpu.ram[19], result)
+            self.assertEqual(self.cpu.ram[0], 0x3fff)
+
+    def test_and(self):
+        self.base_test_and_or("&&", lambda a, b: a and b)
+
+    def test_or(self):
+        self.base_test_and_or("||", lambda a, b: a or b)
+
+    def test_not(self):
+        template = '''
+            let a = {a};
+            let result1 = !a;
+            let result2 = !a;
+        '''
+        data = [0, 1, 2]
+        for a in data:
+            self.compile_and_run(template.format(a=a))
+            self.assertEqual(self.cpu.ram[16], a)
+            self.assertEqual(self.cpu.ram[17], not a)
+            self.assertEqual(self.cpu.ram[18], not a)
+            self.assertEqual(self.cpu.ram[0], 0x3fff)
+
+run_test(TestJoy09)  # Ran 23 tests ... OK</code></pre>
+
+<p>ชุดข้อมูลทดสอบ <code>[(x,y) for x in [0,1,2] for y in [0,1,2]]</code> ครอบคลุม 9 คู่ (0,0),(0,1),(0,2),(1,0),(1,1),(1,2),(2,0),(2,1),(2,2) — ตรวจทั้งกรณีที่ทั้งคู่เป็นศูนย์ (เท็จ AND/OR เท็จ) กรณีผสม และกรณีทั้งคู่ไม่เป็นศูนย์ ครบทุกกรณีของตารางค่าความจริง</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: นิพจน์ตรรกศาสตร์และ short-circuit",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้อธิบาย short-circuit evaluation ของ expr_and และ expr_or ได้ถูกต้อง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "expr_and ข้ามการ visit expr2 ทันทีเมื่อพบว่า expr1 มีค่าเท่ากับ 0 (เท็จ) เพราะผลลัพธ์ของ AND ต้องเป็นเท็จอยู่แล้วไม่ว่า expr2 จะเป็นอะไร",
+          "why": "ถูกต้อง — นี่คือหลักการ short-circuit ของ AND: ถ้าตัวซ้ายเป็นเท็จ ไม่จำเป็นต้องประเมินตัวขวาเลยเพราะผลลัพธ์ยืนยันเป็นเท็จแน่นอน"
+        },
+        {
+          "t": "expr_or ข้ามการ visit expr2 ทันทีเมื่อพบว่า expr1 มีค่าไม่เท่ากับ 0 (จริง) เพราะผลลัพธ์ของ OR ต้องเป็นจริงอยู่แล้วไม่ว่า expr2 จะเป็นอะไร",
+          "why": "ถูกต้อง — เช่นเดียวกับ AND แต่กลับด้าน: ถ้าตัวซ้ายของ OR เป็นจริง ผลลัพธ์ยืนยันเป็นจริงแน่นอนโดยไม่ต้องดูตัวขวา"
+        },
+        {
+          "t": "expr_and และ expr_or ต้อง push ค่า THIS ของ expr1 ลงสแต็กก่อนเสมอ เหมือนกับ expr_add เพราะทั้งสองมีนิพจน์สองตัวเป็นอินพุตเหมือนกัน",
+          "why": "ไม่ถูกต้อง — expr_and/expr_or ไม่ใช้สแต็กเลย เพราะตัดสินใจได้จากค่า expr1 เพียงตัวเดียวในกรณีลัด ต่างจาก expr_add ที่ต้องมีทั้งสองค่าพร้อมกันเพื่อบวก"
+        },
+        {
+          "t": "การใช้ short-circuit ทำให้โปรแกรมที่มีนิพจน์ && หรือ || อาจไม่ต้องรันโค้ดของ expr2 เลยในบางกรณี ซึ่งช่วยลดจำนวนคำสั่งที่ถูกประมวลผลจริง",
+          "why": "ถูกต้อง — เมื่อผลลัพธ์ถูกกำหนดได้แน่นอนจาก expr1 แล้ว คำสั่งกระโดดจะพาไปที่ป้ายตั้งค่าผลลัพธ์โดยตรง ข้ามโค้ดของ expr2 ไปเลยในรันไทม์จริง"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมไม่ควรนำการดำเนินการ & (AND ระดับบิต) ของ ALU มาใช้กำเนิดโค้ด && (AND ทางตรรกศาสตร์) ของภาษาจอยโดยตรง?",
+      "options": [
+        {
+          "t": "เพราะวงจร ALU ไม่รองรับการดำเนินการ AND เลยตั้งแต่ต้น ต้องออกแบบและเขียนวงจรใหม่ทั้งหมดถ้าต้องการใช้ AND ในระดับฮาร์ดแวร์ของ Hack และเสียค่าใช้จ่ายสูงมากในการผลิตวงจรจริงเพราะต้องเพิ่มทรานซิสเตอร์อีกจำนวนมากบนชิป",
+          "why": "ไม่ถูกต้อง — ALU จากบทที่ 2 ของหนังสือ (บทที่ 3 ของเว็บนี้) รองรับ and (&), or (|), not (!) อยู่แล้วจริง ๆ ปัญหาไม่ใช่เรื่องไม่มีวงจรรองรับ แต่เป็นเรื่องความหมายที่ไม่ตรงกัน (bitwise vs logical)"
+        },
+        {
+          "t": "เพราะ & เปรียบเทียบบิตต่อบิตของเลข 16 บิต ไม่ใช่ค่าความจริงทั้งก้อน เช่น 2 & 1 ได้ 0 ทั้งที่ 2 และ 1 ต่างก็เป็นค่าจริง (ไม่เท่ากับศูนย์) ทั้งคู่ตามความหมายของภาษาจอย",
+          "why": "ถูกต้อง — ตัวอย่างคลาสสิกที่แสดงว่า bitwise AND กับ logical AND ให้ผลต่างกันได้ ทั้งที่ทั้งสองค่าถือว่าจริงในความหมายของภาษาจอย (ไม่เท่ากับศูนย์)"
+        },
+        {
+          "t": "เพราะการดำเนินการ & ใช้เวลาประมวลผลนานกว่าคำสั่งกระโดดแบบมีเงื่อนไขมากในทุกกรณี ทำให้โปรแกรมที่คอมไพล์ได้ช้าลงอย่างเห็นได้ชัดเจนเสมอ",
+          "why": "ไม่ถูกต้อง — ประเด็นไม่ได้อยู่ที่ความเร็ว ทั้ง & และคำสั่งกระโดดต่างก็เป็นคำสั่งพื้นฐานที่ใช้เวลาใกล้เคียงกันมากในสถาปัตยกรรม Hack เหตุผลที่แท้จริงคือความหมายที่ต่างกัน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>expr_not ใช้แพทเทิร์นเดียวกับ expr_compare (ตรวจ THIS==0 แล้วกระโดด)</li>
+    <li>expr_and/expr_or ใช้ short-circuit evaluation: ตัดสินใจจาก expr1 อย่างเดียวได้ในบางกรณีโดยไม่ต้อง visit expr2 เลย จึงไม่ต้องใช้สแต็ก</li>
+    <li>ห้ามใช้ &, | ของ ALU (bitwise) แทน &&, || (logical) ตรง ๆ เพราะความหมายต่างกัน เช่น 2 & 1 = 0 แต่ 2 && 1 ควรเป็น 1</li>
+  </ul>
+</div>
+
+<h2 id="sec-joy10"><span class="num">6.</span> Joy 1.0 — โครงสร้างวนซ้ำ while และ until</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบหัวข้อนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>ไล่โค้ดกำเนิดแอสเซมบลี้ของ while และ until พร้อมป้ายกระโดดสองป้าย (begin/end)</li>
+    <li>คำนวณผลลัพธ์ของโปรแกรมภาษาจอยที่มีลูปซ้อนกันได้ด้วยมือ</li>
+  </ul>
+</div>
+
+<h3 id="sub-joy10-code">stmt_while และ stmt_until</h3>
+
+<p>Joy 1.0 เพิ่มโครงสร้างควบคุมการไหลแบบวนซ้ำ 2 รูปแบบ: <code>while expr { statements }</code> ที่ทำงานซ้ำ<u>ตราบเท่าที่</u> <code>expr</code> ไม่เท่ากับศูนย์ และ <code>until expr { statements }</code> ที่ทำงานซ้ำ<u>จนกระทั่ง</u> <code>expr</code> ไม่เท่ากับศูนย์ (กล่าวคือ until หยุดเมื่อเงื่อนไขเป็นจริง ตรงข้ามกับ while)</p>
+
+<p>ไวยากรณ์ที่เพิ่มขึ้นจาก Joy09 (คลาส <code>Joy10</code> เต็มในโน้ตบุ๊ค):</p>
+
+<pre><code>class Joy10(Joy09):
+
+    GRAMMAR = r'''
+        program: statements
+        statements: statement*
+        statement: stmt_assign
+                 | stmt_if
+                 | stmt_if_else
+                 | stmt_while
+                 | stmt_until
+        ...
+        stmt_while: "while" expr "{" statements "}"
+        stmt_until: "until" expr "{" statements "}"
+        ...
+    '''</code></pre>
+
+<pre><code>def stmt_while(self, tree):
+    [expr, body] = tree.children
+    n = self.gen_label_no()
+    label_begin = f'WHILE_BEGIN_{n}'
+    label_end = f'WHILE_END_{n}'
+
+    self._asm.append(f'''
+        // while: loop begins here
+    ({label_begin})
+    ''')
+    self.visit(expr)
+    self._asm.append(f'''
+        // exit loop if condition is false
+        @THIS
+        D=M
+        @{label_end}
+        D;JEQ
+    ''')
+    self.visit(body)
+    self._asm.append(f'''
+        // jump back to re-evaluate the condition
+        @{label_begin}
+        0;JMP
+    ({label_end})
+    ''')
+
+def stmt_until(self, tree):
+    [expr, body] = tree.children
+    n = self.gen_label_no()
+    label_begin = f'UNTIL_BEGIN_{n}'
+    label_end = f'UNTIL_END_{n}'
+
+    self._asm.append(f'''
+        // until: loop begins here
+    ({label_begin})
+    ''')
+    self.visit(expr)
+    self._asm.append(f'''
+        // exit loop if condition is true
+        @THIS
+        D=M
+        @{label_end}
+        D;JNE
+    ''')
+    self.visit(body)
+    self._asm.append(f'''
+        // jump back to re-evaluate the condition
+        @{label_begin}
+        0;JMP
+    ({label_end})
+    ''')</code></pre>
+
+<p>โครงสร้างของทั้งคู่เหมือนกันเป๊ะ ต่างกันแค่เงื่อนไขออกจากลูปข้อเดียว: <code>while</code> ออกเมื่อ <code>D;JEQ</code> (เงื่อนไข==0 คือเท็จ) ส่วน <code>until</code> ออกเมื่อ <code>D;JNE</code> (เงื่อนไข≠0 คือจริง) ลำดับการทำงานคือ:</p>
+<ol>
+  <li>ตั้งป้าย <code>label_begin</code></li>
+  <li>visit เงื่อนไข <code>expr</code> ได้ผลใน <code>THIS</code> ทุกรอบ</li>
+  <li>ตรวจเงื่อนไขออกจากลูป ถ้าเข้าเงื่อนไขกระโดดไป <code>label_end</code></li>
+  <li>ถ้ายังไม่ออก visit ลำตัวลูป <code>body</code></li>
+  <li>กระโดดกลับไป <code>label_begin</code> เพื่อประเมินเงื่อนไขใหม่อีกรอบ</li>
+</ol>
+<p>สังเกตว่าเงื่อนไขถูกประเมิน<strong>ใหม่ทุกรอบ</strong> ไม่ใช่ประเมินครั้งเดียวตอนต้น</p>
+
+<figure>
+<svg viewBox="0 0 870 360" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="flow-title flow-desc" style="width:100%;height:auto;font-family:inherit">
+<title id="flow-title">ผังงานของ while และ until เทียบกัน</title>
+<desc id="flow-desc">สองโฟลว์ชาร์ทคู่กัน ผังซ้ายคือ while ออกจากลูปเมื่อ THIS==0 ผังขวาคือ until ออกจากลูปเมื่อ THIS≠0 โครงสร้างที่เหลือเหมือนกันทุกจุด</desc>
+<style>
+  .l9w-n{fill:none;stroke:currentColor;stroke-width:1.3}
+  .l9w-t{font-size:12.5px;fill:currentColor;text-anchor:middle}
+  .l9w-h{font-size:13px;font-weight:700;fill:currentColor;text-anchor:middle}
+  .l9w-e{stroke:currentColor;stroke-width:1.1;fill:none;marker-end:url(#l9w-ah)}
+</style>
+<defs><marker id="l9w-ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 z" fill="currentColor"/></marker></defs>
+<g font-family="inherit">
+<!-- WHILE -->
+<text class="l9w-h" x="150" y="16">while expr { body }</text>
+<rect class="l9w-n" x="75" y="28" width="150" height="32" rx="16"/><text class="l9w-t" x="150" y="49">(WHILE_BEGIN)</text>
+<line class="l9w-e" x1="150" y1="60" x2="150" y2="86"/>
+<rect class="l9w-n" x="75" y="86" width="150" height="32"/><text class="l9w-t" x="150" y="107">visit(expr)</text>
+<line class="l9w-e" x1="150" y1="118" x2="150" y2="144"/>
+<polygon class="l9w-n" points="150,144 225,176 150,208 75,176"/><text class="l9w-t" x="150" y="180" font-size="12">THIS == 0 ?</text>
+<line class="l9w-e" x1="225" y1="176" x2="300" y2="176"/><text class="l9w-t" x="262" y="168" font-size="11">ใช่</text>
+<rect class="l9w-n" x="300" y="160" width="110" height="32" rx="16"/><text class="l9w-t" x="355" y="181">(WHILE_END)</text>
+<line class="l9w-e" x1="150" y1="208" x2="150" y2="234"/><text class="l9w-t" x="178" y="224" font-size="11">ไม่ใช่</text>
+<rect class="l9w-n" x="75" y="234" width="150" height="32"/><text class="l9w-t" x="150" y="255">visit(body)</text>
+<line class="l9w-e" x1="75" y1="250" x2="30" y2="250"/>
+<line class="l9w-e" x1="30" y1="250" x2="30" y2="44"/>
+<line class="l9w-e" x1="30" y1="44" x2="75" y2="44"/>
+<text class="l9w-t" x="18" y="150" font-size="10.5" transform="rotate(-90 18 150)">0;JMP กลับไปตรวจใหม่</text>
+<!-- UNTIL -->
+<g transform="translate(150,0)">
+<text class="l9w-h" x="470" y="16">until expr { body }</text>
+<rect class="l9w-n" x="395" y="28" width="150" height="32" rx="16"/><text class="l9w-t" x="470" y="49">(UNTIL_BEGIN)</text>
+<line class="l9w-e" x1="470" y1="60" x2="470" y2="86"/>
+<rect class="l9w-n" x="395" y="86" width="150" height="32"/><text class="l9w-t" x="470" y="107">visit(expr)</text>
+<line class="l9w-e" x1="470" y1="118" x2="470" y2="144"/>
+<polygon class="l9w-n" points="470,144 545,176 470,208 395,176"/><text class="l9w-t" x="470" y="180" font-size="12">THIS ≠ 0 ?</text>
+<line class="l9w-e" x1="545" y1="176" x2="600" y2="176"/><text class="l9w-t" x="573" y="168" font-size="11">ใช่</text>
+<rect class="l9w-n" x="600" y="160" width="110" height="32" rx="16"/><text class="l9w-t" x="655" y="181" font-size="11.5">(UNTIL_END)</text>
+<line class="l9w-e" x1="470" y1="208" x2="470" y2="234"/><text class="l9w-t" x="500" y="224" font-size="11">ไม่ใช่</text>
+<rect class="l9w-n" x="395" y="234" width="150" height="32"/><text class="l9w-t" x="470" y="255">visit(body)</text>
+<line class="l9w-e" x1="395" y1="250" x2="350" y2="250"/>
+<line class="l9w-e" x1="350" y1="250" x2="350" y2="44"/>
+<line class="l9w-e" x1="350" y1="44" x2="395" y2="44"/>
+<text class="l9w-t" x="338" y="150" font-size="10.5" transform="rotate(-90 338 150)">0;JMP กลับไปตรวจใหม่</text>
+</g>
+</g>
+</svg>
+<figcaption>while (ซ้าย) ออกจากลูปเมื่อเงื่อนไขเท็จ (THIS==0) ที่ป้าย WHILE_END — until (ขวา) ใช้โครงเดียวกันทุกจุดแต่ออกจากลูปเมื่อเงื่อนไขจริง (THIS≠0) ที่ป้าย UNTIL_END ทั้งคู่ประเมินเงื่อนไขใหม่ทุกรอบที่ป้ายเริ่มต้น (BEGIN) ก่อน visit(body) เสมอ</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: stmt_while และ stmt_until",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "โครงสร้าง until ออกจากลูปด้วยคำสั่ง D;JNE (กระโดดเมื่อ D ไม่เท่ากับ 0)",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — stmt_until ใช้ D;JNE ออกจากลูปเมื่อเงื่อนไขไม่เท่ากับ 0 (คือเป็นจริง) ตรงข้ามกับ while ที่ใช้ D;JEQ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — ตรวจโค้ด stmt_until อีกครั้ง: exit loop if condition is true ใช้คำสั่ง D;JNE จริง ๆ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "เพราะเหตุใดทั้ง stmt_while และ stmt_until ต้องเรียก self.gen_label_no() ทุกครั้งที่ถูกเรียกใช้ ไม่ใช่แค่ครั้งแรกครั้งเดียว?",
+      "options": [
+        {
+          "t": "เพราะ Hack assembler จำกัดให้แต่ละป้ายใช้ได้แค่ครั้งเดียวตลอดทั้งไฟล์ แม้จะอยู่ในลูปคนละลูปก็ตาม",
+          "why": "ไม่ถูกต้อง — ข้อจำกัดจริงคือชื่อป้ายต้องไม่ซ้ำกันภายในโปรแกรมเดียวกัน แต่เหตุผลที่อธิบายไว้ (จำกัดครั้งเดียวตลอดไฟล์) เป็นการอธิบายซ้ำในมุมที่ทำให้เข้าใจผิดว่าเป็นข้อจำกัดพิเศษ ทั้งที่ตัวเลขกำกับก็คือวิธีแก้ปัญหาเดียวกันนี้"
+        },
+        {
+          "t": "เพราะ label_begin และ label_end ต้องมีความยาวตัวอักษรเท่ากันเสมอเพื่อให้แอสเซมเบลอร์คำนวณตำแหน่งหน่วยความจำได้ถูกต้อง",
+          "why": "ไม่ถูกต้อง — ความยาวชื่อป้ายไม่มีผลต่อการคำนวณที่อยู่ใด ๆ แอสเซมเบลอร์แทนที่ชื่อป้ายด้วยที่อยู่จริงโดยไม่สนใจความยาวชื่อ"
+        },
+        {
+          "t": "เพราะโปรแกรมอาจมีลูป while/until หลายลูป หรือมีลูปซ้อนอยู่ในลูป (nested loop) แต่ละลูปต้องมีชื่อป้าย BEGIN/END ของตัวเองไม่ให้ชนกับลูปอื่น",
+          "why": "ถูกต้อง — ตามคำแนะนำของแบบฝึกหัดที่ 8.4 ถ้าไม่มีเลขกำกับ ลูปที่สองในโปรแกรมเดียวกันจะใช้ชื่อป้าย WHILE_BEGIN/WHILE_END ซ้ำกับลูปแรก ทำให้กระโดดผิดที่ทันที"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-joy10-test">ทดสอบ Joy10 รวมถึงลูปซ้อนกัน</h3>
+
+<pre><code>class TestJoy10(TestJoy09):
+    JOY_COMPILER = Joy10
+
+    def test_while(self):
+        self.compile_and_run('''
+            let a = 8; let b = 3; let result = 0;
+            while b > 0 {
+                let result = result + a;
+                let b = b - 1;
+            }
+        ''')
+        self.assertEqual(self.cpu.ram[18], 24)  # result = 8*3
+        self.assertEqual(self.cpu.ram[0], 0x3fff)
+
+    def test_until(self):
+        self.compile_and_run('''
+            let a = 8; let b = 3; let result = 0;
+            until b == 0 {
+                let result = result + a;
+                let b = b - 1;
+            }
+        ''')
+        self.assertEqual(self.cpu.ram[18], 24)  # result = 8*3
+        self.assertEqual(self.cpu.ram[0], 0x3fff)
+
+    def test_nested_loop(self):
+        # compute a**b
+        self.compile_and_run('''
+            let result = 0; let a = 5; let b = 4; let ta = a;
+            while b > 1 {
+                let result = 0; let count = a;
+                while count > 0 {
+                    let result = result + ta;
+                    let count = count - 1;
+                }
+                let ta = result; let b = b - 1;
+            }
+        ''')
+        self.assertEqual(self.cpu.ram[16], 5**4)  # 625
+        self.assertEqual(self.cpu.ram[0], 0x3fff)
+
+run_test(TestJoy10)  # Ran 26 tests ... OK</code></pre>
+
+<p><code>test_while</code> และ <code>test_until</code> ทำงานเหมือนกันทุกประการ (บวก <code>a</code> เข้า <code>result</code> ซ้ำจนกว่า <code>b</code> จะลดลงเหลือ 0) เพียงเขียนเงื่อนไขคนละแบบ: <code>while b &gt; 0</code> (ทำต่อไปตราบใดที่ b ยังมากกว่า 0) เทียบเท่ากับ <code>until b == 0</code> (ทำต่อไปจนกว่า b จะเท่ากับ 0) ทั้งคู่ได้ผล <code>result = 8+8+8 = 24</code></p>
+
+<p><code>test_nested_loop</code> เป็นตัวอย่างลูปซ้อนกัน (nested loop) ที่คำนวณ <code>a**b</code> (ยกกำลัง) โดยใช้การคูณซ้ำ ๆ (loop ในทำการคูณ, loop นอกทำซ้ำการคูณตามจำนวนเลขชี้กำลัง) ผลลัพธ์คือ <code>5**4 = 625</code></p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ทดสอบ Joy10",
+  "questions": [
+    {
+      "type": "num",
+      "q": "โค้ด let a=8; let b=3; let result=0; while b>0 { let result=result+a; let b=b-1; } ให้ผล result เท่าใด?",
+      "answer": 24,
+      "tol": 0,
+      "unit": "",
+      "explain": "ลูปทำงาน 3 รอบ (b=3,2,1) บวก a=8 ทุกรอบ: 8+8+8=24",
+      "wrongHint": "นับจำนวนรอบที่ลูปทำงาน (เท่ากับค่า b เริ่มต้น) แล้วคูณด้วยค่า a"
+    },
+    {
+      "type": "mc",
+      "q": "test_nested_loop คำนวณ a**b โดยใช้ลูปซ้อนกัน 2 ชั้น เพราะเหตุใดจึงต้องซ้อนลูปแทนที่จะใช้ลูปเดียว?",
+      "options": [
+        {
+          "t": "การยกกำลังคือการคูณซ้ำ และการคูณ (ที่ทำด้วยการบวกซ้ำ) ก็เป็นการวนซ้ำอยู่แล้ว การยกกำลังจึงเป็น \"การวนซ้ำของการวนซ้ำ\" ต้องใช้ลูปนอกควบคุมจำนวนครั้งของการคูณ และลูปในควบคุมการคูณแต่ละครั้ง",
+          "why": "ถูกต้อง — ลูปในคำนวณ result = ta ไปเรื่อย ๆ รวม a ครั้ง (คือคูณ ta ด้วย a) ส่วนลูปนอกทำซ้ำการคูณนี้ (b-1) ครั้งเพื่อให้ได้ผลยกกำลัง"
+        },
+        {
+          "t": "เพราะภาษาจอยไม่มีตัวดำเนินการคูณ (*) ในตัวเลยตั้งแต่แรก จึงจำเป็นต้องใช้ลูปซ้อนเพื่อหลีกเลี่ยงข้อจำกัดนี้เสมอไม่ว่ากรณีใดก็ตาม และลูปซ้อนยังช่วยให้ผลลัพธ์แม่นยำกว่าลูปเดียวเพราะไม่เกิดการปัดเศษระหว่างการคำนวณเลขจำนวนเต็ม",
+          "why": "ไม่ถูกต้อง — แม้ภาษาจอยยังไม่มี * ในเฟสนี้จริง แต่เหตุผลที่ใช้ลูปซ้อนไม่ใช่แค่เพื่อเลี่ยงข้อจำกัดนี้ แต่เพราะยกกำลังคือการคูณซ้ำ ซึ่งการคูณเองก็ต้องวนซ้ำอยู่แล้ว"
+        },
+        {
+          "t": "เพราะ while ในภาษาจอยอนุญาตให้วนซ้ำได้สูงสุดครั้งเดียวต่อหนึ่ง statement เท่านั้น การคำนวณที่ซับซ้อนกว่านั้นจำเป็นต้องใช้ลูปซ้อนกันเสมอ",
+          "why": "ไม่ถูกต้อง — ไม่มีข้อจำกัดแบบนี้ในภาษาจอย while หนึ่งตัวสามารถวนซ้ำได้ไม่จำกัดจำนวนรอบ เหตุผลที่ใช้ลูปซ้อนคือธรรมชาติของการยกกำลังเอง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="sub-joy10-examples">ตัวอย่างที่ 8.2 และ 8.3: คำนวณผลคูณ และผลรวมอนุกรม</h3>
+
+<p><strong>ตัวอย่างที่ 8.2 — คำนวณค่าผลคูณ:</strong> เมื่อภาษาจอย 1.0 พร้อมใช้งานครบทุกฟีเจอร์แล้ว ลองเขียนโปรแกรมคำนวณผลคูณของ <code>a</code> และ <code>b</code> ด้วยการบวกซ้ำ:</p>
+
+<pre><code>joy_mult = '''
+    let a = 8;
+    let b = 10;
+    let result = 0;
+    let tmp = a;
+    while tmp > 0 {
+        let result = result + b;
+        let tmp = tmp - 1;
+    }
+    while 1 {}
+'''
+asm = Joy10().compile(joy_mult)
+instrs = assemble(asm)
+simulate(instrs)</code></pre>
+
+<p>โปรแกรมนี้บวก <code>b</code> เข้า <code>result</code> ซ้ำ <code>tmp</code> ครั้ง (เริ่มจาก <code>a</code>) ซึ่งก็คือ <code>result = a×b = 8×10 = 80</code> ปิดท้ายด้วย <code>while 1 {}</code> เพื่อให้ซีพียูวนซ้ำอยู่ที่เดิมตลอดไป (ไม่มีคำสั่ง "จบโปรแกรม" ในภาษาเครื่อง Hack) <code>result</code> เป็นตัวแปรตัวที่ 3 ในโค้ด จึงถูกเก็บที่หน่วยความจำตำแหน่ง 18 กดปุ่ม Start fastest ในคอมพิวเตอร์จำลอง รอจนค่า PC วนซ้ำอยู่ที่ลูป <code>while 1 {}</code> สุดท้าย (ไม่เปลี่ยนแปลงมาก) แล้วกด Stop ตรวจสอบ RAM[18] ควรได้ 80 ดังรูปที่ 8.6</p>
+
+<p><strong>ตัวอย่างที่ 8.3 — คำนวณค่าอนุกรม:</strong> โปรแกรมต่อไปนี้คำนวณอนุกรม <code>1+2+...+N</code> ด้วย <code>N=20</code></p>
+
+<pre><code>joy_sum = '''
+    let N = 20;
+    let result = 0;
+    let i = 1;
+    while i <= N {
+        let result = result + i;
+        let i = i + 1;
+    }
+    while 1 {}
+'''
+asm = Joy10().compile(joy_sum)
+instrs = assemble(asm)
+simulate(instrs)</code></pre>
+
+<p><code>result</code> เป็นตัวแปรตัวที่ 2 ในโค้ด จึงเก็บที่ตำแหน่ง 17 ผลลัพธ์ที่ควรได้คือ <code>1+2+...+20 = 210</code> ตามสูตรผลรวม <code>N(N+1)/2 = 20×21/2 = 210</code> ดังรูปที่ 8.7</p>
+
+<p>หนังสือแสดงภาพหน้าจอ HACK Simulator จริงหลังรันโปรแกรมทั้งสองเสร็จ (รูปที่ 8.6 และ 8.7) ตาราง ROM ทางซ้ายคือรหัสภาษาเครื่อง 20 คำสั่งแรกที่แอสเซมเบลอร์แปลจากโค้ดจอย (แถว 0-3 ตรงกับโค้ด init stack: <code>@16383, D=A, @0, M=D</code>) ส่วนตาราง RAM ทางขวาแสดงค่าจริงที่เก็บอยู่ในหน่วยความจำแต่ละตำแหน่งหลังโปรแกรมวนซ้ำจนจบ:</p>
+
+<table>
+<caption>ค่าสำคัญจากรูปที่ 8.6 (ผลคูณ) และรูปที่ 8.7 (ผลรวมอนุกรม)</caption>
+<thead><tr><th>ตำแหน่ง/รีจิสเตอร์</th><th>ความหมาย</th><th>รูปที่ 8.6 (ผลคูณ)</th><th>รูปที่ 8.7 (ผลรวม)</th></tr></thead>
+<tbody>
+<tr><td>RAM[0]</td><td>SP กลับเป็น 0x3FFF (16383) เมื่อจบ</td><td>16383</td><td>16383</td></tr>
+<tr><td>RAM[3]</td><td>THIS ค่าสุดท้ายจากการประเมิน while 1</td><td>1</td><td>1</td></tr>
+<tr><td>RAM[4]</td><td>THAT ค่าสุดท้ายจากการเปรียบเทียบครั้งสุดท้ายในลูปหลัก</td><td>0 (tmp=0 ทำให้ tmp&gt;0 เป็นเท็จ)</td><td>21 (i=21 ทำให้ i&lt;=20 เป็นเท็จ)</td></tr>
+<tr><td>RAM[16]</td><td>ตัวแปรตัวที่ 1</td><td>a=8</td><td>N=20</td></tr>
+<tr><td>RAM[17]</td><td>ตัวแปรตัวที่ 2</td><td>b=10</td><td>result=210</td></tr>
+<tr><td>RAM[18]</td><td>ตัวแปรตัวที่ 3</td><td>result=80</td><td>i=21</td></tr>
+<tr><td>RAM[19]</td><td>ตัวแปรตัวที่ 4 (tmp ของตัวอย่างผลคูณ)</td><td>tmp=0</td><td>— (ไม่มีตัวแปรตัวที่ 4)</td></tr>
+<tr><td>PC</td><td>ตำแหน่งคำสั่งที่ซีพียูวนอยู่ (ลูป while 1 {})</td><td>136</td><td>133</td></tr>
+</tbody>
+</table>
+
+<p>การอ่านตารางแบบนี้เป็นทักษะสำคัญเวลาต้องดีบักโปรแกรมแอสเซมบลี้หรือโปรแกรมภาษาจอยที่คอมไพล์ผิดพลาด — ถ้าค่าที่เห็นในคอมพิวเตอร์จำลองไม่ตรงกับที่คำนวณด้วยมือไว้ มักแปลว่ามีบั๊กในเมท็อดกำเนิดโค้ดของนิพจน์หรือโครงสร้างควบคุมบางตัว</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โครงสร้างวนซ้ำและตัวอย่างโปรแกรม",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายความแตกต่างระหว่าง stmt_while และ stmt_until ได้ถูกต้องที่สุด?",
+      "options": [
+        {
+          "t": "until ต้องใช้สแต็กเก็บค่าเงื่อนไขเพิ่มเติม เพราะต้องตรวจสอบย้อนหลังว่าเงื่อนไขเคยเป็นจริงมาก่อนหรือไม่ ส่วน while ไม่ต้องใช้สแต็กเลย",
+          "why": "ไม่ถูกต้อง — ทั้ง stmt_while และ stmt_until ไม่มีการใช้สแต็กเลยในระดับ statement (แม้ expr ภายในอาจใช้สแต็กของตัวมันเอง) ไม่มีการตรวจสอบย้อนหลังแบบที่กล่าวอ้าง"
+        },
+        {
+          "t": "โครงสร้างโค้ดทั้งสองเหมือนกันทุกจุด ต่างกันแค่เงื่อนไขออกจากลูป: while ออกด้วย D;JEQ (เมื่อ THIS==0) ส่วน until ออกด้วย D;JNE (เมื่อ THIS≠0)",
+          "why": "ถูกต้อง — ดูจากโค้ดทั้งสองเมท็อด โครงป้าย label_begin/label_end และลำดับ visit(expr)→ตรวจเงื่อนไข→visit(body)→กระโดดกลับ เหมือนกันหมด ต่างแค่คำสั่งกระโดดออกหนึ่งบรรทัด"
+        },
+        {
+          "t": "while ประเมินเงื่อนไขเพียงครั้งเดียวตอนเข้าลูป ส่วน until ประเมินเงื่อนไขใหม่ทุกรอบ นี่คือความต่างหลักระหว่างทั้งสอง",
+          "why": "ไม่ถูกต้อง — ทั้งคู่ประเมินเงื่อนไขใหม่ทุกรอบเหมือนกัน (visit(expr) อยู่ในโค้ดของ label_begin ที่ถูกกระโดดกลับมาทุกรอบ) ไม่มีฝ่ายไหนประเมินแค่ครั้งเดียว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "โปรแกรม joy_sum คำนวณผลรวม 1+2+...+N โดย N=20 ค่า result สุดท้ายที่ควรปรากฏในหน่วยความจำคือเท่าใด?",
+      "answer": 210,
+      "tol": 0,
+      "unit": "",
+      "explain": "1+2+...+20 = 20*21/2 = 210",
+      "wrongHint": "ใช้สูตรผลรวมเลขคณิต N(N+1)/2 แทนการบวกทีละตัว หรือบวกไล่ตั้งแต่ 1 ถึง 20 ก็ได้คำตอบเดียวกัน"
+    },
+    {
+      "type": "tf",
+      "q": "โปรแกรมภาษาจอยทั้งสองตัวอย่าง (joy_mult และ joy_sum) จบท้ายด้วย while 1 {} เพราะภาษาเครื่องของ Hack ไม่มีคำสั่ง \"หยุดโปรแกรม\" ในตัว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ซีพียู Hack ทำงานแบบ fetch-decode-execute วนตลอดไป ไม่มีคำสั่งหยุดเครื่อง การวนซ้ำที่ตำแหน่งเดิมไปเรื่อย ๆ คือวิธีจำลอง \"จบโปรแกรม\" โดยไม่ให้ PC เดินต่อไปทำคำสั่งขยะหลังจบ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูกต้อง — Hack ไม่มีคำสั่งหยุดเครื่องจริง ๆ while 1 {} คือเทคนิคมาตรฐานที่ใช้ล็อก PC ไว้ที่ตำแหน่งเดิมเพื่อจำลองการจบโปรแกรม"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปประเด็นสำคัญ</p>
+  <ul>
+    <li>stmt_while/stmt_until ใช้โครงเดียวกัน: label_begin → visit(expr) → ตรวจออกลูป → visit(body) → กระโดดกลับ label_begin → label_end</li>
+    <li>while ออกเมื่อเงื่อนไขเท็จ (D;JEQ), until ออกเมื่อเงื่อนไขจริง (D;JNE) — ตรงข้ามกันข้อเดียว</li>
+    <li>เงื่อนไขถูกประเมินใหม่ทุกรอบ ไม่ใช่ครั้งเดียวตอนต้น</li>
+    <li>ตัวอย่างผลคูณ (8×10=80) และผลรวมอนุกรม (1+...+20=210) แสดงว่า Joy 1.0 เขียนโปรแกรมคณิตศาสตร์ระดับสูงได้แล้ว</li>
+    <li>ทุกโปรแกรมจบด้วย while 1 {} เพราะ Hack ไม่มีคำสั่งหยุดเครื่อง</li>
+  </ul>
+</div>
+
+<h2 id="sec-summary"><span class="num">7.</span> สรุปท้ายบทและแบบฝึกหัด</h2>
+
+<h3 id="sub-summary">สรุปเนื้อหา</h3>
+
+<p>การรองรับการประมวลผลนิพจน์เชิงซ้อนทั้งในรูปคณิตศาสตร์และตรรกศาสตร์เป็นความสามารถสำคัญที่แยกภาษาระดับสูงออกจากภาษาระดับต่ำ นักพัฒนาโปรแกรมสามารถป้อนคำสั่งคำนวณที่ประกอบด้วยการดำเนินการหลายตัวในคำสั่งเดียว แทนการสั่งงานทีละการดำเนินการแบบภาษาแอสเซมบลี้</p>
+<p>กลไกสำคัญที่ทำให้ทำได้คือโครงสร้างข้อมูลแบบสแต็ก ซึ่งแม้หน่วยประมวลผลสมัยใหม่มักมีฮาร์ดแวร์จัดการสแต็กในตัว แต่คอมพิวเตอร์ Hack ที่ยึดปรัชญาความเรียบง่ายกลับไม่มีฮาร์ดแวร์ส่วนนี้เลย เรายังสร้างกลไกสแต็กแบบซอฟต์แวร์ขึ้นมาได้ด้วยการประกอบชุดคำสั่งที่มีให้เป็นคำสั่งเสมือน — บทบาทของสแต็กจะกลับมาสำคัญอีกครั้งเมื่อภาษาจอยต้องรองรับการนิยามและเรียกใช้โปรแกรมย่อย (function) ในบทที่ 10 ของหนังสือ (บทที่ 11 ของเว็บนี้)</p>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">📝</span> แบบฝึกหัดชวนคิดท้ายบท (จากหนังสือ หัวข้อ 8.8)</p>
+  <ol>
+    <li><strong>จงแสดงให้เห็นว่านิพจน์ <code>8 + a + 20</code> เมื่อถูกประมวลผลตามกฎ <code>expr</code> ของ Joy06 สามารถให้พาร์ซทรีผลลัพธ์ได้มากกว่า 1 แบบ</strong></li>
+    <li><strong>วิเคราะห์ว่าเหตุใดนิพจน์แบบวงเล็บใช้งานได้ทันทีโดยไม่ต้องนิยามเมท็อดกำเนิดโค้ดใด ๆ</strong></li>
+    <li><strong>วิเคราะห์ว่านำการดำเนินการ and (&amp;), or (|), not (!) ของ ALU (บทที่ 2 ของหนังสือ บทที่ 3 ของเว็บนี้) มาใช้กำเนิดโค้ดนิพจน์ตรรกศาสตร์ของ Joy09 โดยตรงได้หรือไม่</strong></li>
+  </ol>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> แนวคำตอบ (ส่วนเสริม — ไม่ใช่เฉลยทางการจากหนังสือ)</p>
+  <p><strong>ข้อ 1:</strong> กฎเดิมของ Joy06 คือ <code>expr_add: expr "+" expr</code> โดยทั้งสองข้างเป็น <code>expr</code> เต็มรูปแบบ (ไม่ได้แยก <code>term</code> ออกมาเหมือน Joy07) นิพจน์ <code>8+a+20</code> จึงตีความได้ทั้งแบบ <code>(8+a)+20</code> (expr_add ตัวนอกมีลูกซ้ายเป็น expr_add ย่อย) และแบบ <code>8+(a+20)</code> (expr_add ตัวนอกมีลูกขวาเป็น expr_add ย่อย)</p>
+  <p>ทั้งสองแบบถูกต้องตามไวยากรณ์เดียวกันทุกประการ — นี่คือความหมายของไวยากรณ์<strong>กำกวม (ambiguous)</strong> แม้ผลลัพธ์ตัวเลขสุดท้ายจะเท่ากัน (เพราะการบวกมีสมบัติการเปลี่ยนกลุ่มได้) แต่รูปทรงพาร์ซทรีต่างกัน นี่เป็นเหตุผลหนึ่งที่ Joy07 ต้องปรับไวยากรณ์ใหม่โดยแยก <code>term</code> ออกจาก <code>expr</code></p>
+  <figure>
+    <svg viewBox="0 0 560 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ambig-title ambig-desc" style="width:100%;max-width:480px;height:auto;font-family:inherit">
+    <title id="ambig-title">สองพาร์ซทรีที่เป็นไปได้ของ 8+a+20 ภายใต้ไวยากรณ์กำกวมของ Joy06</title>
+    <desc id="ambig-desc">ต้นไม้ซ้ายคือ (8+a)+20 ต้นไม้ขวาคือ 8+(a+20) ทั้งคู่ถูกต้องตามไวยากรณ์เดียวกัน</desc>
+    <style>
+      .l9amb-b{fill:none;stroke:currentColor;stroke-width:1.2}
+      .l9amb-t{font-size:10.5px;fill:currentColor;text-anchor:middle}
+      .l9amb-e{stroke:currentColor;stroke-width:1;opacity:.6}
+    </style>
+    <g font-family="inherit">
+    <text class="l9amb-t" x="140" y="14" font-size="12" font-weight="700">(8+a)+20</text>
+    <rect class="l9amb-b" x="90" y="24" width="100" height="22"/><text class="l9amb-t" x="140" y="39">expr_add</text>
+    <line class="l9amb-e" x1="140" y1="46" x2="90" y2="70"/>
+    <line class="l9amb-e" x1="140" y1="46" x2="190" y2="70"/>
+    <rect class="l9amb-b" x="40" y="70" width="100" height="22"/><text class="l9amb-t" x="90" y="85">expr_add</text>
+    <rect class="l9amb-b" x="150" y="70" width="80" height="22"/><text class="l9amb-t" x="190" y="85">expr_const:20</text>
+    <line class="l9amb-e" x1="90" y1="92" x2="55" y2="116"/>
+    <line class="l9amb-e" x1="90" y1="92" x2="125" y2="116"/>
+    <rect class="l9amb-b" x="20" y="116" width="70" height="22"/><text class="l9amb-t" x="55" y="131" font-size="9.5">expr_const:8</text>
+    <rect class="l9amb-b" x="100" y="116" width="70" height="22"/><text class="l9amb-t" x="135" y="131" font-size="9.5">expr_id: a</text>
+    <text class="l9amb-t" x="420" y="14" font-size="12" font-weight="700">8+(a+20)</text>
+    <rect class="l9amb-b" x="370" y="24" width="100" height="22"/><text class="l9amb-t" x="420" y="39">expr_add</text>
+    <line class="l9amb-e" x1="420" y1="46" x2="370" y2="70"/>
+    <line class="l9amb-e" x1="420" y1="46" x2="470" y2="70"/>
+    <rect class="l9amb-b" x="330" y="70" width="80" height="22"/><text class="l9amb-t" x="370" y="85">expr_const:8</text>
+    <rect class="l9amb-b" x="430" y="70" width="100" height="22"/><text class="l9amb-t" x="480" y="85">expr_add</text>
+    <line class="l9amb-e" x1="480" y1="92" x2="445" y2="116"/>
+    <line class="l9amb-e" x1="480" y1="92" x2="515" y2="116"/>
+    <rect class="l9amb-b" x="410" y="116" width="70" height="22"/><text class="l9amb-t" x="445" y="131" font-size="9.5">expr_id: a</text>
+    <rect class="l9amb-b" x="490" y="116" width="70" height="22"/><text class="l9amb-t" x="525" y="131" font-size="9.5">expr_const:20</text>
+    <text class="l9amb-t" x="280" y="180" font-size="11">ทั้งสองต้นไม้ถูกต้องตามไวยากรณ์ของ Joy06 เหมือนกันทุกกฎ — นี่คือความกำกวม</text>
+    </g>
+    </svg>
+    <figcaption>ไวยากรณ์ expr_add: expr "+" expr ของ Joy06 ไม่ได้บังคับทิศทางการจับกลุ่ม นิพจน์ 8+a+20 จึงมีพาร์ซทรีที่ถูกต้องได้ 2 แบบพร้อมกัน — Joy07 แก้ปัญหานี้ด้วยการแยกกฎ term ออกจาก expr</figcaption>
+  </figure>
+  <p><strong>ข้อ 2:</strong> ดูคำอธิบายเต็มใน <a href="#sub-joy07-code">หัวข้อ Joy 0.7</a> — สรุปสั้น: Lark parser ทิ้งโทเค็นสัญลักษณ์คงที่ (<code>"("</code>, <code>")"</code>) ออกจากพาร์ซทรี ทำให้โหนด <code>expr_paren</code> เหลือลูกเดียวคือ <code>expr</code> ข้างใน เมื่อ visitor framework ไม่พบเมท็อดเฉพาะของ <code>expr_paren</code> มันจะเรียก visit ต่อไปที่ลูกของมันโดยอัตโนมัติ ผลคือโค้ดที่ได้เหมือนไม่มีวงเล็บอยู่เลย ซึ่งถูกต้องเพราะวงเล็บมีหน้าที่แค่จัดกลุ่มตอนพาร์ซเท่านั้น</p>
+  <p><strong>ข้อ 3:</strong> ดูคำอธิบายเต็มใน <a href="#sub-joy09-code">หัวข้อ Joy 0.9</a> — สรุปสั้น: ทำไม่ได้โดยตรง เพราะการดำเนินการของ ALU ทำงานระดับบิต (bitwise) ในขณะที่ภาษาจอยต้องการความหมายทางตรรกศาสตร์ (logical) ที่สนใจแค่ "เท่ากับศูนย์หรือไม่" ตัวอย่างเช่น <code>2 &amp; 1 = 0</code> ทั้งที่ทั้ง 2 และ 1 ต่างก็เป็นค่าจริงในความหมายของภาษาจอย จึงต้องเขียนโค้ดกระโดดตามเงื่อนไข "เท่ากับ/ไม่เท่ากับศูนย์" แทน</p>
+</div>
+
+<h3 id="sub-exercises">แบบฝึกหัดท้ายบท</h3>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: Joy Compiler ระยะที่ 2",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในเมท็อด expr_add, expr_sub, expr_compare ทำไมต้องเรียก self.gen_push('THIS') หลัง visit(expr1) เสมอ ก่อนจะ visit(expr2)?",
+      "options": [
+        {
+          "t": "เพราะกฎของ Lark parser กำหนดไว้ตายตัวว่าทุกกฎที่มีนิพจน์สองตัวต้องใช้สแต็กเสมอ ไม่ว่าโครงสร้างโค้ดที่เขียนจะจำเป็นต้องใช้จริงหรือไม่",
+          "why": "ไม่ถูกต้อง — Lark parser ไม่มีข้อกำหนดแบบนี้ การใช้สแต็กเป็นทางเลือกการออกแบบของคอมไพเลอร์ (ดู expr_and/expr_or ในหัวข้อ Joy 0.9 ที่ไม่ใช้สแต็กเลย)"
+        },
+        {
+          "t": "เพราะหน่วยความจำ THIS มีขนาดเล็กเกินไปสำหรับเก็บผลลัพธ์ของนิพจน์ที่มีค่ามาก จึงต้องใช้สแต็กเข้ามาช่วยขยายพื้นที่เก็บข้อมูลเพิ่มเติม",
+          "why": "ไม่ถูกต้อง — THIS เป็นหน่วยความจำ 16 บิตเหมือนตำแหน่งอื่นทุกประการ ไม่มีข้อจำกัดเรื่องขนาด เหตุผลที่ต้องพุชคือกันไม่ให้ค่าถูกเขียนทับ ไม่ใช่เรื่องขนาดพื้นที่"
+        },
+        {
+          "t": "เพราะ visit(expr2) จะสร้างโค้ดที่เขียนทับค่าใน THIS ด้วยผลลัพธ์ของ expr2 เอง ถ้าไม่พุชค่าของ expr1 เก็บไว้ก่อน ค่านั้นจะหายไปก่อนนำมาคำนวณร่วมกับ expr2 ได้",
+          "why": "ถูกต้อง — ตามข้อตกลงที่ว่าทุกโหนด expr เก็บผลลัพธ์ใน THIS เสมอ การ visit(expr2) จึงเขียนทับ THIS แน่นอน ต้องพุชค่าของ expr1 ไว้ก่อนเสมอ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "let a = 5; let b = 2; let c = (a > b) && (a < 10); ค่า c ที่ได้ (0 หรือ 1) คือเท่าใด?",
+      "answer": 1,
+      "tol": 0,
+      "unit": "",
+      "explain": "a>b คือ 5>2 เป็นจริง (1), a<10 คือ 5<10 เป็นจริง (1), 1 && 1 = 1",
+      "wrongHint": "แยกประเมินทีละนิพจน์ย่อยก่อน: a>b เป็นจริงหรือเท็จ, a<10 เป็นจริงหรือเท็จ แล้วจึงนำผลทั้งสองมา && กัน"
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าอยากเขียนนิพจน์ \"a อยู่ในช่วง 1 ถึง 10 (รวมปลาย)\" ด้วยภาษาจอย 1.0 จะเขียนได้ว่า (a >= 1) || (a <= 10)",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูกต้อง — นิพจน์นี้ใช้ || (or) แทนที่จะเป็น && (and) ทำให้ผลลัพธ์เป็นจริงเสมอไม่ว่า a จะเป็นค่าใด เพราะจำนวนเต็มทุกตัวต้องเข้าเงื่อนไขข้อใดข้อหนึ่งใน (a>=1) หรือ (a<=10) อยู่แล้วเสมอ ไม่ได้จำกัดช่วงตามที่ต้องการเลย"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ต้องใช้ && ไม่ใช่ || เพราะเงื่อนไข \"อยู่ในช่วง\" ต้องเป็นจริงพร้อมกันทั้งสองข้าง ถ้าใช้ || ผลลัพธ์จะเป็นจริงเสมอ (tautology) เนื่องจากตัวเลขทุกจำนวนต้องมากกว่าหรือเท่ากับ 1 หรือน้อยกว่าหรือเท่ากับ 10 อยู่แล้วอย่างน้อยหนึ่งเงื่อนไข"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นเหตุผลที่ต้องใช้ self.gen_label_no() ในเมท็อดที่สร้างป้ายกระโดด (expr_compare, expr_not, expr_and, expr_or, stmt_while, stmt_until)? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ป้องกันไม่ให้ชื่อป้าย (เช่น CMP_TRUE, WHILE_BEGIN) ซ้ำกันเมื่อมีการเรียกใช้เมท็อดเดียวกันหลายครั้งในโปรแกรมเดียว",
+          "why": "ถูกต้อง — ถ้าไม่มีเลขกำกับ ทุกครั้งที่เรียกเมท็อดเดียวกันจะได้ชื่อป้ายซ้ำ ทำให้แอสเซมเบลอร์สับสนว่าจะกระโดดไปที่ไหน"
+        },
+        {
+          "t": "รองรับการวางโครงสร้างซ้อนกันหลายชั้น เช่น while ซ้อน while หรือ if ซ้อนอยู่ใน while โดยแต่ละชั้นต้องมีป้ายของตัวเองแยกจากกันชัดเจน",
+          "why": "ถูกต้อง — ตามคำแนะนำในแบบฝึกหัดที่ 8.4 ของหนังสือ ถ้าไม่มีเลขกำกับที่ไม่ซ้ำกัน โครงสร้างซ้อนกันจะกระโดดผิดป้ายกัน โดยเฉพาะลูปซ้อนลูปแบบ test_nested_loop"
+        },
+        {
+          "t": "ทำให้แอสเซมเบลอร์แปลงป้าย (label) เป็นที่อยู่หน่วยความจำได้เร็วขึ้น เพราะป้ายที่มีเลขกำกับจะถูกจัดเรียงตามลำดับตัวเลขโดยอัตโนมัติ",
+          "why": "ไม่ถูกต้อง — แอสเซมเบลอร์ไม่ได้เร็วขึ้นหรือช้าลงจากการมีเลขกำกับ มันแค่ต้องการชื่อป้ายที่ไม่ซ้ำกันเพื่อความถูกต้อง ไม่เกี่ยวกับความเร็วในการแปล"
+        }
+      ],
+      "correct": [
+        0,
+        1
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "โปรแกรม let result=0; let a=3; let b=3; let ta=a; while b>1 { let result=0; let count=a; while count>0 { let result=result+ta; let count=count-1; } let ta=result; let b=b-1; } คำนวณอะไร และผลลัพธ์สุดท้ายในตัวแปร result คือเท่าใด?",
+      "options": [
+        {
+          "t": "คำนวณ a ยกกำลัง b (a**b) ด้วยการคูณซ้ำแบบเดียวกับ test_nested_loop — ผลลัพธ์คือ 3**3 = 27",
+          "why": "ถูกต้อง — โครงสร้างเหมือน test_nested_loop เป๊ะ (ลูปนอกทำซ้ำการคูณ ลูปในทำการคูณจริง) เพียงเปลี่ยนค่า a=3, b=3 ผลคือ 3*3*3 = 27"
+        },
+        {
+          "t": "คำนวณ a คูณ b (a×b) ธรรมดา — ผลลัพธ์คือ 3×3 = 9",
+          "why": "ไม่ถูกต้อง — ถ้าเป็นการคูณธรรมดาจะไม่ต้องมีลูปซ้อนสองชั้นแบบนี้ โครงสร้างที่มี ta อัปเดตทุกรอบของลูปนอกคือรูปแบบการยกกำลัง ไม่ใช่การคูณครั้งเดียว"
+        },
+        {
+          "t": "คำนวณผลรวม a+b ซ้ำ b รอบ — ผลลัพธ์คือ 3+3+3 = 9 เช่นกันแต่ด้วยกลไกที่ต่างจากตัวเลือกก่อนหน้า",
+          "why": "ไม่ถูกต้อง — โค้ดนี้ไม่มีการบวก a กับ b ตรง ๆ เลย มีแต่การคูณสะสมผ่าน ta ที่อัปเดตค่าทุกรอบของลูปนอก ซึ่งคือรูปแบบยกกำลัง ไม่ใช่ผลรวม"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ถ้าใช้โครงสร้างลูปซ้อนแบบเดียวกับ test_nested_loop แต่เปลี่ยนเป็น a=2, b=5 (คำนวณ a**b) ผลลัพธ์สุดท้ายคือเท่าใด?",
+      "answer": 32,
+      "tol": 0,
+      "unit": "",
+      "explain": "2**5 = 2*2*2*2*2 = 32",
+      "wrongHint": "2 ยกกำลัง 5 คือ 2 คูณตัวเอง 5 ครั้ง (2*2*2*2*2) ไม่ใช่ 2*5"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปภาพรวมทั้งบท</p>
+  <ul>
+    <li>สแต็กจำลองด้วยซอฟต์แวร์ผ่าน SP (ตำแหน่ง 0) และคำสั่งเทียม INIT-STACK/PUSH/POP</li>
+    <li>ข้อตกลง "THIS เก็บผลลัพธ์ของทุก expr" + "push ก่อนคำนวณ expr ย่อยตัวถัดไป" เป็นแกนกลางของ Joy06-Joy08</li>
+    <li>วงเล็บไม่ต้องมีโค้ดกำเนิดของตัวเอง เพราะกลไก parser + visitor framework จัดการให้อัตโนมัติ</li>
+    <li>นิพจน์เปรียบเทียบและ not ใช้คำสั่งกระโดดแบบมีเงื่อนไขแปลงผลเป็น 0/1 ผ่านป้ายที่มีเลขกำกับไม่ซ้ำกัน</li>
+    <li>and/or ใช้ short-circuit evaluation ไม่ต้องใช้สแต็ก และต้องแยกจากการดำเนินการบิตของ ALU อย่างชัดเจน</li>
+    <li>while/until ใช้โครงป้ายกระโดดเดียวกัน ต่างแค่เงื่อนไขออกจากลูป และ Joy 1.0 เขียนโปรแกรมคณิตศาสตร์จริงได้แล้ว (คูณเลข, ผลรวมอนุกรม, ยกกำลัง)</li>
+  </ul>
+</div>
+
+</div>
+</main>
+</div>
+<button id="top" type="button" aria-label="ขึ้นด้านบน">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
