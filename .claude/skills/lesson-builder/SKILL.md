@@ -25,10 +25,10 @@ Computer Systems (ComSys) และ AI-Empowered Digital Life ในโปรเ
 
 | หน้าที่ | Claude Code | Codex | Reasoning ที่แนะนำ |
 |---|---|---|---|
-| อ่านสไลด์ทุกหน้า วิเคราะห์ใจความ วางแผนเนื้อหา/ภาพ และแบ่งบท | Sonnet | `gpt-6-luna` | Codex: `medium` |
-| เขียน/แก้เนื้อหา quiz และวาด/แก้ SVG ตามแผนและข้อทักท้วง | Sonnet | `gpt-6-luna` | Codex: `medium` |
-| งานเชิงกลที่ตรวจผลได้ เช่น coverage, parse JSON, tag balance, answer distribution | Sonnet หรือ agent เบา | `gpt-6-luna` | Codex: `medium` |
-| ตรวจรอบสุดท้ายครั้งเดียว: เนื้อหาและภาพทุกส่วนเทียบสไลด์จริง รวมใจความ ตัวอย่าง สูตร และเงื่อนไข | Opus | `gpt-6-sol` | Codex: `medium` |
+| อ่านสไลด์ทุกหน้า วิเคราะห์ใจความ วางแผนเนื้อหา/ภาพ และแบ่งบท | Sonnet 5.5 | `gpt-6-luna` | Codex: `medium` |
+| เขียน/แก้เนื้อหา quiz และวาด/แก้ SVG ตามแผนและข้อทักท้วง | Sonnet 5.5 | `gpt-6-luna` | Codex: `medium` |
+| งานเชิงกลที่ตรวจผลได้ เช่น coverage, parse JSON, tag balance, answer distribution | Sonnet 5.5 หรือ agent เบา | `gpt-6-luna` | Codex: `medium` |
+| ตรวจรอบสุดท้ายครั้งเดียว: เนื้อหาและภาพทุกส่วนเทียบสไลด์จริง รวมใจความ ตัวอย่าง สูตร และเงื่อนไข | Opus 5.5 | `gpt-6-sol` | Codex: `medium` |
 
 **ค่าเริ่มต้นสำหรับ Codex: Luna 6 ทำทุกขั้นตั้งแต่อ่าน/วิเคราะห์/plan/เขียน/วาด/ตรวจตนเอง → Sol 6 ตรวจรอบสุดท้ายหนึ่งครั้ง → Luna 6 แก้เป็น Final Version แล้วจบ**
 Luna จัดทำ coverage checklist รายหน้าและตรวจงานตัวเองกับสไลด์จริงก่อนส่ง Sol; ใช้สคริปต์ช่วยตรวจเชิงกล
@@ -289,11 +289,11 @@ tf ต้องมาจากการผสมข้อความจริ�
 ## ขั้นที่ 3.5 — Sol ตรวจรอบสุดท้ายครั้งเดียว ก่อน Luna แก้เป็น Final Version
 
 รูป SVG ฉบับร่างผิดพลาดค่อนข้างบ่อย (ตำแหน่ง/สัดส่วน/label) Luna ต้องตรวจตนเองและรัน preflight ให้ครบก่อน
-**ไดอะแกรมทุกภาพและเนื้อหาทุกหน้าต้องผ่านการตรวจอิสระรอบสุดท้าย** (Claude: Opus, Codex: `gpt-6-sol`
+**ไดอะแกรมทุกภาพและเนื้อหาทุกหน้าต้องผ่านการตรวจอิสระรอบสุดท้าย** (Claude: Opus 5.5, Codex: `gpt-6-sol`
 `medium`) แล้วจึงให้ Luna ทำ Final Version:
 
 1. เมื่อไฟล์ `lesson-XX.html` เขียนเนื้อหา+ไดอะแกรมฉบับร่างและ Luna ตรวจตนเองเสร็จแล้ว ให้ spawn reviewer agent แยกต่างหาก
-   ต่อไฟล์/ต่อบท — Claude Code ใช้ Opus; Codex ใช้ `gpt-6-sol` reasoning `medium` ผ่านกลไก delegation
+   ต่อไฟล์/ต่อบท — Claude Code ใช้ Opus 5.5; Codex ใช้ `gpt-6-sol` reasoning `medium` ผ่านกลไก delegation
    ที่ session รองรับ
 2. Prompt ของ agent นี้ต้องบอกให้: เปิดไฟล์ `lesson-XX.html` เจาะจงเฉพาะบทนั้น, ไล่ทุก `<svg>`/`.gantt`
    block เทียบกับภาพสไลด์จริง (ดูภาพต้นฉบับที่ `_build/*_pages/` หรือไฟล์ต้นฉบับ ห้ามเดาจากข้อความอย่างเดียว)
@@ -370,7 +370,7 @@ tf ต้องมาจากการผสมข้อความจริ�
    generic (`_build/body.html` เฉยๆ) — เคยเกิดเหตุ agent 2 ตัวเขียนทับไฟล์ชั่วคราวชื่อเดียวกันจนงานหายไป
    ทั้งบท เพราะรันพร้อมกันในโฟลเดอร์เดียวกัน
 5. รอ notification จากแต่ละ agent — งานนี้ยาวมาก มีโอกาสสูงที่จะชน session/rate limit กลางทาง (ดูหัวข้อถัดไป)
-6. **เมื่อ Luna ทำบทและตรวจตนเองพร้อม preflight เสร็จ ให้ spawn reviewer agent ของบทนั้นหนึ่งครั้ง** (Claude: Opus;
+6. **เมื่อ Luna ทำบทและตรวจตนเองพร้อม preflight เสร็จ ให้ spawn reviewer agent ของบทนั้นหนึ่งครั้ง** (Claude: Opus 5.5;
    Codex: `gpt-6-sol` + `medium`) เพื่อตรวจทั้งเนื้อหาและภาพตามขั้นที่ 3.5
    แล้วส่งรายการแก้ชุดเดียวให้ Luna ทำ Final Version ไม่เปิด Sol ตรวจซ้ำตามปกติ
    spawn ทีละบทตามลำดับที่พร้อมตรวจ ไม่ต้องรอทุกบทเสร็จพร้อมกัน แต่ห้าม agent ตรวจรูปกับ agent เนื้อหาของ
