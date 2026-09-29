@@ -1,0 +1,1704 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 4: UML — Use Case Diagram — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="mk-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M1 1 L11 6 L1 11" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+    <marker id="mk-tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M1 1 L13 7 L1 13 Z" fill="var(--card)" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+    <symbol id="uc-actor" viewBox="0 0 40 70">
+      <circle cx="20" cy="10" r="8" fill="var(--card)" stroke="var(--fg)" stroke-width="2"/>
+      <path d="M20 18 V45 M6 28 H34 M20 45 L6 66 M20 45 L34 66" fill="none" stroke="var(--fg)" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ Week 04 - UML - Use Case Diagram 2569-07-16 R07.pdf (41 หน้า)<br>
+    วิชา Software Engineering — หัวข้อ Requirement Engineering<br>
+    อ. ปรีดา เลิศพงศ์วิภูษณะ (plw@ku.ac.th)<br>
+    ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์<br>
+    สไลด์ลงวันที่ 16 กรกฎาคม 2569 • อ้างอิงในสไลด์: Anthony Finkelstein (UCL), uml-diagrams.org
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 4: UML — Use Case Diagram<br>(Requirement Engineering)</h1>
+<p class="subtitle">ใครใช้ระบบ ใช้ทำอะไร และงานเหล่านั้นเกี่ยวข้องกันอย่างไร — วาดเป็นภาพ แล้วเขียนรายละเอียดเป็นข้อความ</p>
+<p class="srcline">สร้างจากสไลด์ Week 04 - UML - Use Case Diagram 2569-07-16 R07.pdf (41 หน้า) • วิชา Software Engineering • อ. ปรีดา เลิศพงศ์วิภูษณะ ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ • 16 กรกฎาคม 2569 • อ้างอิงในสไลด์: Anthony Finkelstein (UCL), uml-diagrams.org</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ" ด้านบน)</li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> — กดตอบแล้วเฉลยทันที พร้อมเหตุผลของทุกตัวเลือก</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = ตัวอย่างเปรียบเทียบที่เติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์ไม่ตรงกันเอง อ่านคำอธิบายว่าตีความได้แบบไหน</li>
+    <li>เลข "สไลด์ N" ในบทเรียน = ลำดับหน้าใน PDF (ตั้งแต่หน้า 14 เลขที่พิมพ์บนสไลด์จะมากกว่า 1 เช่น หน้า 14 พิมพ์ 15)</li>
+    <li>รูป use case diagram ทุกรูปวาดใหม่จากสไลด์ ลูกศร <code>include</code>/<code>extend</code>/generalization ทิศทางตามสไลด์</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่า use case modelling คืออะไร และสร้างตอนไหนของการพัฒนา</li>
+    <li>หา <strong>actor</strong> และ <strong>use case</strong> จากเอกสารความต้องการได้ พร้อมเขียนคำอธิบายให้ชัด</li>
+    <li>วาด use case diagram ด้วยสัญลักษณ์พื้นฐาน และเลือกใช้ <strong>include / extend / generalization</strong> ให้ถูก</li>
+    <li>เขียน use case specification (pre-condition, flow of events, post-condition) และ scenario ได้</li>
+    <li>อ่านและเขียน use-case narrative แบบตารางเหมือนกรณีศึกษาระบบคลังยา</li>
+  </ul>
+</div>
+
+<h2 id="s1"><span class="num">1.</span> ภาพรวมของ Use Case Modelling</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>รู้ว่า use case modelling ประกอบด้วย actor, use case และความสัมพันธ์</li>
+    <li>รู้ว่า use case ถูกสร้างช่วงไหน และใช้ทำอะไร</li>
+    <li>จำสัญลักษณ์พื้นฐานทั้ง 6 แบบได้</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 Use Case Modelling คืออะไร</h3>
+
+<p>Use case modelling คือฐานของการพัฒนาระบบแบบ <strong>เน้นผู้ใช้เป็นหลัก</strong> — ถามก่อนว่า "ใครมาใช้ และมาทำอะไร" ค่อยคิดเรื่องอื่นตามมา</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>เหมือนดูร้านอาหารจาก<u>มุมลูกค้า</u> — ใครเข้าร้านบ้าง (actor), สั่งอะไรได้ (use case), ใครสั่งอะไร (เส้นโยง) โดยยังไม่ต้องรู้ว่าในครัวทำอย่างไร</p>
+</div>
+
+<ul>
+  <li><strong>Actors</strong> — ระบุ <u>ผู้ใช้</u>ของระบบ (identify the users of the system)</li>
+  <li><strong>Use Cases</strong> — ระบุ <u>งาน</u>ที่ผู้ใช้ต้องทำกับระบบ (identify the tasks they must undertake with the system)</li>
+  <li><strong>Relationship</strong> — โยงผู้ใช้กับงานเข้าด้วยกัน (relate users &amp; tasks)</li>
+  <li>หัวใจของทั้งหมด: <strong>Capture system functionality as seen by users</strong> — จับ "สิ่งที่ระบบทำได้" ตามที่ผู้ใช้มองเห็น</li>
+</ul>
+
+<p>สไลด์ 2 ยังบอกหัวข้อที่จะเรียนตามลำดับ และโชว์ตัวอย่างแผนภาพของ <strong>สนามบิน</strong> (จาก uml-diagrams.org) ซึ่งสไลด์ 3 ใช้ป้ายแดงชี้ว่าแต่ละส่วนคืออะไร:</p>
+
+<ol>
+  <li>What is use case modelling?</li>
+  <li>What are actors?</li>
+  <li>How to find actors?</li>
+  <li>What are use cases?</li>
+  <li>How to find use cases?</li>
+  <li>How to construct a use case diagram?</li>
+  <li>Detailing a use case…</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 640 405" width="640" role="img" aria-labelledby="t-airport">
+  <title id="t-airport">ตัวอย่าง use case diagram ของสนามบิน: business actor, association, generalization ระหว่าง actor, multiplicity, include และ extend</title>
+  <g font-family="inherit" fill="currentColor">
+    <rect x="330" y="15" width="295" height="375" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="342" y="36" font-size="12" fill="var(--fg)">&#171;Business&#187;</text>
+    <text x="342" y="53" font-size="13" fill="var(--fg)" font-weight="bold">Airport</text>
+    <ellipse cx="470" cy="120" rx="68" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="493.8" y1="146.0" x2="534.6" y2="111.6" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="470" y="117.2" text-anchor="middle" font-size="12" fill="var(--fg)">Group</text>
+    <text x="470" y="131.2" text-anchor="middle" font-size="12" fill="var(--fg)">Check-In</text>
+    <ellipse cx="470" cy="210" rx="68" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="493.8" y1="236.0" x2="534.6" y2="201.6" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="470" y="207.2" text-anchor="middle" font-size="12" fill="var(--fg)">Individual</text>
+    <text x="470" y="221.2" text-anchor="middle" font-size="12" fill="var(--fg)">Check-In</text>
+    <ellipse cx="545" cy="300" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="566.7" y1="326.0" x2="603.9" y2="291.6" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="545" y="297.2" text-anchor="middle" font-size="12" fill="var(--fg)">Baggage</text>
+    <text x="545" y="311.2" text-anchor="middle" font-size="12" fill="var(--fg)">Check-In</text>
+    <ellipse cx="470" cy="360" rx="68" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="493.8" y1="384.2" x2="534.6" y2="352.2" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="470" y="357.4" text-anchor="middle" font-size="11" fill="var(--fg)">Security</text>
+    <text x="470" y="370.4" text-anchor="middle" font-size="11" fill="var(--fg)">Screening</text>
+    <use href="#uc-actor" x="80" y="55" width="40" height="70"/>
+    <line x1="94.3" y1="70.7" x2="105.7" y2="59.3" stroke="var(--fg)" stroke-width="2"/>
+    <text x="100" y="139" text-anchor="middle" font-size="12" fill="var(--fg)">Tour Guide</text>
+    <text x="100" y="153" text-anchor="middle" font-size="12" fill="var(--fg)">(business actor)</text>
+    <use href="#uc-actor" x="80" y="245" width="40" height="70"/>
+    <line x1="94.3" y1="260.7" x2="105.7" y2="249.3" stroke="var(--fg)" stroke-width="2"/>
+    <text x="100" y="329" text-anchor="middle" font-size="12" fill="var(--fg)">Passenger</text>
+    <text x="100" y="343" text-anchor="middle" font-size="12" fill="var(--fg)">(business actor)</text>
+    <line x1="118.0" y1="83.0" x2="404.1" y2="113.1" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="100.0" y1="162.0" x2="100.0" y2="243.0" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#mk-tri)"/>
+    <text x="108" y="205" font-size="11" fill="var(--fg-soft)">generalization</text>
+    <line x1="118.0" y1="271.0" x2="407.3" y2="220.9" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="118.0" y1="277.0" x2="412.1" y2="346.4" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="140" y="250" font-size="12" fill="var(--fg)">1..*</text>
+    <text x="135" y="306" font-size="12" fill="var(--fg)">1..*</text>
+    <text x="395" y="340" font-size="12" fill="var(--fg)">1</text>
+    <line x1="470.0" y1="148.0" x2="470.0" y2="182.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="478" y="170" font-size="11" fill="var(--fg)">&#171;include&#187;</text>
+    <line x1="523.2" y1="273.8" x2="492.1" y2="236.5" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="505" y="254" font-size="11" fill="var(--fg)">&#171;extend&#187;</text>
+    <text x="20" y="398" font-size="11" fill="var(--fg-soft)">วงรีและหัว actor ที่มีขีดเฉียง = business use case / business actor</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 2-3 (© uml-diagrams.org) — subject/business boundary คือกรอบ «Business» Airport; <em>business actor</em> = Tour Guide และ Passenger; <em>association</em> = เส้นตรง Tour Guide–Group Check-In; <em>generalization between actors</em> = ลูกศรหัวสามเหลี่ยมกลวงจาก Tour Guide ไป Passenger; <em>multiplicity</em> = 1..* และ 1 ที่ปลายเส้นของ Passenger; Group Check-In &#171;include&#187; Individual Check-In (เส้นประ ลูกศรชี้ไปที่ Individual Check-In); Baggage Check-In &#171;extend&#187; Individual Check-In (ลูกศรชี้ไปที่ Individual Check-In); วงรีมีขีดเฉียง = <em>business use case</em></figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Use Case Modelling",
+  "questions": [
+    {"type":"mc","q":"ในการทำ use case modelling องค์ประกอบ 3 อย่างคืออะไร?","options":[{"t":"Actor, Use Case, Relationship","why":"ถูกต้อง — ระบุผู้ใช้ ระบุงานที่ต้องทำกับระบบ แล้วโยงความสัมพันธ์ระหว่างสองอย่างนี้"},{"t":"Class, Object และ Method ของโปรแกรม","why":"ผิด — นี่คือองค์ประกอบของแนวคิดเชิงวัตถุ ไม่ใช่ use case model"},{"t":"Input, Process, Output ของระบบ","why":"ผิด — เป็นภาพรวมการทำงานของระบบ ไม่ใช่องค์ประกอบของ use case model"},{"t":"Plan, Code, Test ตามลำดับ","why":"ผิด — เป็นขั้นตอนของการพัฒนา ไม่ใช่องค์ประกอบของ use case model"}],"correct":0},
+    {"type":"tf","q":"จุดประสงค์ของ use case modelling คือจับฟังก์ชันของระบบตามที่ผู้ใช้มองเห็น","options":[{"t":"ถูก","why":"ถูกต้อง — สไลด์สรุปว่า capture system functionality as seen by users"},{"t":"ผิด","why":"ผิด — เป้าหมายคือมุมมองของผู้ใช้ ไม่ใช่โครงสร้างภายในของโปรแกรม"}],"correct":0},
+    {"type":"mc","q":"ในรูปสนามบิน Group Check-In และ Individual Check-In เชื่อมกันด้วยความสัมพันธ์ใด?","options":[{"t":"&#171;extend&#187; จากเส้นประที่ชี้จาก Group ไป Individual","why":"ผิด — เส้นระหว่างสองอันนี้เป็น include ส่วน extend คือเส้นจาก Baggage Check-In"},{"t":"generalization (หัวสามเหลี่ยมกลวง) จาก Group ไป Individual","why":"ผิด — generalization ในรูปคือเส้นระหว่าง Tour Guide กับ Passenger ซึ่งเป็น actor"},{"t":"association เส้นทึบที่โยง Group เข้ากับ Individual","why":"ผิด — association คือเส้นทึบที่โยง actor เข้ากับ use case ไม่ใช่เส้นระหว่าง use case สองอัน"},{"t":"&#171;include&#187; จาก Group ไป Individual","why":"ถูกต้อง — เส้นประมีป้าย include และลูกศรชี้ไปที่ Individual Check-In"}],"correct":3}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 Use Case ใช้ทำอะไร และสร้างตอนไหน</h3>
+
+<p>Use case ไม่ใช่เอกสารตอนท้ายโปรเจกต์ — มันถูกสร้างตั้งแต่ <strong>ช่วงต้น</strong>ของการพัฒนา</p>
+
+<ul>
+  <li><strong>Built in early stages of development</strong>
+    <ul>
+      <li>ระบุ <u>บริบท</u>ของระบบที่ต้องการพัฒนา</li>
+      <li>วางแผนการพัฒนาแบบ <u>เป็นรอบ ๆ</u> ไป — ทำให้บรรลุเป้าหมายได้ ถ้าแบ่งเป้าหมายที่ต้องการเป็นแบบ <u>วนรอบ</u></li>
+    </ul>
+  </li>
+  <li>ใช้เพื่อกำหนด <strong>ขอบเขตการใช้งาน</strong>และ <strong>การทดสอบ</strong>ระบบ</li>
+  <li>ช่วยให้ผู้ใช้ <strong>มองเห็นความต้องการ</strong>ของระบบ</li>
+  <li>จัดทำโดย <u>นักวิเคราะห์ระบบ</u> หรือผู้เชี่ยวชาญเฉพาะทาง ระหว่างการวิเคราะห์ความต้องการ (<strong>Requirement Analysis</strong>) — use case อาจเป็นฟังก์ชันขนาดใหญ่หรือเล็ก ขึ้นกับ <u>ระดับรายละเอียด</u>ที่ใช้สร้าง model</li>
+  <li>ใช้ <strong>ตรวจสอบสถาปัตยกรรม</strong>ของระบบ</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Use Case ใช้ทำอะไร",
+  "questions": [
+    {"type":"msq","q":"ข้อใดเป็นประโยชน์/ลักษณะของ use case ตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"ช่วยให้ผู้ใช้มองเห็นความต้องการของระบบ","why":"ถูกต้อง — เป็นภาพที่ผู้ใช้เข้าใจง่าย"},{"t":"ใช้กำหนดขอบเขตการใช้งานและการทดสอบระบบ","why":"ถูกต้อง — สไลด์ระบุไว้ตรง ๆ"},{"t":"สร้างหลังเขียนโค้ดเสร็จเพื่อเป็นเอกสารส่งมอบ","why":"ผิด — use case ถูกสร้างในช่วงต้น ระหว่าง requirement analysis"},{"t":"ใช้ตรวจสอบสถาปัตยกรรมของระบบ","why":"ถูกต้อง — เป็นอีกข้อที่สไลด์ระบุ"},{"t":"จัดทำโดยนักวิเคราะห์ระบบหรือผู้เชี่ยวชาญ ระหว่าง requirement analysis","why":"ถูกต้อง — สไลด์ระบุผู้จัดทำและช่วงเวลาไว้แบบนี้"}],"correct":[0,1,3,4]},
+    {"type":"tf","q":"use case ต้องเป็นฟังก์ชันขนาดใหญ่เท่านั้น จึงจะนับเป็น use case","options":[{"t":"ถูก","why":"ผิด — ขนาดเล็กหรือใหญ่ขึ้นกับระดับรายละเอียดของ model"},{"t":"ผิด","why":"ถูกต้อง — ใหญ่หรือเล็กก็ได้ ขึ้นกับระดับรายละเอียดที่ใช้สร้าง model"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 สัญลักษณ์พื้นฐานของ Use Case Diagram</h3>
+
+<p>ก่อนวาดอะไร ต้องรู้จัก "ตัวอักษร" ของภาษานี้ก่อน มีแค่ 6 อย่าง</p>
+
+<figure>
+<svg viewBox="0 0 640 260" width="560" role="img" aria-labelledby="t-symbols">
+  <title id="t-symbols">สัญลักษณ์พื้นฐานของ use case diagram: actor, use case, system และเส้นความสัมพันธ์สามแบบ</title>
+  <g font-family="inherit" fill="currentColor">
+    <use href="#uc-actor" x="40" y="10" width="40" height="70"/>
+    <rect x="140" y="30" width="120" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="200" y="52" text-anchor="middle" font-size="14" fill="var(--fg)">Actor</text>
+    <ellipse cx="60" cy="132" rx="46" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <rect x="140" y="115" width="120" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="200" y="137" text-anchor="middle" font-size="14" fill="var(--fg)">Use Case</text>
+    <rect x="20" y="180" width="80" height="60" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <rect x="140" y="193" width="120" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="200" y="215" text-anchor="middle" font-size="14" fill="var(--fg)">System</text>
+    <line x1="330.0" y1="47.0" x2="450.0" y2="47.0" stroke="var(--fg)" stroke-width="1.5"/>
+    <rect x="480" y="30" width="140" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="550" y="52" text-anchor="middle" font-size="14" fill="var(--fg)">Relation</text>
+    <line x1="330.0" y1="132.0" x2="450.0" y2="132.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="390" y="120" text-anchor="middle" font-size="12" fill="var(--fg)">&#171;include&#187;</text>
+    <rect x="480" y="115" width="140" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="550" y="137" text-anchor="middle" font-size="14" fill="var(--fg)">Include Relation</text>
+    <line x1="330.0" y1="215.0" x2="450.0" y2="215.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="390" y="203" text-anchor="middle" font-size="12" fill="var(--fg)">&#171;extend&#187;</text>
+    <rect x="480" y="198" width="140" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="550" y="220" text-anchor="middle" font-size="14" fill="var(--fg)">Extend Relation</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 5 — ซ้าย: Actor (คนไม้ขีด), Use Case (วงรี), System (สี่เหลี่ยม); ขวา: Relation (เส้นทึบ), Include Relation (เส้นประ &#171;include&#187;), Extend Relation (เส้นประ &#171;extend&#187;) — สไลด์วาดเส้นประเปล่า ๆ แต่หน้าหลัง ๆ เติมหัวลูกศรให้ ในบทเรียนนี้จึงเติมหัวลูกศรให้ตามหน้าหลัง ๆ</figcaption>
+</figure>
+
+<div class="tablewrap"><table>
+<caption>สัญลักษณ์พื้นฐานตามสไลด์ 5</caption>
+<thead><tr><th>สัญลักษณ์</th><th>รูปร่าง</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td>Actor</td><td>คนไม้ขีด</td><td>ผู้ใช้/ระบบภายนอกที่ใช้งานระบบ</td></tr>
+<tr><td>Use Case</td><td>วงรี</td><td>งานที่ actor ทำกับระบบ</td></tr>
+<tr><td>System</td><td>สี่เหลี่ยม</td><td>ขอบเขตของระบบ ล้อม use case ไว้</td></tr>
+<tr><td>Relation</td><td>เส้นทึบ</td><td>โยง actor กับ use case</td></tr>
+<tr><td>Include Relation</td><td>เส้นประ + &#171;include&#187;</td><td>use case หนึ่งเรียกใช้อีกอันเสมอ (ดูหัวข้อ 5)</td></tr>
+<tr><td>Extend Relation</td><td>เส้นประ + &#171;extend&#187;</td><td>use case เสริมที่อาจเกิดขึ้น (ดูหัวข้อ 5)</td></tr>
+</tbody>
+</table></div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: สัญลักษณ์พื้นฐาน",
+  "questions": [
+    {"type":"mc","q":"รูปวงรีใน use case diagram แทนสิ่งใด?","options":[{"t":"Use case","why":"ถูกต้อง — วงรีคือสัญลักษณ์ของ use case"},{"t":"Actor","why":"ผิด — actor วาดเป็นคนไม้ขีด"},{"t":"System","why":"ผิด — system วาดเป็นสี่เหลี่ยมล้อม use case"},{"t":"Relation","why":"ผิด — relation คือเส้น ไม่ใช่วงรี"}],"correct":0},
+    {"type":"mc","q":"เส้นแบบใดใช้โยง actor เข้ากับ use case โดยไม่มีป้ายกำกับ?","options":[{"t":"เส้นประมีป้าย &#171;include&#187;","why":"ผิด — ใช้ระหว่าง use case กับ use case"},{"t":"เส้นประมีป้าย &#171;extend&#187;","why":"ผิด — ใช้ระหว่าง use case กับ use case เช่นกัน"},{"t":"สี่เหลี่ยมล้อม use case","why":"ผิด — สี่เหลี่ยมคือ system ไม่ใช่เส้น"},{"t":"เส้นทึบ (relation)","why":"ถูกต้อง — เส้นทึบเปล่า ๆ คือ association ระหว่าง actor กับ use case"}],"correct":3}
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 1</p>
+  <ul>
+    <li>Use case modelling = actor + use case + relationship เพื่อจับฟังก์ชันตามที่ผู้ใช้เห็น</li>
+    <li>สร้างช่วงต้น ระหว่าง requirement analysis เพื่อกำหนดขอบเขต การทดสอบ และช่วยผู้ใช้เห็นความต้องการ</li>
+    <li>สัญลักษณ์: actor, use case, system, เส้นทึบ, เส้นประ include, เส้นประ extend</li>
+  </ul>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> Actor — ใครใช้ระบบ</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>รู้วิธีหา actor ด้วยคำถาม input/output</li>
+    <li>แยก actor หลักกับ actor รองได้</li>
+    <li>เขียนชื่อ + คำอธิบาย actor ให้ชัดเจน (ตัวอย่างห้องสมุด)</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 วิธีหา Actor</h3>
+
+<p>Actor คือผู้ที่ "คุยกับระบบโดยตรง" — อาจเป็นคน หรือเป็นระบบอื่นก็ได้ ("could be users or systems")</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>Actor คือ <u>บทบาท</u> ไม่ใช่ตัวบุคคล — คนคนเดียวเป็นทั้ง "ผู้ยืม" ตอนยืมหนังสือ และ "ผู้คืน" ตอนคืนหนังสือได้ เหมือนคนเดียวเล่นได้หลายบทในละคร</p>
+</div>
+
+<ul>
+  <li>สังเกต <strong>ผู้ใช้โดยตรง</strong> (direct users) ของระบบ แล้วถามว่า
+    <ul>
+      <li>พวกเขาแสดงเป็น <u>บทบาทอะไร</u>?</li>
+      <li>ใครเป็นผู้ <u>ให้ข้อมูล</u>หรือทำให้เกิดข้อมูลกับระบบ? (Information Input)</li>
+      <li>ใครเป็นผู้ <u>ได้รับข้อมูล</u>จากระบบ? (Information Output)</li>
+    </ul>
+  </li>
+  <li>Actor อาจเป็น
+    <ul>
+      <li><strong>หลักสำคัญ</strong> — เป็นส่วนใหญ่ (คนที่ใช้งานจริง)</li>
+      <li><strong>สำคัญรองลงมา</strong> — เช่น external hardware, other systems, …</li>
+    </ul>
+  </li>
+  <li>อธิบายแต่ละ actor ให้ <strong>ชัดเจนและแม่นยำ</strong> (clearly and precisely)
+    <ul>
+      <li><u>ชื่อสั้น ตรงไปตรงมา</u></li>
+      <li><u>คำอธิบายหน้าที่ความรับผิดชอบ</u></li>
+    </ul>
+  </li>
+  <li>ตัวอย่างในสไลด์: <strong>BookBorrower</strong> — "This actor represents some one that make use of the library for borrowing books"</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 470 110" width="470" role="img" aria-labelledby="t-io">
+  <title id="t-io">แผนภาพ Input Information เข้าสู่ Processor และออกเป็น Output Information</title>
+  <g font-family="inherit" fill="currentColor">
+    <text x="75" y="38" text-anchor="middle" font-size="12" fill="var(--fg)">Input</text>
+    <line x1="15.0" y1="50.0" x2="140.0" y2="50.0" stroke="var(--fg)" stroke-width="3" marker-end="url(#mk-open)"/>
+    <text x="75" y="74" text-anchor="middle" font-size="12" fill="var(--fg)">Information</text>
+    <rect x="155" y="20" width="130" height="60" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="220" y="55" text-anchor="middle" font-size="13" fill="var(--fg)">Processor</text>
+    <text x="390" y="38" text-anchor="middle" font-size="12" fill="var(--fg)">Output</text>
+    <line x1="300.0" y1="50.0" x2="445.0" y2="50.0" stroke="var(--fg)" stroke-width="3" marker-end="url(#mk-open)"/>
+    <text x="390" y="74" text-anchor="middle" font-size="12" fill="var(--fg)">Information</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 6 — ข้อมูลเข้า (Input Information) เข้าสู่ Processor (ระบบ) แล้วออกเป็น Output Information; actor คือฝ่ายที่ให้ input หรือรับ output</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การหา Actor",
+  "questions": [
+    {"type":"mc","q":"ข้อใดเป็นคำถามที่ใช้หา actor ตามสไลด์?","options":[{"t":"ระบบนี้ควรเลือกใช้ฐานข้อมูลของยี่ห้อใดดีที่สุด","why":"ผิด — เป็นเรื่องการออกแบบภายใน ไม่ใช่การหาผู้ใช้"},{"t":"ใครเป็นผู้ให้ข้อมูลหรือทำให้เกิดข้อมูลกับระบบ","why":"ถูกต้อง — คือคำถามเรื่อง Information Input"},{"t":"ระบบต้องใช้เซิร์ฟเวอร์กี่เครื่องจึงรองรับผู้ใช้ทั้งหมด","why":"ผิด — เป็นเรื่องโครงสร้างพื้นฐาน ไม่ใช่การหา actor"},{"t":"โค้ดส่วนใดในระบบที่ทีมเขียนยากและใช้เวลานานที่สุด","why":"ผิด — ไม่เกี่ยวกับผู้ใช้ระบบ"}],"correct":1},
+    {"type":"tf","q":"Actor ต้องเป็นมนุษย์เท่านั้น ระบบอื่นหรือฮาร์ดแวร์ภายนอกเป็น actor ไม่ได้","options":[{"t":"ถูก","why":"ผิด — สไลด์บอกว่า actor could be users or systems และ actor รองรวมถึง external hardware, other systems"},{"t":"ผิด","why":"ถูกต้อง — actor เป็นระบบอื่นหรือฮาร์ดแวร์ภายนอกได้"}],"correct":1},
+    {"type":"mc","q":"การตั้งชื่อ actor ที่ดีตามสไลด์เป็นแบบไหน?","options":[{"t":"ชื่อยาวบรรยายทุกหน้าที่ในชื่อเดียว","why":"ผิด — ชื่อควรสั้น ส่วนหน้าที่ให้แยกไปเขียนเป็นคำอธิบาย"},{"t":"ใช้รหัสตัวเลขแทนชื่อเพื่อประหยัดที่","why":"ผิด — ชื่อควรตรงไปตรงมาให้อ่านแล้วเข้าใจ"},{"t":"ชื่อสั้น ตรงไปตรงมา พร้อมคำอธิบายหน้าที่","why":"ถูกต้อง — สไลด์ระบุทั้งสองส่วน"},{"t":"ไม่ต้องตั้งชื่อ ให้วาดคนไม้ขีดอย่างเดียว","why":"ผิด — ต้องมีชื่อและคำอธิบายให้ชัดเจน"}],"correct":2}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 ตัวอย่าง: Actor ของระบบห้องสมุด</h3>
+
+<p>สมมติมีเอกสารความต้องการของระบบห้องสมุดอยู่ในมือ สไลด์ให้ทำ 2 อย่าง</p>
+
+<ul>
+  <li><strong>ระบุบทบาททั้งหมด</strong>ที่ต้องโต้ตอบกับระบบ</li>
+  <li>แต่ละบทบาท ให้ระบุ <u>ชื่อ</u>พร้อม <u>คำอธิบายสั้น ๆ</u> ที่ทำให้เข้าใจกลุ่มคนและสิ่งที่ต้องการ</li>
+</ul>
+
+<div class="tablewrap"><table>
+<caption>Actor ของระบบห้องสมุด (สไลด์ 7 — แถวแรก "Name 1 / Description" คือหัวแม่แบบ)</caption>
+<thead><tr><th>Actor (Name)</th><th>Semantics (Description)</th></tr></thead>
+<tbody>
+<tr><td>ผู้ยืมหนังสือ</td><td>ผู้ใช้งานที่เป็นผู้ขอยืมหนังสือ</td></tr>
+<tr><td>ผู้สืบค้นหนังสือ</td><td>ผู้ใช้งานที่เป็นผู้ค้นหารายการหนังสือ</td></tr>
+<tr><td>ผู้คืนหนังสือ</td><td>ผู้ใช้งานที่เป็นผู้นำหนังสือมาคืนให้ระบบ</td></tr>
+<tr><td>บรรณารักษ์</td><td>ผู้ใช้งานที่ทำหน้าที่เป็นผู้ให้บริการ</td></tr>
+</tbody>
+</table></div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Actor ระบบห้องสมุด",
+  "questions": [
+    {"type":"msq","q":"ตามตัวอย่างในสไลด์ ข้อใดเป็น actor ของระบบห้องสมุด? (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"ค่าปรับ","why":"ผิด — เป็นข้อมูล/เงื่อนไขของระบบ ไม่ใช่บทบาทของผู้ใช้"},{"t":"บรรณารักษ์","why":"ถูกต้อง — ผู้ทำหน้าที่ให้บริการ"},{"t":"ผู้ยืมหนังสือ","why":"ถูกต้อง — ผู้ขอยืมหนังสือ"},{"t":"ผู้สืบค้นหนังสือ","why":"ถูกต้อง — ผู้ค้นหารายการหนังสือ"}],"correct":[1,2,3]},
+    {"type":"mc","q":"'ผู้ใช้งานที่ทำหน้าที่เป็นผู้ให้บริการ' คือคำอธิบายของ actor ใด?","options":[{"t":"ผู้ยืมหนังสือ","why":"ผิด — เป็นผู้ขอยืมหนังสือ"},{"t":"บรรณารักษ์","why":"ถูกต้อง — เป็นฝั่งให้บริการ"},{"t":"ผู้คืนหนังสือ","why":"ผิด — เป็นผู้นำหนังสือมาคืน"},{"t":"ผู้สืบค้นหนังสือ","why":"ผิด — เป็นผู้ค้นหารายการหนังสือ"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 2</p>
+  <ul>
+    <li>หา actor จากผู้ใช้โดยตรง: บทบาท, ผู้ป้อนข้อมูล (input), ผู้รับข้อมูล (output); เป็นคนหรือระบบก็ได้</li>
+    <li>actor หลักคือส่วนใหญ่ actor รองเช่น external hardware / other systems</li>
+    <li>เขียนชื่อสั้น + คำอธิบายหน้าที่ — ตัวอย่างห้องสมุดมี 4 actor</li>
+  </ul>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> Use Case — งานที่ actor ทำกับระบบ</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>อธิบายได้ว่า use case คืออะไร และวาดอย่างไร</li>
+    <li>รู้วิธีหา use case และแยก basic กับ alternative</li>
+    <li>เขียนคำอธิบาย use case เป็นข้อความทีละขั้นตอน</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 Use Case คืออะไร</h3>
+
+<p>Use case คือ "สิ่งที่ actor ทำกับระบบ" — เล่าจากมุมของผู้ใช้ ไม่ใช่มุมของโปรแกรม</p>
+
+<figure>
+<svg viewBox="0 0 260 110" width="260" role="img" aria-labelledby="t-ucex">
+  <title id="t-ucex">วงรี use case ชื่อ Borrow a copy of book</title>
+  <g font-family="inherit" fill="currentColor">
+    <ellipse cx="130" cy="55" rx="105" ry="42" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="130" y="51.9" text-anchor="middle" font-size="14" fill="var(--fg)">Borrow a copy</text>
+    <text x="130" y="67.9" text-anchor="middle" font-size="14" fill="var(--fg)">of book</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 8 — ตัวอย่าง use case "Borrow a copy of book" วาดเป็นรูปทรงวงรี</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Things – actors do with the system</strong>
+    <ul>
+      <li>งานที่ actor ต้องการดำเนินการ โดยได้รับความช่วยเหลือจากการใช้งานระบบ (เช่น <u>ยืมหนังสือ</u>)</li>
+      <li>ระบุ <u>ประเภทหรือชนิดของระบบ</u></li>
+    </ul>
+  </li>
+  <li>อธิบาย <strong>พฤติกรรมของระบบ</strong> จากมุมมองหรือจุดยืนของผู้ใช้ (actor)</li>
+  <li>นำเสนอด้วยสัญลักษณ์ <strong>รูปทรงวงรี</strong></li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Use Case คืออะไร",
+  "questions": [
+    {"type":"mc","q":"'ยืมหนังสือ' ควรวาดเป็นสัญลักษณ์ใดใน use case diagram?","options":[{"t":"คนไม้ขีด","why":"ผิด — คนไม้ขีดคือ actor ซึ่งเป็นผู้ยืม ไม่ใช่งาน"},{"t":"สี่เหลี่ยมล้อมทั้งระบบ","why":"ผิด — สี่เหลี่ยมคือขอบเขตของ system"},{"t":"เส้นประมีป้าย &#171;include&#187;","why":"ผิด — เป็นความสัมพันธ์ ไม่ใช่ตัวงาน"},{"t":"วงรีชื่อ Borrow a copy of book","why":"ถูกต้อง — งานที่ actor ทำกับระบบวาดเป็นวงรี"}],"correct":3},
+    {"type":"tf","q":"Use case อธิบายพฤติกรรมของระบบจากมุมมองของ actor","options":[{"t":"ถูก","why":"ถูกต้อง — สไลด์ระบุตรง ๆ ว่าเป็นมุมมองหรือจุดยืนของผู้ใช้"},{"t":"ผิด","why":"ผิด — ไม่ได้อธิบายจากมุมโครงสร้างโปรแกรม"}],"correct":0}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 วิธีหา Use Case</h3>
+
+<p>เริ่มจากรายชื่อ actor ที่มีอยู่ แล้วถามแทนพวกเขาว่า "ระบบต้องทำอะไรให้บ้าง"</p>
+
+<ul>
+  <li>เริ่มจาก <strong>รายการ actor</strong> แล้วพิจารณา
+    <ul>
+      <li><u>อะไรคือสิ่งที่ต้องการจากระบบ</u> — มี use case (functional) อะไรบ้างที่ให้คุณค่าหรือประโยชน์สำหรับพวกเขา (Actor/Role/User)</li>
+      <li><u>การโต้ตอบหรือตอบสนองอื่นใด</u>ที่พวกเขาคาดหวังว่าระบบจะตอบกลับไปให้ — มี use case (functional) อะไรบ้างที่มีส่วนร่วม <u>เพื่อประโยชน์ของผู้อื่น</u></li>
+    </ul>
+  </li>
+  <li><strong>How do you know what is a use case?</strong>
+    <ul>
+      <li><u>ประมาณความถี่</u>ในการใช้งาน และตรวจสอบความแตกต่าง/ความซ้ำซ้อนของแต่ละ use case และระหว่าง use case</li>
+      <li>แยกเหตุการณ์ <u>ปกติ ("basic")</u> ออกจาก <u>ไม่ปกติ ("alternative")</u> แล้วสร้าง use case ใหม่เพิ่มเมื่อจำเป็น</li>
+    </ul>
+  </li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างประกอบ (นอกสไลด์)</p>
+  <p>ยืมหนังสือสำเร็จ = basic; ยืมไม่ได้เพราะยืมครบจำนวน = alternative — ถ้าเรื่องพิเศษนี้ใหญ่พอ ก็แยกเป็น use case ใหม่ (เช่น "Refuse loan" ที่จะเจอในหัวข้อ 5)</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การหา Use Case",
+  "questions": [
+    {"type":"mc","q":"เหตุการณ์ 'ยืมหนังสือไม่ได้เพราะเกินจำนวน' จัดเป็นแบบใดตามสไลด์?","options":[{"t":"Alternative (ไม่ปกติ)","why":"ถูกต้อง — เป็นเส้นทางที่ไม่ปกติ อาจแยกเป็น use case ใหม่เมื่อจำเป็น"},{"t":"Basic (เส้นทางปกติที่ยืมสำเร็จ)","why":"ผิด — basic คือเส้นทางปกติที่ยืมสำเร็จ"},{"t":"Actor รอง (ระบบภายนอก)","why":"ผิด — actor รองคือฮาร์ดแวร์/ระบบภายนอก ไม่ใช่ประเภทของเหตุการณ์"},{"t":"Precondition (เงื่อนไขก่อนเริ่ม)","why":"ผิด — precondition คือสถานะก่อนเริ่ม use case ไม่ใช่ชนิดของเหตุการณ์"}],"correct":0},
+    {"type":"msq","q":"ข้อใดเป็นสิ่งที่ควรทำเมื่อตัดสินว่าอะไรเป็น use case? (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"แยกกรณีปกติกับไม่ปกติ","why":"ถูกต้อง — basic กับ alternative"},{"t":"ประมาณความถี่ในการใช้งาน","why":"ถูกต้อง — สไลด์ระบุไว้"},{"t":"ตรวจความซ้ำซ้อนระหว่าง use case","why":"ถูกต้อง — สไลด์ระบุให้ตรวจความแตกต่าง/ซ้ำซ้อน"},{"t":"เลือกตามความยากในการเขียนโค้ด","why":"ผิด — เกณฑ์ไม่ใช่ความยากของโค้ด แต่คือคุณค่าต่อ actor"}],"correct":[0,1,2]}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 การอธิบาย Use Case ด้วยข้อความ</h3>
+
+<p>วงรีบอกแค่ชื่องาน แต่ยังไม่บอกว่าทำงานอย่างไร — ต้องมี <strong>ข้อความ</strong>คำอธิบายกำกับ ("Should be described")</p>
+
+<figure>
+<svg viewBox="0 0 640 170" width="640" role="img" aria-labelledby="t-desc">
+  <title id="t-desc">วงรี use case Borrow a copy of book ชี้ไปยังกล่องข้อความที่อธิบาย use case</title>
+  <g font-family="inherit" fill="currentColor">
+    <ellipse cx="120" cy="85" rx="95" ry="40" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="120" y="82.2" text-anchor="middle" font-size="12" fill="var(--fg)">Borrow a copy</text>
+    <text x="120" y="96.2" text-anchor="middle" font-size="12" fill="var(--fg)">of book</text>
+    <text x="245" y="90" font-size="13" fill="var(--warn)" font-weight="bold" font-style="italic">Should be described</text>
+    <line x1="400.0" y1="85.0" x2="415.0" y2="85.0" stroke="var(--warn)" stroke-width="1.5" marker-end="url(#mk-open)"/>
+    <rect x="420" y="15" width="210" height="140" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="432" y="45" font-size="13" fill="var(--fg)" font-weight="bold">Use case name</text>
+    <text x="432" y="70" font-size="13" fill="var(--fg)">-----------------</text>
+    <text x="432" y="95" font-size="13" fill="var(--fg)">Text describing the</text>
+    <text x="432" y="113" font-size="13" fill="var(--fg)">use case</text>
+    <text x="432" y="140" font-size="13" fill="var(--fg)">... blabla ..........</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 10 — ทุก use case ควรมีกล่องข้อความอธิบาย (ชื่อ use case, เส้นคั่น, ข้อความอธิบาย)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Semantics detailed in text</strong> — อธิบายแต่ละ use case <u>โดยละเอียดและเป็นขั้นตอน</u></li>
+  <li>ตัวอย่าง <strong>Borrow a copy of book</strong>
+    <ul>
+      <li>ผู้ยืมต้องการยืมหนังสือที่ได้รับอนุญาตให้ยืมได้</li>
+      <li>ระบบตรวจสิทธิ์ของผู้ยืม 4 ข้อ:
+        <ol>
+          <li>ผู้ยืมต้องเป็น <u>สมาชิกของห้องสมุด</u>เท่านั้น</li>
+          <li>ผู้ยืมต้องเป็นผู้มี <u>สิทธิ์ยืมหนังสือเล่มนั้น</u></li>
+          <li>ผู้ยืมต้อง <u>ยังไม่เกินจำนวนหนังสือสูงสุด</u>ที่ยืมได้</li>
+          <li>ผู้ยืมต้อง <u>ไม่ค้างค่าปรับ</u> และไม่ค้างคืนหนังสือที่ยืมไป</li>
+        </ol>
+      </li>
+    </ul>
+  </li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: อธิบาย Use Case",
+  "questions": [
+    {"type":"msq","q":"ในตัวอย่าง Borrow a copy of book ระบบตรวจสิทธิ์ผู้ยืมเรื่องใดบ้าง? (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"ต้องชำระค่าธรรมเนียมก่อนยืมทุกครั้ง","why":"ผิด — สไลด์ไม่ได้ระบุเงื่อนไขนี้"},{"t":"เป็นสมาชิกของห้องสมุด","why":"ถูกต้อง — ข้อแรกในสไลด์"},{"t":"ไม่ค้างค่าปรับและไม่ค้างคืนหนังสือ","why":"ถูกต้อง — ข้อสุดท้ายในสไลด์"},{"t":"ต้องเป็นอาจารย์หรือบุคลากรของมหาวิทยาลัยเท่านั้น","why":"ผิด — สไลด์ระบุแค่ต้องเป็นสมาชิกห้องสมุด ไม่ได้จำกัดอาชีพ"}],"correct":[1,2]},
+    {"type":"tf","q":"วงรี use case เพียงอย่างเดียวถือว่าเพียงพอแล้ว ไม่ต้องเขียนคำอธิบายเพิ่ม","options":[{"t":"ถูก","why":"ผิด — สไลด์ระบุว่าควรอธิบายแต่ละ use case โดยละเอียดและเป็นขั้นตอน"},{"t":"ผิด","why":"ถูกต้อง — ต้องมีข้อความอธิบายกำกับ (Should be described)"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 3</p>
+  <ul>
+    <li>Use case = งานที่ actor ทำกับระบบ เล่าจากมุมผู้ใช้ วาดเป็นวงรี</li>
+    <li>หาจากรายการ actor: สิ่งที่ต้องการ, การตอบสนองที่คาดหวัง, และงานที่ทำเพื่อผู้อื่น; แยก basic/alternative</li>
+    <li>ทุก use case ต้องมีข้อความอธิบายละเอียดเป็นขั้นตอน (ตัวอย่าง: ตรวจสิทธิ์ 4 ข้อ)</li>
+  </ul>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> ตัวอย่างการวาด Use Case Diagram</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>อ่าน use case diagram ของระบบห้องสมุดและบอกได้ว่า actor ไหนใช้ use case ไหน</li>
+    <li>เห็นขั้นตอนตั้งแต่ requirement → scenario → diagram ของเครื่องรีไซเคิล</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 ตัวอย่าง: ระบบห้องสมุด (Library System)</h3>
+
+<p>เอากรอบ actor และ use case ที่ได้จากหัวข้อ 2-3 มาวางเป็นภาพ — สไลด์เริ่มจาก <strong>ร่าง (draft)</strong> ก่อน</p>
+
+<figure>
+<svg viewBox="0 0 720 520" width="720" role="img" aria-labelledby="t-lib-draft">
+  <title id="t-lib-draft">ร่างแรกของ use case diagram ระบบห้องสมุด ยังไม่มีกรอบ system</title>
+  <g font-family="inherit" fill="currentColor">
+    <ellipse cx="310" cy="60" rx="62" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="64.2" text-anchor="middle" font-size="12" fill="var(--fg)">Reserve book</text>
+    <ellipse cx="310" cy="140" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="137.2" text-anchor="middle" font-size="12" fill="var(--fg)">Borrow copy</text>
+    <text x="310" y="151.2" text-anchor="middle" font-size="12" fill="var(--fg)">of book</text>
+    <ellipse cx="310" cy="220" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="217.2" text-anchor="middle" font-size="12" fill="var(--fg)">Return copy</text>
+    <text x="310" y="231.2" text-anchor="middle" font-size="12" fill="var(--fg)">of book</text>
+    <ellipse cx="310" cy="300" rx="62" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="304.2" text-anchor="middle" font-size="12" fill="var(--fg)">Extend loan</text>
+    <ellipse cx="310" cy="390" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="387.2" text-anchor="middle" font-size="12" fill="var(--fg)">Borrow</text>
+    <text x="310" y="401.2" text-anchor="middle" font-size="12" fill="var(--fg)">journal</text>
+    <ellipse cx="310" cy="470" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="467.2" text-anchor="middle" font-size="12" fill="var(--fg)">Return</text>
+    <text x="310" y="481.2" text-anchor="middle" font-size="12" fill="var(--fg)">journal</text>
+    <ellipse cx="480" cy="60" rx="50" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="64.2" text-anchor="middle" font-size="12" fill="var(--fg)">Browse</text>
+    <ellipse cx="480" cy="330" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="327.2" text-anchor="middle" font-size="12" fill="var(--fg)">Update</text>
+    <text x="480" y="341.2" text-anchor="middle" font-size="12" fill="var(--fg)">catalog</text>
+    <use href="#uc-actor" x="60" y="150" width="40" height="70"/>
+    <text x="80" y="234" text-anchor="middle" font-size="12" fill="var(--fg)">BookBorrower</text>
+    <use href="#uc-actor" x="60" y="385" width="40" height="70"/>
+    <text x="80" y="469" text-anchor="middle" font-size="12" fill="var(--fg)">JournalBorrower</text>
+    <use href="#uc-actor" x="630" y="20" width="40" height="70"/>
+    <text x="650" y="104" text-anchor="middle" font-size="12" fill="var(--fg)">Browser</text>
+    <use href="#uc-actor" x="630" y="295" width="40" height="70"/>
+    <text x="650" y="379" text-anchor="middle" font-size="12" fill="var(--fg)">Librarian</text>
+    <line x1="98.0" y1="178.0" x2="272.7" y2="80.8" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="178.0" x2="252.4" y2="150.3" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="178.0" x2="253.2" y2="208.8" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="178.0" x2="273.5" y2="279.0" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="413.0" x2="249.7" y2="396.5" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="413.0" x2="256.7" y2="455.7" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="632.0" y1="48.0" x2="529.4" y2="56.1" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="632.0" y1="323.0" x2="541.7" y2="327.2" stroke="var(--fg)" stroke-width="1.2"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 11 — ร่างแรกยังไม่มีกรอบ system: BookBorrower เชื่อม Reserve book, Borrow copy of book, Return copy of book, Extend loan; JournalBorrower เชื่อม Borrow journal, Return journal; Browser เชื่อม Browse; Librarian เชื่อม Update catalog</figcaption>
+</figure>
+
+<p>สไลด์ 12 เป็นภาพเดียวกัน แต่เพิ่ม <strong>กรอบ system "Library system"</strong> ล้อมทุก use case — actor อยู่นอกกรอบ use case อยู่ในกรอบ</p>
+
+<figure>
+<svg viewBox="0 0 720 520" width="720" role="img" aria-labelledby="t-lib">
+  <title id="t-lib">use case diagram ระบบห้องสมุด มีกรอบ Library system ล้อม use case</title>
+  <g font-family="inherit" fill="currentColor">
+    <rect x="200" y="12" width="385" height="498" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="210" y="30" font-size="12" fill="var(--fg)" font-weight="bold">Library system</text>
+    <ellipse cx="310" cy="60" rx="62" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="64.2" text-anchor="middle" font-size="12" fill="var(--fg)">Reserve book</text>
+    <ellipse cx="310" cy="140" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="137.2" text-anchor="middle" font-size="12" fill="var(--fg)">Borrow copy</text>
+    <text x="310" y="151.2" text-anchor="middle" font-size="12" fill="var(--fg)">of book</text>
+    <ellipse cx="310" cy="220" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="217.2" text-anchor="middle" font-size="12" fill="var(--fg)">Return copy</text>
+    <text x="310" y="231.2" text-anchor="middle" font-size="12" fill="var(--fg)">of book</text>
+    <ellipse cx="310" cy="300" rx="62" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="304.2" text-anchor="middle" font-size="12" fill="var(--fg)">Extend loan</text>
+    <ellipse cx="310" cy="390" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="387.2" text-anchor="middle" font-size="12" fill="var(--fg)">Borrow</text>
+    <text x="310" y="401.2" text-anchor="middle" font-size="12" fill="var(--fg)">journal</text>
+    <ellipse cx="310" cy="470" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="467.2" text-anchor="middle" font-size="12" fill="var(--fg)">Return</text>
+    <text x="310" y="481.2" text-anchor="middle" font-size="12" fill="var(--fg)">journal</text>
+    <ellipse cx="480" cy="60" rx="50" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="64.2" text-anchor="middle" font-size="12" fill="var(--fg)">Browse</text>
+    <ellipse cx="480" cy="330" rx="62" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="327.2" text-anchor="middle" font-size="12" fill="var(--fg)">Update</text>
+    <text x="480" y="341.2" text-anchor="middle" font-size="12" fill="var(--fg)">catalog</text>
+    <use href="#uc-actor" x="60" y="150" width="40" height="70"/>
+    <text x="80" y="234" text-anchor="middle" font-size="12" fill="var(--fg)">BookBorrower</text>
+    <use href="#uc-actor" x="60" y="385" width="40" height="70"/>
+    <text x="80" y="469" text-anchor="middle" font-size="12" fill="var(--fg)">JournalBorrower</text>
+    <use href="#uc-actor" x="630" y="20" width="40" height="70"/>
+    <text x="650" y="104" text-anchor="middle" font-size="12" fill="var(--fg)">Browser</text>
+    <use href="#uc-actor" x="630" y="295" width="40" height="70"/>
+    <text x="650" y="379" text-anchor="middle" font-size="12" fill="var(--fg)">Librarian</text>
+    <line x1="98.0" y1="178.0" x2="272.7" y2="80.8" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="178.0" x2="252.4" y2="150.3" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="178.0" x2="253.2" y2="208.8" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="178.0" x2="273.5" y2="279.0" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="413.0" x2="249.7" y2="396.5" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="98.0" y1="413.0" x2="256.7" y2="455.7" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="632.0" y1="48.0" x2="529.4" y2="56.1" stroke="var(--fg)" stroke-width="1.2"/>
+    <line x1="632.0" y1="323.0" x2="541.7" y2="327.2" stroke="var(--fg)" stroke-width="1.2"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 12 — use case diagram ของ Library system: กรอบสี่เหลี่ยมคือขอบเขตระบบ; actor 4 ตัวอยู่นอกกรอบ เส้นทึบโยงไปยัง use case ที่ใช้</figcaption>
+</figure>
+
+<ul>
+  <li><strong>BookBorrower</strong> — 4 use case: Reserve book, Borrow copy of book, Return copy of book, Extend loan</li>
+  <li><strong>JournalBorrower</strong> — 2 use case: Borrow journal, Return journal</li>
+  <li><strong>Browser</strong> — Browse (ค้น/เปิดดู)</li>
+  <li><strong>Librarian</strong> — Update catalog</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>กรอบ system เหมือน<u>ผนังตึกห้องสมุด</u> — คนอยู่นอกตึกคือ actor ส่วนบริการที่ให้ข้างในคือ use case</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Library System",
+  "questions": [
+    {"type":"msq","q":"ในรูป Library system ข้อใดเป็น use case ที่ BookBorrower เชื่อมถึง? (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"Browse","why":"ผิด — Browse เชื่อมกับ actor Browser"},{"t":"Return copy of book","why":"ถูกต้อง — เชื่อมกับ BookBorrower"},{"t":"Borrow journal","why":"ผิด — เป็นของ JournalBorrower"},{"t":"Extend loan","why":"ถูกต้อง — เชื่อมกับ BookBorrower"},{"t":"Reserve book","why":"ถูกต้อง — เส้นแรกของ BookBorrower"}],"correct":[1,3,4]},
+    {"type":"mc","q":"ความต่างระหว่างสไลด์ 11 กับ 12 คืออะไร?","options":[{"t":"สไลด์ 12 ตัด actor ออกไปสองตัวเพื่อให้ภาพเล็กลง","why":"ผิด — actor ยังครบ 4 ตัวเหมือนเดิม"},{"t":"สไลด์ 12 เปลี่ยน use case ทุกอันเป็นเส้นประ","why":"ผิด — use case ไม่ได้เปลี่ยน ยังเป็นวงรีเหมือนเดิม"},{"t":"สไลด์ 12 เพิ่มกรอบ system ล้อม use case","why":"ถูกต้อง — เนื้อหาอื่นเหมือนกัน เพิ่มแค่กรอบ system"},{"t":"สไลด์ 12 เพิ่มลูกศร include ให้ทุกเส้น","why":"ผิด — ยังเป็นเส้นทึบ ไม่มี include"}],"correct":2},
+    {"type":"tf","q":"ในภาพ Library system actor ถูกวาดอยู่ภายในกรอบ system เดียวกับ use case","options":[{"t":"ถูก","why":"ผิด — actor อยู่นอกกรอบ มีแต่ use case ที่อยู่ในกรอบ"},{"t":"ผิด","why":"ถูกต้อง — actor อยู่นอกกรอบ เส้นโยงข้ามกรอบเข้าไปหา use case"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 ตัวอย่าง: เครื่องรีไซเคิล — Requirement และ Scenario</h3>
+
+<p>ตัวอย่างนี้ (อ้างอิง <strong>Anthony Finkelstein, UCL</strong>) เริ่มจากคำอธิบายความต้องการ แล้วเล่าเป็นสถานการณ์ใช้งานจริง ก่อนจะวาดเป็น diagram</p>
+
+<p><strong>Multi-purpose recycling machine</strong> ต้องทำ 5 อย่าง:</p>
+
+<div class="tablewrap"><table>
+<caption>ความต้องการของเครื่องรีไซเคิลหลายวัตถุประสงค์ (สไลด์ 13)</caption>
+<thead><tr><th>ชื่อฟังก์ชัน</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td>Receive</td><td>รับและตรวจสอบรายการสำหรับลูกค้า</td></tr>
+<tr><td>Print Receipt</td><td>พิมพ์ใบรับของสำหรับทุกรายการที่ได้รับจากลูกค้า</td></tr>
+<tr><td>Report</td><td>พิมพ์รายการที่ได้รับทั้งหมดสำหรับผู้ปฏิบัติงาน</td></tr>
+<tr><td>System Configuration</td><td>ปรับเปลี่ยนข้อมูลระบบ</td></tr>
+<tr><td>Alarm</td><td>แจ้งเตือนเมื่อระบบเกิดปัญหา</td></tr>
+</tbody>
+</table></div>
+
+<p>ภาพประกอบในสไลด์ 13: รูปตู้รีไซเคิลที่มีช่องใส่ 3 ช่อง (ขวดน้ำ / กระป๋อง / ลังกระดาษ) หน้าจอสรุปยอด ช่องออกใบรับ และภาพสเก็ตช์ UI ขนาดเล็กมีปุ่ม Receipt และช่อง Cans, Bottles, Crates ตัวเลขบนตู้ (ภาษาไทย) คือ</p>
+
+<div class="tablewrap"><table>
+<caption>ตัวเลขบนตู้รีไซเคิลในสไลด์ 13 (คนละชุดกับภาพ Sarah หน้า 15)</caption>
+<thead><tr><th>ส่วนของภาพ</th><th>ข้อความ/ตัวเลข</th></tr></thead>
+<tbody>
+<tr><td>ยอดเงิน</td><td>฿45.00 (เครดิตสะสม)</td></tr>
+<tr><td>"วันนี้คุณรีไซเคิลแล้ว"</td><td>ขวดน้ำ 12 ชิ้น ฿12.00 / กระป๋อง 8 ชิ้น ฿16.00 / ลังกระดาษ 5 ชิ้น ฿17.00 / รวม 25 ชิ้น → ฿45.00</td></tr>
+<tr><td>QR และปุ่ม</td><td>"สแกนเพื่อรับเครดิตเข้าบัญชีของคุณ" และปุ่ม "พิมพ์ใบรับ"</td></tr>
+<tr><td>ใบรับ</td><td>รวมทั้งสิ้น ฿45.00 พร้อมข้อความขอบคุณที่ร่วมรีไซเคิลเพื่อโลกของเรา</td></tr>
+</tbody>
+</table></div>
+
+<p>ตัวเลขชุดนี้บวกกันถูก (12 + 16 + 17 = 45 บาท, 12 + 8 + 5 = 25 ชิ้น) ต่างจากภาพ Sarah หน้า 15 ที่จะเห็นด้านล่าง</p>
+
+<p>จากนั้นสไลด์ 14 เล่าการใช้งาน (เป็นข้อความของ scenario):</p>
+
+<ul>
+  <li>ลูกค้าเริ่มส่งคืนสินค้าเมื่อ <u>ต้องการส่งคืนกระป๋อง ขวด หรือลังกระดาษ</u> เพื่อนำไปรีไซเคิลใหม่</li>
+  <li>สินค้าแต่ละชิ้นที่ใส่เข้าเครื่อง — ระบบ <strong>เพิ่มยอดจำนวน</strong>ที่ได้รับจากลูกค้า รวมถึง <strong>ยอดรวมของแต่ละประเภทที่ได้รับในแต่ละวัน</strong></li>
+  <li>เมื่อใส่ครบแล้ว ลูกค้า <u>กดปุ่มขอใบรับสินค้า</u> เพื่อรับใบพิมพ์รายการที่ได้รับทั้งหมดพร้อมยอดรวมที่ส่งคืน</li>
+  <li>การใช้งานแตกต่างกันในแต่ละกรณี… ให้ <strong>เล่นบทบาทสมมติ</strong> (role play) เช่น "เช้าวันถัดไปหลังงานเลี้ยง ลูกค้าไปที่ศูนย์รีไซเคิลพร้อมลังสามใบที่บรรจุ …" (สไลด์เขียนค้างไว้เท่านี้ ให้เราจินตนาการต่อ)</li>
+</ul>
+
+<p>สไลด์ 15 ทำเป็นภาพตัวอย่างให้ชัดขึ้น — Sarah ใส่ของแล้วทำตาม 3 ขั้นตอน:</p>
+
+<div class="tablewrap"><table>
+<caption>ภาพตัวอย่าง "Sarah" (สไลด์ 15): 3 ขั้นตอน และตัวเลขบนจอ/ใบรับ</caption>
+<thead><tr><th>ขั้นตอน</th><th>สิ่งที่เห็นในภาพ</th></tr></thead>
+<tbody>
+<tr><td>ภาพรวม</td><td>จอทักทาย "Good morning, Sarah!" วันที่ May 18, 2025 เวลา 9:15 AM</td></tr>
+<tr><td>1. Insert Items</td><td>ใส่ขวด กระป๋อง ลังกระดาษเข้าช่องของแต่ละประเภท</td></tr>
+<tr><td>2. Counts Increase</td><td>จอเพิ่มยอด: Bottles Received 12 / Daily Total 32 / $0.60 ต่อขวด; Cans 18 / 45 / $0.10 ต่อกระป๋อง; Paper Crates 6 / 15 / $0.30 ต่อลัง; Total Return Sum $9.30</td></tr>
+<tr><td>3. Get Receipt</td><td>กดปุ่ม Press Receipt ได้ใบรับ: Bottles x12 $7.20, Cans x18 $1.80, Paper Crates x6 $0.30, TOTAL RETURN SUM $9.30</td></tr>
+</tbody>
+</table></div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ตัวเลขในภาพสไลด์ 15 ไม่ตรงกันเอง</p>
+  <p>จอบอกลังกระดาษ <strong>$0.30 ต่อลัง</strong> รับมา 6 ใบ ควรได้ 6 × 0.30 = <strong>$1.80</strong> แต่ใบรับพิมพ์ Paper Crates x6 = <strong>$0.30</strong></p>
+  <ul>
+    <li>ถ้าเชื่อ <u>ราคาต่อชิ้น</u>: ยอดรวมควรเป็น 7.20 + 1.80 + 1.80 = <strong>$10.80</strong></li>
+    <li>ถ้าเชื่อ <u>ยอดบนใบรับ</u> ($9.30 = 7.20 + 1.80 + 0.30): แปลว่าราคาลัง 6 ใบรวมกันแค่ $0.30 ไม่ตรงกับ $0.30 ต่อลังบนจอ</li>
+    <li>ยอด Total Return Sum <strong>$9.30 บนจอ</strong> ก็ไม่ตรงกับราคาต่อลัง $0.30 บนจอเดียวกันเช่นกัน (อาจเป็นเพราะใบรับพิมพ์ราคาต่อชิ้นแทนยอดของบรรทัดนั้น — ข้อนี้เป็นการคาด ไม่มีในสไลด์)</li>
+    <li>สไลด์ไม่ได้บอกว่าอันไหนถูก — สิ่งที่สไลด์ต้องการสื่อคือ <em>กระบวนการ</em> (ใส่ของ → ยอดเพิ่ม → กดขอใบรับ) ไม่ใช่ตัวเลข เลยไม่กระทบ use case</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เครื่องรีไซเคิล — Requirement และ Scenario",
+  "questions": [
+    {"type":"mc","q":"ฟังก์ชัน 'Report' ของเครื่องรีไซเคิลทำอะไร?","options":[{"t":"แจ้งเตือนผู้ปฏิบัติงานเมื่อระบบเกิดปัญหาขึ้น","why":"ผิด — อันนั้นคือ Alarm"},{"t":"ปรับเปลี่ยนข้อมูลระบบตามที่ผู้ปฏิบัติงานต้องการ","why":"ผิด — อันนั้นคือ System Configuration"},{"t":"พิมพ์รายการทั้งหมดที่รับ สำหรับผู้ปฏิบัติงาน","why":"ถูกต้อง — Report ส่งให้ผู้ปฏิบัติงาน (operator) ไม่ใช่ลูกค้า"},{"t":"พิมพ์ใบรับของให้ลูกค้าสำหรับทุกรายการที่รับ","why":"ผิด — อันนั้นคือ Print Receipt"}],"correct":2},
+    {"type":"tf","q":"ตามสไลด์ ลูกค้าต้องกดปุ่มขอใบรับหลังใส่สินค้าทั้งหมดแล้ว จึงจะได้ใบรับที่พิมพ์รายการและยอดรวม","options":[{"t":"ถูก","why":"ถูกต้อง — กดปุ่มขอใบรับหลังใส่ครบ"},{"t":"ผิด","why":"ผิด — ใบรับพิมพ์เมื่อลูกค้ากดปุ่มหลังใส่ของครบ ไม่ได้พิมพ์อัตโนมัติทีละชิ้น"}],"correct":0},
+    {"type":"num","q":"จากราคาต่อชิ้นบนจอ (ลังกระดาษ $0.30 ต่อลัง) ลังกระดาษ 6 ใบควรคิดเป็นกี่ดอลลาร์?","answer":1.8,"tol":0.01,"unit":"ดอลลาร์","explain":"6 × 0.30 = 1.80 ดอลลาร์ ซึ่งไม่ตรงกับ $0.30 ที่พิมพ์บนใบรับในภาพสไลด์","wrongHint":"อย่าเอา 0.30 ตามใบรับ — โจทย์ถามจากราคาต่อลังบนจอ"}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 Use Case Diagram ของเครื่องรีไซเคิล</h3>
+
+<p>จากความต้องการข้างต้น สไลด์ 16 สรุปเป็น use case diagram ในกรอบ <strong>Recycling Machine</strong> ที่มี 2 actor</p>
+
+<figure>
+<svg viewBox="0 0 640 330" width="640" role="img" aria-labelledby="t-recycle">
+  <title id="t-recycle">use case diagram ของเครื่องรีไซเคิล: Customer ใช้ Returning Item, Operator ใช้ Generate Report และ Change item information</title>
+  <g font-family="inherit" fill="currentColor">
+    <rect x="170" y="12" width="320" height="300" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="182" y="32" font-size="13" fill="var(--fg)" font-weight="bold">Recycling Machine</text>
+    <ellipse cx="300" cy="85" rx="70" ry="30" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="300" y="82.2" text-anchor="middle" font-size="12" fill="var(--fg)">Returning</text>
+    <text x="300" y="96.2" text-anchor="middle" font-size="12" fill="var(--fg)">Item</text>
+    <ellipse cx="340" cy="165" rx="78" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="340" y="169.2" text-anchor="middle" font-size="12" fill="var(--fg)">Generate Report</text>
+    <ellipse cx="310" cy="245" rx="88" ry="30" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="310" y="242.2" text-anchor="middle" font-size="12" fill="var(--fg)">Change item</text>
+    <text x="310" y="256.2" text-anchor="middle" font-size="12" fill="var(--fg)">information</text>
+    <use href="#uc-actor" x="50" y="55" width="40" height="70"/>
+    <text x="70" y="139" text-anchor="middle" font-size="12" fill="var(--fg)">Customer</text>
+    <use href="#uc-actor" x="550" y="175" width="40" height="70"/>
+    <text x="570" y="259" text-anchor="middle" font-size="12" fill="var(--fg)">Operator</text>
+    <line x1="88.0" y1="83.0" x2="230.0" y2="84.3" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="552.0" y1="203.0" x2="409.8" y2="177.5" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="552.0" y1="203.0" x2="388.4" y2="231.4" stroke="var(--fg)" stroke-width="1.5"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 16 — Customer เชื่อม Returning Item; Operator เชื่อม Generate Report และ Change item information; ทั้งสามอยู่ในกรอบ Recycling Machine</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Customer</strong> → Returning Item (ส่งคืนสินค้า)</li>
+  <li><strong>Operator</strong> → Generate Report และ Change item information</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ข้อสังเกต (นอกสไลด์)</p>
+  <p>เทียบกับ requirement 5 ข้อ: Receive ↔ Returning Item, Report ↔ Generate Report, System Configuration ↔ Change item information ส่วน Print Receipt และ Alarm ยังไม่ปรากฏใน diagram หน้านี้ — diagram เป็นฉบับเริ่มต้น เพิ่มได้ทีหลัง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Diagram เครื่องรีไซเคิล",
+  "questions": [
+    {"type":"mc","q":"ใครเป็น actor ที่เชื่อมกับ Generate Report ในรูป?","options":[{"t":"Customer","why":"ผิด — Customer เชื่อมแค่ Returning Item"},{"t":"Operator","why":"ถูกต้อง — Operator เชื่อมทั้ง Generate Report และ Change item information"},{"t":"Librarian","why":"ผิด — ไม่ใช่ actor ของเครื่องรีไซเคิล เป็นของตัวอย่างห้องสมุด"},{"t":"System","why":"ผิด — system คือกรอบสี่เหลี่ยม ไม่ใช่ actor"}],"correct":1},
+    {"type":"tf","q":"ใน diagram นี้ Customer ใช้ Change item information","options":[{"t":"ถูก","why":"ผิด — Change item information เป็นของ Operator"},{"t":"ผิด","why":"ถูกต้อง — Customer เชื่อมเฉพาะ Returning Item"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 4</p>
+  <ul>
+    <li>Library system: 4 actor เชื่อมกับ use case ต่าง ๆ ในกรอบ "Library system" (draft ก่อนใส่กรอบ แล้วเพิ่มกรอบ)</li>
+    <li>เครื่องรีไซเคิล: requirement 5 ข้อ → scenario ใส่ของ/ยอดเพิ่ม/กดใบรับ → diagram Customer + Operator</li>
+    <li>ตัวเลขในภาพ Sarah ไม่ตรงกัน (crate $0.30) แต่ไม่กระทบกระบวนการ</li>
+  </ul>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> ความสัมพันธ์ระหว่าง Use Case: Extend, Include, Generalization</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>ใช้ <code>extend</code> กับกรณีทางเลือก/พิเศษ และวาดทิศลูกศรให้ถูก</li>
+    <li>ใช้ <code>include</code> ดึงส่วนที่ใช้ซ้ำออกมาเป็น use case แยก</li>
+    <li>เปรียบเทียบ generalization / extend / include ได้ว่าอันไหน "ต้องทำ" "อาจจะทำ" "เลือกทำ"</li>
+    <li>เข้าใจ abstract vs concrete และ generalization ของ actor</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 Extend — ส่วนขยายที่อาจเกิดขึ้น</h3>
+
+<p>use case ปกติมักเล่าแค่ "เส้นทางที่ทุกอย่างราบรื่น" — ส่วนที่ผิดปกติหรือพิเศษให้แยกไปเป็น <strong>extension</strong> แล้วต่อกลับเข้ามา</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>เหมือนสั่งอาหารตามปกติ (main) แล้วมี "ป้ายเสริม" เช่น <u>ขอเพิ่มไข่ดาว</u> (extension) — สั่งหรือไม่สั่งก็ได้ ไม่สั่งอาหารก็ยังสมบูรณ์</p>
+</div>
+
+<p><strong>Extensions provide opportunities for:</strong></p>
+
+<ul>
+  <li><u>optional parts</u> — กรณีใช้งานที่คล้ายกรณีอื่น แต่ทำได้มากกว่าเล็กน้อย</li>
+  <li><u>alternative complex cases</u> — กำหนด use case พฤติกรรมปกติไว้ แล้ว <strong>extend</strong> use case สำหรับกรณีพฤติกรรมพิเศษ</li>
+  <li><u>separate sub-cases, insertion of use cases</u>
+    <ul>
+      <li>พฤติกรรมปกติ (Normal Use Case)</li>
+      <li>ลองคิดว่ามีอะไร <u>ผิดปกติ</u>ในแต่ละขั้นตอนของการทำงานบ้าง</li>
+      <li>กรณีพิเศษ ให้ใช้ use case <u>แยกแต่ละพฤติกรรมออกจากกัน</u> (Extensions Use Case)</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 660 330" width="660" role="img" aria-labelledby="t-recycle-ext">
+  <title id="t-recycle-ext">use case diagram เครื่องรีไซเคิลที่เพิ่ม CheckIn Stock เป็น extend ของ Returning Item</title>
+  <g font-family="inherit" fill="currentColor">
+    <rect x="170" y="12" width="350" height="300" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="182" y="32" font-size="13" fill="var(--fg)" font-weight="bold">Recycling Machine</text>
+    <ellipse cx="320" cy="85" rx="70" ry="30" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="320" y="82.2" text-anchor="middle" font-size="12" fill="var(--fg)">Returning</text>
+    <text x="320" y="96.2" text-anchor="middle" font-size="12" fill="var(--fg)">Item</text>
+    <ellipse cx="250" cy="190" rx="55" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="250" y="187.2" text-anchor="middle" font-size="12" fill="var(--fg)">CheckIn</text>
+    <text x="250" y="201.2" text-anchor="middle" font-size="12" fill="var(--fg)">Stock</text>
+    <ellipse cx="425" cy="165" rx="78" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="425" y="169.2" text-anchor="middle" font-size="12" fill="var(--fg)">Generate Report</text>
+    <ellipse cx="340" cy="265" rx="88" ry="30" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="340" y="262.4" text-anchor="middle" font-size="11" fill="var(--fg)">Change item</text>
+    <text x="340" y="275.4" text-anchor="middle" font-size="11" fill="var(--fg)">information</text>
+    <use href="#uc-actor" x="50" y="55" width="40" height="70"/>
+    <text x="70" y="139" text-anchor="middle" font-size="12" fill="var(--fg)">Customer</text>
+    <use href="#uc-actor" x="580" y="175" width="40" height="70"/>
+    <text x="600" y="259" text-anchor="middle" font-size="12" fill="var(--fg)">Operator</text>
+    <line x1="88.0" y1="83.0" x2="250.0" y2="84.4" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="582.0" y1="203.0" x2="489.7" y2="180.7" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="582.0" y1="203.0" x2="410.3" y2="247.0" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="267.7" y1="163.5" x2="300.8" y2="113.8" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="262" y="140" text-anchor="end" font-size="11" fill="var(--fg)">&#171;Extend&#187;</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 17 — เครื่องรีไซเคิลเพิ่ม use case "CheckIn Stock" ที่ &#171;Extend&#187; Returning Item (เส้นประ ลูกศรชี้จาก CheckIn Stock ไปที่ Returning Item); Generate Report และ Change item information ยังเป็นของ Operator</figcaption>
+</figure>
+
+<p><strong>กติกาทิศลูกศร</strong> (สไลด์ 18): ลูกศรวิ่งจาก <u>Extensions use case (กล่องขยายความ)</u> ไปยัง <u>Main use case (กล่องหลัก)</u> — ห้ามกลับทิศ! และ "Refuse loan" กับ "Borrow copy of a book" คือ <strong>สองสถานการณ์ที่แตกต่างกัน</strong></p>
+
+<figure>
+<svg viewBox="0 0 560 300" width="560" role="img" aria-labelledby="t-extend1">
+  <title id="t-extend1">Refuse loan เป็น extend ของ Borrow copy of a book โดยลูกศรชี้จาก Refuse loan ไปยัง use case หลัก</title>
+  <g font-family="inherit" fill="currentColor">
+    <use href="#uc-actor" x="50" y="20" width="40" height="70"/>
+    <text x="70" y="104" text-anchor="middle" font-size="12" fill="var(--fg)">Customer</text>
+    <ellipse cx="340" cy="70" rx="110" ry="38" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="340" y="74.2" text-anchor="middle" font-size="12" fill="var(--fg)">Borrow copy of a book</text>
+    <ellipse cx="340" cy="235" rx="68" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="340" y="239.2" text-anchor="middle" font-size="12" fill="var(--fg)">Refuse loan</text>
+    <line x1="88.0" y1="48.0" x2="233.4" y2="60.7" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="340.0" y1="207.0" x2="340.0" y2="108.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="355" y="170" font-size="13" fill="var(--fg)">&#171;Extend&#187;</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 18 — Customer ใช้ Borrow copy of a book; Refuse loan &#171;Extend&#187; ไปที่ Borrow copy of a book (ลูกศรชี้เข้า use case หลัก)</figcaption>
+</figure>
+
+<p>สไลด์ 19 ละเอียดขึ้น: use case หลักมี <strong>extension points</strong> บอกว่าส่วนขยายจะแทรกเข้ามา "ตรงไหน" และป้ายบนลูกศรบอก "เมื่อไหร่" (เงื่อนไข)</p>
+
+<figure>
+<svg viewBox="0 0 640 350" width="640" role="img" aria-labelledby="t-extend2">
+  <title id="t-extend2">Borrow copy of a book มี extension point ชื่อ status validation และ Refuse loan ขยายเมื่อยืมเกินจำนวน</title>
+  <g font-family="inherit" fill="currentColor">
+    <use href="#uc-actor" x="50" y="70" width="40" height="70"/>
+    <text x="70" y="154" text-anchor="middle" font-size="12" fill="var(--fg)">BookBorrower</text>
+    <ellipse cx="360" cy="110" rx="160" ry="66" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="360" y="74" text-anchor="middle" font-size="13" fill="var(--fg)">Borrow copy of a book</text>
+    <line x1="217.0" y1="86.0" x2="503.0" y2="86.0" stroke="var(--fg)" stroke-width="1"/>
+    <text x="360" y="108" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">extension points</text>
+    <text x="360" y="126" text-anchor="middle" font-size="12" fill="var(--fg)">status validation :</text>
+    <text x="360" y="143" text-anchor="middle" font-size="12" fill="var(--fg)">after confirming identity</text>
+    <line x1="88.0" y1="98.0" x2="200.9" y2="103.0" stroke="var(--fg)" stroke-width="1.5"/>
+    <ellipse cx="360" cy="300" rx="68" ry="28" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="360" y="304.2" text-anchor="middle" font-size="12" fill="var(--fg)">Refuse loan</text>
+    <line x1="360.0" y1="272.0" x2="360.0" y2="176.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="375" y="230" font-size="13" fill="var(--fg)">&#171;Extend&#187;</text>
+    <text x="375" y="248" font-size="12" fill="var(--fg)">too many books on loan</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 19 — Borrow copy of a book มีช่อง extension points: "status validation : after confirming identity"; Refuse loan &#171;Extend&#187; เมื่อ "too many books on loan" (ลูกศรชี้เข้า use case หลัก)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Extension point</strong> = status validation : after confirming identity (แทรก <u>หลังยืนยันตัวตน</u>)</li>
+  <li><strong>เงื่อนไข</strong> = too many books on loan (ยืมเกินจำนวน) — จึงเกิด Refuse loan</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Extend",
+  "questions": [
+    {"type":"mc","q":"ลูกศร &#171;extend&#187; ระหว่าง Refuse loan กับ Borrow copy of a book ชี้ทิศใด?","options":[{"t":"ชี้จาก Borrow copy of a book ไปหา Refuse loan","why":"ผิด — กลับทิศแล้ว ลูกศร extend ต้องออกจากส่วนขยาย"},{"t":"ไม่มีหัวลูกศร ใช้เส้นทึบเชื่อมสองอัน","why":"ผิด — extend เป็นเส้นประมีหัวลูกศรและป้ายกำกับ"},{"t":"ชี้จาก Refuse loan ไปหา Borrow copy of a book","why":"ถูกต้อง — ลูกศรวิ่งจาก extension ไปยัง main use case"},{"t":"ชี้สองทางพร้อมกัน","why":"ผิด — extend มีทิศเดียว"}],"correct":2},
+    {"type":"msq","q":"Extensions ใช้รองรับสิ่งใดตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"separate sub-cases / insertion of use cases","why":"ถูกต้อง — แยกพฤติกรรมพิเศษเป็น use case ของมันเอง"},{"t":"optional parts","why":"ถูกต้อง — ส่วนที่คล้ายกรณีอื่นแต่ทำมากกว่าเล็กน้อย"},{"t":"แทนที่ actor ที่ซ้ำกัน","why":"ผิด — ไม่เกี่ยวกับ actor"},{"t":"alternative complex cases","why":"ถูกต้อง — กรณีพิเศษแยกออกจากพฤติกรรมปกติ"}],"correct":[0,1,3]},
+    {"type":"tf","q":"ตามสไลด์ 'Refuse loan' กับ 'Borrow copy of a book' เป็นสองสถานการณ์ที่แตกต่างกัน","options":[{"t":"ถูก","why":"ถูกต้อง — สไลด์เน้นไว้ในหมายเหตุ"},{"t":"ผิด","why":"ผิด — สไลด์ระบุชัดว่าเป็นคนละสถานการณ์"}],"correct":0}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 Include — ส่วนที่ใช้ซ้ำ</h3>
+
+<p>ถ้าหลาย use case ต้องทำขั้นตอนเดียวกัน ก็ดึงขั้นตอนนั้นออกมาเป็น use case ของมันเอง แล้วให้ทุกอันเรียกใช้ — นั่นคือ <strong>include</strong></p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>เหมือนฟังก์ชันที่หลายโปรแกรมเรียกใช้ร่วมกัน — เขียนครั้งเดียว เรียกได้หลายที่ (สไลด์เองก็บอกว่า "นำส่วนประกอบที่มีอยู่แล้วมาใช้ซ้ำ")</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 640 260" width="640" role="img" aria-labelledby="t-include">
+  <title id="t-include">Extend Loan และ Borrow copy of a book ต่างก็ include Check for reservation</title>
+  <g font-family="inherit" fill="currentColor">
+    <use href="#uc-actor" x="50" y="70" width="40" height="70"/>
+    <ellipse cx="300" cy="80" rx="65" ry="30" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="300" y="84.2" text-anchor="middle" font-size="12" fill="var(--fg)">Extend Loan</text>
+    <ellipse cx="300" cy="190" rx="72" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="300" y="187.2" text-anchor="middle" font-size="12" fill="var(--fg)">Borrow copy</text>
+    <text x="300" y="201.2" text-anchor="middle" font-size="12" fill="var(--fg)">of a book</text>
+    <ellipse cx="510" cy="135" rx="70" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="510" y="132.2" text-anchor="middle" font-size="12" fill="var(--fg)">Check for</text>
+    <text x="510" y="146.2" text-anchor="middle" font-size="12" fill="var(--fg)">reservation</text>
+    <line x1="88.0" y1="98.0" x2="236.1" y2="85.4" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="88.0" y1="98.0" x2="248.5" y2="167.6" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="356.5" y1="94.8" x2="449.3" y2="119.1" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <line x1="362.0" y1="173.8" x2="449.3" y2="150.9" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="420" y="90" font-size="12" fill="var(--fg)">&#171;include&#187;</text>
+    <text x="420" y="190" font-size="12" fill="var(--fg)">&#171;include&#187;</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 20 — Extend Loan และ Borrow copy of a book ต่างก็ &#171;include&#187; Check for reservation (เส้นประ ลูกศรชี้จาก use case ที่เรียก ไปที่ Check for reservation)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Include Use Case</strong> — ระบบนำ <u>ส่วนประกอบที่มีอยู่แล้ว</u>มาใช้ซ้ำได้อย่างไร?</li>
+  <li>เพื่อแสดง <u>การทำงานร่วมกัน</u>ระหว่าง use case</li>
+  <li>เพื่อพัฒนาโครงการจากส่วนประกอบที่มีอยู่แล้ว</li>
+  <li><strong>Sub use case</strong> ถ้าไม่มีการใช้ซ้ำ <u>ไม่จำเป็นต้องแยกก็ได้</u></li>
+</ul>
+
+<p>สไลด์ 21-22 อธิบายด้วยภาพ "ดึงออก": ถ้า Use Case A มี B อยู่ข้างใน ให้ดึง B ออกมาเป็น use case แยก (A เหลือช่องว่าง) และถ้า A และ B ต่างมี C อยู่ข้างใน ก็ดึง C ออกมาเป็นตัวเดียวที่ใช้ร่วมกัน</p>
+
+<figure>
+<svg viewBox="0 0 660 450" width="660" role="img" aria-labelledby="t-factor">
+  <title id="t-factor">การแยก use case ย่อยที่ถูกใช้ซ้ำออกจาก use case ใหญ่: A มี B, A มี B และ C, A และ B ต่างมี C</title>
+  <g font-family="inherit" fill="currentColor">
+    <ellipse cx="90" cy="55" rx="72" ry="38" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.5"/>
+    <text x="90" y="41" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case A</text>
+    <ellipse cx="112" cy="68" rx="30" ry="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="112" y="72" text-anchor="middle" font-size="10" fill="var(--fg)">Use Case B</text>
+    <path d="M180 49 H210 V42 L230 55 L210 68 V61 H180 Z" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/>
+    <ellipse cx="330" cy="55" rx="72" ry="38" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.5"/>
+    <text x="330" y="41" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case A</text>
+    <ellipse cx="352" cy="68" rx="30" ry="14" fill="var(--card)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="430" y="63" text-anchor="middle" font-size="26" fill="var(--fg-soft)">+</text>
+    <ellipse cx="520" cy="55" rx="38" ry="18" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="520" y="59" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case B</text>
+    <ellipse cx="90" cy="165" rx="72" ry="38" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.5"/>
+    <text x="90" y="151" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case A</text>
+    <ellipse cx="62" cy="178" rx="28" ry="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="62" y="182" text-anchor="middle" font-size="10" fill="var(--fg)">Use Case B</text>
+    <ellipse cx="118" cy="178" rx="28" ry="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="118" y="182" text-anchor="middle" font-size="10" fill="var(--fg)">Use Case C</text>
+    <path d="M180 159 H210 V152 L230 165 L210 178 V171 H180 Z" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/>
+    <ellipse cx="330" cy="165" rx="72" ry="38" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.5"/>
+    <text x="330" y="151" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case A</text>
+    <ellipse cx="302" cy="178" rx="28" ry="14" fill="var(--card)" stroke="var(--fg)" stroke-width="1.2"/>
+    <ellipse cx="358" cy="178" rx="28" ry="14" fill="var(--card)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="430" y="173" text-anchor="middle" font-size="26" fill="var(--fg-soft)">+</text>
+    <ellipse cx="520" cy="140" rx="38" ry="18" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="520" y="144" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case B</text>
+    <ellipse cx="520" cy="190" rx="38" ry="18" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="520" y="194" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case C</text>
+    <ellipse cx="90" cy="290" rx="72" ry="38" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.5"/>
+    <text x="90" y="276" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case A</text>
+    <ellipse cx="112" cy="303" rx="30" ry="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="112" y="307" text-anchor="middle" font-size="10" fill="var(--fg)">Use Case C</text>
+    <ellipse cx="90" cy="375" rx="72" ry="38" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.5"/>
+    <text x="90" y="361" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case B</text>
+    <ellipse cx="112" cy="388" rx="30" ry="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="112" y="392" text-anchor="middle" font-size="10" fill="var(--fg)">Use Case C</text>
+    <path d="M180 326 H210 V319 L230 332 L210 345 V338 H180 Z" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/>
+    <ellipse cx="330" cy="290" rx="72" ry="38" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.5"/>
+    <text x="330" y="276" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case A</text>
+    <ellipse cx="352" cy="303" rx="30" ry="14" fill="var(--card)" stroke="var(--fg)" stroke-width="1.2"/>
+    <ellipse cx="330" cy="375" rx="72" ry="38" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.5"/>
+    <text x="330" y="361" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case B</text>
+    <ellipse cx="352" cy="388" rx="30" ry="14" fill="var(--card)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="430" y="340" text-anchor="middle" font-size="26" fill="var(--fg-soft)">+</text>
+    <ellipse cx="520" cy="332" rx="38" ry="18" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.2"/>
+    <text x="520" y="336" text-anchor="middle" font-size="11" fill="var(--fg)">Use Case C</text>
+    <text x="330" y="435" text-anchor="middle" font-size="11" fill="var(--fg-soft)">วงรีเปล่า (ช่องว่าง) คือส่วนที่ถูกดึงออกไปเป็น use case แยก แล้ว include กลับมา</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 21-22 — แถวบน: A มี B → A + B แยก; แถวกลาง: A มี B และ C → A + B + C แยก; แถวล่าง: A และ B ต่างมี C → A, B + C ตัวเดียวใช้ร่วม (หน้า 22 เพิ่มแถวล่างนี้)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Include",
+  "questions": [
+    {"type":"mc","q":"Extend Loan และ Borrow copy of a book ต่างต้องตรวจการจอง ควรจัดการอย่างไรตามแนว include?","options":[{"t":"เขียนขั้นตอนตรวจการจองซ้ำไว้ในทั้งสอง use case เลย","why":"ผิด — ซ้ำซ้อน แนว include คือดึงออกมาใช้ร่วม"},{"t":"แยก 'Check for reservation' เป็น use case แล้ว include","why":"ถูกต้อง — ตรงกับภาพสไลด์ 20 และหลักดึงส่วนซ้ำออก"},{"t":"เปลี่ยนทั้งสองอันให้เป็น actor ที่ตรวจการจองเอง","why":"ผิด — ทั้งสองเป็นงาน ไม่ใช่ผู้ใช้"},{"t":"ทำ Check for reservation เป็น extend ของอีกฝ่ายเท่านั้น","why":"ผิด — ส่วนนี้ต้องทำทุกครั้ง ไม่ใช่ทางเลือก จึงเป็น include"}],"correct":1},
+    {"type":"tf","q":"sub use case ที่ไม่ได้ถูกใช้ซ้ำที่ไหน ก็ยังจำเป็นต้องแยกออกมาเป็น use case ต่างหากเสมอ","options":[{"t":"ถูก","why":"ผิด — สไลด์บอกว่าถ้าไม่มีการใช้ซ้ำ ไม่จำเป็นต้องแยกก็ได้"},{"t":"ผิด","why":"ถูกต้อง — ไม่ใช้ซ้ำก็ไม่จำเป็นต้องแยก"}],"correct":1},
+    {"type":"mc","q":"Use Case A และ B ต่างมี C อยู่ข้างใน หลังดึงออกตามภาพสไลด์ 22 จะได้อะไร?","options":[{"t":"C สองชุด แยกเป็นของ A ชุดหนึ่งและของ B อีกชุดหนึ่ง","why":"ผิด — จุดประสงค์คือลดซ้ำ ไม่ใช่มี C สองชุด"},{"t":"A และ B เหลือช่องว่าง มี C ตัวเดียวใช้ร่วม","why":"ถูกต้อง — C ถูกดึงเป็น use case เดียว"},{"t":"A รวมกับ B แล้วกลายเป็น use case ใหญ่ตัวเดียว","why":"ผิด — A และ B ยังแยกกันอยู่"},{"t":"C ถูกลบทิ้งทั้งหมดเพราะไม่จำเป็นต้องใช้อีก","why":"ผิด — C ยังจำเป็น แค่ย้ายไปเป็น use case แยก"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 เปรียบเทียบ Generalization / Extend / Include</h3>
+
+<p>สามอย่างนี้สับสนกันบ่อยที่สุด สไลด์ 23 เทียบด้วยตัวอย่าง <strong>Bank ATM Transaction</strong> พร้อมคำสั้น ๆ: Include = <strong>ต้องทำ</strong>, Extend = <strong>อาจจะทำ</strong>, Generalization = <strong>เลือกทำ</strong></p>
+
+<figure>
+<svg viewBox="0 0 640 340" width="640" role="img" aria-labelledby="t-compare">
+  <title id="t-compare">เทียบสัญลักษณ์ generalization, extend และ include จากตัวอย่าง Bank ATM Transaction</title>
+  <g font-family="inherit" fill="currentColor">
+    <text x="320" y="20" text-anchor="middle" font-size="13" fill="var(--fg)" font-weight="bold">Generalization</text>
+    <ellipse cx="150" cy="58" rx="90" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="150" y="55.2" text-anchor="middle" font-size="12" fill="var(--fg)">Bank ATM</text>
+    <text x="150" y="69.2" text-anchor="middle" font-size="12" fill="var(--fg)">Transaction</text>
+    <ellipse cx="480" cy="58" rx="88" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="55.2" text-anchor="middle" font-size="12" fill="var(--fg)">Withdraw</text>
+    <text x="480" y="69.2" text-anchor="middle" font-size="12" fill="var(--fg)">Cash</text>
+    <line x1="392.0" y1="58.0" x2="240.0" y2="58.0" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#mk-tri)"/>
+    <text x="320" y="80" text-anchor="middle" font-size="13" fill="var(--bad)" font-weight="bold">เลือกทำ</text>
+    <text x="320" y="130" text-anchor="middle" font-size="13" fill="var(--fg)" font-weight="bold">Extend</text>
+    <ellipse cx="150" cy="168" rx="90" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="150" y="165.2" text-anchor="middle" font-size="12" fill="var(--fg)">Bank ATM</text>
+    <text x="150" y="179.2" text-anchor="middle" font-size="12" fill="var(--fg)">Transaction</text>
+    <ellipse cx="480" cy="168" rx="60" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="172.2" text-anchor="middle" font-size="12" fill="var(--fg)">Help</text>
+    <line x1="420.0" y1="168.0" x2="240.0" y2="168.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="330.0" y="160" text-anchor="middle" font-size="11" fill="var(--fg)">&#171;extend&#187;</text>
+    <text x="320" y="190" text-anchor="middle" font-size="13" fill="var(--bad)" font-weight="bold">อาจจะทำ</text>
+    <text x="320" y="240" text-anchor="middle" font-size="13" fill="var(--fg)" font-weight="bold">Include</text>
+    <ellipse cx="150" cy="278" rx="90" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="150" y="275.2" text-anchor="middle" font-size="12" fill="var(--fg)">Bank ATM</text>
+    <text x="150" y="289.2" text-anchor="middle" font-size="12" fill="var(--fg)">Transaction</text>
+    <ellipse cx="480" cy="278" rx="88" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="275.2" text-anchor="middle" font-size="12" fill="var(--fg)">Customer</text>
+    <text x="480" y="289.2" text-anchor="middle" font-size="12" fill="var(--fg)">Authentication</text>
+    <line x1="240.0" y1="278.0" x2="392.0" y2="278.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="316.0" y="270" text-anchor="middle" font-size="11" fill="var(--fg)">&#171;include&#187;</text>
+    <text x="320" y="300" text-anchor="middle" font-size="13" fill="var(--bad)" font-weight="bold">ต้องทำ</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 23 — Generalization: Withdraw Cash → Bank ATM Transaction (เส้นทึบ หัวสามเหลี่ยมกลวง ชี้ไปที่ use case พื้นฐาน) "เลือกทำ"; Extend: Help → Bank ATM Transaction (เส้นประ &#171;extend&#187; ชี้เข้า Bank ATM Transaction) "อาจจะทำ"; Include: Bank ATM Transaction → Customer Authentication (เส้นประ &#171;include&#187; ชี้ไปที่ Customer Authentication) "ต้องทำ"</figcaption>
+</figure>
+
+<div class="tablewrap"><table>
+<caption>เทียบสามความสัมพันธ์ (สไลด์ 23)</caption>
+<thead><tr><th>หัวข้อ</th><th>Generalization (เลือกทำ)</th><th>Extend (อาจจะทำ)</th><th>Include (ต้องทำ)</th></tr></thead>
+<tbody>
+<tr><td>ใช้เมื่อ use case พื้นฐาน...</td><td>เป็นงานพื้นฐาน อาจเป็น <em>Abstract Use Case</em> (ไม่สมบูรณ์) หรือ Use Case (สมบูรณ์)</td><td>เป็นงานพื้นฐานที่ <strong>เสร็จสมบูรณ์ด้วยตัวเอง</strong></td><td>เป็นงานพื้นฐานที่ <strong>ไม่สมบูรณ์ในตัวเอง</strong> (หรือ Abstract Use Case)</td></tr>
+<tr><td>ส่วนที่เพิ่มเข้ามา</td><td>จำเป็นต้องมี Specialized Use Case — <strong>ไม่ใช่ทางเลือก</strong> ถ้า use case หลักเป็น Abstract</td><td>มีการใช้ use case เพิ่มเติม และ <strong>เป็นทางเลือกเสริม</strong></td><td>ต้องใช้ use case ส่วนขยายร่วมด้วย และ <strong>ไม่ใช่ทางเลือกเสริม</strong></td></tr>
+<tr><td>เงื่อนไข</td><td><strong>ไม่มีการกำหนดเงื่อนไขที่ชัดเจน</strong>ในการใช้งานเป็นการพิเศษ</td><td><strong>อาจมีการกำหนดเงื่อนไข</strong>ในการเลือกใช้ use case ส่วนขยายเพิ่มเติม</td><td><strong>ไม่มีการกำหนดเงื่อนไขที่ชัดเจน</strong>ในการรวมใช้ use case ส่วนขยาย</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+  <li><strong>Include</strong> — ขาดไม่ได้: use case หลักไม่สมบูรณ์ถ้าไม่มีมัน เช่นทำธุรกรรม ATM ต้องผ่าน Customer Authentication เสมอ</li>
+  <li><strong>Extend</strong> — เสริมได้: use case หลักครบในตัวเองแล้ว ส่วนเสริมอย่าง Help ใช้เมื่อมีเงื่อนไข</li>
+  <li><strong>Generalization</strong> — แตกเป็นแบบเฉพาะ (specialized) เช่น Withdraw Cash เป็นธุรกรรม ATM ชนิดหนึ่ง</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม Generalization ถึง "เลือกทำ" (นอกสไลด์)</p>
+  <p>"เลือกทำ" = เลือกทำแบบเฉพาะแบบใดแบบหนึ่ง (เช่น Withdraw Cash) จากธุรกรรมพื้นฐาน; ถ้า use case แม่เป็น abstract ก็ต้องมีลูก (specialized) อย่างน้อยหนึ่งแบบ ซึ่งตรงกับช่อง "ไม่ใช่ทางเลือก" ในตาราง — สองข้อความนี้จึงไม่ขัดกัน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เปรียบเทียบ 3 ความสัมพันธ์",
+  "questions": [
+    {"type":"mc","q":"การสั่งพิมพ์ใบเสร็จต้องยืนยันตัวตนก่อนเสมอ ขั้นตอนยืนยันตัวตนควรใช้ความสัมพันธ์ใด?","options":[{"t":"Extend","why":"ผิด — extend เป็นส่วนเสริมที่ไม่จำเป็นต้องทำ"},{"t":"Generalization","why":"ผิด — generalization คือการแตกเป็นแบบเฉพาะ ไม่ใช่ขั้นตอนที่ต้องทำก่อน"},{"t":"Association","why":"ผิด — association โยง actor กับ use case ไม่ใช่ระหว่าง use case"},{"t":"Include","why":"ถูกต้อง — ต้องทำเสมอ use case หลักไม่สมบูรณ์ถ้าขาดขั้นตอนนี้"}],"correct":3},
+    {"type":"tf","q":"Extend มักมีเงื่อนไขกำกับว่าเมื่อใดจึงเลือกใช้ use case ส่วนขยาย","options":[{"t":"ถูก","why":"ถูกต้อง — สไลด์ว่า extend อาจมีการกำหนดเงื่อนไขในการเลือกใช้"},{"t":"ผิด","why":"ผิด — ตรงข้ามกับสไลด์ ซึ่งบอกว่า extend อาจมีเงื่อนไข"}],"correct":0},
+    {"type":"mc","q":"ใน use case หลักที่ 'เสร็จสมบูรณ์ด้วยตัวเอง' และมีส่วน Help เป็นทางเลือก เหมาะกับความสัมพันธ์ใด?","options":[{"t":"Include","why":"ผิด — include ใช้กับงานที่ไม่สมบูรณ์ในตัวเองและต้องทำ"},{"t":"Extend","why":"ถูกต้อง — งานหลักครบในตัวเอง ส่วน Help เป็นทางเลือกเสริม"},{"t":"Generalization","why":"ผิด — Help ไม่ใช่การแตกเป็นแบบเฉพาะของธุรกรรม"},{"t":"ไม่ต้องมีความสัมพันธ์","why":"ผิด — ตัวอย่างสไลด์วาดเป็น extend"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 ตัวอย่างเพิ่มเติมและ Refinement (Abstract, Generalization ของ Actor)</h3>
+
+<p>สไลด์ 24-26 ให้ตัวอย่างที่รวมหลายความสัมพันธ์ และการ "ขัดเกลา" (refine) diagram</p>
+
+<figure>
+<svg viewBox="0 0 660 400" width="660" role="img" aria-labelledby="t-example">
+  <title id="t-example">Developer สร้าง model ซึ่ง include run a model; Experimenter observe behavior ซึ่ง include run a model และมี collect statistics เป็น extend</title>
+  <g font-family="inherit" fill="currentColor">
+    <use href="#uc-actor" x="60" y="15" width="40" height="70"/>
+    <text x="80" y="99" text-anchor="middle" font-size="12" fill="var(--fg)">Developer</text>
+    <use href="#uc-actor" x="60" y="215" width="40" height="70"/>
+    <text x="80" y="299" text-anchor="middle" font-size="12" fill="var(--fg)">Experimenter</text>
+    <ellipse cx="300" cy="85" rx="68" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="300" y="89.2" text-anchor="middle" font-size="12" fill="var(--fg)">create model</text>
+    <ellipse cx="540" cy="180" rx="66" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="540" y="184.2" text-anchor="middle" font-size="12" fill="var(--fg)">run a model</text>
+    <ellipse cx="300" cy="235" rx="78" ry="34" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="300" y="239.2" text-anchor="middle" font-size="12" fill="var(--fg)">observe behavior</text>
+    <ellipse cx="300" cy="350" rx="82" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="300" y="354.2" text-anchor="middle" font-size="12" fill="var(--fg)">collect statistics</text>
+    <line x1="98.0" y1="43.0" x2="237.8" y2="72.1" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="98.0" y1="243.0" x2="222.3" y2="238.1" stroke="var(--fg)" stroke-width="1.5"/>
+    <line x1="352.0" y1="105.6" x2="488.9" y2="159.8" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="430" y="118" font-size="12" fill="var(--fg)">&#171;include&#187;</text>
+    <line x1="369.0" y1="219.2" x2="480.3" y2="193.7" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="415" y="262" font-size="12" fill="var(--fg)">&#171;include&#187;</text>
+    <line x1="300.0" y1="318.0" x2="300.0" y2="269.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="315" y="300" font-size="12" fill="var(--fg)">&#171;extend&#187;</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 24 (Example) — Developer เชื่อม create model; Experimenter เชื่อม observe behavior; create model และ observe behavior ต่าง &#171;include&#187; run a model; collect statistics &#171;extend&#187; observe behavior (ลูกศรชี้เข้า observe behavior)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Developer</strong> สร้าง model → ต้อง <u>run a model</u> เสมอ (include)</li>
+  <li><strong>Experimenter</strong> สังเกตพฤติกรรม → ต้อง <u>run a model</u> เสมอ (include); จะ <u>collect statistics</u> หรือไม่เป็นส่วนเสริม (extend)</li>
+</ul>
+
+<p>สไลด์ 25 <strong>Refinement</strong>: แยกให้ชัดว่าอะไรคือ <em>abstract</em> และอะไรคือ <em>concrete</em> ทั้งกับ use case และ actor</p>
+
+<figure>
+<svg viewBox="0 0 660 520" width="660" role="img" aria-labelledby="t-abstract">
+  <title id="t-abstract">abstract use case กับ concrete use case และ abstract actor กับ concrete actor พร้อมทิศทางลูกศร</title>
+  <g font-family="inherit" fill="currentColor">
+    <rect x="20" y="10" width="620" height="200" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1"/>
+    <ellipse cx="330" cy="50" rx="58" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="330" y="54.2" text-anchor="middle" font-size="12" fill="var(--fg)">Print</text>
+    <text x="398" y="54" font-size="11" fill="var(--fg-soft)">abstract use case</text>
+    <ellipse cx="200" cy="150" rx="70" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="200" y="154.2" text-anchor="middle" font-size="12" fill="var(--fg)">Returning Item</text>
+    <text x="200" y="196" text-anchor="middle" font-size="11" fill="var(--fg-soft)">concrete use case</text>
+    <ellipse cx="470" cy="150" rx="70" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="470" y="154.2" text-anchor="middle" font-size="12" fill="var(--fg)">Daily Report</text>
+    <text x="470" y="196" text-anchor="middle" font-size="11" fill="var(--fg-soft)">concrete use case</text>
+    <line x1="230.4" y1="126.6" x2="300.8" y2="72.5" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="228" y="108" text-anchor="end" font-size="11" fill="var(--fg)">&#171;uses&#187;</text>
+    <line x1="437.7" y1="126.9" x2="360.8" y2="72.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#mk-open)"/>
+    <text x="430" y="108" font-size="11" fill="var(--fg)">&#171;uses&#187;</text>
+    <rect x="20" y="230" width="620" height="280" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="1"/>
+    <use href="#uc-actor" x="310" y="240" width="40" height="70"/>
+    <text x="330" y="324" text-anchor="middle" font-size="12" fill="var(--fg)">Receipt Receiver</text>
+    <text x="400" y="284" font-size="11" fill="var(--fg-soft)">abstract actor</text>
+    <use href="#uc-actor" x="180" y="400" width="40" height="70"/>
+    <text x="200" y="484" text-anchor="middle" font-size="12" fill="var(--fg)">Customer</text>
+    <text x="200" y="498" text-anchor="middle" font-size="12" fill="var(--fg)">concrete actor</text>
+    <use href="#uc-actor" x="450" y="400" width="40" height="70"/>
+    <text x="470" y="484" text-anchor="middle" font-size="12" fill="var(--fg)">Operator</text>
+    <text x="470" y="498" text-anchor="middle" font-size="12" fill="var(--fg)">concrete actor</text>
+    <line x1="200.0" y1="395.0" x2="318.0" y2="340.0" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#mk-tri)"/>
+    <text x="232" y="372" text-anchor="end" font-size="11" fill="var(--fg)">inherits</text>
+    <line x1="470.0" y1="395.0" x2="342.0" y2="340.0" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#mk-tri)"/>
+    <text x="440" y="372" font-size="11" fill="var(--fg)">inherits</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 25 — บน: Abstract use case "Print" ถูกใช้โดย Concrete use case "Returning Item" และ "Daily Report" (เส้นประ &#171;uses&#187; ชี้เข้า Print); ล่าง: Abstract actor "Receipt Receiver" มี Concrete actor "Customer" และ "Operator" สืบทอด (ลูกศร inherits หัวสามเหลี่ยมกลวงชี้ไปที่ Receipt Receiver)</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมสไลด์ 25 เขียน &#171;uses&#187; (นอกสไลด์)</p>
+  <p>&#171;uses&#187; คือชื่อเดิมใน UML รุ่นเก่า (1.1) ของความสัมพันธ์ที่ปัจจุบันเรียก &#171;include&#187; — ในภาพนี้ลูกศรชี้เข้า Print ซึ่งเป็นตัวที่ถูกใช้ร่วม จึงอ่านเป็น include ได้ และในข้อสอบควรเขียน &#171;include&#187; ตามคำศัพท์หลักของบทนี้</p>
+</div>
+
+<p>สไลด์ 26 <strong>Generalization ของ actor</strong>: "Journal borrower is a book borrower" — JournalBorrower สืบทอดจาก BookBorrower จึงทำได้ทุกอย่างที่ BookBorrower ทำได้</p>
+
+<figure>
+<svg viewBox="0 0 320 360" width="320" role="img" aria-labelledby="t-genactor">
+  <title id="t-genactor">JournalBorrower สืบทอดจาก BookBorrower โดยลูกศรหัวสามเหลี่ยมกลวงชี้ไปที่ BookBorrower</title>
+  <g font-family="inherit" fill="currentColor">
+    <use href="#uc-actor" x="140" y="8" width="40" height="70"/>
+    <text x="160" y="92" text-anchor="middle" font-size="12" fill="var(--fg)">BookBorrower</text>
+    <line x1="160.0" y1="250.0" x2="160.0" y2="122.0" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#mk-tri)"/>
+    <use href="#uc-actor" x="140" y="262" width="40" height="70"/>
+    <text x="160" y="346" text-anchor="middle" font-size="12" fill="var(--fg)">JournalBorrower</text>
+    <text x="172" y="196" font-size="12" fill="var(--fg-soft)">is a</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 26 — ลูกศรหัวสามเหลี่ยมกลวงชี้จาก JournalBorrower ไปที่ BookBorrower: "Journal borrower is a book borrower"</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตัวอย่างและ Refinement",
+  "questions": [
+    {"type":"mc","q":"ในรูป Developer/Experimenter 'collect statistics' เกี่ยวกับ 'observe behavior' อย่างไร?","options":[{"t":"เป็น &#171;include&#187; ที่ observe behavior เรียกใช้","why":"ผิด — include เป็นของ run a model ไม่ใช่ collect statistics"},{"t":"เป็น generalization ของ observe behavior","why":"ผิด — ไม่มีลูกศรหัวสามเหลี่ยมกลวงระหว่างสองอันนี้"},{"t":"เป็น actor ที่ใช้ observe behavior","why":"ผิด — collect statistics เป็นวงรี คือ use case ไม่ใช่ actor"},{"t":"เป็น &#171;extend&#187; ของ observe behavior","why":"ถูกต้อง — ลูกศรเส้นประชี้จาก collect statistics เข้า observe behavior"}],"correct":3},
+    {"type":"tf","q":"Journal borrower is a book borrower หมายความว่า JournalBorrower สืบทอดจาก BookBorrower","options":[{"t":"ถูก","why":"ถูกต้อง — ลูกศรหัวสามเหลี่ยมกลวงชี้จากลูกไปหาแม่"},{"t":"ผิด","why":"ผิด — ตรงข้ามกับสไลด์ 26"}],"correct":0},
+    {"type":"mc","q":"ในรูป Abstract actor 'Receipt Receiver' ตัวใดเป็น concrete actor?","options":[{"t":"Print และ Daily Report","why":"ผิด — สองอันนี้เป็น use case ไม่ใช่ actor"},{"t":"Customer และ Operator","why":"ถูกต้อง — สองตัวนี้ inherits จาก Receipt Receiver"},{"t":"Returning Item และ Print","why":"ผิด — เป็น use case"},{"t":"Receipt Receiver เอง","why":"ผิด — ตัวนี้คือ abstract actor"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 5</p>
+  <ul>
+    <li><strong>Extend</strong> = ส่วนเสริม/กรณีพิเศษ อาจมีเงื่อนไข ลูกศรจาก extension → main; มี extension points บอกจุดแทรก</li>
+    <li><strong>Include</strong> = ส่วนที่ต้องทำและใช้ซ้ำ ดึงออกเป็น use case แยก; ถ้าไม่ใช้ซ้ำไม่ต้องแยก</li>
+    <li><strong>Generalization</strong> = แตกเป็นแบบเฉพาะ (specialized) ใช้ได้ทั้ง use case และ actor; abstract vs concrete</li>
+    <li>ต้องทำ = include, อาจจะทำ = extend, เลือกทำ = generalization</li>
+  </ul>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> Use Case Specification และ Scenarios</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>เขียน specification ด้วยโครงสร้าง pre-condition / flow of events / post-condition</li>
+    <li>เข้าใจว่า scenario คืออะไร และเขียน scenario จาก diagram ได้</li>
+  </ul>
+</div>
+
+<h3 id="s6-1">6.1 Use Case Specification</h3>
+
+<p>วงรีบอกแค่ชื่องาน — specification คือ "สคริปต์" ของงานนั้น เขียนตาม <strong>Best Practice</strong> 3 ส่วน</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>เหมือนสูตรอาหาร: <u>ของที่ต้องมีก่อนเริ่ม</u> (pre-condition) → <u>ขั้นตอนทำ</u> (flow) → <u>ผลลัพธ์ที่ได้</u> (post-condition)</p>
+</div>
+
+<ul>
+  <li><strong>เงื่อนไขเบื้องต้น (Pre-Conditions / Before)</strong> — สถานะของระบบ <u>ก่อน</u>สถานการณ์ใน use case จะเริ่มต้น (เช่น ข้อเท็จจริง สิ่งที่ต้องเป็นจริง)</li>
+  <li><strong>กระแสของเหตุการณ์ (Flow of Events / Actions)</strong> — ขั้นตอนการทำงานหรือเหตุการณ์ที่อยู่ใน use case (เช่น การกระทำ …)</li>
+  <li><strong>เงื่อนไขแล้วเสร็จ (Post-Conditions / After)</strong> — สถานะของระบบ <u>หลัง</u>สถานการณ์ใน use case เสร็จสิ้น</li>
+</ul>
+
+<div class="tablewrap"><table>
+<caption>ตัวอย่าง: specification ของ Borrow a copy of book (สไลด์ 28)</caption>
+<thead><tr><th>ส่วน</th><th>ข้อความ</th></tr></thead>
+<tbody>
+<tr><td rowspan="2">Precondition</td><td>1. the BookBorrower is a member of the library</td></tr>
+<tr><td>2. the BookBorrower has not got more than the permitted number of books on loan</td></tr>
+<tr><td rowspan="3">Flow of events</td><td>1. the use case starts when the BookBorrower attempts to borrow a book</td></tr>
+<tr><td>2. the librarian checks it is ok to borrow a book</td></tr>
+<tr><td>3. If …… (indicate an alternative path of action)</td></tr>
+<tr><td>Post-conditions</td><td>1. the system has updated the number of books the BookBorrower has on loan</td></tr>
+</tbody>
+</table></div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Use Case Specification",
+  "questions": [
+    {"type":"msq","q":"ข้อใดเป็น precondition ของ Borrow a copy of book? (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"ระบบอัปเดตจำนวนหนังสือที่ยืมแล้ว","why":"ผิด — เป็น post-condition เกิดหลังเสร็จ"},{"t":"BookBorrower ยืมไม่เกินจำนวนที่อนุญาต","why":"ถูกต้อง — เป็นสถานะก่อนเริ่มเช่นกัน"},{"t":"บรรณารักษ์ตรวจว่ายืมได้","why":"ผิด — เป็นขั้นตอนใน flow of events"},{"t":"BookBorrower เป็นสมาชิกของห้องสมุด","why":"ถูกต้อง — ต้องเป็นจริงก่อนเริ่ม use case"}],"correct":[1,3]},
+    {"type":"mc","q":"'the system has updated the number of books the BookBorrower has on loan' อยู่ในส่วนใด?","options":[{"t":"Post-conditions","why":"ถูกต้อง — สถานะของระบบหลัง use case เสร็จ"},{"t":"Precondition (เงื่อนไขก่อนเริ่ม)","why":"ผิด — precondition คือสถานะก่อนเริ่ม"},{"t":"Flow of events","why":"ผิด — flow คือขั้นตอนระหว่างทาง ไม่ใช่สถานะผลลัพธ์"},{"t":"Actor description","why":"ผิด — คำอธิบาย actor ไม่ได้อยู่ใน specification ส่วนนี้"}],"correct":0},
+    {"type":"tf","q":"ข้อ 3 ใน flow of events ('If ……') มีไว้ชี้ทางเลือก (alternative path) ของการทำงาน","options":[{"t":"ถูก","why":"ถูกต้อง — สไลด์เขียนกำกับว่า indicate an alternative path of action"},{"t":"ผิด","why":"ผิด — ข้อนี้ใช้ระบุเส้นทางทางเลือก"}],"correct":0}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 Scenarios</h3>
+
+<p>Use case หนึ่งอัน อาจเกิดขึ้นได้หลายแบบ — แต่ละแบบที่เกิดขึ้นจริงเรียกว่า <strong>scenario</strong></p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+  <p>use case เหมือน<u>โครงเรื่อง</u> (เช่น "ยืมหนังสือ") ส่วน scenario คือ<u>เรื่องเล่าจริงแต่ละครั้ง</u> — ครั้งนี้ยืมได้ ครั้งนั้นถูกปฏิเสธ</p>
+</div>
+
+<ul>
+  <li>การกล่าวถึงสถานการณ์การทำงาน/การใช้งานที่เกิดขึ้นในแต่ละ use case</li>
+  <li>ทุกครั้งที่ actor โต้ตอบกับระบบ จะกระตุ้นให้ use case ตอบสนองด้วย <u>scenario ที่แตกต่างกัน</u></li>
+  <li>Scenario ที่ <u>สอดคล้องกัน</u>ควรใช้เส้นทางใน use case เหมือนกัน</li>
+  <li>Scenario ที่เป็น <u>กรณีปกติ</u> จะระบุข้อความไว้ข้าง use case และใน Activity Diagram</li>
+</ul>
+
+<p>สไลด์ 30 ให้แบบฝึก: <strong>"Write the scenarios for this diagram"</strong> — diagram แบบเดียวกับสไลด์ 19 (ดูรูปในหัวข้อ 5.1) ต่างเล็กน้อยดังนี้</p>
+
+<ul>
+  <li>use case ชื่อ "Borrow copy of book" (ไม่มี "a") และ Refuse loan อยู่ด้านขวา ลูกศรแนวนอน</li>
+  <li>ป้ายเป็น &#171;extend&#187; ตัวพิมพ์เล็ก พร้อม "too many books on loan"; extension points ยังเป็น "status validation : after confirming identity"</li>
+</ul>
+
+<p>สไลด์ 31 เฉลยเป็น 2 scenario:</p>
+
+<div class="tablewrap"><table>
+<caption>Example – borrow copy of book (สไลด์ 31)</caption>
+<thead><tr><th>Scenario</th><th>เนื้อหาตามสไลด์</th></tr></thead>
+<tbody>
+<tr><td>Scenario 1</td><td>BookBorrower สามารถยืมหนังสือ "Using UML" จากห้องสมุดได้เท่านั้น, เมื่อเขาไม่มีการยืมหนังสือเล่มอื่น ระบบจะอัปเดตตามนั้น</td></tr>
+<tr><td>Scenario 2</td><td>BookBorrower พยายามยืมหนังสือ "Software Engineering" ชุดที่สองของห้องสมุด แต่ถูกปฏิเสธเพราะเธอมีการยืมหนังสือไปหกเล่มแล้ว ซึ่งเป็นจำนวนที่มากที่สุดที่ยินยอมให้ยืมได้</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+  <li><strong>Scenario 1</strong> = เส้นทางปกติ (basic) — ยืมสำเร็จ แล้วระบบอัปเดตจำนวนที่ยืม (ตรงกับ post-condition)</li>
+  <li><strong>Scenario 2</strong> = เส้นทางทางเลือก — ผ่านส่วนขยาย <u>Refuse loan</u> เพราะ too many books on loan (สูงสุดที่ยอมให้ยืมคือ <strong>6 เล่ม</strong>)</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> Scenario 1 ไม่ขัดกับ precondition</p>
+  <p>Scenario คือ <u>ตัวอย่างเฉพาะครั้ง</u> ไม่ใช่กฎ — Scenario 1 เป็นกรณีที่ผู้ยืมยังไม่มีหนังสือค้างเลย (ผ่านเงื่อนไขแน่นอน) ส่วนกฎจริงคือ precondition ที่ให้ยืมได้จนถึงจำนวนสูงสุด 6 เล่ม ตามที่ Scenario 2 แสดง</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ที่มาของคำว่า "เท่านั้น" (นอกสไลด์)</p>
+  <p>น่าจะมาจากการแปลประโยคในตำราอังกฤษต้นฉบับ ที่หมายถึง "เป็นเล่มเดียว (only copy) ของ Using UML ที่ห้องสมุดมี" ข้อนี้เป็นการคาด ไม่ได้ระบุในสไลด์</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Scenarios",
+  "questions": [
+    {"type":"mc","q":"Scenario 2 (ถูกปฏิเสธเพราะยืมครบ 6 เล่ม) สัมพันธ์กับส่วนใดของ diagram?","options":[{"t":"Include: Check for reservation ก่อนยืมทุกครั้ง","why":"ผิด — ตัวอย่างนี้ไม่เกี่ยวกับการตรวจการจอง"},{"t":"Actor JournalBorrower ที่ยืมวารสาร","why":"ผิด — ผู้ยืมในสถานการณ์นี้คือ BookBorrower"},{"t":"Generalization ของ actor แบบสืบทอด","why":"ผิด — ไม่ใช่เรื่องการสืบทอดของ actor"},{"t":"Extend: Refuse loan (เมื่อยืมเกินจำนวน)","why":"ถูกต้อง — เกิดเมื่อยืมเกินจำนวน จึงผ่านส่วนขยาย Refuse loan"}],"correct":3},
+    {"type":"tf","q":"Scenario ที่สอดคล้องกันควรใช้เส้นทางใน use case เหมือนกัน","options":[{"t":"ถูก","why":"ถูกต้อง — สไลด์ 29 ระบุไว้ตรง ๆ"},{"t":"ผิด","why":"ผิด — สไลด์ระบุว่าควรใช้เส้นทางเดียวกัน"}],"correct":0},
+    {"type":"mc","q":"Scenario 1 กับ Scenario 2 ต่างกันตรงไหน?","options":[{"t":"ยืมหนังสือจากคนละห้องสมุดกัน","why":"ผิด — ทั้งคู่เป็นห้องสมุดเดียวกัน"},{"t":"ผลต่างกัน: ยืมสำเร็จ vs ถูกปฏิเสธเพราะยืมครบ","why":"ถูกต้อง — scenario แรกยืมได้ อีกอันถูกปฏิเสธเพราะยืมครบ 6 เล่ม"},{"t":"actor ต่างกัน (คนละบทบาท)","why":"ผิด — ทั้งคู่เป็น BookBorrower"},{"t":"ใช้คนละ use case กันเลย","why":"ผิด — ทั้งสองอยู่ใน use case Borrow copy of a book เดียวกัน"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 6</p>
+  <ul>
+    <li>Specification = pre-condition (ก่อน) + flow of events (ระหว่าง) + post-condition (หลัง)</li>
+    <li>Scenario = เหตุการณ์จริงแต่ละแบบของ use case; ตัวอย่าง 2 scenario ของ borrow copy of book</li>
+  </ul>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> กรณีศึกษา: ระบบบริหารจัดการคลังยา</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>เห็น use case diagram ของระบบจริงตั้งแต่โจทย์จนถึง diagram</li>
+    <li>อ่าน use-case narrative แบบตารางเต็มรูปแบบ (D-0001 ล็อคอิน, D-0002 ทำทะเบียนยา)</li>
+  </ul>
+</div>
+
+<h3 id="s7-1">7.1 โจทย์และ Use Case Diagram</h3>
+
+<p>กรณีศึกษาเรื่อง <strong>การบริการจัดการคลังยา</strong> ของสถานีอนามัย — เริ่มจากปัญหา แล้วสรุปเป็น diagram</p>
+
+<ul>
+  <li><strong>สถานีอนามัย</strong> เป็นหน่วยงานราชการ สังกัดกระทรวงสาธารณสุข มีสาขาตั้งอยู่ตามตำบล อำเภอทั่วประเทศ ให้บริการสาธารณสุขขั้นพื้นฐานกับประชาชนในชนบทเป็นส่วนใหญ่ <u>บุคลากรประจำมีจำนวนจำกัด</u></li>
+  <li>เกือบทุกแห่ง <strong>เก็บยา</strong> ให้บริการผู้ป่วย โดยแพทย์ผู้รักษาเป็นผู้สั่งจ่ายยาให้ผู้ป่วยแต่ละราย <u>การตรวจสอบวันหมดอายุยาแต่ละชนิดทำได้ยาก</u> ใช้เวลานาน สิ้นเปลืองแรงงาน ยุ่งยาก</li>
+  <li>ปัจจุบัน <u>ยังไม่มีระบบสารสนเทศ</u>ช่วยบริหารจัดการและจัดเก็บข้อมูล ใช้การบันทึกลงสมุด กระดาษ ทำให้ตรวจสอบและค้นหาข้อมูลยาก ใช้เวลามาก</li>
+  <li><strong>ความต้องการ:</strong> พัฒนาระบบเก็บข้อมูลแบบดิจิทัล เป็น <u>ฐานข้อมูลแบบรวมศูนย์</u> ที่ค้นหา แก้ไข พิมพ์รายงาน ติดตามความเคลื่อนไหว รายการยาที่มีในสถานีอนามัยได้อย่างรวดเร็ว</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 780 600" width="780" role="img" aria-labelledby="t-pharmacy">
+  <title id="t-pharmacy">use case diagram ระบบบริหารจัดการคลังยา มี actor แพทย์ เจ้าหน้าที่ ผู้ดูแลระบบ และ use case 8 รายการ</title>
+  <g font-family="inherit" fill="currentColor">
+    <rect x="200" y="10" width="390" height="575" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="580" y="28" text-anchor="end" font-size="12" fill="var(--fg)">System</text>
+    <ellipse cx="395" cy="60" rx="112" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="395" y="63.9" text-anchor="middle" font-size="11" fill="var(--fg)">ประชาสัมพันธ์ข่าวต่างๆ</text>
+    <ellipse cx="395" cy="130" rx="150" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="395" y="133.8" text-anchor="middle" font-size="11" fill="var(--fg)">ยืม-คืนยาและเวชภัณฑ์ที่ไม่ใช่ยา</text>
+    <ellipse cx="395" cy="200" rx="62" ry="24" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="395" y="203.8" text-anchor="middle" font-size="11" fill="var(--fg)">ออกรายงาน</text>
+    <ellipse cx="395" cy="265" rx="100" ry="24" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="395" y="268.9" text-anchor="middle" font-size="11" fill="var(--fg)">ตรวจสอบวันหมดอายุ</text>
+    <ellipse cx="395" cy="335" rx="150" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="395" y="338.9" text-anchor="middle" font-size="11" fill="var(--fg)">เรียกดูข้อมูลยาและเวชภัณฑ์ที่ไม่ใช่ยา</text>
+    <ellipse cx="395" cy="405" rx="150" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="395" y="408.9" text-anchor="middle" font-size="11" fill="var(--fg)">ทำทะเบียนยาและเวชภัณฑ์ที่ไม่ใช่ยา</text>
+    <ellipse cx="395" cy="475" rx="145" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="395" y="478.9" text-anchor="middle" font-size="11" fill="var(--fg)">จัดเก็บยาและเวชภัณฑ์ที่ไม่ใช่ยา</text>
+    <ellipse cx="395" cy="545" rx="145" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="395" y="548.9" text-anchor="middle" font-size="11" fill="var(--fg)">เบิก-จ่ายยาและเวชภัณฑ์ที่ไม่ใช่</text>
+    <use href="#uc-actor" x="50" y="180" width="40" height="70"/>
+    <text x="70" y="264" text-anchor="middle" font-size="12" fill="var(--fg)">แพทย์</text>
+    <use href="#uc-actor" x="50" y="400" width="40" height="70"/>
+    <text x="70" y="484" text-anchor="middle" font-size="12" fill="var(--fg)">เจ้าหน้าที่</text>
+    <use href="#uc-actor" x="690" y="150" width="40" height="70"/>
+    <text x="710" y="234" text-anchor="middle" font-size="12" fill="var(--fg)">ผู้ดูแลระบบ</text>
+    <line x1="88.0" y1="208.0" x2="310.5" y2="151.5" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="88.0" y1="208.0" x2="333.1" y2="201.6" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="88.0" y1="208.0" x2="315.9" y2="250.3" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="88.0" y1="208.0" x2="337.0" y2="311.0" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="88.0" y1="428.0" x2="353.8" y2="286.9" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="88.0" y1="428.0" x2="320.5" y2="357.6" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="88.0" y1="428.0" x2="257.3" y2="415.3" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="88.0" y1="428.0" x2="284.7" y2="458.1" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="88.0" y1="428.0" x2="333.3" y2="521.5" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="692.0" y1="178.0" x2="451.5" y2="82.4" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="692.0" y1="178.0" x2="504.7" y2="147.7" stroke="var(--fg)" stroke-width="1.1"/>
+    <line x1="692.0" y1="178.0" x2="441.7" y2="310.3" stroke="var(--fg)" stroke-width="1.1"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 33 — ระบบบริหารจัดการคลังยา: actor แพทย์ เจ้าหน้าที่ และผู้ดูแลระบบ; แพทย์เชื่อม ยืม-คืน, ออกรายงาน, ตรวจสอบวันหมดอายุ, เรียกดูข้อมูล; เจ้าหน้าที่เชื่อม ตรวจสอบวันหมดอายุ, เรียกดูข้อมูล, ทำทะเบียน, จัดเก็บ, เบิก-จ่าย; ผู้ดูแลระบบเชื่อม ประชาสัมพันธ์ข่าว, ยืม-คืน, เรียกดูข้อมูล (ชื่อ use case สุดท้ายสไลด์เขียน "...ที่ไม่ใช่" ค้างไว้ ตามต้นฉบับ)</figcaption>
+</figure>
+
+<div class="tablewrap"><table>
+<caption>ใครใช้ use case ไหน (สรุปจากเส้นในสไลด์ 33)</caption>
+<thead><tr><th>Use case</th><th>แพทย์</th><th>เจ้าหน้าที่</th><th>ผู้ดูแลระบบ</th></tr></thead>
+<tbody>
+<tr><td>ประชาสัมพันธ์ข่าวต่างๆ</td><td>-</td><td>-</td><td>✓</td></tr>
+<tr><td>ยืม-คืนยาและเวชภัณฑ์ที่ไม่ใช่ยา</td><td>✓</td><td>-</td><td>✓</td></tr>
+<tr><td>ออกรายงาน</td><td>✓</td><td>-</td><td>-</td></tr>
+<tr><td>ตรวจสอบวันหมดอายุ</td><td>✓</td><td>✓</td><td>-</td></tr>
+<tr><td>เรียกดูข้อมูลยาและเวชภัณฑ์ที่ไม่ใช่ยา</td><td>✓</td><td>✓</td><td>✓</td></tr>
+<tr><td>ทำทะเบียนยาและเวชภัณฑ์ที่ไม่ใช่ยา</td><td>-</td><td>✓</td><td>-</td></tr>
+<tr><td>จัดเก็บยาและเวชภัณฑ์ที่ไม่ใช่ยา</td><td>-</td><td>✓</td><td>-</td></tr>
+<tr><td>เบิก-จ่ายยาและเวชภัณฑ์ที่ไม่ใช่</td><td>-</td><td>✓</td><td>-</td></tr>
+</tbody>
+</table></div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> Narrative กับ diagram ระบุ actor ไม่ตรงกัน</p>
+  <p>Narrative D-0001 (หัวข้อ 7.2) เขียน Primary Business Actor เป็น "เจ้าหน้าที่, หมอ, ผอ." แต่ diagram ไม่มี actor "ผอ." (มีแต่ "ผู้ดูแลระบบ") และไม่มีวงรี "ล็อคอิน" ใน diagram ตีความได้ 2 แบบ:</p>
+  <ul>
+    <li>"ผอ." คือคนกลุ่มเดียวกับ "ผู้ดูแลระบบ" และล็อคอินเป็นขั้นตอนพื้นฐานที่ทุก actor ทำก่อนใช้ระบบ จึงไม่วาด</li>
+    <li>diagram ยังไม่ครบเทียบกับ narrative (ต้องเติม actor/use case ภายหลัง)</li>
+  </ul>
+  <p>สไลด์ไม่ได้ตัดสิน ให้ระวังเวลาทำงานกลุ่ม: diagram กับ narrative ควรใช้ชื่อ actor ชุดเดียวกัน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โจทย์และ Diagram คลังยา",
+  "questions": [
+    {"type":"mc","q":"actor ใดเชื่อมกับ use case 'ประชาสัมพันธ์ข่าวต่างๆ'?","options":[{"t":"แพทย์","why":"ผิด — แพทย์เชื่อมยืม-คืน ออกรายงาน ตรวจวันหมดอายุ และเรียกดูข้อมูล"},{"t":"ผู้ดูแลระบบ","why":"ถูกต้อง — เส้นจากผู้ดูแลระบบไปยังประชาสัมพันธ์ข่าว"},{"t":"เจ้าหน้าที่","why":"ผิด — เจ้าหน้าที่เชื่อมงานทะเบียน จัดเก็บ เบิก-จ่าย ฯลฯ"},{"t":"ทั้งสามคนเชื่อมหมด","why":"ผิด — มีเพียงผู้ดูแลระบบ"}],"correct":1},
+    {"type":"tf","q":"ตาม diagram แพทย์เป็น actor ที่เชื่อมกับ use case 'ทำทะเบียนยาและเวชภัณฑ์ที่ไม่ใช่ยา'","options":[{"t":"ถูก","why":"ผิด — ทำทะเบียนเป็นของเจ้าหน้าที่"},{"t":"ผิด","why":"ถูกต้อง — แพทย์ไม่ได้เชื่อมกับทำทะเบียน"}],"correct":1},
+    {"type":"mc","q":"ปัญหาหลักของสถานีอนามัยตามโจทย์ที่ทำให้ต้องพัฒนาระบบคือข้อใด?","options":[{"t":"ไม่มีแพทย์ประจำสถานีเลยแม้แต่คนเดียว","why":"ผิด — โจทย์ระบุว่ามีแพทย์ผู้รักษาสั่งจ่ายยา ปัญหาคือบุคลากรจำนวนจำกัด"},{"t":"มีผู้ป่วยมากเกินกว่าที่สถานีรับไหว","why":"ผิด — โจทย์ไม่ได้พูดถึงจำนวนผู้ป่วย"},{"t":"ใช้กระดาษ ตรวจวันหมดอายุและค้นหายาก","why":"ถูกต้อง — โจทย์ระบุปัญหานี้และต้องการฐานข้อมูลรวมศูนย์"},{"t":"ยาราคาแพงเกินงบของสถานี","why":"ผิด — โจทย์ไม่ได้กล่าวถึงราคา"}],"correct":2}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-2">7.2 Use-Case Narrative D-0001: ล็อคอิน</h3>
+
+<p><strong>Use-case narrative</strong> คือรูปแบบตารางที่เขียน use case ละเอียดที่สุด — มีทั้งข้อมูลทั่วไป ขั้นตอนของ actor/ระบบ ทางเลือก และข้อจำกัด</p>
+
+<div class="tablewrap"><table>
+<caption>D-0001 ล็อคอิน — ข้อมูลทั่วไป (สไลด์ 34)</caption>
+<tbody>
+<tr><th>Author(s)</th><td>Merlin</td></tr>
+<tr><th>Date / Version</th><td>26 Feb 2021 / DM001</td></tr>
+<tr><th>Use-Case Name</th><td>ล็อคอิน</td></tr>
+<tr><th>Use-Case ID</th><td>D-0001</td></tr>
+<tr><th>Use Case Type</th><td>Functional requirements</td></tr>
+<tr><th>Priority</th><td>สูง</td></tr>
+<tr><th>Source</th><td>ความต้องการ</td></tr>
+<tr><th>Primary Business Actor</th><td>เจ้าหน้าที่, หมอ, ผอ.</td></tr>
+<tr><th>Other Participating Actors</th><td>-</td></tr>
+<tr><th>Other Interested Stakeholders</th><td>-</td></tr>
+<tr><th>Description</th><td>Use Case นี้อธิบายเหตุการณ์ที่ Actor ทำการ Log in เพื่อเข้าสู่ระบบ</td></tr>
+<tr><th>Precondition</th><td>ผู้ใช้ระบบเปิดโปรแกรมระบบบริหารจัดการคลังยา</td></tr>
+<tr><th>Trigger</th><td>เมื่อผู้ใช้กรอกข้อมูล Username และ Password ถูกต้อง</td></tr>
+</tbody>
+</table></div>
+
+<div class="tablewrap"><table>
+<caption>D-0001 ล็อคอิน — Typical Course of Event (สไลด์ 35)</caption>
+<thead><tr><th>Step</th><th>Actor Action</th><th>System Response</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>ผู้ใช้กรอกข้อมูล Username และ Password แล้วกดปุ่ม Submit</td><td></td></tr>
+<tr><td>2</td><td></td><td>ระบบตรวจสอบข้อมูล Username และ Password ที่ผู้ใช้กรอกว่าตรงกับฐานข้อมูลที่มีอยู่หรือไม่</td></tr>
+<tr><td>3</td><td></td><td>ถ้าข้อมูลไม่ตรงกันให้ตรวจสอบ Step 4</td></tr>
+<tr><td>4</td><td></td><td>ให้ตรวจสอบว่า Username ผิด หรือ Password ผิด</td></tr>
+<tr><td>5</td><td></td><td>ระบบแจ้งข้อผิดพลาดจาก Step 4 เพื่อให้ผู้ใช้กรอกข้อมูลใหม่ให้ถูกต้อง</td></tr>
+<tr><td>6</td><td></td><td>ระบบตรวจสอบข้อมูลอีกครั้ง ถ้าถูกต้องให้แสดงข้อความ "ยินดีต้อนรับเข้าสู่ระบบ"</td></tr>
+<tr><td>7</td><td></td><td>ระบบตรวจสอบความพร้อมของฟังก์ชันการทำงานต่างๆ ตามสิทธิ์ของผู้ใช้แต่ละคน</td></tr>
+</tbody>
+</table></div>
+
+<div class="tablewrap"><table>
+<caption>D-0001 ล็อคอิน — ส่วนที่เหลือ (สไลด์ 36)</caption>
+<tbody>
+<tr><th>Alternate Course</th><td>Alt-Step 2: ถ้าข้อมูล Username และ Password ถูกต้อง ให้ผู้ใช้ Log in เข้าสู่ระบบได้และใช้งานตามสิทธิ์ของแต่ละคน<br>Alt-Step 3: ถ้าข้อมูลไม่ตรงกับฐานข้อมูล ให้ผู้ใช้กรอกข้อมูลใหม่ให้ถูกต้อง</td></tr>
+<tr><th>Conclusion</th><td>Use Case นี้จะสิ้นสุดเมื่อผู้ใช้ระบบทำการ Log in เข้าสู่ระบบได้</td></tr>
+<tr><th>Postcondition</th><td>ผู้ใช้ระบบสามารถทำรายการต่างๆ ตามสิทธิ์ในการใช้ระบบของแต่ละคนได้</td></tr>
+<tr><th>Business Rules</th><td>-</td></tr>
+<tr><th>Implementation Constraints and Specifications</th><td>มีการออกแบบ GUI ให้ใช้งานง่าย ไม่ซับซ้อน และออกแบบระบบ On Web เพื่อให้จัดการข้อมูลได้ทั่วถึง มีการอัปเดตข้อมูลต่างๆ เพื่อการบริการผ่านเว็บเบราว์เซอร์</td></tr>
+<tr><th>Assumptions</th><td>ระบบสามารถรายงานสถิติการ Log in ได้</td></tr>
+<tr><th>Open Issues</th><td>สามารถ Log in เข้าสู่ระบบจากระยะไกลได้ (ผ่านอินเทอร์เน็ต)</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+  <li><strong>Typical course</strong> = เส้นทางหลัก แยกเป็นคอลัมน์ "สิ่งที่ผู้ใช้ทำ" กับ "ระบบตอบสนอง"</li>
+  <li><strong>Alternate course</strong> = ทางเลือก (ผู้ใช้กรอกถูกต้อง / ไม่ตรงกับฐานข้อมูลให้กรอกใหม่)</li>
+  <li><strong>Precondition / Postcondition / Trigger</strong> = ก่อนเริ่ม / หลังเสร็จ / เหตุที่ทำให้เริ่ม use case</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> Trigger ของ D-0001 ระบุ "ถูกต้อง" แต่ flow รองรับการกรอกผิด</p>
+  <p>Trigger เขียนว่า "เมื่อผู้ใช้กรอก Username และ Password <u>ถูกต้อง</u>" แต่ typical course (Step 3-5) และ Alt-Step 3 จัดการกรณีกรอกผิดด้วย ตีความได้ 2 แบบ:</p>
+  <ul>
+    <li>อ่านตรงตัว: use case เริ่มเฉพาะเมื่อกรอกถูก — ทำให้ Step 3-5 (กรณีผิด) ไม่มีที่มา</li>
+    <li>อ่านเป็น "เมื่อผู้ใช้กรอกข้อมูลและกดส่ง" — flow จึงครอบคลุมทั้งกรณีถูกและผิด (สอดคล้องกับ Step 1-7 มากกว่า)</li>
+  </ul>
+  <p>สไลด์ไม่ได้ตัดสิน — เวลาเขียนงานของตัวเอง ควรเขียน trigger ให้เป็นการกระทำ (กรอกและกดส่ง) ไม่ใส่ผลลัพธ์ปน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Narrative D-0001",
+  "questions": [
+    {"type":"mc","q":"ถ้าผู้ใช้กรอก Username ตรงแต่ Password ผิด ระบบทำอย่างไรตาม typical course?","options":[{"t":"แจ้งข้อผิดพลาดแล้วให้กรอกใหม่","why":"ถูกต้อง — Step 3-5"},{"t":"ปล่อยให้เข้าระบบแต่จำกัดสิทธิ์","why":"ผิด — ไม่มีขั้นตอนนี้ในสไลด์"},{"t":"ยกเลิก use case ทันทีโดยไม่แจ้งผู้ใช้","why":"ผิด — ระบบต้องแจ้งข้อผิดพลาดให้กรอกใหม่"},{"t":"สร้างบัญชีใหม่ให้อัตโนมัติ","why":"ผิด — ไม่มีในสไลด์"}],"correct":0},
+    {"type":"tf","q":"ใน D-0001 precondition คือผู้ใช้เปิดโปรแกรมระบบบริหารจัดการคลังยาแล้ว","options":[{"t":"ถูก","why":"ถูกต้อง — ตามช่อง Precondition"},{"t":"ผิด","why":"ผิด — สไลด์ระบุไว้ตรง ๆ"}],"correct":0},
+    {"type":"mc","q":"ช่อง 'Postcondition' ของ D-0001 ระบุว่าอะไร?","options":[{"t":"ผู้ใช้เปิดโปรแกรมระบบคลังยาไว้แล้ว","why":"ผิด — อันนี้คือ Precondition"},{"t":"ระบบสามารถรายงานสถิติการ Log in ได้","why":"ผิด — อันนี้คือ Assumptions"},{"t":"ผู้ใช้ Log in จากระยะไกลผ่านอินเทอร์เน็ตได้","why":"ผิด — อันนี้คือ Open Issues"},{"t":"ผู้ใช้ทำรายการต่างๆ ตามสิทธิ์ของตนได้","why":"ถูกต้อง — เป็นสถานะหลัง use case เสร็จ"}],"correct":3}
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-3">7.3 Use-Case Narrative D-0002: ทำทะเบียนยา</h3>
+
+<p>ตัวอย่างที่สองซับซ้อนขึ้น — มี alternate course สองจุด และมี stakeholder (หมอ) ที่ไม่ได้ใช้ระบบโดยตรงแต่สนใจผลลัพธ์</p>
+
+<div class="tablewrap"><table>
+<caption>D-0002 ทำทะเบียนยา — ข้อมูลทั่วไป (สไลด์ 37)</caption>
+<tbody>
+<tr><th>Author(s)</th><td>Merlin</td></tr>
+<tr><th>Date / Version</th><td>26 Feb 2021 / DM001</td></tr>
+<tr><th>Use-Case Name</th><td>ทำทะเบียนยา</td></tr>
+<tr><th>Use-Case ID</th><td>D-0002</td></tr>
+<tr><th>Use Case Type</th><td>Functional requirements</td></tr>
+<tr><th>Priority</th><td>สูง</td></tr>
+<tr><th>Source</th><td>ความต้องการ</td></tr>
+<tr><th>Primary Business Actor</th><td>เจ้าหน้าที่รับยา</td></tr>
+<tr><th>Other Participating Actors</th><td>-</td></tr>
+<tr><th>Other Interested Stakeholders</th><td>หมอ - ตรวจสอบรายชื่อและชนิดของยา</td></tr>
+<tr><th>Description</th><td>กำหนดประเภทของยาจัดทำทะเบียนยาที่มีการ order เข้ามาใหม่</td></tr>
+<tr><th>Precondition</th><td>ผู้ใช้ระบบต้องทำการ Log in เข้าสู่ระบบก่อน</td></tr>
+<tr><th>Trigger</th><td>ผู้ใช้เลือกรายการทำทะเบียนยา</td></tr>
+</tbody>
+</table></div>
+
+<div class="tablewrap"><table>
+<caption>D-0002 ทำทะเบียนยา — Typical Course of Event (สไลด์ 38)</caption>
+<thead><tr><th>Step</th><th>Actor Action</th><th>System Response</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>ผู้ใช้กรอกข้อมูลเกี่ยวกับรายละเอียดของยา เช่น ชนิด วันหมดอายุ เป็นต้น</td><td></td></tr>
+<tr><td>2</td><td></td><td>ระบบตรวจสอบกับฐานข้อมูลว่ามียาชนิดนั้นอยู่ในฐานข้อมูลหรือไม่</td></tr>
+<tr><td>3</td><td></td><td>ถ้ามี ให้ระบบแจ้งข้อความเตือนว่า "มีข้อมูลยาชนิดนี้ในฐานข้อมูลแล้ว"</td></tr>
+<tr><td>4</td><td></td><td>ระบบทำการยกเลิกการทำรายการนั้น</td></tr>
+<tr><td>5</td><td></td><td>หากตรวจแล้วพบว่ายังไม่มีทะเบียนยานั้นในฐานข้อมูล ให้บันทึกข้อมูลตามรายการเข้าสู่ฐานข้อมูล</td></tr>
+<tr><td>6</td><td></td><td>ถ้าระบบเพิ่มข้อมูลได้ ให้แจ้งข้อความเตือนว่า "บันทึกข้อมูลทะเบียนยาเรียบร้อยแล้ว"</td></tr>
+<tr><td>7</td><td></td><td>ระบบเตรียมรับการบันทึกข้อมูลใหม่</td></tr>
+</tbody>
+</table></div>
+
+<div class="tablewrap"><table>
+<caption>D-0002 ทำทะเบียนยา — ส่วนที่เหลือ (สไลด์ 39)</caption>
+<tbody>
+<tr><th>Alternate Course</th><td>Alt-Step 2: กรณีตรวจแล้วไม่พบข้อมูลยาชนิดนั้นๆ ในฐานข้อมูล ให้เพิ่ม Record ตามรายละเอียดข้อมูลยาที่ผู้ใช้กรอก<br>Alt-Step 5: กรณีไม่มีข้อมูลทะเบียนยานั้นในฐานข้อมูลคลังยา ให้ระบบเช็คว่าข้อมูลที่ผู้ใช้กรอก (ในส่วนของรายการยาที่จะเพิ่มทะเบียนใหม่) ครบถ้วนหรือไม่ ถ้าไม่ครบให้แจ้งข้อความเตือนว่า "กรุณากรอกข้อมูลให้ครบถ้วน"</td></tr>
+<tr><th>Conclusion</th><td>ผู้ใช้ระบบสามารถเพิ่มรายการทะเบียนยาใหม่ในฐานข้อมูลได้</td></tr>
+<tr><th>Postcondition</th><td>ระบบเพิ่มข้อมูลทะเบียนยาใหม่ (โดยไม่ซ้ำกับของเดิม)</td></tr>
+<tr><th>Business Rules</th><td>(ว่างในสไลด์ — D-0001 ใส่ "-")</td></tr>
+<tr><th>Implementation Constraints and Specifications</th><td>เหมือน D-0001: GUI ใช้งานง่าย ไม่ซับซ้อน ออกแบบ On Web เพื่อจัดการและอัปเดตข้อมูลผ่านเว็บเบราว์เซอร์</td></tr>
+<tr><th>Assumptions</th><td>ระบบสามารถแสดงข้อมูลรายงานทะเบียนยาตามรายการที่เลือกได้</td></tr>
+<tr><th>Open Issues</th><td>ผู้ใช้สามารถแก้ไขข้อมูลทะเบียนยาในระบบฐานข้อมูลได้</td></tr>
+</tbody>
+</table></div>
+
+<ul>
+  <li><strong>Precondition</strong>: ต้อง Log in ก่อน — ต่อกับ use case D-0001 (ล็อคอิน)</li>
+  <li><strong>ยาซ้ำ</strong> → แจ้ง "มีข้อมูลยาชนิดนี้ในฐานข้อมูลแล้ว" แล้วยกเลิกรายการ</li>
+  <li><strong>ยาใหม่</strong> → บันทึก แล้วแจ้ง "บันทึกข้อมูลทะเบียนยาเรียบร้อยแล้ว" และพร้อมรับรายการต่อไป; ถ้าข้อมูลไม่ครบ แจ้ง "กรุณากรอกข้อมูลให้ครบถ้วน"</li>
+  <li><strong>Postcondition</strong>: เพิ่มทะเบียนยาใหม่ โดยไม่ซ้ำกับของเดิม</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Narrative D-0002",
+  "questions": [
+    {"type":"mc","q":"ถ้าเจ้าหน้าที่กรอกยาที่มีในฐานข้อมูลอยู่แล้ว ระบบทำอย่างไร?","options":[{"t":"บันทึกซ้ำเป็นแถวที่สองในฐานข้อมูล","why":"ผิด — postcondition ระบุว่าห้ามซ้ำกับของเดิม"},{"t":"เขียนทับข้อมูลเดิมด้วยข้อมูลที่กรอกใหม่","why":"ผิด — สไลด์ไม่ได้ให้เขียนทับ"},{"t":"แจ้งว่ามียานี้แล้วและยกเลิกรายการ","why":"ถูกต้อง — Step 3-4"},{"t":"ส่งไปให้แพทย์ตรวจและอนุมัติก่อนบันทึก","why":"ผิด — แพทย์เป็นเพียง stakeholder ที่ตรวจรายชื่อและชนิดยา ไม่มีขั้นตอนอนุมัติ"}],"correct":2},
+    {"type":"msq","q":"ข้อความใดที่ระบบแสดงใน D-0002 เมื่อการทำรายการ \"ไม่ถูกบันทึก\"? (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"บันทึกซ้ำสำเร็จ 2 รายการ","why":"ผิด — postcondition ห้ามซ้ำกับของเดิม"},{"t":"มีข้อมูลยาชนิดนี้ในฐานข้อมูลแล้ว","why":"ถูกต้อง — ยาซ้ำ ระบบยกเลิกรายการ (Step 3-4)"},{"t":"บันทึกข้อมูลทะเบียนยาเรียบร้อยแล้ว","why":"ผิด — ข้อความนี้แสดงเมื่อบันทึกสำเร็จ (Step 6)"},{"t":"กรุณากรอกข้อมูลให้ครบถ้วน","why":"ถูกต้อง — ข้อมูลไม่ครบ จึงยังไม่บันทึก (Alt-Step 5)"},{"t":"ยินดีต้อนรับเข้าสู่ระบบ","why":"ผิด — เป็นข้อความของ D-0001 ล็อคอิน"}],"correct":[1,3]},
+    {"type":"tf","q":"ใน D-0002 'หมอ' เป็น Primary Business Actor ของ use case นี้","options":[{"t":"ถูก","why":"ผิด — Primary actor คือเจ้าหน้าที่รับยา หมอเป็น Other Interested Stakeholder ที่ตรวจรายชื่อและชนิดยา"},{"t":"ผิด","why":"ถูกต้อง — หมอเป็น stakeholder ไม่ใช่ primary actor"}],"correct":1}
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 7</p>
+  <ul>
+    <li>กรณีคลังยา: ปัญหาคือใช้กระดาษ ตรวจวันหมดอายุ/ค้นหายาก → ต้องการฐานข้อมูลรวมศูนย์</li>
+    <li>Diagram: 3 actor (แพทย์, เจ้าหน้าที่, ผู้ดูแลระบบ) กับ 8 use case ในกรอบ System</li>
+    <li>Narrative แบบตาราง: header, typical course (actor/system), alternate course, conclusion, pre/postcondition, rules, constraints, assumptions, open issues</li>
+  </ul>
+</div>
+
+<h2 id="s8"><span class="num">8.</span> งานมอบหมายและปิดท้าย</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>รู้ว่างานกลุ่มต้องส่งอะไร และส่งอย่างไร</li>
+    <li>รู้ว่าต้องเตรียมอะไรไปนำเสนอช่วงบ่าย</li>
+  </ul>
+</div>
+
+<h3 id="s8-1">8.1 Jobs — งานที่ต้องส่ง</h3>
+
+<p>สไลด์ 40 มอบหมายให้แต่ละกลุ่มวาด use case diagram ของผลิตภัณฑ์ตัวเอง</p>
+
+<ul>
+  <li>ให้นักศึกษาแต่ละกลุ่มช่วยกันจัดทำ <strong>Use Case Diagram</strong> ตามลักษณะผลิตภัณฑ์ที่กลุ่มต้องการพัฒนา โดยทำใน <strong>Miro</strong></li>
+  <li>ส่งอาจารย์ทาง <strong>E-Mail</strong> เป็นไฟล์ <u>PDF หรือ PNG/JPG</u> ภายในเวลา 00:00 ของวันที่ <strong>2568-07-24</strong></li>
+  <li>อย่าลืม <strong>เตรียมนำเสนอโครงการในช่วงบ่าย</strong> — เริ่มลงรายละเอียดความสามารถของระบบ เช่น
+    <ul>
+      <li>ผู้ใช้งานในระบบมีใครบ้าง (User / Role / Actor)?</li>
+      <li>ผู้ใช้แต่ละคนทำอะไรได้บ้าง (Feature / Functional Specification) ทำแล้วได้ผลลัพธ์อะไร? → ทำเป็น <u>Feature List / Functional Specification</u></li>
+      <li>ระบบมีองค์ประกอบ/ส่วนงานหลักและย่อยอะไรบ้าง? → <u>Modules / Sub Modules</u></li>
+    </ul>
+  </li>
+  <li>สไลด์ 41 เป็นหน้า "คำถามคำตอบ" (Q&amp;A) ปิดการบรรยาย</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ปีของกำหนดส่งไม่ตรงกับปีของสไลด์</p>
+  <p>ทุกหน้าลงวันที่ <strong>16 กรกฎาคม 2569</strong> แต่กำหนดส่งเขียนว่า <strong>2568-07-24</strong> (ปีก่อนหน้า) ตีความได้ 2 แบบ:</p>
+  <ul>
+    <li>พิมพ์ปีผิด ตั้งใจให้เป็น <u>2569-07-24</u> (8 วันหลังวันสอน) — น่าจะเป็นแบบนี้</li>
+    <li>เป็นกำหนดเดิมที่ยกมาจากรุ่นก่อนแล้วไม่ได้แก้</li>
+  </ul>
+  <p>สไลด์ไม่ได้ยืนยัน — ควรถามอาจารย์ก่อนส่งงานจริง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: งานมอบหมาย",
+  "questions": [
+    {"type":"mc","q":"งาน Jobs ให้ส่งงานในรูปแบบไฟล์ใดบ้าง?","options":[{"t":"เฉพาะไฟล์ .docx","why":"ผิด — สไลด์ระบุ PDF หรือ PNG/JPG"},{"t":"ไฟล์ .pptx หรือ .xlsx","why":"ผิด — ไม่มีในสไลด์"},{"t":"PDF หรือ PNG/JPG","why":"ถูกต้อง — ส่งทาง E-Mail"},{"t":"ไม่ต้องส่งไฟล์ ให้นำเสนอสดเท่านั้น","why":"ผิด — ต้องส่งอีเมล และยังมีนำเสนอช่วงบ่ายด้วย"}],"correct":2},
+    {"type":"tf","q":"สไลด์ระบุให้จัดทำ Use Case Diagram ของกลุ่มในโปรแกรม Miro","options":[{"t":"ถูก","why":"ถูกต้อง — ระบุชัดว่าให้ทำไว้ใน Miro"},{"t":"ผิด","why":"ผิด — สไลด์ระบุโปรแกรม Miro"}],"correct":0}
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 8</p>
+  <ul>
+    <li>แต่ละกลุ่มทำ use case diagram ใน Miro ส่งอีเมลเป็น PDF/PNG/JPG และเตรียมนำเสนอช่วงบ่าย (actor, feature list, modules)</li>
+    <li>ปีของกำหนดส่ง (2568) ไม่ตรงกับปีของสไลด์ (2569) — ควรถามอาจารย์</li>
+  </ul>
+</div>
+
+<h2 id="s9"><span class="num">9.</span> แบบฝึกหัดท้ายบท</h2>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: UML — Use Case Diagram",
+  "questions": [
+    {"type":"mc","q":"ระบบ ATM: 'ตรวจสอบบัตร' ต้องทำทุกครั้งก่อนถอนเงิน ส่วน 'ดูวิธีใช้ (Help)' ทำหรือไม่ก็ได้ ควรเลือกความสัมพันธ์ใด?","options":[{"t":"ตรวจสอบบัตรเป็น extend และ Help เป็น include","why":"ผิด — สลับกัน ต้องทำเสมอคือ include ทางเลือกคือ extend"},{"t":"ตรวจสอบบัตรเป็น include และ Help เป็น extend","why":"ถูกต้อง — include = ต้องทำ, extend = อาจจะทำ"},{"t":"ทั้งสองเป็น include","why":"ผิด — Help ไม่ใช่ขั้นตอนที่ต้องทำ"},{"t":"ทั้งสองเป็น generalization","why":"ผิด — ไม่ใช่การแตกเป็นแบบเฉพาะ"}],"correct":1},
+    {"type":"tf","q":"ลูกศร &#171;extend&#187; วิ่งจาก use case หลักไปหา use case ส่วนขยาย","options":[{"t":"ถูก","why":"ผิด — ตรงข้าม ลูกศรวิ่งจากส่วนขยายไปหา use case หลัก"},{"t":"ผิด","why":"ถูกต้อง — extension → main use case"}],"correct":1},
+    {"type":"msq","q":"ข้อใดถูกต้องเกี่ยวกับ actor? (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"เป็นระบบอื่นหรือฮาร์ดแวร์ภายนอกได้","why":"ถูกต้อง — actor รองอาจเป็น external hardware / other systems"},{"t":"วาดไว้ภายในกรอบ system","why":"ผิด — actor อยู่นอกกรอบ system"},{"t":"JournalBorrower สืบทอดจาก BookBorrower ได้ด้วย generalization","why":"ถูกต้อง — ตัวอย่างสไลด์ 26"},{"t":"เป็นผู้ให้ข้อมูลเข้าหรือรับข้อมูลออกจากระบบ","why":"ถูกต้อง — คำถาม Information Input/Output ที่ใช้หา actor"},{"t":"ควรตั้งชื่อสั้นและมีคำอธิบายหน้าที่","why":"ถูกต้อง — ตามสไลด์"}],"correct":[0,2,3,4]},
+    {"type":"mc","q":"ข้อใดเรียงส่วนของ use case specification ได้ถูกต้อง?","options":[{"t":"Post-condition → Flow of events → Pre-condition","why":"ผิด — สลับลำดับเวลา"},{"t":"Flow of events → Pre-condition → Post-condition","why":"ผิด — เงื่อนไขเบื้องต้นต้องมาก่อนเริ่ม flow"},{"t":"Pre-condition → Post-condition → Flow of events","why":"ผิด — post-condition ต้องเกิดหลัง flow"},{"t":"Pre-condition → Flow of events → Post-condition","why":"ถูกต้อง — ก่อน → ระหว่าง → หลัง"}],"correct":3},
+    {"type":"num","q":"ในรูป Library system (สไลด์ 12) มี use case กี่รายการอยู่ในกรอบ?","answer":8,"tol":0,"unit":"รายการ","explain":"Reserve book, Borrow copy of book, Return copy of book, Extend loan, Borrow journal, Return journal, Browse, Update catalog = 8","wrongHint":"นับวงรีทุกอัน ไม่นับ actor"},
+    {"type":"mc","q":"ในตาราง D-0002 ยาที่ชื่อซ้ำกับที่มีอยู่แล้ว ผลที่ถูกต้องคือข้อใด?","options":[{"t":"แจ้งเตือนว่ามีแล้วและยกเลิกรายการ","why":"ถูกต้อง — Step 3-4 และ postcondition ห้ามซ้ำ"},{"t":"เพิ่มเป็นรายการซ้ำอีกหนึ่งแถวในฐานข้อมูล","why":"ผิด — ขัดกับ postcondition"},{"t":"เขียนทับรายการเดิมด้วยข้อมูลที่กรอกใหม่ทั้งหมด","why":"ผิด — สไลด์ไม่ได้ระบุ"},{"t":"ส่งเรื่องให้ผู้ดูแลระบบอนุมัติก่อนบันทึกรายการ","why":"ผิด — ไม่มีขั้นตอนนี้"}],"correct":0}
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
