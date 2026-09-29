@@ -11,6 +11,7 @@
 | TOEIC (TOEIC Tips and Tricks) | `#a8324a` (แดงอมชมพู/crimson) | `#f2879c` |
 | HuaweiCloudDevOps (HCCDA – Cloud Native) | `#1e7d4a` (เขียว) | `#6fd99a` |
 | SoftwareEng (Software Engineering) | `#8a6100` (ทอง/อำพัน) | `#f2c14e` |
+| CloudArch (AWS Academy Cloud Architecting — เก็บในเครื่อง ไม่ commit) | `#3b4ea8` (คราม/indigo) | `#a3b1f5` |
 
 **เมื่อทำวิชาใหม่เสร็จ ให้เพิ่มแถวใหม่ลงตารางนี้ทันที** (อย่าลืม — ไฟล์นี้คือความจำระยะยาวของ agent ตัวถัดไป)
 
