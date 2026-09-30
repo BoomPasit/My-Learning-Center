@@ -132,6 +132,7 @@ jobs:
             --include "*.html" \
             --exclude "terraform/*" \
             --exclude "*/_build/*" \
+            --exclude "CloudArch/*" \
             --delete \
             --content-type "text/html; charset=utf-8" \
             --cache-control "public, max-age=${MAX_AGE:-300}" \
@@ -147,6 +148,7 @@ jobs:
             --include "*.css" \
             --exclude "terraform/*" \
             --exclude "*/_build/*" \
+            --exclude "CloudArch/*" \
             --delete \
             --content-type "text/css; charset=utf-8" \
             --cache-control "public, max-age=${MAX_AGE:-300}" \
@@ -162,6 +164,7 @@ jobs:
             --include "*.js" \
             --exclude "terraform/*" \
             --exclude "*/_build/*" \
+            --exclude "CloudArch/*" \
             --delete \
             --content-type "text/javascript; charset=utf-8" \
             --cache-control "public, max-age=${MAX_AGE:-300}" \
@@ -178,6 +181,12 @@ jobs:
       # --exclude "terraform/*" --exclude "*/_build/*"
       #     กันซ้ำอีกชั้น เผื่อวันหลังมี .html/.css/.js โผล่ในโฟลเดอร์พวกนี้
       #     (source/ กับ _build/ ไม่ได้อยู่ใน repo อยู่แล้ว เพราะติด .gitignore)
+      #
+      # --exclude "CloudArch/*"
+      #     CloudArch ไม่อยู่ใน repo (gitignore — ลิขสิทธิ์ AWS Academy) แต่ถูกอัปขึ้น S3
+      #     ด้วยมือผ่าน upload-cloudarch.sh และล็อกรหัสผ่านที่ CloudFront
+      #     ถ้าไม่ exclude --delete จะเห็นว่า "ไม่มีในเครื่อง" แล้วลบทิ้งทุกครั้งที่ push
+      #     (path ที่ถูก exclude --delete จะไม่แตะ)
       #
       # --delete
       #     ลบไฟล์บน S3 ที่ไม่มีในเครื่องแล้ว — ทำให้เว็บ "ตรงกับ repo เป๊ะ"

@@ -26,6 +26,33 @@ resource "aws_cloudfront_function" "rewrite_index" {
   code = file("${path.module}/functions/rewrite-index.js")
 }
 
+# ---- 2.5) ประตูล็อกของ /CloudArch/* --------------------------------------
+# รหัสผ่านสุ่มโดย Terraform แล้วจำไว้ใน state (เหมือน random_id ของชื่อ bucket)
+# ดูค่าได้ด้วย: terraform output -raw cloudarch_password
+# special = false เพราะต้องพิมพ์เองบนมือถือ — ยาว 24 ตัวชดเชยความซับซ้อนแล้ว
+resource "random_password" "cloudarch" {
+  length  = 24
+  special = false
+}
+
+locals {
+  cloudarch_username = "boom"
+  # Basic Auth = base64("user:pass") — คำนวณตอน plan แล้วฝังลงโค้ด function
+  cloudarch_auth_b64 = base64encode("${local.cloudarch_username}:${random_password.cloudarch.result}")
+}
+
+resource "aws_cloudfront_function" "cloudarch_auth" {
+  name    = "${var.project_name}-cloudarch-auth"
+  runtime = "cloudfront-js-2.0"
+  comment = "Basic auth for CloudArch lessons (private use only)"
+  publish = true
+
+  # templatefile() = file() ที่แทนค่า ${...} ให้ด้วย
+  code = templatefile("${path.module}/functions/cloudarch-auth.js.tftpl", {
+    auth_b64 = local.cloudarch_auth_b64
+  })
+}
+
 # ---- 3) นโยบาย cache สำเร็จรูปของ AWS --------------------------------------
 # data source = ไปถามค่าที่ AWS มีอยู่แล้ว ไม่ได้สร้างใหม่ (ไม่มีค่าใช้จ่าย)
 # CachingOptimized: cache แรง เปิด gzip/brotli ไม่ forward cookie/query string
@@ -51,7 +78,43 @@ resource "aws_cloudfront_distribution" "site" {
   }
 
   # behavior = กติกาว่า path แบบไหนจัดการยังไง
-  # เรามีเว็บ static ล้วน กติกาเดียวจบ ไม่ต้องมี ordered_cache_behavior
+  # ordered_cache_behavior ถูกเทียบก่อนตามลำดับที่เขียน ถ้าไม่ตรงสักอันจึงตก default
+  #
+  # CloudArch ต้องมี 2 อัน: "CloudArch/*" จับทุกไฟล์ข้างใน ส่วน "CloudArch"
+  # จับ /CloudArch ที่ไม่มี / ปิดท้าย — ถ้าไม่มีอันนี้ request จะตก default
+  # แล้ว rewrite-index.js เติมเป็น /CloudArch/index.html ให้ ทำให้หน้าแรก
+  # หลุดออกไปโดยไม่ต้องใส่รหัส (behavior เลือกจาก URI ก่อน rewrite)
+  ordered_cache_behavior {
+    path_pattern           = "CloudArch/*"
+    target_origin_id       = "s3-origin"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = true
+    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
+
+    # viewer-request รันก่อนดู cache — ไฟล์ที่อยู่ใน cache แล้วก็ยังต้องผ่านรหัสทุกครั้ง
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.cloudarch_auth.arn
+    }
+  }
+
+  ordered_cache_behavior {
+    path_pattern           = "CloudArch"
+    target_origin_id       = "s3-origin"
+    viewer_protocol_policy = "redirect-to-https"
+    allowed_methods        = ["GET", "HEAD"]
+    cached_methods         = ["GET", "HEAD"]
+    compress               = true
+    cache_policy_id        = data.aws_cloudfront_cache_policy.caching_optimized.id
+
+    function_association {
+      event_type   = "viewer-request"
+      function_arn = aws_cloudfront_function.cloudarch_auth.arn
+    }
+  }
+
   default_cache_behavior {
     target_origin_id       = "s3-origin"
     viewer_protocol_policy = "redirect-to-https" # เข้ามาทาง http จะถูกเด้งเป็น https
