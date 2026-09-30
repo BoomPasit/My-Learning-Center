@@ -1,0 +1,45 @@
+// CloudFront Function — ประตูล็อกเฉพาะ /CloudArch/*
+//
+// ทำไมต้องล็อก: บทเรียน CloudArch เรียบเรียงจาก Student Guide ของ AWS Academy
+// ซึ่งห้าม redistribute — เปิดให้เจ้าของอ่านได้คนเดียวจึงไม่นับเป็นการเผยแพร่
+//
+// วิธีทำงาน (HTTP Basic Auth):
+//   1) เบราว์เซอร์ส่ง request มาโดยไม่มี header Authorization
+//   2) เราตอบ 401 + WWW-Authenticate -> เบราว์เซอร์เด้งกล่องให้กรอก user/pass
+//   3) เบราว์เซอร์ส่งซ้ำพร้อม "Authorization: Basic <base64(user:pass)>"
+//   4) ถ้าตรงกับค่าที่ฝังไว้ ปล่อยผ่านไป S3 (และเบราว์เซอร์จำไว้จนกว่าจะปิด)
+//
+// ค่าที่ฝัง (expected) มาจาก Terraform ตอน plan ผ่าน templatefile()
+// รหัสผ่านจริงสุ่มด้วย random_password และอยู่ใน tfstate เท่านั้น ไม่อยู่ใน git
+//
+// ข้อจำกัดที่ยอมรับ: Basic Auth ส่งรหัสแบบ base64 (ไม่ใช่การเข้ารหัส)
+// ปลอดภัยได้เพราะเราบังคับ HTTPS อยู่แล้ว (redirect-to-https)
+//
+// function หนึ่ง behavior ผูกได้แค่ตัวเดียวต่อ event จึงต้องรวมงานเติม
+// index.html (แบบเดียวกับ rewrite-index.js) ไว้ในไฟล์นี้ด้วย
+
+function handler(event) {
+  var request = event.request;
+  var headers = request.headers;
+  var expected = "Basic ${auth_b64}";
+
+  if (!headers.authorization || headers.authorization.value !== expected) {
+    return {
+      statusCode: 401,
+      statusDescription: "Unauthorized",
+      headers: {
+        "www-authenticate": { value: 'Basic realm="CloudArch", charset="UTF-8"' },
+        "cache-control": { value: "no-store" }
+      }
+    };
+  }
+
+  var uri = request.uri;
+  if (uri.endsWith("/")) {
+    request.uri = uri + "index.html";
+  } else if (!uri.includes(".")) {
+    request.uri = uri + "/index.html";
+  }
+
+  return request;
+}

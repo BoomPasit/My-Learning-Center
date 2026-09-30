@@ -44,6 +44,29 @@ output "invalidate_command" {
 }
 
 # ============================================================
+# CloudArch (ล็อกด้วยรหัสผ่าน — อ่านได้คนเดียว)
+# ============================================================
+
+output "cloudarch_url" {
+  description = "URL บทเรียน CloudArch (เบราว์เซอร์จะถาม username/password)"
+  value       = "https://${aws_cloudfront_distribution.site.domain_name}/CloudArch/"
+}
+
+output "cloudarch_username" {
+  description = "username สำหรับ /CloudArch/"
+  value       = local.cloudarch_username
+}
+
+output "cloudarch_password" {
+  description = "password สำหรับ /CloudArch/ — ดูด้วย terraform output -raw cloudarch_password"
+  value       = random_password.cloudarch.result
+
+  # sensitive = true ทำให้ terraform plan/apply/output ไม่พิมพ์ค่าออกมาเอง
+  # ต้องขอดูตรง ๆ ด้วย -raw เท่านั้น (ค่ายังอยู่ใน tfstate แบบอ่านได้ — state ต้องไม่หลุด)
+  sensitive = true
+}
+
+# ============================================================
 # ค่าที่ต้องเอาไปกรอกใน GitHub
 # ============================================================
 
