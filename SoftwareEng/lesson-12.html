@@ -1,0 +1,3291 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 12: Software Testing — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="mk-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M1 1 L11 6 L1 11" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+    <marker id="mk-fill" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="var(--fg)" stroke="var(--fg)" stroke-width="1"/>
+    </marker>
+    <marker id="mk-tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M1 1 L13 7 L1 13 Z" fill="var(--card)" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+  </defs>
+</svg>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ Week 12 - Software Testing 2569-09-24 R14.pdf (47 หน้า)<br>
+    วิชา Software Engineering — หัวข้อ Software Testing (Backend Development)<br>
+    อ. ปรีดา เลิศพงศ์วิภูษณะ (plw@ku.ac.th)<br>
+    ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์<br>
+    สไลด์ลงวันที่ 24 กันยายน 2569 • อ้างอิงในสไลด์: Myers "The Art of Software Testing", Dijkstra, IEEE Standard 1012-1998, www.SoftwareTestingHelp.com
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 12: Software Testing<br>(การทดสอบซอฟต์แวร์)</h1>
+<p class="subtitle">ทดสอบไปเพื่อหา bug ตั้งแต่ unit, integration, validation จนถึง acceptance พร้อมวางแผนและประมาณเวลาการทดสอบ</p>
+<p class="srcline">สร้างจากสไลด์ Week 12 - Software Testing 2569-09-24 R14.pdf (47 หน้า) • วิชา Software Engineering • อ. ปรีดา เลิศพงศ์วิภูษณะ ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ • สไลด์ลงวันที่ 24 กันยายน 2569</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+<ul>
+  <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ" ด้านบน)</li>
+  <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> — กดตอบแล้วเฉลยทันที พร้อมเหตุผลของทุกตัวเลือก</li>
+  <li>กล่องสีม่วง (<em>extra</em>) = ตัวอย่างเปรียบเทียบหรือความรู้ที่เติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+  <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์ขัดกันเอง (บทนี้มี 1 จุด คือ Stub กับ Driver ในสไลด์ 15 เทียบกับสไลด์ 11) ส่วนกล่องสีเทา (<em>note</em>) = ข้อสังเกตที่สไลด์อ่านแล้วอาจสับสน</li>
+  <li>เลข "สไลด์ N" ในบทเรียน = ลำดับหน้าใน PDF (ตัวเลขท้ายสไลด์ตรงกับลำดับหน้าตลอดทั้งไฟล์)</li>
+  <li>ภาพ/แผนผังทุกรูปวาดใหม่จากสไลด์ (ไม่ได้แปะภาพต้นฉบับ) ส่วนภาพที่ระบุว่า "ภาพเสริมนอกสไลด์" เป็นภาพช่วยอธิบายที่เติมเอง</li>
+  <li>คำสะกดผิดเล็กน้อยในสไลด์ (เช่น "Test Drive Development" ที่น่าจะเป็น Test Driven Development, "Configuraion", "Intergration") แก้เป็นคำที่ถูกในบทเรียน</li>
+</ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+<ul>
+  <li>อธิบายได้ว่าทำไมการทดสอบจึงพิสูจน์ได้แค่ว่ามี bug และ test case แบบไหนถึงเรียกว่าดี</li>
+  <li>จำแนกระดับการทดสอบ (Unit, Integration, Validation, Acceptance) และอธิบาย Top-Down / Bottom-Up พร้อม Stub และ Driver ได้</li>
+  <li>แยก Verification กับ Validation และอ่าน V-Model ได้</li>
+  <li>ไล่ Entrance / Exit Criteria และขั้นตอน Formal Validation ได้</li>
+  <li>ประมาณจำนวน test case และเวลาพัฒนา/รันการทดสอบตามสูตรของสไลด์ได้</li>
+</ul>
+</div>
+
+<h2 id="s1"><span class="num">1.</span> หลักคิดเรื่องการทดสอบซอฟต์แวร์</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>อธิบายนิยามการทดสอบตามมุมของ Myers และ Dijkstra ได้</li>
+  <li>บอกได้ว่า test case แบบไหนถึงเรียกว่า "ดี" และทำไมผู้พัฒนาไม่ควรทดสอบโค้ดตัวเอง</li>
+  <li>ไล่แนวปฏิบัติที่ดี (Good Testing Practices) ได้ครบทั้งสามสไลด์</li>
+</ul>
+</div>
+
+<h3 id="s1-1">1.1 Myers และ Dijkstra มองการทดสอบอย่างไร (สไลด์ 2)</h3>
+<p>สไลด์เปิดบทด้วยคำพูดของนักคิดสองคนที่ตั้งต้นความเข้าใจเรื่อง testing — คนแรกบอกว่าทดสอบไปเพื่ออะไร คนที่สองบอกว่าทดสอบแล้วพิสูจน์อะไรไม่ได้</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ลองนึกถึงการตรวจเรียงความของตัวเอง — เราอ่านกี่รอบก็มักมองไม่เห็นคำผิดเพราะสมองเติมให้เองอัตโนมัติ ต้องให้เพื่อนช่วยอ่านถึงจะเจอ และต่อให้เพื่อนอ่านแล้วไม่เจอคำผิดสักคำ ก็ยังพูดไม่ได้เต็มปากว่ามัน "ไม่มีคำผิดเลย" — ตรงกับสองประเด็นด้านล่างพอดี</p>
+</div>
+<ul>
+  <li><strong>Myers</strong> (หนังสือ <em>The Art of Software Testing</em>) — การทดสอบคือ<u>กระบวนการใช้งานโปรแกรมโดยมีวัตถุประสงค์เพื่อค้นหาข้อผิดพลาด</u><ul><li><strong>แยก Development ออกจาก Testing</strong> — ผู้พัฒนา<u>ไม่ควร</u>เป็นผู้ทดสอบโค้ดของตนเอง</li><li><strong>Early Testing</strong> — การทดสอบต้องเริ่มตั้งแต่<u>ระยะแรกของการพัฒนา</u></li></ul></li>
+  <li><strong>Dijkstra</strong> — การทดสอบคือกระบวนการที่<u>ทำให้ข้อบกพร่องปรากฏให้เห็น</u><ul><li>แสดงข้อบกพร่องได้ แต่<u>ไม่สามารถแก้ไข</u>ข้อบกพร่องได้ และข้อบกพร่องจะ<u>ไม่มีวันหายไป (ถ้าไม่แก้ไข)</u></li><li>ประโยคเด็ดของ Dijkstra: <em>"Program testing can be used to show the presence of bugs, but never to show their absence."</em></li><li>แปลว่า: ทดสอบโปรแกรมแล้ว<strong>แสดงได้ว่ามี Bug</strong> แต่<strong>พิสูจน์ไม่ได้ว่าโปรแกรมไม่มี Bug เลย</strong> (สไลด์ขยายความในวงเล็บว่า การทดสอบไม่อยู่ในเงื่อนไขที่จะพบ Bug)</li></ul></li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Myers และ Dijkstra",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมหนึ่งทดสอบโปรแกรมครบทุก test case ที่เขียนไว้แล้วไม่พบ bug เลย ตามแนวคิดของ Dijkstra ในสไลด์ 2 ควรสรุปอย่างไร",
+      "options": [
+        {
+          "t": "ยืนยันได้เลยว่าโปรแกรมไม่มี bug เหลืออยู่ เพราะ test case ทุกข้อที่ทีมเขียนไว้ผ่านครบทั้งหมดโดยไม่มีข้อไหนล้มเหลว",
+          "why": "ผิด — Dijkstra บอกว่าการทดสอบพิสูจน์ได้เฉพาะว่ามี bug ไม่ใช่ว่าไม่มี bug"
+        },
+        {
+          "t": "สรุปได้เพียงว่า test case ชุดนี้ไม่พบ bug ซึ่งยังไม่ใช่การพิสูจน์ว่าโปรแกรมปราศจาก bug",
+          "why": "ถูก — testing แสดงการมีอยู่ของ bug ได้ แต่ไม่สามารถแสดงว่า bug ไม่มีอยู่"
+        },
+        {
+          "t": "แปลว่าผู้ทดสอบทำงานผิดพลาด เพราะ test ที่ดีต้องเจอ bug ทุกครั้ง",
+          "why": "ผิด — ไม่มีข้อกำหนดแบบนั้น การไม่เจอ bug ก็เป็นผลลัพธ์ได้ แต่ไม่ใช่หลักฐานว่าไม่มี bug"
+        },
+        {
+          "t": "แปลว่าควรหยุดทดสอบและส่งมอบทันที เพราะไม่มี bug ที่ปรากฏให้เห็นแล้ว",
+          "why": "ผิด — สไลด์ไม่ได้สรุปแบบนี้ แต่เตือนว่าการทดสอบมีขีดจำกัดในการพิสูจน์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 2 ผู้พัฒนาที่เขียนโค้ดเองควรเป็นผู้ทดสอบโค้ดนั้นด้วยตัวเอง เพราะรู้โค้ดดีที่สุด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — Myers ระบุให้แยก Development ออกจาก Testing ผู้พัฒนาไม่ควรทดสอบโค้ดของตนเอง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด สไลด์ 2 บอกให้แยกงานพัฒนาออกจากงานทดสอบ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดตรงกับสิ่งที่สไลด์ 2 กล่าวถึง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "การทดสอบต้องเริ่มตั้งแต่ระยะแรกของการพัฒนา (Early Testing)",
+          "why": "ถูก — เป็นประเด็นของ Myers"
+        },
+        {
+          "t": "การทดสอบที่ดีควรเริ่มหลังจากส่งมอบระบบให้ลูกค้าไปแล้วเท่านั้น",
+          "why": "ผิด — สไลด์ให้เริ่มตั้งแต่ระยะแรกของการพัฒนา"
+        },
+        {
+          "t": "การทดสอบช่วยให้ข้อบกพร่องปรากฏให้เห็นได้ แต่ไม่ได้แก้ข้อบกพร่องให้เอง",
+          "why": "ถูก — Dijkstra ระบุว่าแสดงได้แต่แก้ไขไม่ได้"
+        },
+        {
+          "t": "ข้อบกพร่องที่ถูกค้นพบแล้วจะหายไปเองแม้ไม่มีใครแก้ไข",
+          "why": "ผิด — สไลด์ระบุว่าข้อบกพร่องจะไม่มีวันหายไปถ้าไม่แก้ไข"
+        }
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 Test Case ที่ดีเป็นอย่างไร (สไลด์ 3)</h3>
+<p>คำว่า "ดี" ของ test case ไม่ได้แปลว่า<u>ผ่านง่าย</u> แต่แปลว่า<u>จับ bug ได้เก่ง</u> — ฟังดูกลับด้านนิดหน่อย แต่นี่คือหัวใจของสไลด์นี้</p>
+<ul>
+  <li><strong>Test Case ที่ดี</strong> คือกรณีทดสอบที่ทำให้<u>มีโอกาสสูงที่จะตรวจพบข้อบกพร่องที่ยังไม่ได้ค้นพบ</u> &mdash; หมายถึง <strong>Test ให้ผิด (Incorrect Condition)</strong></li>
+  <li><u>ไม่ใช่</u> test case ที่แสดงว่าโปรแกรมทำงานอย่างไรให้ถูกต้อง &mdash; นั่นคือ <strong>Test ให้ถูก (Correct Condition)</strong></li>
+  <li><u>เป็นไปไม่ได้</u>ที่จะทดสอบโปรแกรมที่คุณพัฒนาด้วยตัวคุณเอง &mdash; (ยกเว้น) คุณเป็นคนที่<strong>ละเอียดรอบคอบ ตรงไปตรงมา จ้องจับผิดตัวเองได้</strong></li>
+  <li>สิ่งที่จำเป็นของ<u>ทุก</u> test case คือ<strong>คำอธิบายผลลัพธ์ที่คาดหวังว่าจะได้รับโดยละเอียด</strong> (expected result)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างนอกสไลด์: ทำไม expected result ถึงจำเป็น</p>
+<p>ถ้าสั่งให้ "ลองกดปุ่มคำนวณดู" แล้วไม่ได้เขียนว่าควรได้ 25.50 บาท พอหน้าจอขึ้นเลข 25.05 ก็ไม่มีใครบอกได้ว่าผิดหรือถูก — test case ที่ไม่มีผลลัพธ์ที่คาดหวังจึงเป็นแค่การลองเล่น ไม่ใช่การทดสอบ</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: test case ที่ดี",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบาย test case ที่ \"ดี\" ตามสไลด์ 3 ได้ตรงที่สุด",
+      "options": [
+        {
+          "t": "test case ที่รันผ่านทุกครั้งเพื่อยืนยันว่าโปรแกรมทำงานตรงตามที่ออกแบบไว้ทุกประการ",
+          "why": "ผิด — นั่นคือ Test ให้ถูก (Correct Condition) ซึ่งสไลด์บอกว่าไม่ใช่ test case ที่ดี"
+        },
+        {
+          "t": "test case ที่ครอบคลุมเฉพาะกรณีที่ผู้ใช้ส่วนใหญ่ทำเป็นประจำทุกวัน",
+          "why": "ผิด — สไลด์ไม่ได้วัดความดีจากความถี่ของการใช้งาน"
+        },
+        {
+          "t": "test case ที่ออกแบบให้มีโอกาสสูงที่จะตรวจพบข้อบกพร่องที่ยังไม่เคยค้นพบมาก่อน",
+          "why": "ถูก — ตรงตามนิยามสไลด์ 3"
+        },
+        {
+          "t": "test case ที่เขียนสั้นที่สุดเพื่อให้รันได้เร็วและประหยัดเวลาทดสอบ",
+          "why": "ผิด — สไลด์ไม่ได้พูดถึงความสั้น และยังระบุว่าต้องอธิบายผลลัพธ์ที่คาดหวังโดยละเอียด"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 3 test case ที่ดีไม่จำเป็นต้องระบุผลลัพธ์ที่คาดหวัง ขอเพียงรันได้และไม่เกิด error ก็พอ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — สไลด์ 3 ระบุว่าทุก test case ต้องมีคำอธิบายผลลัพธ์ที่คาดหวังโดยละเอียด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด เพราะผลลัพธ์ที่คาดหวังเป็นสิ่งจำเป็นของ test case ทุกข้อ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "สไลด์ 3 บอกว่าการทดสอบโปรแกรมที่ตัวเองพัฒนา \"เป็นไปไม่ได้\" ยกเว้นกรณีใด",
+      "options": [
+        {
+          "t": "เมื่อโปรแกรมมีขนาดเล็กมากจนมีเพียงไม่กี่ฟังก์ชันและไม่มีการเรียกใช้งานระหว่างกันเลย",
+          "why": "ผิด — สไลด์ไม่ได้ยกเว้นตามขนาดโปรแกรม"
+        },
+        {
+          "t": "เมื่อผู้พัฒนาเป็นคนละเอียดรอบคอบ ตรงไปตรงมา และจ้องจับผิดตัวเองได้",
+          "why": "ถูก — เป็นข้อยกเว้นตามที่สไลด์ระบุ"
+        },
+        {
+          "t": "เมื่อมีเวลาทดสอบมากกว่าเวลาเขียนโค้ดอย่างน้อยสองเท่า",
+          "why": "ผิด — สไลด์ไม่ได้กำหนดสัดส่วนเวลา"
+        },
+        {
+          "t": "เมื่อใช้เครื่องมือทดสอบอัตโนมัติแทนการทดสอบด้วยมือทั้งหมด",
+          "why": "ผิด — สไลด์ไม่ได้พูดถึงเครื่องมืออัตโนมัติในประเด็นนี้"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 แนวปฏิบัติที่ดี (1): เขียน test case ให้ทำซ้ำได้ (สไลด์ 4)</h3>
+<p>สไลด์ 4 เป็นชุดคำแนะนำเรื่องวิธีเขียนและตรวจ test case — เน้นคำว่า <strong>ทำซ้ำได้</strong> กับ <strong>ละเอียด</strong></p>
+<ul>
+  <li><strong>หลีกเลี่ยง</strong>การทดสอบที่<u>ไม่สามารถทำให้เกิดซ้ำได้</u> หรือการทดสอบแบบ<u>ทันทีทันใด (Ad Hoc)</u></li>
+  <li><strong>เขียน Test Case</strong> ให้ละเอียดสำหรับเงื่อนไขการบันทึกข้อมูล (<strong>Test Scenario</strong>)<ul><li>ที่ทำให้ผล<u>ถูกต้อง</u> (Correct Condition) และ</li><li>ที่ทำให้ผล<u>ไม่ถูกต้อง</u> (Incorrect Condition)</li></ul></li>
+  <li><strong>ตรวจสอบผลการทดสอบของทุก Test Case</strong> ในการทดสอบแต่ละครั้งอย่างละเอียด</li>
+  <li>เมื่อ<u>จำนวนข้อบกพร่องที่ตรวจพบ</u>ของซอฟต์แวร์ที่ถูกทดสอบเพิ่มขึ้น &rarr; มีความเป็นไปได้ที่จะมี<u>ข้อบกพร่องที่ตรวจไม่พบ</u>เพิ่มขึ้นด้วยเช่นกัน</li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> สไลด์ 3 บอกให้ "Test ให้ผิด" แล้วสไลด์ 4 ให้เขียนทั้งถูกและผิด — ขัดกันไหม?</p>
+<ul>
+  <li>ไม่ขัดกัน — สไลด์ 3 พูดถึง<u>ลักษณะของ test case ที่ดี</u> (ที่จับ bug เก่ง คือแบบ Incorrect Condition)</li>
+  <li>สไลด์ 4 พูดถึง<u>การเขียน Test Scenario ให้ครอบคลุม</u> จึงต้องมีทั้งเงื่อนไขที่ให้ผลถูกและผลไม่ถูก</li>
+  <li>สไลด์ 24 มีทั้ง Positive Tests และ Negative Tests ในรายการชนิดการทดสอบอยู่แล้ว</li>
+</ul>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ข้อสังเกตเรื่อง bug เยอะ (นอกสไลด์)</p>
+<p>ข้อสุดท้ายฟังแล้วขัดความรู้สึก แต่ลองนึกถึงห้องที่มีขยะกองหนึ่งซึ่งเพิ่งเก็บไป 10 ชิ้น — ถ้าเจอขยะเยอะแปลว่าห้องนั้นสกปรกมาก ก็ควรสงสัยว่ามุมที่ยังไม่ได้ส่องเจอขยะอีกเช่นกัน นี่เป็นการเปรียบเทียบเพื่อเข้าใจเท่านั้น สไลด์ระบุเพียงว่าความเป็นไปได้ที่จะมี bug ซ่อนอยู่เพิ่มตามจำนวน bug ที่พบ</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: แนวปฏิบัติ (1)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีม QA ทดสอบหน้าชำระเงินด้วยการ \"ลองกดมั่ว ๆ\" และพบ error หนึ่งครั้งแต่กดซ้ำแล้วไม่เกิดอีก ตามสไลด์ 4 ปัญหาของวิธีนี้คืออะไร",
+      "options": [
+        {
+          "t": "เป็นการทดสอบแบบ Ad Hoc ที่ทำให้เกิดซ้ำไม่ได้ จึงตรวจสอบและแก้ไขได้ยาก",
+          "why": "ถูก — สไลด์ 4 ให้หลีกเลี่ยงการทดสอบที่ทำให้เกิดซ้ำไม่ได้หรือแบบทันทีทันใด"
+        },
+        {
+          "t": "ใช้เวลานานเกินไปเมื่อเทียบกับการเขียน test case ล่วงหน้าทั้งชุด",
+          "why": "ผิด — ปัญหาที่สไลด์ชี้คือทำซ้ำไม่ได้ ไม่ใช่เรื่องเวลา"
+        },
+        {
+          "t": "พบ error น้อยเกินไปจึงควรเพิ่มจำนวนผู้ทดสอบเป็นสองเท่า",
+          "why": "ผิด — สไลด์ไม่ได้ให้แก้ด้วยการเพิ่มจำนวนคน"
+        },
+        {
+          "t": "ไม่ได้ทดสอบกรณีที่ผลลัพธ์ถูกต้องเลย จึงต้องเพิ่ม Correct Condition ก่อน",
+          "why": "ผิด — ประเด็นของสไลด์ 4 ข้อนี้คือการทำซ้ำไม่ได้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นแนวปฏิบัติที่สไลด์ 4 แนะนำ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ทดสอบแบบทันทีทันใด (Ad Hoc) เพื่อให้พบ bug ได้เร็วที่สุด",
+          "why": "ผิด — สไลด์ให้หลีกเลี่ยงการทดสอบที่ทำให้เกิดซ้ำไม่ได้หรือแบบ Ad Hoc"
+        },
+        {
+          "t": "หลีกเลี่ยงการทดสอบที่ไม่สามารถทำให้เกิดซ้ำได้",
+          "why": "ถูก — สไลด์ระบุไว้"
+        },
+        {
+          "t": "เขียน test case สำหรับเงื่อนไขการบันทึกข้อมูลที่ทำให้ผลถูกต้อง (Correct Condition)",
+          "why": "ถูก — สไลด์ระบุไว้"
+        },
+        {
+          "t": "ตรวจสอบผลการทดสอบของทุก test case ในการทดสอบแต่ละครั้งอย่างละเอียด",
+          "why": "ถูก — สไลด์ระบุไว้"
+        },
+        {
+          "t": "เขียน test case สำหรับเงื่อนไขที่ทำให้ผลไม่ถูกต้อง (Incorrect Condition) ด้วย",
+          "why": "ถูก — สไลด์ระบุไว้"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 4 ถ้าพบข้อบกพร่องจำนวนมากในซอฟต์แวร์ที่ทดสอบ แสดงว่าข้อบกพร่องที่เหลืออยู่น่าจะน้อยลงมากแล้ว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — สไลด์บอกกลับกัน คือเมื่อพบมากขึ้น ความเป็นไปได้ที่จะมีที่ตรวจไม่พบก็เพิ่มขึ้นด้วย"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด สไลด์ 4 ระบุว่ายิ่งพบมาก ยิ่งมีโอกาสมีที่ยังตรวจไม่พบเพิ่มขึ้น"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-4">1.4 แนวปฏิบัติที่ดี (2): คนทดสอบ การออกแบบให้ทดสอบได้ (สไลด์ 5)</h3>
+<p>สไลด์ 5 พูดถึงสามเรื่องใหญ่: <strong>ใครควรเป็นคนทดสอบ</strong>, <strong>ออกแบบระบบให้ทดสอบง่าย</strong> และ<strong>ห้ามแก้โปรแกรมเพื่อให้ทดสอบง่าย</strong></p>
+<ul>
+  <li><strong>มอบหมายหน้าที่ทดสอบให้คนที่เหมาะสมที่สุด</strong> — คนที่:<ul><li>จ้องจับผิดในทุกกรณี / คิดไม่เหมือนคนปกติ / มองหาแง่มุมที่แตกต่างในการทดสอบ</li><li>ทำให้เกิดซ้ำได้ / มีข้อสันนิษฐานถึงต้นเหตุ / มีประสบการณ์ในการใช้งานมาก</li></ul></li>
+  <li><strong>ทำให้แน่ใจว่า "ความสามารถในการทดสอบได้" (testability) เป็นวัตถุประสงค์หลักในการออกแบบซอฟต์แวร์</strong> &mdash; <u>ไม่ออกแบบระบบที่ทดสอบได้ยากมาก หรือทดสอบไม่ได้เลย</u></li>
+  <li><strong>อย่าดัดแปลงหรือปรับแต่งโปรแกรมเพื่อให้ทดสอบง่ายขึ้น</strong> &mdash; ทดสอบ<u>ตามสภาพที่โปรแกรมมันเป็น</u></li>
+  <li><strong>การทดสอบระบบ</strong>เหมือนกิจกรรมอื่น ๆ ที่ต้องเริ่มด้วยการ<u>กำหนดวัตถุประสงค์ที่ชัดเจนในการทดสอบ</u></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> testability กับ "อย่าดัดแปลงโปรแกรม" ไม่ได้ขัดกัน (นอกสไลด์: การอ่านความตามบริบท)</p>
+<ul>
+  <li>ข้อหนึ่งพูดถึง<u>ตอนออกแบบ</u> — ต้องคิดเรื่องความสามารถในการทดสอบตั้งแต่แรก</li>
+  <li>อีกข้อพูดถึง<u>ตอนทดสอบ</u> — ห้ามไปแก้ตัวโปรแกรมที่จะส่งมอบเพื่อให้ผ่านง่ายขึ้น ให้ทดสอบตามสภาพจริง</li>
+  <li>สไลด์ไม่ได้อธิบายเพิ่ม การแยกสองมุมนี้เป็นการอ่านความตามบริบท</li>
+</ul>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: แนวปฏิบัติ (2)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมแก้โค้ดบางส่วนของระบบจริงให้ข้ามขั้นตอนตรวจสิทธิ์ เพื่อให้ผู้ทดสอบเทสต์ได้ง่ายขึ้น แล้วส่งมอบ ตามสไลด์ 5 การกระทำนี้เป็นอย่างไร",
+      "options": [
+        {
+          "t": "ยอมรับได้ เพราะ testability เป็นวัตถุประสงค์หลักในการออกแบบซอฟต์แวร์ ผู้ทดสอบจึงควรปรับระบบให้ทดสอบง่ายได้",
+          "why": "ผิด — testability เป็นเรื่องของการออกแบบ ไม่ได้ให้แก้ระบบที่จะส่งมอบเพื่อให้ทดสอบง่าย"
+        },
+        {
+          "t": "ยอมรับได้ถ้าแจ้งผู้ทดสอบล่วงหน้าและบันทึกไว้ในรายงานผลการทดสอบ",
+          "why": "ผิด — สไลด์ไม่ได้มีข้อยกเว้นแบบนี้"
+        },
+        {
+          "t": "ไม่ควร เพราะสไลด์ให้ทดสอบตามสภาพที่โปรแกรมมันเป็น ไม่ดัดแปลงเพื่อให้ทดสอบง่ายขึ้น",
+          "why": "ถูก — เป็นสิ่งที่สไลด์ 5 ห้ามไว้ตรง ๆ"
+        },
+        {
+          "t": "ยอมรับได้ถ้าการแก้ไขนั้นทำให้จำนวน test case ลดลงอย่างน้อยครึ่งหนึ่ง",
+          "why": "ผิด — สไลด์ไม่ได้ให้เหตุผลลักษณะนี้"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ลักษณะใดต่อไปนี้ตรงกับ \"คนที่เหมาะสมที่สุดในการทดสอบ\" ตามสไลด์ 5 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "จ้องจับผิดในทุกกรณีและคิดไม่เหมือนคนปกติ",
+          "why": "ถูก — สไลด์ระบุ"
+        },
+        {
+          "t": "ทำให้เกิดซ้ำได้และมีข้อสันนิษฐานถึงต้นเหตุ",
+          "why": "ถูก — สไลด์ระบุ"
+        },
+        {
+          "t": "เขียนโค้ดส่วนนั้นเองและรู้ทุกบรรทัดดีที่สุด",
+          "why": "ผิด — สไลด์ 2 และ 3 บอกว่าผู้พัฒนาไม่ควรทดสอบโค้ดของตนเอง"
+        },
+        {
+          "t": "มีประสบการณ์ในการใช้งานมาก",
+          "why": "ถูก — สไลด์ระบุ"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 1</p>
+<ul>
+  <li>Myers: testing = ใช้โปรแกรมเพื่อ<strong>ค้นหาข้อผิดพลาด</strong> แยก Dev ออกจาก Testing และเริ่มทดสอบตั้งแต่ระยะแรก</li>
+  <li>Dijkstra: testing <strong>แสดงว่ามี bug ได้ แต่พิสูจน์ไม่ได้ว่าไม่มี bug</strong></li>
+  <li>test case ที่ดี = มีโอกาสสูงพบ bug ที่ยังไม่พบ และทุก test case ต้องมี expected result ละเอียด</li>
+  <li>เลี่ยง Ad Hoc, เขียน Test Scenario ทั้ง Correct/Incorrect, ตรวจผลทุก case, ออกแบบให้ทดสอบได้ แต่ห้ามดัดแปลงโปรแกรมให้ทดสอบง่าย</li>
+</ul>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> ระดับของการทดสอบ (Levels of Testing)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>เรียงระดับการทดสอบทั้ง 4 ระดับ และบอกได้ว่า Regression, Alpha, Beta อยู่ใต้ Validation</li>
+  <li>อธิบายขั้นตอนของ Regression Test และอ่านภาพ V1-V4 ได้</li>
+  <li>ไล่สิ่งที่ Unit Testing ต้องตรวจทั้ง 6 อย่าง</li>
+</ul>
+</div>
+
+<h3 id="s2-1">2.1 ระดับของการทดสอบและ Regression Test (สไลด์ 6-7)</h3>
+<p>การทดสอบไม่ได้ทำทีเดียวจบ แต่ไล่ตั้งแต่ชิ้นเล็กสุดไปถึงมือลูกค้า — สไลด์แบ่งเป็นระดับดังนี้</p>
+<ul>
+  <li><strong>Unit Testing</strong> (การทดสอบในแต่ละส่วน/หน่วย/โมดูล)</li>
+  <li><strong>Integration Testing</strong> (การทดสอบในการเชื่อมโยงระหว่างระบบ)</li>
+  <li><strong>Validation Testing</strong> (การทดสอบการตรวจสอบ)<ul><li><strong>Regression Testing</strong> (การทดสอบส่วนเดิมหรือเกี่ยวข้องซ้ำ)</li><li><strong>Alpha Testing</strong> (การทดสอบอัลฟ่า)</li><li><strong>Beta Testing</strong> (การทดสอบเบต้า)</li></ul></li>
+  <li><strong>Acceptance Testing</strong> (การทดสอบการยอมรับ)</li>
+</ul>
+<p>สองภาพที่สไลด์ 6 และ 7 ใส่มาคือ <strong>Regression Test</strong> — ภาพแรกบอกว่า "เก่าก็ต้องทดสอบซ้ำเมื่อเพิ่มของใหม่" ภาพที่สองบอกว่า "ขั้นตอนเป็นอย่างไร"</p>
+<figure>
+<svg viewBox="0 0 560 340" width="560" role="img" aria-labelledby="t-regpyr">
+<title id="t-regpyr">แผนภาพ regression testing: ในแต่ละเวอร์ชัน V1-V4 ฟีเจอร์ใหม่ถูกทดสอบ และฟีเจอร์เก่าถูกทดสอบซ้ำ</title>
+<g font-family="inherit">
+<path d="M70 310 L70 40" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M70 310 L440 310" fill="none" stroke="var(--fg)" stroke-width="1.4" marker-end="url(#mk-open)"/>
+<path d="M64 248 L76 248" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<text x="58" y="252" text-anchor="end" font-size="10.5" fill="var(--fg)">20 days</text>
+<path d="M64 184 L76 184" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<text x="58" y="188" text-anchor="end" font-size="10.5" fill="var(--fg)">40 days</text>
+<path d="M64 120 L76 120" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<text x="58" y="124" text-anchor="end" font-size="10.5" fill="var(--fg)">60 days</text>
+<text x="130" y="328" text-anchor="middle" font-size="11.5" fill="var(--fg)">V1</text>
+<text x="210" y="328" text-anchor="middle" font-size="11.5" fill="var(--fg)">V2</text>
+<text x="290" y="328" text-anchor="middle" font-size="11.5" fill="var(--fg)">V3</text>
+<text x="370" y="328" text-anchor="middle" font-size="11.5" fill="var(--fg)">V4</text>
+<rect x="105" y="248" width="50" height="50" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/>
+<text x="130" y="278" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F1</text>
+<rect x="185" y="248" width="50" height="50" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/>
+<text x="210" y="278" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F2</text>
+<rect x="185" y="184" width="50" height="50" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/>
+<text x="210" y="214" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F1</text>
+<rect x="265" y="248" width="50" height="50" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/>
+<text x="290" y="278" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F3</text>
+<rect x="265" y="184" width="50" height="50" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/>
+<text x="290" y="214" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F2</text>
+<rect x="265" y="120" width="50" height="50" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/>
+<text x="290" y="150" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F1</text>
+<rect x="345" y="248" width="50" height="50" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.5"/>
+<text x="370" y="278" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F4</text>
+<rect x="345" y="184" width="50" height="50" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/>
+<text x="370" y="214" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F3</text>
+<rect x="345" y="120" width="50" height="50" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/>
+<text x="370" y="150" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F2</text>
+<rect x="345" y="56" width="50" height="50" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/>
+<text x="370" y="86" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">F1</text>
+<path d="M155 250 L185 232" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M235 250 L265 232" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M235 186 L265 168" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M315 250 L345 232" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M315 186 L345 168" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M315 122 L345 104" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M410 248 H418 V300 H410" fill="none" stroke="var(--fg)" stroke-width="1.4"/>
+<text x="488" y="266.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">New Features</text><text x="488" y="281.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+<path d="M410 56 H418 V236 H410" fill="none" stroke="var(--fg)" stroke-width="1.4"/>
+<text x="470" y="142.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Regression</text><text x="470" y="157.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพในสไลด์ 6, 7 และ 13 — แถวล่างสีฟ้า (V1: F1, V2: F2, V3: F3, V4: F4) คือ New Features Testing ส่วนกล่องสีเขียวด้านบนคือฟีเจอร์เดิมที่ถูกทดสอบซ้ำ (Regression Testing) ลูกศรชี้จากกล่องเดิมไปยังเวอร์ชันถัดไป แกนตั้งมีเส้นบอก 20,
+40, 60 days ตามภาพต้นฉบับ
+</figcaption>
+</figure>
+<p>อ่านภาพ: ในเวอร์ชัน V1 มีแค่ F1 (ทดสอบฟีเจอร์ใหม่) พอถึง V2 มี F2 เป็นของใหม่ ส่วน F1 เป็นของเดิมที่ต้องทดสอบซ้ำ ไปเรื่อย ๆ จน V4 มีของใหม่ F4 และต้องทดสอบซ้ำ F1, F2, F3 — <strong>ยิ่งเวอร์ชันสูง ภาระ regression ยิ่งสะสมเพิ่ม</strong></p>
+<figure>
+<svg viewBox="0 0 600 412" width="600" role="img" aria-labelledby="t-regflow">
+<title id="t-regflow">ขั้นตอน regression test: ระบุบั๊ก แก้ไขโค้ด แล้วเลือกและรัน test case</title>
+<g font-family="inherit">
+<text x="30" y="14" text-anchor="start" font-size="12" fill="var(--ok)" font-weight="bold" font-style="italic">Identification of Bugs</text>
+<rect x="20" y="22" width="560" height="84" fill="none" stroke="var(--fg)" stroke-width="1.4"/>
+<rect x="50" y="38" width="130" height="52" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="115" y="68" text-anchor="middle" font-size="11.5" fill="var(--fg)">Program failure</text>
+<rect x="235" y="38" width="130" height="52" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="300" y="68" text-anchor="middle" font-size="11.5" fill="var(--fg)">Debugging</text>
+<rect x="420" y="38" width="130" height="52" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="485" y="60.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Identification of</text><text x="485" y="75.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">bugs</text>
+<path d="M180 64 L235 64" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M365 64 L420 64" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<text x="316" y="142" text-anchor="start" font-size="12" fill="var(--ok)" font-weight="bold" font-style="italic">Modification</text>
+<rect x="190" y="150" width="220" height="76" fill="none" stroke="var(--fg)" stroke-width="1.4"/>
+<rect x="205" y="161" width="190" height="54" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="300" y="178.1" text-anchor="middle" font-size="11" fill="var(--fg)">Modification</text><text x="300" y="191.8" text-anchor="middle" font-size="11" fill="var(--fg)">of source code</text><text x="300" y="205.6" text-anchor="middle" font-size="11" fill="var(--fg)">to make it bug free</text>
+<path d="M485 106 L485 124 L300 124 L300 148" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<text x="30" y="258" text-anchor="start" font-size="12" fill="var(--ok)" font-weight="bold" font-style="italic">Selection &amp; Execution of Test Cases</text>
+<rect x="20" y="266" width="560" height="102" fill="none" stroke="var(--fg)" stroke-width="1.4"/>
+<rect x="30" y="274" width="170" height="86" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="3"/>
+<text x="115" y="300.2" text-anchor="middle" font-size="11" fill="var(--fg)">Select the existing test</text><text x="115" y="314" text-anchor="middle" font-size="11" fill="var(--fg)">cases covering the</text><text x="115" y="327.7" text-anchor="middle" font-size="11" fill="var(--fg)">modified and affected</text><text x="115" y="341.5" text-anchor="middle" font-size="11" fill="var(--fg)">parts of the code</text>
+<rect x="225" y="284" width="150" height="66" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="300" y="307.1" text-anchor="middle" font-size="11" fill="var(--fg)">Generate new test</text><text x="300" y="320.9" text-anchor="middle" font-size="11" fill="var(--fg)">cases</text><text x="300" y="334.6" text-anchor="middle" font-size="11" fill="var(--fg)">if required</text>
+<rect x="410" y="284" width="150" height="66" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="485" y="307.1" text-anchor="middle" font-size="11" fill="var(--fg)">Execute test cases to</text><text x="485" y="320.9" text-anchor="middle" font-size="11" fill="var(--fg)">perform regression</text><text x="485" y="334.6" text-anchor="middle" font-size="11" fill="var(--fg)">testing</text>
+<path d="M200 317 L225 317" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M375 317 L410 317" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M300 226 L300 240 L8 240 L8 317 L28 317" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<rect x="30" y="378" width="140" height="26" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/>
+<text x="100" y="396" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">Regression Test</text>
+<path d="M100 378 L100 362" stroke="var(--accent)" stroke-width="1.6" fill="none"/>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพในสไลด์ 6 และ 7 — เริ่มจาก Program failure → Debugging → Identification of bugs แล้วไปที่ Modification of source code to make it bug free จากนั้นเข้าสู่ Selection &amp; Execution of Test Cases (เลือก test case เดิม →
+สร้างใหม่ถ้าจำเป็น → รัน) กรอบหนาและป้าย Regression Test ชี้ไปที่ขั้นเลือก test case เดิมเหมือนสไลด์ 6
+</figcaption>
+</figure>
+<ol>
+  <li><strong>Identification of Bugs</strong> — Program failure &rarr; Debugging &rarr; Identification of bugs</li>
+  <li><strong>Modification</strong> — แก้ไข source code เพื่อให้ปลอดบั๊ก (Modification of source code to make it bug free)</li>
+  <li><strong>Selection &amp; Execution of Test Cases</strong> — เลือก test case เดิมที่ครอบคลุมส่วนที่แก้ไขและส่วนที่ได้รับผลกระทบ &rarr; สร้าง test case ใหม่ถ้าจำเป็น &rarr; รัน test case เพื่อทำ regression testing</li>
+</ol>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ร้านอาหารเพิ่มเมนูใหม่หนึ่งจาน แต่เปลี่ยนซอสกลางที่ทุกเมนูใช้ร่วมกัน — เชฟต้องชิมเมนูใหม่ <em>และ</em> ชิมเมนูเก่าที่ใช้ซอสนั้นด้วยว่ารสไม่เพี้ยน นั่นคือแนวคิดเดียวกับ regression (analogy นี้เป็นของเสริม ขอบเขตจำกัดแค่การเข้าใจว่าทำไมต้องทดสอบของเก่าซ้ำ)</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ระดับของการทดสอบและ Regression",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมแก้ bug ใน module คำนวณราคา แล้วรัน test case เก่าที่เกี่ยวกับ module นั้นและส่วนที่ได้รับผลกระทบซ้ำ ตามสไลด์ 6-7 กิจกรรมนี้คืออะไร",
+      "options": [
+        {
+          "t": "Alpha Testing (ให้ลูกค้าหรือผู้ใช้งานกลุ่มย่อยเข้ามาร่วมทดสอบ)",
+          "why": "ผิด — Alpha เป็นการทดสอบที่ให้ลูกค้าหรือผู้ใช้กลุ่มย่อยมาร่วม ไม่ใช่การเลือก test case เดิมมารันซ้ำ"
+        },
+        {
+          "t": "Beta Testing (ทดสอบกับผู้ใช้จริงกลุ่มย่อยก่อนปล่อยใช้งาน)",
+          "why": "ผิด — Beta เป็นการทดสอบกับผู้ใช้จริงกลุ่มย่อย ไม่ใช่การรัน test case เดิมซ้ำหลังแก้ไข"
+        },
+        {
+          "t": "Unit Testing (ทดสอบทีละหน่วยหรือโมดูลแยกจากกัน)",
+          "why": "ผิด — Unit Testing คือการทดสอบรายส่วน/โมดูลทีละหน่วย ไม่ได้เน้นการรันของเก่าซ้ำหลังแก้ bug"
+        },
+        {
+          "t": "Regression Testing (รัน test case เดิมซ้ำหลังมีการแก้ไข)",
+          "why": "ถูก — เลือก test case เดิมที่ครอบคลุมส่วนที่แก้ไขและส่วนที่ได้รับผลกระทบมารันซ้ำ"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดอยู่ภายใต้ Validation Testing ตามรายการในสไลด์ 6 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Acceptance Testing",
+          "why": "ผิด — Acceptance เป็นระดับที่แยกออกมา อยู่ระดับเดียวกับ Validation ในรายการ"
+        },
+        {
+          "t": "Regression Testing",
+          "why": "ถูก — อยู่ใต้ Validation ในสไลด์"
+        },
+        {
+          "t": "Alpha Testing",
+          "why": "ถูก — อยู่ใต้ Validation ในสไลด์"
+        },
+        {
+          "t": "Unit Testing",
+          "why": "ผิด — Unit Testing เป็นระดับแรกที่แยกต่างหาก"
+        },
+        {
+          "t": "Beta Testing",
+          "why": "ถูก — อยู่ใต้ Validation ในสไลด์"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "type": "num",
+      "q": "ในภาพ regression pyramid (V1-V4) ของสไลด์ 6/7 มีกล่องสีเขียว (ฟีเจอร์เก่าที่ถูกทดสอบซ้ำ) รวมทั้งภาพกี่กล่อง",
+      "answer": 6,
+      "tol": 0,
+      "unit": "กล่อง",
+      "explain": "V2 มีเขียว 1 (F1), V3 มี 2 (F1, F2), V4 มี 3 (F1, F2, F3) รวม 1 + 2 + 3 = 6 กล่อง ส่วน V1 ไม่มีเพราะยังไม่มีของเก่า",
+      "wrongHint": "ถ้าตอบ 10 คือนับกล่องสีฟ้า (ฟีเจอร์ใหม่ 4 กล่อง) รวมเข้าไปด้วย ต้องนับเฉพาะสีเขียว"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 Unit Testing ตรวจอะไรบ้าง (สไลด์ 8)</h3>
+<p>Unit Testing คือการทดสอบ<strong>ทีละหน่วย/โมดูล</strong> สไลด์ 8 ลิสต์สิ่งที่ต้องตรวจไว้ 6 อย่าง</p>
+<ul>
+  <li><strong>Algorithms and logic</strong></li>
+  <li><strong>Data Structures</strong> (global and local)</li>
+  <li><strong>Interfaces</strong></li>
+  <li><strong>Independent Paths</strong></li>
+  <li><strong>Boundary Conditions</strong></li>
+  <li><strong>Error Handling</strong></li>
+</ul>
+<p>สไลด์ 11 ยังวาดรายการคล้ายกันไว้ข้าง test cases ว่า Interface, Local data structures, Boundary conditions, Independent paths และ Error handling paths (ดูในหัวข้อ 3.2)</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างความหมายแบบสั้น (นอกสไลด์)</p>
+<div class="tablewrap"><table>
+<caption>ตัวอย่างความหมายของแต่ละหัวข้อ (เติมเอง ไม่ได้อยู่ในสไลด์)</caption>
+<thead><tr><th>หัวข้อ</th><th>ตัวอย่างสิ่งที่ตรวจ</th></tr></thead>
+<tbody>
+<tr><td>Algorithms and logic</td><td>สูตร/เงื่อนไขในฟังก์ชันให้ผลถูกต้องไหม เช่นคำนวณเกรดจากคะแนน</td></tr>
+<tr><td>Data Structures</td><td>ข้อมูลภายในโมดูลและตัวแปรส่วนกลางถูกอ่าน/เขียนถูกต้องไหม</td></tr>
+<tr><td>Interfaces</td><td>ค่าที่ส่งเข้า/คืนออกจากฟังก์ชัน ตรงชนิดและลำดับที่ตกลงกันไหม</td></tr>
+<tr><td>Independent Paths</td><td>ทางเลือกของโค้ด (เช่น if/else) แต่ละเส้นทางถูกรันอย่างน้อยครั้งหนึ่งไหม</td></tr>
+<tr><td>Boundary Conditions</td><td>ค่าตรงขอบ เช่นคะแนน 0, 100 และเลขที่เกินขอบอย่าง 101</td></tr>
+<tr><td>Error Handling</td><td>เมื่อรับค่าผิดหรือเกิดข้อผิดพลาด โมดูลจัดการอย่างเหมาะสมไหม</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Unit Testing",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดอยู่ในรายการที่ Unit Testing ตรวจตามสไลด์ 8 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Response Time ของระบบ Real-Time ทั้งระบบ",
+          "why": "ผิด — สไลด์ 10 ระบุว่า Unit Test ตรวจปัญหานี้ไม่พบ"
+        },
+        {
+          "t": "Independent Paths",
+          "why": "ถูก — อยู่ในรายการสไลด์ 8"
+        },
+        {
+          "t": "Resource Contention ระหว่างโมดูล",
+          "why": "ผิด — สไลด์ 10 ระบุว่า Unit Test ตรวจไม่พบ"
+        },
+        {
+          "t": "Boundary Conditions",
+          "why": "ถูก — อยู่ในรายการสไลด์ 8"
+        },
+        {
+          "t": "Error Handling",
+          "why": "ถูก — อยู่ในรายการสไลด์ 8"
+        }
+      ],
+      "correct": [
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ฟังก์ชันรับคะแนนตั้งแต่ 0 ถึง 100 ผู้ทดสอบลองส่ง 0, 100 และ 101 เข้าไป การทดสอบนี้ตรงกับหัวข้อใดของสไลด์ 8 มากที่สุด",
+      "options": [
+        {
+          "t": "Data Structures (โครงสร้างข้อมูลภายในโมดูล)",
+          "why": "ผิด — ไม่ได้เน้นโครงสร้างข้อมูลภายใน"
+        },
+        {
+          "t": "Interfaces (ค่าที่ส่งเข้าและคืนออกจากฟังก์ชัน)",
+          "why": "ผิด — ไม่ได้เน้นชนิด/ลำดับของค่าที่ส่ง"
+        },
+        {
+          "t": "Independent Paths (เส้นทางการทำงานของโค้ด)",
+          "why": "ผิด — ไม่ได้นับเส้นทางของโค้ด"
+        },
+        {
+          "t": "Boundary Conditions (ค่าบนและเลยขอบของช่วง)",
+          "why": "ถูก — ทดสอบค่าตรงและเลยขอบของช่วงที่กำหนด"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Unit Testing ตามสไลด์ 8 มุ่งตรวจโมดูลทีละส่วน จึงเพียงพอที่จะตรวจพบปัญหาที่เกิดจากการเชื่อมโยงระหว่างโมดูลได้ทั้งหมด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — สไลด์ 10 ระบุว่า Unit Test ตรวจพบปัญหาจากการเชื่อมโยงระหว่างระบบไม่ได้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด จึงต้องมี Integration Testing เพิ่ม"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 2</p>
+<ul>
+  <li>ระดับ: Unit &rarr; Integration &rarr; Validation (Regression, Alpha, Beta) &rarr; Acceptance</li>
+  <li>Regression: แก้ bug แล้วเลือก test case เดิมที่ครอบคลุมส่วนที่แก้และส่วนที่ได้รับผลกระทบ + สร้างใหม่ถ้าจำเป็น แล้วรันซ้ำ</li>
+  <li>Unit Testing ตรวจ 6 อย่าง: Algorithms/logic, Data Structures, Interfaces, Independent Paths, Boundary Conditions, Error Handling</li>
+</ul>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> Integration Testing: Top-Down และ Bottom-Up</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>อธิบายว่าทำไม Unit Test อย่างเดียวถึงไม่พอ และต้องมี Integration Testing</li>
+  <li>แยก Driver กับ Stub ได้ และเล่าลำดับการรวมโมดูลแบบ Top-Down / Bottom-Up ได้</li>
+  <li>ไล่ปัญหาของแต่ละวิธีได้ครบตามสไลด์</li>
+</ul>
+</div>
+
+<h3 id="s3-1">3.1 ทำไมต้องมี Integration Testing (สไลด์ 9-10)</h3>
+<p>โมดูลแต่ละตัวผ่าน Unit Test หมดแล้ว แต่พอเอามาต่อกันระบบกลับพัง — เคยเจอไหม? สไลด์ 9-10 อธิบายว่าทำไมถึงเป็นแบบนั้น</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>นึกถึงวงดนตรีที่ซ้อมเดี่ยวกันมาจนเป๊ะทุกคน แต่พอเล่นรวมวงจังหวะกลับไม่ตรงกัน — ปัญหาไม่ได้อยู่ที่ใครเล่นผิด แต่อยู่ที่ <em>ตอนต่อกัน</em> ซึ่งซ้อมเดี่ยวไม่มีทางเจอ</p>
+</div>
+<ul>
+  <li>ในแต่ละโมดูลอาจมีข้อบกพร่องที่<u>เป็นผลเสียหรือผลกระทบต่ออีกโมดูล</u></li>
+  <li>เมื่อนำโมดูลมารวมกัน <u>ฟังก์ชันย่อยของแต่ละโมดูลอาจทำให้ฟังก์ชันหลัก (รวม) ที่ต้องการทำงานไม่ได้</u>ตามต้องการ</li>
+  <li>การทดสอบการคำนวณของแต่ละรายการที่<u>ไม่ละเอียดครบถ้วน แต่ยอมรับผลไปแล้ว</u> อาจถูกนำผลไปใช้และขยายผลจนถึงระดับที่<strong>ไม่อาจยอมรับการทำงานได้</strong></li>
+</ul>
+<p>สไลด์ 10 เสริมว่า Unit Test <strong>ตรวจไม่พบ</strong>สามอย่างนี้:</p>
+<ul>
+  <li>ข้อผิดพลาดหรือปัญหาที่เกิดจาก<u>การเชื่อมโยงระหว่างระบบ</u></li>
+  <li><strong>ปัญหาความเร็วในการตอบสนอง (Response Time)</strong> ในระบบเวลาจริง (Real-Time Systems)</li>
+  <li><strong>ปัญหาความขัดแย้งจากการแย่งชิงทรัพยากร (Resource Contention)</strong></li>
+</ul>
+<p>ส่วนภาพ <em>Types of White Box Testing</em> ที่แปะมากับสไลด์ 9 แสดงว่า Unit testing และ Integration testing ต่างเป็นชนิดย่อยของ white box testing:</p>
+<figure>
+<svg viewBox="0 0 840 300" width="840" role="img" aria-labelledby="t-whitebox">
+<title id="t-whitebox">Types of White Box Testing: Unit testing และ Integration testing พร้อมชนิดย่อย</title>
+<g font-family="inherit">
+<rect x="375" y="10" width="130" height="40" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="440" y="26.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">White box</text><text x="440" y="41.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">testing</text>
+<rect x="220" y="80" width="120" height="40" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/><text x="280" y="104" text-anchor="middle" font-size="11.5" fill="var(--fg)">Unit testing</text>
+<rect x="540" y="80" width="120" height="40" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/><text x="600" y="96.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Integration</text><text x="600" y="111.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">testing</text>
+<path d="M440 50 L440 65 L280 65 L280 80" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M440 65 L600 65 L600 80" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="107" y="155" width="106" height="40" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="160" y="171.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Execution</text><text x="160" y="186.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">testing</text>
+<rect x="227" y="155" width="106" height="40" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="280" y="171.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Operations</text><text x="280" y="186.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">testing</text>
+<rect x="347" y="155" width="106" height="40" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="400" y="171.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Mutation</text><text x="400" y="186.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">testing</text>
+<path d="M280 120 L280 140 L160 140 L160 155" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M280 140 L280 155" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M280 140 L400 140 L400 155" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="467" y="155" width="106" height="40" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="520" y="171.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Top Down</text><text x="520" y="186.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Approach</text>
+<rect x="587" y="155" width="106" height="40" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="640" y="171.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Bottom Up</text><text x="640" y="186.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Approach</text>
+<rect x="707" y="155" width="106" height="40" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="760" y="171.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Hybrid</text><text x="760" y="186.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Approach</text>
+<path d="M600 120 L600 140 L520 140 L520 155" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M600 140 L640 140 L640 155" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M640 140 L760 140 L760 155" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="7" y="240" width="106" height="40" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.4"/><text x="60" y="256.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Statement</text><text x="60" y="271.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Coverage</text>
+<rect x="127" y="240" width="106" height="40" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.4"/><text x="180" y="256.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Branch</text><text x="180" y="271.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Coverage</text>
+<rect x="247" y="240" width="106" height="40" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.4"/><text x="300" y="256.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Path</text><text x="300" y="271.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Coverage</text>
+<path d="M160 195 L160 218 L60 218 L60 240" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M160 218 L180 218 L180 240" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M160 218 L300 218 L300 240" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพ Types of White Box Testing ในสไลด์ 9 (ต้นฉบับเครดิต www.SoftwareTestingHelp.com) — White box testing แตกเป็น Unit testing (Execution testing, Operations testing, Mutation testing) และ Integration testing (Top Down, Bottom Up,
+Hybrid Approach) ส่วน Execution testing แตกต่อเป็น Statement Coverage, Branch Coverage, Path Coverage
+</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านต่อ: ศัพท์ในภาพที่สไลด์ไม่ได้อธิบาย (นอกสไลด์)</p>
+<ul>
+  <li><strong>Statement / Branch / Path Coverage</strong> — วัดว่าชุดทดสอบรันโค้ดครอบคลุมทุกคำสั่ง / ทุกทางแยก / ทุกเส้นทางแค่ไหน</li>
+  <li><strong>Mutation testing</strong> — จงใจแก้โค้ดให้ผิดเล็กน้อยแล้วดูว่า test จับความผิดนั้นได้ไหม</li>
+  <li><strong>Hybrid Approach</strong> — ภาพมีเฉพาะชื่อ สไลด์ไม่ได้อธิบาย โดยทั่วไปหมายถึงการผสม Top-Down กับ Bottom-Up</li>
+</ul>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ทำไมต้อง Integration Test",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทุกโมดูลผ่าน Unit Test แล้ว แต่พอรวมระบบ ฟังก์ชันหลักทำงานผิด ตามสไลด์ 9 เหตุผลที่เป็นไปได้คืออะไร",
+      "options": [
+        {
+          "t": "ฟังก์ชันย่อยของแต่ละโมดูลอาจทำให้ฟังก์ชันหลักที่รวมกันไม่ทำงานตามต้องการ แม้โมดูลเดี่ยว ๆ จะผ่าน",
+          "why": "ถูก — เป็นประเด็นหลักของสไลด์ 9"
+        },
+        {
+          "t": "Unit Test ทุกครั้งผ่านเพราะ test case ถูกเขียนง่ายเกินไป จึงไม่ได้ทดสอบอะไรเลยในทางปฏิบัติและไม่ควรเชื่อผลนั้น",
+          "why": "ผิด — สไลด์ไม่ได้ตำหนิ test case แต่ชี้ว่าปัญหาเกิดตอนเชื่อมโมดูล"
+        },
+        {
+          "t": "การรวมโมดูลทำให้ซอร์สโค้ดของทุกโมดูลถูกเขียนทับด้วยเวอร์ชันใหม่",
+          "why": "ผิด — สไลด์ไม่ได้พูดถึงเรื่องนี้"
+        },
+        {
+          "t": "ระบบที่ผ่าน Unit Test แล้วจะไม่มีทางผิดพลาดอีก ถ้ามีผิดแสดงว่า test ผิด",
+          "why": "ผิด — ตรงข้ามกับสไลด์ 9 และ 10"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ปัญหาใดที่สไลด์ 10 ระบุว่า Unit Test ตรวจไม่พบ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ความถูกต้องของ algorithm ภายในโมดูลเดียว",
+          "why": "ผิด — เป็นสิ่งที่ Unit Test ตรวจได้ ไม่อยู่ในรายการที่สไลด์ 10 ว่าตรวจไม่พบ"
+        },
+        {
+          "t": "Response Time ในระบบ Real-Time",
+          "why": "ถูก — สไลด์ 10 ระบุ"
+        },
+        {
+          "t": "ปัญหาจากการเชื่อมโยงระหว่างระบบ",
+          "why": "ถูก — สไลด์ 10 ระบุ"
+        },
+        {
+          "t": "ตัวแปรภายในฟังก์ชันที่คำนวณผิด",
+          "why": "ผิด — ปัญหาภายในโมดูลเป็นสิ่งที่ Unit Test ตรวจได้"
+        }
+      ],
+      "correct": [
+        1,
+        2
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 9 ผลการคำนวณที่ทดสอบไม่ละเอียดแต่ถูกยอมรับไปแล้ว อาจถูกนำไปใช้ต่อและขยายผลจนยอมรับไม่ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — เป็นหนึ่งในเหตุผลที่สไลด์ 9 ยกมา"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิดข้อความนี้ — สไลด์ 9 ระบุไว้ตรง ๆ ว่าอาจถูกขยายผลจนยอมรับไม่ได้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 Top-Down Integration, Stub และ Driver (สไลด์ 11-13)</h3>
+<p>Top-Down คือรวมจาก<strong>โมดูลบนสุดลงมา</strong> แต่ตอนที่โมดูลล่างยังเขียนไม่เสร็จ เราก็ต้องมีของมาแทนที่ก่อน — นี่คือบทบาทของ Stub กับ Driver</p>
+<ul>
+  <li><strong>โมดูลควบคุมหลัก (Main Control Module)</strong> ถูกใช้เป็น<strong>ตัวขับเคลื่อน (Driver)</strong></li>
+  <li><strong>โมดูลจำลอง (Stub)</strong> ถูกใช้เป็นตัวแทนของทุก ๆ โมดูลที่อยู่ภายใต้โมดูลหลัก <u>เมื่อโมดูลระดับล่างยังพัฒนาไม่เสร็จ</u></li>
+</ul>
+<figure>
+<svg viewBox="0 0 800 305" width="800" role="img" aria-labelledby="t-stubdriver">
+<title id="t-stubdriver">Driver, module ที่ถูกทดสอบ, Stub และ test case: ภาพเดียวกันสองแบบจากสไลด์</title>
+<g font-family="inherit">
+<rect x="82" y="17" width="96" height="34" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="130" y="38.2" text-anchor="middle" font-size="12" fill="var(--fg)">Driver</text>
+<rect x="55" y="94" width="110" height="36" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="110" y="116.2" text-anchor="middle" font-size="12" fill="var(--fg)">Module</text>
+<rect x="8" y="184" width="84" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/><text x="50" y="204.2" text-anchor="middle" font-size="12" fill="var(--fg)">Stub</text>
+<rect x="128" y="184" width="84" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/><text x="170" y="204.2" text-anchor="middle" font-size="12" fill="var(--fg)">Stub</text>
+<path d="M125 52 L115 92" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M95 130 L60 182" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M125 130 L160 182" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<rect x="294" y="90" width="96" height="64" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="286" y="98" width="96" height="64" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="278" y="106" width="96" height="64" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="270" y="114" width="96" height="64" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3"/>
+<text x="318" y="142" text-anchor="middle" font-size="12" fill="var(--fg)">Test</text>
+<text x="318" y="158" text-anchor="middle" font-size="12" fill="var(--fg)">Cases</text>
+<path d="M318 90 L318 34 L180 34" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<text x="120" y="262" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">Fig. - Stub &amp; Driver</text>
+<rect x="485" y="22" width="110" height="36" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="540" y="44.2" text-anchor="middle" font-size="12" fill="var(--fg)">Driver</text>
+<rect x="445" y="95" width="110" height="50" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="500" y="110.1" text-anchor="middle" font-size="11" fill="var(--fg)">Module</text><text x="500" y="123.8" text-anchor="middle" font-size="11" fill="var(--fg)">to be</text><text x="500" y="137.6" text-anchor="middle" font-size="11" fill="var(--fg)">tested</text>
+<rect x="392" y="199" width="76" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/><text x="430" y="219.2" text-anchor="middle" font-size="12" fill="var(--fg)">Stub</text>
+<rect x="482" y="199" width="76" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/><text x="520" y="219.2" text-anchor="middle" font-size="12" fill="var(--fg)">Stub</text>
+<path d="M525 58 L510 95" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M485 145 L435 199" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M515 145 L520 199" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M600 58 L600 268" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<text x="600" y="290" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">RESULTS</text>
+<text x="640" y="82" text-anchor="start" font-size="11" fill="var(--fg)">Interface</text>
+<text x="640" y="100" text-anchor="start" font-size="11" fill="var(--fg)">Local data structures</text>
+<text x="640" y="118" text-anchor="start" font-size="11" fill="var(--fg)">Boundary conditions</text>
+<text x="640" y="136" text-anchor="start" font-size="11" fill="var(--fg)">Independent paths</text>
+<text x="640" y="154" text-anchor="start" font-size="11" fill="var(--fg)">Error handling paths</text>
+<rect x="682" y="208" width="90" height="56" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="674" y="216" width="90" height="56" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="666" y="224" width="90" height="56" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="658" y="232" width="90" height="56" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.3"/>
+<rect x="650" y="240" width="90" height="56" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3"/>
+<text x="695" y="262" text-anchor="middle" font-size="11" fill="var(--fg)">Test</text>
+<text x="695" y="277" text-anchor="middle" font-size="11" fill="var(--fg)">cases</text>
+<path d="M690 208 L690 182" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M690 66 L690 12 L540 12 L540 20" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากสองภาพในสไลด์ 11 — ซ้าย (Fig. - Stub &amp; Driver): Driver เรียก Module ซึ่งมี Stub สองตัวแทนโมดูลล่าง และ Test Cases ป้อนเข้า Driver; ขวา: Driver ควบคุม Module to be tested ที่มี Stub สองตัว มี RESULTS ออกจาก Driver และ test
+cases ที่เน้น Interface, Local data structures, Boundary conditions, Independent paths, Error handling paths
+</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ + โค้ดตัวอย่าง (นอกสไลด์)</p>
+<p>Driver เหมือนครูที่ยื่นโจทย์แล้วรอรับคำตอบ ส่วน Stub เหมือนนักเรียนตัวปลอมที่ตอบสำเร็จรูปไว้ล่วงหน้า — ฝั่งที่เรียกใช้จึงทดสอบต่อได้แม้ของจริงยังไม่เสร็จ</p>
+<pre><code># Stub: ของปลอมแทน payment_gateway ที่ยังไม่เสร็จ
+def charge_stub(amount):
+    return {"status": "OK"}   # ตอบสำเร็จรูป
+
+# โมดูลบนที่กำลังทดสอบ เรียก stub แทนของจริง
+def checkout(amount, charge=charge_stub):
+    return charge(amount)["status"] == "OK"
+
+assert checkout(100) is True
+</code></pre>
+</div>
+<p>เมื่อรวมระบบ สไลด์ 12 บอกว่าลำดับขึ้นอยู่กับ<u>รูปแบบการเชื่อมโยง</u> และวิธีทดสอบว่าจะ<strong>ลงลึกก่อน (Depth First)</strong> หรือ<strong>ออกแนวกว้างก่อน (Breadth First)</strong> โดย Stub ของโมดูลย่อยจะถูก<u>แทนที่ด้วยโมดูลที่พัฒนาเสร็จทีละโมดูล</u></p>
+<figure>
+<svg viewBox="0 0 660 235" width="660" role="img" aria-labelledby="t-topdown">
+<title id="t-topdown">Top-Down integration: ลำดับการรวมโมดูล L, O, P แล้วแทน Stub ด้วยโมดูลจริงทีละตัว</title>
+<g font-family="inherit">
+<rect x="272" y="11" width="96" height="38" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="320" y="34" text-anchor="middle" font-size="11.5" fill="var(--fg)">Module L</text>
+<rect x="32" y="91" width="96" height="38" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="80" y="114" text-anchor="middle" font-size="11.5" fill="var(--fg)">Module O</text>
+<rect x="272" y="91" width="96" height="38" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="320" y="114" text-anchor="middle" font-size="11.5" fill="var(--fg)">Module P</text>
+<rect x="482" y="91" width="96" height="38" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="5 3"/><text x="530" y="114" text-anchor="middle" font-size="11.5" fill="var(--fg)">Stub R</text>
+<rect x="32" y="176" width="96" height="38" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="5 3"/><text x="80" y="199" text-anchor="middle" font-size="11.5" fill="var(--fg)">Stub OS</text>
+<rect x="152" y="176" width="96" height="38" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="200" y="199" text-anchor="middle" font-size="11.5" fill="var(--fg)">Module CP</text>
+<rect x="272" y="176" width="96" height="38" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="5 3"/><text x="320" y="199" text-anchor="middle" font-size="11.5" fill="var(--fg)">Stub DP</text>
+<rect x="392" y="176" width="96" height="38" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="5 3"/><text x="440" y="199" text-anchor="middle" font-size="11.5" fill="var(--fg)">Stub WP</text>
+<path d="M320 49 L320 70 L80 70 L80 91" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M320 70 L320 91" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M320 70 L530 70 L530 91" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M80 129 L80 176" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M320 129 L320 150 L200 150 L200 176" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M320 150 L320 176" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M320 150 L440 150 L440 176" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<circle cx="368" cy="49" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="368" y="53" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">1</text>
+<circle cx="128" cy="129" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="128" y="133" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">2</text>
+<circle cx="368" cy="129" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="368" y="133" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">3</text>
+<circle cx="578" cy="129" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="578" y="133" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">4</text>
+<circle cx="128" cy="214" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="128" y="218" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">5</text>
+<circle cx="248" cy="214" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="248" y="218" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">6</text>
+<circle cx="368" cy="214" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="368" y="218" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">7</text>
+<circle cx="488" cy="214" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="488" y="218" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">8</text>
+<path d="M610 30 L610 215" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#mk-open)"/>
+<text x="632" y="125" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold" transform="rotate(90 632 125)">Top-Down Approach</text>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพขวาของสไลด์ 12 — Module L อยู่บนสุด มี Module O, Module P และ Stub R เป็นลูก; ใต้ O คือ Stub OS ใต้ P คือ Module CP, Stub DP และ Stub WP เลขวงกลม 1-8 คือเลขกำกับตามภาพต้นฉบับ (กรอบประ = Stub ตามชื่อบนสไลด์)
+ลูกศรด้านขวาชี้ลงคือทิศ Top-Down Approach
+</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านเลข 1-8 ในภาพ (อนุมานจากภาพ ไม่ใช่ข้อความในสไลด์)</p>
+<ul>
+  <li>เรียงเลขตามระดับชั้นจากบนลงล่าง ซ้ายไปขวา: ระดับบน L (1) ระดับสอง O, P, R (2, 3, 4) ระดับสาม OS, CP, DP, WP (5-8)</li>
+  <li>ลำดับนี้ดูเป็น<u>แนว Breadth First</u> (ไล่ทีละชั้น) แต่สไลด์ไม่ได้ระบุว่าเลขคืออะไร และไม่ได้บอกว่าภาพนี้เป็นแบบ Depth หรือ Breadth</li>
+  <li>ในภาพ Stub R, Stub OS, Stub DP และ Stub WP คือจุดที่ยังเป็นของจำลอง ส่วน Module CP เป็นโมดูลจริง</li>
+</ul>
+</div>
+<p>สังเกตว่าสไลด์ 12 มีหัวข้อ Top-Down แต่แปะภาพ Bottom-Up ไว้ด้วย (ภาพซ้ายสุด ซึ่งเป็นภาพเดียวกับสไลด์ 15 ดูในหัวข้อ 3.4) ส่วนภาพที่มีลูกศร Top-Down Approach คือภาพข้างบน</p>
+<p>สไลด์ 13 ต่อด้วยสามข้อสำคัญ:</p>
+<ul>
+  <li>การทดสอบต้องดำเนินการ<strong>ในแต่ละโมดูลที่ถูกรวมเข้าด้วยกัน</strong></li>
+  <li>เมื่อการทดสอบเสร็จสมบูรณ์ทั้งหมด <u>Stub จะต้องถูกแทนที่ด้วยโมดูลจริงทั้งหมด</u></li>
+  <li>มีการทดสอบแบบถอยกลับ (<strong>Regression Testing</strong>) กับโมดูลที่เกี่ยวข้อง<u>ซ้ำ ๆ</u> เพื่อให้แน่ใจว่าไม่มีข้อผิดพลาดเกิดขึ้นจากการผสานรวมโมดูลใหม่</li>
+</ul>
+<p>สไลด์ 13 ยังมีภาพ Regression Testing Cycle (วงจร Build / Run Tests / Ship) ภาพ V1-V4 ที่ดูแล้วในหัวข้อ 2.1 และภาพขั้นบันไดระดับการทดสอบ:</p>
+<figure>
+<svg viewBox="0 0 540 250" width="540" role="img" aria-labelledby="t-regcycle">
+<title id="t-regcycle">วงจร regression testing: Build, Run Tests, Ship และวงวนหาบั๊กแล้วเขียน regression test</title>
+<g font-family="inherit">
+<rect x="30" y="18" width="120" height="36" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="90" y="40.2" text-anchor="middle" font-size="12" fill="var(--fg)">Build</text>
+<rect x="210" y="18" width="120" height="36" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="270" y="40.2" text-anchor="middle" font-size="12" fill="var(--fg)">Run Tests</text>
+<rect x="390" y="18" width="120" height="36" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="450" y="40.2" text-anchor="middle" font-size="12" fill="var(--fg)">Ship</text>
+<path d="M150 36 L208 36" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M330 36 L388 36" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<rect x="335" y="110" width="150" height="40" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="410" y="134" text-anchor="middle" font-size="11.5" fill="var(--fg)">Find &amp; resolve bugs</text>
+<rect x="190" y="195" width="160" height="40" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="270" y="219" text-anchor="middle" font-size="11.5" fill="var(--fg)">Write regression tests</text>
+<rect x="50" y="110" width="160" height="40" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="130" y="134" text-anchor="middle" font-size="11.5" fill="var(--fg)">Run regression tests</text>
+<path d="M300 54 L360 110" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M380 150 L320 195" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M240 195 L180 150" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M160 110 L240 54" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพ Regression Testing Cycle ในสไลด์ 13 — ทางหลักคือ Build → Run Tests → Ship ส่วนวงวนเมื่อเจอบั๊กคือ Find &amp; resolve bugs → Write regression tests → Run regression tests แล้วกลับไป Run Tests (ภาพต้นฉบับเป็นลูกศรหนาเรียงเป็นวง
+ที่นี่วาดเป็นกล่องและลูกศรเพื่อให้อ่านชัด)
+</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 640 330" width="640" role="img" aria-labelledby="t-stair">
+<title id="t-stair">ลำดับการทดสอบ Unit, Module, Sub-System, System, Acceptance พร้อมป้าย Component, Integration, User Testing</title>
+<g font-family="inherit">
+<rect x="25" y="29" width="130" height="42" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/>
+<text x="90" y="54" text-anchor="middle" font-size="11.5" fill="var(--fg)">Unit Testing</text>
+<rect x="145" y="81" width="130" height="42" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/>
+<text x="210" y="106" text-anchor="middle" font-size="11.5" fill="var(--fg)">Module Testing</text>
+<rect x="265" y="133" width="130" height="42" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/>
+<text x="330" y="150.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Sub-System</text><text x="330" y="165.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+<rect x="385" y="185" width="130" height="42" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/>
+<text x="450" y="210" text-anchor="middle" font-size="11.5" fill="var(--fg)">System Testing</text>
+<rect x="505" y="237" width="130" height="42" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4"/>
+<text x="570" y="254.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Acceptance</text><text x="570" y="269.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+<path d="M155 50 L210 50 L210 81" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M145 102 L90 102 L90 71" fill="none" stroke="var(--fg)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#mk-open)"/>
+<path d="M275 102 L330 102 L330 133" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M265 154 L210 154 L210 123" fill="none" stroke="var(--fg)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#mk-open)"/>
+<path d="M395 154 L450 154 L450 185" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M385 206 L330 206 L330 175" fill="none" stroke="var(--fg)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#mk-open)"/>
+<path d="M515 206 L570 206 L570 237" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M505 258 L450 258 L450 227" fill="none" stroke="var(--fg)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#mk-open)"/>
+<text x="150" y="318" text-anchor="middle" font-size="11" fill="var(--fg-soft)">Component Testing</text>
+<text x="330" y="318" text-anchor="middle" font-size="11" fill="var(--fg-soft)">Integration Testing</text>
+<text x="570" y="318" text-anchor="middle" font-size="11" fill="var(--fg-soft)">User Testing</text>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพขวาล่างของสไลด์ 13 — ลูกศรทึบลงล่างคือลำดับการทดสอบ Unit → Module → Sub-System → System → Acceptance ส่วนลูกศรเส้นประย้อนขึ้นคือทิศย้อนกลับตามภาพต้นฉบับ ป้ายใต้ภาพคือ Component Testing, Integration Testing และ User Testing
+ตามตำแหน่งในสไลด์
+</figcaption>
+</figure>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Top-Down, Stub และ Driver",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมทดสอบโมดูลควบคุมหลักก่อน แต่โมดูลระดับล่างยังเขียนไม่เสร็จ ตามสไลด์ 11 ควรใช้อะไรแทนโมดูลล่างเหล่านั้น",
+      "options": [
+        {
+          "t": "Driver ที่เขียนขึ้นให้เรียกใช้งานโมดูลล่างแทนโมดูลหลักทั้งหมดในทุกระดับชั้น",
+          "why": "ผิด — สไลด์ให้โมดูลหลักเป็น Driver ส่วนตัวแทนโมดูลล่างคือ Stub"
+        },
+        {
+          "t": "Regression test ชุดใหม่ที่ครอบคลุมโมดูลล่างทั้งหมด",
+          "why": "ผิด — Regression test ไม่ใช่ของจำลองโมดูล"
+        },
+        {
+          "t": "Stub ซึ่งเป็นโมดูลจำลองทำหน้าที่แทนโมดูลระดับล่างที่ยังไม่เสร็จ",
+          "why": "ถูก — ตรงกับสไลด์ 11"
+        },
+        {
+          "t": "Test Script ที่ลงลายเซ็นผู้ทดสอบเพื่อยืนยันว่ารันแล้ว",
+          "why": "ผิด — Test Script เป็นเอกสารการทดสอบ ไม่ใช่ตัวแทนโมดูล"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 13 เมื่อการทดสอบ Top-Down เสร็จสมบูรณ์ Stub บางส่วนยังคงอยู่ในระบบที่ส่งมอบได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — สไลด์ 13 ระบุว่า Stub ต้องถูกแทนที่ด้วยโมดูลจริงทั้งหมด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด สไลด์ 13 ระบุว่า Stub ต้องถูกแทนที่ด้วยโมดูลจริงทั้งหมด"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นสิ่งที่สไลด์ 12-13 กล่าวถึงเกี่ยวกับ Top-Down Integration (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Stub ถูกแทนที่ด้วยโมดูลที่พัฒนาเสร็จทีละโมดูล",
+          "why": "ถูก — สไลด์ 12 ระบุ"
+        },
+        {
+          "t": "ต้องทำ Regression Testing กับโมดูลที่เกี่ยวข้องซ้ำ ๆ",
+          "why": "ถูก — สไลด์ 13 ระบุ"
+        },
+        {
+          "t": "การทดสอบต้องดำเนินการในแต่ละโมดูลที่ถูกรวมเข้าด้วยกัน",
+          "why": "ถูก — สไลด์ 13 ระบุ"
+        },
+        {
+          "t": "ต้องรอให้โมดูลจริงเสร็จครบทุกตัวก่อนจึงจะเริ่มทดสอบได้",
+          "why": "ผิด — ตรงข้ามกับแนวคิดที่ใช้ Stub แทนระหว่างรอ"
+        },
+        {
+          "t": "เลือกได้ว่าจะลงลึกก่อน (Depth First) หรือกว้างก่อน (Breadth First)",
+          "why": "ถูก — สไลด์ 12 ระบุ"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2,
+        4
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 ปัญหาของ Top-Down Integration (สไลด์ 14)</h3>
+<p>Top-Down ฟังดูดี แต่สไลด์ 14 ลิสต์ข้อเสียไว้ 4 ข้อ</p>
+<ol>
+  <li>หลายครั้ง<strong>การคำนวณทั้งหมดอยู่ในโมดูลที่ต่ำที่สุด</strong>ของลำดับชั้นระบบ (<em>Low Level Calculation</em>)</li>
+  <li><strong>Stub มักไม่ส่งข้อมูลโดยละเอียด</strong>ไปยังโมดูลที่สูงกว่า (<em>Blind Integration</em>)</li>
+  <li>ทดสอบ<u>ล่าช้าเกินไป</u> จนพัฒนาโมดูลระดับล่างเสร็จพร้อมกันหมด ต้องทดสอบรวมหลายโมดูลพร้อมกันแทนที่จะทดสอบทีละโมดูลแยกกัน (<em>Fully Integration before Module Testing</em>)</li>
+  <li>การพัฒนา Stub ให้<u>รับส่งข้อมูลผ่านได้จริง</u>อาจใช้เวลาพัฒนาและทดสอบพอ ๆ กับการพัฒนาโมดูลจริง (<em>Waste Time</em>)<ul><li>ไม่คุ้มค่าที่จะพัฒนา Stub</li><li>จะทำก็ต่อเมื่อต้องการสร้าง <strong>Sand Box</strong> สำหรับทดสอบก่อนไป Integration กับระบบจริง (ระบบจริงเราไม่ต้องพัฒนาเอง)</li></ul></li>
+</ol>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ถ้าการคำนวณสำคัญทั้งหมดอยู่ชั้นล่างสุด ตอนทดสอบจากบนลงล่างก็เหมือนซ้อมพิธีกรโดยที่ผู้แข่งขันตัวจริงยังไม่มา — Stub ที่ตอบมั่ว ๆ ไม่ได้ช่วยให้เห็นว่าระบบรวมจะทำงานจริงไหม</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ปัญหาของ Top-Down",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "สไลด์ 14 บอกว่า Stub มักทำให้เกิด Blind Integration หมายความว่าอย่างไร",
+      "options": [
+        {
+          "t": "โมดูลระดับบนไม่รู้ว่าโมดูลระดับล่างมีอยู่จริงหรือไม่ จึงเรียกใช้งานโดยไม่มีข้อมูลยืนยันใด ๆ",
+          "why": "ผิด — ประเด็นคือข้อมูลที่ Stub ส่งขึ้นไปไม่ละเอียด ไม่ใช่เรื่องการรู้ว่ามีอยู่"
+        },
+        {
+          "t": "Stub มักไม่ส่งข้อมูลโดยละเอียดไปยังโมดูลที่สูงกว่า ทำให้ผลทดสอบไม่สะท้อนของจริง",
+          "why": "ถูก — ตรงตามสไลด์"
+        },
+        {
+          "t": "ผู้ทดสอบไม่สามารถเห็นซอร์สโค้ดของโมดูลที่กำลังทดสอบได้เลย",
+          "why": "ผิด — นั่นคือ Black Box ไม่ใช่ Blind Integration"
+        },
+        {
+          "t": "ทุกโมดูลถูกรวมพร้อมกันโดยไม่มีลำดับก่อนหลัง",
+          "why": "ผิด — เป็นปัญหาข้อ Fully Integration before Module Testing"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 14 บอกว่าการพัฒนา Stub ให้รับส่งข้อมูลได้จริงใช้เวลาน้อยกว่าการพัฒนาโมดูลจริงมาก จึงคุ้มค่าเสมอ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — สไลด์ 14 ระบุว่าอาจใช้เวลาพอ ๆ กับโมดูลจริง (Waste Time)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด สไลด์ 14 ระบุว่าอาจเสียเวลาพอ ๆ กับพัฒนาโมดูลจริงจึงอาจไม่คุ้มค่า"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "สไลด์ 14 ระบุว่าการพัฒนา Stub ยังอาจคุ้มค่าในกรณีใด",
+      "options": [
+        {
+          "t": "เมื่อทีมมีผู้ทดสอบน้อยกว่าผู้พัฒนาอย่างน้อยสองเท่า",
+          "why": "ผิด — สไลด์ไม่ได้ระบุเงื่อนไขนี้"
+        },
+        {
+          "t": "เมื่อต้องการสร้าง Sand Box ทดสอบก่อน Integration กับระบบจริงที่เราไม่ต้องพัฒนาเอง",
+          "why": "ถูก — ตามสไลด์ 14"
+        },
+        {
+          "t": "เมื่อโมดูลระดับล่างทั้งหมดพัฒนาเสร็จพร้อมกันแล้วและทีมต้องการทดสอบรวมให้เร็วที่สุด",
+          "why": "ผิด — ถ้าเสร็จแล้วก็ใช้ของจริงได้ ไม่ต้องใช้ Stub"
+        },
+        {
+          "t": "เมื่อไม่มี test case ใดเลยสำหรับโมดูลระดับล่าง",
+          "why": "ผิด — สไลด์ไม่ได้ระบุเงื่อนไขนี้"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 Bottom-Up Integration (สไลด์ 12 และ 15)</h3>
+<p>Bottom-Up กลับทิศ — เริ่มจาก<strong>โมดูลล่างสุด</strong>แล้วไล่ขึ้นบน</p>
+<ul>
+  <li>การรวมระบบ (System Integration) เริ่มด้วย<u>โมดูลระดับต่ำสุด</u> ซึ่งรวมเป็น<strong>กลุ่ม (Set) หรือชุดบิลด์ (Build)</strong> ที่ทำหน้าที่ย่อยของซอฟต์แวร์กลุ่มเฉพาะ</li>
+  <li><strong>ไดรเวอร์</strong> (สไลด์เขียนว่า "โปรแกรมควบคุมที่พัฒนาขึ้นเป็นตัวแทนโมดูล (Stub)") ถูกเขียนขึ้นเพื่อ test case, การประสานงานของระบบและข้อมูล ทั้งรับและส่งข้อมูล</li>
+  <li><u>กลุ่มโมดูลแต่ละกลุ่มต้องได้รับการทดสอบ</u></li>
+  <li>ตัวแทนโมดูล (Stub) จะถูกลบออก และโมดูลจริงแต่ละโมดูลจะถูกรวมเป็นกลุ่ม <strong>เลื่อนจากล่างขึ้นบน</strong>ไปตามโครงสร้างโมดูลของระบบ</li>
+</ul>
+<figure>
+<svg viewBox="0 0 470 305" width="470" role="img" aria-labelledby="t-bottomup">
+<title id="t-bottomup">Bottom-Up integration: เริ่มจาก Practical และ Theory แล้วไล่ขึ้นไป Driver of Rank</title>
+<g font-family="inherit">
+<rect x="138" y="11" width="104" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.4"/><text x="190" y="26.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Driver of</text><text x="190" y="41.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Rank</text>
+<rect x="48" y="91" width="104" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.4"/><text x="100" y="106.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Driver of</text><text x="100" y="121.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Percentage</text>
+<rect x="238" y="91" width="104" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.4"/><text x="290" y="106.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Driver of</text><text x="290" y="121.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Sports Grade</text>
+<rect x="48" y="171" width="104" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.4"/><text x="100" y="186.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Driver of</text><text x="100" y="201.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Marks</text>
+<rect x="0" y="253" width="80" height="34" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="40" y="274" text-anchor="middle" font-size="11.5" fill="var(--fg)">Practical</text>
+<rect x="120" y="253" width="80" height="34" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="160" y="274" text-anchor="middle" font-size="11.5" fill="var(--fg)">Theory</text>
+<path d="M190 49 L190 68 L100 68 L100 91" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M190 68 L290 68 L290 91" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M100 129 L100 171" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M100 209 L100 230 L40 230 L40 253" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M100 230 L160 230 L160 253" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<circle cx="80" cy="287" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="80" y="291" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">1</text>
+<circle cx="200" cy="287" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="200" y="291" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">2</text>
+<circle cx="152" cy="209" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="152" y="213" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">3</text>
+<circle cx="152" cy="129" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="152" y="133" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">4</text>
+<circle cx="342" cy="129" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="342" y="133" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">5</text>
+<circle cx="242" cy="49" r="10" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="242" y="53" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">6</text>
+<path d="M400 280 L400 20" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#mk-open)"/>
+<text x="422" y="150" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold" transform="rotate(-90 422 150)">Bottom-Up Approach</text>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพในสไลด์ 12 (ซ้าย) และสไลด์ 15 — Driver of Rank มีลูกเป็น Driver of Percentage และ Driver of Sports Grade; Driver of Percentage มี Driver of Marks; Driver of Marks มี Practical และ Theory เลขวงกลม 1-6 คือลำดับตามภาพ
+ลูกศรขวาชี้ขึ้นคือทิศ Bottom-Up Approach
+</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> สไลด์ 15 ขัดกับสไลด์ 11 เรื่องคำว่า Stub กับ Driver</p>
+<ul>
+  <li><strong>สไลด์ 11</strong> นิยามว่า Driver = โมดูลควบคุมหลักที่เรียกโมดูลที่ถูกทดสอบ ส่วน Stub = โมดูลจำลองที่ใช้แทนโมดูลระดับล่างที่ยังไม่เสร็จ</li>
+  <li><strong>สไลด์ 15</strong> เขียนว่า "ไดรเวอร์ (โปรแกรมควบคุมที่พัฒนาขึ้นเป็นตัวแทนโมดูล (Stub))" และข้อสุดท้ายว่า "ตัวแทนโมดูล (Stub) จะถูกลบออก" ขณะที่ภาพของสไลด์ 15 มีแต่กล่อง Driver of ... ไม่มี Stub เลย</li>
+  <li><strong>ตีความได้ 2 แบบ:</strong> (ก) ยึดนิยามสไลด์ 11 และภาพ — ตัวช่วยชั่วคราวใน Bottom-Up คือ <u>Driver</u> (ตัวเรียกฝั่งบน) และสิ่งที่ถูกถอดออกเมื่อรวมโมดูลจริงเลื่อนขึ้นบนคือ Driver; (ข) อ่านตามตัวอักษรสไลด์ 15 — เรียกตัวช่วยนั้นว่า <u>Stub</u> และ "Stub ถูกลบ"</li>
+  <li><strong>ผลต่างกัน:</strong> ถ้าข้อสอบถามว่า "Bottom-Up ใช้อะไรแทน/ลบอะไรออก" อาจเขียนได้ทั้ง Driver หรือ Stub ตามที่ผู้ออกข้อสอบยึด — บทเรียนไม่เลือกข้างให้ แนะนำให้เขียนตอบโดยอธิบายบทบาทกำกับไว้ด้วย (ตัวช่วยชั่วคราวที่ใช้เรียก/ทดสอบกลุ่มโมดูลจากฝั่งบน)</li>
+</ul>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ลำดับเลข 1-6 ในภาพ (อ่านจากภาพ)</p>
+<ul>
+  <li>1 Practical, 2 Theory (โมดูลล่างสุด) &rarr; 3 Driver of Marks &rarr; 4 Driver of Percentage, 5 Driver of Sports Grade &rarr; 6 Driver of Rank (บนสุด)</li>
+  <li>สไลด์ไม่ได้อธิบายความหมายของชื่อ Marks / Percentage / Sports Grade / Rank เพิ่มเติม</li>
+</ul>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Bottom-Up",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในภาพ Bottom-Up ของสไลด์ 15 ลำดับใดถูกต้อง",
+      "options": [
+        {
+          "t": "Driver of Rank, Driver of Marks, Practical, Theory",
+          "why": "ผิด — นั่นเป็นการไล่จากบนลงล่าง ซึ่งเป็นทิศ Top-Down"
+        },
+        {
+          "t": "Practical, Theory, Driver of Marks, Driver of Percentage, Driver of Sports Grade, Driver of Rank",
+          "why": "ถูก — เลข 1 ถึง 6 ตามภาพ"
+        },
+        {
+          "t": "Driver of Marks, Practical, Driver of Rank, Theory",
+          "why": "ผิด — ข้ามระดับและสลับลำดับไปมา"
+        },
+        {
+          "t": "Driver of Sports Grade, Driver of Percentage, Practical, Theory, Driver of Marks, Driver of Rank",
+          "why": "ผิด — เลข 1 และ 2 ต้องเป็น Practical และ Theory ที่อยู่ล่างสุด"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ใน Bottom-Up Integration กลุ่มโมดูลแต่ละกลุ่มต้องได้รับการทดสอบ ตามสไลด์ 15",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 15 ระบุตรง ๆ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิดข้อความนี้ — สไลด์ 15 ระบุว่าแต่ละกลุ่มต้องได้รับการทดสอบ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายจุดเริ่มต้นของ Bottom-Up Integration ได้ถูกต้องที่สุด",
+      "options": [
+        {
+          "t": "เริ่มจากโมดูลควบคุมหลักที่อยู่บนสุดของโครงสร้าง",
+          "why": "ผิด — นั่นคือ Top-Down"
+        },
+        {
+          "t": "เริ่มด้วยโมดูลระดับต่ำสุดที่รวมเป็นกลุ่มหรือชุดบิลด์ที่ทำหน้าที่ย่อยเฉพาะอย่าง",
+          "why": "ถูก — ตามสไลด์ 15"
+        },
+        {
+          "t": "เริ่มเมื่อโมดูลทุกตัวพัฒนาเสร็จและรวมกันครบแล้ว จึงค่อยทดสอบทั้งระบบพร้อมกันในครั้งเดียว",
+          "why": "ผิด — เป็นลักษณะของ Fully Integration"
+        },
+        {
+          "t": "เริ่มจาก Acceptance Testing แล้วไล่ลงมาทีละระดับ",
+          "why": "ผิด — Acceptance เป็นระดับการทดสอบ ไม่ใช่จุดเริ่มของ Bottom-Up"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 ปัญหาของ Bottom-Up Integration (สไลด์ 16)</h3>
+<ul>
+  <li><u>ไม่มีโปรแกรมหรือระบบ</u> จนกว่าโมดูลจริงทั้งหมดจะถูกรวมเข้าด้วยกัน จึงจะทดสอบทั้งระบบได้</li>
+  <li>ตรวจ<strong>ปัญหาความขัดแย้งเรื่องการตอบสนองหรือการแย่งชิงทรัพยากร (Time and Resource Contention)</strong> ไม่พบ จนกว่าจะถึงช่วงท้ายของกระบวนการเชื่อมโยง ที่ทุกโมดูลจริงถูกรวมเข้าด้วยกันทั้งหมดแล้ว</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบเทียบ Top-Down กับ Bottom-Up (สรุปจากสไลด์ 11-16)</p>
+<div class="tablewrap"><table>
+<caption>สรุปเปรียบเทียบ — เรียบเรียงจากสไลด์ ไม่ใช่ตารางในสไลด์</caption>
+<thead><tr><th>ประเด็น</th><th>Top-Down</th><th>Bottom-Up</th></tr></thead>
+<tbody>
+<tr><td>จุดเริ่ม</td><td>โมดูลควบคุมหลัก</td><td>โมดูลระดับต่ำสุด รวมเป็นกลุ่ม/Build</td></tr>
+<tr><td>ตัวช่วยชั่วคราว</td><td>Stub แทนโมดูลล่าง</td><td>Driver ตามภาพและสไลด์ 11 (สไลด์ 15 เรียกตัวแทนโมดูล/Stub — ดูกล่องเตือนด้านบน) ทดสอบกลุ่ม</td></tr>
+<tr><td>การเปลี่ยนเป็นของจริง</td><td>Stub ถูกแทนด้วยโมดูลจริงทีละโมดูล</td><td>ตัวช่วยชั่วคราว (สไลด์ 15 เรียก Stub) ถูกลบ รวมโมดูลจริงเลื่อนขึ้นบน</td></tr>
+<tr><td>ปัญหาหลักตามสไลด์</td><td>Low Level Calculation, Blind Integration, ทดสอบช้า, Stub เสียเวลา</td><td>ไม่มีระบบจนกว่าจะรวมครบ, Time/Resource Contention พบตอนท้าย</td></tr>
+</tbody>
+</table></div>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ปัญหาของ Bottom-Up",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นปัญหาของ Bottom-Up Integration ตามสไลด์ 16 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ต้องเขียน Stub ให้ละเอียดเท่าโมดูลจริงทุกโมดูลก่อนเริ่ม",
+          "why": "ผิด — เป็นปัญหาของ Top-Down ตามสไลด์ 14"
+        },
+        {
+          "t": "ตรวจปัญหา Time and Resource Contention ไม่พบจนช่วงท้ายของการเชื่อมโยง",
+          "why": "ถูก — สไลด์ 16 ระบุ"
+        },
+        {
+          "t": "ยังไม่มีโปรแกรมหรือระบบรวม จนกว่าโมดูลจริงจะถูกรวมครบ",
+          "why": "ถูก — สไลด์ 16 ระบุ"
+        }
+      ],
+      "correct": [
+        1,
+        2
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ทีมใช้ Bottom-Up แล้วเพิ่งพบว่าระบบช้าเกินกำหนดตอนรวมโมดูลสุดท้ายเข้าไป ตรงกับปัญหาใดของสไลด์ 16",
+      "options": [
+        {
+          "t": "ไม่มีโปรแกรมจนกว่าจะรวมครบ จึงเขียน test case ไม่ได้เลยตั้งแต่ต้นจนจบโครงการ",
+          "why": "ผิด — ปัญหาของเหตุการณ์นี้คือพบเรื่องการตอบสนองช้า ไม่ใช่เขียน test ไม่ได้"
+        },
+        {
+          "t": "Stub ส่งข้อมูลไม่ละเอียด (Blind Integration)",
+          "why": "ผิด — เป็นปัญหาฝั่ง Top-Down"
+        },
+        {
+          "t": "พบปัญหา Time and Resource Contention ได้เมื่อรวมโมดูลจริงครบเท่านั้น",
+          "why": "ถูก — ตรงกับข้อสองของสไลด์ 16"
+        },
+        {
+          "t": "ทดสอบล่าช้าเกินไปจนต้องทดสอบรวมหลายโมดูลพร้อมกัน",
+          "why": "ผิด — เป็นปัญหาของ Top-Down ข้อสาม"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 3</p>
+<ul>
+  <li>Unit Test ตรวจปัญหาจากการเชื่อมโยง, Response Time (Real-Time) และ Resource Contention ไม่พบ จึงต้องมี Integration Testing</li>
+  <li>Top-Down: Driver = โมดูลหลัก, Stub แทนโมดูลล่าง, ลงลึกหรือกว้างก่อน แล้วแทน Stub ทีละตัว + Regression ซ้ำ</li>
+  <li>ปัญหา Top-Down: Low Level Calculation, Blind Integration, ทดสอบช้า, Stub เสียเวลา (ยกเว้นทำ Sand Box)</li>
+  <li>Bottom-Up: เริ่มจากโมดูลล่างสุดเป็นกลุ่ม/Build ไล่ขึ้นบน ปัญหา: ไม่มีระบบจนกว่าจะรวมครบ และ Time/Resource Contention พบตอนท้าย</li>
+</ul>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> Verification, Validation และ Acceptance</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>แยก Verification กับ Validation ได้ว่าอ้างอิงอะไรและตอบคำถามอะไร</li>
+  <li>อ่านภาพ V-Model ทั้งสามแบบในสไลด์ 20 ได้</li>
+  <li>บอกความต่างของ Alpha/Beta และ Acceptance Testing</li>
+</ul>
+</div>
+
+<h3 id="s4-1">4.1 Verification Testing (สไลด์ 17)</h3>
+<ul>
+  <li>อ้างอิง <strong>Requirement, Specification, Design</strong></li>
+  <li>เพื่อยืนยันว่า<u>ผลิตภัณฑ์ตรงตามข้อกำหนด</u>หรือความต้องการที่กำหนดไว้ใน Phase ต่าง ๆ ของกระบวนการพัฒนาผลิตภัณฑ์</li>
+  <li>ควรทำ<u>ซ้ำ ๆ ตลอดกระบวนการออกแบบ</u> เพื่อให้มั่นใจว่าการออกแบบเป็นไปตามข้อกำหนดเฉพาะของผลิตภัณฑ์ (Software Specification)</li>
+  <li>นักพัฒนาบรรลุ Verification Testing ได้หลายวิธี เช่น <strong>การตรวจสอบ การสาธิต การทดสอบทางกายภาพ และการจำลอง</strong> ในระหว่างกระบวนการพัฒนา</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Verification",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดตรงกับ Verification Testing ตามสไลด์ 17 มากที่สุด",
+      "options": [
+        {
+          "t": "ให้ผู้ใช้จริงลองใช้งานผลิตภัณฑ์ในสภาพแวดล้อมจริงเพื่อดูผลลัพธ์สุดท้ายที่เกิดขึ้นกับผู้ใช้",
+          "why": "ผิด — นั่นคือ Validation (สไลด์ 18)"
+        },
+        {
+          "t": "ตรวจว่าผลิตภัณฑ์ตรงตาม Requirement, Specification และ Design ซ้ำ ๆ ตลอดการออกแบบ",
+          "why": "ถูก — ตามสไลด์ 17"
+        },
+        {
+          "t": "ทดสอบเฉพาะหลังพัฒนาเสร็จครบทุกโมดูลเพียงครั้งเดียวก่อนส่งมอบ",
+          "why": "ผิด — สไลด์ให้ทำซ้ำ ๆ ตลอดกระบวนการ"
+        },
+        {
+          "t": "ตรวจความพึงพอใจของลูกค้าที่มีต่อผลิตภัณฑ์เท่านั้น",
+          "why": "ผิด — เป็นเรื่อง User Expectation ซึ่งเป็นเรื่องของ Validation"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "วิธีใดที่สไลด์ 17 ระบุว่านักพัฒนาใช้บรรลุ Verification Testing ได้ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "การสำรวจความพึงพอใจของลูกค้ารายเดือน",
+          "why": "ผิด — ไม่มีในสไลด์"
+        },
+        {
+          "t": "การจำลอง",
+          "why": "ถูก — สไลด์ระบุ"
+        },
+        {
+          "t": "การรอผลตอบรับจากผู้ใช้หลังเปิดตัวจริง",
+          "why": "ผิด — ไม่มีในสไลด์ และเป็นแนวทางของ Validation มากกว่า"
+        },
+        {
+          "t": "การทดสอบกับผู้ใช้จริงในสภาพแวดล้อมใช้งานจริง",
+          "why": "ผิด — เป็นแนวทางของ Validation ตามสไลด์ 18"
+        },
+        {
+          "t": "การตรวจสอบ",
+          "why": "ถูก — สไลด์ระบุ"
+        }
+      ],
+      "correct": [
+        1,
+        4
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 Validation Testing (สไลด์ 18-19)</h3>
+<p>Verification ถามว่า "สร้างถูกตามสเปกไหม" ส่วน Validation ถามว่า "สเปกนั้นตอบโจทย์ผู้ใช้จริงไหม"</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ภาพเสริม: Verification กับ Validation เทียบกับอะไร (นอกสไลด์)</p>
+<figure>
+<svg viewBox="0 0 600 165" width="600" role="img" aria-labelledby="t-xverval">
+<title id="t-xverval">ภาพเปรียบเทียบ Verification กับ Validation: สิ่งที่ใช้เทียบต่างกัน</title>
+<g font-family="inherit">
+<rect x="15" y="32" width="150" height="56" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="90" y="56.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Requirement /</text><text x="90" y="71.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Specification / Design</text>
+<rect x="235" y="32" width="130" height="56" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="300" y="56.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">ผลิตภัณฑ์</text><text x="300" y="71.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">(Product)</text>
+<rect x="435" y="32" width="150" height="56" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="510" y="56.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Business Need /</text><text x="510" y="71.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">User Expectation</text>
+<path d="M235 60 L167 60" fill="none" stroke="var(--fg)" stroke-width="1.6" marker-end="url(#mk-open)"/>
+<path d="M365 60 L433 60" fill="none" stroke="var(--fg)" stroke-width="1.6" marker-end="url(#mk-open)"/>
+<text x="200" y="128" text-anchor="middle" font-size="12" fill="var(--info)" font-weight="bold">Verification</text>
+<text x="200" y="146" text-anchor="middle" font-size="11" fill="var(--fg-soft)">ผลิตภัณฑ์ตรงข้อกำหนดไหม?</text>
+<text x="400" y="128" text-anchor="middle" font-size="12" fill="var(--ok)" font-weight="bold">Validation</text>
+<text x="400" y="146" text-anchor="middle" font-size="11" fill="var(--fg-soft)">ผลิตภัณฑ์ตรงความต้องการผู้ใช้ไหม?</text>
+</g>
+</svg>
+<figcaption>
+ภาพเสริมนอกสไลด์ — สรุปจากสไลด์ 17 และ 18: Verification เทียบผลิตภัณฑ์กับ Requirement/Specification/Design ส่วน Validation เทียบกับ Business Need และ User Expectation
+</figcaption>
+</figure>
+</div>
+<ul>
+  <li>อ้างอิง <strong>Business Need, User Expectation</strong></li>
+  <li>ยืนยันว่าผลิตภัณฑ์ตรง<u>วัตถุประสงค์การใช้งาน</u>และ<u>ความต้องการของผู้ใช้</u> <strong>หลังจากทำ Verification Testing สำเร็จแล้ว</strong></li>
+  <li>ใช้กับ<u>ผลิตภัณฑ์แรกเริ่ม</u> และในสภาพแวดล้อมการใช้งานจริง (หรือจำลอง) ให้ผู้ใช้ได้ใช้ระบบโดยตรง</li>
+  <li>ตรวจสอบ<strong>ผลลัพธ์สุดท้ายเมื่อใช้งานจริง</strong></li>
+</ul>
+<p>สไลด์ 19 ลงรายละเอียด:</p>
+<ul>
+  <li>ตรวจว่าซอฟต์แวร์ตรงตามข้อกำหนด (<strong>Functional Specification</strong>) ทั้งหมดที่กำหนดไว้ใน <strong>Software Requirement Specification (SRS)</strong> หรือไม่ &mdash; การจัดทำเอกสารข้อกำหนดเป็นลายลักษณ์อักษรเป็นสิ่งสำคัญ</li>
+  <li><strong>Regression Testing</strong> ใช้ตรวจว่าซอฟต์แวร์ยังตรงตามข้อกำหนดความต้องการทั้งหมดหรือไม่ เมื่อมีการเปลี่ยนแปลงหรือปรับเปลี่ยนซอฟต์แวร์</li>
+  <li>Regression ถดถอยซ้ำ ๆ <u>เกี่ยวข้องกับการเลือกทำซ้ำกับการทดสอบที่มีอยู่แล้ว ไม่ใช่การพัฒนา/สร้างการทดสอบขึ้นมาใหม่</u></li>
+</ul>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> Regression ในสไลด์ 7 กับสไลด์ 19 ต่างกันนิดหน่อย</p>
+<ul>
+  <li>สไลด์ 6-7 มีขั้น "Generate new test cases if required" ส่วนสไลด์ 19 บอกว่าเน้นเลือกทำซ้ำของเดิม ไม่ใช่สร้างใหม่</li>
+  <li>อ่านรวมกันได้ว่า: งานหลักของ regression คือเลือกของเดิมมารันซ้ำ และสร้างใหม่<u>เฉพาะเมื่อจำเป็น</u></li>
+</ul>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Validation",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมทำตามสเปกครบทุกข้อและผ่าน Verification แล้ว แต่ผู้ใช้จริงบอกว่าใช้งานไม่ตอบโจทย์ ปัญหานี้ควรถูกตรวจจับได้ด้วยอะไร",
+      "options": [
+        {
+          "t": "Verification Testing ที่ทำซ้ำอีกรอบกับ Specification เดิมเพื่อตรวจว่าทำตามสเปกครบ",
+          "why": "ผิด — สเปกถูกทำตามไปแล้ว ปัญหาคือสเปกกับความต้องการจริงไม่ตรงกัน"
+        },
+        {
+          "t": "Unit Testing ของแต่ละโมดูลเพิ่มเติม",
+          "why": "ผิด — Unit Test ตรวจความถูกต้องของโมดูล ไม่ใช่ความตรงใจผู้ใช้"
+        },
+        {
+          "t": "Integration Testing แบบ Bottom-Up",
+          "why": "ผิด — เป็นการตรวจการเชื่อมโมดูล ไม่ใช่การเทียบกับ User Expectation"
+        },
+        {
+          "t": "Validation Testing ที่อ้างอิง Business Need และ User Expectation",
+          "why": "ถูก — ตามสไลด์ 18"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 18 Validation Testing ต้องทำก่อน Verification Testing เพื่อรู้ความต้องการผู้ใช้ก่อนตรวจสเปก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — สไลด์ 18 ระบุว่า Validation ทำหลังจาก Verification สำเร็จแล้ว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด สไลด์ 18 ระบุว่าทำหลังจาก Verification สำเร็จ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดตรงกับ Regression Testing ที่สไลด์ 19 อธิบายมากที่สุด",
+      "options": [
+        {
+          "t": "เลือกทำซ้ำกับการทดสอบที่มีอยู่แล้ว เมื่อซอฟต์แวร์มีการเปลี่ยนแปลง",
+          "why": "ถูก — ตามสไลด์ 19"
+        },
+        {
+          "t": "พัฒนา test case ชุดใหม่ทั้งหมดทุกครั้งที่แก้ซอฟต์แวร์ เพื่อให้ครอบคลุมสิ่งที่เปลี่ยน",
+          "why": "ผิด — สไลด์ 19 ระบุว่าไม่ใช่การสร้างใหม่"
+        },
+        {
+          "t": "ทดสอบเฉพาะฟีเจอร์ใหม่ที่เพิ่งเพิ่มเข้าไปเท่านั้น",
+          "why": "ผิด — regression เน้นตรวจของเดิมว่ายังตรงข้อกำหนด"
+        },
+        {
+          "t": "ทดสอบเมื่อสิ้นสุดโครงการครั้งเดียวก่อนส่งมอบ",
+          "why": "ผิด — ทำเมื่อมีการเปลี่ยนแปลงซอฟต์แวร์"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นสิ่งที่ Validation Testing อ้างอิงหรือตรวจตามสไลด์ 18-19 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Requirement, Specification และ Design ที่กำหนดไว้ในแต่ละ Phase",
+          "why": "ผิด — เป็นสิ่งที่ Verification อ้างอิง (สไลด์ 17)"
+        },
+        {
+          "t": "Functional Specification ใน SRS",
+          "why": "ถูก — สไลด์ 19"
+        },
+        {
+          "t": "Business Need และ User Expectation",
+          "why": "ถูก — สไลด์ 18"
+        },
+        {
+          "t": "ผลลัพธ์สุดท้ายเมื่อใช้งานจริง",
+          "why": "ถูก — สไลด์ 18"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 Validation Testing Process และ V-Model (สไลด์ 20)</h3>
+<p>สไลด์ 20 ใส่ภาพ V-Model มาสามแบบ แต่ละแบบเล่าเรื่องเดียวกัน: <strong>ฝั่งซ้ายคือเอกสาร/การออกแบบ ฝั่งขวาคือการทดสอบที่ตรวจฝั่งซ้ายระดับเดียวกัน</strong></p>
+<figure>
+<svg viewBox="0 0 640 330" width="640" role="img" aria-labelledby="t-va">
+<title id="t-va">V แบบดำ-เทา: Requirement Specifications คู่กับ User Acceptance Testing และระดับถัดลงมา</title>
+<g font-family="inherit">
+<rect x="15" y="11" width="150" height="38" fill="var(--fg)" stroke="var(--fg)" stroke-width="1.4"/>
+<text x="90" y="27" text-anchor="middle" font-size="11" fill="var(--bg)">Requirement</text><text x="90" y="40.7" text-anchor="middle" font-size="11" fill="var(--bg)">Specifications</text>
+<rect x="55" y="76" width="150" height="38" fill="var(--fg)" stroke="var(--fg)" stroke-width="1.4"/>
+<text x="130" y="92" text-anchor="middle" font-size="11" fill="var(--bg)">High Level</text><text x="130" y="105.7" text-anchor="middle" font-size="11" fill="var(--bg)">Design</text>
+<rect x="95" y="141" width="150" height="38" fill="var(--fg)" stroke="var(--fg)" stroke-width="1.4"/>
+<text x="170" y="157" text-anchor="middle" font-size="11" fill="var(--bg)">Detail</text><text x="170" y="170.7" text-anchor="middle" font-size="11" fill="var(--bg)">Design</text>
+<rect x="135" y="206" width="150" height="38" fill="var(--fg)" stroke="var(--fg)" stroke-width="1.4"/>
+<text x="210" y="222" text-anchor="middle" font-size="11" fill="var(--bg)">Program</text><text x="210" y="235.7" text-anchor="middle" font-size="11" fill="var(--bg)">Specification</text>
+<rect x="190" y="281" width="120" height="38" fill="var(--fg)" stroke="var(--fg)" stroke-width="1.4"/>
+<text x="250" y="305" text-anchor="middle" font-size="11" fill="var(--bg)">Coding</text>
+<rect x="415" y="11" width="130" height="38" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="480" y="27" text-anchor="middle" font-size="11" fill="var(--fg)">User Acceptance</text><text x="480" y="40.7" text-anchor="middle" font-size="11" fill="var(--fg)">Testing</text>
+<rect x="375" y="76" width="130" height="38" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="440" y="92" text-anchor="middle" font-size="11" fill="var(--fg)">System</text><text x="440" y="105.7" text-anchor="middle" font-size="11" fill="var(--fg)">Testing</text>
+<rect x="335" y="141" width="130" height="38" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="400" y="157" text-anchor="middle" font-size="11" fill="var(--fg)">Integration</text><text x="400" y="170.7" text-anchor="middle" font-size="11" fill="var(--fg)">Testing</text>
+<rect x="315" y="206" width="130" height="38" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="380" y="222" text-anchor="middle" font-size="11" fill="var(--fg)">Unit</text><text x="380" y="235.7" text-anchor="middle" font-size="11" fill="var(--fg)">Testing</text>
+<path d="M165 30 L415 30" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#mk-fill)"/>
+<path d="M205 95 L375 95" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#mk-fill)"/>
+<path d="M245 160 L335 160" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#mk-fill)"/>
+<path d="M285 225 L315 225" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#mk-fill)"/>
+<path d="M95 49 L118 76" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M140 114 L158 141" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M180 179 L198 206" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M220 244 L245 281" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M385 206 L403 179" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M405 141 L423 114" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M445 76 L463 49" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M270 281 L365 244" stroke="var(--fg)" stroke-width="1.4" fill="none"/>
+<path d="M450 310 L600 40" fill="none" stroke="var(--fg)" stroke-width="2.2" marker-end="url(#mk-fill)"/>
+<text x="548" y="170" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold" transform="rotate(-62 548 170)">Validation</text>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพซ้ายของสไลด์ 20 — ฝั่งซ้าย (กล่องสีเข้มในสไลด์ต้นฉบับเป็นสีดำ) Requirement Specifications, High Level Design, Detail Design, Program Specification และ Coding ลูกศรหนาโยงแต่ละอันไปยังการทดสอบฝั่งขวา (กล่องสีอ่อน
+ต้นฉบับเป็นสีเทา) User Acceptance Testing, System Testing, Integration Testing, Unit Testing ลูกศรเฉียงใหญ่ติดป้าย Validation
+</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 700 440" width="700" role="img" aria-labelledby="t-vb">
+<title id="t-vb">V-Model: Developer's life cycle ฝั่งซ้ายคู่กับ Tester's life cycle ฝั่งขวา</title>
+<g font-family="inherit">
+<text x="350" y="24" text-anchor="middle" font-size="16" fill="var(--info)" font-weight="bold">V- Model</text>
+<text x="130" y="52" text-anchor="middle" font-size="13" fill="var(--bad)" font-weight="bold">Developer's life Cycle</text>
+<text x="560" y="52" text-anchor="middle" font-size="13" fill="var(--bad)" font-weight="bold">Tester's Life Cycle</text>
+<rect x="45" y="77" width="170" height="46" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="130" y="96.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Business req.</text><text x="130" y="111.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Specification</text>
+<rect x="85" y="147" width="170" height="46" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="170" y="166.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">System Req.</text><text x="170" y="181.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Specification</text>
+<rect x="125" y="217" width="170" height="46" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="210" y="236.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">High level</text><text x="210" y="251.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Design</text>
+<rect x="165" y="287" width="170" height="46" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="250" y="306.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Low level</text><text x="250" y="321.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Design</text>
+<rect x="495" y="77" width="170" height="46" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="580" y="96.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Acceptance</text><text x="580" y="111.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+<rect x="455" y="147" width="170" height="46" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="540" y="166.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">System Integration</text><text x="540" y="181.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+<rect x="415" y="217" width="170" height="46" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="500" y="236.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Component</text><text x="500" y="251.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+<rect x="375" y="287" width="170" height="46" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="460" y="314" text-anchor="middle" font-size="11.5" fill="var(--fg)">Unit Testing</text>
+<rect x="290" y="365" width="130" height="40" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="355" y="389.2" text-anchor="middle" font-size="12" fill="var(--fg)">Coding</text>
+<path d="M215 100 L495 100" fill="none" stroke="var(--fg)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#mk-fill)"/>
+<path d="M255 170 L455 170" fill="none" stroke="var(--fg)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#mk-fill)"/>
+<path d="M295 240 L415 240" fill="none" stroke="var(--fg)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#mk-fill)"/>
+<path d="M335 310 L375 310" fill="none" stroke="var(--fg)" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#mk-fill)"/>
+<path d="M140 123 L160 147" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M180 193 L200 217" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M220 263 L240 287" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M270 333 L330 365" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M380 365 L450 333" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M470 287 L490 263" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M510 217 L530 193" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<path d="M550 147 L570 123" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<text x="50" y="230" text-anchor="middle" font-size="12" fill="var(--bad)" font-weight="bold" transform="rotate(66 50 230)">Verfication Phase</text>
+<text x="655" y="230" text-anchor="middle" font-size="12" fill="var(--bad)" font-weight="bold" transform="rotate(-66 655 230)">Validation Phase</text>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพกลางของสไลด์ 20 — ฝั่งซ้าย Developer's life Cycle (Verification Phase): Business req. Specification → System Req. Specification → High level Design → Low level Design → Coding ฝั่งขวา Tester's Life Cycle (Validation Phase):
+Unit Testing → Component Testing → System Integration Testing → Acceptance Testing ลูกศรเส้นประโยงแต่ละข้อกำหนดไปยังการทดสอบที่ระดับเดียวกัน (ป้ายในสไลด์สะกดว่า Verfication)
+</figcaption>
+</figure>
+<figure>
+<svg viewBox="0 0 710 360" width="710" role="img" aria-labelledby="t-vc">
+<title id="t-vc">V-Model แบบ Validates: Acceptance Testing ตรวจ Requirements, System Testing ตรวจ System Design ฯลฯ</title>
+<g font-family="inherit">
+<rect x="15" y="17" width="110" height="46" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="70" y="44" text-anchor="middle" font-size="11.5" fill="var(--fg)">Requirements</text>
+<rect x="75" y="87" width="110" height="46" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="130" y="106.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">System</text><text x="130" y="121.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Design</text>
+<rect x="135" y="157" width="110" height="46" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="190" y="176.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Architecture</text><text x="190" y="191.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Design</text>
+<rect x="195" y="227" width="110" height="46" rx="8" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="250" y="246.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Module</text><text x="250" y="261.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Design</text>
+<rect x="585" y="17" width="110" height="46" rx="8" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="640" y="36.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Acceptance</text><text x="640" y="51.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+<rect x="525" y="87" width="110" height="46" rx="8" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="580" y="106.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">System</text><text x="580" y="121.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+<rect x="465" y="157" width="110" height="46" rx="8" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="520" y="176.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Integration</text><text x="520" y="191.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Testing</text>
+<rect x="405" y="227" width="110" height="46" rx="8" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="460" y="254" text-anchor="middle" font-size="11.5" fill="var(--fg)">Unit Testing</text>
+<rect x="295" y="297" width="110" height="46" rx="8" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="350" y="324" text-anchor="middle" font-size="11.5" fill="var(--fg)">Coding</text>
+<path d="M585 40 L143 40" stroke="var(--ok)" stroke-width="8" fill="none"/>
+<path d="M126 40 L146 28 L146 52 Z" fill="var(--ok)"/>
+<text x="355" y="28" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Validates</text>
+<path d="M525 110 L203 110" stroke="var(--ok)" stroke-width="8" fill="none"/>
+<path d="M186 110 L206 98 L206 122 Z" fill="var(--ok)"/>
+<text x="355" y="98" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Validates</text>
+<path d="M465 180 L263 180" stroke="var(--ok)" stroke-width="8" fill="none"/>
+<path d="M246 180 L266 168 L266 192 Z" fill="var(--ok)"/>
+<text x="355" y="168" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Validates</text>
+<path d="M405 250 L323 250" stroke="var(--ok)" stroke-width="8" fill="none"/>
+<path d="M306 250 L326 238 L326 262 Z" fill="var(--ok)"/>
+<text x="355" y="238" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Validates</text>
+<path d="M40 63 L40 110 L75 110" fill="none" stroke="var(--info)" stroke-width="2" marker-end="url(#mk-open)"/>
+<path d="M100 133 L100 180 L135 180" fill="none" stroke="var(--info)" stroke-width="2" marker-end="url(#mk-open)"/>
+<path d="M160 203 L160 250 L195 250" fill="none" stroke="var(--info)" stroke-width="2" marker-end="url(#mk-open)"/>
+<path d="M220 273 L220 320 L295 320" fill="none" stroke="var(--info)" stroke-width="2" marker-end="url(#mk-open)"/>
+<path d="M405 320 L430 320 L430 273" fill="none" stroke="var(--info)" stroke-width="2" marker-end="url(#mk-open)"/>
+<path d="M515 250 L535 250 L535 203" fill="none" stroke="var(--info)" stroke-width="2" marker-end="url(#mk-open)"/>
+<path d="M575 180 L595 180 L595 133" fill="none" stroke="var(--info)" stroke-width="2" marker-end="url(#mk-open)"/>
+<path d="M635 110 L655 110 L655 63" fill="none" stroke="var(--info)" stroke-width="2" marker-end="url(#mk-open)"/>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากภาพขวาของสไลด์ 20 — ฝั่งซ้าย Requirements → System Design → Architecture Design → Module Design → Coding ฝั่งขวา Unit Testing → Integration Testing → System Testing → Acceptance Testing ลูกศรเขียวป้าย Validates
+ชี้จากการทดสอบแต่ละระดับไปยังเอกสาร/การออกแบบระดับเดียวกัน (Unit Testing → Module Design, Integration Testing → Architecture Design, System Testing → System Design, Acceptance Testing → Requirements)
+</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<caption>จับคู่เอกสารกับการทดสอบจากภาพ V ทั้งสามแบบ (สไลด์ 20)</caption>
+<thead><tr><th>เอกสาร/การออกแบบ (ซ้าย)</th><th>การทดสอบ (ขวา)</th></tr></thead>
+<tbody>
+<tr><td>Requirement Specifications (แบบดำ) / Business req. Specification (V-Model) / Requirements (แบบน้ำเงิน)</td><td>User Acceptance Testing / Acceptance Testing</td></tr>
+<tr><td>High Level Design / System Req. Specification / System Design</td><td>System Testing / System Integration Testing</td></tr>
+<tr><td>Detail Design / High level Design / Architecture Design</td><td>Integration Testing / Component Testing</td></tr>
+<tr><td>Program Specification / Low level Design / Module Design</td><td>Unit Testing</td></tr>
+</tbody>
+</table></div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> ชื่อระดับในแต่ละภาพไม่ตรงกันทั้งหมด</p>
+<ul>
+  <li>ทั้งสามภาพมาจากแหล่งต่างกัน จึงตั้งชื่อต่างกันเล็กน้อย (เช่น Integration Testing ในภาพแบบดำและน้ำเงิน แต่เป็น System Integration Testing / Component Testing ใน V-Model กลาง)</li>
+  <li>ตารางข้างบนจับคู่ตามตำแหน่งของแถวในภาพ ซึ่งเป็นการอ่านภาพ ไม่ใช่ข้อความที่สไลด์เขียนเป็นตาราง</li>
+</ul>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: V-Model",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในภาพ V ที่มีลูกศรเขียวป้าย Validates ของสไลด์ 20 Acceptance Testing ชี้ไปตรวจอะไร",
+      "options": [
+        {
+          "t": "System Design",
+          "why": "ผิด — System Design ถูกตรวจโดย System Testing"
+        },
+        {
+          "t": "Architecture Design",
+          "why": "ผิด — Architecture Design ถูกตรวจโดย Integration Testing"
+        },
+        {
+          "t": "Module Design",
+          "why": "ผิด — Module Design ถูกตรวจโดย Unit Testing"
+        },
+        {
+          "t": "Requirements",
+          "why": "ถูก — ระดับบนสุดของภาพ Acceptance Testing ชี้ไป Requirements"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดตรงกับภาพ V-Model (ภาพกลาง) ของสไลด์ 20 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "เส้นประโยงเอกสารแต่ละระดับไปยังการทดสอบที่ระดับเดียวกัน",
+          "why": "ถูก — เช่น Business req. Specification ไป Acceptance Testing"
+        },
+        {
+          "t": "ฝั่งขวาคือ Developer's life Cycle และฝั่งซ้ายคือ Tester's Life Cycle",
+          "why": "ผิด — สลับฝั่งกัน"
+        },
+        {
+          "t": "ฝั่งขวาคือ Tester's Life Cycle (Validation Phase)",
+          "why": "ถูก — ตามป้ายในภาพ"
+        },
+        {
+          "t": "ฝั่งซ้ายคือ Developer's life Cycle (Verification Phase)",
+          "why": "ถูก — ตามป้ายในภาพ"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามภาพ V-Model ของสไลด์ 20 Unit Testing อยู่ตำแหน่งบนสุดของฝั่งการทดสอบ ส่วน Acceptance Testing อยู่ล่างสุด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — กลับกัน Unit Testing อยู่ล่างสุดใกล้ Coding ส่วน Acceptance Testing อยู่บนสุด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด Acceptance Testing อยู่บนสุดของฝั่งขวา"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 Alpha และ Beta Testing (สไลด์ 21)</h3>
+<p>สองชื่อนี้มาพร้อมกันเพราะทั้งคู่ให้<strong>คนนอกทีมพัฒนา</strong>มาร่วมทดสอบ สไลด์เน้นเรื่องการเตรียมการ</p>
+<ul>
+  <li>กลุ่มผู้ทดสอบอาจเป็น<strong>ลูกค้า</strong> หรือ<strong>ผู้ใช้งานจริงกลุ่มย่อย</strong></li>
+  <li>เป็นการดีที่สุดที่ต้อง<u>กำหนดโครงร่างของสิ่งที่ต้องการให้พวกเขา (ลูกค้า) ก่อนการทดสอบ</u> &mdash; เพื่อมุ่งเน้น: กำหนดสถานการณ์ในการทดสอบเฉพาะสำหรับพวกเขา (<strong>Test Scenarios</strong>)</li>
+  <li><u>ชี้แจงกับลูกค้าว่าใครต้องเป็นผู้รับผิดชอบ</u>ที่ต้องมีความมุ่งมั่นที่จะแก้ไขข้อบกพร่องที่พวกเขาค้นพบทั้งหมด &mdash; เพื่อให้ผู้ทดสอบทำการทดสอบและประเมินผลได้<u>โดยไม่ต้องกังวลใจ</u>กับผลทดสอบที่ออกมาไม่ดี</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ข้อสังเกต (นอกสไลด์)</p>
+<p>สไลด์ไม่ได้บอกว่า Alpha ต่างจาก Beta อย่างไร (เช่นทำที่ไหน กลุ่มไหน) บทเรียนจึงไม่เติมคำนิยามเพิ่ม — สไลด์พูดถึงการเตรียมกลุ่มผู้ทดสอบร่วมกันสำหรับทั้งสองแบบ</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Alpha และ Beta",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ก่อนเริ่ม Alpha/Beta Testing สไลด์ 21 แนะนำให้ทำอะไรกับกลุ่มผู้ทดสอบที่เป็นลูกค้า",
+      "options": [
+        {
+          "t": "กำหนด Test Scenarios เฉพาะสำหรับพวกเขาและโครงร่างสิ่งที่ต้องการให้ทดสอบ",
+          "why": "ถูก — เพื่อมุ่งเน้นการทดสอบ"
+        },
+        {
+          "t": "ปล่อยให้ทดสอบอิสระโดยไม่กำหนดอะไรเพื่อให้ได้ผลที่เป็นธรรมชาติที่สุดจากผู้ใช้ทั่วไป",
+          "why": "ผิด — สไลด์แนะนำให้กำหนดโครงร่างล่วงหน้า"
+        },
+        {
+          "t": "ให้ลูกค้าเป็นผู้เขียนโค้ดแก้ไขข้อบกพร่องที่ตัวเองเจอทั้งหมด",
+          "why": "ผิด — สไลด์ให้ชี้แจงว่าใครมีหน้าที่แก้ ไม่ได้ให้ลูกค้าแก้เอง"
+        },
+        {
+          "t": "แจ้งว่าผลทดสอบที่ไม่ดีจะถูกนำไปประเมินผลงานของผู้ทดสอบ",
+          "why": "ผิด — ตรงข้ามกับสไลด์ที่ต้องการให้ทดสอบโดยไม่กังวลผลที่ออกมาไม่ดี"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 21 ให้ชี้แจงกับลูกค้าว่าใครรับผิดชอบแก้ข้อบกพร่องที่พบ เพื่อให้ผู้ทดสอบประเมินผลได้โดยไม่กังวลผลที่ไม่ดี",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามสไลด์ 21"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิดข้อความนี้ — สไลด์ 21 ระบุข้อนี้ไว้ตรง ๆ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-5">4.5 Acceptance Testing (สไลด์ 22)</h3>
+<ul>
+  <li>คล้ายกับ Validation Test <u>ยกเว้นแต่</u>เป็นการทดสอบที่ให้<strong>ลูกค้ามีส่วนร่วม</strong> หรือผู้ใช้งานที่เกี่ยวข้องกับการใช้งานระบบโดยตรง</li>
+  <li>โดยปกติ <strong>test case ถูกพัฒนาร่วมกับลูกค้าโดยตรง</strong> เพื่อให้การทดสอบเป็นไปตามที่ลูกค้าต้องการ</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Acceptance Testing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Acceptance Testing ต่างจาก Validation Test ทั่วไปตามสไลด์ 22 อย่างไร",
+      "options": [
+        {
+          "t": "ไม่มีการอ้างอิง Requirement ใด ๆ เพราะเน้นเฉพาะความพึงพอใจของทีมพัฒนาเท่านั้น",
+          "why": "ผิด — สไลด์ไม่ได้บอกเช่นนั้น"
+        },
+        {
+          "t": "ทำก่อน Unit Testing เสมอ เพื่อให้ลูกค้าเห็นภาพรวมก่อนเริ่มทดสอบรายโมดูล",
+          "why": "ผิด — สไลด์ไม่ได้กำหนดลำดับนี้"
+        },
+        {
+          "t": "ให้ลูกค้าหรือผู้ใช้ที่เกี่ยวข้องมีส่วนร่วม และ test case มักพัฒนาร่วมกับลูกค้า",
+          "why": "ถูก — ตามสไลด์ 22"
+        },
+        {
+          "t": "เป็นการทดสอบที่ผู้พัฒนาทำเองคนเดียวเพื่อยืนยันผลงานตนเอง",
+          "why": "ผิด — ตรงข้ามกับสไลด์ ซึ่งเน้นการมีส่วนร่วมของลูกค้า"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 4</p>
+<ul>
+  <li>Verification อ้างอิง Requirement/Specification/Design ทำซ้ำตลอดการออกแบบ; Validation อ้างอิง Business Need/User Expectation และทำหลัง Verification</li>
+  <li>Validation ตรวจ Functional Specification ใน SRS, Regression เลือกทำซ้ำของเดิมเมื่อซอฟต์แวร์เปลี่ยน</li>
+  <li>V-Model สามแบบ: ซ้ายคือการออกแบบ ขวาคือการทดสอบระดับเดียวกัน</li>
+  <li>Alpha/Beta ต้องกำหนด Test Scenarios และชี้แจงผู้รับผิดชอบแก้บั๊ก; Acceptance ให้ลูกค้าร่วมและพัฒนา test case ร่วมกัน</li>
+</ul>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> วิธีทดสอบ (Test Methods) และชนิดการทดสอบ (Test Types)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>ไล่ Test Methods ทั้ง 4 แบบและความหมายตามสไลด์</li>
+  <li>จำ Test Types 11 แบบพร้อมชื่อไทยได้</li>
+</ul>
+</div>
+
+<h3 id="s5-1">5.1 Test Methods (สไลด์ 23)</h3>
+<ul>
+  <li><strong>White Box Testing</strong> — การทดสอบ<u>ต้องเห็น</u>ขั้นตอนการทำงาน</li>
+  <li><strong>Black Box Testing</strong> — การทดสอบ<u>โดยไม่ต้องเห็น</u>ขั้นตอนการทำงาน</li>
+  <li><strong>Top-Down และ Bottom-Up</strong> — สำหรับการดำเนินการเชื่อมโยงระบบทีละส่วน (<strong>Incremental Integration</strong>)</li>
+  <li><strong>Acting-Like-A-Customer : ALAC</strong> — ทำการทดสอบโดยต้อง<u>ทำตัวเหมือนผู้ใช้งานในแต่ละบทบาท</u> (User Role Play)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<ul>
+  <li>White box = ช่างที่เปิดฝาเครื่องดูกลไกข้างใน / Black box = คนขับที่กดคันเร่งแล้วดูแค่ว่ารถวิ่งถูกไหม</li>
+  <li>ALAC = เล่นบทลูกค้า เช่นลองสวมบทแอดมิน บทสมาชิกใหม่ และบทคนที่ใช้ระบบผิดวิธี</li>
+</ul>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Test Methods",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผู้ทดสอบไม่มีสิทธิ์เปิดดูซอร์สโค้ดเลย ทำได้เพียงป้อนข้อมูลเข้าแล้วดูผลลัพธ์ ตามสไลด์ 23 คือการทดสอบแบบใด",
+      "options": [
+        {
+          "t": "White Box Testing",
+          "why": "ผิด — White Box ต้องเห็นขั้นตอนการทำงาน"
+        },
+        {
+          "t": "Black Box Testing",
+          "why": "ถูก — ทดสอบโดยไม่ต้องเห็นขั้นตอนการทำงาน"
+        },
+        {
+          "t": "Top-Down Testing",
+          "why": "ผิด — เป็นรูปแบบการรวมโมดูล ไม่ได้เกี่ยวกับการมองเห็นโค้ด"
+        },
+        {
+          "t": "ALAC",
+          "why": "ผิด — ALAC คือการสวมบทบาทผู้ใช้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 23 ALAC คือการทดสอบโดยทำตัวเหมือนผู้ใช้งานในแต่ละบทบาท (User Role Play)",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามสไลด์ 23"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิดข้อความนี้ — สไลด์ 23 ให้ความหมายของ ALAC ไว้ตรงนี้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 Test Types 11 แบบ (สไลด์ 24)</h3>
+<div class="tablewrap"><table>
+<caption>Test Types ตามสไลด์ 24</caption>
+<thead><tr><th>#</th><th>Test Type</th><th>ชื่อไทยในสไลด์</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Functional Tests</td><td>การทดสอบการทำงาน</td></tr>
+<tr><td>2</td><td>Algorithmic Tests</td><td>การทดสอบอัลกอริทึม</td></tr>
+<tr><td>3</td><td>Positive Tests</td><td>การทดสอบในเชิงบวก</td></tr>
+<tr><td>4</td><td>Negative Tests</td><td>การทดสอบในเชิงลบ</td></tr>
+<tr><td>5</td><td>Usability Tests</td><td>การทดสอบการใช้งาน</td></tr>
+<tr><td>6</td><td>Boundary Tests</td><td>การทดสอบขอบเขต</td></tr>
+<tr><td>7</td><td>Startup/Shutdown Tests</td><td>การทดสอบการเปิดระบบ/ปิดระบบ</td></tr>
+<tr><td>8</td><td>Platform Tests</td><td>การทดสอบแพลตฟอร์ม</td></tr>
+<tr><td>9</td><td>Load/Stress Tests</td><td>การทดสอบการรับภาระและความทนทาน</td></tr>
+<tr><td>10</td><td>Scalability Tests</td><td>การทดสอบการปรับขนาด</td></tr>
+<tr><td>11</td><td>Security Tests</td><td>การทดสอบด้านความมั่นคงปลอดภัย</td></tr>
+</tbody>
+</table></div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างสั้น ๆ ของแต่ละชนิด (นอกสไลด์)</p>
+<ul>
+  <li><strong>Positive / Negative</strong> — ใส่ข้อมูลถูกต้อง เทียบกับใส่ข้อมูลผิด/เกินกำหนด</li>
+  <li><strong>Boundary</strong> — ค่าที่ขอบ เช่น 0 และ 100 ของช่วงคะแนน</li>
+  <li><strong>Load/Stress</strong> — ให้คนใช้พร้อมกันจำนวนมาก (load) หรือเกินกำลัง (stress) ดูว่าระบบรับไหวไหม</li>
+  <li><strong>Platform</strong> — ลองบน OS/เบราว์เซอร์หลายแบบ (เชื่อมกับ Different Platforms ในสไลด์ 39)</li>
+</ul>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Test Types",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมลองให้ผู้ใช้ 10,000 คนเข้าเว็บพร้อมกันเพื่อดูว่าระบบรับภาระและทนทานแค่ไหน ตรงกับ Test Type ใดของสไลด์ 24",
+      "options": [
+        {
+          "t": "Usability Tests",
+          "why": "ผิด — Usability ดูความง่ายในการใช้งาน"
+        },
+        {
+          "t": "Startup/Shutdown Tests",
+          "why": "ผิด — เกี่ยวกับการเปิด/ปิดระบบ"
+        },
+        {
+          "t": "Platform Tests",
+          "why": "ผิด — เกี่ยวกับแพลตฟอร์ม/ระบบปฏิบัติการที่ต่างกัน"
+        },
+        {
+          "t": "Load/Stress Tests",
+          "why": "ถูก — การทดสอบการรับภาระและความทนทาน"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดอยู่ในรายการ Test Types ของสไลด์ 24",
+      "options": [
+        {
+          "t": "Scalability Tests (การทดสอบการปรับขนาดของระบบ)",
+          "why": "ถูก — อยู่ในรายการ"
+        },
+        {
+          "t": "Mutation Tests (ชนิดย่อยในภาพ white box ของสไลด์ 9)",
+          "why": "ผิด — อยู่ในภาพ white box ของสไลด์ 9 ไม่ใช่รายการสไลด์ 24"
+        },
+        {
+          "t": "Alpha Tests (การทดสอบอัลฟ่าในระดับ Validation)",
+          "why": "ผิด — เป็นระดับ Validation ของสไลด์ 6"
+        },
+        {
+          "t": "Integration Tests (ระดับการทดสอบการเชื่อมโยงระบบ)",
+          "why": "ผิด — เป็นระดับการทดสอบของสไลด์ 6"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "สไลด์ 24 ลิสต์ Test Types ไว้ทั้งหมดกี่แบบ",
+      "answer": 11,
+      "tol": 0,
+      "unit": "แบบ",
+      "explain": "นับตามตาราง: Functional, Algorithmic, Positive, Negative, Usability, Boundary, Startup/Shutdown, Platform, Load/Stress, Scalability, Security = 11 แบบ",
+      "wrongHint": "ถ้าตอบ 12 อาจนับ Load กับ Stress เป็นสองแบบ แต่สไลด์รวมไว้ในหัวข้อเดียว"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 5</p>
+<ul>
+  <li>Test Methods: White Box (เห็นขั้นตอน), Black Box (ไม่เห็น), Top-Down/Bottom-Up (Incremental Integration), ALAC (User Role Play)</li>
+  <li>Test Types 11 แบบ ตั้งแต่ Functional ถึง Security</li>
+</ul>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> กระบวนการ Validation อย่างเป็นทางการ</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>เล่าลำดับ informal &rarr; readiness review &rarr; entrance criteria &rarr; formal validation &rarr; exit criteria</li>
+  <li>จำเงื่อนไขของ Entrance และ Exit Criteria ได้ครบ</li>
+  <li>อธิบายบทบาทของ SPR (Software Problem Report) และแนวทางทำ Regression ช่วงนี้</li>
+</ul>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ภาพเสริม: ลำดับช่วงของกระบวนการ validation (นอกสไลด์)</p>
+<figure>
+<svg viewBox="0 0 660 145" width="660" role="img" aria-labelledby="t-xphases">
+<title id="t-xphases">ลำดับช่วงของกระบวนการ validation ตั้งแต่ informal จนถึง exit criteria</title>
+<g font-family="inherit">
+<rect x="20" y="19" width="100" height="62" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="70" y="46.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Informal</text><text x="70" y="61.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">validation</text>
+<text x="70" y="128" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">สไลด์ 25</text>
+<rect x="150" y="19" width="100" height="62" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="200" y="39.6" text-anchor="middle" font-size="11.5" fill="var(--fg)">Validation</text><text x="200" y="54" text-anchor="middle" font-size="11.5" fill="var(--fg)">Readiness</text><text x="200" y="68.4" text-anchor="middle" font-size="11.5" fill="var(--fg)">Review</text>
+<text x="200" y="128" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">สไลด์ 26</text>
+<rect x="280" y="19" width="100" height="62" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="330" y="46.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Entrance</text><text x="330" y="61.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Criteria</text>
+<text x="330" y="128" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">สไลด์ 27-29</text>
+<rect x="410" y="19" width="100" height="62" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="460" y="46.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Formal</text><text x="460" y="61.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Validation</text>
+<text x="460" y="128" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">สไลด์ 30-33</text>
+<rect x="540" y="19" width="100" height="62" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="590" y="46.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Exit</text><text x="590" y="61.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">Criteria</text>
+<text x="590" y="128" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">สไลด์ 34-35</text>
+<path d="M120 50 L150 50" fill="none" stroke="var(--fg)" stroke-width="1.6" marker-end="url(#mk-open)"/>
+<path d="M250 50 L280 50" fill="none" stroke="var(--fg)" stroke-width="1.6" marker-end="url(#mk-open)"/>
+<path d="M380 50 L410 50" fill="none" stroke="var(--fg)" stroke-width="1.6" marker-end="url(#mk-open)"/>
+<path d="M510 50 L540 50" fill="none" stroke="var(--fg)" stroke-width="1.6" marker-end="url(#mk-open)"/>
+</g>
+</svg>
+<figcaption>
+ภาพเสริมนอกสไลด์ — เรียงหัวข้อของสไลด์ 25-35 ตามลำดับที่สไลด์นำเสนอเพื่อให้เห็นภาพรวม (สไลด์ไม่ได้วาดลูกศรลำดับนี้ไว้เอง)
+</figcaption>
+</figure>
+</div>
+
+<h3 id="s6-1">6.1 Concurrent Development/Validation Testing Model (สไลด์ 25)</h3>
+<ul>
+  <li>ดำเนินการตรวจสอบและทดสอบ<strong>อย่างไม่เป็นทางการ (informal)</strong> ในระหว่างการพัฒนาที่ยังดำเนินต่อไป</li>
+  <li>เปิดโอกาสให้ตรวจสอบเพื่อพัฒนาและแก้ไข (Debug) <u>ในช่วงต้น</u>ของกระบวนการพัฒนาซอฟต์แวร์</li>
+  <li>ให้ข้อเสนอแนะเบื้องต้นแก่วิศวกรซอฟต์แวร์</li>
+  <li>ผลลัพธ์ของการตรวจสอบ<u>อย่างเป็นทางการ</u>มีความสำคัญลดลง เนื่องจากปัญหาส่วนใหญ่ถูกค้นพบและแก้ไขไปแล้ว</li>
+  <li>ท้ายสไลด์ระบุหัวข้อ <strong>Test Driven Development</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนนักเรียนที่ทำข้อสอบเก่าและให้เพื่อนตรวจระหว่างอ่านหนังสือ (informal) พอถึงวันสอบจริง (formal) ก็เจอข้อผิดพลาดน้อยลง — ส่วน Test Driven Development ในสไลด์มีเพียงชื่อ ไม่ได้อธิบายเพิ่ม</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Concurrent Model",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมสไลด์ 25 จึงบอกว่าผลลัพธ์ของ formal validation มีความสำคัญลดลง",
+      "options": [
+        {
+          "t": "เพราะปัญหาส่วนใหญ่ถูกค้นพบและแก้ไขไปแล้วจากการตรวจสอบแบบไม่เป็นทางการ",
+          "why": "ถูก — ตามสไลด์ 25"
+        },
+        {
+          "t": "เพราะ formal validation เป็นเพียงพิธีกรรมที่ไม่ต้องรัน test จริง",
+          "why": "ผิด — สไลด์ไม่ได้ระบุเช่นนั้น และสไลด์ 30 ให้รันและบันทึกผลซ้ำ"
+        },
+        {
+          "t": "เพราะลูกค้าตัดสินใจรับระบบไปแล้วก่อนเริ่ม formal validation",
+          "why": "ผิด — สไลด์ไม่ได้พูดถึงเรื่องนี้"
+        },
+        {
+          "t": "เพราะ informal ทำโดย QA ส่วน formal ทำโดยผู้พัฒนา ซึ่งน่าเชื่อถือน้อยกว่า",
+          "why": "ผิด — สไลด์ไม่ได้แบ่งตามบทบาทเช่นนั้น"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 25 บอกว่าการตรวจสอบแบบไม่เป็นทางการเริ่มได้ตั้งแต่ช่วงต้นของกระบวนการพัฒนา",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — เปิดโอกาสให้ debug ในช่วงต้นตามสไลด์ 25"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิดข้อความนี้ — สไลด์ 25 ระบุว่าทำในช่วงต้นของกระบวนการพัฒนา"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 Validation Readiness Review — การทวนสอบความพร้อมในการตรวจสอบ (สไลด์ 26)</h3>
+<p>หัวข้อนี้คือช่วง "ตรวจความพร้อม" ก่อนเข้า formal validation — ช่วงนี้<strong>เปลี่ยนแปลงได้จำกัดมาก</strong></p>
+<ul>
+  <li>ระหว่างการตรวจสอบอย่างไม่เป็นทางการ <strong>นักพัฒนา</strong>ทำการเปลี่ยนแปลงสิ่งที่จำเป็นเพื่อให้สอดคล้องกับ <strong>SRS</strong></li>
+  <li><strong>QA</strong> ทำการทดสอบและเปลี่ยนแปลงสิ่งที่จำเป็นเพื่อให้การทดสอบเป็นไปตาม SRS</li>
+  <li>การเปลี่ยนแปลง<u>เพียงอย่างเดียว</u>ที่ทำได้คือ<strong>การแก้ไขจุดบกพร่อง</strong>เพื่อตอบสนองต่อจุดบกพร่องที่พบระหว่างทดสอบ</li>
+  <li><u>ไม่สามารถเพิ่มคุณสมบัติใหม่ได้</u>ในช่วงนี้</li>
+  <li>ชุดทดสอบที่ใช้ระหว่างการตรวจสอบอย่างไม่เป็นทางการ<strong>จะถูกนำมาใช้อีกครั้ง</strong>โดยไม่มีการเพิ่มการทดสอบใหม่</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Readiness Review",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระหว่าง Validation Readiness Review ลูกค้าขอเพิ่มฟีเจอร์ใหม่ ตามสไลด์ 26 ควรทำอย่างไร",
+      "options": [
+        {
+          "t": "เพิ่มได้ถ้าเพิ่ม test case สำหรับฟีเจอร์นั้นไปพร้อมกันเพื่อให้ครอบคลุมครบถ้วน",
+          "why": "ผิด — สไลด์ห้ามเพิ่มคุณสมบัติใหม่ และไม่เพิ่มการทดสอบใหม่"
+        },
+        {
+          "t": "เพิ่มได้เฉพาะถ้า QA เห็นชอบเท่านั้น",
+          "why": "ผิด — สไลด์ไม่มีกลไกอนุมัติแบบนี้"
+        },
+        {
+          "t": "ไม่สามารถเพิ่มได้ในช่วงนี้ เปลี่ยนได้เฉพาะการแก้บั๊กที่พบจากการทดสอบ",
+          "why": "ถูก — ตามสไลด์ 26"
+        },
+        {
+          "t": "เพิ่มได้ถ้าฟีเจอร์เล็กและไม่กระทบโมดูลอื่น",
+          "why": "ผิด — สไลด์ไม่มีข้อยกเว้นตามขนาด"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ในช่วง Readiness Review สไลด์ 26 อนุญาตให้เพิ่มการทดสอบชุดใหม่เข้าไปเพื่อครอบคลุมสิ่งที่ตกหล่น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — สไลด์ 26 ระบุว่าใช้ชุดทดสอบเดิมซ้ำโดยไม่เพิ่มการทดสอบใหม่"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด สไลด์ 26 ให้ใช้ชุดเดิมโดยไม่เพิ่มการทดสอบใหม่"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 Entrance Criteria ก่อนเข้า Formal Validation (สไลด์ 27-29)</h3>
+<p>Entrance Criteria คือ<strong>เงื่อนไขที่ต้องผ่านก่อนเริ่ม formal validation</strong> สไลด์ 27-29 ลิสต์ไว้ 12 ข้อ จัดเป็นกลุ่มได้ดังนี้</p>
+<ul>
+  <li><strong>ตัวซอฟต์แวร์และการทบทวน</strong> (สไลด์ 27-28)<ul><li>การพัฒนาซอฟต์แวร์เสร็จสมบูรณ์ — ต้องกำหนดความชัดเจนของคำว่า "เสร็จสมบูรณ์"</li><li>ทบทวนตรวจสอบความต้องการกับข้อกำหนดใน <strong>SRS</strong></li><li>ทบทวนตรวจสอบการออกแบบกับข้อกำหนดการออกแบบ <strong>SDS</strong></li><li>ทบทวนตรวจสอบ Source Code ใน <strong>"Critical Module"</strong> ทั้งหมด</li></ul></li>
+  <li><strong>แผนและ Test Script</strong> (สไลด์ 27-29)<ul><li>แผนการทดสอบต้องได้รับการทบทวน ตรวจสอบ อนุมัติ และอยู่ภายใต้การควบคุมที่ชัดเจน</li><li>Test Script ทั้งหมดต้องได้ผลลัพธ์ที่เสร็จสมบูรณ์</li><li>เอกสารขั้นตอนการทดสอบ (validation) ต้องได้รับการตรวจสอบ อนุมัติ และอยู่ภายใต้การควบคุมเอกสาร</li><li>Test Script ที่ถูกเลือกให้นำมาใช้งานต้องได้รับการตรวจสอบ อนุมัติ และอยู่ภายใต้การควบคุมเอกสาร</li><li>Test Script ทั้งหมดต้องได้รับการดำเนินการ<u>อย่างน้อยหนึ่งครั้ง</u></li></ul></li>
+  <li><strong>การควบคุมและการรายงาน</strong> (สไลด์ 29)<ul><li>มีเครื่องมือ <strong>Configuration Management</strong> และ Source Code ทั้งหมดต้องอยู่ภายใต้ควบคุม (Configuration Control)</li><li>มีขั้นตอนการรายงานปัญหาซอฟต์แวร์</li><li>มีการกำหนดเกณฑ์การตรวจสอบความสมบูรณ์ของการทดสอบ — ได้รับการพัฒนา ตรวจสอบ และอนุมัติ</li></ul></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนเช็กลิสต์ก่อนเครื่องบินขึ้น — ไม่ต้องบินจริงก็รู้ว่าถ้าข้อใดข้อหนึ่งไม่ผ่าน เครื่องก็ยังไม่ควรออกจากหลุมจอด</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Entrance Criteria",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็น Entrance Criteria ของ Formal Validation Testing ตามสไลด์ 27-29 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "มี SPR ที่เปิดอยู่เป็นศูนย์ก่อนเริ่มทดสอบ",
+          "why": "ผิด — สไลด์ไม่ได้กำหนดเช่นนี้ เป็นเรื่อง Exit Criteria ที่เกี่ยวกับ SPR"
+        },
+        {
+          "t": "Source Code ทั้งหมดอยู่ภายใต้ Configuration Control",
+          "why": "ถูก — สไลด์ 29"
+        },
+        {
+          "t": "Test Script ทุกตัวถูกรันอย่างน้อยหนึ่งครั้ง",
+          "why": "ถูก — สไลด์ 29"
+        },
+        {
+          "t": "ทบทวน source code ใน Critical Module ทั้งหมดแล้ว",
+          "why": "ถูก — สไลด์ 28"
+        },
+        {
+          "t": "มีขั้นตอนการรายงานปัญหาซอฟต์แวร์พร้อมใช้งาน",
+          "why": "ถูก — สไลด์ 29"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นเงื่อนไขของสไลด์ 27 เกี่ยวกับคำว่า \"การพัฒนาซอฟต์แวร์เสร็จสมบูรณ์\"",
+      "options": [
+        {
+          "t": "ต้องกำหนดความชัดเจนของคำว่า \"เสร็จสมบูรณ์\"",
+          "why": "ถูก — ตามสไลด์ 27"
+        },
+        {
+          "t": "ถือว่าเสร็จเมื่อเขียนโค้ดครบทุกบรรทัดตามแผน",
+          "why": "ผิด — สไลด์ให้นิยามให้ชัดเจน ไม่ได้ให้ถือแบบนี้"
+        },
+        {
+          "t": "ถือว่าเสร็จเมื่อลูกค้ากดยอมรับในใบส่งมอบ",
+          "why": "ผิด — สไลด์ไม่ได้พูดแบบนี้"
+        },
+        {
+          "t": "ถือว่าเสร็จเมื่อ QA รันทุก test script ครบหนึ่งรอบ",
+          "why": "ผิด — เป็นข้อแยกในสไลด์ 29"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 29 Test Script ที่จะรันใน formal validation ไม่จำเป็นต้องเคยถูกรันมาก่อนเลยก็เริ่มได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — สไลด์ 29 กำหนดให้ Test Script ทั้งหมดได้รับการดำเนินการอย่างน้อยหนึ่งครั้ง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด ต้องเคยรันอย่างน้อยหนึ่งครั้งก่อน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-4">6.4 Formal Validation ทำอย่างไร (สไลด์ 30-33)</h3>
+<p>พอผ่าน Entrance Criteria แล้ว เข้าสู่ formal validation จริง ซึ่งเน้นการ<strong>บันทึกและติดตาม</strong>ทุกอย่าง</p>
+<ul>
+  <li><strong>รันซ้ำและบันทึก</strong> (สไลด์ 30): การทดสอบแบบเดียวกับที่ทำช่วง informal จะถูกนำมาดำเนินการอีกครั้งและบันทึกผลเก็บไว้</li>
+  <li><strong>SPR (Software Problem Reports)</strong> ต้องถูกรายงาน<u>ทุกครั้งที่การทดสอบแต่ละครั้งพบความล้มเหลว</u></li>
+  <li>ติดตามและรวมสถานะของ SPR ทั้งหมด เช่น <strong>เปิด, แก้ไข, ตรวจสอบแล้ว, เลื่อนออกไป, ไม่ใช่จุดบกพร่อง</strong></li>
+</ul>
+<p>เมื่อต้องแก้ข้อผิดพลาด (สไลด์ 31):</p>
+<ul>
+  <li>SPR ต้องระบุ <strong>Module ที่มีการเปลี่ยนแปลง</strong>เพื่อแก้ไขจุดบกพร่อง</li>
+  <li><strong>ประเมินการเปลี่ยนแปลง</strong> เพื่อให้แน่ใจว่าเปลี่ยนเฉพาะโมดูลที่ควรเปลี่ยน และไม่มีคุณลักษณะใหม่เพิ่มเข้ามา</li>
+  <li><strong>ทบทวน Source Code อย่างไม่เป็นทางการ</strong>สำหรับโมดูลที่เปลี่ยน เพื่อให้แน่ใจว่าไม่ทำให้เกิดจุดบกพร่องใหม่ (New Bugs)</li>
+</ul>
+<p>เรื่องเวลาและ Regression (สไลด์ 32):</p>
+<ul>
+  <li><strong>รอบเวลาค้นหาและแก้ไข</strong>จุดบกพร่องต้องถูกติดตาม</li>
+  <li>Regression Test ต้องใช้ตามแนวทางต่อไปนี้ — ตัดสินใจว่าจะ <em>Re-Testing</em> อะไรโดย:<ul><li>ใช้<strong>การตรวจวัดที่ซับซ้อน</strong>ช่วยพิจารณาว่าโมดูลใดอาจต้องทดสอบเพิ่มเติม</li><li>ใช้<strong>วิจารณญาณ</strong>ตัดสินใจว่าการทดสอบใดจะถูกทดสอบซ้ำ</li><li>ใช้<strong>พื้นฐานความรู้และประสบการณ์</strong> (ความรู้เกี่ยวกับการออกแบบและพัฒนาซอฟต์แวร์ และประสบการณ์ที่ผ่านมา) ตัดสินใจว่าการทดสอบใดจะถูกทดสอบซ้ำ</li></ul></li>
+</ul>
+<p>และสไลด์ 33 ให้ติดตามสถานะและเวลาสะสม:</p>
+<ul>
+  <li>ติดตามสถานะการทดสอบอย่างละเอียด เช่น <strong>ผ่าน, ล้มเหลว, หรือไม่ได้ทดสอบ</strong> ในรอบการทดสอบที่เท่าไร</li>
+  <li>บันทึก<strong>เวลาสะสม</strong>ที่ใช้ทดสอบ (ชั่วโมงสะสมของการทดสอบจริง) เพื่อติดตามความก้าวหน้าของ<u>ความน่าเชื่อถือของซอฟต์แวร์</u></li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Formal Validation",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "การทดสอบหนึ่งรอบใน formal validation ล้มเหลว ตามสไลด์ 30 ต้องทำอะไร",
+      "options": [
+        {
+          "t": "เขียน SPR ทุกครั้งที่พบความล้มเหลว พร้อมติดตามสถานะของมัน",
+          "why": "ถูก — ตามสไลด์ 30"
+        },
+        {
+          "t": "รอจนครบทุก test แล้วค่อยเขียนรายงานรวมครั้งเดียว",
+          "why": "ผิด — สไลด์ให้รายงานทุกครั้งที่ล้มเหลว"
+        },
+        {
+          "t": "ข้ามไปก่อนเพราะ informal validation เคยตรวจแล้ว",
+          "why": "ผิด — สไลด์ให้รันซ้ำและบันทึกผล"
+        },
+        {
+          "t": "ให้ผู้พัฒนาตัดสินว่าเป็น bug หรือไม่ แล้วเก็บไว้ในความจำของทีมโดยไม่ต้องบันทึกเป็นเอกสาร",
+          "why": "ผิด — สไลด์ให้ติดตามสถานะ SPR ทั้งหมด"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "สถานะใดต่อไปนี้เป็นตัวอย่างสถานะ SPR ในสไลด์ 30 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "เปิด",
+          "why": "ถูก — สไลด์ระบุ"
+        },
+        {
+          "t": "ไม่ใช่จุดบกพร่อง",
+          "why": "ถูก — สไลด์ระบุ"
+        },
+        {
+          "t": "ปิดโดยไม่ต้องตรวจสอบ",
+          "why": "ผิด — ไม่มีในสไลด์ สถานะที่ระบุคือ เปิด แก้ไข ตรวจสอบแล้ว เลื่อนออกไป หรือไม่ใช่จุดบกพร่อง"
+        },
+        {
+          "t": "แก้ไข",
+          "why": "ถูก — สไลด์ระบุ"
+        },
+        {
+          "t": "เลื่อนออกไป",
+          "why": "ถูก — สไลด์ระบุ"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "สไลด์ 32 ให้ตัดสินใจว่าจะทดสอบซ้ำ (Re-Testing) ส่วนใด โดยอาศัยสิ่งใด",
+      "options": [
+        {
+          "t": "เลือกแบบสุ่มเพื่อความเป็นกลางและไม่ให้ผู้ทดสอบมีอคติต่อโมดูลใด",
+          "why": "ผิด — สไลด์ไม่ได้ให้สุ่ม"
+        },
+        {
+          "t": "ทดสอบซ้ำทุก test case ทุกครั้งโดยไม่ต้องตัดสินใจ ไม่ว่าส่วนนั้นจะถูกแก้ไขหรือไม่",
+          "why": "ผิด — สไลด์ให้ตัดสินใจว่าจะทดสอบซ้ำการทดสอบใด"
+        },
+        {
+          "t": "ตามรายการที่ลูกค้าระบุเท่านั้นโดยไม่ต้องใช้ดุลยพินิจของทีม",
+          "why": "ผิด — สไลด์ไม่ได้ให้ลูกค้าเป็นผู้ตัดสินในข้อนี้"
+        },
+        {
+          "t": "การตรวจวัดที่ซับซ้อน วิจารณญาณ และพื้นฐานความรู้/ประสบการณ์",
+          "why": "ถูก — สามแนวทางตามสไลด์ 32"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 33 ให้บันทึกชั่วโมงสะสมของการทดสอบจริง เพื่อติดตามความก้าวหน้าของความน่าเชื่อถือซอฟต์แวร์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ตามสไลด์ 33"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิดข้อความนี้ — สไลด์ 33 ระบุเหตุผลนี้ไว้ตรง ๆ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-5">6.5 Exit Criteria ของ Validation Testing (สไลด์ 34-35)</h3>
+<p>Exit Criteria คือ<strong>เงื่อนไขที่ต้องผ่านก่อนปิดการทดสอบ</strong></p>
+<ul>
+  <li><strong>Test Script ทั้งหมด</strong>ต้องถูกนำไปใช้ดำเนินการทดสอบแล้ว</li>
+  <li><strong>SPR ทั้งหมด</strong>ได้รับการแก้ไขอย่างน่าพอใจ — การแก้ไขรวมถึง: จุดบกพร่องที่กำลังได้รับการแก้ไข / เลื่อนออกไปในรุ่นถัดไป / พิจารณาแล้วว่าไม่ใช่จุดบกพร่อง<ul><li><u>ทุกฝ่ายต้องยอมรับการแก้ไข</u></li><li>เกณฑ์นี้กำหนดเพิ่มได้ว่า<strong>จุดบกพร่องที่มีลำดับความสำคัญสูงทั้งหมดต้องได้รับการแก้ไข</strong></li><li>ส่วนจุดบกพร่องที่มีลำดับความสำคัญต่ำกว่าสามารถจัดการได้เป็นกรณี ๆ ไป</li></ul></li>
+  <li>การเปลี่ยนแปลงทั้งหมดที่เกิดจาก SPR ต้องได้รับ<strong>การทดสอบใหม่</strong>แล้ว (สไลด์ 35)</li>
+  <li><strong>เอกสารทั้งหมด</strong>ที่เกี่ยวข้องกับการพัฒนาซอฟต์แวร์ เช่น SRS, SDS, Test Case, เอกสารการทดสอบ ได้รับการปรับปรุงให้สอดคล้องกับการเปลี่ยนแปลงระหว่าง validation</li>
+  <li><strong>รายงานผลการทดสอบระบบ</strong>ต้องได้รับการตรวจสอบและอนุมัติ</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Exit Criteria",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "SPR ฉบับหนึ่งถูกพิจารณาแล้วว่าเป็น \"ฟีเจอร์ตามสเปก ไม่ใช่ข้อบกพร่อง\" ทุกฝ่ายยอมรับ ตามสไลด์ 34 ถือว่า SPR นี้เป็นอย่างไร",
+      "options": [
+        {
+          "t": "ยังถือว่าไม่ผ่าน Exit Criteria จนกว่าจะแก้โค้ดจริง",
+          "why": "ผิด — สไลด์ถือว่า \"พิจารณาแล้วว่าไม่ใช่จุดบกพร่อง\" เป็นการแก้ไขอย่างน่าพอใจแบบหนึ่ง"
+        },
+        {
+          "t": "ต้องเปลี่ยนสถานะเป็นเปิดใหม่ทุกรอบการทดสอบ",
+          "why": "ผิด — สไลด์ไม่ได้ให้ทำเช่นนั้น"
+        },
+        {
+          "t": "นับเป็นการจัดการอย่างน่าพอใจได้ ถ้าทุกฝ่ายยอมรับ",
+          "why": "ถูก — สไลด์ 34 ระบุวิธีนี้ร่วมกับเงื่อนไขทุกฝ่ายยอมรับ"
+        },
+        {
+          "t": "ต้องรอรุ่นถัดไปเสมอก่อนจึงปิดได้",
+          "why": "ผิด — การเลื่อนไปรุ่นถัดไปเป็นอีกทางหนึ่ง ไม่ใช่เงื่อนไขของข้อนี้"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็น Exit Criteria ตามสไลด์ 34-35 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ผู้พัฒนาเซ็นรับรองด้วยตนเองโดยไม่ต้องมีรายงานผลทดสอบ",
+          "why": "ผิด — สไลด์ให้รายงานผลทดสอบระบบต้องผ่านการตรวจสอบและอนุมัติ"
+        },
+        {
+          "t": "การเปลี่ยนแปลงจาก SPR ทั้งหมดได้รับการทดสอบใหม่แล้ว",
+          "why": "ถูก — สไลด์ 35"
+        },
+        {
+          "t": "Test Script ทั้งหมดถูกนำไปดำเนินการทดสอบแล้ว",
+          "why": "ถูก — สไลด์ 34"
+        },
+        {
+          "t": "ต้องไม่มี SPR ใดถูกเลื่อนออกไปในรุ่นถัดไปเลยแม้แต่ฉบับเดียว",
+          "why": "ผิด — สไลด์ยอมให้เลื่อนไปรุ่นถัดไปเป็นการแก้ไขแบบหนึ่ง"
+        },
+        {
+          "t": "เอกสาร SRS, SDS, Test Case ถูกปรับปรุงให้สอดคล้องกับการเปลี่ยนแปลง",
+          "why": "ถูก — สไลด์ 35"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 34 อนุญาตให้กำหนดเพิ่มว่า จุดบกพร่องที่มีลำดับความสำคัญสูงทั้งหมดต้องได้รับการแก้ไขก่อนจบ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 34 ระบุว่ากำหนดเพิ่มเติมได้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิดข้อความนี้ — สไลด์ 34 ระบุว่ากำหนดเพิ่มได้ ส่วนข้อบกพร่องลำดับต่ำกว่าจัดการเป็นกรณี ๆ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 6</p>
+<ul>
+  <li>ลำดับ: informal (ทดสอบ/debug ช่วงต้น) &rarr; readiness review (แก้ได้เฉพาะ bug ห้ามเพิ่มฟีเจอร์/การทดสอบใหม่) &rarr; Entrance Criteria &rarr; Formal Validation &rarr; Exit Criteria</li>
+  <li>Formal Validation: รันซ้ำและบันทึก, เปิด SPR ทุกครั้งที่ล้มเหลวและติดตามสถานะ, ประเมินการเปลี่ยนแปลง + ทบทวนโค้ด, ติดตามเวลา/สถานะ/ชั่วโมงสะสม</li>
+  <li>Regression ตัดสินใจด้วย metrics ที่ซับซ้อน วิจารณญาณ และความรู้/ประสบการณ์</li>
+  <li>Exit: Test Script ถูกรันครบ, SPR ทั้งหมดแก้อย่างน่าพอใจและทุกฝ่ายยอมรับ, ทดสอบการเปลี่ยนแปลงใหม่, ปรับเอกสาร, รายงานผลอนุมัติ</li>
+</ul>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> การวางแผนและประมาณการทดสอบ (Test Plan และ Estimation)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>บอกองค์ประกอบของ Test Planning, Test Plan, Test Procedure, Test Report</li>
+  <li>คำนวณเวลาพัฒนาและเวลารันการทดสอบตามสูตรของสไลด์ 41-42</li>
+  <li>ไล่หัวข้อของ Validation Test Plan ตามมาตรฐาน IEEE 1012-1998</li>
+</ul>
+</div>
+
+<h3 id="s7-1">7.1 Test Planning และ Test Plan (สไลด์ 36-37)</h3>
+<div class="tablewrap"><table>
+<caption>องค์ประกอบของ Test Planning (สไลด์ 36)</caption>
+<thead><tr><th>หัวข้อ</th><th>ความหมายตามสไลด์</th></tr></thead>
+<tbody>
+<tr><td>แผนการทดสอบ</td><td>กำหนดขอบเขตของงานที่จะดำเนินการ</td></tr>
+<tr><td>ขั้นตอนการทดสอบ</td><td>มีแหล่งจัดเก็บเอกสารที่เก็บการทดสอบแต่ละรายการ (Test Script) ที่จะถูกดำเนินการทดสอบ</td></tr>
+<tr><td>รายงานผลการทดสอบ</td><td>บันทึกผลหรือสิ่งที่เกิดขึ้นเมื่อ Test Script ถูกดำเนินการทดสอบ</td></tr>
+</tbody>
+</table></div>
+<p>สไลด์ 37 บอกว่า Test Plan ต้องตอบ<strong>3 คำถาม</strong>และกล่าวถึง<strong>4 หัวข้อ</strong>:</p>
+<ul>
+  <li><strong>คำถามที่ต้องการคำตอบ</strong>: ต้องมีการทดสอบทั้งหมดกี่ครั้ง? ใช้เวลานานแค่ไหนในการพัฒนาการทดสอบเหล่านั้น? ใช้เวลานานเท่าใดในการดำเนินการทดสอบเหล่านั้น?</li>
+  <li><strong>หัวข้อที่ต้องกล่าวถึง</strong>: การประมาณการการทดสอบ / การพัฒนาการทดสอบและการตรวจสอบอย่างไม่เป็นทางการ / การทบทวนการตรวจสอบความพร้อมและการตรวจสอบอย่างเป็นทางการ / เกณฑ์การทดสอบเสร็จสิ้น</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Test Plan",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นคำถามที่ Test Plan ต้องตอบตามสไลด์ 37 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ต้องมีการทดสอบทั้งหมดกี่ครั้ง",
+          "why": "ถูก — สไลด์ 37"
+        },
+        {
+          "t": "ต้องใช้แพลตฟอร์มและระบบปฏิบัติการใดบ้าง",
+          "why": "ผิด — เป็นปัจจัยที่ต้องพิจารณาตามสไลด์ 39 ไม่ใช่หนึ่งในสามคำถามของสไลด์ 37"
+        },
+        {
+          "t": "ควรใช้การทดสอบอัตโนมัติหรือทดสอบด้วยตนเอง",
+          "why": "ผิด — เป็นปัจจัยที่ต้องพิจารณาตามสไลด์ 39 ไม่ใช่หนึ่งในสามคำถามของสไลด์ 37"
+        },
+        {
+          "t": "ใช้เวลานานแค่ไหนในการพัฒนาการทดสอบ",
+          "why": "ถูก — สไลด์ 37"
+        }
+      ],
+      "correct": [
+        0,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ตาม Test Planning ของสไลด์ 36 \"ขั้นตอนการทดสอบ\" หมายถึงอะไร",
+      "options": [
+        {
+          "t": "บันทึกผลหรือสิ่งที่เกิดขึ้นเมื่อ Test Script ถูกรัน แล้วเก็บเป็นประวัติของโครงการไว้ตรวจย้อนหลัง",
+          "why": "ผิด — นั่นคือรายงานผลการทดสอบ"
+        },
+        {
+          "t": "การกำหนดขอบเขตของงานที่จะทำ",
+          "why": "ผิด — นั่นคือแผนการทดสอบ"
+        },
+        {
+          "t": "การรวบรวมรายชื่อผู้ทดสอบทั้งหมดของโครงการ",
+          "why": "ผิด — สไลด์ไม่ได้พูดแบบนี้"
+        },
+        {
+          "t": "มีแหล่งจัดเก็บเอกสารที่เก็บ Test Script แต่ละรายการที่จะถูกดำเนินการทดสอบ",
+          "why": "ถูก — ตามสไลด์ 36"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-2">7.2 Test Estimation และสิ่งที่ต้องพิจารณา (สไลด์ 38-39)</h3>
+<p>จำนวน test case ที่ต้องการ<strong>ขึ้นอยู่กับ</strong>:</p>
+<ul>
+  <li>การทดสอบ<strong>ฟังก์ชันและคุณสมบัติทั้งหมดใน SRS</strong></li>
+  <li>รวมถึงจำนวนการทดสอบ <strong>ALAC (Act Like A Customer)</strong> ที่เหมาะสม ได้แก่: ทำสิ่งที่ผิด / ใช้อินพุตที่ไม่ถูกต้องหรือผิดกฎ / ไม่รู้จักพอ ทำสิ่งที่คนทั่วไปไม่ทำ / ไม่ทำอะไร ทำน้อยกว่าที่กำหนด ทำมากกว่าที่กำหนดไป</li>
+  <li>บรรลุ<strong>เป้าหมายความครอบคลุมการทดสอบ</strong> (coverage)</li>
+  <li>บรรลุ<strong>เป้าหมายความน่าเชื่อถือของซอฟต์แวร์</strong></li>
+</ul>
+<p>สไลด์ 39 เพิ่มสามสิ่งที่ต้องพิจารณา:</p>
+<div class="tablewrap"><table>
+<caption>Considerations in Test Estimation (สไลด์ 39)</caption>
+<thead><tr><th>ปัจจัย</th><th>สิ่งที่สไลด์ระบุ</th></tr></thead>
+<tbody>
+<tr><td>Test Complexity (ความซับซ้อนของการทดสอบ)</td><td>ควรมีการทดสอบขนาดเล็กจำนวนมาก และการทดสอบขนาดใหญ่จำนวนน้อย</td></tr>
+<tr><td>Different Platforms (แพลตฟอร์มที่แตกต่างกัน)</td><td>ต้องจัดเตรียมแพลตฟอร์ม ระบบปฏิบัติการ ฯลฯ ที่แตกต่างกันให้พร้อมสำหรับเงื่อนไขการทดสอบ</td></tr>
+<tr><td>Automated or Manual Tests (อัตโนมัติหรือด้วยตนเอง)</td><td>การทดสอบอัตโนมัติจะได้รับการพัฒนาหรือไม่? ต้องใช้เวลาในการสร้างมากขึ้น และไม่ต้องการการแทรกแซงของมนุษย์ระหว่างทดสอบ</td></tr>
+</tbody>
+</table></div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Test Estimation",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมจะเลือกทำ automated test สำหรับระบบหนึ่ง ตามสไลด์ 39 ควรคาดว่าจะเกิดอะไรขึ้น",
+      "options": [
+        {
+          "t": "ใช้เวลาสร้างมากขึ้น แต่ไม่ต้องการการแทรกแซงของมนุษย์ระหว่างการทดสอบ",
+          "why": "ถูก — ตามสไลด์ 39"
+        },
+        {
+          "t": "ใช้เวลาสร้างน้อยลงเสมอ เพราะสคริปต์เขียนครั้งเดียวก็รันซ้ำได้โดยไม่ต้องเตรียมอะไรเพิ่ม",
+          "why": "ผิด — สไลด์ระบุว่าใช้เวลาสร้างมากขึ้น"
+        },
+        {
+          "t": "ต้องมีผู้ทดสอบนั่งกดทุกขั้นตอนเหมือนเดิม",
+          "why": "ผิด — อัตโนมัติไม่ต้องการการแทรกแซงของมนุษย์"
+        },
+        {
+          "t": "ไม่ต้องเตรียมแพลตฟอร์มที่ต่างกันอีกต่อไป",
+          "why": "ผิด — สไลด์ระบุเรื่องเตรียมแพลตฟอร์มเป็นอีกข้อต่างหาก"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ALAC ที่สไลด์ 38 ให้นับรวมในจำนวน test case ได้แก่ข้อใด (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ทำตามขั้นตอนในสเปกทุกข้ออย่างเคร่งครัดโดยไม่ลัดขั้น",
+          "why": "ผิด — ALAC ให้นับพฤติกรรมนอกกรอบ ไม่ใช่เฉพาะการทำตามสเปก"
+        },
+        {
+          "t": "ทำสิ่งที่ผิด",
+          "why": "ถูก — สไลด์ 38"
+        },
+        {
+          "t": "ไม่ทำอะไร ทำน้อยกว่า หรือทำมากกว่าที่กำหนด",
+          "why": "ถูก — สไลด์ 38"
+        },
+        {
+          "t": "ใช้ข้อมูลทดสอบที่ลูกค้าอนุมัติไว้ล่วงหน้าเท่านั้น",
+          "why": "ผิด — ไม่มีในรายการ ALAC ของสไลด์ 38"
+        }
+      ],
+      "correct": [
+        1,
+        2
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-3">7.3 ตารางประมาณจำนวนการทดสอบ (สไลด์ 40)</h3>
+<p>สไลด์ 40 ยกตัวอย่างตารางที่อ้างอิงข้อกำหนด SRS แต่ละข้อ แล้วประมาณว่าต้องมีกี่การทดสอบและเป็นแบบไหน</p>
+<div class="tablewrap"><table>
+<caption>Estimating Tests Required (สไลด์ 40)</caption>
+<thead><tr><th>ข้อมูลอ้างอิง SRS</th><th>จำนวนการทดสอบโดยประมาณที่ต้องการ</th><th>หมายเหตุ/เงื่อนไขการทดสอบ</th></tr></thead>
+<tbody>
+<tr><td>4.1.1</td><td>3</td><td>2 การทดสอบเชิงบวก และ 1 การทดสอบเชิงลบ</td></tr>
+<tr><td>4.1.2</td><td>2</td><td>2 การทดสอบอัตโนมัติ</td></tr>
+<tr><td>4.1.3</td><td>4</td><td>4 การทดสอบด้วยตนเอง</td></tr>
+<tr><td>4.1.4</td><td>5</td><td>1 เงื่อนไขขอบเขต, 2 เงื่อนไขข้อผิดพลาด, 2 การทดสอบการใช้งาน</td></tr>
+<tr><td>...</td><td></td><td></td></tr>
+<tr><td>รวม</td><td>165</td><td></td></tr>
+</tbody>
+</table></div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> ตารางนี้ไม่ได้แสดงแถวทั้งหมด</p>
+<ul>
+  <li>แถว "..." แปลว่ามีข้อกำหนดอื่นอีกที่สไลด์ไม่ได้แสดง — ผลรวม 165 จึงไม่เท่ากับ 3 + 2 + 4 + 5 = 14 ที่เห็น</li>
+  <li>ผลรวม 165 นี้คือค่า A ที่ใช้คำนวณต่อในสไลด์ 41 และ 42</li>
+</ul>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตารางประมาณจำนวนทดสอบ",
+  "questions": [
+    {
+      "type": "num",
+      "q": "จากสไลด์ 40 ข้อกำหนด SRS 4.1.4 ต้องมีการทดสอบรวมกี่ครั้ง (นับจากรายละเอียด 1 เงื่อนไขขอบเขต + 2 เงื่อนไขข้อผิดพลาด + 2 การทดสอบการใช้งาน)",
+      "answer": 5,
+      "tol": 0,
+      "unit": "ครั้ง",
+      "explain": "1 + 2 + 2 = 5 ตรงกับค่าในคอลัมน์จำนวนการทดสอบของแถว 4.1.4",
+      "wrongHint": "ถ้าตอบ 3 อาจนับเฉพาะเงื่อนไขขอบเขตกับข้อผิดพลาด แล้วลืมการทดสอบการใช้งาน 2 ครั้ง"
+    },
+    {
+      "type": "num",
+      "q": "รวมแถว 4.1.1 ถึง 4.1.4 ที่สไลด์ 40 แสดงไว้ มีจำนวนการทดสอบรวมกี่ครั้ง (ยังไม่รวมแถว \"...\")",
+      "answer": 14,
+      "tol": 0,
+      "unit": "ครั้ง",
+      "explain": "3 + 2 + 4 + 5 = 14 ซึ่งต่างจาก 165 เพราะยังมีแถวอื่นที่สไลด์ไม่ได้แสดง",
+      "wrongHint": "ถ้าตอบ 165 คือเอายอดรวมทั้งตารางมาตอบ ซึ่งรวมแถว ... ที่ไม่ได้แสดง"
+    },
+    {
+      "type": "tf",
+      "q": "ในสไลด์ 40 ข้อกำหนด 4.1.3 ประมาณว่าต้องมีการทดสอบอัตโนมัติ 4 ครั้ง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิดข้อความนี้ — แถว 4.1.3 คือ 4 การทดสอบด้วยตนเอง ส่วนการทดสอบอัตโนมัติคือแถว 4.1.2 (2 ครั้ง)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อความนี้ผิด แถว 4.1.3 เป็นการทดสอบด้วยตนเอง 4 ครั้ง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-4">7.4 คำนวณเวลาพัฒนาและเวลารันการทดสอบ (สไลด์ 41-42)</h3>
+<p>สไลด์ 41 และ 42 เอาจำนวน test case 165 ครั้ง (ตัวแปร A) ไปคูณกับเวลาเฉลี่ยต่อ test case (ตัวแปร B)</p>
+<div class="tablewrap"><table>
+<caption>สูตรและค่าตามสไลด์ 41-42</caption>
+<thead><tr><th>หัวข้อ</th><th>สูตร</th><th>ค่า</th></tr></thead>
+<tbody>
+<tr><td>เวลาพัฒนาการทดสอบโดยประมาณ (สไลด์ 41)</td><td>A × B = 165 × 3.5</td><td>577.5 คน-ชั่วโมง</td></tr>
+<tr><td>เวลาดำเนินการทดสอบทั้งหมด C (สไลด์ 42)</td><td>C = A × B = 165 × 1.5</td><td>247.5 คน-ชั่วโมง</td></tr>
+<tr><td>Regression Test โดยประมาณ (50%) D</td><td>D = C × 50%</td><td>123.75 คน-ชั่วโมง</td></tr>
+<tr><td>เวลาดำเนินการทดสอบโดยประมาณทั้งหมด E</td><td>E = C + D</td><td>371.25 คน-ชั่วโมง</td></tr>
+</tbody>
+</table></div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ภาพเสริม: แผนภาพการคำนวณ (นอกสไลด์)</p>
+<figure>
+<svg viewBox="0 0 700 285" width="700" role="img" aria-labelledby="t-xcalc">
+<title id="t-xcalc">แผนภาพการคำนวณเวลาพัฒนาและเวลารันการทดสอบ</title>
+<g font-family="inherit">
+<text x="20" y="20" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">เวลาพัฒนา test case (สไลด์ 41)</text>
+<rect x="20" y="36" width="100" height="40" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="70" y="52.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">A = 165</text><text x="70" y="67.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">test case</text>
+<text x="140" y="60" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">×</text>
+<rect x="155" y="36" width="110" height="40" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="210" y="53" text-anchor="middle" font-size="11" fill="var(--fg)">B = 3.5</text><text x="210" y="66.7" text-anchor="middle" font-size="11" fill="var(--fg)">man-hr/test case</text>
+<text x="290" y="60" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">=</text>
+<rect x="310" y="36" width="120" height="40" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/><text x="370" y="52.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">A × B</text><text x="370" y="67.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">577.5 man-hr</text>
+<text x="20" y="118" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">เวลารัน test (สไลด์ 42)</text>
+<rect x="20" y="140" width="100" height="40" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="70" y="156.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">A = 165</text><text x="70" y="171.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">test case</text>
+<text x="140" y="164" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">×</text>
+<rect x="155" y="140" width="110" height="40" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><text x="210" y="157" text-anchor="middle" font-size="11" fill="var(--fg)">B = 1.5</text><text x="210" y="170.7" text-anchor="middle" font-size="11" fill="var(--fg)">man-hr/test case</text>
+<text x="290" y="164" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">=</text>
+<rect x="310" y="140" width="120" height="40" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/><text x="370" y="156.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">C = A × B</text><text x="370" y="171.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">247.5 man-hr</text>
+<text x="384" y="214" text-anchor="start" font-size="11.5" fill="var(--fg)" font-weight="bold">× 50%</text>
+<path d="M370 180 L370 232" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+<rect x="300" y="232" width="140" height="40" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/><text x="370" y="248.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">D = C × 50%</text><text x="370" y="263.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">123.75 man-hr</text>
+<rect x="495" y="232" width="150" height="40" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.4"/><text x="570" y="248.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">E = C + D</text><text x="570" y="263.2" text-anchor="middle" font-size="11.5" fill="var(--fg)">371.25 man-hr</text>
+<path d="M440 252 L495 252" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-open)"/>
+</g>
+</svg>
+<figcaption>
+ภาพเสริมนอกสไลด์ — เรียบเรียงสูตรจากสไลด์ 41 และ 42 เป็นแผนภาพ: 165 × 3.5 = 577.5 man-hours (พัฒนา), C = 165 × 1.5 = 247.5 → D = C × 50% = 123.75 → E = C + D = 371.25 man-hours (รัน)
+</figcaption>
+</figure>
+</div>
+<ul>
+  <li>สไลด์ 41: B = 3.5 คน-ชั่วโมง/แบบทดสอบ (Man-Hours/Test Case) สำหรับ<u>การพัฒนา</u> test</li>
+  <li>สไลด์ 42: B = 1.5 คน-ชั่วโมง/แบบทดสอบ สำหรับ<u>การรัน</u> test — เป็น B คนละค่ากับสไลด์ 41</li>
+  <li>ค่า D ประมาณว่าต้องทำ regression เพิ่มอีก <strong>50%</strong> ของเวลารัน แล้วรวมกับ C ได้ E</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การคำนวณเวลา",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้า A = 165 test case และเวลาพัฒนาเฉลี่ย B = 3.5 คน-ชั่วโมงต่อ test case เวลาพัฒนาโดยประมาณเป็นกี่คน-ชั่วโมง",
+      "answer": 577.5,
+      "tol": 0.1,
+      "unit": "คน-ชั่วโมง",
+      "explain": "A × B = 165 × 3.5 = 577.5 คน-ชั่วโมง",
+      "wrongHint": "ถ้าได้ 247.5 คือใช้ B = 1.5 ของสไลด์ 42 ซึ่งเป็นเวลารัน ไม่ใช่เวลาพัฒนา"
+    },
+    {
+      "type": "num",
+      "q": "เวลารันทั้งหมด C = 165 × 1.5 และ regression อีก 50% ของ C รวมเวลารันโดยประมาณ E เป็นกี่คน-ชั่วโมง",
+      "answer": 371.25,
+      "tol": 0.01,
+      "unit": "คน-ชั่วโมง",
+      "explain": "C = 247.5, D = 247.5 × 0.5 = 123.75, E = C + D = 371.25",
+      "wrongHint": "ถ้าได้ 123.75 คือหยุดที่ D ยังไม่ได้บวก C กลับเข้าไป"
+    },
+    {
+      "type": "num",
+      "q": "สมมติโครงการใหม่ประมาณ 200 test case ใช้เวลาพัฒนาเฉลี่ย 4 คน-ชั่วโมงต่อ test case ตามสูตร A × B ของสไลด์ 41 เวลาพัฒนาเป็นกี่คน-ชั่วโมง",
+      "answer": 800,
+      "tol": 0.1,
+      "unit": "คน-ชั่วโมง",
+      "explain": "ใช้สูตรเดิม 200 × 4 = 800 คน-ชั่วโมง (ตัวเลขนี้สมมติขึ้นเองเพื่อฝึก ไม่ได้อยู่ในสไลด์)",
+      "wrongHint": "ถ้าตอบ 50 คือหารแทนคูณ ต้องคูณจำนวน test case กับเวลาต่อ test case"
+    },
+    {
+      "type": "mc",
+      "q": "เหตุใดสไลด์ 42 จึงบวก D (regression 50%) กลับเข้าไปใน C เพื่อได้ E",
+      "options": [
+        {
+          "t": "เพื่อให้เวลารวมครอบคลุมการรันซ้ำเพื่อ regression ด้วย ไม่ใช่เฉพาะรอบแรก",
+          "why": "ถูก — E = C + D"
+        },
+        {
+          "t": "เพราะ D คือเวลาพัฒนา test ซึ่งต้องรวมกับเวลารัน",
+          "why": "ผิด — D คือ regression ของเวลารัน ไม่ใช่เวลาพัฒนา"
+        },
+        {
+          "t": "เพราะต้องลบ regression ออกเพื่อให้เหลือเวลารันแท้จริงของรอบแรกโดยไม่รวมการรันซ้ำ",
+          "why": "ผิด — สูตรคือบวก ไม่ใช่ลบ"
+        },
+        {
+          "t": "เพราะสไลด์ต้องการให้ผลลัพธ์เป็นเลขลงตัว",
+          "why": "ผิด — ผลลัพธ์ 371.25 ไม่ลงตัว และสูตรไม่ได้ตั้งตามเหตุผลนี้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-5">7.5 Test Procedure และ Test Report (สไลด์ 43-44)</h3>
+<p><strong>Test Procedure</strong> (สไลด์ 43)</p>
+<ul>
+  <li>คือ<strong>การรวบรวม Test Script</strong></li>
+  <li>ส่วนสำคัญของ Test Script แต่ละรายการคือ<u>ผลลัพธ์ที่คาดหวัง</u></li>
+  <li>เอกสารขั้นตอนการทดสอบควรมี<u>ส่วนที่ระบุยังไม่ได้ดำเนินการทดสอบ</u> และ<u>ยกเลิกทุกผลการทดสอบ</u>ได้ เพื่อทำการทดสอบซ้ำได้ง่ายขึ้น</li>
+</ul>
+<p><strong>Test Report</strong> (สไลด์ 44) ควรประกอบด้วย:</p>
+<ul>
+  <li>สำเนา Test Script แต่ละฉบับที่ทดสอบเสร็จสมบูรณ์พร้อมหลักฐานว่าได้ดำเนินการแล้ว เช่น <strong>ลงวันที่พร้อมลายเซ็นผู้ดำเนินการทดสอบ</strong></li>
+  <li>สำเนา SPR แต่ละรายการที่แสดงรายละเอียด</li>
+  <li>รายการ SPR ที่<u>เปิดอยู่หรือยังไม่ได้ถูกแก้ไข</u></li>
+  <li>การระบุ SPR ที่พบใน<strong>แต่ละ Baseline</strong> พร้อมจำนวนรวมของ SPR ในแต่ละ Baseline</li>
+  <li>การทดสอบแบบ Regression Test ต้องถูกดำเนินการสำหรับ<strong>แต่ละซอฟต์แวร์ Baseline</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> Baseline คืออะไร (นอกสไลด์)</p>
+<p>โดยทั่วไป baseline คือรุ่น/ภาพนิ่งของซอฟต์แวร์ ณ จุดที่ตกลงกันไว้ (เช่นรุ่นที่ส่งเข้าทดสอบ) สไลด์ไม่ได้นิยามคำนี้ไว้ แต่ใช้เพื่อบอกว่าต้องนับ SPR และรัน regression แยกตามแต่ละรุ่น</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Test Procedure และ Test Report",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นหลักฐานที่สไลด์ 44 ให้แนบใน Test Report ว่า Test Script ถูกดำเนินการแล้ว",
+      "options": [
+        {
+          "t": "ลงวันที่พร้อมลายเซ็นของผู้ดำเนินการทดสอบบนสำเนา Test Script",
+          "why": "ถูก — เป็นตัวอย่างที่สไลด์ยกไว้"
+        },
+        {
+          "t": "คำบอกเล่าของผู้พัฒนาว่าได้ทดสอบแล้ว โดยไม่ต้องมีเอกสารหรือหลักฐานประกอบเพิ่ม",
+          "why": "ผิด — สไลด์ให้มีสำเนาพร้อมหลักฐาน"
+        },
+        {
+          "t": "ภาพถ่ายหน้าจอของระบบที่ลูกค้าใช้งานจริง",
+          "why": "ผิด — ไม่มีในสไลด์"
+        },
+        {
+          "t": "จำนวน bug ที่ตรวจพบในรุ่นก่อนหน้าเท่านั้น",
+          "why": "ผิด — ไม่ใช่หลักฐานการดำเนินการ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 44 ต้องทำ Regression Test สำหรับแต่ละซอฟต์แวร์ Baseline",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 44 ระบุตรง ๆ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิดข้อความนี้ — สไลด์ 44 ระบุให้ทำ regression ทุก baseline"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดตรงกับ Test Procedure (สไลด์ 43) (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ห้ามลบผลการทดสอบเดิมออกเด็ดขาดแม้ต้องทดสอบซ้ำ",
+          "why": "ผิด — สไลด์ให้ยกเลิกทุกผลเพื่อทดสอบซ้ำได้ง่ายขึ้น"
+        },
+        {
+          "t": "ส่วนสำคัญของ Test Script คือผลลัพธ์ที่คาดหวัง",
+          "why": "ถูก — สไลด์ 43"
+        },
+        {
+          "t": "ควรระบุว่าทุกรายการทดสอบเสร็จแล้วตั้งแต่ต้นเพื่อกันการทดสอบซ้ำ",
+          "why": "ผิด — สไลด์ให้มีส่วนระบุยังไม่ได้ทดสอบ"
+        },
+        {
+          "t": "คือการรวบรวม Test Script",
+          "why": "ถูก — สไลด์ 43"
+        }
+      ],
+      "correct": [
+        1,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-6">7.6 Validation Test Plan ตาม IEEE 1012-1998 (สไลด์ 45-47)</h3>
+<p>สไลด์ 45-46 ลิสต์หัวข้อของ Validation Test Plan ตามมาตรฐาน <strong>IEEE Standard 1012-1998</strong></p>
+<div class="tablewrap"><table>
+<caption>หัวข้อ Validation Test Plan (IEEE 1012-1998, สไลด์ 45-46)</caption>
+<thead><tr><th>กลุ่ม</th><th>หัวข้อ</th><th>ภาษาไทยในสไลด์</th></tr></thead>
+<tbody>
+<tr><td>Overview (ภาพรวม)</td><td>Organization</td><td>องค์กร</td></tr>
+<tr><td></td><td>Tasks and Schedules</td><td>งานและกำหนดการ</td></tr>
+<tr><td></td><td>Responsibilities</td><td>ความรับผิดชอบ</td></tr>
+<tr><td></td><td>Tools, Techniques, Methods</td><td>เครื่องมือ, เทคนิค, วิธีการ</td></tr>
+<tr><td>Processes (กระบวนการ)</td><td>Management</td><td>การจัดการ</td></tr>
+<tr><td></td><td>Acquisition</td><td>สิ่งที่ต้องได้มา</td></tr>
+<tr><td></td><td>Supply</td><td>สิ่งที่ต้องส่งมอบ</td></tr>
+<tr><td></td><td>Development</td><td>การพัฒนา</td></tr>
+<tr><td></td><td>Operation</td><td>การดำเนินการ</td></tr>
+<tr><td></td><td>Maintenance</td><td>การบำรุงรักษา</td></tr>
+<tr><td>ต่อ (สไลด์ 46)</td><td>Reporting Requirements</td><td>ข้อกำหนดในการรายงาน</td></tr>
+<tr><td></td><td>Administrative Requirements</td><td>ข้อกำหนดการบริหาร</td></tr>
+<tr><td></td><td>Documentation Requirements</td><td>ข้อกำหนดด้านเอกสาร</td></tr>
+<tr><td></td><td>Resource Requirements</td><td>ความต้องการทรัพยากร</td></tr>
+<tr><td></td><td>Completion Criteria</td><td>เกณฑ์สำเร็จ</td></tr>
+</tbody>
+</table></div>
+<p>สไลด์ 47 เป็นหน้า Question &amp; Answer จบการบรรยาย</p>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: IEEE 1012-1998",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "หัวข้อใดอยู่ในกลุ่ม Processes ของ Validation Test Plan (สไลด์ 45)",
+      "options": [
+        {
+          "t": "Organization (องค์กร)",
+          "why": "ผิด — อยู่ในกลุ่ม Overview"
+        },
+        {
+          "t": "Completion Criteria (เกณฑ์สำเร็จ)",
+          "why": "ผิด — อยู่ในรายการต่อของสไลด์ 46"
+        },
+        {
+          "t": "Resource Requirements (ความต้องการทรัพยากร)",
+          "why": "ผิด — อยู่ในรายการต่อของสไลด์ 46"
+        },
+        {
+          "t": "Maintenance (การบำรุงรักษา)",
+          "why": "ถูก — อยู่ในกลุ่ม Processes ตามสไลด์ 45"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "num",
+      "q": "หัวข้อในสไลด์ 46 (ต่อจากสไลด์ 45) ของ Validation Test Plan มีทั้งหมดกี่ข้อ",
+      "answer": 5,
+      "tol": 0,
+      "unit": "ข้อ",
+      "explain": "Reporting, Administrative, Documentation, Resource Requirements และ Completion Criteria = 5 ข้อ",
+      "wrongHint": "ถ้าตอบ 6 หรือ 4 ให้นับใหม่ทีละบรรทัดในสไลด์ 46 ซึ่งมีห้าบรรทัด"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 7</p>
+<ul>
+  <li>Test Planning: แผน (ขอบเขต), ขั้นตอน (ที่เก็บ Test Script), รายงานผล; Test Plan ตอบ 3 คำถามและครอบคลุม 4 หัวข้อ</li>
+  <li>จำนวน test case ขึ้นกับ SRS + ALAC + coverage + reliability; พิจารณา complexity, platform, automated/manual</li>
+  <li>ตัวอย่างคำนวณ: 165 × 3.5 = 577.5; 165 × 1.5 = 247.5; +50% = 123.75; รวม 371.25 คน-ชั่วโมง</li>
+  <li>Test Report: สำเนา Test Script พร้อมหลักฐาน, SPR, SPR ที่ยังเปิด, SPR ต่อ Baseline, Regression ทุก Baseline</li>
+  <li>Validation Test Plan (IEEE 1012-1998): Overview 4 หัวข้อ, Processes 6 หัวข้อ, และ 5 requirements/criteria ในสไลด์ 46</li>
+</ul>
+</div>
+
+<h2 id="s8"><span class="num">8.</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ชุดนี้รวมทั้งบท — เน้นให้คิดและประยุกต์ ไม่ใช่ท่องจำ</p>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: Software Testing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมแอปจองตั๋วรันชุดทดสอบ 200 ข้อผ่านทุกข้อ หัวหน้าสรุปว่า \"แอปนี้ไม่มี bug แล้ว\" ข้อใดประเมินข้อสรุปนี้ได้ตรงกับแนวคิดของบทนี้ที่สุด",
+      "options": [
+        {
+          "t": "ถูกต้อง เพราะ test case จำนวนมากขนาดนี้ครอบคลุมทุกกรณีแน่นอนและไม่มีทางหลุดรอด",
+          "why": "ผิด — จำนวนมากไม่ได้พิสูจน์ว่าไม่มี bug"
+        },
+        {
+          "t": "ผิด เพราะการทดสอบแสดงได้ว่ามี bug แต่ไม่อาจพิสูจน์ได้ว่าไม่มี bug เหลืออยู่เลย",
+          "why": "ถูก — สรุปได้เพียงว่าชุดทดสอบนี้ไม่พบ bug"
+        },
+        {
+          "t": "ถูกต้องถ้าผู้พัฒนาเป็นคนเขียน test case เองทั้งหมดเพราะรู้ระบบดีที่สุดในทีม",
+          "why": "ผิด — ผู้พัฒนาไม่ควรทดสอบโค้ดตนเอง"
+        },
+        {
+          "t": "ผิด เพราะต้องผ่าน Beta Testing กับผู้ใช้จริงก่อนจึงจะสรุปได้อย่างปลอดภัย",
+          "why": "ผิด — Beta ไม่ได้พิสูจน์ว่าไม่มี bug เช่นกัน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีมรวมระบบ โดยเริ่มจากโมดูลควบคุมหลักและใช้ตัวจำลองแทนโมดูลล่างที่ยังไม่เสร็จ แล้วค่อยแทนด้วยของจริงทีละตัว วิธีนี้คืออะไร และตัวจำลองเรียกว่าอะไร",
+      "options": [
+        {
+          "t": "Bottom-Up Integration และตัวจำลองเรียกว่า Stub",
+          "why": "ผิด — เริ่มจากโมดูลบนสุดคือ Top-Down"
+        },
+        {
+          "t": "Bottom-Up Integration และตัวจำลองเรียกว่า Driver",
+          "why": "ผิด — ทั้งทิศทางและชื่อไม่ตรง"
+        },
+        {
+          "t": "Top-Down Integration และตัวจำลองเรียกว่า Driver",
+          "why": "ผิด — โมดูลหลักคือ Driver ส่วนตัวจำลองโมดูลล่างคือ Stub"
+        },
+        {
+          "t": "Top-Down Integration และตัวจำลองเรียกว่า Stub",
+          "why": "ถูก — ตามสไลด์ 11-12"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นปัญหาของ Top-Down Integration ตามสไลด์ 14 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Stub มักไม่ส่งข้อมูลโดยละเอียดไปยังโมดูลที่สูงกว่า (Blind Integration)",
+          "why": "ถูก — สไลด์ 14"
+        },
+        {
+          "t": "การคำนวณทั้งหมดมักอยู่ในโมดูลที่ต่ำที่สุดของลำดับชั้น",
+          "why": "ถูก — สไลด์ 14 (Low Level Calculation)"
+        },
+        {
+          "t": "การพัฒนา Stub ให้ใช้งานได้จริงอาจเสียเวลาพอ ๆ กับพัฒนาโมดูลจริง",
+          "why": "ถูก — สไลด์ 14"
+        },
+        {
+          "t": "ไม่มีระบบให้ทดสอบเลยจนกว่าโมดูลจริงทั้งหมดจะถูกรวมกัน",
+          "why": "ผิด — เป็นปัญหาของ Bottom-Up ตามสไลด์ 16"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "Validation Testing อ้างอิง Business Need และ User Expectation ส่วน Verification Testing อ้างอิง Requirement, Specification และ Design",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สองประโยคนี้ตรงกับสไลด์ 17 และ 18"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิดข้อความนี้ — ทั้งสองส่วนตรงกับสไลด์ 17 และ 18"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "โครงการหนึ่งมี 120 test case เวลารันเฉลี่ย 1.5 คน-ชั่วโมงต่อ test case และประมาณ regression เพิ่ม 50% ตามสูตรของสไลด์ 42 เวลารันรวม E เป็นกี่คน-ชั่วโมง",
+      "answer": 270,
+      "tol": 0.01,
+      "unit": "คน-ชั่วโมง",
+      "explain": "C = 120 × 1.5 = 180, D = 180 × 0.5 = 90, E = C + D = 270 (ตัวเลขโครงการสมมติเพื่อฝึก ไม่ได้อยู่ในสไลด์)",
+      "wrongHint": "ถ้าตอบ 180 คือหยุดที่ C ยังไม่ได้บวก regression 50% และถ้าตอบ 90 คือตอบแค่ D"
+    },
+    {
+      "type": "mc",
+      "q": "ช่วง Validation Readiness Review พบว่าฟีเจอร์ที่ลูกค้าขอเพิ่มอยู่ในแผนรุ่นถัดไป ตามสไลด์ 26 ควรทำอย่างไร",
+      "options": [
+        {
+          "t": "เพิ่มเข้าไปพร้อมชุดทดสอบใหม่ เพื่อให้ผ่านตั้งแต่ครั้งนี้",
+          "why": "ผิด — ห้ามเพิ่มคุณสมบัติและห้ามเพิ่มการทดสอบใหม่ในช่วงนี้"
+        },
+        {
+          "t": "ไม่เพิ่มในช่วงนี้ แก้เฉพาะจุดบกพร่องที่พบและใช้ชุดทดสอบเดิมซ้ำ",
+          "why": "ถูก — ตามสไลด์ 26"
+        },
+        {
+          "t": "หยุด readiness review ทั้งหมดแล้วกลับไปเริ่มพัฒนาใหม่ตั้งแต่ต้น",
+          "why": "ผิด — สไลด์ไม่ได้ให้ทำเช่นนั้น"
+        },
+        {
+          "t": "ให้ QA ตัดสินใจเพิ่มเองได้ถ้าเห็นว่าสำคัญ",
+          "why": "ผิด — ไม่มีข้อยกเว้นตามสไลด์ 26"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปทั้งบท</p>
+<ul>
+  <li>Testing แสดงว่ามี bug ได้ แต่พิสูจน์ว่าไม่มีไม่ได้; test case ที่ดีจับ bug ได้เก่งและมี expected result ชัดเจน</li>
+  <li>ระดับ: Unit, Integration (Top-Down/Bottom-Up), Validation (Regression/Alpha/Beta), Acceptance</li>
+  <li>Verification เทียบกับ spec/design; Validation เทียบกับ business need/user expectation</li>
+  <li>Formal validation ต้องผ่าน Entrance Criteria, จัดการ SPR, และผ่าน Exit Criteria; วางแผนด้วย Test Plan และประมาณเวลาตามสูตร A × B</li>
+</ul>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
