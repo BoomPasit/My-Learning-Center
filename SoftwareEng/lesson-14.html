@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 14: Software Project Contract — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="mk-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M1 1 L11 6 L1 11" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+    <marker id="mk-fill" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="var(--fg)" stroke="var(--fg)" stroke-width="1"/>
+    </marker>
+  </defs>
+</svg>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ Week 15 - Software Project Contract 2569-10-08 R07.pdf (21 หน้า)<br>
+    ไฟล์สไลด์ติดป้าย Week 15 (สัปดาห์ที่ 14 หยุดเรียน จึงนับเป็นบทที่ 14 ของบทเรียนชุดนี้)<br>
+    วิชา Software Engineering — หัวข้อ Project Management<br>
+    อ. ปรีดา เลิศพงศ์วิภูษณะ (plw@ku.ac.th)<br>
+    ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์<br>
+    สไลด์ลงวันที่ 8 ตุลาคม 2569
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 14: Software Project Contract<br>(สัญญาโครงการซอฟต์แวร์: การจ้างทำ เอกสาร และงวดงาน-งวดเงิน)</h1>
+<p class="subtitle">ตั้งแต่ซอฟต์แวร์มาจากไหน ใครทำอะไรในโครงการจ้างพัฒนา ไปจนถึงเอกสารรายช่วง งวดการส่งงาน และงวดการเก็บเงิน</p>
+<p class="srcline">สร้างจากสไลด์ Week 15 - Software Project Contract 2569-10-08 R07.pdf (21 หน้า) • สไลด์ติดป้าย Week 15 (สัปดาห์ที่ 14 หยุดเรียน จึงเป็นบทที่ 14) • วิชา Software Engineering • อ. ปรีดา เลิศพงศ์วิภูษณะ ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ • สไลด์ลงวันที่ 8 ตุลาคม 2569</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> วิธีใช้บทเรียนนี้</p>
+<ul>
+  <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ" ด้านบน)</li>
+  <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> — กดตอบแล้วเฉลยทันที พร้อมเหตุผลของทุกตัวเลือก</li>
+  <li>กล่องสีม่วง (<em>extra</em>) = ตัวอย่างเปรียบเทียบ ภาพ หรือความรู้ที่เติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+  <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์ไม่ตรงกันเอง ส่วนกล่องสีเทา (<em>note</em>) = ข้อสังเกตเรื่องการอ่านภาพหรือชื่อเรียกที่ต่างกัน</li>
+  <li>เลข "สไลด์ N" ในบทเรียน = ลำดับหน้าใน PDF (ตัวเลขที่พิมพ์ท้ายสไลด์ตรงกับลำดับหน้า)</li>
+  <li>คำสะกดผิดในสไลด์ (เช่น "Acceptant") แก้เป็นคำที่ถูกในบทเรียน</li>
+  <li>แผนภาพที่ระบุว่า "วาดใหม่จากสไลด์ N" วาดจากภาพในสไลด์ ส่วนที่ระบุ "ภาพเสริมนอกสไลด์" เป็นภาพช่วยอธิบายที่เติมเอง</li>
+  <li>ตัวเลขเงินและระยะเวลาในโจทย์ quiz (เช่น มูลค่าสัญญา 8,000,000 บาท) เป็นตัวอย่างสมมติเพื่อฝึกคำนวณเปอร์เซ็นต์ ไม่ใช่ตัวเลขจากสไลด์ และเนื้อหาบทนี้ไม่ใช่คำแนะนำทางกฎหมาย</li>
+</ul>
+
+</div>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+<ul>
+  <li>แยกช่องทางจัดหาซอฟต์แวร์ ประเภทโครงการ และเหตุผลที่องค์กรจ้างบริษัทภายนอกได้</li>
+  <li>บอกบทบาท (ผู้ว่าจ้าง เจ้าของระบบ ฝ่าย IT ผู้รับจ้าง คณะทำงาน ผู้ใช้งาน) และคณะกรรมการ 4 ชุดได้</li>
+  <li>ไล่เอกสารที่ต้องมีในแต่ละช่วง: จัดหา พัฒนา ติดตั้ง ถ่ายทอดความรู้ รับประกัน และ MA พร้อมการตรวจรับงานงวดที่ 1–5</li>
+  <li>อ่านตารางงวดส่งงาน (9/12/18/24 เดือน) และงวดเก็บเงิน (15/15/25/25/20%) แล้วคำนวณเป็นเวลาและจำนวนเงินได้</li>
+  <li>อ่านแผนภาพบทบาทหน้าที่ (swimlane) และรายการเอกสารตลอดโครงการได้</li>
+</ul>
+
+</div>
+<h2 id="s1"><span class="num">1.</span> Software Sourcing และการจ้างทำโครงการ</h2>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>แยกได้ว่าซอฟต์แวร์ที่องค์กรใช้มาจากทางไหนได้บ้าง (สำเร็จรูป, SaaS, Appliance, พัฒนาเฉพาะ)</li>
+  <li>บอกเหตุผลที่องค์กรต้องจ้างบริษัทภายนอก (Project Outsourcing)</li>
+  <li>แยกประเภทโครงการ: Software only, Software/Hardware, Turn-Key และงานบริการหลังส่งมอบ</li>
+</ul>
+
+</div>
+<h3 id="s1-1">1.1 Software Sourcing: ซอฟต์แวร์มาจากไหนได้บ้าง (สไลด์ 1–2)</h3>
+<p>สไลด์ 1 เป็นปกของวิชา Project Management หัวข้อ <strong>Software Project Contract</strong> (8 ตุลาคม 2569) ส่วนสไลด์ 2 เริ่มจากคำถามพื้นฐานก่อนจะไปถึงสัญญา: ซอฟต์แวร์ที่องค์กรจะใช้ "จัดหา" (sourcing) ได้กี่ทาง</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>นึกถึงการหาเสื้อผ้า: ซื้อตัวสำเร็จรูปจากห้าง (Package), ซื้อแล้วให้ร้านแก้ขนาด (Customized), สั่งช่างตัดใหม่ทั้งตัว (Tailor Made) ส่วน SaaS คล้าย "เช่าชุด" ที่ผู้ให้บริการดูแลให้ — เป็นเพียงภาพเปรียบเทียบ ไม่ได้มาจากสไลด์</p>
+</div>
+<figure>
+<div class="tablewrap">
+<svg viewBox="0 0 880 440" width="880" role="img" aria-labelledby="t-tree">
+<title id="t-tree">Software Sourcing แบ่งเป็นซอฟต์แวร์สำเร็จรูป (Off-the-shelf, SaaS, Appliance, Virtual Appliance) และซอฟต์แวร์ที่พัฒนาขึ้นเฉพาะ (Proprietary, In-House, Outsource)</title>
+<g font-family="inherit"><path d="M130 260 H150.0 V168 H170" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M130 260 H150.0 V352 H170" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M340 168 H365.0 V76 H390" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M340 168 H365.0 V168 H390" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M340 168 H365.0 V214 H390" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M340 168 H365.0 V260 H390" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M340 352 H365.0 V306 H390" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M340 352 H365.0 V352 H390" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M340 352 H365.0 V398 H390" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M620 76 H645.0 V30 H670" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M620 76 H645.0 V76 H670" fill="none" stroke="var(--fg)" stroke-width="1.3"/><path d="M620 76 H645.0 V122 H670" fill="none" stroke="var(--fg)" stroke-width="1.3"/><rect x="10" y="241.0" width="120" height="38" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.3"/><text x="70.0" y="264.0" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Software Sourcing</text><rect x="170" y="149.0" width="170" height="38" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="255.0" y="172.0" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">ซอฟต์แวร์สำเร็จรูป</text><rect x="170" y="333.0" width="170" height="38" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="255.0" y="356.0" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">ซอฟต์แวร์ที่พัฒนาขึ้นเฉพาะ</text><rect x="390" y="57.0" width="230" height="38" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="505.0" y="72.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Off-the-shelf Software</text><text x="505.0" y="87.3" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">ติดตั้งภายในเครื่อง Server/Client</text><rect x="390" y="149.0" width="230" height="38" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="505.0" y="164.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Software as a Service</text><text x="505.0" y="179.3" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">ให้บริการในรูปแบบ Cloud</text><rect x="390" y="195.0" width="230" height="38" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="505.0" y="210.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Appliance Software</text><text x="505.0" y="225.3" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">อุปกรณ์ (Hardware+SystemSoftware)</text><rect x="390" y="241.0" width="230" height="38" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="505.0" y="256.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Virtual Appliance Software</text><text x="505.0" y="271.3" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">อุปกรณ์เสมือน (SystemSoftware)</text><rect x="390" y="287.0" width="230" height="38" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="505.0" y="310.0" text-anchor="middle" font-size="11.5" fill="var(--fg)">Proprietary Software</text><rect x="390" y="333.0" width="230" height="38" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="505.0" y="356.0" text-anchor="middle" font-size="11.5" fill="var(--fg)">In-House Software</text><rect x="390" y="379.0" width="230" height="38" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="505.0" y="402.0" text-anchor="middle" font-size="11.5" fill="var(--fg)">Outsource Software</text><rect x="670" y="11.0" width="200" height="38" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.3"/><text x="770.0" y="26.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Package Software</text><text x="770.0" y="41.3" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">สำเร็จรูปพร้อมใช้</text><rect x="670" y="57.0" width="200" height="38" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.3"/><text x="770.0" y="72.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Customized Software</text><text x="770.0" y="87.3" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">ปรับแต่งได้</text><rect x="670" y="103.0" width="200" height="38" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.3"/><text x="770.0" y="118.8" text-anchor="middle" font-size="11.5" fill="var(--fg)">Tailor Made Software</text><text x="770.0" y="133.3" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">สั่งตัด</text></g>
+</svg>
+</div>
+<figcaption>
+วาดใหม่จากสไลด์ 2: สไลด์แบ่งเป็น 2 กลุ่มหลัก คือ "ซอฟต์แวร์สำเร็จรูป" (สีส้ม) และ "ซอฟต์แวร์ที่พัฒนาขึ้นเฉพาะ" (สีฟ้า) โดย Off-the-shelf Software มี 3 แบบย่อย: Package, Customized, Tailor Made
+</figcaption>
+</figure>
+<ul>
+  <li><strong>ซอฟต์แวร์สำเร็จรูป</strong>
+    <ul>
+      <li><strong>Off-the-shelf Software</strong>: ซอฟต์แวร์ที่ติดตั้งภายในเครื่อง Server/Client
+        <ul>
+          <li>Package Software: ซอฟต์แวร์สำเร็จรูปพร้อมใช้</li>
+          <li>Customized Software: ซอฟต์แวร์ปรับแต่งได้</li>
+          <li>Tailor Made Software: ซอฟต์แวร์สั่งตัด</li>
+        </ul>
+      </li>
+      <li><strong>Software as a Service</strong> (SaaS): ซอฟต์แวร์ให้บริการในรูปแบบ Cloud</li>
+      <li><strong>Appliance Software</strong>: ซอฟต์แวร์ในรูปแบบอุปกรณ์ (Hardware + System Software)</li>
+      <li><strong>Virtual Appliance Software</strong>: ซอฟต์แวร์ในรูปแบบอุปกรณ์เสมือน (System Software)</li>
+    </ul>
+  </li>
+  <li><strong>ซอฟต์แวร์ที่พัฒนาขึ้นเฉพาะ</strong>: Proprietary Software, In-House Software, Outsource Software</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Software Sourcing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทซื้อโปรแกรมบัญชีมาติดตั้งบนเครื่อง server ของตัวเอง แล้วปรับแต่งให้เข้ากับขั้นตอนงานของบริษัทได้ ตามสไลด์ 2 โปรแกรมนี้ใกล้กลุ่มใดที่สุด?",
+      "options": [
+        {
+          "t": "Software as a Service เพราะเป็นซอฟต์แวร์ที่ผู้ให้บริการเปิดให้ใช้ผ่าน Cloud โดยองค์กรไม่ต้องติดตั้งเอง",
+          "why": "ผิด — โจทย์ติดตั้งบนเครื่อง server ของบริษัท ไม่ใช่ใช้ผ่าน Cloud"
+        },
+        {
+          "t": "Virtual Appliance Software เพราะเป็นซอฟต์แวร์ที่มาในรูปแบบอุปกรณ์เสมือน",
+          "why": "ผิด — กลุ่มนี้คือซอฟต์แวร์ในรูปอุปกรณ์เสมือน (System Software) ไม่ได้เน้นการปรับแต่งให้เข้ากับงาน"
+        },
+        {
+          "t": "Off-the-shelf Software แบบ Customized Software เพราะติดตั้งในเครื่องและปรับแต่งได้",
+          "why": "ถูก — สไลด์ 2 จัด Customized Software (ซอฟต์แวร์ปรับแต่งได้) ไว้ใต้ Off-the-shelf ซึ่งติดตั้งภายในเครื่อง Server/Client"
+        },
+        {
+          "t": "Outsource Software เพราะบริษัทต้องไปจ้างผู้อื่นพัฒนาโปรแกรมตั้งแต่ต้น",
+          "why": "ผิด — โจทย์ซื้อโปรแกรมพร้อมใช้มาก่อน ไม่ได้จ้างพัฒนาใหม่ทั้งหมด"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้อยู่ใต้หัวข้อ \"ซอฟต์แวร์สำเร็จรูป\" ของสไลด์ 2 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Software as a Service",
+          "why": "ถูก — สไลด์ 2 จัด SaaS ไว้ใต้ซอฟต์แวร์สำเร็จรูป"
+        },
+        {
+          "t": "In-House Software",
+          "why": "ผิด — อยู่ใต้หัวข้อ \"ซอฟต์แวร์ที่พัฒนาขึ้นเฉพาะ\""
+        },
+        {
+          "t": "Appliance Software",
+          "why": "ถูก — สไลด์ 2 จัด Appliance ไว้ใต้ซอฟต์แวร์สำเร็จรูป"
+        },
+        {
+          "t": "Virtual Appliance Software",
+          "why": "ถูก — สไลด์ 2 จัด Virtual Appliance ไว้ใต้ซอฟต์แวร์สำเร็จรูป"
+        },
+        {
+          "t": "Proprietary Software",
+          "why": "ผิด — อยู่ใต้หัวข้อ \"ซอฟต์แวร์ที่พัฒนาขึ้นเฉพาะ\""
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 2 Software as a Service คือซอฟต์แวร์ที่ติดตั้งภายในเครื่อง Server/Client ขององค์กร",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 2 ระบุว่า SaaS คือซอฟต์แวร์ให้บริการในรูปแบบ Cloud ส่วนที่ติดตั้งภายในเครื่อง Server/Client คือ Off-the-shelf Software"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ข้อความในโจทย์ไม่เป็นจริง: สไลด์ 2 ระบุว่า SaaS คือซอฟต์แวร์ให้บริการในรูปแบบ Cloud ส่วนที่ติดตั้งภายในเครื่อง Server/Client คือ Off-the-shelf Software"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s1-2">1.2 Project Outsourcing: ทำไมต้องจ้างข้างนอก (สไลด์ 3)</h3>
+<p>องค์กรสมัยนี้แทบทุกที่ต้องมีซอฟต์แวร์ใช้ คำถามคือจะ "ได้มา" ด้วยวิธีไหน แล้วเมื่อไรที่การจ้างบริษัทภายนอกคุ้มกว่าการทำเอง</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนจะมีบ้านสักหลัง: สร้างเอง (In-House), ซื้อบ้านสร้างเสร็จ (Package) หรือจ้างผู้รับเหมา (Out-Source) — ถ้าไม่มีช่างในบ้านหรือต้องรีบเข้าอยู่ ก็มักจ้างผู้รับเหมา ภาพนี้เป็นเพียงการเปรียบเทียบ ไม่ได้มาจากสไลด์</p>
+</div>
+<ul>
+  <li><strong>ในปัจจุบัน</strong> ทุกองค์กรต้องมีการพัฒนาซอฟต์แวร์ (Software) เพื่อใช้ในองค์กร ได้ 3 ทาง:
+    <ul>
+      <li>พัฒนาขึ้นใช้เอง: <strong>In-House Development</strong></li>
+      <li>จัดหาซอฟต์แวร์สำเร็จรูปพร้อมใช้งานที่นำมาใช้ได้ทันที: <strong>Package Software</strong></li>
+      <li>จัดจ้างบริษัทภายนอกมาร่วมในการพัฒนาระบบ: <strong>Out-Source Development</strong>
+        <ul>
+          <li>Out Source Developer</li>
+          <li>Out Source Project</li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+  <li><strong>สาเหตุ/เหตุผล/เนื่องจาก</strong> (ที่ต้อง outsource):
+    <ul>
+      <li>บุคลากรภายในยัง<u>ขาดความรู้ความสามารถ</u>ในการพัฒนาระบบ (AI/Security)</li>
+      <li>บุคลากรภายใน<u>ไม่มีกำลังคนเหลือ</u>ในการพัฒนาระบบใหม่ (ManDay/ManMonth)</li>
+      <li>บริษัทภายนอกพัฒนาได้<u>รวดเร็ว</u>และอยู่ในระยะเวลาดำเนินการที่วางแผนไว้ เพื่อให้ทันต่อการนำไปใช้งานหรือให้บริการ</li>
+    </ul>
+  </li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ที่สไลด์ไม่ได้อธิบาย (นอกสไลด์)</p>
+<p>สไลด์ 3 มีเพียงชื่อ Out Source Developer, Out Source Project และ ManDay/ManMonth ผู้เขียนตีความว่า Developer = จ้างนักพัฒนาภายนอกมาร่วมทีม, Project = จ้างภายนอกทำทั้งโครงการ, ManDay/ManMonth = หน่วยวัดแรงงานเป็นคน-วัน/คน-เดือน — เป็นการตีความ ไม่ได้มาจากสไลด์</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Project Outsourcing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "องค์กรหนึ่งซื้อโปรแกรมพร้อมใช้งานมาใช้ได้ทันที โดยไม่ได้พัฒนาเองและไม่ได้จ้างใครพัฒนา ตามสไลด์ 3 ตรงกับทางจัดหาแบบใด?",
+      "options": [
+        {
+          "t": "Package Software ซึ่งเป็นทางจัดหาที่ไม่ต้องมีใครเขียนโปรแกรมขึ้นใหม่",
+          "why": "ถูก — สไลด์ 3 นิยาม Package Software ว่าเป็นซอฟต์แวร์สำเร็จรูปพร้อมใช้งานที่นำมาใช้ได้ทันที"
+        },
+        {
+          "t": "In-House Development คือองค์กรพัฒนาซอฟต์แวร์ขึ้นใช้เองด้วยทีมภายใน",
+          "why": "ผิด — โจทย์ไม่ได้พัฒนาเอง"
+        },
+        {
+          "t": "Out-Source Development ที่องค์กรต้องจัดจ้างบริษัทภายนอกมาร่วมพัฒนาระบบให้ตรงตามต้องการ",
+          "why": "ผิด — โจทย์ไม่ได้จ้างบริษัทพัฒนา เพียงซื้อของที่พร้อมใช้"
+        },
+        {
+          "t": "Out Source Developer ซึ่งเป็นหัวข้อย่อยของ Out-Source Development",
+          "why": "ผิด — เป็นชื่อหัวข้อย่อยของแบบ outsource ไม่ใช่การซื้อโปรแกรมพร้อมใช้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 3 เหตุผลหนึ่งที่ต้อง outsource คือบุคลากรภายในยังขาดความรู้ความสามารถในการพัฒนาระบบ เช่น AI/Security",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — สไลด์ 3 ระบุเหตุผลนี้เป็นข้อแรก"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความในโจทย์เป็นจริง: สไลด์ 3 ระบุเหตุผลนี้เป็นข้อแรก"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 3 ระบุว่าบริษัทภายนอกพัฒนาได้เร็ว จึงขยายเวลาดำเนินการออกไปเกินแผนที่วางไว้ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่าบริษัทภายนอกพัฒนาได้อย่างรวดเร็วและอยู่ในระยะเวลาดำเนินการที่ได้วางแผนไว้ เพื่อให้ทันต่อการนำไปใช้งานหรือให้บริการ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ข้อความในโจทย์ไม่เป็นจริง: สไลด์ระบุว่าบริษัทภายนอกพัฒนาได้อย่างรวดเร็วและอยู่ในระยะเวลาดำเนินการที่ได้วางแผนไว้ เพื่อให้ทันต่อการนำไปใช้งานหรือให้บริการ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s1-3">1.3 Project Type: ประเภทของโครงการ (สไลด์ 4)</h3>
+<p>ก่อนทำสัญญาต้องรู้ก่อนว่าจ้างอะไรบ้าง เพราะขอบเขตงานของ "จ้างทำแค่ซอฟต์แวร์" กับ "จ้างครบชุด" ต่างกันมาก สไลด์ 4 แบ่งเป็น 3 แบบ และมี service รวมอีกหนึ่งรายการ</p>
+<ul>
+  <li><strong>การจัดหาซอฟต์แวร์อย่างเดียว</strong>: Software Project Only</li>
+  <li><strong>การจัดหาซอฟต์แวร์และฮาร์ดแวร์</strong>: Software/Hardware Project Only</li>
+  <li><strong>การจัดหาซอฟต์แวร์ ฮาร์ดแวร์ และโครงสร้างพื้นฐานที่จำเป็น</strong>: <u>Turn-Key Project</u> ซึ่งสไลด์ลิสต์ไว้ว่า Software/Hardware/Network/Security/Infrastructure/Service Project/Operation/Worker</li>
+  <li>Service/Support/Maintenance</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ภาพเสริม: มองเป็นกรอบซ้อนกัน (นอกสไลด์)</p>
+<p>สไลด์ลิสต์ทั้ง 3 แบบเรียงจากน้อยไปมาก ภาพนี้จัดเป็นกรอบซ้อนเพื่อให้เห็นว่าแต่ละแบบ "รวมของแบบก่อนหน้า" แล้วเพิ่มอะไร — เป็นการตีความจากลำดับในสไลด์ ไม่ใช่ภาพของผู้สอน</p>
+<figure>
+<div class="tablewrap">
+<svg viewBox="0 0 640 286" width="640" role="img" aria-labelledby="t-ptype">
+<title id="t-ptype">ภาพเสริม: Project Type ซ้อนกัน Software Project Only อยู่ในกรอบ Software/Hardware ซึ่งอยู่ในกรอบ Turn-Key และมี Service/Support/Maintenance แยกอยู่ข้างนอก</title>
+<g font-family="inherit"><rect x="10" y="10" width="620" height="214" rx="10" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="24" y="32" text-anchor="start" font-size="12.5" fill="var(--fg)" font-weight="bold">Turn-Key Project</text><rect x="24" y="44" width="370" height="170" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.4"/><text x="38" y="66" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">Software/Hardware Project Only</text><rect x="38" y="78" width="200" height="124" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="52" y="100" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">Software Project Only</text><text x="52" y="122" text-anchor="start" font-size="11" fill="var(--fg-soft)">จัดหาซอฟต์แวร์</text><text x="52" y="138" text-anchor="start" font-size="11" fill="var(--fg-soft)">อย่างเดียว</text><text x="250" y="128" text-anchor="start" font-size="11.5" fill="var(--fg)">+ ฮาร์ดแวร์</text><text x="410" y="70" text-anchor="start" font-size="11.5" fill="var(--fg)" font-weight="bold">+ ส่วนที่ต้องมีเพิ่ม</text><text x="420" y="92" text-anchor="start" font-size="11" fill="var(--fg)">• Network</text><text x="420" y="110" text-anchor="start" font-size="11" fill="var(--fg)">• Security</text><text x="420" y="128" text-anchor="start" font-size="11" fill="var(--fg)">• Infrastructure</text><text x="420" y="146" text-anchor="start" font-size="11" fill="var(--fg)">• Service Project</text><text x="420" y="164" text-anchor="start" font-size="11" fill="var(--fg)">• Operation</text><text x="420" y="182" text-anchor="start" font-size="11" fill="var(--fg)">• Worker</text><rect x="10" y="238" width="620" height="38" rx="8" fill="none" stroke="var(--fg-soft)" stroke-width="1.3" stroke-dasharray="6 4"/><text x="320" y="262" text-anchor="middle" font-size="11.5" fill="var(--fg)">Service/Support/Maintenance (รายการแยกในสไลด์ 4)</text></g>
+</svg>
+</div>
+<figcaption>
+ภาพเสริมนอกสไลด์: ขอบเขตงานเพิ่มขึ้นจาก Software Project Only เป็น Software/Hardware และเป็น Turn-Key ส่วน Service/Support/Maintenance สไลด์ 4 ลิสต์แยกไว้เป็นรายการต่างหาก
+</figcaption>
+</figure>
+
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Project Type",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โครงการที่จัดหาซอฟต์แวร์ ฮาร์ดแวร์ และโครงสร้างพื้นฐานที่จำเป็น เช่น network กับ security เรียกว่าอะไรตามสไลด์ 4?",
+      "options": [
+        {
+          "t": "Software/Hardware Project Only ที่จัดหาแค่ซอฟต์แวร์กับฮาร์ดแวร์โดยไม่รวมโครงสร้างพื้นฐาน",
+          "why": "ผิด — แบบนี้ยังไม่รวมโครงสร้างพื้นฐานที่จำเป็น"
+        },
+        {
+          "t": "Software Project Only ที่จัดหาเฉพาะซอฟต์แวร์",
+          "why": "ผิด — แบบนี้จัดหาซอฟต์แวร์เท่านั้น"
+        },
+        {
+          "t": "Service/Support/Maintenance ที่เน้นงานบริการและการดูแลหลังส่งมอบ",
+          "why": "ผิด — เป็นรายการงานบริการแยกต่างหากในสไลด์"
+        },
+        {
+          "t": "Turn-Key Project ซึ่งเป็นแบบที่ขอบเขตกว้างที่สุดในสามแบบ",
+          "why": "ถูก — สไลด์ 4 ให้ชื่อแบบที่รวมซอฟต์แวร์ ฮาร์ดแวร์ และโครงสร้างพื้นฐานที่จำเป็นว่า Turn-Key Project"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดอยู่ในรายการของ Turn-Key Project ตามสไลด์ 4 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Network",
+          "why": "ถูก — สไลด์ 4 ลิสต์ Network ไว้ในรายการ Turn-Key"
+        },
+        {
+          "t": "Package Software",
+          "why": "ผิด — เป็นศัพท์ของสไลด์ 2–3 เรื่องซอฟต์แวร์สำเร็จรูป ไม่ได้อยู่ในรายการ Turn-Key ของสไลด์ 4"
+        },
+        {
+          "t": "Operation",
+          "why": "ถูก — สไลด์ 4 ลิสต์ Operation ไว้ในรายการ Turn-Key"
+        },
+        {
+          "t": "Tailor Made Software",
+          "why": "ผิด — เป็นศัพท์ของสไลด์ 2 เรื่องชนิดของ Off-the-shelf ไม่อยู่ในรายการ Turn-Key ของสไลด์ 4"
+        },
+        {
+          "t": "Infrastructure",
+          "why": "ถูก — สไลด์ 4 ลิสต์ Infrastructure ไว้ในรายการ Turn-Key"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "โครงการแบบ Software Project Only จัดหาทั้งซอฟต์แวร์และฮาร์ดแวร์ให้ครบ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — Software Project Only จัดหาซอฟต์แวร์อย่างเดียว ถ้าจัดหาทั้งซอฟต์แวร์และฮาร์ดแวร์คือ Software/Hardware Project Only"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ข้อความในโจทย์ไม่เป็นจริง: Software Project Only จัดหาซอฟต์แวร์อย่างเดียว ถ้าจัดหาทั้งซอฟต์แวร์และฮาร์ดแวร์คือ Software/Hardware Project Only"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 1</p>
+<ul>
+  <li>ซอฟต์แวร์จัดหาได้ทั้งแบบสำเร็จรูป (Off-the-shelf, SaaS, Appliance, Virtual Appliance) และแบบพัฒนาเฉพาะ (Proprietary, In-House, Outsource)</li>
+  <li>เหตุผลที่ outsource: ขาดความรู้ความสามารถ, ไม่มีกำลังคน, และต้องการความเร็วให้ทันใช้งาน</li>
+  <li>ประเภทโครงการ: Software only, Software/Hardware, Turn-Key และ Service/Support/Maintenance</li>
+</ul>
+
+</div>
+<h2 id="s2"><span class="num">2.</span> บทบาทและคณะกรรมการ</h2>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>บอกได้ว่าใครเป็นใครในโครงการจ้างพัฒนา (ผู้ว่าจ้าง เจ้าของระบบ ฝ่าย IT ผู้รับจ้าง คณะทำงาน ผู้ใช้งาน)</li>
+  <li>แยกหน้าที่ของคณะกรรมการ 4 ชุดที่เกี่ยวข้องกับสัญญา</li>
+</ul>
+
+</div>
+<h3 id="s2-1">2.1 บทบาทและหน้าที่ (สไลด์ 5)</h3>
+<p>โครงการจ้างพัฒนาไม่ได้มีแค่ "คนจ้าง" กับ "คนทำ" แต่มีหลายบทบาทฝั่งผู้ว่าจ้างที่ต่างหน้าที่กัน สไลด์ 5 ไล่ไว้ 6 บทบาท</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ลองนึกถึงการรีโนเวทห้องครัว: เจ้าของบ้านบอกว่าอยากได้ครัวแบบไหน (ใกล้กับเจ้าของระบบ), คนดูแลระบบไฟน้ำของบ้านคอยดูว่าของใหม่เข้ากับของเดิม (ใกล้กับฝ่าย IT), ช่างคือผู้รับจ้าง และคนที่จะเข้ามาทำอาหารคือผู้ใช้งาน — เป็นภาพเปรียบเทียบเท่านั้น ไม่ใช่นิยามจากสไลด์</p>
+</div>
+<div class="tablewrap"><table>
+<caption>บทบาทและหน้าที่ (สไลด์ 5)</caption>
+<thead><tr><th class="l">บทบาท</th><th class="l">หน้าที่ตามสไลด์</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>ผู้ว่าจ้าง</strong></td><td class="l">หน่วยงาน/องค์กร</td></tr>
+<tr><td class="l"><strong>เจ้าของระบบ</strong> : Business/Service Owner</td><td class="l">กำหนดความต้องการทางธุรกิจ หรือบริการทางธุรกิจ</td></tr>
+<tr><td class="l"><strong>ฝ่ายเทคโนโลยีสารสนเทศ หรือฝ่ายดิจิทัล</strong> : IT/Digital Department</td><td class="l">ดูแลโครงสร้างพื้นฐานขององค์กรให้ทำงานร่วมกันและสอดคล้องกัน</td></tr>
+<tr><td class="l"><strong>ผู้ประสงค์จะรับจ้าง/ผู้รับจ้าง</strong></td><td class="l">ออกแบบ พัฒนา ติดตั้ง ดูแล ตามความต้องการทางธุรกิจ หรือบริการทางธุรกิจ</td></tr>
+<tr><td class="l"><strong>คณะทำงาน</strong></td><td class="l">กลุ่มคนของฝั่งผู้ว่าจ้างที่ต้องปฏิบัติงานร่วมกันเพื่อให้โครงการสามารถดำเนินการไปแล้วเสร็จ</td></tr>
+<tr><td class="l"><strong>ผู้ใช้งาน</strong> (User)</td><td class="l">กลุ่มคนเป้าหมายที่ต้องการให้เข้าถึงและใช้งานระบบ</td></tr>
+</tbody>
+</table></div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: บทบาทและหน้าที่",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ฝ่ายขายอยากได้ระบบจองคิวออนไลน์ และเป็นฝ่ายบอกว่าระบบต้องทำอะไรได้ ตามสไลด์ 5 ฝ่ายขายอยู่ในบทบาทใด?",
+      "options": [
+        {
+          "t": "ผู้ประสงค์จะรับจ้าง/ผู้รับจ้าง ซึ่งเป็นฝั่งที่ลงมือออกแบบและพัฒนาตามความต้องการ",
+          "why": "ผิด — ผู้รับจ้างทำตามความต้องการ ไม่ใช่ฝั่งที่กำหนดความต้องการ"
+        },
+        {
+          "t": "เจ้าของระบบ (Business/Service Owner) ที่รับผิดชอบด้านธุรกิจหรือบริการ",
+          "why": "ถูก — สไลด์ 5 ให้เจ้าของระบบ (Business/Service Owner) เป็นผู้กำหนดความต้องการทางธุรกิจหรือบริการทางธุรกิจ"
+        },
+        {
+          "t": "ฝ่ายเทคโนโลยีสารสนเทศ (IT/Digital Department) ผู้ดูแลโครงสร้างพื้นฐานขององค์กร",
+          "why": "ผิด — ฝ่าย IT ดูแลโครงสร้างพื้นฐานให้ทำงานร่วมกันและสอดคล้องกัน ไม่ใช่เจ้าของความต้องการทางธุรกิจ"
+        },
+        {
+          "t": "ผู้ใช้งาน (User) ซึ่งเป็นกลุ่มคนเป้าหมายที่เข้าใช้ระบบ",
+          "why": "ผิด — ผู้ใช้งานคือกลุ่มเป้าหมายที่เข้าถึงและใช้ระบบ ไม่ได้เป็นผู้กำหนดความต้องการเชิงธุรกิจ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ 5 บทบาทใดเป็นผู้ที่ \"ออกแบบ พัฒนา ติดตั้ง ดูแล\" ตามความต้องการ?",
+      "options": [
+        {
+          "t": "คณะทำงาน ซึ่งเป็นกลุ่มคนฝั่งผู้ว่าจ้างที่ปฏิบัติงานร่วมกัน",
+          "why": "ผิด — คณะทำงานอยู่ฝั่งผู้ว่าจ้าง ทำให้โครงการดำเนินไปจนเสร็จ"
+        },
+        {
+          "t": "เจ้าของระบบ ซึ่งกำหนดความต้องการทางธุรกิจให้ชัดเจน",
+          "why": "ผิด — เจ้าของระบบกำหนดความต้องการ ไม่ใช่ผู้ลงมือสร้าง"
+        },
+        {
+          "t": "ผู้ว่าจ้าง ซึ่งเป็นหน่วยงานหรือองค์กรที่ต้องการระบบ",
+          "why": "ผิด — ผู้ว่าจ้างคือหน่วยงาน/องค์กรที่ว่าจ้าง"
+        },
+        {
+          "t": "ผู้ประสงค์จะรับจ้าง/ผู้รับจ้าง ซึ่งผู้ว่าจ้างคัดเลือกมา",
+          "why": "ถูก — สไลด์ 5 ระบุหน้าที่ออกแบบ พัฒนา ติดตั้ง ดูแล ไว้ที่ผู้ประสงค์จะรับจ้าง/ผู้รับจ้าง"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 5 คณะทำงานคือกลุ่มคนของฝั่งผู้รับจ้างที่พัฒนาระบบ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 5 ระบุว่าคณะทำงานเป็นกลุ่มคนของฝั่งผู้ว่าจ้างที่ต้องปฏิบัติงานร่วมกันเพื่อให้โครงการดำเนินไปจนเสร็จ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ข้อความในโจทย์ไม่เป็นจริง: สไลด์ 5 ระบุว่าคณะทำงานเป็นกลุ่มคนของฝั่งผู้ว่าจ้างที่ต้องปฏิบัติงานร่วมกันเพื่อให้โครงการดำเนินไปจนเสร็จ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-2">2.2 คณะกรรมการ 4 ชุด (สไลด์ 6)</h3>
+<p>สไลด์ 6 ลิสต์คณะกรรมการไว้ 4 ชุด พร้อมหน้าที่ของแต่ละชุด</p>
+<div class="tablewrap"><table>
+<caption>คณะกรรมการและหน้าที่ (สไลด์ 6)</caption>
+<thead><tr><th class="l">คณะกรรมการ</th><th class="l">หน้าที่ตามสไลด์</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>คณะกรรมการจัดทำข้อกำหนดและคุณลักษณะ</strong> (TOR/RFP)</td><td class="l">กำหนดขอบเขตความต้องการของระบบ</td></tr>
+<tr><td class="l"><strong>คณะกรรมการพิจารณาจัดซื้อจัดจ้าง</strong></td><td class="l">พิจารณาเรื่องผู้รับจ้างตามระเบียบองค์กร</td></tr>
+<tr><td class="l"><strong>คณะกรรมการพิจารณาและรับรองคุณภาพ</strong></td><td class="l">ประเมินผลการดำเนินงานทั้งตลอดช่วงการพัฒนาระบบ และผลงานที่ส่งมอบให้เป็นไปตามคุณภาพของการทำงาน เพื่อให้ได้ผลลัพธ์ที่มีคุณภาพตามมาตรฐานตามที่ได้ทำข้อตกลงกันไว้</td></tr>
+<tr><td class="l"><strong>คณะกรรมการตรวจรับงานจ้าง</strong></td><td class="l">พิจารณาผลงานที่ส่งมอบให้เป็นไปตามข้อกำหนดและคุณลักษณะ และตามสัญญาที่ได้ทำข้อตกลงร่วมกัน</td></tr>
+</tbody>
+</table></div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: คณะกรรมการ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการคนที่ \"กำหนดขอบเขตความต้องการของระบบ\" ก่อนเปิดรับข้อเสนอ ตามสไลด์ 6 เป็นหน้าที่ของคณะกรรมการชุดใด?",
+      "options": [
+        {
+          "t": "คณะกรรมการจัดทำข้อกำหนดและคุณลักษณะ (TOR/RFP) ตามชื่อชุดนั้น",
+          "why": "ถูก — สไลด์ 6 ให้คณะกรรมการ TOR/RFP กำหนดขอบเขตความต้องการของระบบ"
+        },
+        {
+          "t": "คณะกรรมการตรวจรับงานจ้าง ซึ่งพิจารณาผลงานตามข้อกำหนดและสัญญา",
+          "why": "ผิด — ชุดนี้ตรวจผลงานที่ส่งมอบแล้ว ไม่ได้กำหนดขอบเขตตั้งแต่ต้น"
+        },
+        {
+          "t": "คณะกรรมการพิจารณาจัดซื้อจัดจ้าง ซึ่งเลือกผู้รับจ้างตามระเบียบ",
+          "why": "ผิด — ชุดนี้พิจารณาเรื่องผู้รับจ้าง ไม่ใช่การกำหนดขอบเขตความต้องการ"
+        },
+        {
+          "t": "คณะกรรมการพิจารณาและรับรองคุณภาพ ซึ่งประเมินผลงานตลอดช่วงพัฒนา",
+          "why": "ผิด — ชุดนี้ประเมินคุณภาพของการดำเนินงานและผลงาน ไม่ใช่การกำหนดขอบเขต"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นหน้าที่ของคณะกรรมการตรวจรับงานจ้าง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "พิจารณาผู้รับจ้างตามระเบียบองค์กร",
+          "why": "ผิด — เป็นหน้าที่ของคณะกรรมการพิจารณาจัดซื้อจัดจ้าง"
+        },
+        {
+          "t": "พิจารณาผลงานที่ส่งมอบให้เป็นไปตามข้อกำหนดและคุณลักษณะ",
+          "why": "ถูก — สไลด์ 6 ระบุข้อนี้ในหน้าที่ของคณะกรรมการตรวจรับงานจ้าง"
+        },
+        {
+          "t": "กำหนดขอบเขตความต้องการของระบบ",
+          "why": "ผิด — เป็นหน้าที่ของคณะกรรมการ TOR/RFP"
+        },
+        {
+          "t": "พิจารณาผลงานที่ส่งมอบให้เป็นไปตามสัญญาที่ทำข้อตกลงร่วมกัน",
+          "why": "ถูก — สไลด์ 6 ระบุข้อนี้ในหน้าที่ของคณะกรรมการตรวจรับงานจ้างเช่นกัน"
+        }
+      ],
+      "correct": [
+        1,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 6 คณะกรรมการพิจารณาและรับรองคุณภาพประเมินเฉพาะผลงานตอนส่งมอบครั้งสุดท้ายเท่านั้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 6 ระบุว่าประเมินทั้งตลอดช่วงการพัฒนาระบบและผลงานที่ส่งมอบ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ข้อความในโจทย์ไม่เป็นจริง: สไลด์ 6 ระบุว่าประเมินทั้งตลอดช่วงการพัฒนาระบบและผลงานที่ส่งมอบ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 2</p>
+<ul>
+  <li>6 บทบาท: ผู้ว่าจ้าง, เจ้าของระบบ, ฝ่าย IT/Digital, ผู้รับจ้าง, คณะทำงาน (ฝั่งผู้ว่าจ้าง), ผู้ใช้งาน</li>
+  <li>4 คณะกรรมการ: TOR/RFP (กำหนดขอบเขต), จัดซื้อจัดจ้าง (พิจารณาผู้รับจ้าง), พิจารณาและรับรองคุณภาพ (ประเมินตลอดช่วงพัฒนาและตอนส่งมอบ), ตรวจรับงานจ้าง (ตรวจตามข้อกำหนดและสัญญา)</li>
+</ul>
+
+</div>
+<h2 id="s3"><span class="num">3.</span> เอกสารและการตรวจรับตามช่วงของโครงการ</h2>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>ไล่เอกสารที่ต้องมีตั้งแต่ช่วงจัดหาผู้รับจ้าง พัฒนา ติดตั้ง ถ่ายทอดความรู้ จนถึงรับประกันและบำรุงรักษา</li>
+  <li>รู้ว่าเอกสารไหนผูกกับการตรวจรับงานงวดที่เท่าไร</li>
+  <li>รู้จุดที่สไลด์ไม่ตรงกันเอง และอ่านจุดเหล่านั้นอย่างระมัดระวัง</li>
+</ul>
+
+</div>
+<h3 id="s3-1">3.1 การจัดการโครงการช่วงจัดหาผู้รับจ้าง (สไลด์ 7)</h3>
+<p>สไลด์ 7 ไล่เอกสารของช่วงจัดหาผู้รับจ้างตามผู้รับผิดชอบ</p>
+<div class="tablewrap"><table>
+<caption>เอกสารช่วงจัดหาผู้รับจ้าง (สไลด์ 7)</caption>
+<thead><tr><th class="l">ผู้รับผิดชอบ</th><th class="l">เอกสาร</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>เจ้าของระบบ</strong></td><td class="l">เอกสารจัดการโครงการเพื่อของบประมาณ : <u>Project Charter</u></td></tr>
+<tr><td class="l"><strong>ฝ่ายเทคโนโลยีสารสนเทศ เจ้าของระบบ</strong></td><td class="l">เอกสารข้อกำหนดคุณลักษณะโครงการที่ต้องการ : <u>TOR/RFP</u></td></tr>
+<tr><td class="l"><strong>ผู้ประสงค์จะรับจ้าง</strong></td><td class="l">เอกสารข้อเสนอโครงการ : <u>Proposal</u><br>เอกสารข้อเสนอด้านราคา : <u>Pricing Proposal</u></td></tr>
+<tr><td class="l"><strong>คณะกรรมการพิจารณาจัดซื้อจัดจ้าง</strong></td><td class="l">เอกสารเกณฑ์และผลการพิจารณาคัดเลือกผู้รับจ้าง<br>เอกสารสัญญาว่าจ้างให้ดำเนินการโครงการ : <u>Contract Agreement</u></td></tr>
+</tbody>
+</table></div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เอกสารช่วงจัดหาผู้รับจ้าง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เอกสารที่เจ้าของระบบทำขึ้นเพื่อของบประมาณโครงการ ตามสไลด์ 7 คือเอกสารใด?",
+      "options": [
+        {
+          "t": "Project Charter ซึ่งอยู่ในกลุ่มเอกสารช่วงจัดหา",
+          "why": "ถูก — สไลด์ 7 ระบุว่าเจ้าของระบบจัดทำ Project Charter เป็นเอกสารจัดการโครงการเพื่อของบประมาณ"
+        },
+        {
+          "t": "Proposal ซึ่งเป็นข้อเสนอโครงการของฝั่งผู้ประสงค์จะรับจ้าง",
+          "why": "ผิด — Proposal เป็นเอกสารของฝั่งผู้รับจ้าง"
+        },
+        {
+          "t": "TOR/RFP ซึ่งเป็นข้อกำหนดคุณลักษณะโครงการ",
+          "why": "ผิด — TOR/RFP เป็นเอกสารข้อกำหนดคุณลักษณะที่ฝ่าย IT กับเจ้าของระบบทำ ไม่ใช่เอกสารของบประมาณ"
+        },
+        {
+          "t": "Pricing Proposal ซึ่งเป็นข้อเสนอด้านราคา",
+          "why": "ผิด — Pricing Proposal เป็นข้อเสนอด้านราคาของผู้ประสงค์จะรับจ้าง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "เอกสารสัญญาว่าจ้าง (Contract Agreement) อยู่ในส่วนของฝ่ายใดตามสไลด์ 7?",
+      "options": [
+        {
+          "t": "เจ้าของระบบ ซึ่งจัดทำเอกสารเพื่อของบประมาณเป็นหลัก",
+          "why": "ผิด — เจ้าของระบบเกี่ยวกับ Project Charter"
+        },
+        {
+          "t": "ผู้ประสงค์จะรับจ้าง ซึ่งทำ Proposal และ Pricing Proposal",
+          "why": "ผิด — ผู้ประสงค์จะรับจ้างทำ Proposal กับ Pricing Proposal ส่วนสัญญาจัดอยู่กับคณะกรรมการจัดซื้อจัดจ้าง"
+        },
+        {
+          "t": "คณะกรรมการพิจารณาจัดซื้อจัดจ้าง ซึ่งอยู่ในรายการของสไลด์ 7",
+          "why": "ถูก — สไลด์ 7 ลิสต์เอกสารเกณฑ์/ผลพิจารณาและสัญญาไว้ใต้คณะกรรมการพิจารณาจัดซื้อจัดจ้าง"
+        },
+        {
+          "t": "ฝ่ายเทคโนโลยีสารสนเทศ เจ้าของระบบ ที่ทำเอกสารข้อกำหนด",
+          "why": "ผิด — ฝ่ายนี้ทำ TOR/RFP"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Proposal และ Pricing Proposal เป็นเอกสารที่จัดทำโดยผู้ประสงค์จะรับจ้าง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — สไลด์ 7 ลิสต์ทั้งสองไว้ใต้ผู้ประสงค์จะรับจ้าง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความในโจทย์เป็นจริง: สไลด์ 7 ลิสต์ทั้งสองไว้ใต้ผู้ประสงค์จะรับจ้าง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-2">3.2 การจัดการโครงการช่วงพัฒนาระบบ: เริ่มโครงการ ออกแบบ และพัฒนา (สไลด์ 8–9)</h3>
+<p>พอได้ผู้รับจ้างแล้ว ผู้รับจ้างต้องส่งเอกสารเป็นช่วง ๆ แล้วแต่ละช่วงจะมี "คณะกรรมการตรวจรับงาน" ออกเอกสารผลการตรวจรับตามมา สไลด์ 8 เริ่มจากเอกสารเริ่มต้นและเอกสารที่ต้องมีตลอดโครงการ</p>
+<p>สไลด์ 8 (ผู้รับจ้าง: การดำเนินโครงการ):</p>
+<ul>
+  <li><strong>เอกสารเริ่มต้นโครงการ</strong>: Project Inception Report
+    <ul>
+      <li>แผนดำเนินการโดยละเอียด (3 Level) — สไลด์ไม่ได้ขยายว่า 3 Level คืออะไร</li>
+      <li>คณะกรรมการตรวจรับงาน แล้วออกเอกสารผลการตรวจรับงานงวดที่ 1</li>
+    </ul>
+  </li>
+  <li><strong>เอกสารรายงานการประชุม</strong>: Meeting Minute — ต้องมี<u>ทุกครั้งที่มีการประชุม</u></li>
+  <li><strong>เอกสารรายงานผลการดำเนินงาน</strong>: Progress Report — ต้องมี<u>ทุกเดือนหรือทุกสัปดาห์</u></li>
+  <li><strong>เอกสารรายงานการปิดโครงการ</strong>: Project Close Report
+    <ul>
+      <li>รายงานสรุปผู้บริหาร: Executive Summary Report</li>
+      <li>คณะกรรมการตรวจรับงาน แล้วออกเอกสารผลการตรวจรับงานงวดที่ 5</li>
+    </ul>
+  </li>
+</ul>
+<p>สไลด์ 9 (ผู้รับจ้าง: การออกแบบและพัฒนาระบบ):</p>
+<div class="tablewrap"><table>
+<caption>เอกสารช่วงออกแบบและพัฒนา (สไลด์ 9)</caption>
+<thead><tr><th class="l">เอกสาร</th><th class="l">เอกสารที่ตามมา</th><th class="l">การตรวจรับ</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>เอกสารความต้องการระบบ</strong> : System Requirement Specification</td><td class="l">เอกสารข้อตกลงความต้องการระบบ : SRS Agreement (User Sign-Off)</td><td class="l">เอกสารผลการตรวจรับงานงวดที่ <u>2</u></td></tr>
+<tr><td class="l"><strong>เอกสารการออกแบบระบบ</strong> : System Design Specification</td><td class="l">—</td><td class="l">เอกสารผลการตรวจรับงานงวดที่ <u>3</u></td></tr>
+<tr><td class="l"><strong>เอกสารการทดสอบระบบ</strong> : System Test Specification (Unit Test/SIT/UAT)</td><td class="l">เอกสารผลการทดสอบระบบ : System Test Result<br>เอกสารคู่มือการติดตั้งระบบ : System Installation/Configuration Manual</td><td class="l">เอกสารผลการตรวจรับงานงวดที่ <u>4</u></td></tr>
+</tbody>
+</table></div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ที่สไลด์ไม่ได้อธิบาย (นอกสไลด์)</p>
+<p>Unit Test = ทดสอบชิ้นส่วนย่อยของโปรแกรมทีละหน่วย, SIT = System Integration Test (ทดสอบเมื่อนำส่วนต่าง ๆ มาต่อกัน), UAT = User Acceptance Test (ผู้ใช้ทดสอบเพื่อยอมรับระบบ) — คำอธิบายนี้เติมเอง ไม่ได้อยู่ในสไลด์ 9</p>
+</div>
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> สไลด์ 9 กับสไลด์ 16 วาง System Test Specification ไว้คนละงวด</p>
+<ul>
+  <li><strong>สไลด์ 9:</strong> จัด System Test Specification ไว้ในกลุ่มเดียวกับผลการทดสอบและคู่มือติดตั้ง แล้วปิดด้วยตรวจรับงาน<u>งวดที่ 4</u> ส่วนตรวจรับงวดที่ 3 อยู่ใต้ System Design Specification</li>
+  <li><strong>สไลด์ 16:</strong> วาดแถว "เอกสารการทดสอบระบบ" คู่กับกล่อง "ตรวจรับงานงวดที่ 3" ในแถวเดียวกัน โดยแถว "เอกสารการออกแบบระบบ" ก่อนหน้าไม่มีกล่องตรวจรับของตัวเอง</li>
+  <li><strong>สไลด์ 12 และ 14:</strong> สอดคล้องกับสไลด์ 9 (งวดที่ 3 = Software Design Specification) แต่ไม่ได้เอ่ยถึง Test Specification จึงใช้ชี้ขาดไม่ได้</li>
+  <li><strong>ตีความได้ 2 แบบ:</strong> (ก) Test Specification ส่งในงวดที่ 4 ตามสไลด์ 9 หรือ (ข) งวดที่ 3 ตรวจทั้งเอกสารออกแบบและเอกสารทดสอบ ตามภาพสไลด์ 16 — ผลต่างคือสิ่งที่ถูกตรวจรับและเรียกเก็บเงินในงวด 3 กับ 4 ต่างกัน</li>
+  <li>สไลด์ไม่ได้ชี้ขาด บทเรียนนี้จึงไม่เลือกข้าง การใช้งานจริงต้องดูตามสัญญาหรือถามผู้สอน</li>
+</ul>
+
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เอกสารช่วงเริ่มโครงการและพัฒนา",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ 9 เอกสารข้อตกลงความต้องการระบบ (SRS Agreement หรือ User Sign-Off) อยู่ใต้เอกสารใด และตามด้วยการตรวจรับงวดไหน?",
+      "options": [
+        {
+          "t": "System Design Specification แล้วตรวจรับงานงวดที่ 3",
+          "why": "ผิด — เอกสารออกแบบมีตรวจรับงวด 3 ของตัวเอง ส่วน SRS Agreement อยู่ใต้ System Requirement Specification"
+        },
+        {
+          "t": "System Requirement Specification แล้วตรวจรับงวด 2",
+          "why": "ถูก — สไลด์ 9 ไล่ลำดับ SRS แล้ว SRS Agreement (User Sign-Off) แล้วตรวจรับงวดที่ 2"
+        },
+        {
+          "t": "System Test Specification แล้วตรวจรับงานงวดที่ 4",
+          "why": "ผิด — ชุดนี้ตามด้วย System Test Result และ Installation Manual ไม่ใช่ SRS Agreement"
+        },
+        {
+          "t": "Project Inception Report แล้วตรวจรับงานงวดที่ 1",
+          "why": "ผิด — Inception Report อยู่สไลด์ 8 และตรวจรับงวดที่ 1"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "เอกสารใดที่สไลด์ 8 ระบุความถี่ในการจัดทำไว้ชัดเจน (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Meeting Minute (เอกสารรายงานการประชุม)",
+          "why": "ถูก — ต้องมีทุกครั้งที่มีการประชุม"
+        },
+        {
+          "t": "Project Inception Report",
+          "why": "ผิด — สไลด์ 8 ไม่ได้ระบุความถี่ของเอกสารนี้"
+        },
+        {
+          "t": "Project Close Report",
+          "why": "ผิด — สไลด์ 8 ไม่ได้ระบุความถี่ของเอกสารนี้"
+        },
+        {
+          "t": "Progress Report (เอกสารรายงานผลการดำเนินงาน)",
+          "why": "ถูก — ต้องมีทุกเดือนหรือทุกสัปดาห์"
+        },
+        {
+          "t": "Executive Summary Report",
+          "why": "ผิด — เป็นรายงานสรุปผู้บริหารใน Project Close Report ไม่ได้ระบุความถี่"
+        }
+      ],
+      "correct": [
+        0,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 8 Executive Summary Report (รายงานสรุปผู้บริหาร) อยู่ภายใต้เอกสาร Project Close Report",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — สไลด์ 8 ลิสต์รายงานสรุปผู้บริหารเป็นข้อย่อยของเอกสารรายงานการปิดโครงการ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความในโจทย์เป็นจริง: สไลด์ 8 ลิสต์รายงานสรุปผู้บริหารเป็นข้อย่อยของเอกสารรายงานการปิดโครงการ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-3">3.3 ช่วงติดตั้งระบบและถ่ายทอดความรู้ (สไลด์ 10)</h3>
+<p>พอระบบผ่านการทดสอบก็ต้องมีคู่มือให้คนติดตั้ง คนดูแล และคนใช้ แล้วค่อยฝึกอบรมให้คนใช้เป็น สไลด์ 10 แยกเป็น 2 ช่วง</p>
+<div class="tablewrap"><table>
+<caption>เอกสารช่วงติดตั้งระบบและถ่ายทอดความรู้ (สไลด์ 10)</caption>
+<thead><tr><th class="l">ช่วง</th><th class="l">เอกสาร</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>ผู้รับจ้าง: ช่วงติดตั้งระบบ</strong></td><td class="l">เอกสารคู่มือการติดตั้งระบบ : System Installation/Configuration Manual<br>เอกสารคู่มือการทดสอบระบบ : Production System Test Manual<br>เอกสารคู่มือผู้ดูแลระบบ : System Administrator Manual<br>เอกสารคู่มือผู้ใช้งานระบบ : User Manual</td></tr>
+<tr><td class="l"><strong>ผู้รับจ้าง: ช่วงถ่ายทอดความรู้</strong></td><td class="l">เอกสารแผนการฝึกอบรมการใช้งาน : User Training Plan<br>เอกสารคู่มือการฝึกอบรมการใช้งานระบบ : User Training Manual<br>เอกสารผลการฝึกอบรมการใช้งาน : User Training Result</td></tr>
+</tbody>
+</table></div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ติดตั้งและถ่ายทอดความรู้",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เจ้าหน้าที่ที่จะดูแลเซิร์ฟเวอร์หลังระบบขึ้นใช้งานจริง ควรอ่านคู่มือฉบับใดตามสไลด์ 10?",
+      "options": [
+        {
+          "t": "System Administrator Manual คู่มือผู้ดูแลระบบ",
+          "why": "ถูก — สไลด์ 10 ระบุเอกสารคู่มือผู้ดูแลระบบคือ System Administrator Manual"
+        },
+        {
+          "t": "User Manual ที่เขียนสำหรับผู้ใช้งานระบบทั่วไป",
+          "why": "ผิด — เป็นคู่มือผู้ใช้งานระบบ ไม่ใช่ผู้ดูแลระบบ"
+        },
+        {
+          "t": "User Training Manual ที่ใช้เป็นเอกสารประกอบการฝึกอบรมการใช้งาน",
+          "why": "ผิด — เป็นคู่มือฝึกอบรมการใช้งานในช่วงถ่ายทอดความรู้"
+        },
+        {
+          "t": "Production System Test Manual ที่ใช้อธิบายวิธีทดสอบระบบ",
+          "why": "ผิด — เป็นคู่มือการทดสอบระบบ ไม่ใช่คู่มือผู้ดูแลระบบ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "เอกสารใดอยู่ในช่วง \"ถ่ายทอดความรู้\" ตามสไลด์ 10 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Production System Test Manual",
+          "why": "ผิด — อยู่ในช่วงติดตั้งระบบ"
+        },
+        {
+          "t": "User Training Plan",
+          "why": "ถูก — สไลด์ 10 ลิสต์ไว้ในช่วงถ่ายทอดความรู้"
+        },
+        {
+          "t": "User Manual",
+          "why": "ผิด — อยู่ในช่วงติดตั้งระบบ"
+        },
+        {
+          "t": "User Training Manual",
+          "why": "ถูก — สไลด์ 10 ลิสต์ไว้ในช่วงถ่ายทอดความรู้"
+        },
+        {
+          "t": "User Training Result",
+          "why": "ถูก — สไลด์ 10 ลิสต์ไว้ในช่วงถ่ายทอดความรู้"
+        }
+      ],
+      "correct": [
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 10 User Manual อยู่ในช่วงถ่ายทอดความรู้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 10 ลิสต์ User Manual ไว้ในช่วงติดตั้งระบบ ส่วนช่วงถ่ายทอดความรู้มี Training Plan, Training Manual และ Training Result"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ข้อความในโจทย์ไม่เป็นจริง: สไลด์ 10 ลิสต์ User Manual ไว้ในช่วงติดตั้งระบบ ส่วนช่วงถ่ายทอดความรู้มี Training Plan, Training Manual และ Training Result"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-4">3.4 ช่วงรับประกันและบำรุงรักษาระบบ (MA) (สไลด์ 11)</h3>
+<p>ส่งงานครบแล้วยังไม่จบ ระบบต้องมีคนดูแลต่อ สไลด์ 11 แบ่งเป็นช่วงรับประกันคุณภาพงานกับช่วงบำรุงดูแลรักษา (MA) ที่ยาวกว่ามาก</p>
+<div class="tablewrap"><table>
+<caption>ช่วงรับประกันและช่วงบำรุงรักษา (สไลด์ 11)</caption>
+<thead><tr><th class="l">ช่วง</th><th class="l">ระยะเวลา</th><th class="l">เอกสาร</th><th class="l">การตรวจรับ</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>ช่วงรับประกันคุณภาพงาน</strong></td><td class="l">1 ปี</td><td class="l">เอกสารแผนการบำรุงรักษาระบบ : System Maintenance Plan<br>เอกสารผลการบำรุงรักษาระบบ : System Maintenance Result<br>— ทุก 3 เดือน ในกรณีเป็นการรับประกันผลงาน<br>— ไม่ต้องส่งผลงาน ในกรณีเป็นการรับประกันผลงาน (ดูหมายเหตุใต้ตาราง)</td><td class="l">คณะกรรมการตรวจรับงาน ออกเอกสารขอคืนเงินประกันผลงาน</td></tr>
+<tr><td class="l"><strong>ช่วงบำรุงดูแลรักษาระบบ</strong></td><td class="l">4–5 ปี</td><td class="l">เอกสารแผนการบำรุงรักษาระบบ : System Maintenance Plan<br>เอกสารผลการบำรุงรักษาระบบ : System Maintenance Result — ทุก 3 เดือน</td><td class="l">คณะกรรมการตรวจรับงาน ออกเอกสารผลการตรวจรับงานในแต่ละงวด</td></tr>
+</tbody>
+</table></div>
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> สไลด์ 11 เขียนเงื่อนไขเดียวกันสองบรรทัด อ่านได้ 2 แบบ</p>
+<ul>
+  <li>ใต้ "เอกสารผลการบำรุงรักษาระบบ" ของช่วงรับประกัน มี 2 บรรทัดที่ลงท้ายเหมือนกันว่า "ในกรณีเป็นการรับประกันผลงาน": <strong>"ทุก 3 เดือน"</strong> และ <strong>"ไม่ต้องส่งผลงาน"</strong></li>
+  <li><strong>อ่านแบบ (ก) ไม่ขัดกัน:</strong> บรรทัดแรกพูดถึงเอกสาร System Maintenance Result ที่ส่งทุก 3 เดือน ส่วนบรรทัดหลังพูดถึง "ผลงาน" ในความหมายงานงวดที่ต้องส่งให้ตรวจรับ ซึ่งช่วงรับประกันไม่มี (ช่วงนี้จบด้วยเอกสารขอคืนเงินประกันผลงาน ต่างจากช่วง MA ที่มีผลการตรวจรับงานในแต่ละงวด)</li>
+  <li><strong>อ่านแบบ (ข) พิมพ์เงื่อนไขซ้ำ:</strong> บรรทัดหลังตั้งใจหมายถึงอีกกรณีหนึ่งของการรับประกัน แต่สไลด์ไม่ได้ระบุว่ากรณีนั้นคืออะไร</li>
+  <li>สไลด์ไม่ได้ชี้ขาด บทเรียนนี้จึงไม่เลือกข้าง ควรถามผู้สอนหรืออ่านจากสัญญาจริง (บทเรียนไม่ใช่คำแนะนำทางกฎหมาย)</li>
+</ul>
+
+</div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ภาพเสริม: ลำดับช่วงของโครงการ (นอกสไลด์)</p>
+<p>ภาพนี้เอาเอกสารจากสไลด์ 7–11 มาเรียงตามช่วงเวลา เพื่อให้เห็นว่างวดที่ 1–5 อยู่ตรงไหน และการรับประกันกับ MA ต่อจากการส่งมอบอย่างไร</p>
+<figure>
+<div class="tablewrap">
+<svg viewBox="0 0 680 456" width="680" role="img" aria-labelledby="t-chain">
+<title id="t-chain">ภาพเสริม: ลำดับช่วงของโครงการจ้างพัฒนาซอฟต์แวร์ตั้งแต่จัดหาผู้รับจ้าง พัฒนา ตรวจรับงวดที่ 1 ถึง 5 รับประกัน 1 ปี และบำรุงรักษา 4 ถึง 5 ปี</title>
+<g font-family="inherit"><rect x="10" y="8" width="660" height="46" rx="6" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="24" y="27" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">1. จัดหาผู้รับจ้าง</text><text x="24" y="44" text-anchor="start" font-size="10.5" fill="var(--fg-soft)">Project Charter, TOR/RFP, Proposal, Pricing Proposal, เกณฑ์/ผลคัดเลือก, Contract Agreement (สไลด์ 7)</text><line x1="340" y1="54" x2="340" y2="72" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-fill)"/><rect x="10" y="72" width="660" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="24" y="91" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">2. เริ่มโครงการ</text><text x="24" y="108" text-anchor="start" font-size="10.5" fill="var(--fg-soft)">Inception Report (แผน 3 Level) แล้วตรวจรับงวดที่ 1 (สไลด์ 8)</text><line x1="340" y1="118" x2="340" y2="136" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-fill)"/><rect x="10" y="136" width="660" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="24" y="155" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">3. วิเคราะห์และออกแบบ</text><text x="24" y="172" text-anchor="start" font-size="10.5" fill="var(--fg-soft)">SRS + SRS Agreement แล้วงวดที่ 2; SDS แล้วงวดที่ 3 (สไลด์ 9)</text><line x1="340" y1="182" x2="340" y2="200" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-fill)"/><rect x="10" y="200" width="660" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="24" y="219" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">4. ทดสอบและติดตั้ง</text><text x="24" y="236" text-anchor="start" font-size="10.5" fill="var(--fg-soft)">Test Result, Installation Manual, ติดตั้งและทดสอบ Production แล้วตรวจรับงวดที่ 4 (Test Spec ดูกล่องเตือน 3.2)</text><line x1="340" y1="246" x2="340" y2="264" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-fill)"/><rect x="10" y="264" width="660" height="46" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="24" y="283" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">5. ถ่ายทอดความรู้และปิดโครงการ</text><text x="24" y="300" text-anchor="start" font-size="10.5" fill="var(--fg-soft)">User/System Manual, แผน-ผลฝึกอบรม, Executive Summary, Close Report แล้วงวดที่ 5 (สไลด์ 8, 10, 12)</text><line x1="340" y1="310" x2="340" y2="328" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-fill)"/><rect x="10" y="328" width="660" height="46" rx="6" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="24" y="347" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">6. รับประกันคุณภาพงาน 1 ปี</text><text x="24" y="364" text-anchor="start" font-size="10.5" fill="var(--fg-soft)">Maintenance Plan/Result แล้วเอกสารขอคืนเงินประกันผลงาน (สไลด์ 11)</text><line x1="340" y1="374" x2="340" y2="392" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#mk-fill)"/><rect x="10" y="392" width="660" height="46" rx="6" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="24" y="411" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">7. บำรุงดูแลรักษาระบบ 4–5 ปี</text><text x="24" y="428" text-anchor="start" font-size="10.5" fill="var(--fg-soft)">Maintenance Plan/Result ทุก 3 เดือน ตรวจรับเป็นรายงวด (สไลด์ 11)</text></g>
+</svg>
+</div>
+<figcaption>
+ภาพเสริมนอกสไลด์: จัดเรียงจากสไลด์ 7–11 งวดที่ 1–5 เกิดก่อนช่วงรับประกันและ MA (ตำแหน่งของ Test Specification ดูกล่องเตือนในหัวข้อ 3.2)
+</figcaption>
+</figure>
+
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: รับประกันและ MA",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ 11 ช่วงบำรุงดูแลรักษาระบบ (MA) มีระยะเวลาเท่าใด?",
+      "options": [
+        {
+          "t": "1 ปี ซึ่งเป็นระยะเวลาของช่วงรับประกันคุณภาพงาน",
+          "why": "ผิด — 1 ปีเป็นช่วงรับประกัน ไม่ใช่ช่วง MA"
+        },
+        {
+          "t": "3 เดือน ซึ่งเป็นความถี่ในการส่งเอกสารผลการบำรุงรักษา",
+          "why": "ผิด — 3 เดือนคือความถี่ในการส่งเอกสาร ไม่ใช่ระยะเวลาทั้งช่วง"
+        },
+        {
+          "t": "2–3 ปี ซึ่งเป็นช่วงที่ผู้รับจ้างต้องส่งเอกสารผลการบำรุงรักษา",
+          "why": "ผิด — สไลด์ไม่ได้ระบุช่วงนี้"
+        },
+        {
+          "t": "4–5 ปี ซึ่งยาวกว่าช่วงรับประกันหลายเท่าและตรวจรับเป็นงวด",
+          "why": "ถูก — สไลด์ 11 ระบุช่วงบำรุงดูแลรักษาระบบไว้ 4–5 ปี"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ท้ายช่วงรับประกันคุณภาพงาน คณะกรรมการตรวจรับงานออกเอกสารใดตามสไลด์ 11?",
+      "options": [
+        {
+          "t": "เอกสารผลการตรวจรับงานงวดที่ 5 ซึ่งเป็นงวดสุดท้ายของการส่งมอบ",
+          "why": "ผิด — งวดที่ 5 อยู่ในสไลด์ 8 และเป็นของ Project Close Report ไม่ใช่ท้ายช่วงรับประกัน"
+        },
+        {
+          "t": "เอกสารผลการตรวจรับงานในแต่ละงวด ซึ่งออกให้ช่วงบำรุงดูแลรักษา",
+          "why": "ผิด — เอกสารนี้เป็นของช่วงบำรุงดูแลรักษา (MA)"
+        },
+        {
+          "t": "เอกสารขอคืนเงินประกันผลงาน ซึ่งใช้ปิดช่วงรับประกันคุณภาพ",
+          "why": "ถูก — สไลด์ 11 ระบุว่าคณะกรรมการตรวจรับงานออกเอกสารขอคืนเงินประกันผลงานในช่วงรับประกัน"
+        },
+        {
+          "t": "เอกสารแผนการบำรุงรักษาระบบ ซึ่งผู้รับจ้างเป็นผู้จัดทำ",
+          "why": "ผิด — แผนบำรุงรักษาเป็นเอกสารของผู้รับจ้าง ไม่ใช่เอกสารที่คณะกรรมการตรวจรับออก"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "ช่วงบำรุงดูแลรักษาระบบยาว 5 ปี และผู้รับจ้างส่ง System Maintenance Result ทุก 3 เดือน (สไลด์ 11) จะส่งได้กี่ครั้งตลอดช่วง? (คำนวณจาก 5 ปี = 60 เดือน)",
+      "answer": 20,
+      "tol": 0,
+      "unit": "ครั้ง",
+      "explain": "5 ปี = 60 เดือน หารด้วย 3 เดือนต่อครั้ง = 20 ครั้ง (สไลด์ไม่ได้ระบุจำนวนครั้ง นี่เป็นการคำนวณจากความถี่ที่ระบุ)",
+      "wrongHint": "แปลงปีเป็นเดือนก่อน (5 x 12 = 60) แล้วหารด้วย 3"
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 11 ในช่วงบำรุงดูแลรักษาระบบ ผู้รับจ้างส่ง System Maintenance Result ทุก 3 เดือน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — สไลด์ 11 ระบุ \"ทุก 3 เดือน\" ไว้ใต้เอกสารผลการบำรุงรักษาระบบของช่วงบำรุงดูแลรักษา"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความในโจทย์เป็นจริง: สไลด์ 11 ระบุ \"ทุก 3 เดือน\" ไว้ใต้เอกสารผลการบำรุงรักษาระบบของช่วงบำรุงดูแลรักษา"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 3</p>
+<ul>
+  <li>จัดหา: Project Charter, TOR/RFP, Proposal, Pricing Proposal, เกณฑ์/ผลคัดเลือก, Contract Agreement</li>
+  <li>พัฒนา: Inception Report (งวด 1), Meeting Minute (ทุกครั้ง), Progress Report (ทุกเดือนหรือทุกสัปดาห์), SRS + User Sign-Off (งวด 2), SDS (งวด 3), Test Result + Installation Manual (งวด 4) — Test Specification อยู่งวด 3 หรือ 4 ดูกล่องเตือน, Project Close Report + Executive Summary (งวด 5)</li>
+  <li>ติดตั้ง 4 คู่มือ และถ่ายทอดความรู้ 3 เอกสาร</li>
+  <li>รับประกัน 1 ปี (จบด้วยเอกสารขอคืนเงินประกันผลงาน) และ MA 4–5 ปี (ตรวจรับแต่ละงวด) — มีกล่องเตือน 1 จุด (Test Specification สไลด์ 9 กับ 16) และหมายเหตุ 1 จุด (เงื่อนไขช่วงรับประกันในสไลด์ 11)</li>
+</ul>
+
+</div>
+<h2 id="s4"><span class="num">4.</span> งวดการส่งงานและงวดการเก็บเงิน</h2>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>อ่านตารางงวดงาน 5 งวดของสัญญาขนาด 9, 12, 18 และ 24 เดือน</li>
+  <li>รู้เปอร์เซ็นต์เรียกเก็บเงินของแต่ละงวดและยอดสะสม แล้วคำนวณเป็นจำนวนเงินจากมูลค่าสัญญาได้</li>
+</ul>
+
+</div>
+<h3 id="s4-1">4.1 งวดการส่งงาน (สไลด์ 12–13)</h3>
+<p>สัญญาจ้างพัฒนาไม่ได้ส่งงานครั้งเดียว แต่แบ่งเป็น 5 งวด และสไลด์ยกตัวอย่างสัญญา 4 ขนาด (9, 12, 18, 24 เดือน) ที่แต่ละงวดใช้เวลาต่างกัน</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนสร้างบ้านที่แบ่งจ่ายตามความคืบหน้า: วางแผน, ออกแบบ, สร้างจริง, ตกแต่ง/ส่งมอบ — สัญญายิ่งยาว เวลาส่วนใหญ่ก็ไปกองอยู่ที่ช่วงสร้างจริง (ในที่นี้คืองวดที่ 4) ภาพนี้เป็นเพียงการเปรียบเทียบ</p>
+</div>
+<p>สไลด์ 12 ลิสต์เป็นข้อความ และสไลด์ 13 ลงเป็นตารางเดียวกัน ตารางด้านล่างรวมทั้งสองสไลด์ (ระยะเวลาหน่วยเป็นเดือน):</p>
+<div class="tablewrap"><table>
+<caption>งวดการส่งงาน: ระยะเวลาของแต่ละงวดเมื่อสัญญาใช้เวลา 9, 12, 18, 24 เดือน (สไลด์ 12–13)</caption>
+<thead><tr><th>งวดงานที่</th><th class="l">สิ่งส่งมอบ</th><th>9</th><th>12</th><th>18</th><th>24</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="l">Inception Report</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>2</td><td class="l">Software Requirement Specification</td><td>2</td><td>2</td><td>3</td><td>4</td></tr>
+<tr><td>3</td><td class="l">Software Design Specification</td><td>2</td><td>2</td><td>4</td><td>5</td></tr>
+<tr><td>4</td><td class="l">System Installation<br>User Acceptance Test Result</td><td>3</td><td>5</td><td>8</td><td>12</td></tr>
+<tr><td>5</td><td class="l">User Manual/System Manual/Training<br>Final Report</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+</tbody>
+<tfoot><tr><td><strong>รวม (คำนวณเอง)</strong></td><td class="l"></td><td>9</td><td>12</td><td>18</td><td>24</td></tr></tfoot>
+</table></div>
+<ul>
+  <li>หัวตารางสไลด์ 13: "ระยะเวลาสัญญา/ระยะเวลาส่งงาน" ตามด้วยตัวเลข 9, 12, 18, 24 (เดือน)</li>
+  <li><strong>งวดที่ 1</strong>: Inception Report — 1 เดือน, 1 เดือน, 1 เดือน, 1 เดือน</li>
+  <li><strong>งวดที่ 2</strong>: Software Requirement Specification — 2, 2, 3, 4 เดือน</li>
+  <li><strong>งวดที่ 3</strong>: Software Design Specification — 2, 2, 4, 5 เดือน</li>
+  <li><strong>งวดที่ 4</strong>: System Installation และ User Acceptance Test Result — 3, 5, 8, 12 เดือน</li>
+  <li><strong>งวดที่ 5</strong>: User Manual/System Manual/Training และ Final Report — 1, 2, 2, 2 เดือน</li>
+</ul>
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> ชื่อเอกสารที่เขียนไม่เหมือนกันในสไลด์</p>
+<p>สไลด์ 9 เรียก "System Requirement Specification" และ "System Design Specification" ส่วนสไลด์ 12–15 และ 17/19 เรียก "Software Requirement Specification" และ "Software Design Specification" บทเรียนคัดลอกตามสไลด์และอ่านว่าเป็นเอกสารเดียวกัน</p>
+</div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตรวจเลข: แถวรวมและภาพแท่ง (นอกสไลด์)</p>
+<p>บวกระยะเวลา 5 งวดในแต่ละคอลัมน์ได้ 1+2+2+3+1 = 9, 1+2+2+5+2 = 12, 1+3+4+8+2 = 18 และ 1+4+5+12+2 = 24 ตรงกับหัวคอลัมน์ของอายุสัญญาพอดี (สไลด์ไม่ได้เขียนแถวรวมไว้ นี่เป็นการคำนวณเอง) ภาพแท่งด้านล่างจึงวางงวดต่อกันตามลำดับ — การวางต่อกันเป็นข้อสันนิษฐานจากผลรวมที่ตรงกัน</p>
+<figure>
+<div class="tablewrap">
+<svg viewBox="0 0 730 274" width="730" role="img" aria-labelledby="t-dur">
+<title id="t-dur">ภาพเสริม: แท่งซ้อนแสดงระยะเวลางวดที่ 1 ถึง 5 ของสัญญา 9, 12, 18 และ 24 เดือน</title>
+<g font-family="inherit"><line x1="130" y1="30" x2="130" y2="206" stroke="var(--line)" stroke-width="1"/><text x="130" y="24" text-anchor="middle" font-size="10.5" fill="var(--fg)">0</text><line x1="274" y1="30" x2="274" y2="206" stroke="var(--line)" stroke-width="1"/><text x="274" y="24" text-anchor="middle" font-size="10.5" fill="var(--fg)">6</text><line x1="418" y1="30" x2="418" y2="206" stroke="var(--line)" stroke-width="1"/><text x="418" y="24" text-anchor="middle" font-size="10.5" fill="var(--fg)">12</text><line x1="562" y1="30" x2="562" y2="206" stroke="var(--line)" stroke-width="1"/><text x="562" y="24" text-anchor="middle" font-size="10.5" fill="var(--fg)">18</text><line x1="706" y1="30" x2="706" y2="206" stroke="var(--line)" stroke-width="1"/><text x="706" y="24" text-anchor="middle" font-size="10.5" fill="var(--fg)">24</text><text x="418" y="12" text-anchor="middle" font-size="10.5" fill="var(--fg-soft)">เดือนนับจากเริ่มสัญญา (ต่อเนื่องตามลำดับงวด)</text><text x="10" y="56" text-anchor="start" font-size="11.5" fill="var(--fg)" font-weight="bold">สัญญา 9 เดือน</text><rect x="130" y="38" width="24" height="26" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.2"/><text x="142.0" y="56" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">1</text><rect x="154" y="38" width="48" height="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/><text x="178.0" y="56" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">2</text><rect x="202" y="38" width="48" height="26" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.2"/><text x="226.0" y="56" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">2</text><rect x="250" y="38" width="72" height="26" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.2"/><text x="286.0" y="56" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">3</text><rect x="322" y="38" width="24" height="26" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.2"/><text x="334.0" y="56" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">1</text><text x="10" y="100" text-anchor="start" font-size="11.5" fill="var(--fg)" font-weight="bold">สัญญา 12 เดือน</text><rect x="130" y="82" width="24" height="26" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.2"/><text x="142.0" y="100" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">1</text><rect x="154" y="82" width="48" height="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/><text x="178.0" y="100" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">2</text><rect x="202" y="82" width="48" height="26" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.2"/><text x="226.0" y="100" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">2</text><rect x="250" y="82" width="120" height="26" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.2"/><text x="310.0" y="100" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">5</text><rect x="370" y="82" width="48" height="26" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.2"/><text x="394.0" y="100" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">2</text><text x="10" y="144" text-anchor="start" font-size="11.5" fill="var(--fg)" font-weight="bold">สัญญา 18 เดือน</text><rect x="130" y="126" width="24" height="26" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.2"/><text x="142.0" y="144" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">1</text><rect x="154" y="126" width="72" height="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/><text x="190.0" y="144" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">3</text><rect x="226" y="126" width="96" height="26" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.2"/><text x="274.0" y="144" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">4</text><rect x="322" y="126" width="192" height="26" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.2"/><text x="418.0" y="144" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">8</text><rect x="514" y="126" width="48" height="26" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.2"/><text x="538.0" y="144" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">2</text><text x="10" y="188" text-anchor="start" font-size="11.5" fill="var(--fg)" font-weight="bold">สัญญา 24 เดือน</text><rect x="130" y="170" width="24" height="26" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.2"/><text x="142.0" y="188" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">1</text><rect x="154" y="170" width="96" height="26" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/><text x="202.0" y="188" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">4</text><rect x="250" y="170" width="120" height="26" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.2"/><text x="310.0" y="188" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">5</text><rect x="370" y="170" width="288" height="26" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.2"/><text x="514.0" y="188" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">12</text><rect x="658" y="170" width="48" height="26" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.2"/><text x="682.0" y="188" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">2</text><rect x="10" y="224" width="16" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.2"/><text x="32" y="235.5" text-anchor="start" font-size="10.5" fill="var(--fg)">งวดที่ 1</text><rect x="122" y="224" width="16" height="14" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.2"/><text x="144" y="235.5" text-anchor="start" font-size="10.5" fill="var(--fg)">งวดที่ 2</text><rect x="234" y="224" width="16" height="14" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.2"/><text x="256" y="235.5" text-anchor="start" font-size="10.5" fill="var(--fg)">งวดที่ 3</text><rect x="346" y="224" width="16" height="14" rx="3" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.2"/><text x="368" y="235.5" text-anchor="start" font-size="10.5" fill="var(--fg)">งวดที่ 4</text><rect x="458" y="224" width="16" height="14" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.2"/><text x="480" y="235.5" text-anchor="start" font-size="10.5" fill="var(--fg)">งวดที่ 5</text><text x="10" y="260" text-anchor="start" font-size="10.5" fill="var(--fg-soft)">ตัวเลขในแต่ละช่อง = จำนวนเดือนของงวดนั้น (จากตารางสไลด์ 13)</text></g>
+</svg>
+</div>
+<figcaption>
+ภาพเสริมนอกสไลด์: ระยะเวลาแต่ละงวดจากตารางสไลด์ 13 วางเรียงต่อกัน สังเกตว่างวดที่ 4 ยืดตามขนาดสัญญามากที่สุด (3, 5, 8, 12 เดือน)
+</figcaption>
+</figure>
+
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: งวดการส่งงาน",
+  "questions": [
+    {
+      "type": "num",
+      "q": "สัญญา 18 เดือน งวดที่ 4 (System Installation และ User Acceptance Test Result) ใช้เวลากี่เดือนตามตาราง?",
+      "answer": 8,
+      "tol": 0,
+      "unit": "เดือน",
+      "explain": "ตารางสไลด์ 13 คอลัมน์ 18 เดือน แถวงวดที่ 4 คือ 8",
+      "wrongHint": "ดูให้ตรงคอลัมน์ 18 เดือน ไม่ใช่ 12 (5) หรือ 24 (12)"
+    },
+    {
+      "type": "msq",
+      "q": "งวดที่ 5 (User Manual/System Manual/Training และ Final Report) ใช้เวลา 2 เดือน ในสัญญาขนาดใดบ้าง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "สัญญา 9 เดือน",
+          "why": "ผิด — งวดที่ 5 ของสัญญา 9 เดือนใช้ 1 เดือน"
+        },
+        {
+          "t": "สัญญา 12 เดือน",
+          "why": "ถูก — ตารางระบุ 2 เดือน"
+        },
+        {
+          "t": "สัญญา 18 เดือน",
+          "why": "ถูก — ตารางระบุ 2 เดือน"
+        },
+        {
+          "t": "สัญญา 24 เดือน",
+          "why": "ถูก — ตารางระบุ 2 เดือน"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "num",
+      "q": "สัญญา 24 เดือน งวดที่ 2 กับงวดที่ 3 รวมกันใช้เวลากี่เดือน?",
+      "answer": 9,
+      "tol": 0,
+      "unit": "เดือน",
+      "explain": "งวดที่ 2 = 4 เดือน และงวดที่ 3 = 5 เดือน รวม 9 เดือน",
+      "wrongHint": "บวกเฉพาะสองงวดนี้ในคอลัมน์ 24 เดือน (4 + 5)"
+    },
+    {
+      "type": "tf",
+      "q": "ตามตารางสไลด์ 13 งวดที่ 1 (Inception Report) ใช้ 1 เดือนเท่ากันในสัญญาทุกขนาด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — คอลัมน์ 9, 12, 18 และ 24 เดือนของงวดที่ 1 เป็น 1 ทั้งหมด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความในโจทย์เป็นจริง: คอลัมน์ 9, 12, 18 และ 24 เดือนของงวดที่ 1 เป็น 1 ทั้งหมด"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s4-2">4.2 งวดการเก็บเงิน (สไลด์ 14–15)</h3>
+<p>แต่ละงวดที่ส่งงานผ่านการตรวจรับ ผู้รับจ้างเรียกเก็บเงินเป็นเปอร์เซ็นต์ของ "มูลค่าสัญญาจ้าง" สไลด์ 14 ลิสต์เปอร์เซ็นต์ และสไลด์ 15 รวมเข้ากับตารางระยะเวลา พร้อมคอลัมน์สะสม</p>
+<ul>
+  <li><strong>งานงวดที่ 1</strong>: 15% ของมูลค่าสัญญาจ้าง — Inception Report</li>
+  <li><strong>งานงวดที่ 2</strong>: 15% ของมูลค่าสัญญาจ้าง — Software Requirement Specification</li>
+  <li><strong>งานงวดที่ 3</strong>: 25% ของมูลค่าสัญญาจ้าง — Software Design Specification</li>
+  <li><strong>งานงวดที่ 4</strong>: 25% ของมูลค่าสัญญาจ้าง — System Installation และ User Acceptance Test Result</li>
+  <li><strong>งานงวดที่ 5</strong>: 20% ของมูลค่าสัญญาจ้าง — User Manual/System Manual/Training และ Final Report</li>
+</ul>
+<div class="tablewrap"><table>
+<caption>งวดการส่งงานพร้อมเปอร์เซ็นต์เรียกเก็บ (สไลด์ 15)</caption>
+<thead><tr><th>งวดงานที่</th><th class="l">สิ่งส่งมอบ</th><th>เปอร์เซ็นต์เรียกเก็บ</th><th>เปอร์เซ็นต์สะสม</th><th>9</th><th>12</th><th>18</th><th>24</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="l">Inception Report</td><td>15%</td><td>15%</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>2</td><td class="l">Software Requirement Specification</td><td>15%</td><td>30%</td><td>2</td><td>2</td><td>3</td><td>4</td></tr>
+<tr><td>3</td><td class="l">Software Design Specification</td><td>25%</td><td>55%</td><td>2</td><td>2</td><td>4</td><td>5</td></tr>
+<tr><td>4</td><td class="l">System Installation<br>User Acceptance Test Result</td><td>25%</td><td>80%</td><td>3</td><td>5</td><td>8</td><td>12</td></tr>
+<tr><td>5</td><td class="l">User Manual/System Manual/Training<br>Final Report</td><td>20%</td><td>100%</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+</tbody>
+</table></div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตรวจเลข: บันไดเปอร์เซ็นต์ (นอกสไลด์)</p>
+<p>บวกสะสมเอง: 15, 15+15 = 30, 30+25 = 55, 55+25 = 80, 80+20 = 100 ตรงกับคอลัมน์สะสมของสไลด์ 15 ทุกแถว สังเกตว่างวดที่ 4 ใช้เวลานานที่สุดในทุกขนาดสัญญา แต่เปอร์เซ็นต์เรียกเก็บ (25%) เท่ากับงวดที่ 3 — เป็นข้อสังเกตจากตัวเลข ไม่ได้มาจากสไลด์</p>
+<figure>
+<div class="tablewrap">
+<svg viewBox="0 0 640 306" width="640" role="img" aria-labelledby="t-pay">
+<title id="t-pay">ภาพเสริม: บันไดเปอร์เซ็นต์การเรียกเก็บเงิน งวดที่ 1 ถึง 5 คือ 15, 15, 25, 25, 20 สะสมเป็น 15, 30, 55, 80, 100 เปอร์เซ็นต์</title>
+<g font-family="inherit"><line x1="54" y1="270.0" x2="614" y2="270.0" stroke="var(--line)" stroke-width="1"/><text x="50" y="274.0" text-anchor="end" font-size="10.5" fill="var(--fg-soft)">0%</text><line x1="54" y1="215.0" x2="614" y2="215.0" stroke="var(--line)" stroke-width="1"/><text x="50" y="219.0" text-anchor="end" font-size="10.5" fill="var(--fg-soft)">25%</text><line x1="54" y1="160.0" x2="614" y2="160.0" stroke="var(--line)" stroke-width="1"/><text x="50" y="164.0" text-anchor="end" font-size="10.5" fill="var(--fg-soft)">50%</text><line x1="54" y1="105.0" x2="614" y2="105.0" stroke="var(--line)" stroke-width="1"/><text x="50" y="109.0" text-anchor="end" font-size="10.5" fill="var(--fg-soft)">75%</text><line x1="54" y1="49.99999999999997" x2="614" y2="49.99999999999997" stroke="var(--line)" stroke-width="1"/><text x="50" y="53.99999999999997" text-anchor="end" font-size="10.5" fill="var(--fg-soft)">100%</text><rect x="60" y="237.0" width="80" height="33.0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="100.0" y="257.5" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">+15%</text><text x="100.0" y="231.0" text-anchor="middle" font-size="11.5" fill="var(--fg)">สะสม 15%</text><text x="100.0" y="287" text-anchor="middle" font-size="11" fill="var(--fg)">งวดที่ 1</text><rect x="176" y="237.0" width="80" height="33.0" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><rect x="176" y="204.0" width="80" height="33.0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="216.0" y="224.5" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">+15%</text><text x="216.0" y="198.0" text-anchor="middle" font-size="11.5" fill="var(--fg)">สะสม 30%</text><text x="216.0" y="287" text-anchor="middle" font-size="11" fill="var(--fg)">งวดที่ 2</text><rect x="292" y="204.0" width="80" height="66.0" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><rect x="292" y="149.0" width="80" height="55.00000000000001" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="332.0" y="180.5" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">+25%</text><text x="332.0" y="143.0" text-anchor="middle" font-size="11.5" fill="var(--fg)">สะสม 55%</text><text x="332.0" y="287" text-anchor="middle" font-size="11" fill="var(--fg)">งวดที่ 3</text><rect x="408" y="149.0" width="80" height="121.00000000000001" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><rect x="408" y="94.0" width="80" height="55.00000000000001" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="448.0" y="125.5" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">+25%</text><text x="448.0" y="88.0" text-anchor="middle" font-size="11.5" fill="var(--fg)">สะสม 80%</text><text x="448.0" y="287" text-anchor="middle" font-size="11" fill="var(--fg)">งวดที่ 4</text><rect x="524" y="94.0" width="80" height="176.0" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><rect x="524" y="49.99999999999997" width="80" height="44.0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5"/><text x="564.0" y="75.99999999999997" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">+20%</text><text x="564.0" y="43.99999999999997" text-anchor="middle" font-size="11.5" fill="var(--fg)">สะสม 100%</text><text x="564.0" y="287" text-anchor="middle" font-size="11" fill="var(--fg)">งวดที่ 5</text><line x1="54" y1="270" x2="614" y2="270" stroke="var(--fg)" stroke-width="1.3"/></g>
+</svg>
+</div>
+<figcaption>
+ภาพเสริมนอกสไลด์: แต่ละแท่งคือยอดสะสม โดยส่วนสีส้มคือเปอร์เซ็นต์ที่เพิ่มในงวดนั้น (15, 15, 25, 25, 20)
+</figcaption>
+</figure>
+
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: งวดการเก็บเงิน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผู้รับจ้างส่ง Software Requirement Specification ผ่านการตรวจรับแล้ว ตามสไลด์ 15 เรียกเก็บได้เท่าใด และสะสมถึงเท่าใด?",
+      "options": [
+        {
+          "t": "25% ของมูลค่าสัญญาจ้าง ยอดสะสมเป็น 55%",
+          "why": "ผิด — ตัวเลขนี้เป็นของงวดที่ 3 (Software Design Specification)"
+        },
+        {
+          "t": "15% ของมูลค่าสัญญาจ้าง ยอดสะสมเป็น 30%",
+          "why": "ถูก — งวดที่ 2 เรียกเก็บ 15% รวมกับงวดที่ 1 (15%) เป็นยอดสะสม 30%"
+        },
+        {
+          "t": "15% ของมูลค่าสัญญาจ้าง ยอดสะสมเป็น 15%",
+          "why": "ผิด — 15% เป็นยอดสะสมหลังงวดที่ 1 เท่านั้น"
+        },
+        {
+          "t": "20% ของมูลค่าสัญญาจ้าง ยอดสะสมเป็น 100%",
+          "why": "ผิด — ตัวเลขนี้เป็นของงวดที่ 5 (งวดสุดท้าย)"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "สัญญาจ้างมูลค่า 8,000,000 บาท งวดที่ 3 (Software Design Specification) เรียกเก็บได้กี่บาท?",
+      "answer": 2000000,
+      "tol": 0,
+      "unit": "บาท",
+      "explain": "งวดที่ 3 = 25% ของมูลค่าสัญญา = 0.25 x 8,000,000 = 2,000,000 บาท",
+      "wrongHint": "คูณ 8,000,000 ด้วย 25% (0.25) ไม่ใช่ยอดสะสม 55%"
+    },
+    {
+      "type": "msq",
+      "q": "งวดใดบ้างที่เปอร์เซ็นต์เรียกเก็บเท่ากับ 25% ของมูลค่าสัญญาจ้าง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "งวดที่ 1",
+          "why": "ผิด — งวดที่ 1 เรียกเก็บ 15%"
+        },
+        {
+          "t": "งวดที่ 2",
+          "why": "ผิด — งวดที่ 2 เรียกเก็บ 15%"
+        },
+        {
+          "t": "งวดที่ 3",
+          "why": "ถูก — สไลด์ 14 ระบุ 25%"
+        },
+        {
+          "t": "งวดที่ 4",
+          "why": "ถูก — สไลด์ 14 ระบุ 25%"
+        },
+        {
+          "t": "งวดที่ 5",
+          "why": "ผิด — งวดที่ 5 เรียกเก็บ 20%"
+        }
+      ],
+      "correct": [
+        2,
+        3
+      ]
+    },
+    {
+      "type": "num",
+      "q": "สัญญามูลค่า 5,000,000 บาท เมื่อผ่านการตรวจรับถึงงวดที่ 4 ผู้รับจ้างเรียกเก็บสะสมได้กี่บาท?",
+      "answer": 4000000,
+      "tol": 0,
+      "unit": "บาท",
+      "explain": "ยอดสะสมงวดที่ 4 = 80% = 0.80 x 5,000,000 = 4,000,000 บาท (ตรวจ: 750,000 + 750,000 + 1,250,000 + 1,250,000)",
+      "wrongHint": "ใช้คอลัมน์เปอร์เซ็นต์สะสมของงวดที่ 4 (80%) ไม่ใช่ 25% ของงวดเดียว"
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 4</p>
+<ul>
+  <li>5 งวด: Inception Report, SRS, SDS, System Installation + UAT Result, Manuals/Training + Final Report</li>
+  <li>ระยะเวลาต่องวด (เดือน) สัญญา 9/12/18/24: งวด 1 = 1,1,1,1; งวด 2 = 2,2,3,4; งวด 3 = 2,2,4,5; งวด 4 = 3,5,8,12; งวด 5 = 1,2,2,2</li>
+  <li>เรียกเก็บเงิน 15%, 15%, 25%, 25%, 20% ของมูลค่าสัญญาจ้าง สะสม 15%, 30%, 55%, 80%, 100%</li>
+</ul>
+
+</div>
+<h2 id="s5"><span class="num">5.</span> แผนภาพบทบาทหน้าที่ (Swimlane)</h2>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>อ่านแผนภาพบทบาทหน้าที่ของสไลด์ 16 ที่ร้อยเรื่องเอกสาร กิจกรรม และการตรวจรับงานเข้าด้วยกัน</li>
+  <li>บอกได้ว่าแต่ละแถวเป็นหน้าที่ของลาน (ฝ่าย) ไหนบ้าง และตรวจรับงานงวดที่ 1–5 เกิดตรงไหน</li>
+</ul>
+
+</div>
+<h3 id="s5-1">5.1 อ่านแผนภาพบทบาทหน้าที่ (สไลด์ 16)</h3>
+<p>สไลด์ 16 รวมเรื่องที่เรียนมาทั้งหมดไว้ในภาพเดียว เหมือนผังสายว่ายน้ำ (swimlane) ที่แต่ละคอลัมน์คือฝ่าย แต่ละแถวคือสิ่งที่ต้องทำหรือเอกสารที่ต้องมี ยิ่งแถบกว้างครอบหลายลาน ยิ่งมีหลายฝ่ายเกี่ยวข้อง</p>
+<ul>
+  <li>แถบบนสุด 2 แถว: <strong>Business Direction</strong> และ <strong>Business Requirement</strong> ครอบทั้ง 6 ลาน</li>
+  <li>6 ลาน (ซ้ายไปขวา): IT Outsource Development, คณะกรรมการคัดเลือกงานจ้าง, คณะกรรมการตรวจรับ, IT Department, Service Owner/Business Owner, QA Department</li>
+  <li>อ่านจากบนลงล่างเป็นลำดับเวลา: จัดหาผู้รับจ้าง แล้วเริ่มโครงการ เก็บความต้องการ ออกแบบ ทดสอบ ติดตั้ง ฝึกอบรม และปิดโครงการ</li>
+  <li><strong>ตรวจรับงานงวดที่ 1–5</strong> เป็น 5 กล่องสีแดงในลานคณะกรรมการตรวจรับ</li>
+</ul>
+<figure>
+<div class="tablewrap">
+<svg viewBox="0 0 760 816" width="760" role="img" aria-labelledby="t-swim">
+<title id="t-swim">แผนภาพบทบาทหน้าที่ 6 ลานปฏิบัติงาน ไล่เรียง 31 แถวจากเอกสารเริ่มต้นโครงการจนถึงเอกสารรายงานการปิดโครงการ พร้อมตรวจรับงานงวดที่ 1 ถึง 5</title>
+<g font-family="inherit"><line x1="20" y1="88" x2="20" y2="774" stroke="var(--bad)" stroke-width="1.2"/><line x1="140" y1="88" x2="140" y2="774" stroke="var(--bad)" stroke-width="1.2"/><line x1="260" y1="88" x2="260" y2="774" stroke="var(--bad)" stroke-width="1.2"/><line x1="380" y1="88" x2="380" y2="774" stroke="var(--bad)" stroke-width="1.2"/><line x1="500" y1="88" x2="500" y2="774" stroke="var(--bad)" stroke-width="1.2"/><line x1="620" y1="88" x2="620" y2="774" stroke="var(--bad)" stroke-width="1.2"/><line x1="740" y1="88" x2="740" y2="774" stroke="var(--bad)" stroke-width="1.2"/><rect x="20" y="6" width="720" height="20" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="380.0" y="19.9" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Business Direction</text><rect x="20" y="29" width="720" height="20" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="380.0" y="42.9" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Business Requirement</text><rect x="21.5" y="53" width="117" height="34" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="80.0" y="68" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">IT Outsource</text><text x="80.0" y="81" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Development</text><rect x="141.5" y="53" width="117" height="34" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="200.0" y="68" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">คณะกรรมการ</text><text x="200.0" y="81" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">คัดเลือกงานจ้าง</text><rect x="261.5" y="53" width="117" height="34" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="320.0" y="68" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">คณะกรรมการ</text><text x="320.0" y="81" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">ตรวจรับ</text><rect x="381.5" y="53" width="117" height="34" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="440.0" y="74" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">IT Department</text><rect x="501.5" y="53" width="117" height="34" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="560.0" y="68" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Service Owner</text><text x="560.0" y="81" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Business Owner</text><rect x="621.5" y="53" width="117" height="34" rx="4" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="680.0" y="74" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">QA Department</text><rect x="381.5" y="94" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="500.0" y="107.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารเริ่มต้นโครงการ</text><rect x="381.5" y="116" width="357" height="19" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="560.0" y="129.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">แต่งตั้งคณะกรรมการ</text><rect x="381.5" y="138" width="357" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="560.0" y="151.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารข้อกำหนดคุณลักษณะโครงการ (TOR)</text><rect x="21.5" y="160" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="173.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารข้อเสนอโครงการ (Proposal)</text><rect x="141.5" y="182" width="117" height="19" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="200.0" y="195.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">พิจารณาคัดเลือก</text><rect x="21.5" y="204" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="217.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารสัญญาว่าจ้างให้ดำเนินโครงการ</text><rect x="21.5" y="226" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="239.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารเริ่มต้นโครงการ (Project Plan)</text><rect x="261.5" y="226" width="117" height="19" rx="4" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.1"/><text x="320.0" y="239.5" text-anchor="middle" font-size="10" fill="var(--fg)" font-weight="bold">ตรวจรับงานงวดที่ 1</text><rect x="21.5" y="248" width="717" height="19" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="380.0" y="261.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">ประชุมเก็บความต้องการของระบบ</text><rect x="21.5" y="270" width="717" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="380.0" y="283.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารรายงานการประชุม</text><rect x="21.5" y="292" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="305.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารรายงานผลการดำเนินงาน</text><rect x="21.5" y="314" width="717" height="19" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="380.0" y="327.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">จัดทำและทบทวนเอกสารความต้องการระบบ</text><rect x="21.5" y="336" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="349.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารข้อตกลงความต้องการระบบ</text><rect x="261.5" y="336" width="117" height="19" rx="4" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.1"/><text x="320.0" y="349.5" text-anchor="middle" font-size="10" fill="var(--fg)" font-weight="bold">ตรวจรับงานงวดที่ 2</text><rect x="21.5" y="358" width="717" height="19" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="380.0" y="371.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">ประชุมทบทวนผลการออกแบบระบบ</text><rect x="21.5" y="380" width="717" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="380.0" y="393.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารรายงานการประชุม</text><rect x="21.5" y="402" width="717" height="19" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="380.0" y="415.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">จัดทำและทบทวนเอกสารผลการออกแบบระบบ</text><rect x="21.5" y="424" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="437.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารการออกแบบระบบ</text><rect x="21.5" y="446" width="717" height="19" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="380.0" y="459.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">จัดทำและทบทวนเอกสารการทดสอบระบบ</text><rect x="21.5" y="468" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="481.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารการทดสอบระบบ</text><rect x="261.5" y="468" width="117" height="19" rx="4" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.1"/><text x="320.0" y="481.5" text-anchor="middle" font-size="10" fill="var(--fg)" font-weight="bold">ตรวจรับงานงวดที่ 3</text><rect x="21.5" y="490" width="477" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="260.0" y="503.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">ติดตั้งระบบทดสอบ</text><rect x="21.5" y="512" width="717" height="19" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="380.0" y="525.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">ทดสอบระบบและจัดทำเอกสารผลการทดสอบระบบ</text><rect x="21.5" y="534" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="547.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารผลการทดสอบระบบ</text><rect x="21.5" y="556" width="477" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="260.0" y="569.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">จัดทำและทบทวนเอกสารคู่มือการติดตั้งระบบ</text><rect x="21.5" y="578" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="591.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารผลการติดตั้งระบบ</text><rect x="21.5" y="600" width="477" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="260.0" y="613.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">ติดตั้งระบบ Production</text><rect x="21.5" y="622" width="477" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="260.0" y="635.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">ทดสอบระบบ Production และจัดทำเอกสารผลการทดสอบระบบ</text><rect x="21.5" y="644" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="657.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารผลการทดสอบระบบ Production</text><rect x="261.5" y="644" width="117" height="19" rx="4" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.1"/><text x="320.0" y="657.5" text-anchor="middle" font-size="10" fill="var(--fg)" font-weight="bold">ตรวจรับงานงวดที่ 4</text><rect x="21.5" y="666" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="679.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารแผนการฝึกอบรม</text><rect x="21.5" y="688" width="717" height="19" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="380.0" y="701.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">ฝึกอบรมและจัดทำเอกสารผลการฝึกอบรม</text><rect x="21.5" y="710" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="723.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารผลการฝึกอบรม</text><rect x="21.5" y="732" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="745.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">รายงานสรุปผู้บริหาร</text><rect x="21.5" y="754" width="237" height="19" rx="4" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="140.0" y="767.5" text-anchor="middle" font-size="10.5" fill="var(--fg)">เอกสารรายงานการปิดโครงการ</text><rect x="261.5" y="754" width="117" height="19" rx="4" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.1"/><text x="320.0" y="767.5" text-anchor="middle" font-size="10" fill="var(--fg)" font-weight="bold">ตรวจรับงานงวดที่ 5</text><rect x="20" y="786" width="16" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.1"/><text x="42" y="797.5" text-anchor="start" font-size="10.5" fill="var(--fg)">สีฟ้า (ส่วนใหญ่เป็นเอกสาร)</text><rect x="205" y="786" width="16" height="14" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.1"/><text x="227" y="797.5" text-anchor="start" font-size="10.5" fill="var(--fg)">สีส้ม (กิจกรรม/การประชุม/การพิจารณา)</text><rect x="475" y="786" width="16" height="14" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.1"/><text x="497" y="797.5" text-anchor="start" font-size="10.5" fill="var(--fg)">สีแดง (ตรวจรับงานงวด)</text></g>
+</svg>
+</div>
+<figcaption>
+วาดใหม่จากสไลด์ 16: เส้นแดงแนวตั้งคือเส้นแบ่งลาน แถบยิ่งกว้างยิ่งครอบหลายลาน ตารางด้านล่างลิสต์ทั้ง 31 แถวพร้อมลานที่แถบครอบ
+</figcaption>
+</figure>
+<div class="tablewrap"><table>
+<caption>แถวในแผนภาพสไลด์ 16 เรียงจากบนลงล่าง</caption>
+<thead><tr><th>#</th><th class="l">แถว</th><th class="l">ลานที่แถบครอบ</th><th class="l">สี</th><th class="l">ตรวจรับท้ายแถว</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="l">เอกสารเริ่มต้นโครงการ</td><td class="l">IT Department ถึง Service Owner / Business Owner (ลาน 4–5)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>2</td><td class="l">แต่งตั้งคณะกรรมการ</td><td class="l">IT Department ถึง QA Department (ลาน 4–6)</td><td class="l">กิจกรรม (สีส้ม)</td><td class="l"></td></tr>
+<tr><td>3</td><td class="l">เอกสารข้อกำหนดคุณลักษณะโครงการ (TOR)</td><td class="l">IT Department ถึง QA Department (ลาน 4–6)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>4</td><td class="l">เอกสารข้อเสนอโครงการ (Proposal)</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>5</td><td class="l">พิจารณาคัดเลือก</td><td class="l">คณะกรรมการคัดเลือกงานจ้าง</td><td class="l">กิจกรรม (สีส้ม)</td><td class="l"></td></tr>
+<tr><td>6</td><td class="l">เอกสารสัญญาว่าจ้างให้ดำเนินโครงการ</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>7</td><td class="l">เอกสารเริ่มต้นโครงการ (Project Plan)</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l">แล้ว <strong>ตรวจรับงานงวดที่ 1</strong> (ลานคณะกรรมการตรวจรับ)</td></tr>
+<tr><td>8</td><td class="l">ประชุมเก็บความต้องการของระบบ</td><td class="l">ทั้ง 6 ลาน</td><td class="l">กิจกรรม (สีส้ม)</td><td class="l"></td></tr>
+<tr><td>9</td><td class="l">เอกสารรายงานการประชุม</td><td class="l">ทั้ง 6 ลาน</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>10</td><td class="l">เอกสารรายงานผลการดำเนินงาน</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>11</td><td class="l">จัดทำและทบทวนเอกสารความต้องการระบบ</td><td class="l">ทั้ง 6 ลาน</td><td class="l">กิจกรรม (สีส้ม)</td><td class="l"></td></tr>
+<tr><td>12</td><td class="l">เอกสารข้อตกลงความต้องการระบบ</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l">แล้ว <strong>ตรวจรับงานงวดที่ 2</strong> (ลานคณะกรรมการตรวจรับ)</td></tr>
+<tr><td>13</td><td class="l">ประชุมทบทวนผลการออกแบบระบบ</td><td class="l">ทั้ง 6 ลาน</td><td class="l">กิจกรรม (สีส้ม)</td><td class="l"></td></tr>
+<tr><td>14</td><td class="l">เอกสารรายงานการประชุม</td><td class="l">ทั้ง 6 ลาน</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>15</td><td class="l">จัดทำและทบทวนเอกสารผลการออกแบบระบบ</td><td class="l">ทั้ง 6 ลาน</td><td class="l">กิจกรรม (สีส้ม)</td><td class="l"></td></tr>
+<tr><td>16</td><td class="l">เอกสารการออกแบบระบบ</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>17</td><td class="l">จัดทำและทบทวนเอกสารการทดสอบระบบ</td><td class="l">ทั้ง 6 ลาน</td><td class="l">กิจกรรม (สีส้ม)</td><td class="l"></td></tr>
+<tr><td>18</td><td class="l">เอกสารการทดสอบระบบ</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l">แล้ว <strong>ตรวจรับงานงวดที่ 3</strong> (ลานคณะกรรมการตรวจรับ)</td></tr>
+<tr><td>19</td><td class="l">ติดตั้งระบบทดสอบ</td><td class="l">IT Outsource Development ถึง IT Department (ลาน 1–4)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>20</td><td class="l">ทดสอบระบบและจัดทำเอกสารผลการทดสอบระบบ</td><td class="l">ทั้ง 6 ลาน</td><td class="l">กิจกรรม (สีส้ม)</td><td class="l"></td></tr>
+<tr><td>21</td><td class="l">เอกสารผลการทดสอบระบบ</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>22</td><td class="l">จัดทำและทบทวนเอกสารคู่มือการติดตั้งระบบ</td><td class="l">IT Outsource Development ถึง IT Department (ลาน 1–4)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>23</td><td class="l">เอกสารผลการติดตั้งระบบ</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>24</td><td class="l">ติดตั้งระบบ Production</td><td class="l">IT Outsource Development ถึง IT Department (ลาน 1–4)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>25</td><td class="l">ทดสอบระบบ Production และจัดทำเอกสารผลการทดสอบระบบ</td><td class="l">IT Outsource Development ถึง IT Department (ลาน 1–4)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>26</td><td class="l">เอกสารผลการทดสอบระบบ Production</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l">แล้ว <strong>ตรวจรับงานงวดที่ 4</strong> (ลานคณะกรรมการตรวจรับ)</td></tr>
+<tr><td>27</td><td class="l">เอกสารแผนการฝึกอบรม</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>28</td><td class="l">ฝึกอบรมและจัดทำเอกสารผลการฝึกอบรม</td><td class="l">ทั้ง 6 ลาน</td><td class="l">กิจกรรม (สีส้ม)</td><td class="l"></td></tr>
+<tr><td>29</td><td class="l">เอกสารผลการฝึกอบรม</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>30</td><td class="l">รายงานสรุปผู้บริหาร</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l"></td></tr>
+<tr><td>31</td><td class="l">เอกสารรายงานการปิดโครงการ</td><td class="l">IT Outsource Development ถึง คณะกรรมการคัดเลือกงานจ้าง (ลาน 1–2)</td><td class="l">เอกสาร/งาน (สีฟ้า)</td><td class="l">แล้ว <strong>ตรวจรับงานงวดที่ 5</strong> (ลานคณะกรรมการตรวจรับ)</td></tr>
+</tbody>
+</table></div>
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> ข้อสังเกตเรื่องการอ่านภาพสไลด์ 16</p>
+<ul>
+  <li>สไลด์ไม่ได้อธิบายความหมายของสี บทเรียนแค่รายงานสีที่เห็น: สีฟ้าส่วนใหญ่เป็นเอกสาร ส่วนสีส้มเป็นการประชุม/พิจารณา/จัดทำ/ทบทวนร่วมกัน</li>
+  <li>ชื่อลาน "คณะกรรมการคัดเลือกงานจ้าง" และ "คณะกรรมการตรวจรับ" สั้นกว่าชื่อในสไลด์ 6 ("พิจารณาจัดซื้อจัดจ้าง", "ตรวจรับงานจ้าง") บทเรียนอ่านว่าเป็นคณะกรรมการชุดเดียวกัน</li>
+  <li>ชื่อแถว "เอกสารเริ่มต้นโครงการ" มี 2 แถว: แถวบนสุด (ลาน IT Department กับ Service Owner/Business Owner) และแถวที่ 7 ที่ระบุ (Project Plan) ในลานผู้รับจ้าง</li>
+  <li>บทเรียนอ่านว่าเป็นคนละเอกสารตามสไลด์ 7–8 (ฝั่งผู้ว่าจ้าง: Project Charter; ฝั่งผู้รับจ้าง: Project Inception Report และแผน) แต่สไลด์ไม่ได้ระบุชัด</li>
+</ul>
+
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: แผนภาพบทบาทหน้าที่",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ 16 กล่อง \"ตรวจรับงานงวดที่ 4\" อยู่ในลานใด และอยู่ถัดจากเอกสารอะไรในแถวเดียวกัน?",
+      "options": [
+        {
+          "t": "ลานคณะกรรมการตรวจรับ ถัดจากผลทดสอบระบบ Production",
+          "why": "ถูก — แถวสีฟ้า \"เอกสารผลการทดสอบระบบ Production\" ตามด้วยกล่องแดงตรวจรับงานงวดที่ 4 ในลานคณะกรรมการตรวจรับ"
+        },
+        {
+          "t": "ลาน QA Department ถัดจากเอกสารผลการติดตั้งระบบ",
+          "why": "ผิด — กล่องตรวจรับทั้ง 5 กล่องอยู่ในลานคณะกรรมการตรวจรับ และแถวนี้ต่อจากผลทดสอบระบบ Production"
+        },
+        {
+          "t": "ลาน IT Outsource Development ถัดจากเอกสารผลการทดสอบระบบ",
+          "why": "ผิด — กล่องตรวจรับไม่ได้อยู่ในลานผู้รับจ้าง (ลานนั้นเป็นเอกสารที่ผู้รับจ้างส่ง)"
+        },
+        {
+          "t": "ลานคณะกรรมการตรวจรับ ถัดจากเอกสารแผนการฝึกอบรม",
+          "why": "ผิด — แถวแผนการฝึกอบรมไม่มีกล่องตรวจรับ"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "แถวใดต่อไปนี้ในสไลด์ 16 ที่แถบกว้างครอบครบทั้ง 6 ลาน (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ประชุมเก็บความต้องการของระบบ",
+          "why": "ถูก — แถบสีส้มครอบทั้ง 6 ลาน"
+        },
+        {
+          "t": "เอกสารรายงานการประชุม",
+          "why": "ถูก — แถบสีฟ้าครอบทั้ง 6 ลาน"
+        },
+        {
+          "t": "จัดทำและทบทวนเอกสารความต้องการระบบ",
+          "why": "ถูก — แถบสีส้มครอบทั้ง 6 ลาน"
+        },
+        {
+          "t": "เอกสารการออกแบบระบบ",
+          "why": "ผิด — แถบนี้ครอบแค่ 2 ลานซ้าย (IT Outsource Development กับคณะกรรมการคัดเลือกงานจ้าง)"
+        },
+        {
+          "t": "ฝึกอบรมและจัดทำเอกสารผลการฝึกอบรม",
+          "why": "ถูก — แถบสีส้มครอบทั้ง 6 ลาน"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2,
+        4
+      ]
+    },
+    {
+      "type": "num",
+      "q": "ในแผนภาพสไลด์ 16 มีกล่องสีแดง \"ตรวจรับงานงวดที่ ...\" ทั้งหมดกี่กล่อง?",
+      "answer": 5,
+      "tol": 0,
+      "unit": "กล่อง",
+      "explain": "ตรวจรับงานงวดที่ 1, 2, 3, 4 และ 5 รวม 5 กล่อง",
+      "wrongHint": "นับตามเลขงวด 1 ถึง 5 แต่ละงวดมี 1 กล่อง"
+    },
+    {
+      "type": "tf",
+      "q": "ในแผนภาพสไลด์ 16 แถว \"ติดตั้งระบบ Production\" อยู่ก่อนแถว \"ติดตั้งระบบทดสอบ\"",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ลำดับในภาพคือติดตั้งระบบทดสอบก่อน (แถวที่ 19) แล้วจึงติดตั้งระบบ Production (แถวที่ 24)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ข้อความในโจทย์ไม่เป็นจริง: ลำดับในภาพคือติดตั้งระบบทดสอบก่อน (แถวที่ 19) แล้วจึงติดตั้งระบบ Production (แถวที่ 24)"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 5</p>
+<ul>
+  <li>สไลด์ 16 เป็นแผนภาพ 6 ลาน 31 แถว อ่านจากบนลงล่างเป็นลำดับเวลา</li>
+  <li>แถวที่แถบกว้างครอบหลายลานคือกิจกรรม/เอกสารที่หลายฝ่ายต้องเกี่ยวข้อง</li>
+  <li>ตรวจรับงานงวดที่ 1–5 อยู่ในลานคณะกรรมการตรวจรับ และเกิดท้ายแถวเอกสารของงวดนั้น</li>
+</ul>
+
+</div>
+<h2 id="s6"><span class="num">6.</span> เอกสารที่เกี่ยวข้องตลอดทั้งโครงการ</h2>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>เห็นรายการเอกสารมาตรฐานตลอดโครงการ 30 บรรทัดใน 4 สไลด์ แบ่งตามกลุ่มงาน</li>
+  <li>อ่านรูปแบบชื่อไฟล์ที่ใช้ส่วนใหญ่ (ProjID-รหัส-ลำดับ_ชื่อ V.เวอร์ชัน) และข้อยกเว้นได้</li>
+</ul>
+
+</div>
+<h3 id="s6-1">6.1 เอกสารกลุ่ม PP, REQM, SAM, CM และ PMC (สไลด์ 17–18)</h3>
+<p>นอกจากเอกสารส่งมอบรายงวดแล้ว โครงการยังต้องมีเอกสารกำกับงานตลอดโครงการ สไลด์ 17–20 ลิสต์เป็นชุดแบบฟอร์มที่ตั้งชื่อตามแพตเทิร์นคล้ายกัน เริ่มจาก 5 กลุ่มแรก</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านชื่อไฟล์อย่างไร (นอกสไลด์)</p>
+<p>ไฟล์ในสไลด์ส่วนใหญ่ตั้งชื่อตามแพตเทิร์นคล้ายกัน (มีข้อยกเว้น ดูหมายเหตุใต้ตารางสไลด์ 20) ภาพนี้แยกส่วนประกอบตามการอ่านของผู้เขียนบทเรียน สไลด์ไม่ได้อธิบายความหมายของแต่ละส่วน</p>
+<figure>
+<div class="tablewrap">
+<svg viewBox="0 0 678 96" width="678" role="img" aria-labelledby="t-docid">
+<title id="t-docid">ภาพเสริม: โครงสร้างชื่อเอกสาร เช่น ProjID-REQM-001_Software Requirement Specification V.1.0.doc แยกเป็นรหัสโครงการ กลุ่มงาน ลำดับ ชื่อเอกสาร เวอร์ชัน และชนิดไฟล์</title>
+<g font-family="inherit"><rect x="10" y="20" width="86" height="32" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="53.0" y="41" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">ProjID</text><line x1="53.0" y1="52" x2="53.0" y2="66" stroke="var(--fg-soft)" stroke-width="1.2" marker-end="url(#mk-fill)"/><text x="53.0" y="82" text-anchor="middle" font-size="10.5" fill="var(--fg)">รหัสโครงการ</text><text x="103" y="42" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">-</text><rect x="110" y="20" width="70" height="32" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="145.0" y="41" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">REQM</text><line x1="145.0" y1="52" x2="145.0" y2="66" stroke="var(--fg-soft)" stroke-width="1.2" marker-end="url(#mk-fill)"/><text x="145.0" y="82" text-anchor="middle" font-size="10.5" fill="var(--fg)">กลุ่มงาน</text><text x="187" y="42" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">-</text><rect x="194" y="20" width="56" height="32" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="222.0" y="41" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">001</text><line x1="222.0" y1="52" x2="222.0" y2="66" stroke="var(--fg-soft)" stroke-width="1.2" marker-end="url(#mk-fill)"/><text x="222.0" y="82" text-anchor="middle" font-size="10.5" fill="var(--fg)">ลำดับ</text><text x="257" y="42" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">_</text><rect x="264" y="20" width="270" height="32" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="399.0" y="41" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">Software Requirement Specification</text><line x1="399.0" y1="52" x2="399.0" y2="66" stroke="var(--fg-soft)" stroke-width="1.2" marker-end="url(#mk-fill)"/><text x="399.0" y="82" text-anchor="middle" font-size="10.5" fill="var(--fg)">ชื่อเอกสาร</text><rect x="542" y="20" width="62" height="32" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="573.0" y="41" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">V.1.0</text><line x1="573.0" y1="52" x2="573.0" y2="66" stroke="var(--fg-soft)" stroke-width="1.2" marker-end="url(#mk-fill)"/><text x="573.0" y="82" text-anchor="middle" font-size="10.5" fill="var(--fg)">เวอร์ชัน</text><rect x="612" y="20" width="56" height="32" rx="5" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="640.0" y="41" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">.doc</text><line x1="640.0" y1="52" x2="640.0" y2="66" stroke="var(--fg-soft)" stroke-width="1.2" marker-end="url(#mk-fill)"/><text x="640.0" y="82" text-anchor="middle" font-size="10.5" fill="var(--fg)">ชนิดไฟล์</text></g>
+</svg>
+</div>
+<figcaption>
+ภาพเสริมนอกสไลด์: ตัวอย่างชื่อไฟล์จากสไลด์ 17 แยกเป็นส่วน ๆ
+</figcaption>
+</figure>
+<p>ชื่อกลุ่มในสไลด์ (Project Planning, Requirement Management, Supplier Agreement Management, Configuration Management, Project Monitoring and Control, Measurement and Analysis, Process and Product Quality Assurance) ตรงกับชื่อ process area ของมาตรฐาน CMMI ซึ่งเป็นข้อสังเกตนอกสไลด์</p>
+</div>
+<div class="tablewrap"><table>
+<caption>เอกสารตลอดโครงการ 1 (สไลด์ 17)</caption>
+<thead><tr><th class="l">กลุ่มเอกสาร</th><th class="l">ไฟล์ (ตามที่เขียนในสไลด์)</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Project Planning (PP)</strong></td><td class="l">ProjID-PMP-002_Project Planning V.1.0.doc</td></tr>
+<tr><td class="l"><strong>Requirement Management (REQM)</strong></td><td class="l">ProjID-REQM-001_Software Requirement Specification V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-REQM-002_Requirement Traceability Matrix V.1.0.xls</td></tr>
+<tr><td class="l"><strong>Supplier Agreement Management (SAM)</strong></td><td class="l">ProjID-SAM-001_Term of Reference V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-SAM-002_Contract Document V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-SAM-003_TimeSheet V.1.0.xls</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-SAM-004_Supplier Evaluation Form V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-SAM-005_Supplier Agreement Management V.1.0.doc</td></tr>
+</tbody>
+</table></div>
+<div class="tablewrap"><table>
+<caption>เอกสารตลอดโครงการ 2 (สไลด์ 18)</caption>
+<thead><tr><th class="l">กลุ่มเอกสาร</th><th class="l">ไฟล์ (ตามที่เขียนในสไลด์)</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Configuration Management (CM)</strong></td><td class="l">ProjID-CFM-001_Configuration Management Plan V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-CFM-002_Change Request Form V.1.0.xls</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-CFM-003_Baseline Report V.1.0.xls</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-CFM-004_Audit Check List V.1.0.xls</td></tr>
+<tr><td class="l"><strong>Project Monitoring and Control (PMC)</strong></td><td class="l">ProjID-PMC-001_Progress Report V.1.0.xls</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-PMC-002_Daily Report V.1.0.xls</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-PMC-003_Change Request Log V.1.0.xls</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-PMC-004_CheckList Report V.1.0.xls</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-PMC-005_Minute of meeting V.1.0.doc</td></tr>
+</tbody>
+</table></div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เอกสารตลอดโครงการ (1)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แบบฟอร์ม Change Request Form ตามสไลด์ 18 อยู่ในกลุ่มเอกสารใด?",
+      "options": [
+        {
+          "t": "Project Monitoring and Control (PMC) ซึ่งมี Change Request Log อยู่ด้วย",
+          "why": "ผิด — PMC มีเอกสารที่ชื่อใกล้กันคือ Change Request Log (PMC-003) แต่ Change Request Form คือ CFM-002"
+        },
+        {
+          "t": "Supplier Agreement Management (SAM) ซึ่งดูแลเอกสารเกี่ยวกับผู้ขาย",
+          "why": "ผิด — SAM เกี่ยวกับ TOR, สัญญา, TimeSheet และการประเมินผู้ขาย"
+        },
+        {
+          "t": "Requirement Management (REQM) ซึ่งมี Traceability Matrix",
+          "why": "ผิด — REQM มีเฉพาะ SRS กับ Requirement Traceability Matrix"
+        },
+        {
+          "t": "Configuration Management (CM) ซึ่งดูแลเรื่องการเปลี่ยนแปลง",
+          "why": "ถูก — สไลด์ 18 ลิสต์ ProjID-CFM-002_Change Request Form ไว้ใต้ Configuration Management"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นเอกสารของกลุ่ม PMC (Project Monitoring and Control) ตามสไลด์ 18 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Progress Report",
+          "why": "ถูก — ProjID-PMC-001"
+        },
+        {
+          "t": "Baseline Report",
+          "why": "ผิด — เป็น ProjID-CFM-003 ของกลุ่ม Configuration Management"
+        },
+        {
+          "t": "Daily Report",
+          "why": "ถูก — ProjID-PMC-002"
+        },
+        {
+          "t": "Change Request Log",
+          "why": "ถูก — ProjID-PMC-003"
+        },
+        {
+          "t": "Minute of meeting",
+          "why": "ถูก — ProjID-PMC-005"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "num",
+      "q": "กลุ่ม Supplier Agreement Management (SAM) ในสไลด์ 17 มีไฟล์เอกสารทั้งหมดกี่ไฟล์?",
+      "answer": 5,
+      "tol": 0,
+      "unit": "ไฟล์",
+      "explain": "SAM-001 ถึง SAM-005 รวม 5 ไฟล์ (Term of Reference, Contract Document, TimeSheet, Supplier Evaluation Form, Supplier Agreement Management)",
+      "wrongHint": "นับตามรหัส SAM-001 ถึง SAM-005"
+    },
+    {
+      "type": "tf",
+      "q": "ProjID-SAM-003_TimeSheet ในสไลด์ 17 เป็นไฟล์สกุล .xls",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — สไลด์เขียน ProjID-SAM-003_TimeSheet V.1.0.xls"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความในโจทย์เป็นจริง: สไลด์เขียน ProjID-SAM-003_TimeSheet V.1.0.xls"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s6-2">6.2 เอกสารกลุ่ม MA, PPQA, Development และการบริหารโครงการ (สไลด์ 19–21)</h3>
+<p>สไลด์ 19–20 ลิสต์ที่เหลือ รวมกลุ่มคุณภาพ (PPQA) เอกสารพัฒนา และเอกสารบริหารโครงการ ส่วนสไลด์ 21 เป็นหน้า Question &amp; Answer ปิดท้าย</p>
+<div class="tablewrap"><table>
+<caption>เอกสารตลอดโครงการ 3 (สไลด์ 19)</caption>
+<thead><tr><th class="l">กลุ่มเอกสาร</th><th class="l">ไฟล์ (ตามที่เขียนในสไลด์)</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Measurement and Analysis (MA)</strong></td><td class="l">ProjID-MA-001_Measurement Plan V.1.0.doc</td></tr>
+<tr><td class="l"><strong>Process and Product Quality Assurance (PPQA)</strong></td><td class="l">ProjID-PPQA-001_Software Quality Assurance Plan V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-PPQA-002_Audit CheckList V.1.0.xls</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-PPQA-003_Evaluation Report V.1.0.doc</td></tr>
+<tr><td class="l"><strong>เอกสารในส่วน Development</strong></td><td class="l">ProjID-DEV-001_Software Design Specification V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-DEV-002_Test Specification V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-DEV-003_User Sign Off.doc</td></tr>
+</tbody>
+</table></div>
+<div class="tablewrap"><table>
+<caption>เอกสารตลอดโครงการ 4 (สไลด์ 20)</caption>
+<thead><tr><th class="l">กลุ่มเอกสาร</th><th class="l">ไฟล์ (ตามที่เขียนในสไลด์)</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>เอกสารในส่วน Development</strong></td><td class="l">ProjID-REQM-001_Software Requirement Specification V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-REQM-002_Requirement Traceability Matrix V.1.0.xls</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-CFM-002_Change Request Form V.1.0.xls</td></tr>
+<tr><td class="l"><strong>เอกสารในส่วนการบริหารโครงการ</strong></td><td class="l">ProjID-PMP-001-Project Charter V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-PMP-002-Project Closure V.1.0.doc</td></tr>
+<tr><td class="l"></td><td class="l">ProjID-PMP-003-Deliverable Evaluation Form v.1.0.doc</td></tr>
+</tbody>
+</table></div>
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> รายการซ้ำและรหัสซ้ำในสไลด์ 17–20</p>
+<ul>
+  <li>สไลด์ 17–20 มีรวม 8 + 9 + 7 + 6 = 30 บรรทัด แต่ REQM-001, REQM-002 และ CFM-002 ปรากฏ 2 ครั้ง (สไลด์ 17/18 และสไลด์ 20) จึงเหลือ 27 ไฟล์ที่ไม่ซ้ำ</li>
+  <li>รหัส <strong>PMP-002</strong> ถูกใช้กับเอกสารสองชื่อ: Project Planning (สไลด์ 17) และ Project Closure (สไลด์ 20) บทเรียนคัดลอกตามสไลด์ทั้งสองแบบ ไม่ได้เลือกชื่อใดชื่อหนึ่ง</li>
+  <li><strong>รูปแบบชื่อไฟล์มีข้อยกเว้น 3 ข้อ:</strong> (1) รหัสกลางไม่ตรงชื่อกลุ่มเสมอไป เช่น กลุ่ม PP ใช้ PMP-002 และกลุ่ม CM ใช้ CFM-00x (2) PMP-001/002/003 ในสไลด์ 20 ใช้ขีด "-" แทน "_" หน้าชื่อเอกสาร และ PMP-003 ใช้ "v.1.0" ตัวเล็ก (3) DEV-003_User Sign Off.doc ไม่มีเวอร์ชัน</li>
+</ul>
+
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เอกสารตลอดโครงการ (2)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ProjID-PPQA-003 ตามสไลด์ 19 คือเอกสารอะไร?",
+      "options": [
+        {
+          "t": "Audit CheckList ซึ่งเป็นรายการตรวจสอบ",
+          "why": "ผิด — Audit CheckList คือ PPQA-002"
+        },
+        {
+          "t": "Software Quality Assurance Plan ซึ่งเป็นแผนประกันคุณภาพ",
+          "why": "ผิด — แผนประกันคุณภาพคือ PPQA-001"
+        },
+        {
+          "t": "Evaluation Report รายงานการประเมินของกลุ่ม PPQA",
+          "why": "ถูก — สไลด์ 19 ลิสต์ ProjID-PPQA-003_Evaluation Report"
+        },
+        {
+          "t": "Test Specification ซึ่งเป็นเอกสารการทดสอบ",
+          "why": "ผิด — Test Specification คือ DEV-002 ในกลุ่ม Development"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ต้องการแบบฟอร์มประเมินสิ่งส่งมอบ (Deliverable Evaluation Form) ควรดูในกลุ่มใดของสไลด์ 20?",
+      "options": [
+        {
+          "t": "เอกสารในส่วน Development ซึ่งมี SRS กับ Traceability Matrix",
+          "why": "ผิด — กลุ่ม Development ของสไลด์ 20 มี REQM-001, REQM-002 และ CFM-002"
+        },
+        {
+          "t": "เอกสารในส่วนการบริหารโครงการ ซึ่งมี Project Charter ด้วย",
+          "why": "ถูก — สไลด์ 20 ลิสต์ ProjID-PMP-003-Deliverable Evaluation Form ไว้ใต้เอกสารในส่วนการบริหารโครงการ"
+        },
+        {
+          "t": "กลุ่ม PPQA ซึ่งมี Evaluation Report",
+          "why": "ผิด — Evaluation Report เป็นรายงานการประเมินของ PPQA ไม่ใช่ Deliverable Evaluation Form"
+        },
+        {
+          "t": "กลุ่ม MA ซึ่งมี Measurement Plan",
+          "why": "ผิด — กลุ่ม MA มีเพียง Measurement Plan"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "สไลด์ 17–20 ลิสต์ไฟล์รวมทั้งหมดกี่ไฟล์เมื่อไม่นับไฟล์ที่ซ้ำกัน? (ไฟล์ที่ชื่อต่างกันแต่รหัสเดียวกันนับแยก)",
+      "answer": 27,
+      "tol": 0,
+      "unit": "ไฟล์",
+      "explain": "บรรทัดรวม 8 + 9 + 7 + 6 = 30 ซ้ำ 3 รายการ (REQM-001, REQM-002, CFM-002 ที่ปรากฏทั้งสไลด์ 17/18 และ 20) 30 - 3 = 27",
+      "wrongHint": "ลบรายการที่ปรากฏซ้ำออกจากผลรวมบรรทัดของ 4 สไลด์"
+    },
+    {
+      "type": "tf",
+      "q": "ProjID-PMP-001 ในสไลด์ 20 คือ Project Charter",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — สไลด์ 20 ลิสต์ ProjID-PMP-001-Project Charter V.1.0.doc"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความในโจทย์เป็นจริง: สไลด์ 20 ลิสต์ ProjID-PMP-001-Project Charter V.1.0.doc"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<p>สไลด์ 21 (<strong>Question &amp; Answer</strong>) เป็นหน้าเปิดให้ถามตอบท้ายคาบ ไม่มีเนื้อหาเพิ่ม</p>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 6</p>
+<ul>
+  <li>เอกสารตลอดโครงการ 9 หัวข้อกลุ่ม: PP, REQM, SAM, CM, PMC, MA, PPQA, Development (ปรากฏทั้งสไลด์ 19 และ 20) และการบริหารโครงการ ส่วนใหญ่ตั้งชื่อ ProjID-รหัส-ลำดับ_ชื่อ V.เวอร์ชัน.นามสกุล โดยรหัสของกลุ่ม PP คือ PMP และของ CM คือ CFM (ข้อยกเว้นอื่นดูหมายเหตุ)</li>
+  <li>สไลด์ลิสต์ 30 บรรทัด ซ้ำ 3 รายการ และรหัส PMP-002 ถูกใช้กับสองชื่อ</li>
+</ul>
+
+</div>
+<h2 id="s7"><span class="num">7.</span> แบบฝึกหัดท้ายบท</h2>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: Software Project Contract",
+  "questions": [
+    {
+      "type": "num",
+      "q": "สัญญาจ้างขนาด 18 เดือน ถ้าสมมติว่าทั้ง 5 งวดเรียงต่อกันตามตารางสไลด์ 13 และงานเสร็จตรงเวลาทุกงวด เมื่อสิ้นเดือนที่ 8 ผู้รับจ้างควรผ่านการตรวจรับถึงงวดที่ 3 พอดี และเรียกเก็บสะสมได้กี่เปอร์เซ็นต์ของมูลค่าสัญญา?",
+      "answer": 55,
+      "tol": 0,
+      "unit": "%",
+      "explain": "งวด 1 + 2 + 3 ของสัญญา 18 เดือน = 1 + 3 + 4 = 8 เดือน จึงถึงงวดที่ 3 พอดี ยอดสะสมหลังงวดที่ 3 = 15 + 15 + 25 = 55% (การนับงวดต่อกันเป็นข้อสันนิษฐานจากผลรวมที่เท่ากับอายุสัญญา)",
+      "wrongHint": "บวกเดือนของงวด 1–3 ในคอลัมน์ 18 เดือน แล้วใช้เปอร์เซ็นต์สะสมของงวดที่ 3 ไม่ใช่ 25% ของงวดเดียว"
+    },
+    {
+      "type": "mc",
+      "q": "ในแผนภาพสไลด์ 16 หลังแถว \"เอกสารผลการทดสอบระบบ Production\" มีการตรวจรับงวดใด และถ้ามูลค่าสัญญา 20,000,000 บาท เมื่อผ่านงวดนั้นเรียกเก็บสะสมได้เท่าใด (ใช้เปอร์เซ็นต์สะสมของสไลด์ 15)?",
+      "options": [
+        {
+          "t": "ตรวจรับงานงวดที่ 3 เรียกเก็บสะสม 55% เป็น 11,000,000 บาท",
+          "why": "ผิด — งวดที่ 3 เป็นของเอกสารการทดสอบระบบ ไม่ใช่ผลการทดสอบ Production"
+        },
+        {
+          "t": "ตรวจรับงานงวดที่ 4 เรียกเก็บสะสม 80% เป็น 16,000,000 บาท",
+          "why": "ถูก — แถวผลทดสอบ Production ตามด้วยกล่องตรวจรับงานงวดที่ 4 และยอดสะสมงวดที่ 4 คือ 80% x 20,000,000 = 16,000,000 บาท"
+        },
+        {
+          "t": "ตรวจรับงานงวดที่ 5 เรียกเก็บสะสม 100% เป็น 20,000,000 บาท",
+          "why": "ผิด — งวดที่ 5 อยู่ท้ายสุดหลังเอกสารรายงานการปิดโครงการ"
+        },
+        {
+          "t": "ตรวจรับงานงวดที่ 4 เรียกเก็บ 25% เป็น 5,000,000 บาท",
+          "why": "ผิด — 25% เป็นเปอร์เซ็นต์ของงวดที่ 4 เพียงงวดเดียว ไม่ใช่ยอดสะสมที่คำถามถาม"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "สัญญา 18 เดือน ข้อใดถูกต้องตามตารางสไลด์ 13 และ 15 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "งวดที่ 3 ใช้เวลา 4 เดือน",
+          "why": "ถูก — คอลัมน์ 18 เดือน แถวงวดที่ 3 เป็น 4"
+        },
+        {
+          "t": "เมื่อผ่านงวดที่ 3 เรียกเก็บสะสม 55%",
+          "why": "ถูก — คอลัมน์สะสมของงวดที่ 3 เป็น 55%"
+        },
+        {
+          "t": "งวดที่ 4 ใช้เวลา 5 เดือน",
+          "why": "ผิด — งวดที่ 4 ของสัญญา 18 เดือนใช้ 8 เดือน ส่วน 5 เดือนเป็นค่าของสัญญา 12 เดือน"
+        },
+        {
+          "t": "งวดที่ 1 ใช้เวลา 1 เดือน",
+          "why": "ถูก — งวดที่ 1 ใช้ 1 เดือนทุกขนาดสัญญา"
+        },
+        {
+          "t": "งวดที่ 5 เรียกเก็บ 20%",
+          "why": "ถูก — คอลัมน์เปอร์เซ็นต์เรียกเก็บของงวดที่ 5 เป็น 20%"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ตามแผนภาพสไลด์ 16 กล่อง \"ตรวจรับงานงวดที่ 3\" อยู่ก่อนกล่อง \"ตรวจรับงานงวดที่ 2\"",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ลำดับในภาพคือตรวจรับงวดที่ 2 (แถวที่ 12) ก่อน แล้วจึงตรวจรับงวดที่ 3 (แถวที่ 18)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ข้อความในโจทย์ไม่เป็นจริง: ลำดับในภาพคือตรวจรับงวดที่ 2 (แถวที่ 12) ก่อน แล้วจึงตรวจรับงวดที่ 3 (แถวที่ 18)"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "สัญญา 12 เดือน หลังจบงวดที่ 3 เหลือเวลาอีกกี่เดือนตามตารางสไลด์ 13 (นับว่าทั้ง 5 งวดเรียงต่อกัน)",
+      "answer": 7,
+      "tol": 0,
+      "unit": "เดือน",
+      "explain": "งวดที่ 4 + งวดที่ 5 = 5 + 2 = 7 เดือน (ตรวจ: 12 - (1 + 2 + 2) = 7) การนับงวดต่อกันเป็นข้อสันนิษฐานจากผลรวมที่เท่ากับอายุสัญญา",
+      "wrongHint": "บวกงวดที่ 4 กับ 5 ของคอลัมน์ 12 เดือน"
+    },
+    {
+      "type": "mc",
+      "q": "ผู้รับจ้างส่ง Project Close Report พร้อม Executive Summary Report แล้ว ตามสไลด์ 8 ใครเป็นผู้ออกเอกสารผลการตรวจรับงานงวดที่ 5?",
+      "options": [
+        {
+          "t": "คณะกรรมการตรวจรับงาน ซึ่งเป็นผู้พิจารณาผลงานที่ส่งมอบ",
+          "why": "ถูก — สไลด์ 8 ระบุว่าคณะกรรมการตรวจรับงานออกเอกสารผลการตรวจรับงานงวดที่ 5"
+        },
+        {
+          "t": "ผู้รับจ้างเอง ซึ่งเป็นผู้ส่งเอกสารปิดโครงการ",
+          "why": "ผิด — ผู้รับจ้างส่งงาน ไม่ใช่ผู้ตรวจรับ"
+        },
+        {
+          "t": "คณะกรรมการจัดทำข้อกำหนดและคุณลักษณะ (TOR/RFP) ซึ่งกำหนดขอบเขตระบบ",
+          "why": "ผิด — ชุดนี้กำหนดขอบเขตความต้องการ ไม่ได้ตรวจรับงานที่ส่งมอบ"
+        },
+        {
+          "t": "ผู้ใช้งาน (User) ซึ่งเป็นกลุ่มเป้าหมายที่ใช้ระบบ",
+          "why": "ผิด — ผู้ใช้งานเป็นกลุ่มเป้าหมายของระบบ ไม่ใช่คณะกรรมการตรวจรับ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
