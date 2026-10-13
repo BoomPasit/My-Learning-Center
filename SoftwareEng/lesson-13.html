@@ -1,0 +1,2643 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 13: ธรรมชาติของซอฟต์แวร์ วิศวกรรมซอฟต์แวร์ และกระบวนการพื้นฐาน — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="mk-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M1 1 L11 6 L1 11" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+    <marker id="mk-fill" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="var(--fg)" stroke="var(--fg)" stroke-width="1"/>
+    </marker>
+    <marker id="mk-tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M1 1 L13 7 L1 13 Z" fill="var(--card)" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+  </defs>
+</svg>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ 3 ไฟล์ของสัปดาห์ที่ 13:<br>
+    Week 13-00 - The Nature Of Software 2569-10-01 R05.pdf (19 หน้า)<br>
+    Week 13-01 - Software Engineering 2569-10-01 R05.pdf (21 หน้า)<br>
+    Week 13-02 - Basic Software Process 2569-10-01 R07.pdf (13 หน้า)<br>
+    วิชา Software Engineering — อ. ปรีดา เลิศพงศ์วิภูษณะ (plw@ku.ac.th)<br>
+    ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์<br>
+    สไลด์ลงวันที่ 1 ตุลาคม 2569 • อ้างอิงในสไลด์: ไม่มีชื่อตำรา (ภาพประกอบบางภาพมาจากเว็บไซต์ภายนอกโดยไม่ระบุที่มา)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 13: ธรรมชาติของซอฟต์แวร์ วิศวกรรมซอฟต์แวร์ และกระบวนการพื้นฐาน<br>(The Nature of Software • Software Engineering • Basic Software Process)</h1>
+<p class="subtitle">บทนี้รวมสไลด์ 3 ไฟล์ของสัปดาห์ที่ 13 เป็น 3 ส่วนตามลำดับ: ซอฟต์แวร์คืออะไรและมีธรรมชาติอย่างไร → วิศวกรรมซอฟต์แวร์และกิจกรรมหลัก → กระบวนการพัฒนาระบบ 10 ขั้น</p>
+<p class="srcline">สร้างจากสไลด์ Week 13-00 - The Nature Of Software 2569-10-01 R05.pdf (19 หน้า), Week 13-01 - Software Engineering 2569-10-01 R05.pdf (21 หน้า) และ Week 13-02 - Basic Software Process 2569-10-01 R07.pdf (13 หน้า) • วิชา Software Engineering • อ. ปรีดา เลิศพงศ์วิภูษณะ ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ • สไลด์ลงวันที่ 1 ตุลาคม 2569</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> วิธีใช้บทเรียนนี้</p>
+<ul>
+  <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ" ด้านบน)</li>
+  <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> — กดตอบแล้วเฉลยทันที พร้อมเหตุผลของทุกตัวเลือก</li>
+  <li>กล่องสีม่วง (<em>extra</em>) = ตัวอย่างเปรียบเทียบ ภาพเสริม หรือความรู้ที่เติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+  <li>กล่องสีเทา (<em>note</em>) = ข้อสังเกตเรื่องชื่อเรียกหรือการจัดกลุ่มที่ต่างกันในสไลด์ ส่วนกล่องสีเหลือง (<em>warn</em>) ใช้กับจุดที่สไลด์ขัดกันเองจริง (บทนี้มีที่ตาราง cloud ของ 13-00 สไลด์ 12–13)</li>
+  <li>การอ้างสไลด์ใช้รูปแบบ "13-01 สไลด์ 5" = ไฟล์ 13-01 หน้า 5 ของ PDF (ในแต่ละหัวข้อย่อยจะระบุไฟล์กำกับเสมอ) ส่วนที่ 1 = ไฟล์ 13-00, ส่วนที่ 2 = ไฟล์ 13-01, ส่วนที่ 3 = ไฟล์ 13-02</li>
+  <li>ภาพ/แผนผังทุกรูปที่เขียนว่า "วาดใหม่จากสไลด์" วาดขึ้นใหม่ตามภาพต้นฉบับ (ไม่ได้แปะรูปสไลด์) ส่วนภาพที่ระบุว่า "ภาพเสริม (นอกสไลด์)" เป็นภาพช่วยอธิบายที่เราเพิ่มเอง</li>
+  <li>คำสะกดผิดในสไลด์ (เช่น "เบื้อนต้น" "the need to the need to" "แบ่งปั่น" "Businesss") แก้เป็นคำที่ถูกในบทเรียน</li>
+</ul>
+</div>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+<ul>
+  <li>อธิบายว่าซอฟต์แวร์ประกอบด้วยอะไร ทำไมจึงไม่ "สึกหรอ" แต่ failure rate ยังเพิ่มหลังแก้ไข และจำแนกประเภท/ลักษณะของ legacy, web, mobile, cloud และ software product ได้</li>
+  <li>บอกนิยาม Software Engineering, Layered Technology, framework/other activities, Essence of Practice, General Principles และ Software Myths ได้</li>
+  <li>ไล่กระบวนการพัฒนาระบบ 10 ขั้น พร้อมเอกสารและเครื่องมือของแต่ละขั้น รวมถึง MVP, Functional/Non-Functional Requirement, Tech Stack และรอบ Revision ทุก 6 เดือน</li>
+</ul>
+</div>
+<h2 id="s1"><span class="num">1.</span> ส่วนที่ 1 — 13-00 The Nature of Software (ธรรมชาติของซอฟต์แวร์)</h2>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>บอกได้ว่าซอฟต์แวร์ประกอบด้วยอะไรบ้าง และต่างจากสินค้าที่ผลิตแบบดั้งเดิมอย่างไร</li>
+  <li>อ่านกราฟ Wear vs. Deterioration และอธิบายได้ว่าทำไมซอฟต์แวร์ที่ "ไม่สึกหรอ" ก็ยังมีปัญหาเพิ่มหลังแก้ไข</li>
+  <li>จำแนกประเภทซอฟต์แวร์ เหตุผลที่ legacy software ต้องเปลี่ยนแปลง และคุณลักษณะของ Web, Mobile, Cloud และ Software Product</li>
+</ul>
+</div>
+<p>ส่วนแรกมาจากไฟล์ <strong>13-00 The Nature of Software</strong> (19 สไลด์ สอนโดย อ. ปรีดา เลิศพงศ์วิภูษณะ ลงวันที่ 1 ตุลาคม 2569) — ถามง่ายๆ ว่า "ซอฟต์แวร์คืออะไร มีธรรมชาติแบบไหน" ก่อนจะไปคุยเรื่องวิศวกรรมซอฟต์แวร์ในส่วนที่ 2 สไลด์ 1 เป็นหน้าปก (ชื่อเรื่อง ผู้สอน ภาควิชาวิศวกรรมคอมพิวเตอร์ คณะวิศวกรรมศาสตร์ มหาวิทยาลัยเกษตรศาสตร์ และรูปคนยืนบนแผนภูมิวงกลมสีสันสดใส)</p>
+<h3 id="s1-1">1.1 Software คืออะไร — 3 ส่วนประกอบ (13-00 สไลด์ 1–2)</h3>
+<p>พอพูดถึงซอฟต์แวร์ หลายคนนึกถึงแค่ "โค้ด" แต่สไลด์ 2 บอกว่าซอฟต์แวร์มีสามส่วนที่ต้องครบ ไม่งั้นก็ไม่เรียกว่าซอฟต์แวร์เต็มตัว</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ลองนึกถึงร้านอาหารหนึ่งร้าน: สูตรและขั้นตอนทำอาหารคือ instructions, วัตถุดิบกับตู้เย็นที่จัดของไว้คือ data structures ส่วนคู่มือพนักงานและเมนูคือ documentation — มีแค่สูตรแต่ไม่มีวัตถุดิบหรือคู่มือ ร้านก็เปิดไม่ได้จริง (เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์)</p>
+</div>
+<p>สไลด์ 2 "What is Software?" ระบุว่า Software คือ:</p>
+<ul>
+  <li><strong>(1) instructions (โปรแกรมคอมพิวเตอร์)</strong> — เมื่อประมวลผลแล้วต้องให้ผลทั้ง <u>คุณลักษณะ ฟังก์ชัน และประสิทธิภาพ</u> ตามที่ต้องการ</li>
+  <li><strong>(2) data structures (ข้อมูล/โครงสร้างข้อมูล)</strong> — ซอฟต์แวร์ต้องสามารถ<u>จัดการข้อมูลตามที่ออกแบบและต้องการ</u>ได้</li>
+  <li><strong>(3) documentation (เอกสาร กระบวนการ)</strong> — เอกสารที่อธิบาย<u>การออกแบบ การพัฒนา การทำงาน และการใช้งาน</u>ของซอฟต์แวร์ที่พัฒนาขึ้น</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Software คืออะไร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมหนึ่งส่งมอบโปรแกรมที่รันได้และจัดการข้อมูลถูกต้อง แต่ไม่มีเอกสารอธิบายการออกแบบหรือวิธีใช้งานเลย ตามสไลด์ 2 ทีมนี้ทำครบส่วนประกอบของซอฟต์แวร์หรือยัง?",
+      "options": [
+        {
+          "t": "ครบแล้ว เพราะซอฟต์แวร์ก็คือโปรแกรมที่ให้ผลลัพธ์ถูกต้องและจัดการข้อมูลได้ ส่วนเอกสารเป็นแค่ของแถมที่ไม่จำเป็นต้องนับรวมอยู่ในนิยามของซอฟต์แวร์",
+          "why": "ผิด — สไลด์นับ documentation เป็นส่วนประกอบหลัก ไม่ใช่ของแถม"
+        },
+        {
+          "t": "ครบแล้ว เพราะ data structures ที่จัดการข้อมูลได้ถูกต้องนับรวมเป็นเอกสารของระบบอยู่แล้ว",
+          "why": "ผิด — data structures คือโครงสร้างข้อมูล คนละเรื่องกับเอกสาร"
+        },
+        {
+          "t": "ยังไม่ครบ เพราะ documentation (เอกสารอธิบายการออกแบบ การพัฒนา การทำงานและการใช้งาน) เป็นหนึ่งในสามส่วนของซอฟต์แวร์",
+          "why": "ถูก — สไลด์ 2 นับเอกสารเป็นส่วนที่ 3 ของนิยาม"
+        },
+        {
+          "t": "ยังไม่ครบ เพราะต้องมีทั้งฮาร์ดแวร์ที่รองรับการทำงานด้วย จึงจะเรียกว่าซอฟต์แวร์ครบสมบูรณ์",
+          "why": "ผิด — นิยามในสไลด์ไม่ได้รวมฮาร์ดแวร์เป็นส่วนประกอบ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 2 ส่วนประกอบของ Software คือ instructions, data structures และ hardware (ฮาร์ดแวร์ที่ใช้รันโปรแกรม)",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 2 ไม่ได้นับ hardware เป็นส่วนประกอบ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ส่วนที่ 3 ในสไลด์ 2 คือ documentation ไม่ใช่ hardware"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดต่อไปนี้เป็นสิ่งที่สไลด์ 2 ระบุว่าเป็นส่วนหนึ่งของ Software (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "เอกสารที่อธิบายการออกแบบและการใช้งานซอฟต์แวร์",
+          "why": "ถูก — นี่คือ documentation ส่วนที่ 3"
+        },
+        {
+          "t": "ข้อมูลและโครงสร้างข้อมูลที่ซอฟต์แวร์ต้องจัดการได้ตามที่ออกแบบ",
+          "why": "ถูก — นี่คือ data structures ส่วนที่ 2"
+        },
+        {
+          "t": "เครื่องคอมพิวเตอร์ที่ใช้รันโปรแกรม",
+          "why": "ไม่ใช่ — เป็นฮาร์ดแวร์ ไม่อยู่ในสามส่วนของสไลด์"
+        },
+        {
+          "t": "โปรแกรมที่เมื่อประมวลผลแล้วให้ฟังก์ชันและประสิทธิภาพตามต้องการ",
+          "why": "ถูก — นี่คือ instructions ส่วนที่ 1"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s1-2">1.2 ซอฟต์แวร์ไม่ "สึกหรอ" แต่ก็มีปัญหา: Wear vs. Deterioration (13-00 สไลด์ 3–4)</h3>
+<p>ซอฟต์แวร์ไม่เหมือนของที่โรงงานปั๊มออกมาเป็นล็อต สไลด์ 3 ชี้ความต่างไว้สามข้อ:</p>
+<ul>
+  <li><strong>Engineered Design and Development</strong> — ซอฟต์แวร์ได้รับการ<u>ออกแบบและพัฒนาตามหลักวิศวกรรม</u> ไม่ได้ถูกพัฒนาหรือผลิตขึ้นตามกระบวนการดั้งเดิม</li>
+  <li><strong>Wear out</strong> — ซอฟต์แวร์<u>ไม่มีการ "เสื่อมสภาพ"</u></li>
+  <li><strong>Custom-built</strong> — กระบวนการผลิตทั่วไปมุ่งใช้ส่วนประกอบเป็นวัตถุดิบ (<em>Component-based Technology</em>) <u>แต่การพัฒนาซอฟต์แวร์ส่วนมากเป็นการสร้างตามสั่ง</u> (<em>Make to Order</em>) ตามความต้องการ (System Requirement / Business Requirement)</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ตัดชุดสูทแบบสั่งตัด (make to order) ต่างจากซื้อเสื้อสำเร็จรูปจากชั้น: ช่างต้องวัดตัวลูกค้า (= requirement) ก่อนเสมอ ส่วนการที่ซอฟต์แวร์ "ไม่เสื่อม" คล้ายไฟล์เพลง — เปิดกี่รอบเสียงก็ไม่สึก (เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์)</p>
+</div>
+<p>สไลด์ 4 "Wear vs. Deterioration (Bug &amp; Problem)" เป็นกราฟ <strong>Failure rate</strong> (แกนตั้ง) เทียบกับ <strong>Time</strong> (แกนนอน) ให้ดูตามนี้:</p>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 640 366" width="640" role="img" aria-labelledby="t-wear">
+<title id="t-wear">กราฟ failure rate ตามเวลา: idealized curve กับ actual curve ที่มี spike หลังแต่ละ change</title>
+<g font-family="inherit"><rect x="60" y="30" width="540" height="280" fill="var(--bg-soft)" stroke="none" stroke-width="0"/><line x1="60" y1="30" x2="60" y2="310" stroke="var(--fg)" stroke-width="1.8"/><line x1="60" y1="310" x2="600" y2="310" stroke="var(--fg)" stroke-width="1.8"/><text x="24" y="170" text-anchor="middle" font-size="13" fill="var(--fg)" transform="rotate(-90 24 170)">Failure rate</text><text x="330" y="332" text-anchor="middle" font-size="13" fill="var(--fg)">Time</text><path d="M103 62 C120 130 138 200 171 233 C195 262 225 277 271 280 L465 279" fill="none" stroke="var(--fg)" stroke-width="3.2"/><path d="M144 62 C160 120 175 170 195 200 C215 232 240 248 269 248 C330 244 440 214 558 186" fill="none" stroke="var(--bad)" stroke-width="2.6"/><path d="M269 248 L269 94 C285 150 320 225 351 233" fill="none" stroke="var(--fg)" stroke-width="1.8"/><path d="M351 233 L351 94 C367 150 400 212 433 217" fill="none" stroke="var(--fg)" stroke-width="1.8"/><path d="M433 217 L433 94 C455 150 490 190 517 196" fill="none" stroke="var(--fg)" stroke-width="1.8"/><circle cx="269" cy="248" r="5" fill="var(--bad)" stroke="var(--bad)"/><text x="256" y="44" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Increased failure rate</text><text x="256" y="58" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">due to side effects</text><text x="272" y="268" text-anchor="middle" font-size="11" fill="var(--fg)">Change</text><text x="548" y="222" text-anchor="middle" font-size="11" fill="var(--fg)">Actual curve</text><text x="480" y="296" text-anchor="start" font-size="11" fill="var(--fg)">Idealized curve</text><line x1="120" y1="350" x2="140" y2="350" stroke="var(--fg)" stroke-width="3.2"/><text x="146" y="354" text-anchor="start" font-size="10" fill="var(--fg)">Idealized curve = เส้นหนา</text><line x1="340" y1="350" x2="360" y2="350" stroke="var(--bad)" stroke-width="2.6"/><text x="366" y="354" text-anchor="start" font-size="10" fill="var(--fg)">Actual curve = เส้นสีแดง</text></g>
+</svg>
+<figcaption>
+ภาพ 1.2 วาดใหม่จากสไลด์ 4 (00-4): idealized curve ตกลงแล้วแบนราบ ส่วน actual curve (สีแดง) ตกลงจนถึงจุด Change แล้วค่อยๆ ไต่ขึ้น และมี spike พุ่งขึ้นแล้วลดลงหลัง change ตามคำกำกับ "Increased failure rate due to side effects" (ในสไลด์มี spike 3 ครั้ง)
+</figcaption>
+</figure>
+<ul>
+  <li><strong>Idealized curve</strong> (เส้นหนา) — failure rate ลดลงเร็วช่วงแรกแล้วแบนราบต่ำเกือบคงที่</li>
+  <li><strong>Actual curve</strong> (เส้นแดง) — ลดลงถึงจุดต่ำสุดที่ทำเครื่องหมาย <em>Change</em> แล้วค่อยๆ ไต่ขึ้นเรื่อยๆ</li>
+  <li>หลังแต่ละการเปลี่ยนแปลง (change) เส้นจะ<u>พุ่งขึ้นเป็น spike</u> ตามคำกำกับ "Increased failure rate due to side effects" (ผลข้างเคียงจากการแก้ไข) แล้วค่อยๆ ลดลงกลับมา — ในสไลด์เห็น spike 3 ครั้ง ปลายของแต่ละ spike ตกลงมาแตะ/ใกล้เส้น actual curve ซึ่งสูงขึ้นทุกครั้ง</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตีความกราฟ (นอกสไลด์)</p>
+<p>สไลด์ไม่ได้อธิบายกราฟเป็นข้อความ ที่ตีความได้คือ ซอฟต์แวร์ไม่ได้ "สึก" แบบชิ้นส่วนกล แต่ <em>ทุกการแก้ไข</em> อาจพาบั๊กใหม่มาด้วย เส้นจริงจึงเสื่อมคุณภาพ (deterioration) ตามจำนวนการเปลี่ยนแปลง ไม่ใช่ตามอายุการใช้งาน ซึ่งสอดคล้องกับหัวสไลด์ที่เขียนว่า "Bug &amp; Problem"</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ธรรมชาติและกราฟ Wear vs. Deterioration",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ลูกค้าสั่งระบบจองห้องประชุมที่ทำเฉพาะตามขั้นตอนของบริษัทเขา ตามสไลด์ 3 การสร้างแบบนี้เรียกว่าอะไร?",
+      "options": [
+        {
+          "t": "Custom-built แบบ Make to Order คือสร้างตามความต้องการ (System/Business Requirement) ของผู้ใช้",
+          "why": "ถูก — สไลด์ 3 ระบุว่าซอฟต์แวร์ส่วนมากพัฒนาแบบสั่งทำ"
+        },
+        {
+          "t": "Component-based Technology เพราะผลิตจากวัตถุดิบสำเร็จรูปแล้วขายซ้ำให้ทุกบริษัท",
+          "why": "ผิด — สไลด์บอกว่าซอฟต์แวร์ส่วนมากไม่ได้ผลิตแบบนั้น แต่เป็นการสร้างตามสั่ง"
+        },
+        {
+          "t": "Wear out เพราะซอฟต์แวร์สึกหรอเมื่อมีผู้ใช้หลายคนในบริษัทเปิดใช้พร้อมกัน",
+          "why": "ผิด — สไลด์ 3 บอกว่าซอฟต์แวร์ไม่มีการเสื่อมสภาพ"
+        },
+        {
+          "t": "Engineered production line เพราะผลิตเป็นชิ้นเหมือนกันทีละหลายร้อยชุดตามกระบวนการผลิตแบบดั้งเดิมของโรงงานอุตสาหกรรม",
+          "why": "ผิด — สไลด์ 3 ย้ำว่าไม่ได้ผลิตตามกระบวนการดั้งเดิม"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "จากกราฟสไลด์ 4 หลังเกิด change แต่ละครั้ง failure rate ของ actual curve จะพุ่งขึ้นเป็น spike เพราะผลข้างเคียงจากการเปลี่ยนแปลง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงกับป้าย Increased failure rate due to side effects บนกราฟ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — กราฟสไลด์ 4 วาด spike หลัง change และกำกับสาเหตุว่าเป็น side effects"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ในกราฟสไลด์ 4 ข้อใดอธิบายความต่างระหว่าง Idealized curve กับ Actual curve ได้ถูกที่สุด?",
+      "options": [
+        {
+          "t": "Idealized พุ่งขึ้นทุกครั้งที่มี change ส่วน Actual แบนราบตลอด",
+          "why": "ผิด — สลับกัน — spike เกิดบน actual curve"
+        },
+        {
+          "t": "ทั้งสองเส้นเหมือนกันทุกจุด ต่างกันแค่สีที่ใช้วาดในสไลด์",
+          "why": "ผิด — เส้นทั้งสองต่างกันที่รูปร่างหลังจุด Change"
+        },
+        {
+          "t": "Actual curve ลดลงเรื่อยๆ จนเป็นศูนย์เมื่อใช้งานนานขึ้น ส่วน Idealized ไต่ขึ้นตามอายุของซอฟต์แวร์",
+          "why": "ผิด — ไม่ตรงกราฟ — Actual ไต่ขึ้น ส่วน Idealized แบนราบ"
+        },
+        {
+          "t": "Idealized แบนราบต่ำหลังช่วงแรก ส่วน Actual ไต่ขึ้นเรื่อยๆ พร้อม spike หลังแต่ละ change",
+          "why": "ถูก — ตรงกับรูปเส้นสองเส้นในสไลด์"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s1-3">1.3 ประเภทของซอฟต์แวร์ (Software Applications) (13-00 สไลด์ 5)</h3>
+<p>สไลด์ 5 ลิสต์ประเภทของซอฟต์แวร์ไว้ 10 กลุ่ม (ข้อสุดท้ายมีตัวอย่างย่อยในวงเล็บ) — สไลด์ไม่ได้อธิบายนิยามของแต่ละกลุ่ม จึงเก็บชื่อกลุ่มไว้ตามต้นฉบับ:</p>
+<ul>
+  <li>System Software</li>
+  <li>Application Software</li>
+  <li>Business Service Software</li>
+  <li>Engineering / Scientific Software</li>
+  <li>Embedded Software</li>
+  <li>Industry Software</li>
+  <li>Packaged Software</li>
+  <li>Web/Mobile Applications</li>
+  <li>Game Software</li>
+  <li>AI Software — ตัวอย่างในวงเล็บ: Health Care, Robotics, Machine Learning, Neural Network</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างนอกสไลด์</p>
+<p>เพื่อให้นึกออก: ระบบปฏิบัติการ Windows คือ System Software, โปรแกรมคิดเงินในร้านสะดวกซื้อใกล้เคียงกับ Business Service Software, เฟิร์มแวร์ในเครื่องซักผ้าคือ Embedded Software และแชตบอตวินิจฉัยอาการเบื้องต้นคือ AI Software ด้าน Health Care — ตัวอย่างเหล่านี้เติมเอง สไลด์ไม่ได้ยกไว้</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ประเภทของซอฟต์แวร์",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "สไลด์ 5 ระบุตัวอย่างย่อยใต้ AI Software ไว้ข้อใดบ้าง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Game Engine",
+          "why": "ไม่ใช่ — ไม่ได้อยู่ในวงเล็บ Game Software เป็นประเภทแยกของตัวเอง"
+        },
+        {
+          "t": "Packaged Software",
+          "why": "ไม่ใช่ — เป็นประเภทแยกในลิสต์หลัก ไม่ใช่ย่อยของ AI"
+        },
+        {
+          "t": "Health Care",
+          "why": "ถูก — อยู่ในวงเล็บใต้ AI Software"
+        },
+        {
+          "t": "Machine Learning",
+          "why": "ถูก — อยู่ในวงเล็บใต้ AI Software"
+        },
+        {
+          "t": "Computer Vision",
+          "why": "ไม่ใช่ — ไม่อยู่ในวงเล็บใต้ AI Software ของสไลด์ 5"
+        }
+      ],
+      "correct": [
+        2,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 5 ลิสต์ประเภทซอฟต์แวร์ไว้ 12 กลุ่มหลัก ตั้งแต่ System Software จนถึง AI Software",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — นับตามสไลด์ 5 ได้ 10 กลุ่ม ไม่ใช่ 12"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — สไลด์ 5 ลิสต์ 10 กลุ่ม: System, Application, Business Service, Engineering/Scientific, Embedded, Industry, Packaged, Web/Mobile, Game, AI"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 1.1–1.3</p>
+<ul>
+  <li>Software = instructions + data structures + documentation (สไลด์ 2)</li>
+  <li>Engineered, ไม่ wear out, ส่วนมาก custom-built แบบ make to order (สไลด์ 3)</li>
+  <li>กราฟ actual curve ไต่ขึ้นและมี spike หลังแต่ละ change (สไลด์ 4); ประเภทซอฟต์แวร์ 10 กลุ่ม (สไลด์ 5)</li>
+</ul>
+</div>
+<h3 id="s1-4">1.4 Legacy Software — ทำไมต้องเปลี่ยนแปลง (13-00 สไลด์ 6)</h3>
+<p>สไลด์ 6 "Legacy Software" ถามว่า "Why must it change?" แล้วตอบด้วยสี่คำที่ขึ้นต้นต่างกัน:</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>นิยามทั่วไป (สไลด์ไม่ได้ให้นิยามไว้): legacy software คือซอฟต์แวร์รุ่นเก่าที่ยังใช้งานอยู่ ลองนึกถึงบ้านเก่าของครอบครัว: ต่อเติมครัว (Extended), เปลี่ยนห้องนอนเป็นห้องทำงาน (Adapted), ปรับปรุงห้องน้ำให้ทันสมัยขึ้น (Enhanced) หรือรื้อผังบ้านใหม่ทั้งหลัง (Re-Architected) — อยู่ได้ต่อก็เพราะมีคนปรับตลอด (เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์)</p>
+</div>
+<ul>
+  <li><strong>Adapted : ดัดแปลง/ปรับให้เหมาะสม</strong> — ต้อง<u>ดัดแปลง</u>ให้ตอบสนองความต้องการของสภาพแวดล้อมการใช้งาน และรองรับเทคโนโลยีใหม่</li>
+  <li><strong>Enhanced : ปรับปรุง</strong> — ต้อง<u>ปรับปรุงอย่างสม่ำเสมอ</u> เพื่อดำเนินการตามความต้องการและข้อกำหนดใหม่ๆ ทางธุรกิจ (Business Requirements)</li>
+  <li><strong>Extended : ขยาย/เติบโต</strong> — ต้อง<u>ขยาย</u>เพื่อให้ทำงานร่วมกัน (Interoperable) กับระบบอื่นๆ (Other Software) หรือฐานข้อมูลอื่นๆ ที่ทันสมัยกว่า</li>
+  <li><strong>Re-Architected : ออกแบบใหม่</strong> — ต้อง<u>ออกแบบใหม่อย่างสม่ำเสมอ</u> เพื่อให้ทำงานได้ตามสภาพแวดล้อมและเทคโนโลยีใหม่</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Legacy Software",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบเก่าขององค์กรต้องส่งข้อมูลไปยังฐานข้อมูลใหม่ที่ทันสมัยกว่าและทำงานร่วมกับระบบอื่นได้ ตามสไลด์ 6 ควรจัดเป็นเหตุผลข้อใด?",
+      "options": [
+        {
+          "t": "Adapted (ดัดแปลง) เพราะต้องรองรับ requirement ใหม่ทางธุรกิจที่ออกตามมา",
+          "why": "ผิด — ข้อความทางธุรกิจเป็นของ Enhanced ไม่ใช่เหตุผลเรื่องเชื่อมระบบ"
+        },
+        {
+          "t": "Extended (ขยาย) เพื่อให้ Interoperable กับระบบอื่นหรือฐานข้อมูลที่ทันสมัยกว่า",
+          "why": "ถูก — ตรงกับคำอธิบาย Extended ในสไลด์ 6"
+        },
+        {
+          "t": "Enhanced (ปรับปรุง) เพราะทำงานร่วมกับระบบอื่นต้องอัปเดตหน้าจอให้สวยขึ้น",
+          "why": "ผิด — Enhanced ในสไลด์เน้นความต้องการและข้อกำหนดใหม่ทางธุรกิจ"
+        },
+        {
+          "t": "Re-Architected (ออกแบบใหม่) เพราะต้องย้ายระบบไปใช้ภาษาโปรแกรมใหม่เท่านั้น โดยไม่เกี่ยวกับการเชื่อมต่อระบบอื่น",
+          "why": "ผิด — สไลด์ผูก Re-Architected กับการทำงานตามสภาพแวดล้อมและเทคโนโลยีใหม่ ไม่ใช่เรื่องภาษาเท่านั้น"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 6 ซอฟต์แวร์ legacy ที่ยังใช้งานอยู่ไม่จำเป็นต้องถูกเปลี่ยนแปลงเลยถ้าไม่มีข้อผิดพลาด",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 6 ถามว่าทำไมต้องเปลี่ยน และให้เหตุผลสี่ข้อที่ไม่เกี่ยวกับข้อผิดพลาดอย่างเดียว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — สไลด์ 6 ให้เหตุผลสี่ข้อ (Adapted, Enhanced, Extended, Re-Architected) ที่ทำให้ต้องเปลี่ยนแม้ยังไม่มีบั๊ก"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "สไลด์ 6 บอกว่าอะไรคือความต่างของ Re-Architected เมื่อเทียบกับอีกสามคำ?",
+      "options": [
+        {
+          "t": "เป็นการเพิ่มฟังก์ชันเล็กๆ ตามคำขอของลูกค้าแต่ละรายโดยไม่แตะโครงสร้างระบบเดิม",
+          "why": "ผิด — เรื่องนั้นใกล้เคียง Enhanced ไม่ใช่ Re-Architected"
+        },
+        {
+          "t": "เป็นการเชื่อมต่อกับซอฟต์แวร์อื่นให้ทำงานร่วมกัน",
+          "why": "ผิด — คือความหมายของ Extended"
+        },
+        {
+          "t": "เป็นการดัดแปลงเล็กน้อยให้ตรงสภาพแวดล้อมของผู้ใช้",
+          "why": "ผิด — คือความหมายของ Adapted"
+        },
+        {
+          "t": "เป็นการออกแบบสถาปัตยกรรมใหม่ให้ทำงานได้ตามสภาพแวดล้อมและเทคโนโลยีใหม่",
+          "why": "ถูก — คำอธิบายของ Re-Architected โดยตรง"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s1-5">1.5 Web Application: ทันสมัย เสริมแต่ง อิสระ สื่อความหมาย และคุณลักษณะ (13-00 สไลด์ 7, 8, 17, 18)</h3>
+<p>เว็บแอปทุกวันนี้ไม่ใช่หน้าเว็บนิ่งๆ แล้ว สไลด์เล่าไว้สองชุด: ชุดแรก (สไลด์ 7–8) อธิบายว่าเว็บแอปสมัยใหม่ "เป็นอะไร" ส่วนชุดที่สอง (สไลด์ 17–18) เป็น <em>Characteristics of Web Application</em></p>
+<p><strong>ชุดแรก — ลักษณะของ Web Application (สไลด์ 7–8)</strong></p>
+<ul>
+  <li><strong>Modern : ทันสมัย</strong> — ไม่ใช่แค่ไฟล์ไฮเปอร์เท็กซ์ที่มีรูปภาพไม่กี่ภาพ</li>
+  <li><strong>Augmented : เสริมแต่ง</strong> — ถูกเสริมด้วยเครื่องมือต่างๆ เช่น <u>JSON, XML, CSS และ JavaScript</u> เพื่อให้นักพัฒนารวมความสามารถในการประมวลผลเชิงโต้ตอบ (interactive) ในการแสดงผลได้</li>
+  <li><strong>Standalone : อิสระ</strong> — มีความสามารถแบบสแตนด์อโลนสำหรับผู้ใช้งาน และอาจรวมเข้ากับฐานข้อมูลขององค์กรและแอปพลิเคชันทางธุรกิจ</li>
+  <li><strong>Semantic Web : สื่อความหมาย</strong> — แอปพลิเคชันที่ซับซ้อน ทำงานร่วมกับฐานข้อมูลเชิงความหมาย (semantic database) เพื่อให้เข้าใจหรือเข้าถึงความต้องการของผู้ใช้ได้</li>
+  <li><strong>Aesthetic : สุนทรียศาสตร์</strong> (สไลด์ 8) — ต้องมีการนำเสนอเนื้อหาที่สวยงาม และเป็นตัวกำหนดคุณภาพที่สำคัญของแอปพลิเคชันในปัจจุบัน</li>
+</ul>
+<p><strong>ชุดที่สอง — Characteristics of Web Application 1–2 (สไลด์ 17–18)</strong></p>
+<ul>
+  <li><strong>Data driven : ขับเคลื่อนด้วยข้อมูล</strong> — หน้าที่หลักคือใช้ไฮเปอร์มีเดียนำเสนอเนื้อหาข้อความ กราฟิก เสียง และวิดีโอให้ผู้ใช้งาน</li>
+  <li><strong>Content sensitive : เนื้อหามีความละเอียดอ่อน</strong> — <u>คุณภาพ ความน่าเชื่อถือ และความสวยงาม</u>ของเนื้อหาที่นำเสนอเป็นตัวกำหนดคุณภาพสำคัญของ Web Application</li>
+  <li><strong>Continuous evolution : วิวัฒนาการอย่างต่อเนื่อง</strong> — ต่างจากแอปทั่วไปที่พัฒนาตามแผน (<em>Product Roadmap</em>) ซึ่งกำหนดกรอบเวลาตามลำดับ เว็บแอปเน้นการมีวิวัฒนาการอย่างต่อเนื่อง</li>
+  <li><strong>Immediacy : ความฉับไว</strong> — การนำซอฟต์แวร์ออกสู่ตลาดอย่างรวดเร็วเป็นความจำเป็นขององค์กรและธุรกิจ; WebApps กระจายออกสู่ตลาดได้ทันที อาจใช้เวลาเพียงสองถึงสามวัน หรืออาจถึงหลายสัปดาห์ก็ได้</li>
+  <li><strong>Security : ความปลอดภัย/ความพร้อมใช้</strong> — เพราะรองรับการใช้งานผ่านเครือข่าย จึงเป็นเรื่องยากและเป็นไปไม่ได้ที่จะจำกัดจำนวนผู้ใช้ปลายทางที่ต้องการเข้าถึงแอปพลิเคชัน</li>
+  <li><strong>Aesthetics : สุนทรียศาสตร์</strong> — ส่วนรูปลักษณ์และความรู้สึกที่ตอบสนองผู้ใช้งาน</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>Continuous evolution คล้ายร้านก๋วยเตี๋ยวที่ปรับเมนูทุกสัปดาห์ตามลูกค้า ไม่ใช่ร้านที่ออกหนังสือสูตรปีละเล่มตามแผนล่วงหน้า (เทียบกับ product roadmap) — เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Web Application",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาเว็บข่าวอยากปล่อยฟีเจอร์ใหม่ทุกสองสามวันแทนการรอรอบปีตามแผนที่ตั้งไว้ ลักษณะใดในสไลด์ 17–18 อธิบายแนวทางนี้ได้ตรงที่สุด?",
+      "options": [
+        {
+          "t": "Data driven และ Content sensitive เพราะหน้าที่หลักคือนำเสนอสื่อ และคุณภาพของเนื้อหาเป็นตัวกำหนดคุณภาพของเว็บ",
+          "why": "ผิด — สองข้อนี้เกี่ยวกับเนื้อหาและสื่อ ไม่ใช่ความเร็วในการปล่อยฟีเจอร์"
+        },
+        {
+          "t": "Immediacy และ Continuous evolution เพราะ WebApps ออกสู่ตลาดได้ทันทีและเน้นวิวัฒนาการต่อเนื่อง",
+          "why": "ถูก — สไลด์ 17–18 พูดทั้งสองประเด็นนี้ตรงๆ"
+        },
+        {
+          "t": "Standalone และ Semantic Web เพราะแอปทำงานอิสระและเข้าใจความต้องการของผู้ใช้ผ่านฐานข้อมูลเชิงความหมาย",
+          "why": "ผิด — สองข้อนี้ไม่เกี่ยวกับจังหวะการปล่อยเวอร์ชัน"
+        },
+        {
+          "t": "Security และ Aesthetics เพราะต้องรองรับผู้ใช้ปลายทางจำนวนมากและรูปลักษณ์ต้องตอบสนองผู้ใช้",
+          "why": "ผิด — สองข้อนี้เกี่ยวกับการเข้าถึงและรูปลักษณ์ ไม่ใช่ความถี่ในการปล่อย"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นเครื่องมือที่สไลด์ 7 ยกตัวอย่างว่าใช้เสริม (Augmented) เว็บแอป (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "COBOL",
+          "why": "ไม่ใช่ — ไม่ได้อยู่ในรายการของสไลด์"
+        },
+        {
+          "t": "JSON",
+          "why": "ถูก — อยู่ในตัวอย่างของสไลด์ 7"
+        },
+        {
+          "t": "CSS",
+          "why": "ถูก — อยู่ในตัวอย่างของสไลด์ 7"
+        },
+        {
+          "t": "Java Swing",
+          "why": "ไม่ใช่ — ไม่ได้อยู่ในรายการของสไลด์"
+        }
+      ],
+      "correct": [
+        1,
+        2
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 18 ระบุว่าการรองรับการใช้งานผ่านเครือข่ายทำให้จำกัดจำนวนผู้ใช้ปลายทางที่จะเข้าถึงแอปได้ง่ายมาก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 18 พูดตรงกันข้าม"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — สไลด์บอกว่าเป็นเรื่องยากและเป็นไปไม่ได้ที่จะจำกัดจำนวนผู้ใช้"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s1-6">1.6 Mobile Application (13-00 สไลด์ 9–10)</h3>
+<p>แอปบนมือถือมีธรรมชาติต่างจากเว็บทั่วไป เพราะมันรู้จัก "อุปกรณ์" และ "ที่อยู่" ของคนใช้ สไลด์ 9–10 ไล่ไว้ 6 ข้อ (ต้นฉบับเป็นภาษาอังกฤษเป็นหลัก ที่นี่แปลกำกับให้):</p>
+<ul>
+  <li><strong>Mobile Platforms : ทุกที่ทุกอุปกรณ์</strong> — อยู่บนแพลตฟอร์มมือถือ เช่น โทรศัพท์มือถือหรือแท็บเล็ต</li>
+  <li><strong>Device &amp; Location : อุปกรณ์ ตำแหน่ง</strong> — มี user interface ที่คำนึงถึงทั้งลักษณะของอุปกรณ์ (<em>device</em>) และคุณสมบัติด้านตำแหน่ง (<em>location</em>)</li>
+  <li><strong>Device Processing &amp; Capabilities : ประมวลผลในอุปกรณ์</strong> — มักเข้าถึงได้ทั้งทรัพยากรบนเว็บและความสามารถด้านประมวลผลกับพื้นที่เก็บข้อมูลในเครื่อง และมี persistent storage (เก็บข้อมูลถาวร) ภายในแพลตฟอร์ม</li>
+  <li><strong>Mobile Web Application : ปรับตามอุปกรณ์</strong> — อุปกรณ์มือถือเข้าถึงเนื้อหาบนเว็บได้ด้วยเบราว์เซอร์ที่ออกแบบให้รองรับแพลตฟอร์มมือถือ</li>
+  <li><strong>Near Field Device Processing : เข้าถึงอุปกรณ์ในบริเวณใกล้เคียง</strong> — แอปเข้าถึงฮาร์ดแวร์ที่มือถือพบได้โดยตรงเพื่อใช้ประมวลผลและเก็บข้อมูลในเครื่อง ผ่าน <u>BLE, NFC, WiFi</u></li>
+  <li><strong>Every Time Change : ทุกสิ่งเปลี่ยนแปลงตามเวลา</strong> — เมื่อเวลาผ่านไป ความต่างเหล่านี้ (differences) จะเปลี่ยนไป</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>แอปแผนที่หรือสั่งอาหารที่รู้ตำแหน่งปัจจุบันและเปิดกล้อง/Bluetooth ได้ คือตัวอย่างของ "รู้ตำแหน่งและอุปกรณ์" ส่วนการแตะมือถือกับเครื่องจ่ายเงินคือภาพของ NFC — ยกตัวอย่างเอง สไลด์ไม่ได้ยก</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Mobile Application",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แอปหนึ่งต่อเข้ากับเครื่องวัดสัญญาณในห้องโดยตรงผ่าน BLE หรือ NFC เพื่อประมวลผลและเก็บข้อมูลในเครื่อง ตามสไลด์ 10 ตรงกับลักษณะใด?",
+      "options": [
+        {
+          "t": "Near Field Device Processing ที่เข้าถึงฮาร์ดแวร์ใกล้เคียงได้โดยตรง",
+          "why": "ถูก — สไลด์ 10 ระบุ BLE, NFC, WiFi ใต้ข้อนี้"
+        },
+        {
+          "t": "Mobile Web Application ที่เปิดเนื้อหาเว็บด้วยเบราว์เซอร์สำหรับมือถือ",
+          "why": "ผิด — ข้อนี้พูดถึงการเข้าถึงเว็บผ่านเบราว์เซอร์ ไม่เกี่ยวกับ BLE/NFC"
+        },
+        {
+          "t": "Device & Location ที่ UI ปรับตามลักษณะเครื่องและตำแหน่งที่ตั้ง",
+          "why": "ผิด — ข้อนี้เกี่ยวกับ UI ที่รับรู้อุปกรณ์และตำแหน่ง"
+        },
+        {
+          "t": "Every Time Change ที่ความต่างต่างๆ เปลี่ยนไปตามเวลา",
+          "why": "ผิด — ข้อนี้พูดถึงการเปลี่ยนแปลงตามเวลา ไม่ใช่การต่อฮาร์ดแวร์ใกล้เคียง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 9 ระบุว่าแอปมือถือเข้าถึงได้เฉพาะทรัพยากรในเครื่อง ไม่สามารถเข้าถึงทรัพยากรบนเว็บได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 9 บอกว่าเข้าถึงได้ทั้งทรัพยากรบนเว็บและความสามารถในเครื่อง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ข้อ Device Processing & Capabilities ระบุการเข้าถึงทั้งเว็บและทรัพยากรในเครื่อง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s1-7">1.7 Cloud Computing: ภาพรวม ระดับบริการ และคุณลักษณะ (13-00 สไลด์ 11–15)</h3>
+<p>สไลด์ 11–13 เป็นภาพล้วนๆ (ไม่มีคำอธิบายเป็นข้อความ) ส่วนสไลด์ 14–15 ไล่คุณลักษณะ ลองดูภาพทีละใบก่อน</p>
+<p><strong>ภาพที่ 1 (สไลด์ 11)</strong> — ก้อนเมฆมีสามชั้นซ้อนกัน อุปกรณ์ปลายทางอยู่นอกเมฆ:</p>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 720 435" width="720" role="img" aria-labelledby="t-cloud">
+<title id="t-cloud">ภาพ cloud computing: Application, Platform, Infrastructure ในก้อนเมฆ และอุปกรณ์ผู้ใช้ด้านนอก</title>
+<g font-family="inherit"><path d="M170 380 L610 380 A70 70 0 0 0 670 315 L670 210 A60 60 0 0 0 610 150 A45 45 0 0 0 520 150 A60 60 0 0 0 400 150 A55 55 0 0 0 290 150 A45 45 0 0 0 200 150 L160 150 A60 60 0 0 0 100 210 L100 315 A70 70 0 0 0 170 380 Z" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.8" stroke-linejoin="round"/><text x="360" y="162" text-anchor="middle" font-size="15" fill="var(--fg)" font-weight="bold">Application</text><rect x="125" y="172" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="173" y="189" text-anchor="middle" font-size="11" fill="var(--fg)">Monitoring</text><rect x="229" y="172" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="277" y="189" text-anchor="middle" font-size="11" fill="var(--fg)">Content</text><rect x="333" y="172" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="381" y="189" text-anchor="middle" font-size="11" fill="var(--fg)">Collaboration</text><rect x="437" y="172" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="485" y="189" text-anchor="middle" font-size="11" fill="var(--fg)">Communication</text><rect x="541" y="172" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="589" y="189" text-anchor="middle" font-size="11" fill="var(--fg)">Finance</text><text x="360" y="240" text-anchor="middle" font-size="15" fill="var(--fg)" font-weight="bold">Platform</text><rect x="125" y="250" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="173" y="267" text-anchor="middle" font-size="11" fill="var(--fg)">Object Storage</text><rect x="229" y="250" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="277" y="267" text-anchor="middle" font-size="11" fill="var(--fg)">Identity</text><rect x="333" y="250" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="381" y="267" text-anchor="middle" font-size="11" fill="var(--fg)">Runtime</text><rect x="437" y="250" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="485" y="267" text-anchor="middle" font-size="11" fill="var(--fg)">Queue</text><rect x="541" y="250" width="96" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="589" y="267" text-anchor="middle" font-size="11" fill="var(--fg)">Database</text><text x="360" y="318" text-anchor="middle" font-size="15" fill="var(--fg)" font-weight="bold">Infrastructure</text><rect x="167" y="328" width="112" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="223" y="345" text-anchor="middle" font-size="11" fill="var(--fg)">Compute</text><rect x="297" y="328" width="112" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="353" y="345" text-anchor="middle" font-size="11" fill="var(--fg)">Block Storage</text><rect x="427" y="328" width="112" height="26" fill="var(--card)" stroke="var(--fg)" stroke-width="1.3" rx="6"/><text x="483" y="345" text-anchor="middle" font-size="11" fill="var(--fg)">Network</text><rect x="310" y="12" width="100" height="28" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="360" y="30.3" text-anchor="middle" font-size="12" fill="var(--fg)">Servers</text><rect x="30" y="70" width="100" height="28" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="80" y="88.3" text-anchor="middle" font-size="12" fill="var(--fg)">Laptops</text><rect x="590" y="70" width="100" height="28" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="640" y="88.3" text-anchor="middle" font-size="12" fill="var(--fg)">Desktops</text><rect x="30" y="392" width="100" height="28" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="80" y="410.3" text-anchor="middle" font-size="12" fill="var(--fg)">Phones</text><rect x="590" y="392" width="100" height="28" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="640" y="410.3" text-anchor="middle" font-size="12" fill="var(--fg)">Tablets</text></g>
+</svg>
+<figcaption>
+ภาพ 1.7-ก วาดใหม่จากสไลด์ 11 (00-11): ในก้อนเมฆมี 3 ชั้น Application (Monitoring, Content, Collaboration, Communication, Finance), Platform (Object Storage, Identity, Runtime, Queue, Database) และ Infrastructure (Compute, Block Storage, Network) ส่วนนอกเมฆคืออุปกรณ์ที่เรียกใช้ ได้แก่ Servers, Laptops, Desktops, Phones, Tablets (ไอคอนในต้นฉบับไม่ได้วาดซ้ำ ใช้ป้ายข้อความแทน)
+</figcaption>
+</figure>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ลองเทียบสามชั้นกับการทำอาหาร: Infrastructure คือครัวพร้อมเตา (Compute/Network), Platform คือเครื่องครัวที่ตั้งค่าไว้ (Database, Runtime), Application คือจานอาหารที่เสิร์ฟ — เปรียบเทียบเพื่อจำลำดับเท่านั้น สไลด์ไม่ได้จัดกลุ่มแบบนี้</p>
+</div>
+<p><strong>ภาพที่ 2 (สไลด์ 12)</strong> — ตารางเทียบหกรูปแบบการจัดการ IT ตั้งแต่ Traditional On-Premises ถึง SaaS ว่าแต่ละชั้น (Data, Application, Databases, Operating System, Virtualization, Physical Servers, Network &amp; Storage, Data Center) ใครดูแล:</p>
+<figure>
+<div class="tablewrap">
+<svg style="margin:0 auto" viewBox="0 0 760 372" width="760" role="img" aria-labelledby="t-stack12">
+<title id="t-stack12">ตารางเทียบ 6 รูปแบบ Traditional On-Premises, Colocation, Hosting, IaaS, PaaS, SaaS ว่าชั้นไหนจัดการเองหรือผู้ให้บริการจัดให้</title>
+<g font-family="inherit"><rect x="8" y="4" width="118" height="334" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="67" y="21" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Traditional</text><text x="67" y="35" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">On-Premises IT</text><rect x="14" y="44" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="67" y="64" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="14" y="80" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="67" y="100" text-anchor="middle" font-size="11" fill="var(--fg)">Application</text><rect x="14" y="116" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="67" y="136" text-anchor="middle" font-size="11" fill="var(--fg)">Databases</text><rect x="14" y="152" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="67" y="172" text-anchor="middle" font-size="11" fill="var(--fg)">Operating System</text><rect x="14" y="188" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="67" y="208" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="14" y="224" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="67" y="244" text-anchor="middle" font-size="11" fill="var(--fg)">Physical Servers</text><rect x="14" y="260" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="67" y="280" text-anchor="middle" font-size="11" fill="var(--fg)">Network &amp; Storage</text><rect x="14" y="296" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="67" y="316" text-anchor="middle" font-size="11" fill="var(--fg)">Data Center</text><rect x="134" y="4" width="118" height="334" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="193" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">Colocation</text><rect x="140" y="44" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="193" y="64" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="140" y="80" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="193" y="100" text-anchor="middle" font-size="11" fill="var(--fg)">Application</text><rect x="140" y="116" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="193" y="136" text-anchor="middle" font-size="11" fill="var(--fg)">Databases</text><rect x="140" y="152" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="193" y="172" text-anchor="middle" font-size="11" fill="var(--fg)">Operating System</text><rect x="140" y="188" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="193" y="208" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="140" y="224" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="193" y="244" text-anchor="middle" font-size="11" fill="var(--fg)">Physical Servers</text><rect x="140" y="260" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="193" y="280" text-anchor="middle" font-size="11" fill="var(--fg)">Network &amp; Storage</text><rect x="140" y="296" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="193" y="316" text-anchor="middle" font-size="11" fill="var(--fg)">Data Center</text><rect x="260" y="4" width="118" height="334" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="319" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">Hosting</text><rect x="266" y="44" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="319" y="64" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="266" y="80" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="319" y="100" text-anchor="middle" font-size="11" fill="var(--fg)">Application</text><rect x="266" y="116" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="319" y="136" text-anchor="middle" font-size="11" fill="var(--fg)">Databases</text><rect x="266" y="152" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="319" y="172" text-anchor="middle" font-size="11" fill="var(--fg)">Operating System</text><rect x="266" y="188" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="319" y="208" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="266" y="224" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="319" y="244" text-anchor="middle" font-size="11" fill="var(--fg)">Physical Servers</text><rect x="266" y="260" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="319" y="280" text-anchor="middle" font-size="11" fill="var(--fg)">Network &amp; Storage</text><rect x="266" y="296" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="319" y="316" text-anchor="middle" font-size="11" fill="var(--fg)">Data Center</text><rect x="386" y="4" width="118" height="334" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="445" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">IaaS</text><rect x="392" y="44" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="445" y="64" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="392" y="80" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="445" y="100" text-anchor="middle" font-size="11" fill="var(--fg)">Application</text><rect x="392" y="116" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="445" y="136" text-anchor="middle" font-size="11" fill="var(--fg)">Databases</text><rect x="392" y="152" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="445" y="172" text-anchor="middle" font-size="11" fill="var(--fg)">Operating System</text><rect x="392" y="188" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="445" y="208" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="392" y="224" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="445" y="244" text-anchor="middle" font-size="11" fill="var(--fg)">Physical Servers</text><rect x="392" y="260" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="445" y="280" text-anchor="middle" font-size="11" fill="var(--fg)">Network &amp; Storage</text><rect x="392" y="296" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="445" y="316" text-anchor="middle" font-size="11" fill="var(--fg)">Data Center</text><rect x="512" y="4" width="118" height="334" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="571" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">PaaS</text><rect x="518" y="44" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="571" y="64" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="518" y="80" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="571" y="100" text-anchor="middle" font-size="11" fill="var(--fg)">Application</text><rect x="518" y="116" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="571" y="136" text-anchor="middle" font-size="11" fill="var(--fg)">Databases</text><rect x="518" y="152" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="571" y="172" text-anchor="middle" font-size="11" fill="var(--fg)">Operating System</text><rect x="518" y="188" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="571" y="208" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="518" y="224" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="571" y="244" text-anchor="middle" font-size="11" fill="var(--fg)">Physical Servers</text><rect x="518" y="260" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="571" y="280" text-anchor="middle" font-size="11" fill="var(--fg)">Network &amp; Storage</text><rect x="518" y="296" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="571" y="316" text-anchor="middle" font-size="11" fill="var(--fg)">Data Center</text><rect x="638" y="4" width="118" height="334" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="697" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">SaaS</text><rect x="644" y="44" width="106" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="697" y="64" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="644" y="80" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="697" y="100" text-anchor="middle" font-size="11" fill="var(--fg)">Application</text><rect x="644" y="116" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="697" y="136" text-anchor="middle" font-size="11" fill="var(--fg)">Databases</text><rect x="644" y="152" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="697" y="172" text-anchor="middle" font-size="11" fill="var(--fg)">Operating System</text><rect x="644" y="188" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="697" y="208" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="644" y="224" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="697" y="244" text-anchor="middle" font-size="11" fill="var(--fg)">Physical Servers</text><rect x="644" y="260" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="697" y="280" text-anchor="middle" font-size="11" fill="var(--fg)">Network &amp; Storage</text><rect x="644" y="296" width="106" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="697" y="316" text-anchor="middle" font-size="11" fill="var(--fg)">Data Center</text><rect x="8" y="350" width="14" height="14" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="28" y="362" text-anchor="start" font-size="11" fill="var(--fg)">Self-Managed (จัดการเอง)</text><rect x="268" y="350" width="14" height="14" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4 3"/><text x="288" y="362" text-anchor="start" font-size="11" fill="var(--fg)">Provider-Supplied (ผู้ให้บริการจัดให้)</text></g>
+</svg>
+</div>
+<figcaption>
+ภาพ 1.7-ข วาดใหม่จากสไลด์ 12 (00-12): Self-Managed = กรอบน้ำเงินเส้นทึบ, Provider-Supplied = กรอบเหลืองเส้นประ (ในต้นฉบับใช้สีฟ้ากับสีเทาเข้ม) ไล่จากซ้ายไปขวา ผู้ให้บริการรับผิดชอบเพิ่มขึ้นจากชั้นล่างขึ้นบน (Hosting และ PaaS เพิ่มครั้งละ 2 ชั้น ที่เหลือเพิ่มครั้งละ 1 ชั้น)
+</figcaption>
+</figure>
+<ul>
+  <li><strong>Traditional On-Premises IT</strong> — ทุกชั้นเป็น Self-Managed (จัดการเอง)</li>
+  <li><strong>Colocation</strong> — ผู้ให้บริการจัดให้เฉพาะ Data Center</li>
+  <li><strong>Hosting</strong> — ผู้ให้บริการจัด Physical Servers, Network &amp; Storage, Data Center</li>
+  <li><strong>IaaS</strong> — เพิ่ม Virtualization เข้าไปด้วย (ผู้ให้บริการจัดตั้งแต่ Virtualization ลงไปถึง Data Center)</li>
+  <li><strong>PaaS</strong> — ผู้ให้บริการจัดตั้งแต่ Databases ลงไป เหลือ Data และ Application ให้ผู้ใช้จัดการ</li>
+  <li><strong>SaaS</strong> — ผู้ให้บริการจัดทุกชั้นยกเว้น Data</li>
+</ul>
+<p><strong>ภาพที่ 3 (สไลด์ 13)</strong> — ตารางอีกแบบหนึ่ง ใช้ชื่อชั้นต่างเล็กน้อย (Applications, Data, Runtime, Middleware, O/S, Virtualization, Servers, Storage, Networking) เทียบห้าคอลัมน์:</p>
+<figure>
+<div class="tablewrap">
+<svg style="margin:0 auto" viewBox="0 0 700 402" width="700" role="img" aria-labelledby="t-stack13">
+<title id="t-stack13">ตารางเทียบ On-site, IaaS, FaaS, FaaS, SaaS ว่าชั้นไหนคุณจัดการเองหรือผู้ให้บริการจัดการ</title>
+<g font-family="inherit"><rect x="8" y="4" width="128" height="364" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="72" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">On-site</text><rect x="14" y="38" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="72" y="58" text-anchor="middle" font-size="11" fill="var(--fg)">Applications</text><rect x="14" y="74" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="72" y="94" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="14" y="110" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="72" y="130" text-anchor="middle" font-size="11" fill="var(--fg)">Runtime</text><rect x="14" y="146" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="72" y="166" text-anchor="middle" font-size="11" fill="var(--fg)">Middleware</text><rect x="14" y="182" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="72" y="202" text-anchor="middle" font-size="11" fill="var(--fg)">O/S</text><rect x="14" y="218" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="72" y="238" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="14" y="254" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="72" y="274" text-anchor="middle" font-size="11" fill="var(--fg)">Servers</text><rect x="14" y="290" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="72" y="310" text-anchor="middle" font-size="11" fill="var(--fg)">Storage</text><rect x="14" y="326" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="72" y="346" text-anchor="middle" font-size="11" fill="var(--fg)">Networking</text><rect x="144" y="4" width="128" height="364" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="208" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">IaaS</text><rect x="150" y="38" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="208" y="58" text-anchor="middle" font-size="11" fill="var(--fg)">Applications</text><rect x="150" y="74" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="208" y="94" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="150" y="110" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="208" y="130" text-anchor="middle" font-size="11" fill="var(--fg)">Runtime</text><rect x="150" y="146" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="208" y="166" text-anchor="middle" font-size="11" fill="var(--fg)">Middleware</text><rect x="150" y="182" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="208" y="202" text-anchor="middle" font-size="11" fill="var(--fg)">O/S</text><rect x="150" y="218" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="208" y="238" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="150" y="254" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="208" y="274" text-anchor="middle" font-size="11" fill="var(--fg)">Servers</text><rect x="150" y="290" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="208" y="310" text-anchor="middle" font-size="11" fill="var(--fg)">Storage</text><rect x="150" y="326" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="208" y="346" text-anchor="middle" font-size="11" fill="var(--fg)">Networking</text><rect x="280" y="4" width="128" height="364" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="344" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">FaaS</text><rect x="286" y="38" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="344" y="58" text-anchor="middle" font-size="11" fill="var(--fg)">Applications</text><rect x="286" y="74" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="344" y="94" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="286" y="110" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="344" y="130" text-anchor="middle" font-size="11" fill="var(--fg)">Runtime</text><rect x="286" y="146" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="344" y="166" text-anchor="middle" font-size="11" fill="var(--fg)">Middleware</text><rect x="286" y="182" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="344" y="202" text-anchor="middle" font-size="11" fill="var(--fg)">O/S</text><rect x="286" y="218" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="344" y="238" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="286" y="254" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="344" y="274" text-anchor="middle" font-size="11" fill="var(--fg)">Servers</text><rect x="286" y="290" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="344" y="310" text-anchor="middle" font-size="11" fill="var(--fg)">Storage</text><rect x="286" y="326" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="344" y="346" text-anchor="middle" font-size="11" fill="var(--fg)">Networking</text><rect x="416" y="4" width="128" height="364" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="480" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">FaaS</text><rect x="422" y="38" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="480" y="58" text-anchor="middle" font-size="11" fill="var(--fg)">Applications</text><rect x="422" y="74" width="116" height="32" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3" rx="6"/><text x="480" y="94" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="422" y="110" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="480" y="130" text-anchor="middle" font-size="11" fill="var(--fg)">Runtime</text><rect x="422" y="146" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="480" y="166" text-anchor="middle" font-size="11" fill="var(--fg)">Middleware</text><rect x="422" y="182" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="480" y="202" text-anchor="middle" font-size="11" fill="var(--fg)">O/S</text><rect x="422" y="218" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="480" y="238" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="422" y="254" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="480" y="274" text-anchor="middle" font-size="11" fill="var(--fg)">Servers</text><rect x="422" y="290" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="480" y="310" text-anchor="middle" font-size="11" fill="var(--fg)">Storage</text><rect x="422" y="326" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="480" y="346" text-anchor="middle" font-size="11" fill="var(--fg)">Networking</text><rect x="552" y="4" width="128" height="364" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1" rx="8"/><text x="616" y="28" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">SaaS</text><rect x="558" y="38" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="616" y="58" text-anchor="middle" font-size="11" fill="var(--fg)">Applications</text><rect x="558" y="74" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="616" y="94" text-anchor="middle" font-size="11" fill="var(--fg)">Data</text><rect x="558" y="110" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="616" y="130" text-anchor="middle" font-size="11" fill="var(--fg)">Runtime</text><rect x="558" y="146" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="616" y="166" text-anchor="middle" font-size="11" fill="var(--fg)">Middleware</text><rect x="558" y="182" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="616" y="202" text-anchor="middle" font-size="11" fill="var(--fg)">O/S</text><rect x="558" y="218" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="616" y="238" text-anchor="middle" font-size="11" fill="var(--fg)">Virtualization</text><rect x="558" y="254" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="616" y="274" text-anchor="middle" font-size="11" fill="var(--fg)">Servers</text><rect x="558" y="290" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="616" y="310" text-anchor="middle" font-size="11" fill="var(--fg)">Storage</text><rect x="558" y="326" width="116" height="32" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3" rx="6" stroke-dasharray="4 3"/><text x="616" y="346" text-anchor="middle" font-size="11" fill="var(--fg)">Networking</text><rect x="8" y="380" width="14" height="14" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.4"/><text x="28" y="392" text-anchor="start" font-size="11" fill="var(--fg)">You manage (คุณจัดการเอง)</text><rect x="268" y="380" width="14" height="14" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.4" stroke-dasharray="4 3"/><text x="288" y="392" text-anchor="start" font-size="11" fill="var(--fg)">Service provider manages (ผู้ให้บริการจัดการ)</text></g>
+</svg>
+</div>
+<figcaption>
+ภาพ 1.7-ค วาดใหม่จากสไลด์ 13 (00-13): ป้ายหัวคอลัมน์คงตามสไลด์ทุกตัวอักษร (คอลัมน์ที่ 3 และ 4 พิมพ์ว่า FaaS ทั้งคู่) You manage = กรอบน้ำเงินเส้นทึบ (ต้นฉบับสีเขียวน้ำเงิน), Service provider manages = กรอบเหลืองเส้นประ (ต้นฉบับสีแดง)
+</figcaption>
+</figure>
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> สไลด์ 13: ป้าย FaaS ซ้ำสองคอลัมน์ แต่ความรับผิดชอบต่างกัน</p>
+<p>สไลด์ 13 พิมพ์ป้าย "FaaS" ทั้งคอลัมน์ที่ 3 และ 4 ทั้งที่ภาพบอกความรับผิดชอบต่างกัน ตีความได้ 2 แบบ:</p>
+<ul>
+  <li><strong>อ่านตามป้าย</strong> — FaaS มีสองแบบในภาพเดียว: แบบหนึ่งคุณจัดการ Applications + Data (คอลัมน์ 3) อีกแบบคุณจัดการแค่ Data (คอลัมน์ 4)</li>
+  <li><strong>อ่านตามรูปแบบ</strong> — คอลัมน์ 3 (คุณจัดการ Applications + Data) ตรงกับรูปแบบ PaaS ในสไลด์ 12 เป๊ะ และภาพนี้ไม่มีคอลัมน์ PaaS เลย จึงน่าจะพิมพ์ป้ายผิด ส่วนคอลัมน์ 4 คือ FaaS จริง</li>
+</ul>
+<p>บทเรียนคงป้ายตามต้นฉบับ ถ้าถูกถามให้ระบุว่าอ้างคอลัมน์ไหนของสไลด์ 13 และไม่ตัดสินแทนผู้สอน</p>
+</div>
+<ul>
+  <li><strong>On-site</strong> — คุณจัดการทุกชั้น (Applications ถึง Networking)</li>
+  <li><strong>IaaS</strong> — คุณจัดการ Applications, Data, Runtime, Middleware, O/S; ผู้ให้บริการจัดการตั้งแต่ Virtualization ลงไป</li>
+  <li><strong>FaaS (คอลัมน์ 3)</strong> — คุณจัดการ Applications และ Data; ผู้ให้บริการจัดการตั้งแต่ Runtime ลงไป</li>
+  <li><strong>FaaS (คอลัมน์ 4)</strong> — คุณจัดการเฉพาะ Data; ผู้ให้บริการจัดการ Applications และทุกชั้นตั้งแต่ Runtime ลงไป</li>
+  <li><strong>SaaS</strong> — ผู้ให้บริการจัดการทุกชั้นรวมทั้ง Data</li>
+</ul>
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> SaaS ในสไลด์ 12 กับสไลด์ 13 จัดการ Data ไม่เหมือนกัน</p>
+<p>สไลด์ 12 ฝั่ง SaaS ผู้ใช้ยังจัดการ Data เอง (Self-Managed) แต่สไลด์ 13 ฝั่ง SaaS ผู้ให้บริการจัดการ Data ด้วย ตีความได้ 2 แบบ:</p>
+<ul>
+  <li><strong>ตามสไลด์ 12</strong> — Data ของผู้ใช้ยังเป็นความรับผิดชอบของผู้ใช้ แม้ซอฟต์แวร์ส่วนอื่นผู้ให้บริการดูแลหมด</li>
+  <li><strong>ตามสไลด์ 13</strong> — ผู้ให้บริการดูแลทั้งแอปและการจัดเก็บ Data ทั้งหมด</li>
+</ul>
+<p>สองภาพวาดต่างแหล่งจึงนิยามต่างกัน — ถ้าถูกถามให้อ้างว่าใช้สไลด์ไหน</p>
+</div>
+<p>จบด้วยคุณลักษณะของ cloud computing ในสไลด์ 14–15:</p>
+<ul>
+  <li><strong>Distributed : กระจายข้อมูลและการประมวลผล</strong> — ให้ทรัพยากรจัดเก็บข้อมูลและประมวลผลแบบกระจาย (distributed) แก่อุปกรณ์คอมพิวเตอร์ที่เชื่อมต่อเครือข่าย</li>
+  <li><strong>Variety Resource : มีทรัพยากรที่หลากหลายให้ใช้</strong> — ทรัพยากรคอมพิวเตอร์อยู่นอกคลาวด์ และเข้าถึงทรัพยากรหลากหลายชนิดภายในคลาวด์ได้</li>
+  <li><strong>Development : พัฒนาทั้งส่วนหน้า (FrontEnd) และส่วนหลัง (BackEnd)</strong> — cloud computing ต้องพัฒนาสถาปัตยกรรมที่มีทั้งบริการ frontend และ backend</li>
+  <li><strong>Frontend services : บริการส่วนหน้า</strong> — รวมอุปกรณ์ฝั่งไคลเอนต์และซอฟต์แวร์แอปพลิเคชันที่ให้เข้าถึงบริการ</li>
+  <li><strong>Backend services : บริการส่วนหลัง</strong> — รวมเซิร์ฟเวอร์ ฐานข้อมูล ที่เก็บข้อมูล และแอปพลิเคชันที่อยู่บนเซิร์ฟเวอร์ (server-resident)</li>
+  <li><strong>Cloud architectures : สถาปัตยกรรมคลาวด์</strong> — แบ่งส่วน (segmented) เพื่อจำกัดการเข้าถึงข้อมูลส่วนตัว (private data) ได้</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Cloud Computing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทหนึ่งเช่า virtual machine เปล่าจากผู้ให้บริการ แล้วติดตั้ง OS ฐานข้อมูล และแอปเองทั้งหมด ตามตารางสไลด์ 12 ตรงกับรูปแบบใดมากที่สุด?",
+      "options": [
+        {
+          "t": "SaaS เพราะผู้ให้บริการจัดเกือบทุกชั้นตั้งแต่ Application ลงไปจนถึง Data Center เหลือแค่ Data ให้ผู้ใช้ดูแลเองเท่านั้น",
+          "why": "ผิด — SaaS คือผู้ให้บริการจัดเกือบทั้งหมด ตรงข้ามกับกรณีที่ผู้ใช้ติดตั้งเอง"
+        },
+        {
+          "t": "Colocation เพราะผู้ให้บริการจัดเฉพาะอาคาร Data Center ส่วนที่เหลือคุณเองทั้งหมด",
+          "why": "ผิด — ถ้าผู้ให้บริการจัดเครื่อง virtualization ให้แล้ว ก็เกินกว่า colocation"
+        },
+        {
+          "t": "IaaS เพราะผู้ให้บริการจัดตั้งแต่ Virtualization ลงไป ส่วน OS, Databases, Application, Data เป็นของผู้ใช้",
+          "why": "ถูก — ตรงกับคอลัมน์ IaaS ในสไลด์ 12"
+        },
+        {
+          "t": "PaaS เพราะผู้ให้บริการจัด OS และ Databases ให้พร้อมใช้ ผู้ใช้เขียนเฉพาะ Application",
+          "why": "ผิด — กรณีนี้ผู้ใช้ติดตั้ง OS และ Databases เอง จึงไม่ใช่ PaaS"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ภาพก้อนเมฆในสไลด์ 11 วาง Database และ Runtime ไว้ในชั้นใด?",
+      "options": [
+        {
+          "t": "Application ซึ่งมี Monitoring, Content, Collaboration, Communication, Finance",
+          "why": "ผิด — ชั้น Application มีห้ากล่องนั้นและไม่มี Database"
+        },
+        {
+          "t": "Platform ซึ่งมี Object Storage, Identity, Runtime, Queue, Database",
+          "why": "ถูก — ใต้หัว Platform ของภาพมีห้ากล่องนี้"
+        },
+        {
+          "t": "Infrastructure ซึ่งมี Compute, Block Storage, Network",
+          "why": "ผิด — ชั้น Infrastructure มีแค่สามกล่องนั้น"
+        },
+        {
+          "t": "นอกก้อนเมฆ ซึ่งมี Servers, Laptops, Desktops, Phones, Tablets",
+          "why": "ผิด — ห้าอย่างนั้นเป็นอุปกรณ์ที่เรียกใช้คลาวด์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ในตารางสไลด์ 13 คอลัมน์ IaaS ชั้นใดบ้างที่ผู้ใช้ต้องจัดการเอง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Virtualization",
+          "why": "ไม่ใช่ — ผู้ให้บริการจัดการใน IaaS"
+        },
+        {
+          "t": "Servers",
+          "why": "ไม่ใช่ — ผู้ให้บริการจัดการใน IaaS"
+        },
+        {
+          "t": "Runtime",
+          "why": "ถูก — ผู้ใช้จัดการเอง ผู้ให้บริการเริ่มดูแลที่ Virtualization"
+        },
+        {
+          "t": "Middleware",
+          "why": "ถูก — ผู้ใช้จัดการเอง"
+        },
+        {
+          "t": "Applications",
+          "why": "ถูก — ผู้ใช้จัดการเอง"
+        }
+      ],
+      "correct": [
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ในสไลด์ 14–15 Frontend services หมายถึงเซิร์ฟเวอร์ ฐานข้อมูล และที่เก็บข้อมูลของคลาวด์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ข้อความนี้คือ Backend services ไม่ใช่ Frontend"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — Frontend คืออุปกรณ์ไคลเอนต์และซอฟต์แวร์ที่ให้เข้าถึง ส่วนเซิร์ฟเวอร์/ฐานข้อมูลเป็น Backend"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s1-8">1.8 Software Product และหน้าคำถาม-คำตอบ (13-00 สไลด์ 16, 19)</h3>
+<p>Software Product ในสไลด์ 16 คือกลุ่มซอฟต์แวร์ที่ใช้ของร่วมกันเพื่อสร้างผลิตภัณฑ์หลายตัว สไลด์ให้ตัวอย่างแต่ละข้อไว้ในวงเล็บ:</p>
+<ul>
+  <li><strong>Share Features : แบ่งปันความสามารถ</strong> — เป็นชุดระบบที่ใช้ซอฟต์แวร์เป็นหลัก (software-intensive) ที่<u>แบ่งปันชุดความสามารถร่วมกัน</u>และตอบสนองความต้องการของตลาดเฉพาะกลุ่ม (ตัวอย่างในสไลด์: <em>Google Map</em>)</li>
+  <li><strong>Same Architectures : สถาปัตยกรรมเหมือนกัน</strong> — พัฒนาด้วย application และ data architecture เดียวกัน โดยใช้แกนกลางของส่วนประกอบซอฟต์แวร์ที่นำกลับมาใช้ซ้ำได้ (ตัวอย่าง: <em>AWS</em>)</li>
+  <li><strong>Shares Assets : แบ่งปันทรัพย์สิน</strong> — แบ่งปันทรัพย์สินร่วมกัน ได้แก่ requirements, architecture, design patterns, reusable components, test cases และ work products อื่นๆ (ตัวอย่าง: <em>GitHub</em>)</li>
+  <li><strong>Shares Across Product : แบ่งปันระหว่างผลิตภัณฑ์</strong> — ทำให้พัฒนาผลิตภัณฑ์ได้หลายตัวโดยอาศัยสิ่งที่ผลิตภัณฑ์ทั้งหมดมีร่วมกัน (commonality) ภายใน software product (ตัวอย่าง: <em>OpenSource</em>)</li>
+</ul>
+<p>สไลด์ 19 เป็นหน้า "คำถาม-คำตอบ" ที่มีภาพคนทำท่าสงสัยมีเครื่องหมายคำถาม ลูกศรชี้ไปยังคนที่มีหลอดไฟขึ้นเหนือหัว — ใช้เปิดช่วงถามตอบก่อนเข้าส่วนที่ 2</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนเครือร้านกาแฟสาขาหลายแห่งที่ใช้สูตร เครื่องชง และคู่มือเดียวกัน (shared assets) แต่ปรับเมนูตามย่านที่ตั้ง — เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Software Product",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมหนึ่งพัฒนาผลิตภัณฑ์หลายตัวพร้อมกันโดยแบ่งปัน requirements, architecture, design patterns, reusable components และ test cases ตามสไลด์ 16 ตรงกับข้อใด?",
+      "options": [
+        {
+          "t": "Share Features ซึ่งยกตัวอย่างว่าเป็น AWS",
+          "why": "ผิด — ตัวอย่างข้อ Share Features ในสไลด์คือ Google Map และ AWS อยู่ข้อ Same Architectures"
+        },
+        {
+          "t": "Same Architectures ซึ่งยกตัวอย่างว่าเป็น OpenSource",
+          "why": "ผิด — OpenSource เป็นตัวอย่างของ Shares Across Product"
+        },
+        {
+          "t": "Shares Across Product ซึ่งยกตัวอย่างว่าเป็น Google Map",
+          "why": "ผิด — Google Map คือตัวอย่างของ Share Features"
+        },
+        {
+          "t": "Shares Assets ซึ่งยกตัวอย่างว่าเป็น GitHub",
+          "why": "ถูก — รายการ assets ที่ระบุตรงกับข้อ Shares Assets"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 16 จับคู่ Shares Assets กับตัวอย่าง OpenSource และ Shares Across Product กับตัวอย่าง GitHub",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ในสไลด์ Shares Assets คู่กับ GitHub ส่วน Shares Across Product คู่กับ OpenSource"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — สไลด์ 16 ระบุ Shares Assets (GitHub) และ Shares Across Product (OpenSource) สลับกับที่ข้อความกล่าว"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปส่วนที่ 1 (13-00)</p>
+<ul>
+  <li>ซอฟต์แวร์ = โปรแกรม + ข้อมูล/โครงสร้างข้อมูล + เอกสาร ส่วนมากสร้างตามสั่ง และกราฟแสดงว่าเส้นจริงสูงขึ้นหลังแต่ละ change</li>
+  <li>Legacy ต้อง Adapted/Enhanced/Extended/Re-Architected; Web, Mobile, Cloud และ Software Product มีชุดคุณลักษณะของตัวเองตามสไลด์ 7–18</li>
+  <li>ภาพ Cloud ในสไลด์ 11–13 แสดงสามชั้น Application/Platform/Infrastructure และการแบ่งความรับผิดชอบ (ระวังป้าย FaaS ซ้ำในสไลด์ 13)</li>
+</ul>
+</div>
+<h2 id="s2"><span class="num">2.</span> ส่วนที่ 2 — 13-01 Software Engineering (วิศวกรรมซอฟต์แวร์)</h2>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>บอกนิยาม Software Engineering ทั้งแบบทั่วไปและแบบ IEEE และ 4 ความจริง (Realities) ที่สไลด์เน้น</li>
+  <li>อธิบายโครงสร้าง Layered Technology, Process Framework, Framework Activities และ Other Activities</li>
+  <li>ใช้ชุดคำถามของ Essence of Practice (4 ขั้น) และจำ 7 General Principles กับ Software Myths ได้</li>
+</ul>
+</div>
+<p>ส่วนที่สองมาจากไฟล์ <strong>13-01 Software Engineering</strong> (21 สไลด์ ลงวันที่ 1 ตุลาคม 2569) สไลด์ 1 เป็นหน้าปก (ชื่อ Software Engineering [Software Engineering] พร้อมชื่อผู้สอนและต้นสังกัดแบบเดียวกับส่วนที่ 1) เนื้อหาเริ่มที่สไลด์ 2</p>
+<h3 id="s2-1">2.1 Realities และนิยามของ Software Engineering (13-01 สไลด์ 1–3)</h3>
+<p>ก่อนให้นิยาม สไลด์ 2 เริ่มด้วย "ความจริง" สี่ข้อที่ทุกโปรเจกต์ต้องยอมรับ แล้วจึงให้คำจำกัดความ</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>การสร้างซอฟต์แวร์แบบมีวิศวกรรมก็เหมือนสร้างสะพาน: ต้องเข้าใจโจทย์ก่อน (ข้ามแม่น้ำตรงไหน) ออกแบบ ก่อสร้างให้ได้มาตรฐาน และมีแผนบำรุงรักษาหลังเปิดใช้ — เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์</p>
+</div>
+<p><strong>Realities (สไลด์ 2)</strong> — ความจริงที่ต้องยอมรับ 4 ข้อ:</p>
+<ul>
+  <li><strong>Understand the Problem</strong> — ควรเข้าใจปัญหาก่อนที่จะมีการพัฒนาซอฟต์แวร์</li>
+  <li><strong>Design</strong> — การออกแบบเป็นกิจกรรมหลักที่สำคัญ</li>
+  <li><strong>Quality</strong> — ซอฟต์แวร์ต้องมีคุณภาพสูงและต้องยอมรับได้</li>
+  <li><strong>Maintainable</strong> — ซอฟต์แวร์ต้องสามารถดูแลบำรุงรักษาได้</li>
+</ul>
+<p><strong>นิยามที่ 1 (สไลด์ 2)</strong> — ฉบับภาษาอังกฤษบอกว่า <em>The establishment and use of engineering principles in order to obtain economically software that is reliable and works efficiently on real world.</em> ซึ่งสไลด์แปลไทยเป็นว่า:</p>
+<p>คือการพัฒนาซอฟต์แวร์โดยใช้<u>หลักการทางวิศวกรรม</u> เพื่อให้ได้ซอฟต์แวร์ที่<strong>ประหยัด (เหมาะสม)</strong> <strong>เชื่อถือได้</strong> และทำงานได้<strong>อย่างมีประสิทธิภาพ</strong> ในโลกแห่งความเป็นจริง</p>
+<p><strong>นิยามที่ 2 — The IEEE definition (สไลด์ 3)</strong> — <em>The application of a systematic, disciplined, quantifiable approach to the development, operation, and maintenance of software; that is, the application of engineering to software.</em> ฉบับไทยของสไลด์:</p>
+<ul>
+  <li>การประยุกต์ใช้แนวทาง<strong>การพัฒนาซอฟต์แวร์</strong>ที่เป็น<u>ระบบ มีระเบียบวินัย และวัดผลได้</u> (systematic, disciplined, quantifiable) ในการ<strong>พัฒนา การดำเนินงาน และการบำรุงรักษา</strong>ซอฟต์แวร์</li>
+  <li>ต้องสามารถวัดผลได้ — นั่นคือการนำหลักวิศวกรรมมาประยุกต์ใช้กับการพัฒนาซอฟต์แวร์</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบสองนิยาม (นอกสไลด์)</p>
+<p>นิยามทั่วไป (สไลด์ 2) เน้นผลลัพธ์: ประหยัด เชื่อถือได้ มีประสิทธิภาพ ส่วนนิยาม IEEE (สไลด์ 3) เน้นวิธีทำ: เป็นระบบ มีวินัย วัดผลได้ และครอบคลุมสามช่วง — ทั้งสองไม่ขัดกัน แค่เลือกมองคนละมุม</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Realities และนิยาม",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผู้จัดการเสนอให้ข้ามการออกแบบแล้วเริ่มเขียนโค้ดทันทีเพื่อประหยัดเวลา ความจริง (Realities) ข้อใดในสไลด์ 2 ขัดกับข้อเสนอนี้โดยตรง?",
+      "options": [
+        {
+          "t": "Maintainable — ซอฟต์แวร์ต้องดูแลบำรุงรักษาได้",
+          "why": "ผิด — ข้อนี้เกี่ยวกับการดูแลหลังส่งมอบ ไม่ได้พูดเรื่องข้ามขั้นออกแบบ"
+        },
+        {
+          "t": "Quality — ซอฟต์แวร์ต้องมีคุณภาพสูง",
+          "why": "ผิด — คุณภาพเกี่ยวข้อง แต่ข้อที่พูดถึงบทบาทของการออกแบบโดยตรงคือ Design"
+        },
+        {
+          "t": "Design — การออกแบบเป็นกิจกรรมหลักที่สำคัญ",
+          "why": "ถูก — สไลด์ 2 ระบุว่าการออกแบบคือกิจกรรมหลักที่สำคัญ จึงไม่ควรข้าม"
+        },
+        {
+          "t": "Understand the Problem — ควรเข้าใจปัญหาก่อนพัฒนา",
+          "why": "ผิด — ข้อนี้เกี่ยวกับการเข้าใจปัญหาก่อนลงมือ ไม่ใช่การออกแบบ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "นิยามของ IEEE ในสไลด์ 3 ครอบคลุมเฉพาะการพัฒนาและการดำเนินงาน ไม่รวมการบำรุงรักษาซอฟต์แวร์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — นิยามในสไลด์ 3 ระบุสามช่วง รวมการบำรุงรักษา"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — สไลด์ 3 ระบุ development, operation และ maintenance"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ตามนิยามทั่วไปในสไลด์ 2 ซอฟต์แวร์ที่ได้จากการใช้หลักวิศวกรรมควรมีคุณสมบัติใดบ้าง (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ใช้ต้นทุนต่ำกว่าซอฟต์แวร์ทั่วไป",
+          "why": "ไม่ใช่ — ไม่อยู่ในนิยามของสไลด์ 2"
+        },
+        {
+          "t": "ประหยัด/เหมาะสม",
+          "why": "ถูก — สไลด์ใช้คำนี้เป็นข้อแรก"
+        },
+        {
+          "t": "ไม่ต้องบำรุงรักษาอีกหลังส่งมอบ",
+          "why": "ไม่ใช่ — ขัดกับ Reality ข้อ Maintainable ที่ต้องบำรุงรักษาได้"
+        },
+        {
+          "t": "เชื่อถือได้",
+          "why": "ถูก — อยู่ในนิยามของสไลด์ 2"
+        }
+      ],
+      "correct": [
+        1,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-2">2.2 A Layered Technology — 4 ชั้นของวิศวกรรมซอฟต์แวร์ (13-01 สไลด์ 4)</h3>
+<p>สไลด์ 4 วาดวิศวกรรมซอฟต์แวร์เป็นชั้นซ้อนกันเหมือนเค้ก เรียงจากฐานขึ้นไปยอด:</p>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 600 305" width="600" role="img" aria-labelledby="t-layers">
+<title id="t-layers">A Layered Technology: Quality focus, Process Model, Methods, Tools ซ้อนเป็นชั้น</title>
+<g font-family="inherit"><ellipse cx="300" cy="200" rx="262" ry="56" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.6"/><ellipse cx="300" cy="165" rx="205" ry="48" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.6"/><ellipse cx="300" cy="130" rx="150" ry="40" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.6"/><ellipse cx="300" cy="98" rx="108" ry="32" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.6"/><text x="300" y="104" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Tools : เครื่องมือ</text><text x="300" y="156" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Methods : วิธีการ</text><text x="300" y="196" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Process Model : แบบกระบวนการ</text><text x="300" y="238" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">a “Quality” focus : คุณภาพ</text><text x="300" y="290" text-anchor="middle" font-size="18" fill="var(--fg)" font-weight="bold" font-style="italic">Software Engineering</text></g>
+</svg>
+<figcaption>
+ภาพ 2.2 วาดใหม่จากสไลด์ 4 (01-4) ซ้อนจากล่างขึ้นบน: a “Quality” focus, Process Model, Methods, Tools ใต้ป้าย Software Engineering
+</figcaption>
+</figure>
+<ul>
+  <li><strong>a "Quality" focus : คุณภาพ</strong> — ชั้นฐานล่างสุด</li>
+  <li><strong>Process Model : แบบกระบวนการ</strong> — ชั้นที่สองจากล่าง</li>
+  <li><strong>Methods : วิธีการ</strong> — ชั้นที่สาม</li>
+  <li><strong>Tools : เครื่องมือ</strong> — ชั้นบนสุด</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตีความภาพ (นอกสไลด์)</p>
+<p>การที่ Quality อยู่ฐานชวนให้ตีความว่าเป็นรากที่ทุกชั้นข้างบนต้องยึดไว้ — สไลด์ไม่ได้อธิบายความหมายของลำดับชั้นเป็นข้อความ จึงเป็นการอ่านภาพของเราเอง ไม่ใช่คำของผู้สอน</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Layered Technology",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามภาพสไลด์ 4 ชั้นใดอยู่ฐานล่างสุดของ Layered Technology?",
+      "options": [
+        {
+          "t": "Tools (เครื่องมือ) เพราะเครื่องมือเป็นรากฐานให้ชั้นอื่นทำงานได้ในโครงการ",
+          "why": "ผิด — Tools อยู่บนสุดของภาพ"
+        },
+        {
+          "t": "a \"Quality\" focus (คุณภาพ) ซึ่งเป็นวงกว้างที่สุดในภาพ",
+          "why": "ถูก — ในภาพ ชั้น Quality focus เป็นวงกว้างที่สุดอยู่ล่างสุด"
+        },
+        {
+          "t": "Process Model (แบบกระบวนการ) เพราะกระบวนการต้องมาก่อนคุณภาพในโครงการส่วนใหญ่",
+          "why": "ผิด — Process Model อยู่เหนือ Quality focus"
+        },
+        {
+          "t": "Methods (วิธีการ) เพราะวิธีการกำหนดว่าจะใช้เครื่องมืออะไรได้บ้างในแต่ละงาน",
+          "why": "ผิด — Methods อยู่ชั้นที่สามจากล่าง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ภาพสไลด์ 4 เรียงชั้นจากล่างขึ้นบนเป็น Tools, Methods, Process Model, Quality focus",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ลำดับนี้กลับด้าน — Tools อยู่บนสุด"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — ในภาพ Quality focus อยู่ล่างสุดและ Tools อยู่บนสุด"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-3">2.3 Process Framework และ Framework Activities (13-01 สไลด์ 5–6)</h3>
+<p>ชั้น "Process Model" ในภาพก่อนหน้า ถูกขยายต่อในสไลด์ 5 ว่า process framework ประกอบด้วยอะไร และสไลด์ 6 ไล่ "กิจกรรมหลัก" ให้ดู</p>
+<p><strong>A Process Framework (สไลด์ 5)</strong></p>
+<ul>
+  <li><strong>Framework activities</strong> (กิจกรรมหลัก) — ประกอบด้วย work tasks, work products, milestones &amp; deliverables และ QA checkpoints</li>
+  <li><strong>Other Activities</strong> (กิจกรรมอื่นๆ) — ดูหัวข้อ 2.4</li>
+</ul>
+<p><strong>Framework Activities (สไลด์ 6)</strong> — 6 กิจกรรมหลัก บางกิจกรรมมีกิจกรรมย่อย:</p>
+<ul>
+  <li><strong>Communication</strong></li>
+  <li><strong>Planning</strong></li>
+  <li><strong>Modeling</strong> — Gathering Requirement/Problem (เก็บความต้องการ/ปัญหาที่ต้องการแก้ไข), Analysis of Requirements (วิเคราะห์ความต้องการ/การแก้ไขปัญหา), Design (ออกแบบระบบ)</li>
+  <li><strong>Construction</strong> — Code Generation (เขียนโปรแกรม), Testing (ทดสอบ)</li>
+  <li><strong>Deployment</strong> : การนำไปใช้งาน</li>
+  <li><strong>Maintenance</strong> : การซ่อม การบำรุงรักษา</li>
+</ul>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 720 190" width="720" role="img" aria-labelledby="t-fw">
+<title id="t-fw">ลำดับ framework activities 6 อย่างตามสไลด์ 6</title>
+<g font-family="inherit"><rect x="6" y="10" width="108" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.3" rx="6"/><text x="60" y="33.1" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Communication</text><line x1="114" y1="29" x2="124" y2="29" stroke="var(--fg)" stroke-width="1.5"/><path d="M119 24 L124 29 L119 34" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="124" y="10" width="108" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.3" rx="6"/><text x="178" y="33.1" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Planning</text><line x1="232" y1="29" x2="242" y2="29" stroke="var(--fg)" stroke-width="1.5"/><path d="M237 24 L242 29 L237 34" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="242" y="10" width="108" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.3" rx="6"/><text x="296" y="33.1" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Modeling</text><line x1="350" y1="29" x2="360" y2="29" stroke="var(--fg)" stroke-width="1.5"/><path d="M355 24 L360 29 L355 34" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="246" y="62" width="100" height="38" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.3" rx="6" stroke-dasharray="3 3"/><text x="296" y="78" text-anchor="middle" font-size="10.5" fill="var(--fg)">เก็บความต้องการ</text><text x="296" y="91" text-anchor="middle" font-size="10.5" fill="var(--fg)">/ปัญหา</text><rect x="246" y="106" width="100" height="38" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.3" rx="6" stroke-dasharray="3 3"/><text x="296" y="122" text-anchor="middle" font-size="10.5" fill="var(--fg)">วิเคราะห์</text><text x="296" y="135" text-anchor="middle" font-size="10.5" fill="var(--fg)">ความต้องการ</text><rect x="246" y="150" width="100" height="38" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.3" rx="6" stroke-dasharray="3 3"/><text x="296" y="173" text-anchor="middle" font-size="10.5" fill="var(--fg)">ออกแบบระบบ</text><rect x="360" y="10" width="108" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.3" rx="6"/><text x="414" y="33.1" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Construction</text><line x1="468" y1="29" x2="478" y2="29" stroke="var(--fg)" stroke-width="1.5"/><path d="M473 24 L478 29 L473 34" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="364" y="62" width="100" height="38" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.3" rx="6" stroke-dasharray="3 3"/><text x="414" y="85" text-anchor="middle" font-size="10.5" fill="var(--fg)">เขียนโปรแกรม</text><rect x="364" y="106" width="100" height="38" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.3" rx="6" stroke-dasharray="3 3"/><text x="414" y="129" text-anchor="middle" font-size="10.5" fill="var(--fg)">ทดสอบ</text><rect x="478" y="10" width="108" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.3" rx="6"/><text x="532" y="33.1" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Deployment</text><line x1="586" y1="29" x2="596" y2="29" stroke="var(--fg)" stroke-width="1.5"/><path d="M591 24 L596 29 L591 34" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="596" y="10" width="108" height="38" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.3" rx="6"/><text x="650" y="33.1" text-anchor="middle" font-size="11.5" fill="var(--fg)" font-weight="bold">Maintenance</text></g>
+</svg>
+<figcaption>
+ภาพเสริม (นอกสไลด์): เรียง framework activities 6 อย่างตามลำดับที่สไลด์ 6 ไล่ไว้ พร้อมกิจกรรมย่อยใต้ Modeling และ Construction — ลูกศรแค่บอกลำดับการไล่ในสไลด์ ไม่ได้บอกว่าต้องทำเส้นเดียวไม่ย้อนกลับ
+</figcaption>
+</figure>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนทำงานกลุ่ม: คุยกับอาจารย์/ลูกค้า (Communication) → วางแผนแบ่งงาน (Planning) → ร่างโครงงานและแบบ (Modeling) → ลงมือทำและทดสอบ (Construction) → ส่งมอบ (Deployment) → ตามแก้ตามคำติชม (Maintenance) — เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Process Framework",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้าทีมกำลัง \"เก็บความต้องการ วิเคราะห์ และออกแบบระบบ\" ตามสไลด์ 6 ทีมอยู่ใน framework activity ใด?",
+      "options": [
+        {
+          "t": "Modeling ซึ่งมีกิจกรรมย่อย Gathering Requirement, Analysis of Requirements และ Design",
+          "why": "ถูก — สไลด์ 6 ระบุสามกิจกรรมย่อยนี้ใต้ Modeling"
+        },
+        {
+          "t": "Construction ซึ่งมีกิจกรรมย่อยเพียง Code Generation (เขียนโปรแกรม) และ Testing (ทดสอบ) เท่านั้นตามที่สไลด์ 6 ระบุ",
+          "why": "ผิด — Construction มีแค่เขียนโค้ดกับทดสอบ"
+        },
+        {
+          "t": "Communication ซึ่งครอบคลุมการเก็บความต้องการและการออกแบบระบบทั้งหมดไว้ด้วยกัน",
+          "why": "ผิด — สไลด์ 6 วางสามกิจกรรมนี้ใต้ Modeling ไม่ใช่ Communication"
+        },
+        {
+          "t": "Deployment ซึ่งหมายถึงการนำระบบไปใช้งานและวางแผนการติดตั้งในสภาพจริง",
+          "why": "ผิด — Deployment คือการนำไปใช้งาน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดถูกจัดไว้ใต้ Framework activities ในสไลด์ 5 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "work tasks",
+          "why": "ถูก — ระบุไว้ใต้ Framework activities"
+        },
+        {
+          "t": "milestones & deliverables",
+          "why": "ถูก — ระบุไว้ใต้ Framework activities"
+        },
+        {
+          "t": "QA checkpoints",
+          "why": "ถูก — ระบุไว้ใต้ Framework activities"
+        },
+        {
+          "t": "work products",
+          "why": "ถูก — ระบุไว้ใต้ Framework activities"
+        },
+        {
+          "t": "Software Configuration Management",
+          "why": "ไม่ใช่ — เป็นของ Other Activities (สไลด์ 8)"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปหัวข้อ 2.1–2.3</p>
+<ul>
+  <li>Realities 4 ข้อ + นิยามทั่วไป (ประหยัด เชื่อถือได้ มีประสิทธิภาพ) + นิยาม IEEE (systematic, disciplined, quantifiable)</li>
+  <li>Layered Technology 4 ชั้น: Quality focus → Process Model → Methods → Tools</li>
+  <li>Framework activities 6 อย่าง: Communication, Planning, Modeling, Construction, Deployment, Maintenance</li>
+</ul>
+</div>
+<h3 id="s2-4">2.4 Other Activities — กิจกรรมอื่นๆ (13-01 สไลด์ 7–9)</h3>
+<p>นอกจากกิจกรรมหลัก 6 อย่างแล้ว สไลด์ 7–8 ลิสต์ "กิจกรรมอื่นๆ" ที่ต้องทำคู่กันไปอีก 8 อย่าง บางข้อมีรูปประกอบ</p>
+<p><strong>สไลด์ 7</strong> — 5 กิจกรรม พร้อมรูปประกอบสามใบ:</p>
+<ul>
+  <li><strong>Software Project Management, Tracking and Control</strong> — การบริหารจัดการโครงการด้านพัฒนาซอฟต์แวร์</li>
+  <li><strong>Risk Assessment/Management</strong> — การประเมินความเสี่ยง บริหารจัดการความเสี่ยง การลดความเสี่ยง และควบคุมความเสี่ยง</li>
+  <li><strong>Software Quality Assurance</strong> — การควบคุมคุณภาพซอฟต์แวร์</li>
+  <li><strong>Technical Reviews</strong> — ทบทวนด้านเทคนิค</li>
+  <li><strong>Measurement</strong> — การวัดผลการดำเนินการ</li>
+</ul>
+<p>รูปประกอบสไลด์ 7 แสดงรายละเอียดของสามกิจกรรมแรก ดูทีละใบ ภาพแรกคือขั้นตอนของการบริหารโครงการ:</p>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 650 210" width="650" role="img" aria-labelledby="t-pm">
+<title id="t-pm">Project Management Process Phases: 6 phases ตั้งแต่ Initiation ถึง Closing &amp; Follow-up</title>
+<g font-family="inherit"><text x="325" y="22" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Project Management Process Phases</text><line x1="70" y1="84" x2="170" y2="134" stroke="var(--fg-soft)" stroke-width="3"/><line x1="170" y1="134" x2="270" y2="84" stroke="var(--fg-soft)" stroke-width="3"/><line x1="270" y1="84" x2="370" y2="134" stroke="var(--fg-soft)" stroke-width="3"/><line x1="370" y1="134" x2="470" y2="84" stroke="var(--fg-soft)" stroke-width="3"/><line x1="470" y1="84" x2="570" y2="134" stroke="var(--fg-soft)" stroke-width="3"/><circle cx="70" cy="84" r="27" fill="var(--extra-bg)" stroke="var(--fg)" stroke-width="2"/><text x="70" y="81" text-anchor="middle" font-size="10.5" fill="var(--fg)">Phase</text><text x="70" y="98" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">1</text><text x="70" y="50" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Initiation Phase</text><circle cx="170" cy="134" r="27" fill="var(--bad-bg)" stroke="var(--fg)" stroke-width="2"/><text x="170" y="131" text-anchor="middle" font-size="10.5" fill="var(--fg)">Phase</text><text x="170" y="148" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">2</text><text x="170" y="180" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Definition Phase</text><circle cx="270" cy="84" r="27" fill="var(--warn-bg)" stroke="var(--fg)" stroke-width="2"/><text x="270" y="81" text-anchor="middle" font-size="10.5" fill="var(--fg)">Phase</text><text x="270" y="98" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">3</text><text x="270" y="50" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Designing Phase</text><circle cx="370" cy="134" r="27" fill="var(--ok-bg)" stroke="var(--fg)" stroke-width="2"/><text x="370" y="131" text-anchor="middle" font-size="10.5" fill="var(--fg)">Phase</text><text x="370" y="148" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">4</text><text x="370" y="180" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Development Phase</text><circle cx="470" cy="84" r="27" fill="var(--info-bg)" stroke="var(--fg)" stroke-width="2"/><text x="470" y="81" text-anchor="middle" font-size="10.5" fill="var(--fg)">Phase</text><text x="470" y="98" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">5</text><text x="470" y="50" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Implementation Phase</text><circle cx="570" cy="134" r="27" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="2"/><text x="570" y="131" text-anchor="middle" font-size="10.5" fill="var(--fg)">Phase</text><text x="570" y="148" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">6</text><text x="570" y="180" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Closing &amp; Follow-up</text><text x="570" y="193" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Phase</text></g>
+</svg>
+<figcaption>
+ภาพ 2.4-ก วาดใหม่จากรูปบนขวาของสไลด์ 7 (01-7) "Project Management Process Phases" 6 phase: 1 Initiation, 2 Definition, 3 Designing, 4 Development, 5 Implementation, 6 Closing & Follow-up
+</figcaption>
+</figure>
+<p>ภาพที่สองคือกระบวนการบริหารความเสี่ยง 5 ขั้นเป็นวงแหวน:</p>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 600 372" width="600" role="img" aria-labelledby="t-risk">
+<title id="t-risk">Five Step of Risk Management Process: ลูกศร 5 ชิ้นไหลทวนเข็มนาฬิกา Identify, Analysing, Evaluating, Treating, Monitoring &amp; Reviewing</title>
+<g font-family="inherit"><text x="300" y="22" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Five Step of Risk Management Process</text><path d="M296.1 78.1 A112 112 0 0 0 200.2 139.2 L215.6 169 L244.8 161.9 A62 62 0 0 1 297.8 128 L284.9 104.3 Z" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="2" stroke-linejoin="round"/><line x1="248.9" y1="119.6" x2="150" y2="62" stroke="var(--fg)" stroke-width="1"/><circle cx="248.9" cy="119.6" r="3" fill="var(--fg)"/><text x="140" y="58" text-anchor="end" font-size="12" fill="var(--fg)" font-weight="bold">Identify</text><text x="140" y="72" text-anchor="end" font-size="12" fill="var(--fg)" font-weight="bold">potential risks</text><path d="M405.2 151.7 A112 112 0 0 0 317.5 79.4 L293.9 103.2 L309.7 128.8 A62 62 0 0 1 358.3 168.8 L376.8 149.2 Z" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2" stroke-linejoin="round"/><line x1="351.1" y1="119.6" x2="450" y2="62" stroke="var(--fg)" stroke-width="1"/><circle cx="351.1" cy="119.6" r="3" fill="var(--fg)"/><text x="458" y="58" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">Monitoring &amp;</text><text x="458" y="72" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">Reviewing the Risk</text><path d="M369 278.3 A112 112 0 0 0 410.6 172.5 L380.7 157.4 L361.2 180.3 A62 62 0 0 1 338.2 238.9 L362.6 250.4 Z" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="2" stroke-linejoin="round"/><line x1="382.7" y1="216.9" x2="450" y2="205" stroke="var(--fg)" stroke-width="1"/><circle cx="382.7" cy="216.9" r="3" fill="var(--fg)"/><text x="458" y="208" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">Treating</text><text x="458" y="222" text-anchor="start" font-size="12" fill="var(--fg)" font-weight="bold">the Risk</text><path d="M237.4 282.9 A112 112 0 0 0 350.8 289.8 L355.9 256.6 L328.1 245.2 A62 62 0 0 1 265.3 241.4 L261.9 268.2 Z" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2" stroke-linejoin="round"/><line x1="300" y1="277" x2="240" y2="320" stroke="var(--fg)" stroke-width="1"/><circle cx="300" cy="277" r="3" fill="var(--fg)"/><text x="232" y="336" text-anchor="end" font-size="12" fill="var(--fg)" font-weight="bold">Evaluating</text><text x="232" y="350" text-anchor="end" font-size="12" fill="var(--fg)" font-weight="bold">the Risk</text><path d="M192.3 159.1 A112 112 0 0 0 220.8 269.2 L253.9 263.8 L256.2 233.8 A62 62 0 0 1 240.4 172.9 L213.8 177.9 Z" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="2" stroke-linejoin="round"/><line x1="217.3" y1="216.9" x2="150" y2="190" stroke="var(--fg)" stroke-width="1"/><circle cx="217.3" cy="216.9" r="3" fill="var(--fg)"/><text x="142" y="188" text-anchor="end" font-size="12" fill="var(--fg)" font-weight="bold">Analysing</text><text x="142" y="202" text-anchor="end" font-size="12" fill="var(--fg)" font-weight="bold">the Risk</text><text x="300" y="178" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Risk</text><text x="300" y="195" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Management</text><text x="300" y="212" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Process</text></g>
+</svg>
+<figcaption>
+ภาพ 2.4-ข วาดใหม่จากรูปกลางขวาของสไลด์ 7 (01-7) "Five Step of Risk Management Process": แต่ละส่วนของวงแหวนเป็นลูกศรหัวแหลมไหลทวนเข็มนาฬิกา ไล่ตามลูกศร — Identify potential risks (บนซ้าย) → Analysing the Risk (ซ้าย) → Evaluating the Risk (ล่าง) → Treating the Risk (ขวา) → Monitoring & Reviewing the Risk (บนขวา) แล้ววนกลับ (ต้นฉบับไม่ได้ใส่เลขกำกับ)
+</figcaption>
+</figure>
+<p>ลำดับตามลูกศร (ทวนเข็มนาฬิกา): <strong>Identify potential risks → Analysing the Risk → Evaluating the Risk → Treating the Risk → Monitoring &amp; Reviewing the Risk</strong> แล้ววนกลับ — สไลด์ไม่ได้ใส่เลขกำกับ ลำดับนี้อ่านจากทิศหัวลูกศรในภาพ</p>
+<p>ภาพที่สามอยู่ข้างข้อ Technical Reviews/Measurement คือหัวข้อการทดสอบเพื่อประกันคุณภาพ 6 ด้าน:</p>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 660 175" width="660" role="img" aria-labelledby="t-qa">
+<title id="t-qa">Software Quality Assurance: 6 หัวข้อการทดสอบ 01 ถึง 06 เชื่อมด้วยลูกศร</title>
+<g font-family="inherit"><defs><marker id="ar13q" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="var(--fg)" stroke-width="1.5"/></marker></defs><text x="330" y="24" text-anchor="middle" font-size="15" fill="var(--fg)" font-weight="bold">SOFTWARE QUALITY ASSURANCE</text><path d="M93 100 L134 86" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#ar13q)"/><path d="M201 86 L242 100" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#ar13q)"/><path d="M309 100 L350 86" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#ar13q)"/><path d="M417 86 L458 100" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#ar13q)"/><path d="M525 100 L566 86" fill="none" stroke="var(--fg)" stroke-width="2" marker-end="url(#ar13q)"/><circle cx="60" cy="100" r="30" fill="var(--warn-bg)" stroke="var(--fg)" stroke-width="2"/><text x="60" y="106" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">01</text><text x="60" y="150" text-anchor="middle" font-size="11" fill="var(--fg)">User Experience</text><text x="60" y="164" text-anchor="middle" font-size="11" fill="var(--fg)">Testing</text><circle cx="168" cy="86" r="30" fill="var(--bad-bg)" stroke="var(--fg)" stroke-width="2"/><text x="168" y="92" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">02</text><text x="168" y="150" text-anchor="middle" font-size="11" fill="var(--fg)">Functionality</text><text x="168" y="164" text-anchor="middle" font-size="11" fill="var(--fg)">Testing</text><circle cx="276" cy="100" r="30" fill="var(--extra-bg)" stroke="var(--fg)" stroke-width="2"/><text x="276" y="106" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">03</text><text x="276" y="150" text-anchor="middle" font-size="11" fill="var(--fg)">Performance</text><text x="276" y="164" text-anchor="middle" font-size="11" fill="var(--fg)">Testing</text><circle cx="384" cy="86" r="30" fill="var(--info-bg)" stroke="var(--fg)" stroke-width="2"/><text x="384" y="92" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">04</text><text x="384" y="150" text-anchor="middle" font-size="11" fill="var(--fg)">Compatibility</text><text x="384" y="164" text-anchor="middle" font-size="11" fill="var(--fg)">Testing</text><circle cx="492" cy="100" r="30" fill="var(--info-bg)" stroke="var(--fg)" stroke-width="2"/><text x="492" y="106" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">05</text><text x="492" y="150" text-anchor="middle" font-size="11" fill="var(--fg)">Test</text><text x="492" y="164" text-anchor="middle" font-size="11" fill="var(--fg)">Management</text><circle cx="600" cy="86" r="30" fill="var(--ok-bg)" stroke="var(--fg)" stroke-width="2"/><text x="600" y="92" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">06</text><text x="600" y="150" text-anchor="middle" font-size="11" fill="var(--fg)">Security</text><text x="600" y="164" text-anchor="middle" font-size="11" fill="var(--fg)">Testing</text></g>
+</svg>
+<figcaption>
+ภาพ 2.4-ค วาดใหม่จากรูปล่างกลางของสไลด์ 7 (01-7) "Software Quality Assurance" 6 หัวข้อเชื่อมด้วยลูกศร 01 → 06: 01 User Experience Testing, 02 Functionality Testing, 03 Performance Testing, 04 Compatibility Testing, 05 Test Management, 06 Security Testing (ไอคอนในวงกลมต้นฉบับแทนด้วยตัวเลข ลูกศรโค้งของต้นฉบับวาดเป็นเส้นตรงสั้น)
+</figcaption>
+</figure>
+<p><strong>สไลด์ 8 (หัวสไลด์ "กิจกรรมอื่นๆ")</strong> — อีก 3 กิจกรรม:</p>
+<ul>
+  <li><strong>Software Configuration Management</strong> — สร้างและรักษาความสอดคล้องของประสิทธิภาพการทำงานและคุณลักษณะของผลิตภัณฑ์</li>
+  <li><strong>Reusability Management</strong> — การนำกลับมาใช้ใหม่</li>
+  <li><strong>Work Product Preparation and Production</strong> — การเตรียมผลิตภัณฑ์และผลิตผลิตภัณฑ์</li>
+</ul>
+<p>สไลด์ 8 มีรูปอีกสองใบเกี่ยวกับ Software Configuration Management (SCM) — ซ้ายล่างเป็นต้นไม้แยก 6 ส่วน:</p>
+<figure>
+<div class="tablewrap">
+<svg style="margin:0 auto" viewBox="0 0 720 226" width="720" role="img" aria-labelledby="t-scmtree">
+<title id="t-scmtree">Software Configuration Management แยกเป็น 6 ส่วน</title>
+<g font-family="inherit"><rect x="210" y="8" width="300" height="34" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.5"/><text x="360" y="30" text-anchor="middle" font-size="13" fill="var(--fg)" font-weight="bold">Software Configuration Management</text><line x1="360" y1="42" x2="360" y2="62" stroke="var(--fg)" stroke-width="1.4"/><line x1="66" y1="62" x2="654" y2="62" stroke="var(--fg)" stroke-width="1.4"/><line x1="66" y1="62" x2="66" y2="92" stroke="var(--fg)" stroke-width="1.4"/><circle cx="66" cy="142" r="50" fill="var(--warn-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="66" y="131" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Management</text><text x="66" y="145" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">of the SCM</text><text x="66" y="159" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Process</text><text x="66" y="214" text-anchor="middle" font-size="22" fill="var(--fg)" font-weight="bold">1</text><line x1="183.6" y1="62" x2="183.6" y2="92" stroke="var(--fg)" stroke-width="1.4"/><circle cx="183.6" cy="142" r="50" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.6"/><text x="183.6" y="131" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Software</text><text x="183.6" y="145" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Configuration</text><text x="183.6" y="159" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Identification</text><text x="183.6" y="214" text-anchor="middle" font-size="22" fill="var(--fg)" font-weight="bold">2</text><line x1="301.2" y1="62" x2="301.2" y2="92" stroke="var(--fg)" stroke-width="1.4"/><circle cx="301.2" cy="142" r="50" fill="var(--bad-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="301.2" y="131" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Software</text><text x="301.2" y="145" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Configuration</text><text x="301.2" y="159" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Control</text><text x="301.2" y="214" text-anchor="middle" font-size="22" fill="var(--fg)" font-weight="bold">3</text><line x1="418.8" y1="62" x2="418.8" y2="92" stroke="var(--fg)" stroke-width="1.4"/><circle cx="418.8" cy="142" r="50" fill="var(--info-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="418.8" y="124" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Software</text><text x="418.8" y="138" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Configuration</text><text x="418.8" y="152" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Status</text><text x="418.8" y="166" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Accounting</text><text x="418.8" y="214" text-anchor="middle" font-size="22" fill="var(--fg)" font-weight="bold">4</text><line x1="536.4" y1="62" x2="536.4" y2="92" stroke="var(--fg)" stroke-width="1.4"/><circle cx="536.4" cy="142" r="50" fill="var(--warn-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="536.4" y="131" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Software</text><text x="536.4" y="145" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Configuration</text><text x="536.4" y="159" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Auditing</text><text x="536.4" y="214" text-anchor="middle" font-size="22" fill="var(--fg)" font-weight="bold">5</text><line x1="654" y1="62" x2="654" y2="92" stroke="var(--fg)" stroke-width="1.4"/><circle cx="654" cy="142" r="50" fill="var(--bg-soft)" stroke="var(--fg)" stroke-width="1.6"/><text x="654" y="124" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Software</text><text x="654" y="138" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Release</text><text x="654" y="152" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">Management</text><text x="654" y="166" text-anchor="middle" font-size="10.5" fill="var(--fg)" font-weight="bold">and Delivery</text><text x="654" y="214" text-anchor="middle" font-size="22" fill="var(--fg)" font-weight="bold">6</text></g>
+</svg>
+</div>
+<figcaption>
+ภาพ 2.4-ง วาดใหม่จากรูปซ้ายล่างของสไลด์ 8 (01-8): Software Configuration Management แตกเป็น 6 ส่วน — 1 Management of the SCM Process, 2 Software Configuration Identification, 3 Software Configuration Control, 4 Software Configuration Status Accounting, 5 Software Configuration Auditing, 6 Software Release Management and Delivery
+</figcaption>
+</figure>
+<p>ขวาเป็นวงล้อ 12 ขั้นรอบวงกลมกลาง ซึ่งสไลด์ 9 (หัวสไลด์ "กิจกรรมอื่นๆ") ขยายภาพเดียวกันเต็มหน้า:</p>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 600 540" width="600" role="img" aria-labelledby="t-scmring">
+<title id="t-scmring">Software Configuration Management อยู่กลางวงที่มี 12 ขั้นไล่ตามเข็มนาฬิกาตั้งแต่ Initiation ถึง Support</title>
+<g font-family="inherit"><defs><marker id="ar13" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto"><path d="M1 1 L11 6 L1 11" fill="none" stroke="var(--fg)" stroke-width="1.5"/></marker></defs><circle cx="300" cy="270" r="215" fill="none" stroke="var(--fg-soft)" stroke-width="2" stroke-dasharray="3 5"/><ellipse cx="300" cy="270" rx="105" ry="52" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.6"/><text x="300" y="262" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Software</text><text x="300" y="279" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Configuration</text><text x="300" y="296" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Management</text><ellipse cx="300" cy="55" rx="47" ry="21" fill="var(--bad-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="300" y="59" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Initiation</text><ellipse cx="407.5" cy="83.8" rx="47" ry="21" fill="var(--ok-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="407.5" y="87.8" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Analysis</text><ellipse cx="486.2" cy="162.5" rx="47" ry="21" fill="var(--extra-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="486.2" y="166.5" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Planning</text><ellipse cx="515" cy="270" rx="47" ry="21" fill="var(--info-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="515" y="268" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Requirement</text><text x="515" y="280.5" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Specs</text><ellipse cx="486.2" cy="377.5" rx="47" ry="21" fill="var(--warn-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="486.2" y="381.5" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Design</text><ellipse cx="407.5" cy="456.2" rx="47" ry="21" fill="var(--bad-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="407.5" y="460.2" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Development</text><ellipse cx="300" cy="485" rx="47" ry="21" fill="var(--ok-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="300" y="483" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Baseline</text><text x="300" y="495.5" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Management</text><ellipse cx="192.5" cy="456.2" rx="47" ry="21" fill="var(--extra-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="192.5" y="460.2" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Build</text><ellipse cx="113.8" cy="377.5" rx="47" ry="21" fill="var(--info-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="113.8" y="381.5" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Deployment</text><ellipse cx="85" cy="270" rx="47" ry="21" fill="var(--warn-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="85" y="274" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Testing</text><ellipse cx="113.8" cy="162.5" rx="47" ry="21" fill="var(--bad-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="113.8" y="166.5" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Delivery</text><ellipse cx="192.5" cy="83.8" rx="47" ry="21" fill="var(--ok-bg)" stroke="var(--fg)" stroke-width="1.6"/><text x="192.5" y="87.8" text-anchor="middle" font-size="11" fill="var(--fg)" font-weight="bold">Support</text><path d="M215 190 C250 150 350 150 385 190" fill="none" stroke="var(--fg)" stroke-width="2.2" marker-end="url(#ar13)"/><path d="M418 235 C440 265 440 295 418 330" fill="none" stroke="var(--fg)" stroke-width="2.2" marker-end="url(#ar13)"/><path d="M215 355 C250 395 350 395 385 345" fill="none" stroke="var(--fg)" stroke-width="2.2" marker-end="url(#ar13)"/><path d="M182 235 C160 265 160 295 182 330" fill="none" stroke="var(--fg)" stroke-width="2.2" marker-end="url(#ar13)"/></g>
+</svg>
+<figcaption>
+ภาพ 2.4-จ วาดใหม่จากสไลด์ 8 (ขวา) และสไลด์ 9 (01-8, 01-9): วงกลมกลาง Software Configuration Management ล้อมด้วย 12 วง ไล่ตามเข็มนาฬิกาจากบน — Initiation, Analysis, Planning, Requirement Specs, Design, Development, Baseline Management, Build, Deployment, Testing, Delivery, Support (ลูกศรโค้งสี่เส้นกลางภาพเป็นลวดลายตกแต่งตามต้นฉบับ ไม่ได้บอกลำดับเพิ่ม)
+</figcaption>
+</figure>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>SCM คล้ายระบบเวอร์ชันของเอกสารกลุ่มที่หลายคนแก้พร้อมกัน — ต้องรู้ว่าไฟล์ไหนเป็นฉบับไหน ใครแก้อะไร ตรวจสอบว่าตรงกับที่ตกลง และส่งมอบฉบับที่ถูกต้อง สอดคล้องกับ 6 ส่วนในภาพ (เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์)</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Other Activities",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามลูกศรในภาพกระบวนการบริหารความเสี่ยงของสไลด์ 7 หลังขั้น Evaluating the Risk ลูกศรพาไปขั้นใดต่อ?",
+      "options": [
+        {
+          "t": "Analysing the Risk ซึ่งอยู่ก่อนหน้า Evaluating ในภาพ",
+          "why": "ผิด — ลูกศรไหลจาก Analysing มาสู่ Evaluating ไม่ใช่ทางกลับ"
+        },
+        {
+          "t": "Identify potential risks เพราะต้องกลับไปค้นหาความเสี่ยงใหม่ทันที",
+          "why": "ผิด — Identify เป็นจุดเริ่มของวงจร ไม่ได้ต่อจาก Evaluating"
+        },
+        {
+          "t": "Monitoring & Reviewing the Risk ซึ่งข้ามไปเฝ้าติดตามผลโดยตรง",
+          "why": "ผิด — Monitoring อยู่หลัง Treating ไม่ใช่ถัดจาก Evaluating"
+        },
+        {
+          "t": "Treating the Risk ซึ่งอยู่ทางขวาของภาพ",
+          "why": "ถูก — ลูกศรไหลทวนเข็มนาฬิกา จาก Evaluating (ล่าง) ไปยัง Treating (ขวา)"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ในรูป Project Management Process Phases ของสไลด์ 7 phase ใดอยู่ถัดจาก Designing Phase (phase 3)?",
+      "options": [
+        {
+          "t": "Implementation Phase (phase 5) ซึ่งเป็นช่วงนำไปใช้จริง",
+          "why": "ผิด — phase 5 อยู่หลัง Development"
+        },
+        {
+          "t": "Development Phase (phase 4) ซึ่งเป็นช่วงพัฒนาตามที่ออกแบบไว้",
+          "why": "ถูก — ภาพเรียง phase 1–6 และ phase 4 คือ Development"
+        },
+        {
+          "t": "Definition Phase (phase 2) ที่เป็นช่วงกำหนดโจทย์ของโครงการ",
+          "why": "ผิด — phase 2 อยู่ก่อน Designing"
+        },
+        {
+          "t": "Closing & Follow-up Phase (phase 6) ซึ่งเป็นช่วงสุดท้ายของภาพ",
+          "why": "ผิด — phase 6 เป็นช่วงสุดท้าย"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นหัวข้อในรูป Software Quality Assurance ของสไลด์ 7 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Performance Testing",
+          "why": "ถูก — หัวข้อ 03 ในภาพ"
+        },
+        {
+          "t": "Usability Survey",
+          "why": "ไม่ใช่ — ไม่อยู่ในภาพ"
+        },
+        {
+          "t": "Test Management",
+          "why": "ถูก — หัวข้อ 05 ในภาพ"
+        },
+        {
+          "t": "Code Obfuscation Testing",
+          "why": "ไม่ใช่ — ไม่อยู่ในภาพ"
+        },
+        {
+          "t": "Security Testing",
+          "why": "ถูก — หัวข้อ 06 ในภาพ"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นส่วนของ Software Configuration Management ตามภาพต้นไม้ในสไลด์ 8 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Software Risk Treatment",
+          "why": "ไม่ใช่ — ไม่อยู่ในต้นไม้ SCM (ความเสี่ยงอยู่ในภาพของสไลด์ 7)"
+        },
+        {
+          "t": "Software Configuration Control",
+          "why": "ถูก — เป็นส่วนที่ 3 ในภาพ"
+        },
+        {
+          "t": "Software Release Management and Delivery",
+          "why": "ถูก — เป็นส่วนที่ 6 ในภาพ"
+        },
+        {
+          "t": "Software Configuration Status Accounting",
+          "why": "ถูก — เป็นส่วนที่ 4 ในภาพ"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ในวงล้อ Software Configuration Management ของสไลด์ 8–9 วงใดอยู่ถัดจาก Baseline Management ไปตามเข็มนาฬิกา?",
+      "options": [
+        {
+          "t": "Development ซึ่งอยู่ก่อนหน้า Baseline Management ในวงล้อ",
+          "why": "ผิด — Development อยู่ก่อน ไม่ใช่ถัดไป"
+        },
+        {
+          "t": "Deployment ซึ่งอยู่ถัดจาก Build ออกไปอีกหนึ่งวง",
+          "why": "ผิด — Deployment อยู่หลัง Build"
+        },
+        {
+          "t": "Build ซึ่งอยู่ทางซ้ายล่างของวงล้อ ก่อนถึง Deployment",
+          "why": "ถูก — ลำดับตามเข็มนาฬิกา: ... Development, Baseline Management, Build, Deployment ..."
+        },
+        {
+          "t": "Design ซึ่งอยู่ก่อน Development",
+          "why": "ผิด — Design อยู่ไกลออกไปทางก่อนหน้า"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-5">2.5 Adapting a Process Model — ปรับกระบวนการให้เหมาะกับโครงการ (13-01 สไลด์ 10–11)</h3>
+<p>กระบวนการแบบเดียวไม่เหมาะกับทุกโปรเจกต์ สไลด์ 10–11 ลิสต์ 9 มิติที่ใช้ปรับกระบวนการ (ต้นฉบับพูดภาษาอังกฤษ พร้อมคำแปลหัวข้อภาษาไทยในวงเล็บ):</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนปรับสูตรอาหารตามแขก: งานเลี้ยงใหญ่ต้องมีขั้นตอนและบทบาทชัด (เข้มงวด) ส่วนทำกินกับเพื่อนสองคนก็ทำแบบยืดหยุ่น — ใช้สูตรหลักเดียวกันแต่ปรับระดับความละเอียดต่างกัน (เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์)</p>
+</div>
+<p><strong>สไลด์ 10</strong></p>
+<ul>
+  <li><strong>Flow of Activities (ขั้นตอน กระบวนการ กิจกรรม)</strong> — ภาพรวมการไหลของ activities, actions และ tasks รวมถึงการพึ่งพาอาศัยกัน (interdependencies) สอดคล้องกัน</li>
+  <li><strong>Degree of Actions (ระดับความสำคัญของกิจกรรมและงาน)</strong> — ระดับที่ actions และ tasks ถูก<u>กำหนด (defined)</u> ภายในแต่ละ framework activity</li>
+  <li><strong>Degree of work Products (ระดับความสำคัญของผลิตภัณฑ์)</strong> — ระดับที่ work products ถูก<u>ระบุ (identified)</u> และจำเป็นต้องมี</li>
+  <li><strong>Quality Assurance (ประกันคุณภาพ)</strong> — วิธีที่กิจกรรมประกันคุณภาพถูกนำมาใช้</li>
+  <li><strong>Project Tracking (การติดตามโครงการ)</strong> — วิธีที่กิจกรรมติดตามและควบคุมโครงการถูกนำมาใช้</li>
+</ul>
+<p><strong>สไลด์ 11</strong></p>
+<ul>
+  <li><strong>Process Describe (อธิบายกระบวนการ)</strong> — ระดับความละเอียดและความเข้มงวด (rigor) โดยรวมของการอธิบายกระบวนการ</li>
+  <li><strong>Stakeholders Involved (ความเกี่ยวข้องของผู้มีส่วนได้ส่วนเสีย)</strong> — ระดับที่ลูกค้าและผู้มีส่วนได้ส่วนเสียอื่นเข้ามามีส่วนร่วมในโครงการ</li>
+  <li><strong>Autonomy (อิสรภาพ)</strong> — ระดับความเป็นอิสระที่ให้แก่ทีมซอฟต์แวร์ (ความเป็นอิสระในคิดและทำ)</li>
+  <li><strong>Role &amp; Responsibility (บทบาทและความรับผิดชอบ)</strong> — ระดับที่โครงสร้างทีมและบทบาทถูกกำหนดไว้ล่วงหน้า (prescribed)</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Adapting a Process Model",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โครงการหนึ่งให้ทีมเล็กตัดสินใจวิธีทำงานเองได้มากและแทบไม่กำหนดตำแหน่งตายตัว ตามสไลด์ 11 เกี่ยวกับมิติใด?",
+      "options": [
+        {
+          "t": "Degree of work Products และ Quality Assurance เพราะเป็นเรื่องที่ผลิตภัณฑ์ถูกระบุและประกันคุณภาพมากแค่ไหน",
+          "why": "ผิด — สองมิตินี้เกี่ยวกับผลิตภัณฑ์งานและการประกันคุณภาพ ไม่ใช่อิสระของทีม"
+        },
+        {
+          "t": "Project Tracking และ Degree of Actions เพราะเป็นเรื่องการติดตามและการกำหนดงานย่อยในโครงการ",
+          "why": "ผิด — สองมิตินี้เกี่ยวกับการติดตามและระดับการกำหนดงาน"
+        },
+        {
+          "t": "Autonomy และ Role & Responsibility คือระดับอิสระของทีมและการกำหนดบทบาท",
+          "why": "ถูก — สไลด์ 11 ใช้สองมิตินี้อธิบายอิสระของทีมและบทบาทที่ถูกกำหนดไว้"
+        },
+        {
+          "t": "Flow of Activities และ Process Describe เพราะเป็นเรื่องลำดับการไหลของกิจกรรมและความละเอียดของการอธิบาย",
+          "why": "ผิด — สองมิตินี้เกี่ยวกับลำดับกิจกรรมและความละเอียดของคำอธิบายกระบวนการ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 10–11 ลิสต์มิติของการปรับ process model ไว้ 9 ข้อ แบ่งเป็นสไลด์ 10 สี่ข้อ และสไลด์ 11 ห้าข้อ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 10 มี 5 ข้อ และสไลด์ 11 มี 4 ข้อ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — สไลด์ 10 มี 5 ข้อ สไลด์ 11 มี 4 ข้อ ข้อความสลับกัน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดอยู่ในมิติการปรับ process model ของสไลด์ 10–11 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Code Generation",
+          "why": "ไม่ใช่ — เป็น framework activity ย่อยใต้ Construction ไม่ใช่มิติปรับกระบวนการ"
+        },
+        {
+          "t": "Stakeholders Involved",
+          "why": "ถูก — อยู่ในสไลด์ 11"
+        },
+        {
+          "t": "Quality Assurance",
+          "why": "ถูก — อยู่ในสไลด์ 10"
+        },
+        {
+          "t": "Maintenance",
+          "why": "ไม่ใช่ — เป็น framework activity ไม่ใช่มิติปรับกระบวนการ"
+        }
+      ],
+      "correct": [
+        1,
+        2
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-6">2.6 The Essence of Practice และ Understand the Problem (13-01 สไลด์ 12–13)</h3>
+<p>สไลด์ 12 สรุปแก่นการทำงานจริงเป็น 4 ขั้น (<em>Suggests</em> = ข้อเสนอแนะ) แต่ละขั้นจับคู่กับกิจกรรมที่ผ่านมา:</p>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 700 104" width="700" role="img" aria-labelledby="t-essence">
+<title id="t-essence">The Essence of Practice 4 ขั้น เรียงเป็นลูกศร พร้อมกิจกรรมที่สไลด์จับคู่</title>
+<g font-family="inherit"><rect x="8" y="12" width="150" height="78" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.6" rx="8"/><text x="83" y="36" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">1. Understand</text><text x="83" y="52" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">the problem</text><text x="83" y="76" text-anchor="middle" font-size="10" fill="var(--fg)">communication and analysis</text><line x1="158" y1="51" x2="180" y2="51" stroke="var(--fg)" stroke-width="1.6"/><path d="M175 46 L180 51 L175 56" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="180" y="12" width="150" height="78" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.6" rx="8"/><text x="255" y="36" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">2. Plan</text><text x="255" y="52" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">a Solution</text><text x="255" y="76" text-anchor="middle" font-size="10" fill="var(--fg)">modeling and software design</text><line x1="330" y1="51" x2="352" y2="51" stroke="var(--fg)" stroke-width="1.6"/><path d="M347 46 L352 51 L347 56" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="352" y="12" width="150" height="78" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.6" rx="8"/><text x="427" y="36" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">3. Carry out</text><text x="427" y="52" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">the plan</text><text x="427" y="76" text-anchor="middle" font-size="10" fill="var(--fg)">code generation</text><line x1="502" y1="51" x2="524" y2="51" stroke="var(--fg)" stroke-width="1.6"/><path d="M519 46 L524 51 L519 56" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="524" y="12" width="150" height="78" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.6" rx="8"/><text x="599" y="36" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">4. Examine the result</text><text x="599" y="52" text-anchor="middle" font-size="12" fill="var(--fg)" font-weight="bold">for accuracy</text><text x="599" y="76" text-anchor="middle" font-size="10" fill="var(--fg)">testing and quality assurance</text></g>
+</svg>
+<figcaption>
+ภาพเสริม (นอกสไลด์): สไลด์ 12 ไล่ 4 ขั้นของ The Essence of Practice พร้อมกิจกรรมที่จับคู่ (บรรทัดเล็กใต้ชื่อขั้น) — ภาพนี้เอาข้อความจากสไลด์มาเรียงเป็นแถว
+</figcaption>
+</figure>
+<ul>
+  <li><strong>1. Understand the problem : เข้าใจปัญหา</strong> — communication and analysis</li>
+  <li><strong>2. Plan a Solution : วางแผนวิธีแก้ปัญหา</strong> — modeling and software design</li>
+  <li><strong>3. Carry out the plan : ปฏิบัติตามแผน</strong> — code generation</li>
+  <li><strong>4. Examine the result for accuracy : ตรวจสอบประเมินผล</strong> — testing and quality assurance</li>
+</ul>
+<p>จากนี้ไปแต่ละขั้นมีชุดคำถามให้ถามตัวเอง สไลด์ 13 "Understand the Problem" ถามสี่เรื่อง:</p>
+<ul>
+  <li><strong>Who has a solution? ใครมีส่วนได้ส่วนเสียในการแก้ปัญหา?</strong> — ใครมี stake ในคำตอบของปัญหา คือใครเป็น stakeholders</li>
+  <li><strong>What are the unknowns? อะไรที่ยังไม่รู้</strong> — ต้องใช้ข้อมูล ฟังก์ชัน และฟีเจอร์อะไรบ้างจึงจะแก้ปัญหาได้ถูกต้อง</li>
+  <li><strong>Can compartmentalized problem? แยกย่อยปัญหา</strong> — แยกปัญหาเป็นส่วนย่อยได้ไหม และแทนปัญหาย่อยที่เข้าใจง่ายกว่าได้หรือไม่</li>
+  <li><strong>Can represented problem in graphical model? นำเสนอแบบจำลอง</strong> — แทนปัญหาด้วยภาพได้ไหม (แผนผัง/แผนภาพระบบ) และสร้าง analysis model ได้ไหม</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างนอกสไลด์</p>
+<p>สมมติโจทย์ "ทำแอปจองห้องสมุด": stakeholders = นักศึกษา บรรณารักษ์ ผู้ดูแลระบบ; สิ่งที่ยังไม่รู้ = ต้องล็อกห้องกี่ชั่วโมง; แยกย่อย = ระบบสมาชิก/ระบบจอง/แจ้งเตือน; แทนด้วยภาพ = use case diagram — ตัวอย่างนี้เติมเอง สไลด์ไม่ได้ยก</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Essence of Practice และ Understand the Problem",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมถามว่า \"ใครบ้างที่ได้รับผลจากระบบนี้และควรมาให้ข้อมูล\" ตามสไลด์ 12–13 อยู่ในขั้นไหนของ Essence of Practice และถามคำถามใด?",
+      "options": [
+        {
+          "t": "ขั้น Plan a Solution ผ่านคำถาม Old Problems เพราะต้องดูโครงการเก่าที่คล้ายกัน",
+          "why": "ผิด — Old Problems เป็นคำถามของขั้นวางแผน แต่เรื่อง stakeholders อยู่ที่ขั้นเข้าใจปัญหา"
+        },
+        {
+          "t": "ขั้น Carry out the plan ผ่านคำถาม Solve the Problem เพราะลงมือเขียนโค้ดแล้ว",
+          "why": "ผิด — ขั้นนั้นเป็นเรื่องลงมือทำตามแผน"
+        },
+        {
+          "t": "ขั้น Examine the result ผ่านคำถาม Test each component เพราะต้องทดสอบกับผู้ใช้ทุกคน",
+          "why": "ผิด — ขั้นนั้นเป็นเรื่องตรวจสอบผลลัพธ์"
+        },
+        {
+          "t": "ขั้น Understand the problem ผ่านคำถาม Who has a solution? (หา stakeholders)",
+          "why": "ถูก — สไลด์ 13 ใช้คำถามนี้เรื่อง stakeholders ภายใต้ Understand the Problem"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 12 จับคู่ขั้น Carry out the plan กับ code generation และขั้น Examine the result for accuracy กับ testing and quality assurance",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงตามสไลด์ 12"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ 12 ระบุคู่เหล่านี้ไว้ใต้แต่ละขั้น"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-7">2.7 Plan the Solution (13-01 สไลด์ 14–15)</h3>
+<p>ขั้นวางแผนวิธีแก้ปัญหา สไลด์ 14–15 ชวนเรียกดูประสบการณ์เก่าก่อนคิดใหม่ — ถามสี่เรื่อง (ต้นฉบับภาษาอังกฤษ แปลไทยกำกับ):</p>
+<ul>
+  <li><strong>Old Problems : ปัญหาในอดีต</strong> — เคยเห็นปัญหาคล้ายกันมาก่อนไหม (ปัญหาเหมือนเดิม); มี pattern ที่จำได้ในคำตอบที่เป็นไปได้ไหม (แนวทางคล้ายกัน); มีซอฟต์แวร์เดิมที่ทำข้อมูล ฟังก์ชัน ฟีเจอร์ที่ต้องการอยู่แล้วไหม (มีอยู่แล้ว)</li>
+  <li><strong>Old Solution : วิธีแก้ปัญหาแบบเดิม</strong> — เคยแก้ปัญหาคล้ายกันได้แล้วไหม ถ้าเคย ส่วนประกอบของคำตอบนำกลับมาใช้ซ้ำได้ไหม</li>
+  <li><strong>Old Subproblems : ปัญหาย่อยในอดีต</strong> — นิยามปัญหาย่อยได้ไหม ถ้าได้ ทางแก้ของปัญหาย่อยชัดเจนอยู่แล้วหรือไม่</li>
+  <li><strong>Represent a Solution : นำเสนอวิธีการแก้ปัญหา</strong> (สไลด์ 15) — แสดงคำตอบในรูปแบบที่นำไปสู่การลงมือทำอย่างมีประสิทธิผลได้ไหม และสร้าง design model ได้ไหม</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนก่อนทำรายงานชิ้นใหม่ เราไปเปิดรายงานเก่าที่คล้ายกัน ดูว่าหัวข้อไหนใช้ซ้ำได้ ส่วนไหนต้องเขียนใหม่ — สไลด์เรียกแนวคิดนี้ว่า reuse ของ "ปัญหา คำตอบ และปัญหาย่อยในอดีต" (เปรียบเทียบเฉยๆ)</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Plan the Solution",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมเจอโจทย์ระบบคิดเกรดที่ทีมรุ่นพี่เคยทำเสร็จแล้ว จึงหยิบโมดูลคำนวณเก่ามาตรวจว่านำกลับมาใช้ซ้ำได้ไหม คำถามใดของสไลด์ 14 ตรงที่สุด?",
+      "options": [
+        {
+          "t": "Represent a Solution — สร้าง design model ได้หรือไม่ก่อนลงมือพัฒนา",
+          "why": "ผิด — ข้อนี้เป็นเรื่องแทนคำตอบด้วยแบบจำลองในสไลด์ 15"
+        },
+        {
+          "t": "Old Subproblems — นิยามปัญหาย่อยได้หรือไม่และมีวิธีแก้ที่ชัดเจนอยู่แล้วหรือไม่",
+          "why": "ผิด — ข้อนี้พูดถึงปัญหาย่อย ไม่ใช่การใช้ส่วนประกอบของคำตอบซ้ำ"
+        },
+        {
+          "t": "Old Problems — ปัญหาเก่าเคยเกิดขึ้นกับระบบอื่นหรือไม่ โดยไม่เกี่ยวกับคำตอบที่เคยใช้",
+          "why": "ผิด — ข้อนี้ถามถึงการเคยเห็นปัญหา ไม่ใช่การนำส่วนประกอบของคำตอบมาใช้ซ้ำ"
+        },
+        {
+          "t": "Old Solution — ถ้าเคยแก้ปัญหาคล้ายกัน ส่วนประกอบของคำตอบนำกลับมาใช้ซ้ำได้หรือไม่",
+          "why": "ถูก — ข้อนี้ตรงกับเรื่อง reuse ส่วนประกอบของคำตอบเดิม"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 15 หัวข้อ Represent a Solution ถามว่าทดสอบ design model ได้หรือไม่",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 15 ถามว่าสร้าง design model ได้หรือไม่ ไม่ได้ถามเรื่องทดสอบ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — คำถามของสไลด์ 15 คือ Can a design model be created? ไม่ใช่เรื่องการทดสอบ"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-8">2.8 Carry Out the Plan และ Examine the Result (13-01 สไลด์ 16–17)</h3>
+<p>สองขั้นสุดท้ายของ Essence of Practice คือลงมือทำตามแผน แล้วตรวจผลว่าถูกต้องไหม</p>
+<p><strong>Carry Out the Plan (สไลด์ 16)</strong></p>
+<ul>
+  <li><strong>Solve the Problem : แก้ปัญหา</strong> — คำตอบสอดคล้องกับแผนไหม; source code ตามรอยกลับไปยัง design model ได้ไหม (traceable)</li>
+  <li><strong>Component of Solution : องค์ประกอบของวิธีแก้ปัญหา</strong> — แต่ละองค์ประกอบพิสูจน์ได้ว่าถูกต้องไหม (provably correct); ออกแบบและโค้ดผ่านการ review แล้วหรือยัง หรือดีกว่านั้นคือมีการพิสูจน์ความถูกต้อง (correctness proofs) ของอัลกอริทึม</li>
+</ul>
+<p><strong>Examine the Result (สไลด์ 17)</strong></p>
+<ul>
+  <li><strong>Test each/all Component : ทดสอบ</strong> — ทดสอบแต่ละส่วนของคำตอบได้ไหม; มี testing strategy ที่สมเหตุผลหรือยัง</li>
+  <li><strong>features requirement : คุณสมบัติที่ต้องการ</strong> — คำตอบให้ผลตรงกับข้อมูล ฟังก์ชัน ฟีเจอร์ที่ต้องการไหม; ซอฟต์แวร์ผ่านการตรวจเทียบกับความต้องการของ stakeholder ทุกคนแล้วหรือยัง (validated against all stakeholder requirements)</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างนอกสไลด์</p>
+<p>traceable = ถ้าฟังก์ชัน "ยกเลิกการจอง" อยู่ในแบบ เราต้องหาโค้ดที่ทำหน้าที่นั้นเจอ และกลับกัน โค้ดทุกส่วนต้องชี้กลับไปหาแบบได้ — ตัวอย่างเติมเอง สไลด์ถามเป็นคำถามสั้นๆ</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Carry Out the Plan และ Examine the Result",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "รีวิวแล้วพบว่า source code ส่วนหนึ่งไม่มีแบบ (design model) ที่ตรงกันเลย คำถามใดของสไลด์ 16 ถูกละเมิด?",
+      "options": [
+        {
+          "t": "Is source code traceable to the design model? — โค้ดต้องตามรอยกลับไปยัง design model ได้",
+          "why": "ถูก — สไลด์ 16 ถามเรื่อง traceability นี้"
+        },
+        {
+          "t": "Has a reasonable testing strategy been implemented? — ต้องมีกลยุทธ์ทดสอบที่เหมาะสม",
+          "why": "ผิด — คำถามนี้อยู่ในสไลด์ 17 และเกี่ยวกับการทดสอบ"
+        },
+        {
+          "t": "Is it possible to test each component part of the solution? — ทดสอบแต่ละองค์ประกอบได้ไหม",
+          "why": "ผิด — คำถามนี้อยู่ในสไลด์ 17"
+        },
+        {
+          "t": "Has the software been validated against all stakeholder requirements? — ตรวจเทียบความต้องการครบหรือไม่",
+          "why": "ผิด — คำถามนี้อยู่ในสไลด์ 17 และเกี่ยวกับ requirements"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นคำถามภายใต้สไลด์ 17 Examine the Result (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Does the solution conform to the plan?",
+          "why": "ไม่ใช่ — อยู่ในสไลด์ 16"
+        },
+        {
+          "t": "Has the design and code been reviewed?",
+          "why": "ไม่ใช่ — อยู่ในสไลด์ 16"
+        },
+        {
+          "t": "Has a reasonable testing strategy been implemented?",
+          "why": "ถูก — อยู่ใต้ Test each/all Component"
+        },
+        {
+          "t": "Has the software been validated against all stakeholder requirements?",
+          "why": "ถูก — อยู่ใต้ features requirement"
+        }
+      ],
+      "correct": [
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-9">2.9 General Principles — หลักการทั่วไป 7 ข้อ (13-01 สไลด์ 18)</h3>
+<p>สไลด์ 18 ปิดท้ายเรื่องการปฏิบัติด้วย 7 หลักการสั้นๆ จำง่ายเพราะมีเลขกำกับ (ต้นฉบับภาษาอังกฤษ พร้อมวงเล็บภาษาไทย):</p>
+<ul>
+  <li><strong>1: The Reason It All Exists (ทำไมต้องมี)</strong></li>
+  <li><strong>2: Keep It Basic and Simple (อย่าซับซ้อน ทำให้ธรรมดา)</strong></li>
+  <li><strong>3: Maintain the Vision (รักษาเป้าหมาย)</strong></li>
+  <li><strong>4: What You Produce, Others Will Consume (หนึ่งคนทำ - หลายคนใช้)</strong></li>
+  <li><strong>5: Be Open to the Future (สิ่งที่ทำจะไม่ถูกใช้ในวันนี้หรืออดีต แต่ใช้ในอนาคต)</strong></li>
+  <li><strong>6: Plan Ahead for Reuse (วางแผนล่วงหน้าสำหรับการนำกลับมาใช้ใหม่)</strong></li>
+  <li><strong>7: Think! (คิดซ้ำๆ)</strong></li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ข้อ 4 "หนึ่งคนทำ หลายคนใช้" เหมือนเขียนโน้ตสรุปให้ทั้งห้องอ่าน — ถ้าเขียนรกอ่านยาก ทุกคนเสียเวลา จึงควรเขียนให้คนอื่นอ่านได้และใช้ต่อได้ (เปรียบเทียบเฉยๆ)</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: General Principles",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "นักพัฒนาเขียนโมดูลชำระเงินให้ตรงเว็บของร้านเดียว แต่ตั้งใจแยกส่วนไว้เผื่อทีมอื่นนำไปใช้ซ้ำในอนาคต สอดคล้องกับหลักการข้อใดของสไลด์ 18?",
+      "options": [
+        {
+          "t": "ข้อ 2: Keep It Basic and Simple เพราะต้องเขียนโค้ดให้สั้นที่สุดในทีม",
+          "why": "ผิด — ข้อ 2 เน้นความเรียบง่าย ไม่ได้พูดถึงการใช้ซ้ำ"
+        },
+        {
+          "t": "ข้อ 3: Maintain the Vision เพราะต้องยึดเป้าหมายของโครงการไว้ไม่ให้เปลี่ยน",
+          "why": "ผิด — ข้อ 3 เกี่ยวกับการรักษาเป้าหมาย"
+        },
+        {
+          "t": "ข้อ 1: The Reason It All Exists เพราะโมดูลต้องมีเหตุผลของการมีอยู่ในระบบ",
+          "why": "ผิด — ข้อ 1 ถามว่าทำไมต้องมี ไม่ใช่เรื่องใช้ซ้ำ"
+        },
+        {
+          "t": "ข้อ 6: Plan Ahead for Reuse (วางแผนล่วงหน้าสำหรับการนำกลับมาใช้ใหม่)",
+          "why": "ถูก — ตรงกับการวางแผนไว้ให้ใช้ซ้ำ"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "หลักการข้อ 4 ในสไลด์ 18 คือ What You Produce, Others Will Consume — สิ่งที่คุณผลิต คนอื่นจะนำไปใช้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงตามสไลด์ 18"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ 18 เขียนข้อ 4 ตามนี้ พร้อมแปลว่า หนึ่งคนทำ - หลายคนใช้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นหลักการใน General Principles ของสไลด์ 18 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Optimize Every Line Early",
+          "why": "ไม่ใช่ — ไม่อยู่ในสไลด์ 18"
+        },
+        {
+          "t": "Keep It Basic and Simple",
+          "why": "ถูก — ข้อ 2"
+        },
+        {
+          "t": "Maintain the Vision",
+          "why": "ถูก — ข้อ 3"
+        },
+        {
+          "t": "Think!",
+          "why": "ถูก — ข้อ 7"
+        },
+        {
+          "t": "Be Open to the Future",
+          "why": "ถูก — ข้อ 5"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3,
+        4
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-10">2.10 Software Myths — ตำนานซอฟต์แวร์ (13-01 สไลด์ 19)</h3>
+<p>Myth (ตำนาน) คือความเชื่อที่ฟังดูมีเหตุผลแต่ทำให้ตัดสินใจพลาด สไลด์ 19 เรียบเรียงเป็นลำดับ "เชื่อ → แต่ → ดังนั้น" ดังนี้:</p>
+<ul>
+  <li><strong>Myths ส่งผลต่อ</strong> managers, customers (และ stakeholder ที่ไม่ใช่สายเทคนิคอื่นๆ) และ practitioners — <u>เป็นที่เชื่อได้เพราะมักมีส่วนหรือเรื่องราวที่เป็นความจริง</u></li>
+  <li><strong>แต่ (but ...)</strong> — มัก<u>นำไปสู่การตัดสินใจที่ไม่ดีเสมอ</u> (invariably lead to bad decisions)</li>
+  <li><strong>ดังนั้น (therefore ...)</strong> — จง<u>ยืนหยัดในความเป็นจริง</u> (insist on reality) ขณะที่คุณนำทางด้วยวิศวกรรมซอฟต์แวร์</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>ตำนานอย่าง "ใส่คนเพิ่มโครงการจะเสร็จเร็วขึ้นแน่" ฟังดูมีเหตุผลเพราะบางงานเร็วขึ้นจริง แต่ตัดสินใจตามความเชื่อนั้นเสมอก็พลาดได้ — ตัวอย่างเติมเอง สไลด์ไม่ได้ยกตำนานเฉพาะเรื่องไว้</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Software Myths",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมสไลด์ 19 จึงว่า myths น่าเชื่อได้ง่าย แต่ก็อันตราย?",
+      "options": [
+        {
+          "t": "เพราะ myths ถูกเผยแพร่เฉพาะในหมู่นักพัฒนาที่ไม่เคยได้รับการอบรมเรื่องวิศวกรรมซอฟต์แวร์เลย",
+          "why": "ผิด — สไลด์บอกว่า myths ส่งผลต่อทั้ง managers, customers และ practitioners"
+        },
+        {
+          "t": "เพราะมักมีส่วนที่เป็นความจริงจึงเชื่อได้ แต่ตัดสินใจตามความเชื่อนั้นแล้วมักพลาดเสมอ",
+          "why": "ถูก — ตรงกับลำดับเชื่อ → แต่ → ดังนั้นในสไลด์"
+        },
+        {
+          "t": "เพราะ myths เป็นกฎของวิศวกรรมซอฟต์แวร์ที่ต้องทำตามเสมอ แต่ผู้ปฏิบัติมักลืมกัน",
+          "why": "ผิด — สไลด์ให้ยืนหยัดความเป็นจริง ไม่ใช่ทำตาม myths"
+        },
+        {
+          "t": "เพราะ myths ไม่เคยมีส่วนจริงเลย จึงมองออกง่ายว่าผิดและไม่มีใครเชื่อ",
+          "why": "ผิด — สไลด์บอกว่าเชื่อได้เพราะมักมีส่วนที่เป็นความจริง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 19 บอกว่า myths ส่งผลต่อ managers, customers และ practitioners",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงตามสไลด์ 19"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ 19 ระบุสามกลุ่มนี้ไว้ใต้ Affect"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s2-11">2.11 How It All Starts — โปรเจกต์ซอฟต์แวร์เริ่มจากอะไร (13-01 สไลด์ 20–21)</h3>
+<p>สไลด์ 20 บอกว่า <em>Every software project is precipitated by some business need</em> — ทุกโปรเจกต์เกิดขึ้นเพราะความต้องการทางธุรกิจบางอย่าง ซึ่งมีสี่แบบ:</p>
+<ul>
+  <li><strong>correct a defect</strong> — แก้ไขข้อบกพร่องของแอปพลิเคชันที่มีอยู่เดิม</li>
+  <li><strong>adapt a 'legacy system'</strong> — ปรับแต่งระบบเก่าให้เข้ากับสภาพแวดล้อมทางธุรกิจที่เปลี่ยนไป (หรือยกเลิกระบบเก่า)</li>
+  <li><strong>extend the functions and features</strong> — ขยายเพิ่มฟังก์ชันและคุณสมบัติของแอปพลิเคชันที่มีอยู่</li>
+  <li><strong>create a new product, service, or system</strong> — สร้างผลิตภัณฑ์ใหม่ และสร้างจากเทคโนโลยีใหม่</li>
+</ul>
+<p>สไลด์ 21 เป็นหน้า "คำถาม-คำตอบ" ภาพเดียวกับสไลด์ 19 ของส่วนที่ 1 (คนสงสัย → ลูกศร → คนมีหลอดไฟ)</p>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: How It All Starts",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทค้าปลีกอยากได้แอปส่งของแบบใหม่ที่ใช้เทคโนโลยีที่ยังไม่เคยมีในระบบเดิมของบริษัทเลย ตามสไลด์ 20 จัดเป็นสาเหตุแบบไหน?",
+      "options": [
+        {
+          "t": "the need to create a new product, service, or system (สร้างผลิตภัณฑ์ใหม่/จากเทคโนโลยีใหม่)",
+          "why": "ถูก — สไลด์ 20 ระบุทั้งผลิตภัณฑ์ใหม่และเทคโนโลยีใหม่ใต้ข้อนี้"
+        },
+        {
+          "t": "the need to correct a defect เพราะแอปเดิมมีข้อบกพร่องที่ต้องแก้ก่อนขยายธุรกิจ",
+          "why": "ผิด — เคสนี้ไม่ได้พูดถึงข้อบกพร่อง"
+        },
+        {
+          "t": "the need to extend the functions เพราะเพิ่มความสามารถให้แอปเดิมเท่านั้น",
+          "why": "ผิด — เคสนี้เป็นแอปใหม่ไม่ใช่การขยายแอปเดิม"
+        },
+        {
+          "t": "the need to adapt a legacy system เพราะต้องยกเลิกระบบเดิมที่ล้าสมัย",
+          "why": "ผิด — เคสนี้ไม่ได้เริ่มจากการปรับ/ยกเลิกระบบเก่า"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 20 ทุกโปรเจกต์ซอฟต์แวร์เกิดจากความต้องการทางธุรกิจ (business need) บางอย่าง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — สไลด์ 20 ขึ้นต้นด้วยประโยคนี้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ประโยคแรกของสไลด์ 20 บอกว่าทุกโปรเจกต์เกิดจาก business need"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปส่วนที่ 2 (13-01)</p>
+<ul>
+  <li>นิยาม SE: ใช้หลักวิศวกรรมเพื่อซอฟต์แวร์ที่ประหยัด เชื่อถือได้ มีประสิทธิภาพ (IEEE: systematic, disciplined, quantifiable)</li>
+  <li>Layered Technology 4 ชั้น; Framework activities 6; Other Activities 8 (PM, Risk, SQA, Technical Reviews, Measurement, SCM, Reusability, Work Product)</li>
+  <li>Adapting a Process Model 9 มิติ; Essence of Practice 4 ขั้น; General Principles 7 ข้อ; Myths; How it all starts 4 สาเหตุ</li>
+</ul>
+</div>
+<h2 id="s3"><span class="num">3.</span> ส่วนที่ 3 — 13-02 Basic Software Process (กระบวนการพัฒนาระบบเบื้องต้น)</h2>
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+<ul>
+  <li>ไล่ 10 ขั้นของกระบวนการพัฒนาระบบเบื้องต้น และรู้ว่าเอกสารกับเครื่องมือของแต่ละขั้นคืออะไร</li>
+  <li>แยก Functional Requirement กับ Non-Functional Requirement และยกตัวอย่างตามสไลด์ได้</li>
+  <li>อธิบาย MVP, Value Proposition Canvas, Tech Stack, CI/CD และรอบ Revision ทุก 6 เดือน</li>
+</ul>
+</div>
+<p>ส่วนที่สามมาจากไฟล์ <strong>13-02 Basic Software Process</strong> (13 สไลด์ ลงวันที่ 1 ตุลาคม 2569) ชื่อสไลด์คือ "กระบวนการในการพัฒนาระบบเบื้องต้น (Basic Software Development Process)" สไลด์ 1 เป็นหน้าปก (ชื่อเรื่อง ผู้สอน ต้นสังกัด และรูปคนบนแผนภูมิวงกลมเหมือนสองไฟล์แรก)</p>
+<h3 id="s3-1">3.1 ภาพรวม 10 ขั้นตอนการดำเนินงานพัฒนาระบบ (13-02 สไลด์ 1–2)</h3>
+<p>สไลด์ 2 "ขั้นตอนการดำเนินงานในการพัฒนาระบบ" ลิสต์ 10 ขั้นเรียงตามลำดับเวลา ตั้งแต่ตั้งเป้าไปจนถึงวนกลับมาปรับปรุงใหม่:</p>
+<ol>
+  <li><strong>กำหนดเป้าหมาย ขอบเขต</strong>ของระบบที่ต้องการพัฒนา</li>
+  <li><strong>วิเคราะห์ความต้องการ</strong> คุณสมบัติ Feature Function ของระบบที่ต้องการพัฒนา</li>
+  <li><strong>วิเคราะห์ออกแบบ</strong> UI, DB Model, API, BP Model, Page/Card Flow ของระบบที่ต้องการพัฒนา</li>
+  <li><strong>พัฒนาระบบ</strong>ตามที่ต้องการและออกแบบไว้</li>
+  <li><strong>ออกแบบการทดสอบ</strong>และกระบวนการทดสอบ</li>
+  <li><strong>ติดตั้งและทดสอบการทำงาน</strong>ของระบบที่ถูกพัฒนา ตามที่ออกแบบการทดสอบไว้</li>
+  <li><strong>ติดตั้งและเปิดให้บริการ</strong>ระบบที่พัฒนาขึ้น</li>
+  <li><strong>บริหารจัดการและติดตามการใช้งาน</strong>ระบบ</li>
+  <li><strong>รวบรวม จัดเก็บ และวิเคราะห์ความต้องการเพิ่มเติม</strong>จากผู้ใช้งานหรือคู่แข่ง</li>
+  <li><strong>เริ่มต้นพัฒนาปรับปรุงระบบ</strong>ตามที่ต้องการใหม่</li>
+</ol>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 720 244" width="720" role="img" aria-labelledby="t-loop">
+<title id="t-loop">10 ขั้นของ Basic Software Development Process เรียงเป็นสองแถวและวนกลับ</title>
+<g font-family="inherit"><rect x="12" y="28" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="22" y="42" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">1</text><text x="74" y="55" text-anchor="middle" font-size="10.5" fill="var(--fg)">กำหนดเป้าหมาย</text><text x="74" y="68" text-anchor="middle" font-size="10.5" fill="var(--fg)">และขอบเขต</text><line x1="136" y1="55" x2="152" y2="55" stroke="var(--fg)" stroke-width="1.5"/><path d="M147 50 L152 55 L147 60" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="152" y="28" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="162" y="42" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">2</text><text x="214" y="55" text-anchor="middle" font-size="10.5" fill="var(--fg)">วิเคราะห์</text><text x="214" y="68" text-anchor="middle" font-size="10.5" fill="var(--fg)">ความต้องการ</text><line x1="276" y1="55" x2="292" y2="55" stroke="var(--fg)" stroke-width="1.5"/><path d="M287 50 L292 55 L287 60" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="292" y="28" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="302" y="42" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">3</text><text x="354" y="55" text-anchor="middle" font-size="10.5" fill="var(--fg)">วิเคราะห์</text><text x="354" y="68" text-anchor="middle" font-size="10.5" fill="var(--fg)">และออกแบบ</text><line x1="416" y1="55" x2="432" y2="55" stroke="var(--fg)" stroke-width="1.5"/><path d="M427 50 L432 55 L427 60" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="432" y="28" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="442" y="42" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">4</text><text x="494" y="64" text-anchor="middle" font-size="10.5" fill="var(--fg)">พัฒนาระบบ</text><line x1="556" y1="55" x2="572" y2="55" stroke="var(--fg)" stroke-width="1.5"/><path d="M567 50 L572 55 L567 60" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="572" y="28" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="582" y="42" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">5</text><text x="634" y="55" text-anchor="middle" font-size="10.5" fill="var(--fg)">ออกแบบการ</text><text x="634" y="68" text-anchor="middle" font-size="10.5" fill="var(--fg)">ทดสอบ</text><rect x="12" y="138" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="22" y="152" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">6</text><text x="74" y="165" text-anchor="middle" font-size="10.5" fill="var(--fg)">ติดตั้งและทดสอบ</text><text x="74" y="178" text-anchor="middle" font-size="10.5" fill="var(--fg)">การทำงาน</text><line x1="136" y1="165" x2="152" y2="165" stroke="var(--fg)" stroke-width="1.5"/><path d="M147 160 L152 165 L147 170" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="152" y="138" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="162" y="152" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">7</text><text x="214" y="165" text-anchor="middle" font-size="10.5" fill="var(--fg)">ติดตั้งและเปิด</text><text x="214" y="178" text-anchor="middle" font-size="10.5" fill="var(--fg)">ให้บริการ</text><line x1="276" y1="165" x2="292" y2="165" stroke="var(--fg)" stroke-width="1.5"/><path d="M287 160 L292 165 L287 170" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="292" y="138" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="302" y="152" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">8</text><text x="354" y="165" text-anchor="middle" font-size="10.5" fill="var(--fg)">บริหารจัดการและ</text><text x="354" y="178" text-anchor="middle" font-size="10.5" fill="var(--fg)">ติดตามการใช้งาน</text><line x1="416" y1="165" x2="432" y2="165" stroke="var(--fg)" stroke-width="1.5"/><path d="M427 160 L432 165 L427 170" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="432" y="138" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="442" y="152" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">9</text><text x="494" y="165" text-anchor="middle" font-size="10.5" fill="var(--fg)">รวบรวมความต้องการ</text><text x="494" y="178" text-anchor="middle" font-size="10.5" fill="var(--fg)">เพิ่มเติม</text><line x1="556" y1="165" x2="572" y2="165" stroke="var(--fg)" stroke-width="1.5"/><path d="M567 160 L572 165 L567 170" fill="none" stroke="var(--fg)" stroke-width="1.5"/><rect x="572" y="138" width="124" height="54" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.5" rx="8"/><text x="582" y="152" text-anchor="start" font-size="11" fill="var(--extra)" font-weight="bold">10</text><text x="634" y="165" text-anchor="middle" font-size="10.5" fill="var(--fg)">เริ่มพัฒนา</text><text x="634" y="178" text-anchor="middle" font-size="10.5" fill="var(--fg)">ปรับปรุงใหม่</text><path d="M634 82 L634 110 L74 110 L74 138" fill="none" stroke="var(--fg)" stroke-width="1.5"/><path d="M69 133 L74 138 L79 133" fill="none" stroke="var(--fg)" stroke-width="1.5"/><path d="M634 192 L634 214 L5 214 L5 55 L12 55" fill="none" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="5 4"/><path d="M7 50 L12 55 L7 60" fill="none" stroke="var(--fg)" stroke-width="1.5"/><text x="330" y="234" text-anchor="middle" font-size="10.5" fill="var(--fg)">เส้นประ = วนรอบใหม่ (สไลด์ 12 บอกควรมี Revision ใหม่ทุก 6 เดือน)</text></g>
+</svg>
+<figcaption>
+ภาพเสริม (นอกสไลด์): 10 ขั้นจากสไลด์ 2 (02-2) เรียงเป็น 2 แถว เส้นประคือการวนกลับไปรอบถัดไป ซึ่งอนุมานจากข้อ 9–10 และข้อความ Revision ทุก 6 เดือนในสไลด์ 12
+</figcaption>
+</figure>
+<div class="box note">
+  <p class="box-t"><span class="ico">📝</span> เลขขั้นในสไลด์ 2 กับเลขหัวสไลด์ถัดไปไม่ตรงกัน</p>
+<p>สไลด์ 2 มี 10 ขั้น แต่หัวสไลด์รายละเอียดมีเลขแค่ 1–6 และสไลด์ 12 รวมขั้น 8–10 ไว้หน้าเดียวโดยไม่มีเลข — น่าจะเป็นการจัดกลุ่มหัวข้อต่างกัน:</p>
+<ul>
+  <li>สไลด์ 3–4 = หัวข้อ 1, สไลด์ 5–7 = หัวข้อ 2, สไลด์ 8 = หัวข้อ 3, สไลด์ 9 = หัวข้อ 4</li>
+  <li>สไลด์ 10 = หัวข้อ 5 "ออกแบบและทดสอบ" ซึ่งมีทั้งเอกสารทดสอบ ทดสอบ และรายงานผล (ครอบคลุมขั้น 5–6 ของสไลด์ 2)</li>
+  <li>สไลด์ 11 = หัวข้อ 6 "ติดตั้งและเปิดให้บริการ" = ขั้น 7 ของสไลด์ 2; สไลด์ 12 = ขั้น 8–10 ไม่มีเลข</li>
+</ul>
+<p>บทเรียนจึงตั้งหัวข้อตามเนื้อหาของแต่ละสไลด์ และบอกเลขขั้นกำกับเมื่อจำเป็น</p>
+</div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>10 ขั้นนี้เหมือนวงจรเปิดร้านใหม่: ตั้งเป้าและขอบเขตร้าน → ศึกษาความต้องการลูกค้า → ออกแบบ → สร้าง → เตรียมวิธีตรวจ → ลองเปิดทดสอบ → เปิดจริง → ดูแลหน้าร้าน → ฟังคำติชม → ปรับร้านรอบหน้า (เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์)</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 10 ขั้นตอน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ 2 ขั้นตอนใดอยู่ถัดจาก \"ติดตั้งและเปิดให้บริการระบบ\" โดยตรง?",
+      "options": [
+        {
+          "t": "รวบรวมความต้องการเพิ่มเติมจากผู้ใช้หรือคู่แข่ง",
+          "why": "ผิด — ขั้นนั้นคือข้อ 9 ที่อยู่หลังขั้นบริหารจัดการ"
+        },
+        {
+          "t": "บริหารจัดการและติดตามการใช้งานระบบ",
+          "why": "ถูก — ขั้นที่ 8 ในลิสต์สไลด์ 2"
+        },
+        {
+          "t": "ออกแบบการทดสอบและกระบวนการทดสอบ",
+          "why": "ผิด — ขั้นนั้นคือข้อ 5 ที่อยู่ก่อนการติดตั้ง"
+        },
+        {
+          "t": "เริ่มต้นพัฒนาปรับปรุงระบบตามที่ต้องการใหม่",
+          "why": "ผิด — ขั้นนั้นคือข้อ 10 ปลายลิสต์"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 2 ลิสต์ขั้นตอนไว้ 10 ขั้น โดยขั้นแรกคือ \"กำหนดเป้าหมาย ขอบเขต\" และขั้นสุดท้ายคือ \"เริ่มต้นพัฒนาปรับปรุงระบบตามที่ต้องการใหม่\"",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงตามสไลด์ 2"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ขั้นแรกและขั้นสุดท้ายตามที่ข้อความระบุตรงกับสไลด์ 2"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ขั้นใดต่อไปนี้อยู่ใน 10 ขั้นของสไลด์ 2 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "อบรมผู้ใช้ก่อนเริ่มออกแบบระบบ",
+          "why": "ไม่ใช่ — ไม่อยู่ในลิสต์ 10 ขั้นของสไลด์ 2"
+        },
+        {
+          "t": "ออกแบบการทดสอบและกระบวนการทดสอบ",
+          "why": "ถูก — ข้อ 5 ของสไลด์ 2"
+        },
+        {
+          "t": "ทดสอบระบบก่อนเริ่มพัฒนา",
+          "why": "ไม่ใช่ — ไม่อยู่ในลิสต์ สไลด์ 2 ให้พัฒนาก่อนแล้วจึงทดสอบ"
+        },
+        {
+          "t": "ย้ายระบบเก่าไปคลาวด์ก่อนเก็บความต้องการ",
+          "why": "ไม่ใช่ — ไม่อยู่ในลิสต์ 10 ขั้นของสไลด์ 2"
+        },
+        {
+          "t": "บริหารจัดการและติดตามการใช้งานระบบ",
+          "why": "ถูก — ข้อ 8 ของสไลด์ 2"
+        }
+      ],
+      "correct": [
+        1,
+        4
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-2">3.2 ขั้น 1: กำหนดเป้าหมายและขอบเขตของระบบ (13-02 สไลด์ 3–4)</h3>
+<p>ขั้นแรกคือกำหนด <strong>Goal</strong> หรือสิ่งที่ต้องการให้เป็น (<em>TO-BE</em>) ซึ่งจะใช้กำหนดแนวทางพัฒนาระบบทั้งหมด สไลด์ 3 และ 4 ใช้หัวเดียวกันคือ "1. กำหนดเป้าหมาย ขอบเขต ของระบบที่ต้องการให้พัฒนา"</p>
+<p><strong>สไลด์ 3</strong> — ต้องกำหนดสามอย่าง:</p>
+<ul>
+  <li>กำหนด<strong>เป้าหมาย (Goal)</strong> ของระบบ</li>
+  <li>กำหนด<strong>วัตถุประสงค์ (Objective)</strong> ของระบบ</li>
+  <li>กำหนด<strong>ความสามารถ (Function/Feature)</strong> ของระบบโดยใช้ <strong>Value Proposition Canvas</strong></li>
+</ul>
+<p>วิธีใช้ Value Proposition Canvas ตามสไลด์ 3:</p>
+<ul>
+  <li><strong>ใช้การประเมินจาก</strong> ปัญหาอุปสรรคที่พบ (<em>Pains</em>), ประโยชน์ที่ได้รับ (<em>Gains</em>) และวิธีทำงาน (<em>Customer Jobs</em>) ของลูกค้า</li>
+  <li><strong>เสนอแนวทาง/วิธีการ</strong> — สิ่งที่ลดทอนปัญหาอุปสรรค (<em>Pain Relievers</em>), สิ่งส่งเสริมประโยชน์ (<em>Gain Creator</em>), เพื่อสร้างผลิตภัณฑ์และบริการ (<em>Products and Services</em>)</li>
+  <li><strong>ผลที่ได้</strong>จะเป็น<u>ขอบเขตงาน (Scope of Work)</u> ของระบบ</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างนอกสไลด์</p>
+<p>สมมติทำแอปสั่งอาหารให้ร้านข้าวแกง: Pains = ลูกค้าต่อคิวนาน, Gains = ได้อาหารเร็ว, Customer Jobs = สั่งมื้อกลางวันระหว่างพักสั้นๆ; Pain Reliever = สั่งล่วงหน้า, Gain Creator = สะสมแต้ม; ผลลัพธ์เป็น scope เช่น "สั่งล่วงหน้าและรับตามเวลา" — ตัวอย่างนี้เติมเอง สไลด์ไม่ได้ยก</p>
+</div>
+<p><strong>สไลด์ 4</strong> — ต้องกำหนดขอบเขตการทำงานในแต่ละ <strong>MVP (Minimum Viable Product)</strong> และแต่ละ <strong>Release หรือ Revision</strong> โดยใช้เครื่องมือ <strong>User Story Map</strong> และ <strong>User Journey Map</strong> สไลด์ติดภาพ MVP ซึ่งแยกอักษรเป็น M-V-P:</p>
+<figure>
+<svg style="margin:0 auto" viewBox="0 0 660 200" width="660" role="img" aria-labelledby="t-mvp">
+<title id="t-mvp">Minimum Viable Product: M = Minimum, V = Viable, P = Product</title>
+<g font-family="inherit"><text x="330" y="26" text-anchor="middle" font-size="16" fill="var(--fg)" font-weight="bold">MINIMUM VIABLE PRODUCT</text><rect x="20" y="44" width="200" height="140" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2" rx="10"/><text x="54" y="96" text-anchor="middle" font-size="44" fill="var(--warn)" font-weight="bold">M</text><text x="88" y="84" text-anchor="start" font-size="18" fill="var(--fg)" font-weight="bold">Minimum</text><text x="120" y="118" text-anchor="middle" font-size="11" fill="var(--fg)">The most rudimentary,</text><text x="120" y="134" text-anchor="middle" font-size="11" fill="var(--fg)">bare-bones foundation</text><text x="120" y="150" text-anchor="middle" font-size="11" fill="var(--fg)">of the solution possible</text><rect x="235" y="44" width="200" height="140" fill="var(--info-bg)" stroke="var(--info)" stroke-width="2" rx="10"/><text x="269" y="96" text-anchor="middle" font-size="44" fill="var(--info)" font-weight="bold">V</text><text x="303" y="84" text-anchor="start" font-size="18" fill="var(--fg)" font-weight="bold">Viable</text><text x="335" y="118" text-anchor="middle" font-size="11" fill="var(--fg)">Sufficient enough for</text><text x="335" y="134" text-anchor="middle" font-size="11" fill="var(--fg)">early adopters</text><rect x="450" y="44" width="200" height="140" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="2" rx="10"/><text x="484" y="96" text-anchor="middle" font-size="44" fill="var(--ok)" font-weight="bold">P</text><text x="518" y="84" text-anchor="start" font-size="18" fill="var(--fg)" font-weight="bold">Product</text><text x="550" y="118" text-anchor="middle" font-size="11" fill="var(--fg)">Something tangible</text><text x="550" y="134" text-anchor="middle" font-size="11" fill="var(--fg)">customers can touch</text><text x="550" y="150" text-anchor="middle" font-size="11" fill="var(--fg)">and feel</text></g>
+</svg>
+<figcaption>
+ภาพ 3.2 วาดใหม่จากสไลด์ 4 (02-4): MVP แยกเป็น 3 คำ — M Minimum (the most rudimentary, bare-bones foundation of the solution possible), V Viable (sufficient enough for early adopters), P Product (something tangible customers can touch and feel) ต้นฉบับใช้ภาพเทียน ตะเกียง และหลอดไฟประกอบสามการ์ด
+</figcaption>
+</figure>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ขั้น 1",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมสรุปปัญหาของลูกค้า (Pains) ประโยชน์ที่ลูกค้าต้องการ (Gains) และวิธีทำงานของเขา (Customer Jobs) แล้วเสนอสิ่งที่ลดปัญหาและส่งเสริมประโยชน์ ตามสไลด์ 3 ใช้เครื่องมืออะไร?",
+      "options": [
+        {
+          "t": "Use Case Diagram สำหรับแยกบทบาทผู้ใช้",
+          "why": "ผิด — ตามสไลด์ 5 ใช้กำหนดความสามารถของระบบสำหรับผู้ใช้แต่ละบทบาทในขั้นวิเคราะห์ความต้องการ"
+        },
+        {
+          "t": "User Journey Map",
+          "why": "ผิด — สไลด์ 4 ใช้กับการกำหนดขอบเขต MVP/Release ไม่ใช่การประเมิน Pains/Gains"
+        },
+        {
+          "t": "Activity Diagram",
+          "why": "ผิด — สไลด์ 5 ใช้อธิบายการทำงานร่วมกันในขั้นวิเคราะห์ความต้องการ"
+        },
+        {
+          "t": "Value Proposition Canvas",
+          "why": "ถูก — สไลด์ 3 ระบุเครื่องมือนี้สำหรับกำหนด Function/Feature"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 3 ผลที่ได้จากการกำหนดเป้าหมาย วัตถุประสงค์ และความสามารถด้วย Value Proposition Canvas จะเป็นขอบเขตงาน (Scope of Work) ของระบบ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงตามสไลด์ 3"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ 3 ระบุผลลัพธ์เป็น Scope of Work"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นส่วนประกอบฝั่งเสนอแนวทางของ Value Proposition Canvas ตามสไลด์ 3 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Customer Jobs",
+          "why": "ไม่ใช่ — เป็นฝั่งประเมินลูกค้า ไม่ใช่ฝั่งเสนอแนวทาง"
+        },
+        {
+          "t": "Pain Relievers",
+          "why": "ถูก — สิ่งที่ลดทอนปัญหาอุปสรรค"
+        },
+        {
+          "t": "Gain Creator",
+          "why": "ถูก — สิ่งส่งเสริมประโยชน์"
+        },
+        {
+          "t": "Products and Services",
+          "why": "ถูก — ผลิตภัณฑ์และบริการที่สร้างขึ้น"
+        },
+        {
+          "t": "Pains",
+          "why": "ไม่ใช่ — เป็นฝั่งประเมินลูกค้า ไม่ใช่ฝั่งเสนอแนวทาง"
+        }
+      ],
+      "correct": [
+        1,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-3">3.3 ขั้น 2: วิเคราะห์ความต้องการและคุณสมบัติของระบบ (13-02 สไลด์ 5–7)</h3>
+<p>ขั้นนี้ลงรายละเอียดว่าระบบต้องทำอะไรให้ใคร ใช้หัวสไลด์ "2. วิเคราะห์ความต้องการ คุณสมบัติ ของระบบที่ต้องการให้พัฒนา" ตลอดสามหน้า</p>
+<p><strong>สไลด์ 5 — ขอบเขต บทบาท และการทำงานร่วมกัน</strong></p>
+<ul>
+  <li>กำหนดขอบเขตความต้องการของระบบ (<em>System Requirement</em>)</li>
+  <li>กำหนดบทบาทผู้มีส่วนได้ส่วนเสียทั้งหมดที่เกี่ยวข้องกับระบบ และหน้าที่ความรับผิดชอบในการดำเนินงานต่อระบบ</li>
+  <li>กำหนดความสามารถของระบบ (Function and Feature) ที่ต้องตอบสนองผู้ใช้ในแต่ละบทบาท รวมถึงสิ่งที่ระบบต้องทำเอง เช่น ส่ง Mail แจ้งเตือนอัตโนมัติเมื่อเกิดเหตุการณ์ — <strong>โดยใช้ Use Case Diagram</strong></li>
+  <li>จัดเก็บความต้องการในการทำงานร่วมกันของผู้ใช้แต่ละบทบาท เพื่อให้ทราบการทำกิจกรรมร่วมกัน — <strong>โดยใช้ Activity Diagram หรือ Business Process Model Notation (BPMN)</strong> เขียน model ในระดับให้เข้าใจวิธีทำงานร่วมกัน แต่ยังไม่จำเป็นต้องละเอียดถึงขั้นเขียนโปรแกรมได้ในครั้งแรก</li>
+</ul>
+<p><strong>สไลด์ 6 — Mockup และ Functional Requirement Specification</strong></p>
+<ul>
+  <li>จัดเก็บความต้องการด้านขั้นตอนทำงานร่วมกับระบบ แล้วทำ <strong>Mockup</strong> ส่วนติดต่อผู้ใช้เบื้องต้นให้เห็นภาพการทำงานของผู้ใช้แต่ละบทบาท — ใช้ <strong>Figma</strong> หรือ Mockup (<em>app.moqups.com</em>) ออกแบบ UI (User Interface Mockup) โดยเน้นที่ประสบการณ์ใหม่ในการใช้งานระบบ (UX : User Experience)</li>
+  <li>กำหนดรายละเอียดขอบเขตความสามารถที่ระบบต้องทำได้ (<strong>Functional Requirement Specification</strong>) — ใช้ <strong>Microsoft Word</strong> ทำเอกสารแบบ <u>Check List เป็นข้อๆ ระบุข้อย่อยอย่างน้อย 2–3 ชั้น</u></li>
+  <li>ตัวอย่างข้อความ: "เจ้าหน้าที่ติดตั้งอุปกรณ์ต้องสามารถทำการเชื่อมต่ออุปกรณ์เข้ากับ Platform พร้อมทดสอบการรับส่งข้อมูลได้"</li>
+</ul>
+<p><strong>สไลด์ 7 — Non-Functional Requirement และเอกสาร SRS</strong></p>
+<ul>
+  <li>กำหนดขอบเขตความสามารถที่รองรับได้ของระบบ (<strong>Non-Functional Requirement</strong>) — สไลด์ยกสามตัวอย่าง:</li>
+  <li><strong>รองรับการใช้งานพร้อมกัน</strong>ได้ไม่น้อยกว่า <u>2,000 คน</u></li>
+  <li><strong>จัดเก็บและเรียกดูข้อมูลย้อนหลัง</strong>ได้ไม่น้อยกว่า <u>3 ปี</u></li>
+  <li><strong>การเรียกดูข้อมูลแต่ละครั้ง</strong>ระบบต้องตอบสนองได้ภายในเวลาไม่เกิน <u>1 วินาที</u></li>
+  <li>จัดทำเอกสารความต้องการของระบบ (<strong>System Requirement Specification</strong>)</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> แยก Functional กับ Non-Functional (นอกสไลด์)</p>
+<p>จำง่ายๆ: Functional = "ระบบทำอะไรได้" (เช่น ต่ออุปกรณ์เข้า Platform ได้) ส่วน Non-Functional = "ทำได้ดีแค่ไหน" (กี่คนพร้อมกัน เก็บข้อมูลกี่ปี ตอบเร็วแค่ไหน) — สไลด์ใส่สองหัวข้อนี้ติดกันแต่ไม่ได้อธิบายเป็นประโยคเปรียบเทียบ เป็นการสรุปความของเราเอง</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ขั้น 2 วิเคราะห์ความต้องการ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "\"ระบบต้องรองรับผู้ใช้พร้อมกันได้ไม่น้อยกว่า 2,000 คน\" จัดเป็นความต้องการประเภทใดตามสไลด์ 7?",
+      "options": [
+        {
+          "t": "Functional Requirement เพราะเป็นฟังก์ชันที่ผู้ใช้เรียกใช้ตรงๆ",
+          "why": "ผิด — ตัวอย่าง functional ในสไลด์ 6 คือเจ้าหน้าที่ต่ออุปกรณ์เข้า Platform ได้"
+        },
+        {
+          "t": "Use Case เพราะเป็นกรณีใช้งานของผู้ใช้หนึ่งบทบาท",
+          "why": "ผิด — Use Case Diagram ใช้กำหนดความสามารถตามบทบาทใน สไลด์ 5 ไม่ใช่ตัวเลขรองรับพร้อมกัน"
+        },
+        {
+          "t": "Mockup เพราะแสดงภาพหน้าจอให้ผู้ใช้เห็น",
+          "why": "ผิด — Mockup คือภาพ UI เบื้องต้น ไม่ใช่ตัวเลขความสามารถ"
+        },
+        {
+          "t": "Non-Functional Requirement (ขอบเขตความสามารถที่รองรับได้ของระบบ)",
+          "why": "ถูก — สไลด์ 7 ใช้ตัวอย่างนี้ใต้ Non-Functional Requirement"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 5 ต้องเขียน model ของการทำงานร่วมกันให้ละเอียดจนนำไปเขียนโปรแกรมได้ทันทีตั้งแต่ครั้งแรก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ 5 ระบุว่าไม่จำเป็นต้องละเอียดถึงขั้นเขียนโปรแกรมได้ในครั้งแรก"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — สไลด์ 5 บอกว่าเขียนให้เข้าใจวิธีทำงานร่วมกันก่อน ยังไม่ต้องละเอียดระดับเขียนโปรแกรม"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นตัวอย่าง Non-Functional Requirement ที่สไลด์ 7 ยกไว้ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "รองรับผู้ใช้พร้อมกันไม่น้อยกว่า 2,000 คน",
+          "why": "ถูก — ตัวอย่างข้อ 1 ของสไลด์ 7"
+        },
+        {
+          "t": "เจ้าหน้าที่ติดตั้งอุปกรณ์ต้องเชื่อมต่อกับ Platform ได้",
+          "why": "ไม่ใช่ — เป็นตัวอย่าง Functional ในสไลด์ 6"
+        },
+        {
+          "t": "เรียกดูข้อมูลแต่ละครั้งตอบสนองภายในไม่เกิน 1 วินาที",
+          "why": "ถูก — ตัวอย่างข้อ 3 ของสไลด์ 7"
+        },
+        {
+          "t": "เก็บและเรียกดูข้อมูลย้อนหลังได้ไม่น้อยกว่า 3 ปี",
+          "why": "ถูก — ตัวอย่างข้อ 2 ของสไลด์ 7"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-4">3.4 ขั้น 3: วิเคราะห์และออกแบบระบบ (13-02 สไลด์ 8)</h3>
+<p>พอรู้แล้วว่าระบบต้องทำอะไร ก็ถึงเวลาออกแบบ สไลด์ 8 หัว "3. วิเคราะห์และออกแบบระบบ ที่ต้องการให้พัฒนา" ไล่ 5 ด้านพร้อมเครื่องมือประจำด้าน:</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนทำแบบบ้าน: แปลนผังรวม (architecture), แบบห้องเก็บของ (ฐานข้อมูล), ท่อและปลั๊กที่ต่อออกนอกบ้าน (API), หน้าตาห้อง (UI) และลำดับการเดินใช้งานในบ้าน (business process) — เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์</p>
+</div>
+<ul>
+  <li>ออกแบบ<strong>สถาปัตยกรรมระบบ</strong> System Architecture, Integration Architecture</li>
+  <li>ออกแบบ<strong>โครงสร้างข้อมูลและ Database Design (ER-Diagram)</strong> — ใช้ PowerDesigner, Visual Paradigm, Smartdraw, Lucidchart</li>
+  <li>ออกแบบ <strong>Back-End ส่วน API Design</strong> เพื่อรองรับการเชื่อมต่อข้อมูล — ใช้ PostMan, APICURIO, Swagger</li>
+  <li>ออกแบบ <strong>Front-End ส่วน UI Design</strong> เพื่อรองรับการใช้งานของผู้ใช้ — ใช้ Figma, Mockup (app.moqups.com)</li>
+  <li>ออกแบบ <strong>Business Process / Activity Diagram</strong> เพื่อรองรับการทำงานร่วมกันของผู้ใช้ — ใช้ Visual-Paradigm, Bizagi (visual-paradigm.com), PowerDesigner</li>
+  <li>จัดทำเอกสารการออกแบบระบบ (<strong>System Design Specification</strong>)</li>
+</ul>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ขั้น 3 ออกแบบระบบ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการเครื่องมือออกแบบ API ตามสไลด์ 8 ควรเลือกกลุ่มใด?",
+      "options": [
+        {
+          "t": "PostMan, APICURIO และ Swagger ซึ่งระบุไว้ใต้การออกแบบ API Design",
+          "why": "ถูก — สามเครื่องมือนี้ระบุไว้ใต้การออกแบบ Back-End ส่วน API Design"
+        },
+        {
+          "t": "PowerDesigner, Visual Paradigm, Smartdraw, Lucidchart ซึ่งออกแบบฐานข้อมูล ER-Diagram",
+          "why": "ผิด — ชุดนี้อยู่ใต้การออกแบบ Database"
+        },
+        {
+          "t": "Figma และ Mockup (app.moqups.com) ซึ่งออกแบบ UI ฝั่ง Front-End",
+          "why": "ผิด — ชุดนี้อยู่ใต้ UI Design"
+        },
+        {
+          "t": "Visual-Paradigm, Bizagi, PowerDesigner ซึ่งออกแบบ business process",
+          "why": "ผิด — ชุดนี้อยู่ใต้ Business Process / Activity Diagram"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 8 เอกสารที่ได้จากขั้นออกแบบระบบ คือ System Design Specification",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงตามสไลด์ 8"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ 8 ปิดท้ายด้วยการจัดทำเอกสารนี้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-5">3.5 ขั้น 4: พัฒนาระบบและกำหนด Tech Stack (13-02 สไลด์ 9)</h3>
+<p>ขั้นพัฒนาตามขอบเขตการออกแบบ สไลด์ 9 เริ่มจากจัดทำ <strong>ข้อกำหนดและแนวทางการพัฒนาระบบ (Tech Stack)</strong> — คือเลือกเครื่องมือที่ทีมจะใช้ทั้งหมดก่อนลงมือ:</p>
+<ul>
+  <li><strong>ภาษา</strong>ที่ใช้พัฒนา: JavaScript, TypeScript, Dart, Java</li>
+  <li><strong>Framework</strong>: เช่น Flutter, Angular, Vue, React</li>
+  <li><strong>Platform</strong>: Gitlab, Github, AWS, Cloud Provider</li>
+  <li><strong>เครื่องมือ</strong>ที่ใช้พัฒนา: VS Code, Claude Code, Codex</li>
+  <li>กำหนด<strong>ที่จัดเก็บ Source Code</strong> เช่น github.com — รองรับการทำงานแบบ <u>CI/CD</u></li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>Tech Stack เหมือนเลือกชุดเครื่องมือก่อนทำงานช่าง: ภาษาคือชนิดของไม้ framework คือโครงเฟอร์นิเจอร์สำเร็จรูป platform คือโรงงานที่ทำงาน ส่วนที่เก็บ source code คือโกดังที่ทุกคนเก็บของร่วมกัน — เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์ (CI/CD สไลด์เพียงระบุว่าที่เก็บ source code ต้องรองรับ)</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ขั้น 4 พัฒนาระบบ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมเลือก Flutter สำหรับสร้างแอป ตามสไลด์ 9 ถือเป็นการกำหนดอะไรใน Tech Stack?",
+      "options": [
+        {
+          "t": "ภาษาที่ใช้พัฒนา เช่นเดียวกับ JavaScript และ Dart ในสไลด์",
+          "why": "ผิด — ภาษาในสไลด์คือ JavaScript, TypeScript, Dart, Java"
+        },
+        {
+          "t": "Platform ที่ใช้ เช่นเดียวกับ Github และ AWS ในสไลด์",
+          "why": "ผิด — Platform ในสไลด์คือ Gitlab, Github, AWS, Cloud Provider"
+        },
+        {
+          "t": "Framework ที่ต้องการใช้ในการพัฒนา เช่นเดียวกับ React",
+          "why": "ถูก — สไลด์ 9 ยก Flutter, Angular, Vue, React เป็นตัวอย่าง framework"
+        },
+        {
+          "t": "เครื่องมือพัฒนา เช่นเดียวกับ VS Code และ Codex ในสไลด์",
+          "why": "ผิด — เครื่องมือในสไลด์คือ VS Code, Claude Code, Codex"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 9 ระบุว่าต้องกำหนดที่จัดเก็บ Source Code และให้รองรับการทำงานแบบ CI/CD",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงตามสไลด์ 9"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — บรรทัดสุดท้ายของสไลด์ 9 ระบุเรื่องนี้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-6">3.6 หัวสไลด์ 5–6 (= ขั้น 5–7 ของสไลด์ 2): ออกแบบ/ทดสอบระบบ และติดตั้งเปิดให้บริการ (13-02 สไลด์ 10–11)</h3>
+<p>สองสไลด์นี้เน้น "เอกสารกำกับ" ของการทดสอบและการติดตั้ง ลำดับของแต่ละสไลด์เป็นแบบ เอกสารก่อน → ลงมือ → เอกสารรายงานผล:</p>
+<p><strong>สไลด์ 10 — หัว "5. ออกแบบและทดสอบการทำงานของระบบที่พัฒนา"</strong></p>
+<ol>
+  <li>จัดทำเอกสารการทดสอบระบบ (<strong>System Test Specification</strong>)</li>
+  <li>ทดสอบระบบ</li>
+  <li>จัดทำเอกสารรายงานผลการทดสอบระบบ (<strong>System Test Result Report</strong>)</li>
+  <li>รองรับการทำงานแบบ CI/CD</li>
+</ol>
+<p><strong>สไลด์ 11 — หัว "6. ติดตั้งและเปิดให้บริการระบบที่พัฒนา"</strong></p>
+<ol>
+  <li>จัดทำเอกสารการติดตั้งระบบ — <strong>System Installation Specification</strong></li>
+  <li>ติดตั้งระบบ</li>
+  <li>จัดทำเอกสารรายงานผลการติดตั้งและทดสอบการให้บริการของระบบ — <strong>System Installation Result and Service Test Result Report</strong></li>
+</ol>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบให้เห็นภาพ (นอกสไลด์)</p>
+<p>เหมือนก่อนเปิดห้างใหม่: เขียนแผนตรวจ (test specification) → ตรวจจริง → ทำรายงานผลตรวจ แล้วจึงเขียนแผนติดตั้ง → เปิดระบบ → ทำรายงานการติดตั้งและทดสอบบริการ — เปรียบเทียบเฉยๆ ไม่ใช่ของสไลด์</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: หัวสไลด์ 5–6 (ขั้น 5–7)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมทดสอบเสร็จแล้วต้องเขียนเอกสารสรุปผลว่าทดสอบอะไรและผลเป็นอย่างไร ตามสไลด์ 10 เอกสารนี้ชื่ออะไร?",
+      "options": [
+        {
+          "t": "System Test Specification ซึ่งเป็นเอกสารกำหนดว่าจะทดสอบอะไรก่อนลงมือทดสอบ",
+          "why": "ผิด — เอกสารนี้เขียนก่อนทดสอบ ไม่ใช่รายงานผล"
+        },
+        {
+          "t": "System Installation Specification ซึ่งเป็นเอกสารการติดตั้งระบบ",
+          "why": "ผิด — เอกสารนี้เป็นของขั้นติดตั้งในสไลด์ 11"
+        },
+        {
+          "t": "System Test Result Report ซึ่งเป็นเอกสารรายงานผลการทดสอบระบบ",
+          "why": "ถูก — สไลด์ 10 ใช้ชื่อนี้สำหรับเอกสารรายงานผลการทดสอบ"
+        },
+        {
+          "t": "System Design Specification ซึ่งเป็นเอกสารการออกแบบระบบ",
+          "why": "ผิด — เอกสารนี้เป็นของขั้นออกแบบในสไลด์ 8"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 11 ขั้นติดตั้งต้องจัดทำเอกสารรายงานผลการติดตั้งและทดสอบการให้บริการ (System Installation Result and Service Test Result Report) ด้วย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงตามข้อ 3 ของสไลด์ 11"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ 11 มีเอกสารรายงานผลนี้เป็นข้อสุดท้าย"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-7">3.7 ขั้น 8–10: บริหารจัดการ ติดตามการใช้งาน และปรับปรุงรอบใหม่ (13-02 สไลด์ 12–13)</h3>
+<p>หลังเปิดบริการแล้วงานยังไม่จบ สไลด์ 12 "บริหารจัดการและติดตามการใช้งานระบบ" ครอบคลุมขั้น 8–10 ในหน้าเดียว:</p>
+<ul>
+  <li><strong>บริหารจัดการและติดตามการใช้งานระบบ</strong> — มีส่วนรับแก้ไขปัญหา จัดเก็บปัญหาที่เกิดขึ้น และมีแนวทางการแก้ไขปัญหา</li>
+  <li><strong>จัดเก็บและกำหนดความต้องการเพิ่มเติม</strong>จากผู้ใช้งานและคู่แข่ง — เก็บข้อมูลความต้องการเพิ่มเติม ปัญหาที่ต้องแก้ไข ความต้องการจากการให้บริการ และจัดทำข้อกำหนดความต้องการสำหรับ Version ถัดไป</li>
+  <li><strong>เริ่มต้นพัฒนาปรับปรุงระบบใหม่</strong> — พัฒนาปรับปรุงให้เหมาะสมและทันสมัยอย่างต่อเนื่อง <u>ควรมี Revision ใหม่ทุก 6 เดือน</u></li>
+</ul>
+<p>สไลด์ 13 เป็นหน้า "คำถามคำตอบ" ภาพเดียวกับสไลด์ 19 ของส่วนที่ 1 และสไลด์ 21 ของส่วนที่ 2</p>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตีความตัวเลข 6 เดือน (นอกสไลด์)</p>
+<p>ถ้าทำตามสไลด์ว่า Revision ใหม่ทุก 6 เดือน ใน 1 ปีจะมี 2 Revision และใน 3 ปีที่ระบบต้องเก็บข้อมูลย้อนหลังได้ (ตัวอย่างใน Non-Functional Requirement) จะมีรอบปรับปรุง 6 ครั้ง — เป็นการคำนวณต่อยอดของเราเอง สไลด์ไม่ได้ผูกสองตัวเลขนี้เข้าด้วยกัน</p>
+</div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ขั้น 8–10",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบเปิดใช้งานมาสักพัก ทีมเก็บคำติชมผู้ใช้และดูฟีเจอร์ของคู่แข่ง แล้วเขียนข้อกำหนดสำหรับ Version ถัดไป ตามสไลด์ 12 ตรงกับกิจกรรมใด?",
+      "options": [
+        {
+          "t": "บริหารจัดการและติดตามการใช้งาน ซึ่งเน้นรับแก้ไขปัญหาและจัดเก็บปัญหาที่เกิดขึ้นเท่านั้น",
+          "why": "ผิด — ข้อนั้นเน้นรับ/เก็บปัญหาและมีแนวทางแก้ไข"
+        },
+        {
+          "t": "ติดตั้งและเปิดให้บริการ ซึ่งเป็นขั้นที่ทำก่อนมีผู้ใช้จริง",
+          "why": "ผิด — ขั้นติดตั้งอยู่ก่อนช่วงใช้งานจริง"
+        },
+        {
+          "t": "ออกแบบการทดสอบ ซึ่งต้องกำหนดเอกสารทดสอบก่อนติดตั้ง",
+          "why": "ผิด — นั่นคือขั้น 5 ของสไลด์ 2"
+        },
+        {
+          "t": "จัดเก็บและกำหนดความต้องการเพิ่มเติมจากผู้ใช้งานและคู่แข่ง",
+          "why": "ถูก — ตรงกับหัวข้อที่สองของสไลด์ 12"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ 12 ระบุว่าควรมี Revision ใหม่ทุก 6 เดือน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูก — ตรงตามข้อความท้ายสไลด์ 12"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความท้ายสไลด์ 12 ระบุ Revision ใหม่ทุก 6 เดือน"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h3 id="s3-8">3.8 ตารางรวมเอกสารและเครื่องมือของแต่ละขั้น (สรุปจาก 13-02 สไลด์ 3–12)</h3>
+<p>ตารางนี้รวมข้อมูลที่กระจายอยู่ในสไลด์ 3–12 เป็นที่เดียว (ไม่ได้เพิ่มข้อมูลใหม่ แต่เรียงใหม่ให้เทียบง่าย):</p>
+<div class="tablewrap"><table>
+<caption>เอกสารและเครื่องมือของแต่ละขั้น ตามสไลด์ 13-02</caption>
+<thead><tr><th class="l">ขั้น (สไลด์)</th><th class="l">เครื่องมือ/แนวทางที่สไลด์ระบุ</th><th class="l">เอกสาร/ผลลัพธ์ที่สไลด์ระบุ</th></tr></thead>
+<tbody>
+<tr><td class="l">1 เป้าหมายและขอบเขต (3–4)</td><td class="l">Value Proposition Canvas, User Story Map, User Journey Map</td><td class="l">Scope of Work, ขอบเขตของแต่ละ MVP และ Release/Revision</td></tr>
+<tr><td class="l">2 วิเคราะห์ความต้องการ (5–7)</td><td class="l">Use Case Diagram, Activity Diagram / BPMN, Figma หรือ Mockup, Microsoft Word (Check List)</td><td class="l">Functional Requirement Specification, Non-Functional Requirement, System Requirement Specification</td></tr>
+<tr><td class="l">3 วิเคราะห์และออกแบบระบบ (8)</td><td class="l">PowerDesigner, Visual Paradigm, Smartdraw, Lucidchart (ER); PostMan, APICURIO, Swagger (API); Figma, Mockup (UI); Visual-Paradigm, Bizagi, PowerDesigner (BP)</td><td class="l">System Design Specification</td></tr>
+<tr><td class="l">4 พัฒนาระบบ (9)</td><td class="l">Tech Stack: JavaScript/TypeScript/Dart/Java; Flutter/Angular/Vue/React; Gitlab/Github/AWS; VS Code/Claude Code/Codex; CI/CD</td><td class="l">ข้อกำหนดและแนวทางการพัฒนา (Tech Stack), ที่จัดเก็บ Source Code</td></tr>
+<tr><td class="l">หัว 5 ออกแบบและทดสอบ = ขั้น 5–6 (10)</td><td class="l">รองรับ CI/CD</td><td class="l">System Test Specification, System Test Result Report</td></tr>
+<tr><td class="l">หัว 6 ติดตั้งและเปิดให้บริการ = ขั้น 7 (11)</td><td class="l">—</td><td class="l">System Installation Specification, System Installation Result and Service Test Result Report</td></tr>
+<tr><td class="l">ขั้น 8–10 บริหารจัดการและปรับปรุง (12)</td><td class="l">Revision ใหม่ทุก 6 เดือน</td><td class="l">ข้อกำหนดความต้องการสำหรับ Version ถัดไป</td></tr>
+</tbody>
+</table></div>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เอกสารและเครื่องมือ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้าต้องการเตรียมเอกสารที่ระบุความต้องการของระบบทั้งหมดเป็นทางการหลังวิเคราะห์ความต้องการเสร็จ ตามตารางควรเป็นเอกสารใด?",
+      "options": [
+        {
+          "t": "System Design Specification (สไลด์ 8) ซึ่งสรุปแบบของระบบหลังออกแบบ",
+          "why": "ผิด — เอกสารนั้นมาหลังขั้นออกแบบ"
+        },
+        {
+          "t": "System Requirement Specification จากสไลด์ 7 ซึ่งปิดขั้นวิเคราะห์",
+          "why": "ถูก — สไลด์ 7 ปิดขั้นวิเคราะห์ความต้องการด้วยเอกสารนี้"
+        },
+        {
+          "t": "System Test Specification (สไลด์ 10) ซึ่งกำหนดแผนทดสอบก่อนทดสอบจริง",
+          "why": "ผิด — เอกสารนั้นอยู่ขั้นทดสอบ"
+        },
+        {
+          "t": "System Installation Specification (สไลด์ 11) ซึ่งอธิบายวิธีติดตั้งระบบ",
+          "why": "ผิด — เอกสารนั้นอยู่ขั้นติดตั้ง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "เครื่องมือใดสไลด์ 13-02 ระบุไว้ใช้สำหรับการออกแบบ UI (Front-End) (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Figma",
+          "why": "ถูก — สไลด์ 6 และ 8 ระบุสำหรับ UI"
+        },
+        {
+          "t": "Swagger",
+          "why": "ไม่ใช่ — เป็นเครื่องมือออกแบบ API"
+        },
+        {
+          "t": "Mockup (app.moqups.com)",
+          "why": "ถูก — สไลด์ 6 และ 8 ระบุสำหรับ UI"
+        },
+        {
+          "t": "Bizagi",
+          "why": "ไม่ใช่ — เป็นเครื่องมือออกแบบ business process"
+        }
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปส่วนที่ 3 (13-02)</p>
+<ul>
+  <li>10 ขั้น: ตั้งเป้าและขอบเขต → วิเคราะห์ความต้องการ → ออกแบบ → พัฒนา → ออกแบบทดสอบ → ติดตั้งและทดสอบ → เปิดบริการ → ติดตามใช้งาน → รวบรวมความต้องการใหม่ → ปรับปรุง</li>
+  <li>Functional vs Non-Functional (2,000 คน / 3 ปี / 1 วินาที) และเอกสาร SRS, SDS, Test Spec/Result, Installation Spec/Result</li>
+  <li>Revision ใหม่ทุก 6 เดือน</li>
+</ul>
+</div>
+<h2 id="s4"><span class="num">4.</span> แบบฝึกหัดท้ายบท</h2>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: ธรรมชาติของซอฟต์แวร์ วิศวกรรมซอฟต์แวร์ และกระบวนการพื้นฐาน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทอยากเขียนและดูแลแค่ Applications กับ Data ส่วน Runtime, O/S และชั้นล่างลงไปให้ผู้ให้บริการดูแล ตามตารางสไลด์ 13 (13-00) ตรงกับคอลัมน์ใด?",
+      "options": [
+        {
+          "t": "IaaS ซึ่งคุณจัดการตั้งแต่ Applications ลงไปถึง O/S",
+          "why": "ผิด — ใน IaaS ผู้ให้บริการเริ่มดูแลที่ Virtualization คุณยังต้องจัดการ Runtime, Middleware, O/S"
+        },
+        {
+          "t": "คอลัมน์ที่ 4 (ป้าย FaaS) ซึ่งคุณจัดการเฉพาะ Data",
+          "why": "ผิด — คอลัมน์ 4 ผู้ให้บริการจัดการ Applications ด้วย"
+        },
+        {
+          "t": "คอลัมน์ที่ 3 (ป้าย FaaS) ซึ่งรูปแบบตรงกับ PaaS ของสไลด์ 12 — ตามกล่อง warn ของหัวข้อ 1.7",
+          "why": "ถูก — คอลัมน์ 3 คุณจัดการ Applications กับ Data และผู้ให้บริการจัดการตั้งแต่ Runtime ลงไป"
+        },
+        {
+          "t": "On-site ซึ่งคุณจัดการทุกชั้นเองตั้งแต่ Applications ถึง Networking",
+          "why": "ผิด — On-site ไม่มีผู้ให้บริการจัดการชั้นใด"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ผู้ให้บริการเลิกรองรับระบบปฏิบัติการเดิมของระบบองค์กร ทีมจึงต้องออกแบบโครงสร้างระบบใหม่ให้ทำงานบนสภาพแวดล้อมใหม่ ตามสไลด์ 6 (13-00) ตรงกับเหตุผลใด?",
+      "options": [
+        {
+          "t": "Extended (ขยาย) เพื่อให้ทำงานร่วมกับฐานข้อมูลที่ทันสมัยกว่า",
+          "why": "ผิด — Extended เน้นการทำงานร่วมกับระบบหรือฐานข้อมูลอื่น"
+        },
+        {
+          "t": "Enhanced (ปรับปรุง) เพื่อตอบสนองข้อกำหนดทางธุรกิจใหม่ๆ",
+          "why": "ผิด — Enhanced เน้นข้อกำหนดทางธุรกิจใหม่"
+        },
+        {
+          "t": "Re-Architected (ออกแบบใหม่) เพื่อให้ทำงานได้ตามสภาพแวดล้อมและเทคโนโลยีใหม่",
+          "why": "ถูก — ตรงกับคำอธิบาย Re-Architected ในสไลด์ 6"
+        },
+        {
+          "t": "Adapted (ดัดแปลง) เพื่อรองรับสภาพแวดล้อมใช้งานด้วยการปรับเล็กน้อย",
+          "why": "ผิด — สไลด์เน้นการออกแบบใหม่ จึงตรงกับ Re-Architected มากกว่า"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามนิยามทั่วไปใน 13-01 สไลด์ 2 วิศวกรรมซอฟต์แวร์คือการนำหลักวิศวกรรมมาใช้เพื่อให้ได้ซอฟต์แวร์ที่เร็วที่สุดโดยไม่ต้องคำนึงเรื่องความประหยัดหรือความเชื่อถือได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — นิยามในสไลด์ 2 พูดถึงซอฟต์แวร์ที่ประหยัด เชื่อถือได้ และมีประสิทธิภาพ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูก — สไลด์ 2 ระบุว่าได้ซอฟต์แวร์ที่ประหยัด (เหมาะสม) เชื่อถือได้ และทำงานได้อย่างมีประสิทธิภาพ ไม่ใช่เร็วที่สุดอย่างเดียว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ทีมกำลังทำ Essence of Practice ตามสไลด์ 12–17 ของ 13-01 กิจกรรมใดต่อไปนี้อยู่ในขั้น Examine the result for accuracy (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ตรวจว่ามี testing strategy ที่สมเหตุผล",
+          "why": "ถูก — อยู่ในสไลด์ 17 ใต้ Examine the Result"
+        },
+        {
+          "t": "ตรวจว่าโค้ดตามรอยกลับไปยัง design model ได้",
+          "why": "ไม่ใช่ — เป็นของขั้น Carry out the plan (สไลด์ 16)"
+        },
+        {
+          "t": "ตรวจว่าซอฟต์แวร์ผ่านการเทียบกับความต้องการของ stakeholder ทุกคน",
+          "why": "ถูก — อยู่ในสไลด์ 17"
+        },
+        {
+          "t": "ถามว่าเคยเจอปัญหาคล้ายกันมาก่อนหรือไม่",
+          "why": "ไม่ใช่ — เป็นของขั้น Plan a Solution (สไลด์ 14)"
+        },
+        {
+          "t": "ตรวจว่าทดสอบแต่ละองค์ประกอบของคำตอบได้",
+          "why": "ถูก — อยู่ในสไลด์ 17"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    {
+      "type": "num",
+      "q": "ตาม 13-02 สไลด์ 12 ควรมี Revision ใหม่ทุก 6 เดือน ถ้าทีมทำตามนี้ตลอดช่วง 3 ปีที่ระบบต้องเก็บข้อมูลย้อนหลัง (ตัวอย่างใน Non-Functional Requirement สไลด์ 7) จะมี Revision ใหม่กี่รอบ?",
+      "answer": 6,
+      "tol": 0,
+      "unit": "รอบ",
+      "explain": "3 ปี = 36 เดือน แบ่งทุก 6 เดือน ได้ 36 / 6 = 6 รอบ (เป็นการคำนวณเสริมของเรา สไลด์ไม่ได้ผูกสองตัวเลขนี้)",
+      "wrongHint": "ให้แปลง 3 ปีเป็นเดือนก่อนแล้วหารด้วย 6 ไม่ใช่นับแค่ปีละรอบ"
+    },
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาเขียน System Test Specification เสร็จแล้ว ขั้นตอนถัดไปตามสไลด์ 10 ของ 13-02 คืออะไร?",
+      "options": [
+        {
+          "t": "ทดสอบระบบ แล้วจึงจัดทำ System Test Result Report",
+          "why": "ถูก — สไลด์ 10 เรียงเอกสารทดสอบ → ทดสอบระบบ → เอกสารรายงานผล"
+        },
+        {
+          "t": "ติดตั้งและเปิดให้บริการระบบทันที โดยยังไม่ต้องทดสอบ",
+          "why": "ผิด — สไลด์เรียงให้ทดสอบก่อนติดตั้ง"
+        },
+        {
+          "t": "เก็บความต้องการเพิ่มเติมจากผู้ใช้งานและคู่แข่งเพื่อเตรียม Version ถัดไป",
+          "why": "ผิด — เรื่องนั้นอยู่ปลายกระบวนการ (สไลด์ 12)"
+        },
+        {
+          "t": "ออกแบบ API ด้วย Postman และ Swagger เพื่อให้ระบบเชื่อมต่อกันได้",
+          "why": "ผิด — เรื่อง API อยู่ในขั้นออกแบบ (สไลด์ 8) ก่อนหน้านี้แล้ว"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✅</span> สรุปทั้งบท</p>
+<ul>
+  <li>13-00: ซอฟต์แวร์ = โปรแกรม + ข้อมูล + เอกสาร; ไม่ wear out แต่ failure rate ไต่ขึ้นและมี spike หลัง change; Web/Mobile/Cloud/Product มีลักษณะเฉพาะ</li>
+  <li>13-01: Layered Technology, Framework/Other Activities, Adapting, Essence of Practice, 7 General Principles, Myths, How it all starts</li>
+  <li>13-02: 10 ขั้นพร้อมเอกสาร/เครื่องมือประจำขั้น และ Revision ใหม่ทุก 6 เดือน</li>
+</ul>
+</div>
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
