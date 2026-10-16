@@ -474,7 +474,7 @@
 </figure>
 
 <div class="box extra">
-<p class="box-t"><span class="ico">➕</span> ภาพเสริมชุดที่ 2: ใช้สูตรพร้อมกัน</p>
+<p class="box-t"><span class="ico">➕</span> ภาพเสริมชุดที่ 2: ใช้สูตรพร้อมกัน (ฝึกเต็มที่หัวข้อ 2.5)</p>
 
 <p>ภาพโจทย์เสริมถาม 3 กรณี: ตรวจไม่เกิน 2 บิตต้อง d<sub>min</sub>≥3; ตรวจและแก้ไม่เกิน 2 บิตพร้อมแยกผลต้อง ≥5; ตรวจ ≤4 และแก้ ≤2 ต้อง ≥7. ข้อที่สองใช้ s+t+1=2+2+1 ไม่ใช่ใช้สูตรแก้อย่างเดียวโดยไม่ดูว่าต้องแยกกรณีด้วย</p>
 </div>
@@ -517,7 +517,7 @@
 </ul>
 
 <div class="box extra">
-<p class="box-t"><span class="ico">➕</span> คิดจากโจทย์เสริม (นอกสไลด์หลัก)</p>
+<p class="box-t"><span class="ico">➕</span> คิดจากโจทย์เสริม (นอกสไลด์หลัก) — ฝึกเต็มที่หัวข้อ 2.6</p>
 
 <p>ส่ง <code>11111</code> แล้วรับ <code>10110</code>: ต่างกัน 2 บิต แต่คำรับอยู่ห่าง <code>00110</code> เพียง 1 บิต ตัวแก้หนึ่งบิตจึงอาจ “แก้” เป็น <code>00110</code> ซึ่งผิดจากที่ส่งจริง นี่คือเหตุผลที่ต้องเลือกระหว่างขอบเขตตรวจและแก้อย่างระวัง</p>
 </div>
@@ -573,12 +573,87 @@
 </script>
 </div>
 
+<h3 id="s2-5">2.5 ฝึกคิด: หา d_min จากความสามารถที่ต้องการ <small>สไลด์ ภาพเสริมชุดที่ 2</small></h3>
+
+<p>ภาพโจทย์เสริมชุดที่ 2 ให้ “ความสามารถที่ต้องการ” แล้วถามกลับว่ารหัสต้องมี minimum Hamming distance เท่าไร ซึ่งเป็นการใช้สูตรจากหัวข้อ 2.3 ย้อนทาง เรามาไล่ให้ครบทีละแบบ</p>
+<div class="tablewrap">
+<table>
+<caption>สูตรหา d_min จากสิ่งที่ต้องรับประกัน</caption>
+<thead><tr><th>ต้องการรับประกัน</th><th>เงื่อนไขของ d_min</th><th>ตัวอย่างจากภาพโจทย์</th><th>คำตอบ</th></tr></thead>
+<tbody>
+<tr><td>ตรวจ error ≤ s บิต (ไม่แก้)</td><td>d_min ≥ s + 1</td><td>ตรวจ ≤ 2 บิต</td><td><strong>3</strong></td></tr>
+<tr><td>แก้ error ≤ t บิต (ไม่ตรวจเกิน)</td><td>d_min ≥ 2t + 1</td><td>แก้ ≤ 2 บิต</td><td>5</td></tr>
+<tr><td>ตรวจ ≤ s และแก้ ≤ t พร้อมกัน (s ≥ t)</td><td>d_min ≥ s + t + 1</td><td>ตรวจและแก้ ≤ 2 บิต (s=t=2) → 2+2+1</td><td><strong>5</strong></td></tr>
+<tr><td>ตรวจ ≤ s และแก้ ≤ t พร้อมกัน (s ≥ t)</td><td>d_min ≥ s + t + 1</td><td>ตรวจ ≤ 4 และแก้ ≤ 2 → 4+2+1</td><td><strong>7</strong></td></tr>
+</tbody>
+</table>
+</div><ul>
+<li><strong>ข้อ 1 (ตรวจ ≤ 2 บิต โดยไม่แก้)</strong> ใช้ s+1 = 2+1 = <u>3</u></li>
+<li><strong>ข้อ 2 (ตรวจและแก้ ≤ 2 บิตทุกกรณี)</strong> คือ “แก้ได้ถึง 2 บิต และถ้าผิดมากกว่านั้นแต่ไม่เกิน 2 ก็ตรวจพบ” → s=t=2 จึงใช้ s+t+1 = <u>5</u> ซึ่งเท่ากับ 2t+1 พอดี เพราะเมื่อ s=t สองสูตรให้ค่าเดียวกัน</li>
+<li><strong>ข้อ 3 (ตรวจ ≤ 4 และแก้ ≤ 2 พร้อมกัน)</strong> ใช้ s+t+1 = 4+2+1 = <u>7</u> ห้ามใช้ 2t+1 = 5 เพราะ 5 เพียงพอสำหรับแก้ 2 บิตอย่างเดียว แต่ไม่พอจะแยก “ผิด 3–4 บิต” ออกจาก “ผิด ≤2 บิตที่แก้ได้”</li>
+<li><u>วิธีเช็กคำตอบ</u>: หลังได้ d_min ลองย้อนใช้ s = d_min − 1 (ตรวจอย่างเดียวได้สูงสุด) และ t = floor((d_min − 1)/2) (แก้อย่างเดียวได้สูงสุด) ว่าไม่ต่ำกว่าที่โจทย์ต้องการ</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เปรียบเทียบนอกสไลด์</p>
+<p>คิดเป็นวงรอบ codeword: การแก้ t บิตคือ “วงรัศมี t” รอบแต่ละ codeword ต้องไม่ซ้อนกัน และการตรวจ s บิตคือคำที่ผิด s บิตต้องไม่ไปตกในวงของ codeword อื่น ระยะระหว่างสอง codeword จึงต้องกว้างพอสำหรับรัศมี s ฝั่งหนึ่ง + รัศมี t ฝั่งหนึ่ง + 1 ก้าว = s+t+1 นี่คือการอธิบายเสริมเพื่อให้เห็นภาพ ไม่ได้มาจากข้อความสไลด์</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{"title":"ตรวจความเข้าใจ: 2.5 ฝึกคิด: หา d_min จากความสามารถที่ต้องการ","questions":[{"type":"num","q":"ต้องการรหัสที่ “ตรวจ error ได้ไม่เกิน 3 บิต” โดยไม่ต้องแก้ ต้องมี d_min อย่างน้อยเท่าไร","answer":4,"tol":0,"unit":"","explain":"ตรวจอย่างเดียว d_min ≥ s+1 = 3+1 = 4","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"num","q":"ต้องการรหัสที่ “แก้ error ได้ไม่เกิน 3 บิต” อย่างเดียว ต้องมี d_min อย่างน้อยเท่าไร","answer":7,"tol":0,"unit":"","explain":"แก้อย่างเดียว d_min ≥ 2t+1 = 2×3+1 = 7","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"mc","q":"ต้องการ “ตรวจ ≤1 บิต และแก้ ≤1 บิต” พร้อมแยกกรณีได้ ต้องมี d_min อย่างน้อยเท่าไร","options":[{"t":"3 (s+t+1 = 1+1+1)","why":"ใช้สูตรผสม s+t+1 = 1+1+1 = 3 ซึ่งเท่ากับ 2t+1 เมื่อ s=t=1"},{"t":"2 (เพราะตรวจ 1 บิต ใช้ s+1)","why":"2 ไม่พอสำหรับแก้ 1 บิต"},{"t":"4 (เพราะต้องบวก 1 เพิ่มสำหรับการแก้)","why":"ตัวเลขนี้เกินกว่าที่สูตรต้องการ"},{"t":"5 (เพราะ 2t+1 เมื่อ t=2)","why":"โจทย์ให้ t=1 ไม่ใช่ 2"}],"correct":0},{"type":"tf","q":"รหัสที่ d_min=5 รับประกันตรวจ ≤4 บิต และแก้ ≤2 บิต ได้พร้อมกัน","options":[{"t":"ถูก","why":"ไม่ถูก — ข้อความนี้เป็นเท็จ ถ้าต้องการแก้ 2 บิตพร้อมตรวจ 4 บิต ต้อง s+t+1 = 4+2+1 = 7 ส่วน d_min=5 ได้ตรวจ ≤2 พร้อมแก้ ≤2 หรือแก้ ≤2 อย่างเดียว"},{"t":"ผิด","why":"ถูกต้อง — ถ้าต้องการแก้ 2 บิตพร้อมตรวจ 4 บิต ต้อง s+t+1 = 4+2+1 = 7 ส่วน d_min=5 ได้ตรวจ ≤2 พร้อมแก้ ≤2 หรือแก้ ≤2 อย่างเดียว"}],"correct":1},{"type":"num","q":"ต้องการ “ตรวจ ≤5 บิต พร้อมแก้ ≤2 บิต” ต้องมี d_min อย่างน้อยเท่าไร","answer":8,"tol":0,"unit":"","explain":"s+t+1 = 5+2+1 = 8","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"}]}</script>
+</div>
+
+<h3 id="s2-6">2.6 ฝึกคิด: error 2 บิต ตรวจพบได้ แต่แก้แล้วอาจผิด <small>สไลด์ ภาพเสริมชุดที่ 1</small></h3>
+
+<p>ภาพโจทย์เสริมชุดที่ 1 ถามสองข้อกับ codebook เดียวกัน: ส่ง <code>11111</code> แล้วผิดไป 2 บิต (1) ยกตัวอย่างคำรับที่ <u>ตรวจพบได้โดยไม่พยายามแก้</u> และ (2) ยกตัวอย่างคำรับที่ <u>พยายามแก้แล้วยังได้ข้อมูลผิด</u></p>
+<div class="tablewrap">
+<table>
+<caption>codebook ของโจทย์ (d_min = 3)</caption>
+<thead><tr><th>dataword</th><th>codeword</th></tr></thead>
+<tbody>
+<tr><td>00</td><td>11111</td></tr>
+<tr><td>01</td><td>11000</td></tr>
+<tr><td>10</td><td>00110</td></tr>
+<tr><td>11</td><td>00001</td></tr>
+</tbody>
+</table>
+</div><figure>
+<svg viewBox="0 0 760 266" role="img" aria-labelledby="f09flow"><title id="f09flow">ขั้นตอนตัดสินใจเมื่อได้รับคำที่อาจเสีย</title><g font-family="inherit" font-size="13"><defs><marker id="arf" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs><rect x="20" y="20" width="150" height="46" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/><text x="95.0" y="48.0" font-size="13" text-anchor="middle" fill="currentColor">ได้รับคำ r</text><line x1="170" y1="43" x2="220" y2="43" stroke="currentColor" stroke-width="2" marker-end="url(#arf)"/><rect x="220" y="20" width="190" height="46" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/><text x="315.0" y="40.0" font-size="13" text-anchor="middle" fill="currentColor">r เป็น codeword</text><text x="315.0" y="57.0" font-size="12" text-anchor="middle" fill="var(--fg-soft)">ในตารางหรือไม่?</text><line x1="410" y1="43" x2="470" y2="43" stroke="currentColor" stroke-width="2" marker-end="url(#arf)"/><text x="440" y="36" font-size="12" text-anchor="middle" fill="var(--ok)">ใช่</text><rect x="470" y="20" width="270" height="46" rx="8" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.8"/><text x="605.0" y="40.0" font-size="13" text-anchor="middle" fill="currentColor">ถือว่าไม่พบ error</text><text x="605.0" y="57.0" font-size="12" text-anchor="middle" fill="var(--fg-soft)">(อาจเป็น error ที่กลายเป็นอีก codeword)</text><line x1="315" y1="66" x2="315" y2="108" stroke="currentColor" stroke-width="2" marker-end="url(#arf)"/><text x="329" y="92" font-size="12" text-anchor="start" fill="var(--bad)">ไม่ใช่ → ตรวจพบ error (detect)</text><rect x="215" y="108" width="200" height="46" rx="8" fill="var(--warn-bg)" stroke="var(--fg-soft)" stroke-width="1.8"/><text x="315.0" y="128.0" font-size="13" text-anchor="middle" fill="currentColor">ถ้าจะ “แก้” (correct)</text><text x="315.0" y="145.0" font-size="12" text-anchor="middle" fill="var(--fg-soft)">วัดระยะถึงทุก codeword</text><line x1="415" y1="131" x2="470" y2="131" stroke="currentColor" stroke-width="2" marker-end="url(#arf)"/><rect x="470" y="108" width="270" height="46" rx="8" fill="var(--warn-bg)" stroke="var(--fg-soft)" stroke-width="1.8"/><text x="605.0" y="136.0" font-size="13" text-anchor="middle" fill="currentColor">ใกล้สุดมีคำเดียวไหม?</text><line x1="605" y1="154" x2="605" y2="196" stroke="currentColor" stroke-width="2" marker-end="url(#arf)"/><text x="618" y="182" font-size="12" text-anchor="start" fill="currentColor">มีคำเดียว</text><rect x="470" y="196" width="270" height="54" rx="8" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.8"/><text x="605.0" y="220.0" font-size="13" text-anchor="middle" fill="currentColor">เปลี่ยนเป็นคำนั้น</text><text x="605.0" y="237.0" font-size="12" text-anchor="middle" fill="var(--fg-soft)">ถูกถ้า error ≤ t ผิดถ้า error มากกว่า t</text><line x1="540" y1="154" x2="330" y2="214" stroke="currentColor" stroke-width="2" marker-end="url(#arf)"/><text x="420" y="168" font-size="12" text-anchor="middle" fill="var(--fg-soft)">เสมอกัน</text><rect x="215" y="196" width="170" height="54" rx="8" fill="var(--bg-soft)" stroke="var(--fg-soft)" stroke-width="1.8"/><text x="300.0" y="220.0" font-size="13" text-anchor="middle" fill="currentColor">เลือกไม่ได้</text><text x="300.0" y="237.0" font-size="12" text-anchor="middle" fill="var(--fg-soft)">ต้อง discard / ขอส่งใหม่</text></g></svg>
+<figcaption>ขั้นตอนของโจทย์ภาพเสริมชุดที่ 1 — ถ้าคำที่รับไม่อยู่ใน codebook แปลว่าตรวจพบ error ได้ แต่ถ้าจะแก้ต้องวัดระยะถึงทุก codeword แล้วเลือกคำที่ใกล้สุด ซึ่งจะถูกก็ต่อเมื่อจำนวนบิตที่ผิดไม่เกินความสามารถของรหัส (t=1 สำหรับ d_min=3)</figcaption>
+</figure><ul>
+<li><strong>ขั้นที่ 1</strong> คำรับที่ต่างจาก 11111 พอดี 2 บิตมี 10 แบบ (เลือกตำแหน่งผิด 2 จาก 5)</li>
+<li><strong>ขั้นที่ 2</strong> วัดระยะ Hamming ไปยัง codeword ทั้ง 4 คำ แล้วดูว่าคำรับตรงกับ codeword ใดหรือไม่ — ถ้าไม่ตรงเลยถือว่า “ตรวจพบ”</li>
+<li><strong>ขั้นที่ 3</strong> ถ้าจะแก้ ให้เลือก codeword ที่ใกล้ที่สุด แล้วเทียบกับคำที่ส่งจริง</li>
+</ul><div class="tablewrap">
+<table>
+<caption>ระยะจากคำรับไปยัง codeword แต่ละคำ (ส่ง 11111 ผิด 2 บิต)</caption>
+<thead><tr><th>คำรับ</th><th>ถึง 11111</th><th>ถึง 11000</th><th>ถึง 00110</th><th>ถึง 00001</th><th>ผล</th></tr></thead>
+<tbody>
+<tr><td>10101</td><td>2</td><td>3</td><td>3</td><td>2</td><td>ไม่ใช่ codeword → <strong>ตรวจพบ</strong>; แก้ไม่ได้เพราะเสมอ 11111 กับ 00001</td></tr>
+<tr><td>10110</td><td>2</td><td>3</td><td><strong>1</strong></td><td>4</td><td>ไม่ใช่ codeword → ตรวจพบ; <strong>ถ้าแก้ จะชี้ไป 00110 (dataword 10) ซึ่งผิด</strong></td></tr>
+</tbody>
+</table>
+</div><ul>
+<li><strong>ข้อ (1)</strong> เลือก <code>10101</code> (ผิดตำแหน่ง 2 กับ 4) — ไม่ตรง codeword ใดเลยจึงตรวจจับได้ และเราไม่ต้องพยายามแก้</li>
+<li><strong>ข้อ (2)</strong> เลือก <code>10110</code> (ผิดตำแหน่ง 2 กับ 5) — ห่างจาก 00110 แค่ 1 บิต ตัวแก้ 1 บิตจึง “แก้” เป็น 00110 ได้ข้อมูล 10 ทั้งที่ส่ง 00</li>
+<li><u>บทเรียน</u>: d_min=3 ใช้ได้ทีละอย่าง คือ ตรวจ ≤2 บิต <em>หรือ</em> แก้ ≤1 บิต ถ้าเปิดโหมดแก้แล้วเจอ error 2 บิต อาจแก้ผิดโดยไม่มีสัญญาณเตือน</li>
+</ul>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เปรียบเทียบนอกสไลด์</p>
+<p>เหมือนบอกทางด้วยเลขบ้านที่ตัวเลขใกล้กันมาก ถ้าจดผิดหนึ่งหลักก็ยังเดาบ้านใกล้เคียงได้ แต่ถ้าจดผิดสองหลักอาจไปตรงกับบ้านอีกหลังที่ห่างเพียงหลักเดียว ผู้ฟังจึงเดินไปผิดบ้านอย่างมั่นใจ อุปมานี้ไม่ได้มาจากสไลด์</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{"title":"ตรวจความเข้าใจ: 2.6 ฝึกคิด: error 2 บิต ตรวจพบได้ แต่แก้แล้วอาจผิด","questions":[{"type":"num","q":"จาก codebook ด้านบน ถ้าส่ง 11000 แต่รับได้ 10001 ระยะ Hamming จากคำที่รับไปยัง 00001 เท่ากับกี่บิต","answer":1,"tol":0,"unit":"บิต","explain":"10001 กับ 00001 ต่างกันเฉพาะบิตซ้ายสุด (1 กับ 0) จึงระยะ = 1","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"mc","q":"ถ้าส่ง 11000 (dataword 01) แล้วรับ 10001 และตัวรับพยายามแก้ error จะถอดเป็น dataword ใด","options":[{"t":"01 เพราะเป็นคำที่ส่งจริง","why":"ตัวรับไม่รู้ว่าส่งอะไร ต้องเลือกจากคำที่ใกล้สุดเท่านั้น"},{"t":"11 เพราะ 10001 ใกล้ 00001 ที่สุด (ระยะ 1)","why":"ระยะไป 11111, 11000, 00110, 00001 คือ 3, 2, 4, 1 ใกล้สุดคือ 00001 → dataword 11 ซึ่งต่างจากที่ส่งจริง (01) เป็นการแก้ผิด"},{"t":"00 เพราะ 10001 ใกล้ 11111 ที่สุด","why":"ระยะไป 11111 คือ 3 ไม่ใช่ใกล้สุด"},{"t":"10 เพราะเป็นคำเดียวที่ขึ้นต้นด้วย 0","why":"ตัวรับไม่ได้ดูบิตแรกอย่างเดียว"}],"correct":1},{"type":"tf","q":"รับ 10101 (ผิดจาก 11111 สองบิต) แล้วตัวแก้ error 1 บิตเลือกได้ชัดเจนว่าต้องกลับเป็น 11111","options":[{"t":"ถูก","why":"ไม่ถูก — ข้อความนี้เป็นเท็จ 10101 ห่างจาก 11111 และ 00001 เท่ากันที่ 2 บิต จึงเสมอ ตัวแก้เลือกไม่ได้ ต้อง discard หรือส่งใหม่"},{"t":"ผิด","why":"ถูกต้อง — 10101 ห่างจาก 11111 และ 00001 เท่ากันที่ 2 บิต จึงเสมอ ตัวแก้เลือกไม่ได้ ต้อง discard หรือส่งใหม่"}],"correct":1},{"type":"msq","q":"ข้อใดเป็นจริงสำหรับ codebook ที่ d_min=3 เมื่อ error เกิด 2 บิต (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"ถ้าคำที่รับไม่ใช่ codeword ใด ๆ จะตรวจพบว่ามี error","why":"ตรวจ ≤2 บิตได้ เพราะ d_min=3"},{"t":"การพยายามแก้อาจชี้ไปยัง codeword คนละคำกับที่ส่ง","why":"คำที่รับอาจใกล้ codeword อื่นเพียง 1 บิต"},{"t":"การแก้ 1 บิตแบบรับประกันยังใช้ได้กับ error 2 บิต","why":"รับประกันเฉพาะ error ≤1 บิต"},{"t":"ทุกกรณีที่คำรับห่างจากคำส่ง 2 บิตจะเสมอระยะกับ codeword อื่น","why":"ไม่จริง เช่น 10110 ใกล้ 00110 เพียง 1 บิต ไม่เสมอ"}],"correct":[0,1]}]}</script>
+</div>
+
 <div class="box recap">
 <p class="box-t"><span class="ico">✅</span> สรุปหมวด 2</p>
 
 <ul><li>n=k+r; หน้า 12 ใช้ (2,3,1), หน้า 13 ใช้ (2,5,3)</li>
 <li>d_min คือระยะต่ำสุดของ codeword ที่ถูกต้องทุกคู่; codebook หน้า 13 มี d_min=3</li>
 <li>ตรวจสูงสุด d_min−1 บิต หรือแก้สูงสุด floor((d_min−1)/2) บิต</li>
+<li>หา d_min จากความสามารถที่ต้องการ: ตรวจ s → s+1; แก้ t → 2t+1; ตรวจ s พร้อมแก้ t → s+t+1 (เช่น ตรวจ ≤4 แก้ ≤2 ต้อง 7)</li>
+<li>d_min=3 ตรวจ error 2 บิตได้ แต่ถ้าพยายามแก้ อาจไปตรงกับ codeword อื่นที่ห่างเพียง 1 บิตและแก้ผิด หรือเสมอระยะจนแก้ไม่ได้</li>
 </ul>
 </div>
 
@@ -1284,7 +1359,7 @@
 </figure>
 
 <div class="box extra">
-<p class="box-t"><span class="ico">➕</span> ภาพเสริมชุดที่ 3: ขยายเป็น 16 บิต</p>
+<p class="box-t"><span class="ico">➕</span> ภาพเสริมชุดที่ 3: ขยายเป็น 16 บิต (ฝึกเต็มที่หัวข้อ 5.5)</p>
 
 <p>ภาพโจทย์เสริมให้ data 16 บิต จึงต้องใช้ r=5 เพราะ 2⁴=16 &lt; 16+4+1 แต่ 2⁵=32 ≥ 16+5+1; codeword ยาว 21 บิตและต้องเว้นตำแหน่ง 1,2,4,8,16 จากขวาไว้ให้ parity ก่อนเติมข้อมูล จากนั้นคำนวณกลุ่มตรวจแบบเดียวกับตัวอย่าง 11 บิต</p>
 </div>
@@ -1387,12 +1462,74 @@
 </script>
 </div>
 
+<h3 id="s5-5">5.5 ฝึก Hamming code 16 บิต: สร้าง codeword และแก้ error <small>สไลด์ ภาพเสริมชุดที่ 3</small></h3>
+
+<p>หัวข้อ 5.1–5.4 ใช้ตัวอย่าง 11 บิต (ข้อมูล 7 บิต) ส่วนภาพโจทย์เสริมชุดที่ 3 ขยายเป็นข้อมูล 16 บิต หลักการเหมือนเดิมทุกอย่าง ต่างที่ตำแหน่ง parity เพิ่มเป็น 5 ช่อง</p>
+<h4>ขั้นตอน A: หา r และวางตำแหน่ง</h4><ul>
+<li>k=16: ลอง r=4 ได้ 2⁴=16 &lt; 16+4+1=21 ยังไม่พอ; r=5 ได้ 2⁵=32 ≥ 16+5+1=22 ✓ จึง n = 21</li>
+<li>เว้นตำแหน่ง 1, 2, 4, 8, 16 (นับจากขวา) ไว้ให้ r<sub>1</sub>, r<sub>2</sub>, r<sub>4</sub>, r<sub>8</sub>, r<sub>16</sub>; ตำแหน่งที่เหลือ (3,5,6,7,9–15,17–21) ใส่ข้อมูลเรียงจากซ้ายไปขวา</li>
+<li>ดังนั้นโจทย์ที่เขียนเป็น <code>00110_0111001_011_1__</code> คือข้อมูล 5+7+3+1 บิต แล้วเว้น “_” ไว้ให้ r<sub>16</sub>, r<sub>8</sub>, r<sub>4</sub>, r<sub>2</sub>, r<sub>1</sub> ตามลำดับจากซ้ายไปขวา</li>
+</ul><figure>
+<svg viewBox="0 0 760 162" role="img" aria-labelledby="f09lay"><title id="f09lay">ตำแหน่งในโค้ดเวิร์ด Hamming 21 บิต</title><g font-family="inherit" font-size="13"><text x="37.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">21</text><rect x="20" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="36.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">0</text><text x="71.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">20</text><rect x="54" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="70.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">0</text><text x="105.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">19</text><rect x="88" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="104.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">1</text><text x="139.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">18</text><rect x="122" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="138.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">1</text><text x="173.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">17</text><rect x="156" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="172.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">0</text><text x="207.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">16</text><rect x="190" y="30" width="32" height="34" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/><text x="206.0" y="53" font-size="16" text-anchor="middle" fill="currentColor" font-weight="700">0</text><text x="206.0" y="82" font-size="12" text-anchor="middle" fill="var(--accent)" font-weight="700">r16</text><text x="241.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">15</text><rect x="224" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="240.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">0</text><text x="275.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">14</text><rect x="258" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="274.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">1</text><text x="309.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">13</text><rect x="292" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="308.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">1</text><text x="343.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">12</text><rect x="326" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="342.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">1</text><text x="377.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">11</text><rect x="360" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="376.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">0</text><text x="411.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">10</text><rect x="394" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="410.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">0</text><text x="445.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">9</text><rect x="428" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="444.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">1</text><text x="479.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">8</text><rect x="462" y="30" width="32" height="34" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/><text x="478.0" y="53" font-size="16" text-anchor="middle" fill="currentColor" font-weight="700">0</text><text x="478.0" y="82" font-size="12" text-anchor="middle" fill="var(--accent)" font-weight="700">r8</text><text x="513.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">7</text><rect x="496" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="512.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">0</text><text x="547.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">6</text><rect x="530" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="546.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">1</text><text x="581.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">5</text><rect x="564" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="580.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">1</text><text x="615.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">4</text><rect x="598" y="30" width="32" height="34" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/><text x="614.0" y="53" font-size="16" text-anchor="middle" fill="currentColor" font-weight="700">1</text><text x="614.0" y="82" font-size="12" text-anchor="middle" fill="var(--accent)" font-weight="700">r4</text><text x="649.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">3</text><rect x="632" y="30" width="32" height="34" rx="3" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1.2"/><text x="648.0" y="53" font-size="16" text-anchor="middle" fill="currentColor">1</text><text x="683.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">2</text><rect x="666" y="30" width="32" height="34" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/><text x="682.0" y="53" font-size="16" text-anchor="middle" fill="currentColor" font-weight="700">1</text><text x="682.0" y="82" font-size="12" text-anchor="middle" fill="var(--accent)" font-weight="700">r2</text><text x="717.0" y="22" font-size="12" text-anchor="middle" fill="var(--fg-soft)">1</text><rect x="700" y="30" width="32" height="34" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.8"/><text x="716.0" y="53" font-size="16" text-anchor="middle" fill="currentColor" font-weight="700">1</text><text x="716.0" y="82" font-size="12" text-anchor="middle" fill="var(--accent)" font-weight="700">r1</text><line x1="20" y1="100" x2="188" y2="100" stroke="currentColor" stroke-width="1.5"/><line x1="20" y1="96" x2="20" y2="104" stroke="currentColor" stroke-width="1.5"/><line x1="188" y1="96" x2="188" y2="104" stroke="currentColor" stroke-width="1.5"/><text x="104.0" y="120" font-size="11" text-anchor="middle" fill="currentColor">ข้อมูลก้อน 1 (5 บิต)</text><line x1="224" y1="100" x2="460" y2="100" stroke="currentColor" stroke-width="1.5"/><line x1="224" y1="96" x2="224" y2="104" stroke="currentColor" stroke-width="1.5"/><line x1="460" y1="96" x2="460" y2="104" stroke="currentColor" stroke-width="1.5"/><text x="342.0" y="120" font-size="11" text-anchor="middle" fill="currentColor">ข้อมูลก้อน 2 (7 บิต)</text><line x1="496" y1="100" x2="596" y2="100" stroke="currentColor" stroke-width="1.5"/><line x1="496" y1="96" x2="496" y2="104" stroke="currentColor" stroke-width="1.5"/><line x1="596" y1="96" x2="596" y2="104" stroke="currentColor" stroke-width="1.5"/><text x="546.0" y="120" font-size="11" text-anchor="middle" fill="currentColor">ก้อน 3 (3 บิต)</text><line x1="632" y1="100" x2="664" y2="100" stroke="currentColor" stroke-width="1.5"/><line x1="632" y1="96" x2="632" y2="104" stroke="currentColor" stroke-width="1.5"/><line x1="664" y1="96" x2="664" y2="104" stroke="currentColor" stroke-width="1.5"/><text x="648.0" y="120" font-size="11" text-anchor="middle" fill="currentColor">1 บิต</text><text x="380" y="150" font-size="12" text-anchor="middle" fill="var(--fg-soft)">ตัวอย่าง: ข้อมูล 00110 0111001 011 1 → ใส่ r16, r8, r4, r2, r1 = 0, 0, 1, 1, 1 ได้ codeword 21 บิต</text></g></svg>
+<figcaption>ตำแหน่งของ Hamming codeword 21 บิต (นับจากขวาเป็น 1): ช่อง parity คือตำแหน่ง 16, 8, 4, 2, 1 (เน้นสีฟ้า) ส่วนที่เหลือ 16 ช่องเป็นข้อมูล เรียงจากซ้ายไปขวา จึงถูกแบ่งเป็นก้อน 5, 7, 3 และ 1 บิต ตรงกับรูปแบบ “00110_0111001_011_1__” ของโจทย์ภาพเสริมชุดที่ 3 (ค่าในรูปเป็นตัวอย่างที่คำนวณในหัวข้อนี้)</figcaption>
+</figure><div class="tablewrap">
+<table>
+<caption>กลุ่มตรวจของ Hamming 21 บิต (ตำแหน่งนับจากขวา)</caption>
+<thead><tr><th>บิต</th><th>ตรวจตำแหน่ง</th><th>คำอธิบาย</th></tr></thead>
+<tbody>
+<tr><td>r1</td><td>1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21</td><td>ตำแหน่งคี่</td></tr>
+<tr><td>r2</td><td>2, 3, 6, 7, 10, 11, 14, 15, 18, 19</td><td>บิตที่สองของเลขฐานสองเป็น 1</td></tr>
+<tr><td>r4</td><td>4–7, 12–15, 20, 21</td><td>บิตที่สามเป็น 1</td></tr>
+<tr><td>r8</td><td>8–15</td><td>บิตที่สี่เป็น 1</td></tr>
+<tr><td>r16</td><td>16–21</td><td>บิตที่ห้าเป็น 1</td></tr>
+</tbody>
+</table>
+</div><h4>ขั้นตอน B: สร้าง codeword (even parity)</h4><p>ตัวอย่างจากโจทย์: ข้อมูล <code>00110 0111001 011 1</code> ตำแหน่งที่มีบิต 1 คือ 19, 18, 14, 13, 12, 9, 6, 5, 3</p><div class="tablewrap">
+<table>
+<caption>คำนวณ parity ตัวอย่างข้อ 1 (บรรทัดแรกของโจทย์)</caption>
+<thead><tr><th>บิต</th><th>ตำแหน่ง 1 ในกลุ่ม</th><th>จำนวน 1</th><th>ค่า parity</th></tr></thead>
+<tbody>
+<tr><td>r1</td><td>19, 13, 9, 5, 3</td><td>5 (คี่)</td><td>1</td></tr>
+<tr><td>r2</td><td>19, 18, 14, 6, 3</td><td>5 (คี่)</td><td>1</td></tr>
+<tr><td>r4</td><td>14, 13, 12, 6, 5</td><td>5 (คี่)</td><td>1</td></tr>
+<tr><td>r8</td><td>14, 13, 12, 9</td><td>4 (คู่)</td><td>0</td></tr>
+<tr><td>r16</td><td>19, 18</td><td>2 (คู่)</td><td>0</td></tr>
+</tbody>
+</table>
+</div><p>ใส่ r16=0, r8=0, r4=1, r2=1, r1=1 ลงช่องว่างได้ <strong><code>001100011100100111111</code></strong> (ตรงกับตัวเลขสีแดงในภาพโจทย์) บรรทัดที่สอง <code>01110_0000010_011_1__</code> ทำแบบเดียวกันได้ <strong><code>011101000001010111111</code></strong></p><h4>ขั้นตอน C: ตรวจและแก้ด้วย syndrome</h4><p>ข้อ 2 ของโจทย์ให้ผู้รับได้ <code>111111101001010100110</code> และบอกว่าผิด 1 บิต ให้ตรวจ even parity แต่ละกลุ่ม (นับ 1 ทั้งกลุ่มรวมบิต parity ด้วย) ถ้าคี่ถือว่า “ไม่ผ่าน”</p><figure>
+<svg viewBox="0 0 760 280" role="img" aria-labelledby="f09syn"><title id="f09syn">อ่าน syndrome ของ Hamming 21 บิต</title><g font-family="inherit" font-size="13"><text x="20" y="22" font-size="13" text-anchor="start" fill="currentColor">รับ 111111101001010100110 (21 บิต)</text><text x="40" y="52" font-size="12" text-anchor="start" fill="var(--fg-soft)">กลุ่ม</text><text x="130" y="52" font-size="12" text-anchor="start" fill="var(--fg-soft)">ตำแหน่งที่ตรวจ</text><text x="470" y="52" font-size="12" text-anchor="middle" fill="var(--fg-soft)">จำนวน 1</text><text x="570" y="52" font-size="12" text-anchor="middle" fill="var(--fg-soft)">ผล</text><text x="680" y="52" font-size="12" text-anchor="middle" fill="var(--fg-soft)">syndrome</text><text x="40" y="76" font-size="14" text-anchor="start" fill="currentColor" font-weight="700">r16</text><text x="130" y="76" font-size="12" text-anchor="start" fill="currentColor">ตำแหน่ง 16–21</text><text x="470" y="76" font-size="14" text-anchor="middle" fill="currentColor">6</text><text x="570" y="76" font-size="13" text-anchor="middle" fill="var(--ok)" font-weight="700">ผ่าน ✓</text><rect x="660" y="60" width="40" height="24" rx="4" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/><text x="680" y="78" font-size="14" text-anchor="middle" fill="currentColor" font-weight="700">0</text><text x="40" y="106" font-size="14" text-anchor="start" fill="currentColor" font-weight="700">r8</text><text x="130" y="106" font-size="12" text-anchor="start" fill="currentColor">ตำแหน่ง 8–15</text><text x="470" y="106" font-size="14" text-anchor="middle" fill="currentColor">4</text><text x="570" y="106" font-size="13" text-anchor="middle" fill="var(--ok)" font-weight="700">ผ่าน ✓</text><rect x="660" y="90" width="40" height="24" rx="4" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/><text x="680" y="108" font-size="14" text-anchor="middle" fill="currentColor" font-weight="700">0</text><text x="40" y="136" font-size="14" text-anchor="start" fill="currentColor" font-weight="700">r4</text><text x="130" y="136" font-size="12" text-anchor="start" fill="currentColor">ตำแหน่ง 4–7, 12–15, 20–21</text><text x="470" y="136" font-size="14" text-anchor="middle" fill="currentColor">5</text><text x="570" y="136" font-size="13" text-anchor="middle" fill="var(--bad)" font-weight="700">ไม่ผ่าน ✗</text><rect x="660" y="120" width="40" height="24" rx="4" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.5"/><text x="680" y="138" font-size="14" text-anchor="middle" fill="currentColor" font-weight="700">1</text><text x="40" y="166" font-size="14" text-anchor="start" fill="currentColor" font-weight="700">r2</text><text x="130" y="166" font-size="12" text-anchor="start" fill="currentColor">ตำแหน่ง 2,3,6,7,10,11,14,15,18,19</text><text x="470" y="166" font-size="14" text-anchor="middle" fill="currentColor">7</text><text x="570" y="166" font-size="13" text-anchor="middle" fill="var(--bad)" font-weight="700">ไม่ผ่าน ✗</text><rect x="660" y="150" width="40" height="24" rx="4" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.5"/><text x="680" y="168" font-size="14" text-anchor="middle" fill="currentColor" font-weight="700">1</text><text x="40" y="196" font-size="14" text-anchor="start" fill="currentColor" font-weight="700">r1</text><text x="130" y="196" font-size="12" text-anchor="start" fill="currentColor">ตำแหน่งคี่ 1–21</text><text x="470" y="196" font-size="14" text-anchor="middle" fill="currentColor">6</text><text x="570" y="196" font-size="13" text-anchor="middle" fill="var(--ok)" font-weight="700">ผ่าน ✓</text><rect x="660" y="180" width="40" height="24" rx="4" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.5"/><text x="680" y="198" font-size="14" text-anchor="middle" fill="currentColor" font-weight="700">0</text><line x1="20" y1="232" x2="740" y2="232" stroke="var(--line)" stroke-width="1"/><text x="40" y="262" font-size="14" text-anchor="start" fill="currentColor" font-weight="700">อ่าน s16 s8 s4 s2 s1 = 0 0 1 1 0 ฐานสอง = 4 + 2 = 6 → บิตตำแหน่ง 6 ผิด → พลิกจาก 1 เป็น 0</text></g></svg>
+<figcaption>ตัวอย่างหา syndrome ของโจทย์ภาพเสริมชุดที่ 3 ข้อ 2 — นับจำนวนบิต 1 ในแต่ละกลุ่มตรวจรวมบิต parity ของกลุ่มนั้น ถ้าเป็นเลขคี่ถือว่า “ไม่ผ่าน” (even parity) ได้ syndrome 00110₂ = 6 จึงแก้ตำแหน่ง 6 ได้ 111111101001010000110</figcaption>
+</figure><ul>
+<li>กลุ่มที่ไม่ผ่านคือ r2 และ r4 จึงได้ <strong>s16 s8 s4 s2 s1 = 00110₂ = 6</strong></li>
+<li>บิตตำแหน่ง 6 (นับจากขวา) เดิมเป็น 1 พลิกเป็น 0 ได้ codeword เดิม <strong><code>111111101001010000110</code></strong> ตรงกับเฉลยของโจทย์</li>
+<li><u>กรณีพิเศษ</u>: ถ้า syndrome ชี้ตำแหน่ง 16, 8, 4, 2 หรือ 1 แปลว่า parity bit นั้นเสียเอง ข้อมูลไม่ผิด; ถ้า syndrome = 0 ถือว่าไม่พบ error (ภายใต้สมมติฐานผิดไม่เกินหนึ่งบิต)</li>
+</ul><div class="tablewrap">
+<table>
+<caption>โจทย์ฝึกเพิ่ม (ตัวเลขใหม่ ลองทำเองก่อนเปิดเฉลย)</caption>
+<thead><tr><th>ข้อ</th><th>โจทย์</th><th>เฉลย</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>เข้ารหัสข้อมูล 16 บิต <code>10110 0101110 101 0</code></td><td><code>101101010111001011001</code> (r16,r8,r4,r2,r1 = 1,0,1,0,1)</td></tr>
+<tr><td>2</td><td>รับ <code>110011100001100101100</code> ผิด 1 บิต หา codeword เดิม</td><td>syndrome = 01101₂ = 13 → พลิกตำแหน่ง 13 ได้ <code>110011101001100101100</code></td></tr>
+<tr><td>3</td><td>รับ <code>110010101001100101100</code> ผิด 1 บิต ข้อมูล 16 บิตเดิมคืออะไร</td><td>syndrome = 10000₂ = 16 คือ r16 เสียเอง ข้อมูลเดิม <code>1100110100110101</code></td></tr>
+</tbody>
+</table>
+</div>
+<div class="box extra">
+<p class="box-t"><span class="ico">➕</span> เปรียบเทียบนอกสไลด์</p>
+<p>กลุ่มตรวจเหมือนคำถามใช่/ไม่ใช่ 5 ข้อ เช่น “เลขตำแหน่งมีบิตหลักหน่วยเป็น 1ไหม” คำตอบทั้งห้าเรียงกันเป็นเลขฐานสองที่ชี้ตำแหน่งที่ผิด วิธีนี้ใช้ได้เมื่อมีผิดเพียงหนึ่งบิต อุปมานี้ไม่ได้มาจากสไลด์</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">{"title":"ตรวจความเข้าใจ: 5.5 ฝึก Hamming code 16 บิต: สร้าง codeword และแก้ error","questions":[{"type":"num","q":"Hamming code ของข้อมูล 1011001011101010 (16 บิต) ได้ codeword 101101010111001011001 ค่า r16 (บิตตำแหน่ง 16 จากขวา) เท่ากับเท่าไร","answer":1,"tol":0,"unit":"","explain":"ตำแหน่ง 16–21 คือ 10110 ตามด้วย r16: กลุ่มนี้มีบิตข้อมูล 1,0,1,1,0 → มี 1 จำนวน 3 (คี่) จึงต้อง r16=1 ให้รวมเป็นคู่","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"num","q":"ผู้รับได้ 110011100001100101100 ตรวจแล้วกลุ่ม r8, r4, r1 ไม่ผ่าน (กลุ่ม r16 และ r2 ผ่าน) ตำแหน่งที่ผิดคือเลขใด","answer":13,"tol":0,"unit":"","explain":"s16 s8 s4 s2 s1 = 0 1 1 0 1 ฐานสอง = 8+4+1 = 13","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"mc","q":"ผู้รับได้ 110010101001100101100 แล้วพบ syndrome = 16 หมายความว่าอย่างไร","options":[{"t":"บิตข้อมูลตำแหน่ง 16 ผิด จึงต้องแก้ข้อมูล","why":"ตำแหน่ง 16 เป็นช่อง parity ไม่ใช่ที่เก็บข้อมูล"},{"t":"ไม่มี error เพราะ syndrome ไม่เท่ากับ 0 ต้องมองว่าปกติ","why":"syndrome ไม่เป็นศูนย์แปลว่ามี error"},{"t":"บิต parity r16 ผิดเอง ข้อมูล 16 บิตไม่ได้ผิด","why":"ตำแหน่ง 16 เป็นช่อง parity ไม่ใช่ข้อมูล แปลว่า parity bit r16 เสียเอง การพลิกกลับแล้ว dataword ที่ถอดได้ยังเหมือนเดิม"},{"t":"มี error อย่างน้อย 2 บิต เพราะ 16 เป็นเลขใหญ่","why":"syndrome 16 ชี้ตำแหน่งเดียว สอดคล้องกับ error หนึ่งบิต"}],"correct":2},{"type":"tf","q":"Hamming code ที่ใช้ r=4 สามารถป้องกันข้อมูล 16 บิตให้แก้ error 1 บิตได้ครบทุกตำแหน่ง","options":[{"t":"ถูก","why":"ไม่ถูก — ข้อความนี้เป็นเท็จ r=4 ให้ 2⁴=16 ซึ่งน้อยกว่า k+r+1 = 16+4+1 = 21 จึงไม่พอ ต้อง r=5 (2⁵=32 ≥ 22)"},{"t":"ผิด","why":"ถูกต้อง — r=4 ให้ 2⁴=16 ซึ่งน้อยกว่า k+r+1 = 16+4+1 = 21 จึงไม่พอ ต้อง r=5 (2⁵=32 ≥ 22)"}],"correct":1},{"type":"msq","q":"ข้อใดถูกต้องสำหรับ Hamming code 21 บิต (ข้อมูล 16 บิต) (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"ช่อง parity อยู่ตำแหน่ง 1, 2, 4, 8, 16 นับจากขวา","why":"ตำแหน่งที่เป็นกำลังสองของ 2"},{"t":"บิตข้อมูลมี 16 ช่อง จึงเรียงในตำแหน่ง 3,5,6,7,9–15,17–21","why":"ที่เหลือจากช่อง parity ทั้ง 5"},{"t":"กลุ่ม r8 ตรวจตำแหน่ง 8–15","why":"ตำแหน่งที่มีบิต 8 ในเลขฐานสอง"},{"t":"ต้องรู้ว่า error อยู่กี่บิตก่อนจึงอ่าน syndrome ได้","why":"syndrome ใช้กับกรณี error หนึ่งบิต โดยไม่ต้องรู้จำนวนล่วงหน้า"}],"correct":[0,1,2]}]}</script>
+</div>
+
 <div class="box recap">
 <p class="box-t"><span class="ico">✅</span> สรุปหมวด 5</p>
 
 <ul><li>single-bit FEC ต้องมี 2^r≥k+r+1; k=7 ใช้ r=4, k=16 ใช้ r=5</li>
 <li>Hamming parity bits อยู่ตำแหน่ง 1,2,4,8,... จากขวา</li>
 <li>ตัวอย่างหน้า 39–40: 1001101→10011100101; รับ 10010100101 ได้ syndrome 0111 จึงแก้ตำแหน่ง 7</li>
+<li>16 บิตใช้ r=5 (n=21) ช่อง parity อยู่ตำแหน่ง 1,2,4,8,16; syndrome 5 บิตอ่านเป็นเลขตำแหน่งที่ผิด ถ้าชี้ช่อง parity แปลว่า parity bit นั้นเสียเอง</li>
 </ul>
 </div>
 
