@@ -28,7 +28,7 @@
 
 <div class="box note">
 <p class="box-t"><span class="ico">💡</span> หน้านี้ใช้ยังไง</p>
-<p>แต่ละบทมี 3 ส่วน: <strong>จำให้ขึ้นใจ</strong> (ใจความสั้น ๆ), <strong>ตัวเลขและตารางที่ต้องใช้</strong> และ <strong>ฝึกทำ</strong> (quiz เฉลยทันที) ปิดท้ายด้วยแบบฝึกหัดรวมข้ามบท ถ้าข้อไหนยังไม่แน่น กดลิงก์ไปอ่านบทเรียนเต็มได้ ส่วนสูตรของบท 1–7 ใช้ <a href="midterm-summary.html">Midterm Summary</a> และ <a href="cheatsheet.html">Cheat Sheet</a></p>
+<p>แต่ละบทมี 4 ส่วน: <strong>จำให้ขึ้นใจ</strong> (ใจความสั้น ๆ), <strong>ตัวเลขและตารางที่ต้องใช้</strong>, <strong>ตัวอย่างโจทย์ที่น่าออก พร้อมวิธีทำ</strong> และ <strong>ฝึกทำ</strong> (quiz เฉลยทันที) ปิดท้ายด้วยแบบฝึกหัดรวมข้ามบท ถ้าข้อไหนยังไม่แน่น กดลิงก์ไปอ่านบทเรียนเต็มได้ ส่วนสูตรของบท 1–7 ใช้ <a href="midterm-summary.html">Midterm Summary</a> และ <a href="cheatsheet.html">Cheat Sheet</a></p>
 </div>
 
 <h2 id="map">แผนที่บท 8–14</h2>
@@ -71,6 +71,82 @@
 </table>
 </div>
 
+<h3 id="ch8-wk">ตัวอย่างโจทย์ที่น่าออก พร้อมวิธีทำ</h3>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 1: ความเร็วสูงสุดของสายโทรศัพท์ (Shannon)</p>
+<p>ช่องสัญญาณเสียงกว้าง 3,000 Hz มี SNR = 30 dB ความเร็วสูงสุดทางทฤษฎีเท่าไร</p>
+<ol>
+<li>แปลง dB เป็นอัตราส่วน: SNR = 10·log₁₀(S/N) → 30 = 10·log₁₀(S/N) → S/N = 10³ = 1,000</li>
+<li>ใช้สูตร C = B·log₂(1 + S/N) = 3,000 × log₂(1,001)</li>
+<li>log₂(1,001) ≈ 9.97 (เพราะ 2¹⁰ = 1,024 ใกล้ 1,001)</li>
+<li>C ≈ 3,000 × 9.97 ≈ 29,900 bps</li>
+</ol>
+<p><strong>ตอบ:</strong> ประมาณ <strong>29.9 kbps</strong> (ถ้าโจทย์ให้ SNR เป็นเท่า ไม่ต้องแปลง dB ก่อน)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 2: T-1 ความเร็วมาจากไหน</p>
+<p>T-1 รวม 24 ช่องเสียง ช่องละ 64 kbps ผ่าน TDM แต่ความเร็วรวมคือ 1.544 Mbps ส่วนต่างคืออะไร</p>
+<ol>
+<li>ข้อมูลล้วน = 24 × 64 kbps = 1,536 kbps</li>
+<li>ความเร็วรวมจริง 1,544 kbps → ส่วนต่าง = 1,544 − 1,536 = 8 kbps</li>
+<li>8 kbps คือบิตกรอบ (framing) 1 บิตต่อเฟรม เฟรมละ 125 µs (8,000 เฟรม/วินาที)</li>
+</ol>
+<p><strong>ตอบ:</strong> ส่วนต่าง <strong>8 kbps</strong> เป็นบิตกรอบของ TDM</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 3: ADSL ช่อง downstream และเวลาดาวน์โหลด</p>
+<p>ADSL ใช้ช่อง 31–255 เป็น downstream มีกี่ช่อง และถ้าดาวน์โหลดไฟล์ 10 MB ด้วย 8 Mbps ใช้เวลากี่วินาที (ไม่คิด overhead)</p>
+<ol>
+<li>จำนวนช่อง = 255 − 31 + 1 = 225 ช่อง</li>
+<li>ขนาดไฟล์เป็นบิต: 10 MB × 8 = 80 Mbit</li>
+<li>เวลา = 80 Mbit ÷ 8 Mbps = 10 วินาที</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>225 ช่อง</strong> และ <strong>10 วินาที</strong> (ระวัง B ตัวใหญ่ = ไบต์ b ตัวเล็ก = บิต)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 4: ช่วงความถี่เสียงกับข้อมูลบนสายโทรศัพท์</p>
+<p>สายโทรศัพท์ส่งเสียงได้ 300–3,300 Hz แต่ใช้ส่งข้อมูลได้ 600–3,000 Hz แต่ละช่วงกว้างเท่าไร และมีกันชนรวมเท่าไร</p>
+<ol>
+<li>ช่วงเสียง = 3,300 − 300 = 3,000 Hz</li>
+<li>ช่วงข้อมูล = 3,000 − 600 = 2,400 Hz</li>
+<li>กันชนรวม = 3,000 − 2,400 = 600 Hz (300 Hz ซ้าย 300–600 และ 300 Hz ขวา 3,000–3,300)</li>
+</ol>
+<p><strong>ตอบ:</strong> เสียง <strong>3,000 Hz</strong>, ข้อมูล <strong>2,400 Hz</strong>, กันชนรวม <strong>600 Hz</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 5: PCM และโมเด็ม 56K</p>
+<p>เสียงพูดจำกัดที่ 4 kHz สุ่มตัวอย่างตาม Nyquist และแต่ละตัวอย่างใช้ 8 บิต ได้กี่ kbps และทำไมขาอัปโหลดของโมเด็ม 56K จึงช้ากว่า</p>
+<ol>
+<li>Nyquist: อัตราสุ่ม = 2 × 4,000 = 8,000 ตัวอย่าง/วินาที</li>
+<li>อัตราบิต = 8,000 × 8 = 64,000 bps = 64 kbps (เท่ากับ 1 ช่องของ T-1)</li>
+<li>ขาดาวน์โหลดมาจากฝั่ง ISP เป็นดิจิทัลล้วน ใช้ตัวอย่าง PCM ได้เต็มที่</li>
+<li>ขาอัปโหลดต้องแปลงอนาล็อกเป็นดิจิทัลที่ชุมสาย จึงมี quantization noise เพิ่ม ความเร็วจึงต่ำกว่า</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>64 kbps</strong>; อัปโหลดช้ากว่าเพราะ quantization noise จากการแปลง PCM</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 6: แบนด์วิดท์ของ DOCSIS</p>
+<p>DOCSIS ใช้ upstream 5–42 MHz, video 54–550 MHz, downstream 550–750 MHz แต่ละแบนด์กว้างเท่าไร และ downstream ต่อ upstream เป็นกี่เท่า</p>
+<ol>
+<li>upstream = 42 − 5 = 37 MHz</li>
+<li>video = 550 − 54 = 496 MHz</li>
+<li>downstream = 750 − 550 = 200 MHz</li>
+<li>อัตราส่วน = 200 ÷ 37 ≈ 5.4 เท่า (จึงเรียก asymmetric เช่นเดียวกับ ADSL)</li>
+</ol>
+<p><strong>ตอบ:</strong> upstream <strong>37 MHz</strong>, video <strong>496 MHz</strong>, downstream <strong>200 MHz</strong>, ≈ <strong>5.4 เท่า</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 7: เรียงโครงสร้าง PSTN และจับคู่อุปกรณ์</p>
+<p>เรียง CPE, local exchange, trunk exchange, local loop จากบ้านออกไป และบอกว่า splitter, ADSL modem, DSLAM อยู่ที่ใด</p>
+<ol>
+<li>เริ่มที่อุปกรณ์ในบ้าน: CPE</li>
+<li>สายจากบ้านถึงชุมสายท้องถิ่น: local loop</li>
+<li>ชุมสายท้องถิ่น: local exchange แล้วเชื่อมกันไกล ๆ ด้วย trunk exchange</li>
+<li>ฝั่งบ้านของ ADSL: splitter แยกเสียงกับข้อมูล + ADSL modem; ฝั่งชุมสาย: DSLAM รวมสายหลายบ้าน</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>CPE → local loop → local exchange → trunk exchange</strong>; splitter และ ADSL modem อยู่ที่บ้าน, DSLAM อยู่ที่ชุมสาย</p>
+</div>
+
 <h3 id="ch8-ex">ฝึกทำ</h3>
 <div class="quiz" data-quiz>
 <script type="application/json">{"title":"แบบฝึกหัดสรุป บทที่ 8","questions":[{"type":"num","q":"ADSL แบ่งช่อง downstream เป็นช่องที่ 31 ถึง 255 มีกี่ช่อง","answer":225,"tol":0,"unit":"ช่อง","explain":"255 − 31 + 1 = 225 ช่อง (นับรวมปลายทั้งสอง)","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"mc","q":"เหตุใดโมเด็ม 56K จึงดาวน์โหลดเร็วกว่าอัปโหลด","options":[{"t":"ขาอัปโหลดผ่านการแปลงอนาล็อกจึงมี quantization noise ส่วนขาดาวน์โหลดเป็นดิจิทัลล้วนจาก ISP","why":"สไลด์ระบุว่าขาอัปโหลดต้องผ่าน quantization noise ส่วนขาดาวน์โหลดเป็นดิจิทัลจาก ISP"},{"t":"ขาดาวน์โหลดใช้สายคนละเส้นกับขาอัปโหลดเสมอ","why":"ใช้สายคู่เดียวกัน ไม่ใช่คนละเส้น"},{"t":"โมเด็มจำกัดความเร็วอัปโหลดเพื่อป้องกันสายร้อน","why":"สไลด์ไม่ได้ให้เหตุผลเรื่องสายร้อน"},{"t":"ขาอัปโหลดใช้โมดูเลชันที่ซับซ้อนกว่าขาดาวน์โหลด","why":"สาเหตุคือ noise จากการแปลง ไม่ใช่ความซับซ้อนของโมดูเลชัน"}],"correct":0},{"type":"tf","q":"ใน DOCSIS ช่วง downstream (550–750 MHz) กว้างกว่าช่วง upstream (5–42 MHz) จึงดาวน์โหลดได้เร็วกว่า","options":[{"t":"ถูก","why":"ถูกต้อง — downstream กว้าง 200 MHz เทียบกับ upstream 37 MHz"},{"t":"ผิด","why":"ไม่ถูก — ข้อความนี้เป็นจริง downstream กว้าง 200 MHz เทียบกับ upstream 37 MHz"}],"correct":0},{"type":"msq","q":"ข้อใดเป็นปัญหาของสัญญาณที่เดินทางไกลตามบท 8 (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"attenuation","why":"สัญญาณอ่อนลง"},{"t":"compression","why":"ไม่อยู่ในรายการปัญหาของสไลด์"},{"t":"interference","why":"มีสัญญาณอื่นแทรก"},{"t":"collision domain","why":"เป็นคำของบท MAC/Ethernet ไม่ใช่ปัญหาสัญญาณ"}],"correct":[0,2]}]}</script>
@@ -107,6 +183,97 @@
 </table>
 </div>
 
+<h3 id="ch9-wk">ตัวอย่างโจทย์ที่น่าออก พร้อมวิธีทำ</h3>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 1: คำนวณ even parity</p>
+<p>ข้อมูล 1011001 ต้องการ even parity ส่งอะไร และถ้าผู้รับได้ 10110010 ปกติไหม แล้วถ้าได้ 10010010 ล่ะ</p>
+<ol>
+<li>นับจำนวนบิต 1 ของ 1011001 → 1,0,1,1,0,0,1 มี 4 ตัว (เป็นเลขคู่แล้ว)</li>
+<li>even parity ต้องให้จำนวน 1 รวมเป็นคู่ → parity bit = 0 → ส่ง 10110010</li>
+<li>ผู้รับ 10110010: มี 1 อยู่ 4 ตัว (คู่) → ผ่าน</li>
+<li>ผู้รับ 10010010: มี 1 อยู่ 3 ตัว (คี่) → พบ error (ผิดบิตเดียว) แต่ไม่รู้ว่าผิดตำแหน่งใด</li>
+</ol>
+<p><strong>ตอบ:</strong> ส่ง <strong>10110010</strong>; ตัวแรกปกติ ตัวที่สองมี error (ตรวจได้ แก้ไม่ได้)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 2: คำนวณ CRC</p>
+<p>ข้อมูล 1001 ใช้ generator 1011 (CRC-3) ได้ codeword อะไร</p>
+<ol>
+<li>generator 4 บิต → ต่อ 3 ศูนย์ท้ายข้อมูล: 1001000</li>
+<li>หารแบบ XOR: 1001 ⊕ 1011 = 0010 → ได้ 0010000</li>
+<li>ตัวนำหน้า 1 ถัดมาเริ่มที่หลัก 3: 1000 ⊕ 1011 = 0011 → ได้ 0000110</li>
+<li>เหลือ 3 บิตท้าย = 110 → remainder = 110</li>
+<li>codeword = ข้อมูล + remainder = 1001 110</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>1001110</strong> (ผู้รับหาร 1001110 ด้วย 1011 ต้องเหลือ 000)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 3: หา d_min และความสามารถ</p>
+<p>รหัสมี codeword {00000, 01011, 10101, 11110} หา d_min ตรวจกี่บิต แก้กี่บิต</p>
+<ol>
+<li>ไล่ XOR ทุกคู่: 00000–01011 = 3, 00000–10101 = 3, 00000–11110 = 4</li>
+<li>01011–10101 = 11110 → 4, 01011–11110 = 10101 → 3, 10101–11110 = 01011 → 3</li>
+<li>ค่าน้อยสุด d_min = 3</li>
+<li>ตรวจได้ d_min − 1 = 2 บิต; แก้ได้ ⌊(3 − 1)/2⌋ = 1 บิต</li>
+</ol>
+<p><strong>ตอบ:</strong> d_min = <strong>3</strong> ตรวจ <strong>2</strong> บิต แก้ <strong>1</strong> บิต</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 4: Hamming: ต้องมี parity กี่บิต</p>
+<p>ข้อมูล 11 บิตต้องใช้ Hamming code ยาวกี่บิต และ parity อยู่ตำแหน่งไหน</p>
+<ol>
+<li>ต้องการ 2^r ≥ k + r + 1 โดย k = 11</li>
+<li>r = 3: 8 ≥ 15? ไม่ผ่าน; r = 4: 16 ≥ 16 ✓</li>
+<li>ยาวรวม n = 11 + 4 = 15 บิต</li>
+<li>parity อยู่ตำแหน่งกำลังสองของ 2 คือ 1, 2, 4, 8</li>
+</ol>
+<p><strong>ตอบ:</strong> ยาว <strong>15 บิต</strong> มี parity 4 บิตที่ตำแหน่ง 1, 2, 4, 8</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 5: Burst error</p>
+<p>ส่ง 10110110 แต่รับได้ 10011110 เป็น single-bit หรือ burst error และ burst ยาวเท่าไร</p>
+<ol>
+<li>เทียบทีละหลัก: ส่ง 1 0 1 1 0 1 1 0 / รับ 1 0 0 1 1 1 1 0</li>
+<li>บิตที่ต่างกันคือหลักที่ 3 และหลักที่ 5 (ผิด 2 บิต)</li>
+<li>burst length นับจากบิตผิดตัวแรกถึงตัวสุดท้าย = หลัก 3 ถึง 5 = 3 บิต (บิตหลักที่ 4 ถูกแต่ยังนับรวม)</li>
+</ol>
+<p><strong>ตอบ:</strong> เป็น <strong>burst error</strong> ความยาว <strong>3 บิต</strong> (มีบิตผิดจริง 2 บิต)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 6: Checksum (one’s complement)</p>
+<p>ข้อมูล 3 คำ ยาวคำละ 4 บิต: 1011, 0110, 1110 หา checksum และตรวจฝั่งรับ</p>
+<ol>
+<li>บวกคำแรกกับคำที่สอง: 1011 + 0110 = 10001 → carry ล้น 1 บิต ต้องนำกลับไปบวก (end-around carry): 0001 + 1 = 0010</li>
+<li>บวกคำที่สาม: 0010 + 1110 = 10000 → end-around carry: 0000 + 1 = 0001</li>
+<li>checksum = one’s complement ของผลรวม 0001 = 1110</li>
+<li>ฝั่งรับบวกทุกคำรวม checksum: 0001 + 1110 = 1111 → complement = 0000 แปลว่าไม่พบ error</li>
+</ol>
+<p><strong>ตอบ:</strong> checksum = <strong>1110</strong>; ฝั่งรับต้องได้ผลรวม 1111 (complement เป็น 0000)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 7: Hamming: ถอด syndrome แก้บิตที่ผิด</p>
+<p>Hamming 11 บิตส่งไป 10011100101 แต่ผู้รับได้ 10010100101 ตำแหน่งที่ผิดคือที่ใด (นับตำแหน่ง 1 จากขวา)</p>
+<ol>
+<li>เขียนตำแหน่งที่รับ (ซ้าย→ขวา = ตำแหน่ง 11→1): 1,0,0,1,0,1,0,0,1,0,1</li>
+<li>c1 ตรวจตำแหน่ง 1,3,5,7,9,11 → ค่า 1,1,0,0,0,1 มี 1 อยู่ 3 ตัว (คี่) → c1 = 1</li>
+<li>c2 ตรวจตำแหน่ง 2,3,6,7,10,11 → 0,1,1,0,0,1 มี 3 ตัว → c2 = 1</li>
+<li>c4 ตรวจตำแหน่ง 4,5,6,7 → 0,0,1,0 มี 1 ตัว → c4 = 1</li>
+<li>c8 ตรวจตำแหน่ง 8,9,10,11 → 1,0,0,1 มี 2 ตัว (คู่) → c8 = 0</li>
+<li>syndrome = c8c4c2c1 = 0111 = 7 → บิตตำแหน่ง 7 ผิด พลิกกลับเป็น 1</li>
+</ol>
+<p><strong>ตอบ:</strong> ผิดที่ตำแหน่ง <strong>7</strong> แก้แล้วได้ 10011100101</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 8: ตรวจและแก้พร้อมกัน</p>
+<p>รหัสมี d_min = 5 เลือกใช้แบบไหนได้บ้าง</p>
+<ol>
+<li>ตรวจอย่างเดียว: d_min − 1 = 4 บิต</li>
+<li>แก้อย่างเดียว: ⌊(5 − 1)/2⌋ = 2 บิต</li>
+<li>ผสม: s + t + 1 ≤ 5 → s + t ≤ 4 เช่น แก้ 1 บิต (t = 1) ตรวจเพิ่มได้ s = 3 บิต</li>
+</ol>
+<p><strong>ตอบ:</strong> ตรวจ <strong>4</strong> บิต, หรือแก้ <strong>2</strong> บิต, หรือแก้ 1 + ตรวจ 3 (ได้ s + t = 4)</p>
+</div>
+
 <h3 id="ch9-ex">ฝึกทำ</h3>
 <div class="quiz" data-quiz>
 <script type="application/json">{"title":"แบบฝึกหัดสรุป บทที่ 9","questions":[{"type":"num","q":"ต้องการรหัสที่ตรวจ error ได้ ≤ 4 บิต และแก้ได้ ≤ 1 บิต พร้อมกัน ต้องมี d_min อย่างน้อยเท่าไร","answer":6,"tol":0,"unit":"","explain":"s + t + 1 = 4 + 1 + 1 = 6","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"num","q":"ข้อมูล 11 บิต ต้องใช้ parity bit อย่างน้อยกี่บิตสำหรับ Hamming code (แก้ 1 บิต)","answer":4,"tol":0,"unit":"บิต","explain":"r = 3 ได้ 8 ซึ่งน้อยกว่า 11+3+1 = 15; r = 4 ได้ 16 ≥ 11+4+1 = 16 ✓","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"mc","q":"ผู้รับ CRC หารคำที่รับด้วย generator แล้วได้ remainder 000 หมายความว่าอะไร","options":[{"t":"มี error แน่นอนจึงต้องส่งใหม่","why":"remainder 0 หมายถึงไม่พบ error ไม่ใช่มี error"},{"t":"ไม่พบ error ตามความสามารถของรหัสนี้ (ไม่ได้ยืนยันเด็ดขาดว่าไม่มี error)","why":"CRC ตรวจได้ตามความสามารถของ generator และ error บางแบบอาจหลุดได้"},{"t":"ผู้รับแก้ error ได้ครบทุกตำแหน่งแล้ว","why":"CRC ตรวจ ไม่ได้แก้ตำแหน่ง"},{"t":"ข้อมูลถูกต้อง 100% ไม่ว่าจะผิดกี่บิต","why":"CRC ไม่การันตีทุกกรณี"}],"correct":1},{"type":"tf","q":"even parity ตรวจจับ error ได้เสมอไม่ว่าจะผิดกี่บิต","options":[{"t":"ถูก","why":"ไม่ถูก — ข้อความนี้เป็นเท็จ ถ้าผิดเป็นจำนวนคู่ (เช่น 2 บิต) จำนวน 1 ยังเป็นคู่ จึงตรวจไม่พบ"},{"t":"ผิด","why":"ถูกต้อง — ถ้าผิดเป็นจำนวนคู่ (เช่น 2 บิต) จำนวน 1 ยังเป็นคู่ จึงตรวจไม่พบ"}],"correct":1},{"type":"msq","q":"ข้อใดเป็นจริงสำหรับ Hamming code 21 บิต (ข้อมูล 16 บิต) (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"ช่อง parity อยู่ตำแหน่ง 1, 2, 4, 8, 16","why":"ตำแหน่งที่เป็นกำลังสองของ 2"},{"t":"syndrome 5 บิตอ่านเป็นเลขตำแหน่งที่ผิด","why":"ใช้ได้กรณีผิดบิตเดียว"},{"t":"ต้องรู้ล่วงหน้าว่าผิดกี่บิต","why":"ไม่จำเป็น แต่รับประกันแค่ผิดบิตเดียว"},{"t":"ถ้า syndrome ชี้ตำแหน่ง 8 แปลว่า r8 เสียเอง","why":"ตำแหน่ง 8 เป็นช่อง parity"}],"correct":[0,1,3]}]}</script>
@@ -138,6 +305,84 @@
 <tr><td>Selective Repeat</td><td>≤ 2<sup>m−1</sup></td><td>≤ 2<sup>m−1</sup></td><td>ซ่อมเฉพาะเฟรมที่หาย (เก็บเฟรมก่อนหน้าไว้)</td></tr>
 </tbody>
 </table>
+</div>
+
+<h3 id="ch10-wk">ตัวอย่างโจทย์ที่น่าออก พร้อมวิธีทำ</h3>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 1: Stop-and-Wait: utilization</p>
+<p>ลิงก์ 2 Mbps เฟรม 2,000 บิต propagation ทางเดียว 5 ms ใช้ Stop-and-Wait (ACK เล็กมาก) utilization เท่าไร</p>
+<ol>
+<li>เวลาส่งเฟรม T_tx = 2,000 ÷ 2,000,000 = 1 ms</li>
+<li>ไป-กลับ propagation = 5 + 5 = 10 ms</li>
+<li>รอบทั้งหมด = 1 + 10 = 11 ms (ในรอบนี้ส่งข้อมูลจริงแค่ 1 ms)</li>
+<li>utilization = 1 ÷ 11 ≈ 9.09%</li>
+<li>ต้องส่งต่อเนื่องประมาณ 11 เฟรมก่อนรอ ACK จึงจะเต็มลิงก์</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>≈ 9.09%</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 2: Bit stuffing</p>
+<p>ข้อมูล 0111110111111 ต้องผ่านการ bit stuffing (FLAG = 01111110) ได้อะไร</p>
+<ol>
+<li>กฎ: ทุกครั้งที่เจอ 1 ติดกันห้าตัว ให้เติม 0 ทันที (ไม่ว่าตัวถัดไปคืออะไร)</li>
+<li>อ่านจากซ้าย: 0 | 11111 → เติม 0 → ต่อด้วย 0 เดิม</li>
+<li>ต่อมา 111111: ห้าตัวแรก 11111 → เติม 0 แล้วต่อด้วย 1 ตัวสุดท้าย</li>
+<li>ประกอบ: 0 11111 [0] 0 11111 [0] 1</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>011111001111101</strong> (ยาวขึ้น 2 บิต จาก 13 เป็น 15)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 3: Go-Back-N: ต้องส่งซ้ำกี่เฟรม</p>
+<p>GBN ใช้ m = 3 ส่งเฟรม 0–6 พร้อมกัน เฟรม 3 หาย ผู้ส่งต้องส่งซ้ำกี่เฟรม และ window สูงสุดคือเท่าไร</p>
+<ol>
+<li>window สูงสุด = 2^m − 1 = 2³ − 1 = 7 (ส่ง 0–6 ได้พอดี)</li>
+<li>ผู้รับ GBN มี receive window = 1 รอเฟรม 3 อยู่ → เฟรม 4, 5, 6 ที่มาถึงถูกทิ้ง</li>
+<li>ผู้ส่ง timeout ที่เฟรม 3 → ส่งซ้ำตั้งแต่ 3 เป็นต้นไป = 3, 4, 5, 6</li>
+</ol>
+<p><strong>ตอบ:</strong> ส่งซ้ำ <strong>4 เฟรม</strong> (ถ้าเป็น Selective Repeat ส่งซ้ำเฉพาะเฟรม 3 เฟรมเดียว)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 4: Byte stuffing</p>
+<p>FLAG = 7E, ESC = 7D ข้อมูล 41 7E 42 7D 43 หลังทำ byte stuffing ได้อะไร และสั้น/ยาวขึ้นกี่ไบต์</p>
+<ol>
+<li>กฎ: เจอ FLAG หรือ ESC ใน payload ให้เติม ESC นำหน้า</li>
+<li>41 → 41; 7E เป็น FLAG → 7D 7E; 42 → 42; 7D เป็น ESC → 7D 7D; 43 → 43</li>
+<li>ผลรวม: 41 7D 7E 42 7D 7D 43 (7 ไบต์ จากเดิม 5 ไบต์)</li>
+<li>ผู้รับเห็น ESC แล้วตัด ESC ทิ้ง และมองไบต์ถัดไปเป็นข้อมูล</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>41 7D 7E 42 7D 7D 43</strong> (ยาวขึ้น 2 ไบต์)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 5: Stop-and-Wait: ACK หาย</p>
+<p>ผู้ส่งส่งเฟรม 0 ผู้รับรับแล้วตอบ ACK 1 แต่ ACK หาย เกิดอะไรขึ้นต่อและข้อมูลซ้ำไหม</p>
+<ol>
+<li>ผู้ส่งไม่ได้รับ ACK จน timer หมดเวลา (timeout)</li>
+<li>ผู้ส่งส่งสำเนาเฟรม 0 ซ้ำ (จึงต้องเก็บสำเนาไว้จนกว่าจะได้ ACK)</li>
+<li>ผู้รับตอนนี้รอเฟรม 1 เห็นเลข 0 จึงรู้ว่าเป็นเฟรมซ้ำ → ทิ้ง ไม่ส่งขึ้นชั้นบนซ้ำ</li>
+<li>ผู้รับตอบ ACK 1 อีกครั้ง ผู้ส่งจึงส่งเฟรม 1 ต่อ</li>
+</ol>
+<p><strong>ตอบ:</strong> ไม่ซ้ำ: <strong>sequence number ทำให้ผู้รับทิ้งเฟรมซ้ำ</strong> แล้วตอบ ACK เดิมอีกครั้ง</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 6: หน้าต่างต้องใหญ่เท่าไรจึงเต็มลิงก์</p>
+<p>จากตัวอย่าง 1 Mbps, เฟรม 1,000 บิต, propagation 10 ms ต้องใช้ m กี่บิตสำหรับ GBN และ SR</p>
+<ol>
+<li>T_tx = 1 ms, รอบ = 1 + 10 + 10 = 21 ms → ต้องมีเฟรมในลิงก์อย่างน้อย 21 เฟรม</li>
+<li>GBN: 2^m − 1 ≥ 21 → m = 4 ได้ 15 (ไม่พอ), m = 5 ได้ 31 ✓</li>
+<li>SR: 2^(m−1) ≥ 21 → m = 5 ได้ 16 (ไม่พอ), m = 6 ได้ 32 ✓</li>
+</ol>
+<p><strong>ตอบ:</strong> GBN ต้อง <strong>m = 5</strong>; SR ต้อง <strong>m = 6</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 7: HDLC: ชนิดเฟรมและ PPP: เฟส</p>
+<p>ระบุหน้าที่ของเฟรม I, S, U ใน HDLC และเรียงเฟสของ PPP พร้อมบอกว่า PAP ต่างจาก CHAP อย่างไร</p>
+<ol>
+<li>I-frame ขนข้อมูลผู้ใช้; S-frame แจ้งสถานะ (RR ยืนยันรับ, REJ ขอส่งซ้ำ); U-frame ดูแลลิงก์ (SABM/UA ตั้ง, DISC/UA ปิด)</li>
+<li>PPP: Dead → Establish (LCP เจรจา) → Authenticate (PAP/CHAP) → Network (NCP/IPCP) → Open → Terminate</li>
+<li>PAP: ผู้ขอส่ง username/password ไปครั้งเดียว</li>
+<li>CHAP: ผู้ตรวจส่ง Challenge → ผู้ขอตอบ Response → ผู้ตรวจตอบ Success/Failure (ไม่ส่งรหัสผ่านตรง ๆ)</li>
+</ol>
+<p><strong>ตอบ:</strong> I = ข้อมูล, S = สถานะ, U = ตั้ง/ปิดลิงก์; PPP เรียงตามลำดับด้านบน และ CHAP ปลอดภัยกว่า PAP เพราะใช้ challenge-response</p>
 </div>
 
 <h3 id="ch10-ex">ฝึกทำ</h3>
@@ -173,6 +418,96 @@
 <tr><td>FDMA / TDMA / CDMA</td><td>แบ่ง</td><td>ความถี่ / เวลา / รหัส</td><td>Walsh 80 สถานี → 128</td></tr>
 </tbody>
 </table>
+</div>
+
+<h3 id="ch11-wk">ตัวอย่างโจทย์ที่น่าออก พร้อมวิธีทำ</h3>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 1: Pure ALOHA และ Slotted ALOHA throughput</p>
+<p>ทุกสถานีรวมกันส่งเฟรม 200 บิต บนช่อง 200 kbps หากรวมกันสร้าง 1,000 เฟรม/วินาที throughput ของ Pure และ Slotted ALOHA เป็นเท่าไร</p>
+<ol>
+<li>T_fr = 200 ÷ 200,000 = 1 ms = 0.001 s</li>
+<li>G = 1,000 × 0.001 = 1</li>
+<li>Pure: S = G·e^(−2G) = e^(−2) ≈ 0.1353 → 1,000 × 0.1353 ≈ 135 เฟรม/วินาที</li>
+<li>Slotted: S = G·e^(−G) = e^(−1) ≈ 0.3679 → ≈ 368 เฟรม/วินาที</li>
+</ol>
+<p><strong>ตอบ:</strong> Pure ≈ <strong>135</strong> เฟรม/วินาที; Slotted ≈ <strong>368</strong> เฟรม/วินาที</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 2: ขนาดเฟรมขั้นต่ำของ CSMA/CD</p>
+<p>บัส 10 Mb/s ยาว 2 km สัญญาณวิ่ง 2×10⁸ m/s เฟรมต่ำสุดกี่บิต/ไบต์</p>
+<ol>
+<li>T_p = 2,000 ÷ (2×10⁸) = 10 µs</li>
+<li>ต้องส่งนานอย่างน้อย 2T_p = 20 µs</li>
+<li>จำนวนบิต = 10×10⁶ × 20×10⁻⁶ = 200 บิต</li>
+<li>200 ÷ 8 = 25 ไบต์</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>200 บิต (25 ไบต์)</strong>; ถ้าระยะไกลขึ้น เฟรมขั้นต่ำก็ต้องยาวขึ้น</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 3: CDMA: ถอดรหัส</p>
+<p>สถานี 1 ใช้ chip [+1 +1 +1 +1], สถานี 2 ใช้ [+1 −1 +1 −1] สถานี 1 ส่งบิต 1 (+) สถานี 2 ส่งบิต 0 (−) ช่องรวมได้อะไร และผู้รับถอดอย่างไร</p>
+<ol>
+<li>สัญญาณรวม T = (+1)·[+1 +1 +1 +1] + (−1)·[+1 −1 +1 −1] = [0, +2, 0, +2]</li>
+<li>ถอดสถานี 1: T·W₁ ÷ 4 = (0 + 2 + 0 + 2) ÷ 4 = +1 → บิต 1</li>
+<li>ถอดสถานี 2: T·W₂ ÷ 4 = (0 − 2 + 0 − 2) ÷ 4 = −1 → บิต 0</li>
+<li>สถานีที่ไม่ได้ส่งจะได้ 0 เพราะรหัส orthogonal กัน</li>
+</ol>
+<p><strong>ตอบ:</strong> T = <strong>[0, 2, 0, 2]</strong> ถอดได้สถานี 1 = 1 และสถานี 2 = 0</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 4: Walsh table ต้องใหญ่แค่ไหน</p>
+<p>มี 6 สถานี ต้องใช้ Walsh table ขนาดเท่าไร และถ้า 100 สถานีล่ะ</p>
+<ol>
+<li>ขนาดต้องเป็นกำลังสองของ 2 และ ≥ จำนวนสถานี</li>
+<li>6 สถานี: 4 < 6 ≤ 8 → ใช้ N = 8</li>
+<li>100 สถานี: 64 < 100 ≤ 128 → ใช้ N = 128</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>8</strong> และ <strong>128</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 5: Vulnerable time และ backoff ของ ALOHA</p>
+<p>เฟรมยาว T_fr = 1 ms ส่งที่เวลา 0 เฟรมของสถานีอื่นเริ่มส่งช่วงไหนจึงชนใน Pure ALOHA และ Slotted ALOHA และหลังชนครั้งที่ 3 สุ่มรอได้กี่ค่า</p>
+<ol>
+<li>Pure: ชนถ้าเฟรมอื่นเริ่มส่งตั้งแต่ −1 ms ถึง +1 ms → vulnerable time = 2T_fr = 2 ms</li>
+<li>Slotted: ทุกสถานีเริ่มส่งตอนต้น slot เท่านั้น จึงชนเมื่ออยู่ใน slot เดียวกัน → vulnerable time = T_fr = 1 ms</li>
+<li>binary exponential backoff: R สุ่มจาก 0 ถึง 2^K − 1 โดย K = จำนวนครั้งที่ชน</li>
+<li>K = 3 → R ∈ {0, 1, …, 7} มี 8 ค่า แล้วรอ T_B = R × T_p (หรือ R × T_fr ตามที่โจทย์กำหนด)</li>
+</ol>
+<p><strong>ตอบ:</strong> Pure <strong>2 ms</strong>, Slotted <strong>1 ms</strong>; หลังชน 3 ครั้ง R เลือกได้ <strong>8 ค่า</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 6: 1-persistent, nonpersistent, p-persistent</p>
+<p>ช่องกำลังยุ่ง สถานี A, B, C รอส่ง พอช่องว่างแต่ละแบบเป็นอย่างไร และถ้าใช้ p-persistent (p = 0.2) โอกาสที่มีสถานีเดียวส่งใน slot แรกเท่าไร</p>
+<ol>
+<li>1-persistent: ฟังต่อเนื่อง ช่องว่างเมื่อไรส่งทันที (p = 1) → ทั้งสามสถานีส่งพร้อมกัน ชนแน่</li>
+<li>nonpersistent: ถ้าช่องยุ่งให้รอเวลาสุ่ม แล้วค่อยฟังใหม่ ลดการกรูกันแต่ช่วงว่างอาจเสียเปล่า</li>
+<li>p-persistent: ช่องว่างแล้วส่งด้วยความน่าจะเป็น p = 0.2 (ไม่ส่ง 0.8) ต่อ slot</li>
+<li>มีสถานีเดียวส่ง = 3 × 0.2 × 0.8² = 3 × 0.2 × 0.64 = 0.384</li>
+<li>ชน (≥ 2 สถานี) = 1 − 0.8³ − 0.384 = 1 − 0.512 − 0.384 = 0.104</li>
+</ol>
+<p><strong>ตอบ:</strong> ส่งสำเร็จใน slot แรก <strong>38.4%</strong> ชน <strong>10.4%</strong> (ที่เหลือ 51.2% ไม่มีใครส่ง)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 7: CSMA/CA: RTS/CTS และ NAV</p>
+<p>A ส่ง RTS ไป AP (B) โดยระบุ Duration 5 ms สถานี C ซ่อนจาก A (ไม่ได้ยิน A) แต่ได้ยิน CTS จาก B C ทำอย่างไรและเพราะเหตุใด</p>
+<ol>
+<li>A ส่ง RTS ขอใช้ช่อง; B ตอบ CTS ซึ่งประกาศระยะเวลาที่จะใช้</li>
+<li>C ไม่ได้ยิน A (hidden terminal) แต่ได้ยิน CTS ของ B</li>
+<li>C ตั้ง NAV = 5 ms (ตัวจับเวลาจองช่องเสมือน) และไม่ส่งตลอดช่วงนั้น แม้ฟังแล้วช่องเงียบ</li>
+<li>หมดเวลา NAV จึงกลับไปแข่งส่งตามปกติ</li>
+</ol>
+<p><strong>ตอบ:</strong> C ตั้ง <strong>NAV 5 ms</strong> งดส่ง → แก้ปัญหา hidden terminal</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 8: Reservation, polling, token และ FDMA/TDMA</p>
+<p>(ก) bitmap จอง 10110 ใครส่งตามลำดับ (ข) แบนด์ 2 MHz แบ่ง FDMA 8 สถานี ได้สถานีละเท่าไร (ค) TDMA 8 สถานี slot ละ 0.5 ms เฟรมยาวเท่าไร</p>
+<ol>
+<li>(ก) อ่าน bitmap จากซ้ายเป็นสถานี 1–5: 1, 0, 1, 1, 0 → สถานี 1, 3, 4 ได้ส่งตามลำดับ</li>
+<li>(ข) FDMA: 2 MHz ÷ 8 = 0.25 MHz = 250 kHz ต่อสถานี</li>
+<li>(ค) TDMA: เฟรม = 8 × 0.5 ms = 4 ms (แต่ละสถานีได้ส่ง 0.5 ms ทุก 4 ms)</li>
+<li>Polling: primary ส่ง Poll ถามทีละสถานี (Select = SEL → ACK → Data → ACK); Token: สิทธิ์ส่งต่อกันเป็นวง</li>
+</ol>
+<p><strong>ตอบ:</strong> (ก) สถานี <strong>1, 3, 4</strong> (ข) <strong>250 kHz</strong> (ค) <strong>4 ms</strong></p>
 </div>
 
 <h3 id="ch11-ex">ฝึกทำ</h3>
@@ -214,6 +549,92 @@
 </table>
 </div>
 
+<h3 id="ch12-wk">ตัวอย่างโจทย์ที่น่าออก พร้อมวิธีทำ</h3>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 1: Padding และประสิทธิภาพเฟรม</p>
+<p>ส่งข้อมูล 30 ไบต์ผ่าน Ethernet ต้องเติม padding เท่าไร ประสิทธิภาพ (data ÷ MAC frame) เท่าไร เทียบกับข้อมูล 1,500 ไบต์</p>
+<ol>
+<li>data+padding ต้อง ≥ 46 B → padding = 46 − 30 = 16 B</li>
+<li>MAC frame = 6 + 6 + 2 + 46 + 4 = 64 B</li>
+<li>ประสิทธิภาพ = 30 ÷ 64 ≈ 46.9%</li>
+<li>ข้อมูล 1,500 B: MAC frame = 1,518 B → 1,500 ÷ 1,518 ≈ 98.81%</li>
+</ol>
+<p><strong>ตอบ:</strong> padding <strong>16 B</strong>, ประสิทธิภาพ <strong>46.9%</strong> (เทียบ 98.81% ที่เฟรมเต็ม)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 2: จำแนก MAC address</p>
+<p>จำแนก 4A:30:10:21:10:1A, 47:20:1B:2E:08:EE และ FF:FF:FF:FF:FF:FF</p>
+<ol>
+<li>ดู byte แรก แปลงเป็นฐานสอง แล้วดูบิตต่ำสุด (ขวาสุด)</li>
+<li>4A = 0100 1010 → บิตขวาสุด 0 → unicast</li>
+<li>47 = 0100 0111 → บิตขวาสุด 1 → multicast</li>
+<li>FF:FF:FF:FF:FF:FF ทั้ง 48 บิตเป็น 1 → broadcast (เป็นกรณีพิเศษของ multicast)</li>
+</ol>
+<p><strong>ตอบ:</strong> unicast, multicast, broadcast ตามลำดับ</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 3: เวลาส่งเฟรม</p>
+<p>ส่ง MAC frame ขนาดสูงสุด 1,518 B บน Ethernet 10 Mb/s และ 100 Mb/s ใช้เวลาเท่าไร (ไม่รวม preamble)</p>
+<ol>
+<li>ขนาดเป็นบิต = 1,518 × 8 = 12,144 บิต</li>
+<li>10 Mb/s: 12,144 ÷ 10×10⁶ = 1.2144 ms</li>
+<li>100 Mb/s: 12,144 ÷ 100×10⁶ = 0.12144 ms (เร็วขึ้น 10 เท่า)</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>≈ 1.21 ms</strong> และ <strong>≈ 0.121 ms</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 4: อัตราสัญญาณของ Fast / Gigabit Ethernet</p>
+<p>ทำไม 100BASE-TX เป็น 125 Mb/s บนสาย และ 1000BASE-T ใช้ 125 MBd ต่อคู่ได้ 1 Gb/s</p>
+<ol>
+<li>4B/5B: ทุก 4 บิตข้อมูลส่ง 5 บิต → 100 × 5/4 = 125 Mb/s</li>
+<li>8B/10B: 1 Gb/s × 10/8 = 1.25 Gb/s (SX/LX/CX)</li>
+<li>1000BASE-T ใช้ 4 คู่ คู่ละ 250 Mb/s → รวม 4 × 250 = 1,000 Mb/s</li>
+<li>แต่ละคู่ส่ง 125 MBd → 250 ÷ 125 = 2 บิตต่อสัญลักษณ์ (4D-PAM5)</li>
+</ol>
+<p><strong>ตอบ:</strong> 125 Mb/s จาก 4B/5B; 1000BASE-T = <strong>4 คู่ × 250 Mb/s</strong> ที่ 125 MBd ต่อคู่</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 5: IEEE 802: LLC, MAC หรือ PHY</p>
+<p>จัดหมวด: (ก) CSMA/CD (ข) การเข้ารหัส Manchester (ค) interface ที่ซ่อนความต่างของ LAN จากชั้นบน (ง) CRC ในเฟรม</p>
+<ol>
+<li>LLC = ส่วนบนของ data link ที่เป็น interface ร่วมต่อชั้นบน</li>
+<li>MAC = กติกาใช้สื่อและโครงเฟรม (รวมที่อยู่และ CRC)</li>
+<li>PHY = สัญญาณและการเข้ารหัส</li>
+</ol>
+<p><strong>ตอบ:</strong> (ก) <strong>MAC</strong> (ข) <strong>PHY</strong> (ค) <strong>LLC</strong> (ง) <strong>MAC</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 6: อ่านชื่อ 10BASE และ 1000BASE</p>
+<p>ถอดความหมาย 10BASE5, 10BASE-T, 100BASE-TX, 1000BASE-LX</p>
+<ol>
+<li>รูปแบบชื่อ: ความเร็ว (Mb/s) + BASE (baseband) + สื่อหรือระยะ</li>
+<li>10BASE5 = 10 Mb/s baseband ระยะสูงสุด 500 m (เลข 5 = 5×100 m) บนโคแอกเชียลหนา</li>
+<li>10BASE-T = 10 Mb/s สายคู่บิดเกลียว (T = twisted pair) ระยะ 100 m</li>
+<li>100BASE-TX = 100 Mb/s ใช้ 4B/5B; 1000BASE-LX = 1 Gb/s ใช้ 8B/10B (ไฟเบอร์ L = long wave)</li>
+</ol>
+<p><strong>ตอบ:</strong> 10 Mb/s 500 m; 10 Mb/s สายบิดเกลียว; 100 Mb/s คู่บิดเกลียว (TX); 1 Gb/s ไฟเบอร์ long-wave</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 7: Length หรือ Type</p>
+<p>ฟิลด์ 2 ไบต์ในเฟรม Ethernet มีค่า (ก) 0x05DC (ข) 0x0800 แปลความอย่างไร</p>
+<ol>
+<li>กฎ: ค่า ≤ 1500 → Length; ค่า ≥ 1536 (0x0600) → Type</li>
+<li>(ก) 0x05DC = 5×256 + 220 = 1,500 → Length ของข้อมูล = 1,500 B</li>
+<li>(ข) 0x0800 = 8×256 = 2,048 ≥ 1,536 → Type (เช่น IPv4)</li>
+</ol>
+<p><strong>ตอบ:</strong> (ก) <strong>Length 1,500 B</strong> (ข) <strong>Type</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 8: Hub กับ switch: ใช้ลิงก์ได้เท่าไร</p>
+<p>สอง host ส่งเต็มที่ผ่าน hub 10 Mb/s เทียบกับ switch ที่ลิงก์ full-duplex 10 Mb/s ได้เท่าไร</p>
+<ol>
+<li>Hub: ทุกคนใช้สื่อร่วมกัน 10 Mb/s → สองเครื่องได้คนละประมาณ 10 ÷ 2 = 5 Mb/s</li>
+<li>Switch: แต่ละพอร์ตมีลิงก์ของตัวเอง ไม่แย่งกัน</li>
+<li>Full-duplex: ส่งและรับพร้อมกันได้ 10 Mb/s ทั้งสองทิศ → รวมสูงสุด 20 Mb/s ต่อพอร์ต และไม่ต้องใช้ CSMA/CD</li>
+</ol>
+<p><strong>ตอบ:</strong> hub ≈ <strong>5 Mb/s ต่อเครื่อง</strong>; switch full-duplex <strong>10 Mb/s ต่อทิศ</strong></p>
+</div>
+
 <h3 id="ch12-ex">ฝึกทำ</h3>
 <div class="quiz" data-quiz>
 <script type="application/json">{"title":"แบบฝึกหัดสรุป บทที่ 12","questions":[{"type":"num","q":"เฟรม Ethernet ที่มีข้อมูล 20 ไบต์ ต้องเติม padding กี่ไบต์ให้ครบ data+padding ขั้นต่ำ","answer":26,"tol":0,"unit":"ไบต์","explain":"ต้อง 46 B ขึ้นไป จึงเติม 46 − 20 = 26 B","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"num","q":"ประสิทธิภาพ (data ÷ frame) ของเฟรมที่มีข้อมูล 46 B และ MAC frame ขนาด 64 B เท่ากับกี่เปอร์เซ็นต์ (ทศนิยม 1 ตำแหน่ง)","answer":71.9,"tol":0.1,"unit":"%","explain":"46 / 64 = 0.71875 ≈ 71.9%","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"mc","q":"MAC address 01:00:5E:00:00:FB เป็นแบบใด","options":[{"t":"multicast เพราะ byte แรก 01 มีบิตต่ำสุดเป็น 1","why":"byte แรก 01 = 00000001 บิต 0 = 1 → multicast"},{"t":"unicast เพราะขึ้นต้นด้วย 0","why":"การดูเลขแรกเป็น 0 ไม่ใช่เกณฑ์ ต้องดูบิตต่ำสุด"},{"t":"broadcast เพราะมีเลข 0 หลายตัว","why":"broadcast ต้องเป็น FF ทั้งหก byte"},{"t":"unicast เพราะ byte สุดท้ายเป็น FB","why":"เกณฑ์อยู่ที่ byte แรก"}],"correct":0},{"type":"tf","q":"ลิงก์ Ethernet แบบ full-duplex ผ่าน switch ไม่ต้องใช้ CSMA/CD","options":[{"t":"ถูก","why":"ถูกต้อง — full-duplex แยกลิงก์ส่ง-รับ ไม่มีสื่อร่วม จึงไม่เกิด collision บนลิงก์"},{"t":"ผิด","why":"ไม่ถูก — ข้อความนี้เป็นจริง full-duplex แยกลิงก์ส่ง-รับ ไม่มีสื่อร่วม จึงไม่เกิด collision บนลิงก์"}],"correct":0},{"type":"msq","q":"ข้อใดตรงกับ Ethernet รุ่น 100 Mb/s และ 1 Gb/s ในบท 12 (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"4B/5B ทำให้ 100 Mb/s กลายเป็น 125 Mb/s บนสาย","why":"ตามตาราง TX/FX"},{"t":"8B/10B ทำให้ 1 Gb/s เป็น 1.25 Gb/s","why":"SX/LX/CX"},{"t":"1000BASE-T ใช้ Manchester","why":"ใช้ 4D-PAM5"},{"t":"1000BASE-T ใช้สี่คู่สายคู่ละ 250 Mb/s","why":"ตามสไลด์"}],"correct":[0,1,3]}]}</script>
@@ -248,6 +669,90 @@
 </table>
 </div>
 
+<h3 id="ch13-wk">ตัวอย่างโจทย์ที่น่าออก พร้อมวิธีทำ</h3>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 1: เลือกช่อง Wi-Fi 2.4 GHz ไม่ให้ซ้อนกัน</p>
+<p>ช่อง 2.4 GHz แต่ละช่องกว้าง 22 MHz ห่างกัน 5 MHz ต้องห่างกันกี่ช่องจึงไม่ซ้อนกัน และเลือกชุดไหน</p>
+<ol>
+<li>ต้องห่างกันอย่างน้อย 22 MHz</li>
+<li>5 MHz × 5 ช่อง = 25 MHz ≥ 22 → ห่าง 5 ช่อง ไม่ซ้อน (ห่าง 4 ช่อง = 20 MHz ยังซ้อน)</li>
+<li>ชุดที่ใช้ได้พร้อมกัน: 1, 6, 11</li>
+</ol>
+<p><strong>ตอบ:</strong> ห่างอย่างน้อย <strong>5 ช่อง</strong> → ใช้ <strong>1, 6, 11</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 2: Bluetooth: ความยาวเฟรม</p>
+<p>slot ละ 625 µs เฟรม 3 slot และ 5 slot ยาวกี่ µs (ต้องเผื่อ hop 259 µs) และ hop กี่ครั้งต่อวินาที</p>
+<ol>
+<li>3 slot: 3 × 625 − 259 = 1,875 − 259 = 1,616 µs</li>
+<li>5 slot: 5 × 625 − 259 = 3,125 − 259 = 2,866 µs</li>
+<li>hop 1 ครั้งต่อ slot → 1 ÷ 625 µs = 1,600 ครั้ง/วินาที</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>1,616 µs</strong>, <strong>2,866 µs</strong>, hop <strong>1,600 ครั้ง/วินาที</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 3: กรอก Address ของเฟรม 802.11</p>
+<p>Host A ส่งถึง Host B ใน BSS เดียวกันผ่าน AP ให้บอก To DS, From DS และ Address 1–3 ในสองช่วง (A→AP และ AP→B)</p>
+<ol>
+<li>ช่วง A → AP: ส่งเข้าหาระบบ → To DS = 1, From DS = 0</li>
+<li>จากตาราง (1, 0): Address 1 = Receiving AP, Address 2 = Source (A), Address 3 = Destination (B)</li>
+<li>ช่วง AP → B: ออกจากระบบ → To DS = 0, From DS = 1</li>
+<li>จากตาราง (0, 1): Address 1 = Destination (B), Address 2 = Sending AP, Address 3 = Source (A)</li>
+</ol>
+<p><strong>ตอบ:</strong> A→AP: <strong>(1,0)</strong> = [AP, A, B]; AP→B: <strong>(0,1)</strong> = [B, AP, A]</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 4: ลำดับ IFS ของ 802.11</p>
+<p>เรียง SIFS, PIFS, DIFS และบอกว่าใครได้ใช้ช่องก่อน</p>
+<ol>
+<li>SIFS สั้นสุด (ใช้กับ ACK, CTS) ได้สิทธิ์ก่อนใคร</li>
+<li>PIFS ยาวกว่า SIFS (ใช้กับ PCF) ได้สิทธิ์เหนือ DCF</li>
+<li>DIFS ยาวสุด (ใช้กับ DCF ทั่วไป) ต้องรอนานสุด</li>
+<li>ยิ่งรอสั้น ยิ่งได้ช่องก่อน</li>
+</ol>
+<p><strong>ตอบ:</strong> SIFS &lt; PIFS &lt; DIFS → ลำดับสิทธิ์: SIFS, PIFS, DIFS</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 5: BSS, ESS และ ad hoc</p>
+<p>มี 3 AP แต่ละตัวมีเครื่องลูกข่าย และต่อกันด้วย distribution system เรียกอะไร และกลุ่มเครื่องที่คุยกันเองโดยไม่มี AP เรียกอะไร</p>
+<ol>
+<li>AP หนึ่งตัวพร้อมลูกข่ายของมัน = 1 BSS (infrastructure)</li>
+<li>3 AP ต่อกันผ่าน DS → 3 BSS รวมกันเป็น ESS</li>
+<li>ไม่มี AP สถานีคุยกันตรง ๆ = ad hoc (ไม่มี DS)</li>
+</ol>
+<p><strong>ตอบ:</strong> 3 BSS รวมเป็น <strong>ESS</strong>; ไม่มี AP = <strong>ad hoc</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 6: ย่านความถี่ ISM และจำนวนช่อง</p>
+<p>บอกย่าน ISM 915 MHz, 2.4 GHz, 5.8 GHz และกำลังส่งสูงสุด และ 6 GHz มี 59 ช่อง ช่อง 20 MHz รวมกี่ MHz</p>
+<ol>
+<li>ISM ใช้ได้ไม่ต้องขอใบอนุญาต กำลังส่ง ≤ 1 W</li>
+<li>915 MHz (902–928), 2.4 GHz (2.40–2.50), 5.8 GHz (5.725–5.875)</li>
+<li>6 GHz: 59 × 20 MHz = 1,180 MHz</li>
+</ol>
+<p><strong>ตอบ:</strong> กำลังส่ง ≤ <strong>1 W</strong> และ 6 GHz รวม <strong>1,180 MHz</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 7: Cellular: รุ่นและเทคนิค + frequency reuse</p>
+<p>จับคู่ 1G–5G กับเทคนิคหลัก และถ้ามี 70 ช่อง ใช้กลุ่ม 7 cell ไม่ซ้ำกัน แต่ละ cell ได้กี่ช่อง</p>
+<ol>
+<li>1G AMPS ใช้ FDMA; 2G GSM ใช้ FDMA + TDMA; 3G ใช้ CDMA; 4G ใช้ OFDMA (all-IP); 5G ใช้ beamforming และคลื่นตั้งแต่ sub-6 GHz ถึง mmWave</li>
+<li>frequency reuse: ใช้ความถี่ชุดเดิมซ้ำใน cell ที่อยู่ห่างกันพอ</li>
+<li>กลุ่ม 7 cell แบ่งช่องไม่ซ้ำกัน: 70 ÷ 7 = 10 ช่องต่อ cell</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>FDMA, FDMA+TDMA, CDMA, OFDMA, beamforming</strong>; <strong>10 ช่อง</strong> ต่อ cell</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 8: Bluetooth: piconet และ scatternet</p>
+<p>Slave ใน piconet หนึ่งทำหน้าที่ master ใน piconet อีกวง เรียกโครงสร้างนี้ว่าอะไร และสื่อสารกันอย่างไร</p>
+<ol>
+<li>piconet = master 1 ตัวกับ slave (TDD-TDMA: master ส่งใน slot คู่ slave ตอบใน slot ถัดไป)</li>
+<li>หลาย piconet เชื่อมกันด้วยอุปกรณ์ที่เป็นสมาชิกสองวง → scatternet</li>
+<li>อุปกรณ์ที่เป็นสะพาน (slave ของวงหนึ่ง master ของอีกวง) ส่งต่อข้อมูลข้ามวง</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>scatternet</strong> (อุปกรณ์สะพานเชื่อมหลาย piconet)</p>
+</div>
+
 <h3 id="ch13-ex">ฝึกทำ</h3>
 <div class="quiz" data-quiz>
 <script type="application/json">{"title":"แบบฝึกหัดสรุป บทที่ 13","questions":[{"type":"num","q":"Bluetooth five-slot frame ยาวกี่ไมโครวินาที (5 × 625 − 259)","answer":2866,"tol":0,"unit":"µs","explain":"3125 − 259 = 2866","wrongHint":"ลองย้อนดูตัวเลขหรือภาพของสไลด์ที่อ้างถึงในโจทย์ แล้วนับ/คำนวณอีกครั้งทีละขั้น"},{"type":"mc","q":"ในโหมด DCF ลำดับ interframe space จากสั้นไปยาวที่ถูกต้องคือข้อใด","options":[{"t":"DIFS < PIFS < SIFS","why":"กลับด้านกัน"},{"t":"SIFS < PIFS < DIFS","why":"ภาพสไลด์ 24: SIFS สั้นสุด ตามด้วย PIFS และ DIFS ยาวสุด"},{"t":"PIFS < SIFS < DIFS","why":"PIFS ไม่ได้สั้นกว่า SIFS"},{"t":"SIFS < DIFS < PIFS","why":"PIFS ต้องอยู่ระหว่าง SIFS กับ DIFS"}],"correct":1},{"type":"tf","q":"ตามตาราง To DS = 1 และ From DS = 0 คือ data frame ที่ส่งเข้าหา AP โดย Address 1 = Receiving AP","options":[{"t":"ถูก","why":"ถูกต้อง — แถว 10: Receiving AP, Source, Destination, N/A"},{"t":"ผิด","why":"ไม่ถูก — ข้อความนี้เป็นจริง แถว 10: Receiving AP, Source, Destination, N/A"}],"correct":0},{"type":"msq","q":"ข้อใดเป็นคุณสมบัติของ Bluetooth ตามบท 13 (เลือกได้มากกว่า 1 ข้อ)","options":[{"t":"master/slave ใน piconet","why":"ตามสไลด์ 33"},{"t":"ใช้ย่าน 2.4 GHz แบ่ง 79 ช่อง ช่องละ 1 MHz","why":"ตามสไลด์ 39"},{"t":"ใช้ CSMA/CA เหมือน Wi-Fi","why":"ใช้ TDD-TDMA"},{"t":"hop 1600 ครั้งต่อวินาที","why":"ตามสไลด์ 39"}],"correct":[0,1,3]}]}</script>
@@ -280,6 +785,92 @@
 <tr><td>Router</td><td>Network</td><td>ได้</td><td>ได้</td></tr>
 </tbody>
 </table>
+</div>
+
+<h3 id="ch14-wk">ตัวอย่างโจทย์ที่น่าออก พร้อมวิธีทำ</h3>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 1: Learning bridge: ตารางเปลี่ยนอย่างไร</p>
+<p>LAN 1 มี A, B ต่อ bridge พอร์ต 1; LAN 2 มี C, D ต่อพอร์ต 2 ตารางว่าง ส่งตามลำดับ A→D, D→A, B→A ให้บอกตารางและการส่งต่อ</p>
+<ol>
+<li>A→D: จด A = พอร์ต 1; ยังไม่รู้ D → ส่งออกพอร์ตอื่น (flood) คือพอร์ต 2</li>
+<li>D→A: จด D = พอร์ต 2; รู้ A อยู่พอร์ต 1 → ส่งออกพอร์ต 1 เท่านั้น</li>
+<li>B→A: จด B = พอร์ต 1; A อยู่พอร์ต 1 ซึ่งเป็นพอร์ตเดียวกับต้นทาง → ทิ้ง (กรอง ไม่ส่งต่อ)</li>
+</ol>
+<p><strong>ตอบ:</strong> ตารางสุดท้าย A, B → พอร์ต 1; D → พอร์ต 2 และเฟรม B→A ถูกกรองไว้ใน LAN 1</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 2: นับ collision domain และ broadcast domain</p>
+<p>Switch 8 พอร์ต ต่อ 8 host แบ่ง VLAN สองกลุ่ม (4 + 4) มีกี่ collision domain และ broadcast domain และอีกกรณี Hub 1 (4 host) กับ Hub 2 (3 host) ต่อกันผ่าน bridge</p>
+<ol>
+<li>switch: ทุกพอร์ตเป็น collision domain แยก → 8</li>
+<li>VLAN แบ่ง broadcast domain → 2</li>
+<li>bridge + 2 hub: hub แต่ละตัวเป็น collision domain เดียว → 2 (bridge ตัดกลาง)</li>
+<li>bridge ไม่แบ่ง broadcast domain → 1</li>
+</ol>
+<p><strong>ตอบ:</strong> กรณีแรก <strong>8 และ 2</strong>; กรณีที่สอง <strong>2 และ 1</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 3: ARP ข้ามเครือข่าย</p>
+<p>Host A (10.0.0.5) ส่งไปยัง Server 20.0.0.9 โดย gateway ของ A คือ R (10.0.0.1) A ต้อง ARP หาอะไร และ MAC/IP ในเฟรมเป็นอย่างไร</p>
+<ol>
+<li>ปลายทางอยู่คนละเครือข่าย → A ไม่ ARP หา MAC ของ Server แต่ ARP หา MAC ของ gateway 10.0.0.1</li>
+<li>ARP request ส่งแบบ broadcast (FFFF:FFFF:FFFF); R ตอบ reply แบบ unicast</li>
+<li>เฟรมออกจาก A: dst MAC = MAC ของ R, dst IP = 20.0.0.9 (IP ปลายทางไม่เปลี่ยน)</li>
+<li>R ทำ ARP/ส่งต่ออีกครั้งในเครือข่ายถัดไป และเปลี่ยน MAC ใหม่ทุก hop</li>
+</ol>
+<p><strong>ตอบ:</strong> ARP หา MAC ของ <strong>10.0.0.1 (gateway)</strong>; MAC เปลี่ยนทุก hop แต่ IP ปลายทางคงเดิม</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 4: VLAN ข้ามกลุ่ม</p>
+<p>host ใน VLAN 10 ต้องการคุยกับ host ใน VLAN 20 บน switch เดียวกัน ทำอย่างไร และ tag 802.1Q เพิ่มกี่ไบต์</p>
+<ol>
+<li>VLAN ต่างกันเป็นคนละ broadcast domain/เครือข่ายย่อย switch ธรรมดาส่งข้ามให้ไม่ได้</li>
+<li>ต้องส่งผ่าน router (หรือ three-layer switch) เพื่อข้าม VLAN</li>
+<li>ลิงก์ trunk ที่ขนหลาย VLAN ใช้ tag 802.1Q เพิ่ม 4 B และคำนวณ FCS ใหม่</li>
+</ol>
+<p><strong>ตอบ:</strong> ผ่าน <strong>router</strong>; tag เพิ่ม <strong>4 ไบต์</strong></p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 5: Repeater และ hub</p>
+<p>ต่อ LAN สองวงด้วย repeater และต่อ 4 host เข้า hub เป็นกี่ collision domain และ repeater ทำอะไรกับสัญญาณ</p>
+<ol>
+<li>repeater อยู่ชั้น Physical สร้างสัญญาณใหม่ (regenerate) ไม่ได้ดู MAC ไม่กรองเฟรม</li>
+<li>จึงรวมสอง LAN เป็น collision domain เดียว</li>
+<li>hub = multiport repeater: ส่งเฟรมออกทุกพอร์ต ทุกพอร์ตจึงอยู่ collision domain เดียวกัน</li>
+</ol>
+<p><strong>ตอบ:</strong> ทั้งสองกรณีเป็น <strong>1 collision domain</strong> (และ 1 broadcast domain)</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 6: Spanning tree: ตัด loop</p>
+<p>Bridge B1 และ B2 ต่อ LAN 1 กับ LAN 2 ทั้งคู่ (เกิด loop) B1 มี ID ต่ำกว่า ใครเป็น root และพอร์ตใดถูก block</p>
+<ol>
+<li>เลือก root bridge = bridge ที่ ID ต่ำที่สุด → B1</li>
+<li>พอร์ตทั้งหมดของ B1 เป็น designated port (DP) ส่งต่อได้</li>
+<li>B2 หาเส้นทางสั้นที่สุดไป root: เลือกพอร์ตหนึ่งเป็น root port (RP) ที่เหลือที่ไม่ใช่ DP ของ LAN นั้นเป็น blocked port (BP)</li>
+<li>ผลคือ LAN เหลือเส้นทางเดียวระหว่างกัน ไม่มี loop (แลกเปลี่ยน BPDU เพื่อตัดสิน)</li>
+</ol>
+<p><strong>ตอบ:</strong> root = <strong>B1</strong>; B2 มี <strong>1 พอร์ตเป็น BP</strong> เพื่อตัด loop</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 7: Trunk และ VLAN tag</p>
+<p>ลิงก์ trunk ระหว่าง switch สองตัวขน VLAN 10, 20, 30 เฟรมสูงสุด 1,518 B เมื่อติด tag 802.1Q ยาวเท่าไร</p>
+<ol>
+<li>802.1Q เพิ่ม tag 4 B ในเฟรม</li>
+<li>ขนาดใหม่ = 1,518 + 4 = 1,522 B</li>
+<li>ต้องคำนวณ FCS ใหม่เพราะเนื้อหาเฟรมเปลี่ยน</li>
+</ol>
+<p><strong>ตอบ:</strong> <strong>1,522 B</strong> และ FCS ใหม่</p>
+</div>
+<div class="box note">
+<p class="box-t"><span class="ico">✏️</span> โจทย์ 8: เส้นทางข้ามเครือข่ายแบบเต็ม</p>
+<p>Host A ในเครือข่าย 10.0.0.0 ส่งถึง Server ในเครือข่าย 20.0.0.0 ผ่าน gateway R ไล่ว่า MAC และ IP ปลายทางแต่ละ hop เป็นอย่างไร</p>
+<ol>
+<li>hop 1 (A → R): dst MAC = MAC ของ R (ได้จาก ARP), dst IP = Server</li>
+<li>R ตัดสินใจส่งต่อด้วยตาราง routing แล้ว ARP หา MAC ของ Server</li>
+<li>hop 2 (R → Server): dst MAC = MAC ของ Server, dst IP = Server เหมือนเดิม</li>
+<li>สรุป: MAC เปลี่ยนทุก hop; IP ปลายทางคงเดิมตลอดทาง</li>
+</ol>
+<p><strong>ตอบ:</strong> MAC เปลี่ยนทุก hop แต่ <strong>IP ปลายทางไม่เปลี่ยน</strong></p>
 </div>
 
 <h3 id="ch14-ex">ฝึกทำ</h3>
