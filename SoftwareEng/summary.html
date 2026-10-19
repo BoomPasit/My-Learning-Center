@@ -1,0 +1,2535 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extra: สรุปทั้งวิชา บท 1–14 — Software Engineering</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body class="summary">
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">&larr; กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สรุปทั้งวิชา บทที่ 1–14<br>
+    วิชา Software Engineering<br>
+    อิงเนื้อหาจาก lesson-01.html – lesson-14.html
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>Extra: สรุปทั้งวิชา บท 1–14</h1>
+<p class="subtitle">สรุปใจความทุกบทแบบอ่านเร็ว พร้อมตารางเทียบเรื่องที่มักสับสน จุดที่มักพลาด และแบบฝึกหัดสั้นท้ายแต่ละบท</p>
+
+<div class="box note">
+<p class="box-t"><span class="ico">💡</span> หน้านี้ใช้ยังไง</p>
+<p>แต่ละบทมี 4 ส่วน:</p>
+<ul>
+  <li><strong>จำให้ขึ้นใจ</strong> — ใจความสั้น ๆ ของทุกหัวข้อหลัก</li>
+  <li><strong>ตารางเปรียบเทียบ</strong> — เรื่องที่มักสับสน</li>
+  <li><strong>จุดที่มักพลาด</strong> — รวมจุดที่สไลด์ขัดกันเอง</li>
+  <li><strong>ลองทำ</strong> — quiz สั้นบทละ 4 ข้อ ไม่ซ้ำกับในบทเรียน</li>
+</ul>
+<p>เวลาน้อยให้อ่าน "จำให้ขึ้นใจ" กับ "จุดที่มักพลาด" ของทุกบทก่อน แล้วค่อยทำ "ลองทำ" ถ้าตอบผิดข้อไหน กดลิงก์ "เปิดบทเรียนเต็ม" ของบทนั้นเพื่ออ่านละเอียด</p>
+<p>บทที่ 13 รวมสไลด์ 3 ชุดของสัปดาห์ที่ 13 ส่วนบทที่ 14 มาจากสไลด์ Week 15 (สัปดาห์ที่ 14 หยุดเรียน)</p>
+</div>
+
+<h2 id="map-a">ภาพรวมบท 1–7</h2>
+<p>บท 1–7 เรียงเป็นสายเดียวกัน ผลลัพธ์ของบทก่อนเป็นวัตถุดิบของบทถัดไป: <strong>ตั้งโครงการ (บท 1)</strong> → <strong>รู้ว่าสร้างคุณค่าให้ใคร (บท 2: BMC/VPC)</strong> → <strong>เขียน User Story และจัดลำดับด้วย story map (บท 3)</strong> → <strong>ดูว่าใครใช้ระบบทำอะไรด้วย Use Case (บท 4)</strong></p>
+<p>จากนั้น → <strong>รวบรวมเป็นความต้องการและเอกสาร SRS (บท 5)</strong> → <strong>รายงานความคืบหน้าและอ่าน S-Curve (บท 6)</strong> → <strong>เล่ากระบวนการทำงานด้วย Activity Diagram (บท 7)</strong> ถ้าสับสนว่าเครื่องมือไหนใช้ตอนไหน ให้ย้อนมาดูแผนภาพนี้</p>
+<figure>
+<svg viewBox="0 0 700 270" role="img" aria-labelledby="map-a-title" font-family="inherit">
+<title id="map-a-title">แผนภาพเชื่อมโยงบทที่ 1 ถึง 7 ตั้งแต่ตั้งโครงการจนถึง Activity Diagram</title>
+<defs>
+  <marker id="map-a-arrow" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+    <path d="M1 1 L11 6 L1 11 Z" fill="currentColor"/>
+  </marker>
+</defs>
+<g fill="currentColor" stroke-width="1.5">
+  <rect x="10" y="20" width="150" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+  <text x="85" y="45" text-anchor="middle" font-size="14" font-weight="700">บท 1</text>
+  <text x="85" y="65" text-anchor="middle" font-size="12">ตั้งโครงการ</text>
+  <text x="85" y="84" text-anchor="middle" font-size="11" fill="var(--fg-soft)">ทีม · เอกสาร 9 หัวข้อ</text>
+
+  <rect x="190" y="20" width="150" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+  <text x="265" y="45" text-anchor="middle" font-size="14" font-weight="700">บท 2</text>
+  <text x="265" y="65" text-anchor="middle" font-size="12">Value Proposition</text>
+  <text x="265" y="84" text-anchor="middle" font-size="11" fill="var(--fg-soft)">BMC · VPC</text>
+
+  <rect x="370" y="20" width="150" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+  <text x="445" y="45" text-anchor="middle" font-size="14" font-weight="700">บท 3</text>
+  <text x="445" y="65" text-anchor="middle" font-size="12">User Story Map</text>
+  <text x="445" y="84" text-anchor="middle" font-size="11" fill="var(--fg-soft)">MVP · MoSCoW</text>
+
+  <rect x="540" y="20" width="150" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+  <text x="615" y="45" text-anchor="middle" font-size="14" font-weight="700">บท 4</text>
+  <text x="615" y="65" text-anchor="middle" font-size="12">Use Case Diagram</text>
+  <text x="615" y="84" text-anchor="middle" font-size="11" fill="var(--fg-soft)">include · extend</text>
+
+  <rect x="540" y="170" width="150" height="80" rx="8" fill="var(--ok-bg)" stroke="var(--ok)"/>
+  <text x="615" y="195" text-anchor="middle" font-size="14" font-weight="700">บท 5</text>
+  <text x="615" y="215" text-anchor="middle" font-size="12">Requirements / SRS</text>
+  <text x="615" y="234" text-anchor="middle" font-size="11" fill="var(--fg-soft)">FR · NFR · IEEE 830</text>
+
+  <rect x="370" y="170" width="150" height="80" rx="8" fill="var(--warn-bg)" stroke="var(--warn)"/>
+  <text x="445" y="195" text-anchor="middle" font-size="14" font-weight="700">บท 6</text>
+  <text x="445" y="215" text-anchor="middle" font-size="12">Progress Report</text>
+  <text x="445" y="234" text-anchor="middle" font-size="11" fill="var(--fg-soft)">S-Curve · Variance</text>
+
+  <rect x="190" y="170" width="150" height="80" rx="8" fill="var(--info-bg)" stroke="var(--info)"/>
+  <text x="265" y="195" text-anchor="middle" font-size="14" font-weight="700">บท 7</text>
+  <text x="265" y="215" text-anchor="middle" font-size="12">Activity Diagram</text>
+  <text x="265" y="234" text-anchor="middle" font-size="11" fill="var(--fg-soft)">fork · join · swimlane</text>
+</g>
+<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#map-a-arrow)">
+  <line x1="161" y1="60" x2="188" y2="60" marker-end="url(#map-a-arrow)"/>
+  <line x1="341" y1="60" x2="368" y2="60" marker-end="url(#map-a-arrow)"/>
+  <line x1="521" y1="60" x2="538" y2="60" marker-end="url(#map-a-arrow)"/>
+  <line x1="615" y1="101" x2="615" y2="168" marker-end="url(#map-a-arrow)"/>
+  <line x1="538" y1="210" x2="522" y2="210" marker-end="url(#map-a-arrow)"/>
+  <line x1="368" y1="210" x2="342" y2="210" marker-end="url(#map-a-arrow)"/>
+</g>
+<text x="10" y="150" font-size="11" fill="var(--fg-soft)">ต้นน้ำ: ใครและทำไม</text>
+<text x="10" y="266" font-size="11" fill="var(--fg-soft)">ปลายน้ำ: เขียนเป็นข้อกำหนด ติดตามงาน และเล่ากระบวนการ</text>
+</svg>
+<figcaption>บท 1–7 ต่อกันเป็นสายเดียว: ตั้งโครงการ → คุณค่าและลูกค้า → User Story → Use Case → ความต้องการ/SRS → รายงานความคืบหน้า → Activity Diagram</figcaption>
+</figure>
+
+
+<h2 id="ch1"><span class="num">1.</span> บทที่ 1 — การจัดทำโครงการ (Project Initiation)</h2>
+<p><a href="lesson-01.html">→ เปิดบทเรียนเต็มบทที่ 1</a></p>
+<p>แก่นของบทนี้: ก่อนเขียนโค้ดต้องรู้ว่า<strong>ใครทำอะไรในทีม</strong>, เอกสารขอทำโครงการเขียนอะไรบ้าง และโครงงานตลอดเทอมมีเงื่อนไขกับตารางนำเสนออย่างไร</p>
+
+<h3 id="ch1-key">จำให้ขึ้นใจ</h3>
+<ul>
+  <li><strong>ทำไมต้องมีทีม:</strong> ผสมคนหลายหน้าที่ให้เป็นหนึ่งเดียวและมุ่งเป้าหมายเดียวกัน ต้องกำหนด <strong>Roles and Responsibilities</strong> (ตำแหน่ง + หน้าที่ + ความรับผิดชอบ) ให้ชัด</li>
+  <li><strong>บทบาทหลัก:</strong> <strong>PM</strong> = แบ่งงาน ติดตาม ตรวจคุณภาพ บริหารความขัดแย้ง/ความพอใจลูกค้า · <strong>Analyst</strong> = ออกแบบกระบวนการดิจิทัล · <strong>UI/UX</strong> = ใช้ง่ายไม่ต้องอ่านคู่มือ · <strong>Front-End</strong> = ส่วนที่ผู้ใช้เห็น · <strong>Back-End</strong> = เก็บ/ค้นหา/ประมวลผล ลดภาระ Front-End · <strong>Tester/QA</strong> = ทดสอบก่อนใช้งานจริง · <strong>Document Officer</strong> = ทำพิมพ์เขียว (Blue-Print)</li>
+  <li><strong>เอกสารขอทำโครงการมี 9 หัวข้อ:</strong> Name, Reason, Objective, Goal, Feature/Function, Plan, Time, Task, Cost (ดูตารางด้านล่าง)</li>
+  <li><strong>ตั้งชื่อ 2 แบบ:</strong> <strong>Before</strong> = ตั้งชื่อก่อนแล้วค่อยคิดระบบ · <strong>After</strong> = คิดระบบก่อนแล้วค่อยตั้งชื่อ</li>
+  <li><strong>หลักการและเหตุผล:</strong> สาเหตุ 4 แบบ (Problem, Technology, Requirement, Business/Situation) และระบบเป็น <strong>Modernize</strong> (มีคนทำแล้วแต่ทำให้ดีกว่า) หรือ <strong>New Experience</strong> (ไม่เคยมีมาก่อน)</li>
+  <li><strong>วัตถุประสงค์</strong> = สิ่งที่อยากได้ ให้เป็นรูปธรรมที่สุด · <strong>เป้าหมาย</strong> = สิ่งที่จะพัฒนา ให้ชัด จับต้องได้ เป็นไปได้</li>
+  <li><strong>Scope มี 4 ระดับความชัดเจน:</strong> 100:0 (รู้ทั้งสร้างอะไรและสร้างอย่างไร), 50:50 (รู้ว่าอยากได้อะไรแต่ไม่รู้วิธี), 0:100 (รู้แต่ผลที่อยากได้ ไม่รู้ว่าต้องทำอะไรก่อนหลัง), 0:0 (ยังเป็นความฝัน ไม่รู้ว่าทำได้ไหม)</li>
+  <li><strong>งบประมาณ</strong> นับทรัพยากรทั้งหมดเป็นมูลค่า และคิดค่าตอบแทนเป็น <strong>Man-Hour / Man-Day / Man-Month</strong></li>
+  <li><strong>เงื่อนไขโครงงาน 4 ข้อ:</strong> เป็นซอฟต์แวร์ · สถาปัตยกรรมอย่างน้อย 4 ส่วน (<strong>Client, Application Server, API Server, Database Server</strong>) · workflow ระหว่างผู้ใช้ <strong>2 บทบาทขึ้นไป</strong> · ห้ามระบบที่แค่บันทึกอย่างเดียวหรือเผยแพร่อย่างเดียว และไม่นับ Chat</li>
+  <li><strong>งานสัปดาห์แรก:</strong> แบ่ง 5 ทีม (ทีมละ 13-14 คนตามหน้า 14) ตั้ง PM + Team Leader ของทีมย่อย · เปิด Miro และ GitHub แล้วเชิญอาจารย์ · ส่ง Proposal (Word) + PPT · นำเสนอ 15-20 นาที + ตอบคำถาม 15-20 นาที (รวม 30-40 นาที)</li>
+  <li><strong>ตาราง 16 สัปดาห์:</strong> อนุมัติโครงการสัปดาห์ 3 · รอบ <strong>R01</strong> อนุมัติขอบเขต/ออกแบบ/พัฒนาที่ สัปดาห์ 5, 7, 9 · รอบ <strong>R02</strong> สัปดาห์ 11, 12, 14-15, 16 · ทุกครั้งต้องมี <strong>Word + PowerPoint</strong></li>
+  <li><strong>Progress Report</strong> ต้องมี: ผลผลิต, สิ่งที่ผ่านมา, สิ่งที่จะทำต่อ, ปรับแผนงาน (ลดข้อกำหนดโดยไม่กระทบภาพรวม), ร้อยละความสำเร็จ (Percent Completed)</li>
+  <li><strong>ประเมินการมีส่วนร่วม:</strong> งานสัปดาห์ = 100 หน่วย กระจายให้ทุกคน<strong>รวม PM</strong> · คุณภาพ 0-10 · ผลลัพธ์ = สัดส่วน × คุณภาพ</li>
+  <li><strong>โครงสร้างทีม:</strong> PM คุม 4 สาย (Business Process Analyst, Software Development, Quality and Assurance, Support and Service) และมีกลุ่ม Security Assessment (VA Scan, Pen Test, Source Code Scan) เพิ่ม</li>
+</ul>
+
+<h3 id="ch1-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>เอกสารขอทำโครงการ 9 หัวข้อ และคำอังกฤษที่สไลด์กำกับ</caption>
+<thead><tr><th>#</th><th>หัวข้อ</th><th>คำกำกับ</th><th>ตอบคำถามว่า</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>ชื่อโครงการ</td><td>Name</td><td>เรียกระบบนี้ว่าอะไร</td></tr>
+<tr><td>2</td><td>หลักการและเหตุผล</td><td>Reason</td><td>ทำไมต้องทำ</td></tr>
+<tr><td>3</td><td>วัตถุประสงค์</td><td>Objective</td><td>อยากได้อะไร (รูปธรรมที่สุด)</td></tr>
+<tr><td>4</td><td>เป้าหมาย</td><td>Goal</td><td>จะพัฒนาอะไรให้จับต้องได้</td></tr>
+<tr><td>5</td><td>ขอบเขตการดำเนินงาน</td><td>Feature/Function</td><td>มีฟีเจอร์/ฟังก์ชันอะไร</td></tr>
+<tr><td>6</td><td>แผนการดำเนินงาน</td><td>Plan</td><td>ทำอะไร ขั้นตอน ผลลัพธ์</td></tr>
+<tr><td>7</td><td>กรอบเวลา</td><td>Time</td><td>ใช้เวลาเท่าไร (รวมบำรุงรักษา)</td></tr>
+<tr><td>8</td><td>ทีมงาน หน้าที่ความรับผิดชอบ</td><td>Task</td><td>ใครทำอะไร</td></tr>
+<tr><td>9</td><td>งบประมาณ</td><td>Cost</td><td>ใช้เงินเท่าไร</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>Scope 4 ระดับ (อัตราส่วนตามสไลด์) — ไล่จากชัดที่สุดไปคลุมเครือที่สุด</caption>
+<thead><tr><th>ระดับ</th><th>รู้อะไร / ไม่รู้อะไร</th><th>ลักษณะงาน</th><th>ตัวอย่างในสไลด์</th></tr></thead>
+<tbody>
+<tr><td><strong>100:0</strong></td><td>เห็นชัดทั้งสร้างอะไรและสร้างอย่างไร</td><td>ทำซ้ำจากที่มีแล้ว</td><td>รถไฟความเร็วสูง (เคยอยู่ในทีมสร้าง)</td></tr>
+<tr><td><strong>50:50</strong></td><td>รู้ว่าอยากได้อะไร แต่ไม่รู้ว่าสร้างอย่างไร</td><td>ปรับปรุงจากที่มีแล้ว</td><td>ดัดแปลงรถธรรมดาเป็น EV</td></tr>
+<tr><td><strong>0:100</strong></td><td>รู้แต่ผลที่ต้องการ ไม่รู้ว่าต้องทำอะไรก่อนหลัง</td><td>สร้างสิ่งใหม่จากองค์ความรู้ที่มี</td><td>Hyperloop</td></tr>
+<tr><td><strong>0:0</strong></td><td>ฝันเห็นบางส่วน ไม่รู้ว่าทำได้หรือไม่</td><td>สร้างสิ่งใหม่ที่ไม่เคยมี</td><td>การหายตัว / รถที่บินและดำน้ำได้</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>แยกให้ออก: Objective กับ Goal / Front-End กับ Back-End / UX กับ UI</caption>
+<thead><tr><th>คู่ที่สับสน</th><th>ฝั่งแรก</th><th>ฝั่งหลัง</th></tr></thead>
+<tbody>
+<tr><td>Objective vs Goal</td><td>Objective = สิ่งที่อยากได้ ให้เป็นรูปธรรมที่สุด (เช่น ส่งคนลงดวงจันทร์)</td><td>Goal = สิ่งที่ต้องสร้างให้ชัดจับต้องได้ (เช่น ยานที่บรรจุคนได้)</td></tr>
+<tr><td>Front-End vs Back-End</td><td>ส่วนติดต่อผู้ใช้ ต้องแสดงข้อมูลไม่มากไม่น้อยเกินไป</td><td>เก็บ ค้นหา วิเคราะห์ ประมวลผล เพื่อให้หน้าจอแสดงได้ทันที</td></tr>
+<tr><td>UX vs UI</td><td>UX: User Research, Personas, User Stories, Usability Testing</td><td>UI: Layout, Visual Design, Branding (คั่นกลางด้วย Wireframes)</td></tr>
+<tr><td>Modernize vs New Experience</td><td>มีคนทำแล้ว แต่ทำให้ง่าย/ดี/ถูก/เร็วกว่า</td><td>ไม่เคยมีใครทำ ทำแล้วดีขึ้นมาก</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch1-trap">จุดที่มักพลาด</h3>
+<ul>
+  <li><strong>สไลด์ขัดกัน — ขนาดทีม:</strong> หน้า 14 ให้ทีมละ <strong>13-14 คน</strong> แต่หน้า 28-29 เขียน Team Size <strong>10-14 คน</strong> บทเรียนใช้ 13-14 สำหรับงานสัปดาห์หน้าและ 10-14 สำหรับตารางโครงสร้าง เพราะแต่ละหน้าเขียนไว้อย่างนั้น ถ้าไม่แน่ใจให้ถามอาจารย์</li>
+  <li><strong>สไลด์ขัดกัน — ผลรวมย่อยไม่ตรงกลุ่มแม่:</strong> Design/Document ระบุ 3-5 แต่ส่วนย่อยรวมได้ 3-7 · Back-End Design ระบุ 0-2 แต่ Data Model Designer (1) แปลว่าอย่างน้อย 1 · QA ระบุ 1-2 แต่ Tester รวมได้ 2-4</li>
+  <li><strong>กลุ่มหลักรวมกันได้ 9-15 คน</strong> ไม่ใช่ 10-14 ตามหัวข้อ ตีความได้สองแบบ คือยึดช่วงกลุ่มแม่ หรือยึดผลรวมตำแหน่งย่อย ควรถามอาจารย์</li>
+  <li><strong>งานที่ผ่านเงื่อนไขต้องมี API Server แยกชัดเจน:</strong> ใช้ Firebase หรือ Supabase เป็น Database Server ได้ แต่ห้ามอ้างว่าไม่ต้องมี API Server</li>
+  <li><strong>ระบบแบบบันทึกอย่างเดียว / เผยแพร่อย่างเดียว / Chat ไม่ผ่านเงื่อนไข</strong> ต้องมี workflow ระหว่าง 2 บทบาทขึ้นไป (เช่น ลูกค้า-ร้าน)</li>
+  <li><strong>ตารางดวงจันทร์ในสไลด์ไม่ได้จับคู่ตามแถว:</strong> วัตถุประสงค์กับเป้าหมายเป็นสองรายการอิสระ อย่าอ่านเป็นคู่ 1:1</li>
+  <li><strong>การประเมินส่วนร่วม:</strong> สัดส่วนรวมต้องได้ 100 และนับ PM ด้วย คนที่ได้สัดส่วนมากแต่คุณภาพ 0 จะได้ผลลัพธ์ 0</li>
+</ul>
+
+<h3 id="ch1-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+ "title": "ลองทำ บทที่ 1",
+ "questions": [
+  {
+   "type": "mc",
+   "q": "ทีมหนึ่งเสนอ “ระบบประกาศข่าวสารของคณะ” ที่เจ้าหน้าที่โพสต์ประกาศ แล้วนักศึกษาเปิดอ่านอย่างเดียว ไม่มีการโต้ตอบหรือขั้นตอนต่อเนื่องระหว่างผู้ใช้ หัวข้อนี้เข้าเงื่อนไขโครงงานหรือไม่",
+   "options": [
+    {
+     "t": "ไม่ผ่าน เพราะเป็นระบบเผยแพร่ข้อมูลอย่างเดียว ซึ่งสไลด์ห้ามไว้",
+     "why": "ถูกต้อง — สไลด์ห้ามระบบที่บันทึกอย่างเดียวหรือเผยแพร่อย่างเดียว"
+    },
+    {
+     "t": "ผ่านได้ เพราะมีผู้ใช้สองกลุ่มคือเจ้าหน้าที่กับนักศึกษา",
+     "why": "ผิด — การมีผู้ใช้สองกลุ่มไม่พอ ต้องมี workflow ที่ทั้งสองบทบาทโต้ตอบกันผ่านระบบ ระบบนี้เป็นการเผยแพร่ข้อมูลอย่างเดียว"
+    },
+    {
+     "t": "ไม่ผ่าน เพราะต้องใช้ Firebase เป็น Database Server เท่านั้น ตามเงื่อนไขสถาปัตยกรรม",
+     "why": "ผิด — Firebase หรือ Supabase เป็นแค่ตัวเลือกของ Database Server ไม่ใช่เงื่อนไขบังคับ"
+    },
+    {
+     "t": "ผ่านได้ ถ้าเพิ่มฟีเจอร์ Chat ให้นักศึกษาคุยกันและถามเจ้าหน้าที่ได้ทุกวัน",
+     "why": "ผิด — สไลด์ระบุว่าไม่นับ Chat Message Feature เป็นส่วนของ workflow"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "type": "num",
+   "q": "ในการประเมินการมีส่วนร่วม สมาชิกคนหนึ่งได้สัดส่วนความรับผิดชอบ 9 จากงานทั้งสัปดาห์ 100 หน่วย และได้คะแนนคุณภาพ 8 จาก 10 ผลลัพธ์ของเขาเท่าไร",
+   "answer": 72,
+   "tol": 0,
+   "unit": "หน่วย",
+   "explain": "ผลลัพธ์ = สัดส่วน × คุณภาพ = 9 × 8 = 72",
+   "wrongHint": "คูณสัดส่วนความรับผิดชอบกับคะแนนคุณภาพ ไม่ต้องหารด้วย 100 หรือ 10"
+  },
+  {
+   "type": "mc",
+   "q": "ทีมรู้ว่าอยากได้ระบบจัดคิวร้านอาหารที่ลดการรอให้ได้ครึ่งหนึ่ง และเคยเห็นแอปคล้ายกันของที่อื่น แต่ยังไม่รู้เลยว่าจะสร้างอย่างไร ตามสไลด์เป็น Scope ระดับใด",
+   "options": [
+    {
+     "t": "100:0 เพราะเห็นตัวอย่างแอปอื่นแล้วจึงมั่นใจว่าสร้างได้",
+     "why": "ผิด — 100:0 ต้องรู้ทั้งสร้างอะไรและสร้างอย่างไร ส่วนนี้ยังไม่รู้วิธีสร้าง"
+    },
+    {
+     "t": "0:0 เพราะยังไม่เคยสร้างเลยและไม่รู้ว่าทำได้หรือไม่",
+     "why": "ผิด — 0:0 คือยังเป็นความฝันและไม่แน่ใจว่าทำได้ ส่วนนี้รู้ชัดว่าอยากได้อะไรและมีตัวอย่างอยู่แล้ว"
+    },
+    {
+     "t": "0:100 เพราะต้องสร้างสิ่งใหม่ทั้งหมดจากศูนย์",
+     "why": "ผิด — 0:100 คือมองไม่เห็นเลยว่าต้องทำอะไรก่อนหลัง กรณีนี้เห็นภาพของสิ่งที่อยากได้แล้ว"
+    },
+    {
+     "t": "50:50 เพราะรู้ว่าต้องการสร้างอะไร แต่ไม่รู้วิธีสร้าง",
+     "why": "ถูกต้อง — 50:50 คือเห็นเพียงบางส่วน รู้ว่าอยากได้อะไรแต่ไม่รู้ว่าสร้างอย่างไร"
+    }
+   ],
+   "correct": 3
+  },
+  {
+   "type": "msq",
+   "q": "ข้อใดเป็นองค์ประกอบขั้นต่ำที่ Progress Report รายสัปดาห์ต้องกล่าวถึง (เลือกได้มากกว่า 1 ข้อ)",
+   "options": [
+    {
+     "t": "ร้อยละความสำเร็จ (Percent Completed) ของงานที่ผ่านมา",
+     "why": "ถูกต้อง — เป็นองค์ประกอบหนึ่งตามสไลด์หน้า 20"
+    },
+    {
+     "t": "รายชื่อผู้ถือหุ้นของโครงการ",
+     "why": "ผิด — ไม่อยู่ในองค์ประกอบของ Progress Report"
+    },
+    {
+     "t": "ข้อเสนอปรับแผนงาน เช่น ลดข้อกำหนดโดยไม่กระทบภาพรวม",
+     "why": "ถูกต้อง — สไลด์ให้เสนอปรับแผนได้ถ้าจำเป็น"
+    },
+    {
+     "t": "ผลผลิตที่ทำได้ในสัปดาห์นี้",
+     "why": "ถูกต้อง — เป็นองค์ประกอบแรกของรายงาน"
+    }
+   ],
+   "correct": [
+    0,
+    2,
+    3
+   ]
+  }
+ ]
+}
+</script>
+</div>
+
+
+<h2 id="ch2"><span class="num">2.</span> บทที่ 2 — Value Proposition Design (BMC และ VPC)</h2>
+<p><a href="lesson-02.html">→ เปิดบทเรียนเต็มบทที่ 2</a></p>
+<p>แก่นของบทนี้: ก่อนสร้างอะไรต้องรู้ว่า<strong>สร้างให้ใคร และเขายอมจ่ายเพราะอะไร</strong> ใช้ผัง 2 ใบ คือ Business Model Canvas (ภาพรวมธุรกิจ 9 ช่อง) และ Value Proposition Canvas (ซูมเข้าไปที่ลูกค้ากับคุณค่า)</p>
+
+<h3 id="ch2-key">จำให้ขึ้นใจ</h3>
+<ul>
+  <li><strong>BMC = ผัง 9 ช่อง:</strong> บน/ล่าง/กลาง ได้แก่ KP, KA, KR (ฝั่งปฏิบัติการ) · <strong>VP</strong> (ตรงกลาง) · CR, CH, CS (ฝั่งลูกค้า) · แถวล่าง C$ กับ R$ ชื่อสองชุดในสไลด์ (Value Provided = Value Propositions, Customers = Customer Segments, Costs = Cost Structure, Revenue = Revenue Streams) คือช่องเดียวกัน</li>
+  <li><strong>Customers:</strong> ลูกค้าคือเหตุผลที่องค์กรอยู่รอด ประเภท <strong>B2B</strong>, <strong>B2C</strong>, <strong>M2C/D2C</strong> (ผู้ผลิตขายผู้บริโภคเอง) และองค์กรมักหารายได้จากลูกค้า<strong>กลุ่มเฉพาะกลุ่มเดียว</strong>มากกว่ากลุ่มอื่น (บางกลุ่มไม่ยอมจ่าย)</li>
+  <li><strong>Value Provided มี 6 แบบ:</strong> Convenience, Price, Design, Brand/status, Cost reduction, Risk reduction</li>
+  <li><strong>Channels ทำ 5 หน้าที่:</strong> สร้างการรับรู้ → ให้ประเมินได้ → ให้ซื้อได้ → ส่งมอบ → สนับสนุนหลังการขาย</li>
+  <li><strong>Customer Relationships:</strong> กำหนดทั้ง <strong>ประเภท</strong> (ส่วนตัว/อัตโนมัติ/ครั้งเดียว vs สมัครสมาชิก) และ <strong>วัตถุประสงค์</strong> (หาลูกค้าใหม่ / ย้ายจากคู่แข่ง / รักษาเดิม / เพิ่มรายได้) ซึ่ง<strong>เปลี่ยนตามเวลาได้</strong> และอาจให้ลูกค้าร่วมสร้างเนื้อหา (co-creating)</li>
+  <li><strong>Revenue:</strong> ลูกค้า<strong>ยอมจ่าย</strong>เพื่ออะไรและจ่ายแบบไหน แบ่งเป็นจ่ายครั้งเดียว กับจ่ายเป็นงวด · รูปแบบเฉพาะ: ขายเหมา, เช่า, สมาชิก, ใบอนุญาต, Pay Per Use, ค่านายหน้า, ค่าบริการ</li>
+  <li><strong>Key Resources 4 ชนิด:</strong> Human, Physical, Intellectual, Financial</li>
+  <li><strong>Key Activities 3 กลุ่ม:</strong> Making, Selling, Supporting</li>
+  <li><strong>Key Partners:</strong> ไม่ต้องมีหรือทำทุกอย่างเอง เปลี่ยนความสัมพันธ์ผู้ขาย-ผู้ซื้อเป็นการแลกเปลี่ยนบริการ</li>
+  <li><strong>Costs</strong> คือผลรวมของ KR + KA + KP · ธุรกิจที่<strong>ปรับขนาด (scalable)</strong> ได้น่าสนใจกว่า</li>
+  <li><strong>Personal BMC:</strong> ผังเดิมแต่เปลี่ยนเป็นคำถามถึงตัวเรา (WHO HELPS YOU, WHAT YOU DO, ..., WHAT YOU GIVE, WHAT YOU GET)</li>
+  <li><strong>VPC = ซูม 2 ช่องของ BMC:</strong> สี่เหลี่ยม (Value Proposition) คู่กับวงกลม (Customer Segment) · ลำดับกรอก: <strong>Jobs → Pains → Gains → Products &amp; Services → Pain Relievers → Gain Creators</strong></li>
+  <li><strong>VPC เวอร์ชันเปลี่ยนผลิตภัณฑ์ใหม่:</strong> ลูกค้า Wants/Fears/Needs เทียบ ผลิตภัณฑ์ Benefits/Experience/Features</li>
+  <li><strong>งานที่ต้องส่ง:</strong> BMC + VPC ของกลุ่ม ทำใน Miro ส่งอีเมลเป็น PDF/PNG/JPG ก่อน 00:00 ของ 2569-07-10</li>
+</ul>
+
+<h3 id="ch2-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>BMC 9 ช่อง — รหัสย่อ ชื่อทางการ และคำถามสั้นที่ช่องนั้นตอบ</caption>
+<thead><tr><th>รหัส</th><th>ช่อง</th><th>ตอบคำถามว่า</th></tr></thead>
+<tbody>
+<tr><td>KP</td><td>Key Partners</td><td>ใครช่วยเราทำ / ให้ใครทำแทน</td></tr>
+<tr><td>KA</td><td>Key Activities</td><td>ต้องลงมือทำอะไร (Making / Selling / Supporting)</td></tr>
+<tr><td>KR</td><td>Key Resources</td><td>ต้องมีอะไร (Human / Physical / Intellectual / Financial)</td></tr>
+<tr><td>VP</td><td>Value Propositions (Value Provided)</td><td>ส่งมอบคุณค่าอะไร</td></tr>
+<tr><td>CR</td><td>Customer Relationships</td><td>ความสัมพันธ์แบบไหน เพื่ออะไร</td></tr>
+<tr><td>CH</td><td>Channels</td><td>ไปหาลูกค้า / ส่งมอบทางไหน</td></tr>
+<tr><td>CS</td><td>Customer Segments (Customers)</td><td>ลูกค้าคือใคร</td></tr>
+<tr><td>C$</td><td>Cost Structure (Costs)</td><td>ค่าใช้จ่ายจาก KR, KA, KP</td></tr>
+<tr><td>R$</td><td>Revenue Streams (Revenue)</td><td>ลูกค้าจ่ายอะไร อย่างไร</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>VPC จับคู่ฝั่งลูกค้า (วงกลม) กับฝั่งคุณค่า (สี่เหลี่ยม)</caption>
+<thead><tr><th>ฝั่งลูกค้า (วงกลม)</th><th>ฝั่งคุณค่า (สี่เหลี่ยม)</th><th>ความหมาย</th></tr></thead>
+<tbody>
+<tr><td><strong>Customer Job</strong></td><td><strong>Products &amp; Services</strong></td><td>งานที่ลูกค้าพยายามให้เสร็จ ↔ สิ่งที่เสนอส่งมอบ</td></tr>
+<tr><td><strong>Pains</strong></td><td><strong>Pain Relievers</strong></td><td>ปัญหา/อุปสรรค/ความเสี่ยง ↔ สิ่งที่ลด ขจัดปัญหานั้น</td></tr>
+<tr><td><strong>Gains</strong></td><td><strong>Gain Creators</strong></td><td>ผลประโยชน์/ความคาดหวัง/ความประทับใจ ↔ สิ่งที่เพิ่ม เสริมผลประโยชน์นั้น</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>VPC สองเวอร์ชัน — เวอร์ชันมาตรฐานกับเวอร์ชัน "เปลี่ยนผลิตภัณฑ์ใหม่"</caption>
+<thead><tr><th>ฝั่ง</th><th>มาตรฐาน</th><th>เปลี่ยนผลิตภัณฑ์ใหม่ (คำถามนำ)</th></tr></thead>
+<tbody>
+<tr><td>ลูกค้า (วงกลม)</td><td>Jobs, Pains, Gains</td><td>Fears (เสี่ยงอะไรถ้าเปลี่ยน) · Wants (แรงผลักทางอารมณ์) · Needs (ความต้องการที่ซ่อนอยู่/เหตุผลซื้อ)</td></tr>
+<tr><td>ผลิตภัณฑ์ (สี่เหลี่ยม)</td><td>Products &amp; Services, Pain Relievers, Gain Creators</td><td>Experience (รู้สึกอย่างไรตอนใช้) · Benefits (มีไว้เพื่ออะไร) · Features (ทำงานอย่างไร)</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch2-trap">จุดที่มักพลาด</h3>
+<ul>
+  <li><strong>สไลด์ใช้ชื่อช่องสองชุด:</strong> สไลด์นิยาม (4-6) เรียก Value Provided / Customers / Costs / Revenue ส่วนสไลด์ 3 และ 25 เรียก Value Propositions / Customer Segments / Cost Structure / Revenue Streams เป็นช่องเดียวกัน ไม่ใช่สไลด์ขัดกัน (บทนี้ไม่พบจุดที่สไลด์ขัดกันเอง)</li>
+  <li><strong>Pain Relievers คู่กับ Pains และ Gain Creators คู่กับ Gains</strong> สลับกันบ่อย ต้องจำว่าผลิตภัณฑ์ลด "ปัญหา" และเพิ่ม "ผลประโยชน์"</li>
+  <li><strong>ลำดับกรอก VPC ให้เริ่มจากฝั่งลูกค้าก่อน</strong> (วงกลม แล้วค่อยสี่เหลี่ยม) ห้ามเริ่มที่ผลิตภัณฑ์ที่เราอยากขาย</li>
+  <li><strong>Costs ไม่ได้เป็นช่องอิสระ:</strong> มาจากทรัพยากรหลัก กิจกรรมหลัก และพันธมิตรหลัก ถ้า KR/KA/KP เปลี่ยน Costs ก็เปลี่ยนตาม</li>
+  <li><strong>องค์กรมักหารายได้จากลูกค้ากลุ่มเดียว:</strong> แอปฟรีที่ผู้ใช้ส่วนใหญ่ไม่จ่าย ต้องระบุให้ได้ว่าใครคือ "ลูกค้าที่สร้างรายได้" (เช่น แบรนด์ที่ซื้อโฆษณา)</li>
+  <li><strong>สไลด์ใช้ชื่อ Perpetual / Subscription License ซ้ำ</strong> ทั้งในแถวขายเหมา/สมาชิกและแถวค่าใบอนุญาต อย่าสับสนว่าเป็นคนละเรื่อง สไลด์ไม่ได้อธิบายเหตุผล</li>
+</ul>
+
+<h3 id="ch2-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+ "title": "ลองทำ บทที่ 2",
+ "questions": [
+  {
+   "type": "mc",
+   "q": "แอปจองสนามฟุตซอลให้ผู้ใช้ใช้ฟรี แต่เก็บค่าธรรมเนียมจากเจ้าของสนามที่ลงทะเบียน ตามหลักของบทนี้ ควรตอบอย่างไรว่าใครคือลูกค้าที่สร้างรายได้",
+   "options": [
+    {
+     "t": "ผู้ใช้ทุกคนที่โหลดแอป เพราะมีจำนวนมากที่สุดและใช้งานบ่อยที่สุด",
+     "why": "ผิด — จำนวนผู้ใช้มากไม่ได้แปลว่าจ่ายเงิน สไลด์บอกว่าลูกค้าบางกลุ่มไม่ยินดีจ่าย"
+    },
+    {
+     "t": "ทั้งสองกลุ่มนับเท่ากัน เพราะต่างใช้แอปเดียวกันในการจองสนาม",
+     "why": "ผิด — แต่ละกลุ่มมีความต้องการและความยินดีจ่ายต่างกัน จึงไม่นับเท่ากัน"
+    },
+    {
+     "t": "เจ้าของสนามที่จ่ายค่าธรรมเนียม ซึ่งเป็นกลุ่มที่ทำให้เกิดรายได้",
+     "why": "ถูกต้อง — องค์กรมักสร้างรายได้จากลูกค้ากลุ่มเฉพาะกลุ่มใดกลุ่มหนึ่งมากกว่ากลุ่มอื่น"
+    },
+    {
+     "t": "ไม่มีลูกค้าที่สร้างรายได้เลย เพราะแอปให้ใช้ฟรีสำหรับทุกคน",
+     "why": "ผิด — มีรายได้จากค่าธรรมเนียมของเจ้าของสนามอยู่แล้ว"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "type": "mc",
+   "q": "ทีมกำลังเขียน VPC ของแอปช่วยนัดประชุมงานกลุ่ม ข้อความ “แนะนำช่วงเวลาว่างที่ตรงกันของสมาชิกทุกคนโดยอัตโนมัติ” ควรไปอยู่ในกล่องใดของ VPC",
+   "options": [
+    {
+     "t": "Customer Pains เพราะเป็นปัญหาของนักศึกษา",
+     "why": "ผิด — ข้อความนี้เป็นสิ่งที่ผลิตภัณฑ์ทำ ไม่ใช่ปัญหาของลูกค้า (ปัญหาคือ นัดไม่ลงตัว)"
+    },
+    {
+     "t": "Customer Gains เพราะเป็นผลประโยชน์ที่นักศึกษาอยากได้",
+     "why": "ผิด — Gains เป็นฝั่งลูกค้า แต่ข้อความนี้อธิบายสิ่งที่ผลิตภัณฑ์ทำ"
+    },
+    {
+     "t": "Gain Creators เพราะเป็นการเพิ่มผลประโยชน์ให้ลูกค้า",
+     "why": "ผิด — ข้อความนี้ลดปัญหานัดไม่ลงตัว จึงเป็นการแก้ Pain ไม่ใช่สร้าง Gain"
+    },
+    {
+     "t": "Pain Relievers เพราะช่วยลดปัญหานัดเวลาไม่ลงตัว",
+     "why": "ถูกต้อง — Pain Relievers คือสิ่งที่ลดหรือขจัดปัญหาเฉพาะของลูกค้า"
+    }
+   ],
+   "correct": 3
+  },
+  {
+   "type": "tf",
+   "q": "ในการกรอก VPC ตามสไลด์ ให้เริ่มจากการเขียน Products and Services ที่ทีมอยากเสนอก่อน แล้วค่อยย้อนไปเขียน Customer Jobs",
+   "options": [
+    {
+     "t": "ถูก",
+     "why": "ไม่ถูก — สไลด์ให้เริ่มจากฝั่งลูกค้า"
+    },
+    {
+     "t": "ผิด",
+     "why": "ถูกต้อง — ลำดับคือ Customer Jobs → Pains → Gains แล้วจึง Products and Services → Pain Relievers → Gain Creators"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "type": "msq",
+   "q": "ข้อใดเป็น Key Resources ตามชนิดทั้ง 4 ของสไลด์ (เลือกได้มากกว่า 1 ข้อ)",
+   "options": [
+    {
+     "t": "ซอร์สโค้ดและแบรนด์ของแอป",
+     "why": "ถูกต้อง — เป็น Intellectual (ทรัพย์สินทางปัญญา)"
+    },
+    {
+     "t": "การทำโฆษณาให้ผู้สนใจรู้จักแอป",
+     "why": "ผิด — เป็นกิจกรรม (Selling) ไม่ใช่ทรัพยากร"
+    },
+    {
+     "t": "จ้างบริษัทภายนอกทำบัญชีและจ่ายเงินเดือนให้ทีม",
+     "why": "ผิด — เป็นการใช้พันธมิตรหลัก (Key Partners) ไม่ใช่ทรัพยากรของทีม"
+    },
+    {
+     "t": "เงินทุนและวงเงินสินเชื่อ",
+     "why": "ถูกต้อง — เป็น Financial"
+    }
+   ],
+   "correct": [
+    0,
+    3
+   ]
+  }
+ ]
+}
+</script>
+</div>
+
+
+<h2 id="ch3"><span class="num">3.</span> บทที่ 3 — User Story Mapping (Requirement Engineering)</h2>
+<p><a href="lesson-03.html">→ เปิดบทเรียนเต็มบทที่ 3</a></p>
+<p>แก่นของบทนี้: จากการเข้าใจลูกค้า → เขียน <strong>User Story</strong> → วางเป็น <strong>แผนที่ (story map)</strong> ที่บอกว่าจะส่งมอบอะไรก่อน-หลัง (MVP, Sprint, MoSCoW)</p>
+
+<h3 id="ch3-key">จำให้ขึ้นใจ</h3>
+<ul>
+  <li><strong>วงจร PDCA:</strong> Plan (นิยามปัญหา) → Do (ลองเล็ก ๆ) → Check (เทียบผลจริงกับที่คาด) → Act (ขยายหรือปรับ แล้ววนกลับ Plan) · สไลด์ผูก PDCA กับนักวิเคราะห์สาย "คิดมาก / Plan / Risk Management" ส่วนสาย "คิดน้อย" คือ Trial and Error</li>
+  <li><strong>User Story</strong> = เรื่องเล่าความสามารถของระบบจากมุมผู้ใช้ ใช้<strong>เปิดบทสนทนา</strong> ไม่ใช่ specification · รูปแบบ: As a (บทบาท), I want to (ทำอะไร) so that (เพื่ออะไร)</li>
+  <li><strong>ลำดับชั้น (สไลด์ 9):</strong> Product → <strong>Theme</strong> (Module) → <strong>Epic</strong> (Feature) → <strong>User Story</strong> (Function) → <strong>Task</strong> → Sub Task</li>
+  <li><strong>เขียน story ให้ดี:</strong> เขียนเป็นทีม ประชุมปรับ story บ่อย ๆ · ภาษาง่าย ครบ <strong>5W1H</strong> · มุ่งสิ่งสำคัญ · เป็นกระบวนการที่ทำซ้ำได้</li>
+  <li><strong>Acceptance Criteria (AC):</strong> บอกว่า story เสร็จเมื่อใด ต้อง<strong>ทดสอบได้</strong> และควรมี <strong>3-5 ข้อ</strong>ต่อ story · AC = ต้องผ่านอะไร, Task = ต้องทำอะไร</li>
+  <li><strong>จัดกลุ่มเป็น Theme</strong> และ<strong>ติดบนบอร์ดให้ทุกคนเห็น</strong> อย่าซ่อนความรู้ไว้ในหัว กระดาษ หรือ storage</li>
+  <li><strong>Software ไม่ใช่สร้างอาคาร:</strong> อาคารต้องรู้ครบก่อนสร้าง software รู้แค่ไหนทำแค่นั้น เปลี่ยนให้เร็ว (Change Every-Day) · ทำทุกอย่างพร้อมกันก่อนเปิดอาจไม่มีวันถึง จึงต้องมี <strong>MVP</strong></li>
+  <li><strong>ส่วนประกอบ story map:</strong> User + User Goal · <strong>Activity</strong> (กล่องฟ้า) · <strong>Steps</strong> (การ์ดชมพู เรียงซ้ายไปขวาเป็น Narrative Flow) · <strong>Backbone</strong> = activity + steps · <strong>User Tasks</strong> (การ์ดเหลืองใต้ step) · <strong>Release Slice</strong> (เส้นแบ่งรอบ รอบบนสุดมาก่อน)</li>
+  <li><strong>Walking Skeleton</strong> = เส้นทางเดินครบทั้งสายแบบบางที่สุด · แกนตั้งของแมป: บน Necessary → ล่าง Optional</li>
+  <li><strong>แมปตอบ 3 คำถาม:</strong> ทำไมสร้าง? สร้างให้ใคร? ให้คุณค่าอะไร? · ลำดับการวางบนแมปกำหนดความสำคัญและรอบส่งมอบ</li>
+  <li><strong>คำนิยาม:</strong> Epic = High-Level Activity เรียงตามเวลา · Story อยู่ใต้ Epic · <strong>MVP</strong> = ความสามารถน้อยที่สุดที่ผู้ใช้ใช้ได้ครบถ้วน (First Edition) · <strong>Sprint</strong> = กลุ่มงานที่ปล่อยแต่ละรอบ</li>
+  <li><strong>ขั้นสร้างแมป 7 ขั้น (รวม ~50 นาที):</strong> เลือกผลิตภัณฑ์ → vision/goal/user → วิเคราะห์ (5) → feature (5) → role/activity/workflow (10) → story (20) → business value (10) · ขั้น story ให้<strong>ทำแนวนอนให้ครบก่อน แล้วค่อยลึกแนวตั้ง</strong> และทบทวนซ้ำหลายรอบ</li>
+  <li><strong>การ์ด 3 ค่า:</strong> business value <strong>H/M/L</strong> · effort (Fibonacci / Size / Price) · <strong>MoSCoW</strong> (จุดสี) แล้วขีดเส้นแดงแบ่ง MVP กับ Sprint ถัดไป</li>
+  <li><strong>Product Backlog</strong> = รายการงานทั้งหมด (Customer Features, Architecture, Team infrastructure, Research, Risk Reduction) เรียงตามความสำคัญแล้วตัดเป็น Sprint</li>
+  <li><strong>กฎ 60/40:</strong> Must Have <strong>ไม่เกิน 60%</strong> และ Should + Could <strong>ไม่เกิน 40%</strong> เกิน 60% เสี่ยง เว้นแต่เข้าใจผลิตภัณฑ์ดี</li>
+  <li><strong>งานส่ง:</strong> User Story Map ของกลุ่ม ทำใน Miro ส่งอีเมล PDF/PNG/JPG ก่อน 00:00 ของ 2569-07-17 และเตรียมนำเสนอ Feature/Function กับ Role/Actor</li>
+</ul>
+
+<h3 id="ch3-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>MoSCoW — สี ตัวย่อ และคำไทย (สไลด์ 33-34, 44-45)</caption>
+<thead><tr><th>ตัวย่อ</th><th>ชื่อ</th><th>คำไทย</th><th>สีจุด</th><th>ความหมาย</th><th>อยู่ในระบบรอบนี้?</th></tr></thead>
+<tbody>
+<tr><td>M</td><td>Must have</td><td>ต้องมี</td><td>แดง</td><td>ต้องมีจึงถือว่าโซลูชันสำเร็จ</td><td>มี</td></tr>
+<tr><td>S</td><td>Should have</td><td>ควรมี</td><td>เขียว</td><td>สำคัญสูง รวมถ้าเป็นไปได้</td><td>มี</td></tr>
+<tr><td>C</td><td>Could have</td><td>น่าจะมี</td><td>เหลือง</td><td>พึงปรารถนาแต่ไม่จำเป็น</td><td>มี</td></tr>
+<tr><td>W</td><td>Won't have (this time)</td><td>ไม่ต้องมีตอนนี้</td><td>น้ำเงิน</td><td>ตกลงแล้วว่าไม่ทำรอบนี้ แต่พิจารณาอนาคตได้</td><td>ไม่มี</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>เมทริกซ์จัดลำดับ 2 แกน — ชื่อช่องที่สไลด์ใช้ (ทำก่อน → ไม่ทำ)</caption>
+<thead><tr><th>เมทริกซ์</th><th>ทำก่อน</th><th>ทำทีหลัง</th><th>ไม่ควรทำ / มอบ</th></tr></thead>
+<tbody>
+<tr><td>Important / Urgent</td><td>Do Now (สำคัญ+เร่งด่วน)</td><td>Do Next (สำคัญ+ไม่เร่ง)</td><td>Delegate (ไม่สำคัญ+เร่ง) · Don't Do</td></tr>
+<tr><td>Impact / Effort (สไลด์ 45)</td><td>Quick Wins (impact สูง effort ต่ำ)</td><td>Major Projects · Fill ins</td><td>Focus on other ideas (impact ต่ำ effort สูง)</td></tr>
+<tr><td>Impact / Effort (สไลด์ 46)</td><td>Do now</td><td>Do later (2 ช่อง)</td><td>Forget it</td></tr>
+<tr><td>Value / Cost</td><td>Do Now (value สูง cost ต่ำ)</td><td>Do Over Time (value สูง cost สูง)</td><td>Ignore · Never Do (value ต่ำ cost สูง)</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>Epic, User Story, Task, AC — อันไหนอยู่ชั้นไหน และตอบอะไร</caption>
+<thead><tr><th>ชั้น/สิ่งที่เขียน</th><th>ภาษาของใคร</th><th>ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td><strong>Epic</strong></td><td>ลูกค้า · กิจกรรมใหญ่ตามเวลา</td><td>As a job seeker I should be able to create my profile</td></tr>
+<tr><td><strong>User Story</strong></td><td>ลูกค้า · ความสามารถที่ทำได้</td><td>ฉันควรอัปโหลดประวัติย่อได้</td></tr>
+<tr><td><strong>Acceptance Criteria</strong></td><td>ผู้ทดสอบ · เกณฑ์ที่ต้องผ่าน</td><td>เรียกดูและอัปโหลด resume จากเครื่องได้</td></tr>
+<tr><td><strong>Task</strong></td><td>ทีมพัฒนา · งานลงมือทำ</td><td>สร้างฐานข้อมูล / เพิ่มปุ่ม</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>เปรียบเทียบ MVP กับ Sprint บนแมป</caption>
+<thead><tr><th></th><th>MVP</th><th>Sprint</th></tr></thead>
+<tbody>
+<tr><td>คืออะไร</td><td>ความสามารถน้อยที่สุดที่ใช้ได้ครบถ้วน (First Edition)</td><td>กลุ่มงานที่ปล่อยในแต่ละรอบ</td></tr>
+<tr><td>บนแมป</td><td>การ์ดเหนือเส้นแดงเส้นแรก</td><td>แถบใต้เส้นแดงเส้นถัด ๆ ไป</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch3-trap">จุดที่มักพลาด</h3>
+<ul>
+  <li><strong>สไลด์ขัดกัน — ชื่อชั้นไม่ตรงกัน:</strong> สไลด์ 8 ใช้ Product, Component, Feature, Epic, Story (5 ชั้น) ส่วนสไลด์ 9 และ 12 ใช้ Product, Theme(Module), Epic(Feature), User Story(Function), Task, Sub Task</li>
+  <li>สไลด์ 25 ยังเรียก Epic ว่า "High-Level Activity" · บทเรียนใช้ชั้นของสไลด์ 9 เป็นหลัก ส่วนการจับคู่ Theme=Component, Feature=Epic เป็นการตีความของผู้เรียบเรียง</li>
+  <li><strong>สไลด์ขัดกัน — ป้ายแถวในสไลด์ 23:</strong> เรียกแถวบนสุดว่า "USER ACTIVITIES" และแถว backbone ว่า "USER STORIES" แต่สไลด์ 25 นิยามว่า Epic = High-Level Activity และ Story อยู่ใต้ Epic ตีความว่าแถว "story" ของสไลด์ 23 คือ backbone (เทียบ epic/activity) ส่วนการ์ดเหลืองด้านล่างคือ story/task จริง</li>
+  <li><strong>สไลด์ขัดกัน — Sprint #1 กับ #2 (สไลด์ 36-37):</strong> ภาพเหมือนกันทุกจุดและการ์ด Sprint #2 ซ้ำกับ Sprint #1 อ่านได้ 2 แบบ (ก) เป็นแค่ภาพตัวอย่างที่คัดลอกมา (ข) เป็นการ์ดคนละใบที่ค่าเท่ากัน บทเรียนสรุปว่า "ส่วนที่เหลือใต้ MVP แบ่งเป็น Sprint ถัด ๆ ไปด้วยเส้นแดงเหมือนที่แบ่ง MVP"</li>
+  <li><strong>ตัวเลข effort ในสไลด์ 32 ผสมสเกล:</strong> 8, 13 เป็น Fibonacci ส่วน 5, 10, 20, 40 เป็น Size เวลาทำเองให้เลือก<strong>สเกลเดียว</strong>ทั้งทีม</li>
+  <li><strong>กฎ 60/40 รวมกันได้ 100 โดยไม่พูดถึง Won't:</strong> ตีความว่าเปอร์เซ็นต์คิดจากรายการที่ตั้งใจส่งมอบรอบนี้ (Won't ไม่อยู่ในระบบ) · สไลด์ 13 พิมพ์ 5W1H ข้อ 5 เป็น "ทำไม (When)" ซ้ำกัน ความหมายคือ Why</li>
+  <li><strong>การ์ดคุณค่าธุรกิจต่ำยังเป็น Must ได้</strong> (เช่น ข้อกำหนดทางกฎหมาย) และการ์ด effort สูงสุดอาจเป็นแค่ Could · อย่าสรุปจาก H/M/L หรือ effort อย่างเดียว</li>
+  <li>User Story <strong>ไม่ใช่ specification</strong> และ AC กับ Task ไม่เท่ากัน: AC ตอบ "เสร็จเมื่อไร" Task ตอบ "ทำอะไร"</li>
+</ul>
+
+<h3 id="ch3-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+ "title": "ลองทำ บทที่ 3",
+ "questions": [
+  {
+   "type": "num",
+   "q": "โปรเจกต์หนึ่งตั้งใจส่งมอบ requirement รอบนี้ 30 ข้อ ตามกฎ MoSCoW ของสไลด์ Must Have ควรมีได้สูงสุดกี่ข้อ",
+   "answer": 18,
+   "tol": 0,
+   "unit": "ข้อ",
+   "explain": "60% ของ 30 คือ 18 ข้อ ที่เหลือไม่เกิน 12 ข้อเป็น Should/Could",
+   "wrongHint": "เอา 30 คูณ 0.6 (กฎคือ Must ไม่เกิน 60%)"
+  },
+  {
+   "type": "mc",
+   "q": "ในการทำ story “แก้ไขประวัติย่อ” ข้อใดควรเขียนเป็น Acceptance Criteria ไม่ใช่ Task",
+   "options": [
+    {
+     "t": "สร้างตารางเก็บไฟล์ประวัติย่อในฐานข้อมูลของระบบ พร้อมกำหนดคีย์",
+     "why": "ผิด — เป็นงานลงมือของทีมพัฒนา จึงเป็น Task"
+    },
+    {
+     "t": "เขียนฟังก์ชัน API สำหรับบันทึกไฟล์ประวัติย่อลงเซิร์ฟเวอร์",
+     "why": "ผิด — เป็นงานเขียนโค้ด จึงเป็น Task"
+    },
+    {
+     "t": "เปิดประวัติย่อในโหมดแก้ไขได้ และมีปุ่ม Save กับ Cancel",
+     "why": "ถูกต้อง — บอกว่าเมื่อไรถือว่า story เสร็จและทดสอบได้ จึงเป็น AC"
+    },
+    {
+     "t": "ติดตั้งเครื่องมือ CI ให้ทีมทดสอบโค้ดอัตโนมัติทุกครั้งที่ push",
+     "why": "ผิด — เป็นงานโครงสร้างของทีม ไม่ใช่เกณฑ์ที่ผู้ใช้เห็น"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "type": "mc",
+   "q": "ทีมประเมินฟีเจอร์ “แจ้งเตือนอัตโนมัติ” แล้วพบว่า impact ต่อลูกค้าสูงมากแต่ effort ต่ำ ตามเมทริกซ์ Impact / Effort ของสไลด์ควรจัดอยู่ช่องใด",
+   "options": [
+    {
+     "t": "Quick Wins (หรือ Do now ในสไลด์ 46) — ทำก่อน",
+     "why": "ถูกต้อง — impact สูงและ effort ต่ำ คือช่องที่ทำก่อน"
+    },
+    {
+     "t": "Focus on other ideas (หรือ Forget it) — ไม่ต้องทำ",
+     "why": "ผิด — ช่องนั้นคือ impact ต่ำแต่ effort สูง"
+    },
+    {
+     "t": "Major Projects — วางแผนทำนานเพราะแพงมาก",
+     "why": "ผิด — Major Projects คือ impact สูงแต่ effort สูงด้วย"
+    },
+    {
+     "t": "Fill ins — ทำเมื่อว่าง เพราะผลกระทบน้อย",
+     "why": "ผิด — Fill ins คือ impact ต่ำและ effort ต่ำ"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "type": "tf",
+   "q": "เมื่อสร้าง User Story Map ควรทำ story ให้ลึกที่สุดทีละ activity ให้เสร็จก่อน แล้วค่อยย้ายไป activity ถัดไป",
+   "options": [
+    {
+     "t": "ถูก",
+     "why": "ไม่ถูก — สไลด์ให้ทำแนวตั้งหลังจากแนวนอน"
+    },
+    {
+     "t": "ผิด",
+     "why": "ถูกต้อง — สไลด์แนะให้ร่างแนวนอนให้ครอบคลุมทุก activity ก่อน แล้วค่อยทำแนวตั้งให้ลึกและทบทวนซ้ำหลายรอบ"
+    }
+   ],
+   "correct": 1
+  }
+ ]
+}
+</script>
+</div>
+
+
+<h2 id="ch4"><span class="num">4.</span> บทที่ 4 — UML Use Case Diagram</h2>
+<p><a href="lesson-04.html">→ เปิดบทเรียนเต็มบทที่ 4</a></p>
+<p>แก่นของบทนี้: ถามก่อนว่า<strong>ใครใช้ระบบ ใช้ทำอะไร และงานเหล่านั้นเกี่ยวข้องกันอย่างไร</strong> วาดเป็น use case diagram แล้วเขียนรายละเอียดเป็นข้อความ (specification, scenario, narrative)</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ch4-mk-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M1 1 L11 6 L1 11" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+    <marker id="ch4-mk-tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M1 1 L13 7 L1 13 Z" fill="var(--card)" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+    <symbol id="ch4-uc-actor" viewBox="0 0 40 70">
+      <circle cx="20" cy="10" r="8" fill="var(--card)" stroke="var(--fg)" stroke-width="2"/>
+      <path d="M20 18 V45 M6 28 H34 M20 45 L6 66 M20 45 L34 66" fill="none" stroke="var(--fg)" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<h3 id="ch4-key">จำให้ขึ้นใจ</h3>
+<ul>
+  <li><strong>Use case modelling</strong> = ระบุ <strong>Actors</strong> (ผู้ใช้) + <strong>Use Cases</strong> (งานที่ผู้ใช้ทำกับระบบ) + <strong>Relationship</strong> เพื่อจับ "ฟังก์ชันของระบบตามที่ผู้ใช้เห็น" (user-centred)</li>
+  <li><strong>สร้างช่วงต้นของการพัฒนา</strong> โดยนักวิเคราะห์ระบบ ระหว่าง Requirement Analysis ใช้กำหนดบริบท ขอบเขต การทดสอบ ตรวจสถาปัตยกรรม และวางแผนพัฒนาแบบเป็นรอบ ๆ</li>
+  <li><strong>สัญลักษณ์พื้นฐาน 6 แบบ:</strong> Actor (คนไม้ขีด), Use Case (วงรี), System (สี่เหลี่ยมล้อม use case), Relation (เส้นทึบ), Include (เส้นประ), Extend (เส้นประ) · actor อยู่<strong>นอก</strong>กรอบ use case อยู่<strong>ใน</strong>กรอบ</li>
+  <li><strong>หา Actor:</strong> ดูผู้ใช้โดยตรง แล้วถามว่า มีบทบาทอะไร? ใครป้อนข้อมูลเข้า (input)? ใครรับข้อมูลออก (output)? · actor เป็นคนหรือ<strong>ระบบอื่น</strong>ก็ได้ · actor หลัก (ผู้ใช้จริง) กับ actor รอง (external hardware, other systems) · actor คือ<strong>บทบาท</strong> ไม่ใช่ตัวบุคคล · เขียนชื่อสั้น + คำอธิบายหน้าที่</li>
+  <li><strong>หา Use Case:</strong> เริ่มจากรายการ actor แล้วถามว่าเขาต้องการอะไรจากระบบ · แยกเหตุการณ์ปกติ (<strong>basic</strong>) ออกจากไม่ปกติ (<strong>alternative</strong>) · ทุก use case ต้องมี<strong>ข้อความอธิบาย</strong>เป็นขั้นตอน</li>
+  <li><strong>Extend</strong> = ส่วนขยายที่ "<strong>อาจจะทำ</strong>" use case หลักครบในตัวเอง · ลูกศรชี้จาก extension → main use case · มี <strong>extension points</strong> (จุดแทรก) และเงื่อนไข เช่น too many books on loan</li>
+  <li><strong>Include</strong> = ส่วนที่ "<strong>ต้องทำ</strong>" และใช้ซ้ำ ดึงออกเป็น use case แยก · ลูกศรชี้จาก use case ที่เรียก → use case ที่ถูก include · ถ้าไม่มีการใช้ซ้ำไม่จำเป็นต้องแยก</li>
+  <li><strong>Generalization</strong> = "<strong>เลือกทำ</strong>" แตกเป็นแบบเฉพาะ (specialized) ใช้ได้ทั้ง use case และ actor · เส้นทึบหัวสามเหลี่ยมกลวงชี้ไปที่ตัวพื้นฐาน · <strong>Abstract</strong> (ไม่สมบูรณ์ในตัว) vs <strong>Concrete</strong></li>
+  <li><strong>Use case specification 3 ส่วน:</strong> <strong>Pre-condition</strong> (สถานะก่อนเริ่ม) · <strong>Flow of events</strong> (ขั้นตอน) · <strong>Post-condition</strong> (สถานะหลังเสร็จ)</li>
+  <li><strong>Scenario</strong> = เหตุการณ์จริงแต่ละแบบของ use case (ยืมสำเร็จ = basic, ถูกปฏิเสธเพราะยืมครบ = alternative ผ่าน Refuse loan) ไม่ใช่กฎ</li>
+  <li><strong>Use-case narrative (ตารางเต็ม)</strong> ประกอบด้วย: ข้อมูลทั่วไป (ID, Priority, Primary Business Actor, Description) · Precondition · Trigger · Typical Course (คอลัมน์ Actor Action / System Response) · Alternate Course · Conclusion · Postcondition · Business Rules · Implementation Constraints · Assumptions · Open Issues</li>
+  <li><strong>กรณีศึกษาคลังยา:</strong> 3 actor (แพทย์, เจ้าหน้าที่, ผู้ดูแลระบบ) กับ 8 use case · D-0001 ล็อคอิน · D-0002 ทำทะเบียนยา (precondition = ต้องล็อคอินก่อน)</li>
+  <li><strong>งานส่ง:</strong> use case diagram ของกลุ่ม ทำใน Miro ส่งอีเมล PDF/PNG/JPG และเตรียมนำเสนอ actor, feature list, modules</li>
+</ul>
+
+<h3 id="ch4-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>Generalization / Extend / Include (สไลด์ 23)</caption>
+<thead><tr><th>หัวข้อ</th><th>Generalization (เลือกทำ)</th><th>Extend (อาจจะทำ)</th><th>Include (ต้องทำ)</th></tr></thead>
+<tbody>
+<tr><td>use case พื้นฐาน</td><td>เป็นงานพื้นฐาน อาจเป็น Abstract (ไม่สมบูรณ์) หรือสมบูรณ์</td><td>เสร็จสมบูรณ์<strong>ด้วยตัวเอง</strong></td><td><strong>ไม่สมบูรณ์</strong>ในตัวเอง (หรือ Abstract)</td></tr>
+<tr><td>ส่วนที่เพิ่ม</td><td>ต้องมี Specialized use case (ถ้าตัวหลักเป็น Abstract ก็ไม่ใช่ทางเลือก)</td><td>เป็นทางเลือกเสริม</td><td>ต้องใช้ร่วมด้วย ไม่ใช่ทางเลือก</td></tr>
+<tr><td>เงื่อนไข</td><td>ไม่มีเงื่อนไขชัดเจน</td><td>อาจมีเงื่อนไขเลือกใช้ส่วนขยาย</td><td>ไม่มีเงื่อนไข</td></tr>
+<tr><td>ตัวอย่าง ATM</td><td>Withdraw Cash เป็นธุรกรรม ATM แบบหนึ่ง</td><td>Help ขยาย Bank ATM Transaction</td><td>Bank ATM Transaction ต้องผ่าน Customer Authentication</td></tr>
+<tr><td>เส้น/ทิศลูกศร</td><td>เส้นทึบ หัวสามเหลี่ยมกลวง ชี้ไป use case พื้นฐาน</td><td>เส้นประ ลูกศรชี้<strong>เข้า</strong>use case หลัก (จาก extension)</td><td>เส้นประ ลูกศรชี้<strong>ออก</strong>ไป use case ที่ถูก include</td></tr>
+</tbody>
+</table>
+
+<figure>
+<svg viewBox="0 0 640 260" width="560" role="img" aria-labelledby="ch4-fig-sym">
+  <title id="ch4-fig-sym">สัญลักษณ์พื้นฐานของ use case diagram: actor, use case, system และเส้นความสัมพันธ์สามแบบ</title>
+  <g font-family="inherit" fill="currentColor">
+    <use href="#ch4-uc-actor" x="40" y="10" width="40" height="70"/>
+    <rect x="140" y="30" width="120" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="200" y="52" text-anchor="middle" font-size="14" fill="var(--fg)">Actor</text>
+    <ellipse cx="60" cy="132" rx="46" ry="26" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <rect x="140" y="115" width="120" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="200" y="137" text-anchor="middle" font-size="14" fill="var(--fg)">Use Case</text>
+    <rect x="20" y="180" width="80" height="60" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <rect x="140" y="193" width="120" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="200" y="215" text-anchor="middle" font-size="14" fill="var(--fg)">System</text>
+    <line x1="330.0" y1="47.0" x2="450.0" y2="47.0" stroke="var(--fg)" stroke-width="1.5"/>
+    <rect x="480" y="30" width="140" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="550" y="52" text-anchor="middle" font-size="14" fill="var(--fg)">Relation</text>
+    <line x1="330.0" y1="132.0" x2="450.0" y2="132.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ch4-mk-open)"/>
+    <text x="390" y="120" text-anchor="middle" font-size="12" fill="var(--fg)">&#171;include&#187;</text>
+    <rect x="480" y="115" width="140" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="550" y="137" text-anchor="middle" font-size="14" fill="var(--fg)">Include Relation</text>
+    <line x1="330.0" y1="215.0" x2="450.0" y2="215.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ch4-mk-open)"/>
+    <text x="390" y="203" text-anchor="middle" font-size="12" fill="var(--fg)">&#171;extend&#187;</text>
+    <rect x="480" y="198" width="140" height="34" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="1"/>
+    <text x="550" y="220" text-anchor="middle" font-size="14" fill="var(--fg)">Extend Relation</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 5 — ซ้าย: Actor (คนไม้ขีด), Use Case (วงรี), System (สี่เหลี่ยม); ขวา: Relation (เส้นทึบ), Include Relation (เส้นประ &#171;include&#187;), Extend Relation (เส้นประ &#171;extend&#187;) — สไลด์วาดเส้นประเปล่า ๆ แต่หน้าหลัง ๆ เติมหัวลูกศรให้ ในบทเรียนนี้จึงเติมหัวลูกศรให้ตามหน้าหลัง ๆ</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 640 340" width="640" role="img" aria-labelledby="ch4-fig-cmp">
+  <title id="ch4-fig-cmp">เทียบสัญลักษณ์ generalization, extend และ include จากตัวอย่าง Bank ATM Transaction</title>
+  <g font-family="inherit" fill="currentColor">
+    <text x="320" y="20" text-anchor="middle" font-size="13" fill="var(--fg)" font-weight="bold">Generalization</text>
+    <ellipse cx="150" cy="58" rx="90" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="150" y="55.2" text-anchor="middle" font-size="12" fill="var(--fg)">Bank ATM</text>
+    <text x="150" y="69.2" text-anchor="middle" font-size="12" fill="var(--fg)">Transaction</text>
+    <ellipse cx="480" cy="58" rx="88" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="55.2" text-anchor="middle" font-size="12" fill="var(--fg)">Withdraw</text>
+    <text x="480" y="69.2" text-anchor="middle" font-size="12" fill="var(--fg)">Cash</text>
+    <line x1="392.0" y1="58.0" x2="240.0" y2="58.0" stroke="var(--fg)" stroke-width="1.5" marker-end="url(#ch4-mk-tri)"/>
+    <text x="320" y="80" text-anchor="middle" font-size="13" fill="var(--bad)" font-weight="bold">เลือกทำ</text>
+    <text x="320" y="130" text-anchor="middle" font-size="13" fill="var(--fg)" font-weight="bold">Extend</text>
+    <ellipse cx="150" cy="168" rx="90" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="150" y="165.2" text-anchor="middle" font-size="12" fill="var(--fg)">Bank ATM</text>
+    <text x="150" y="179.2" text-anchor="middle" font-size="12" fill="var(--fg)">Transaction</text>
+    <ellipse cx="480" cy="168" rx="60" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="172.2" text-anchor="middle" font-size="12" fill="var(--fg)">Help</text>
+    <line x1="420.0" y1="168.0" x2="240.0" y2="168.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ch4-mk-open)"/>
+    <text x="330.0" y="160" text-anchor="middle" font-size="11" fill="var(--fg)">&#171;extend&#187;</text>
+    <text x="320" y="190" text-anchor="middle" font-size="13" fill="var(--bad)" font-weight="bold">อาจจะทำ</text>
+    <text x="320" y="240" text-anchor="middle" font-size="13" fill="var(--fg)" font-weight="bold">Include</text>
+    <ellipse cx="150" cy="278" rx="90" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="150" y="275.2" text-anchor="middle" font-size="12" fill="var(--fg)">Bank ATM</text>
+    <text x="150" y="289.2" text-anchor="middle" font-size="12" fill="var(--fg)">Transaction</text>
+    <ellipse cx="480" cy="278" rx="88" ry="32" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.5"/>
+    <text x="480" y="275.2" text-anchor="middle" font-size="12" fill="var(--fg)">Customer</text>
+    <text x="480" y="289.2" text-anchor="middle" font-size="12" fill="var(--fg)">Authentication</text>
+    <line x1="240.0" y1="278.0" x2="392.0" y2="278.0" stroke="var(--fg)" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#ch4-mk-open)"/>
+    <text x="316.0" y="270" text-anchor="middle" font-size="11" fill="var(--fg)">&#171;include&#187;</text>
+    <text x="320" y="300" text-anchor="middle" font-size="13" fill="var(--bad)" font-weight="bold">ต้องทำ</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ 23 — Generalization: Withdraw Cash → Bank ATM Transaction (เส้นทึบ หัวสามเหลี่ยมกลวง ชี้ไปที่ use case พื้นฐาน) "เลือกทำ"; Extend: Help → Bank ATM Transaction (เส้นประ &#171;extend&#187; ชี้เข้า Bank ATM Transaction) "อาจจะทำ"; Include: Bank ATM Transaction → Customer Authentication (เส้นประ &#171;include&#187; ชี้ไปที่ Customer Authentication) "ต้องทำ"</figcaption>
+</figure>
+
+<table>
+<caption>แยกให้ออก: ส่วนประกอบของ use case diagram และการเขียนอธิบาย</caption>
+<thead><tr><th>คำ</th><th>คืออะไร</th><th>ตัวอย่างจากบท</th></tr></thead>
+<tbody>
+<tr><td>Actor</td><td>บทบาทผู้ใช้/ระบบภายนอกที่คุยกับระบบโดยตรง (อยู่นอกกรอบ)</td><td>BookBorrower, Librarian, Operator</td></tr>
+<tr><td>Use case</td><td>งานที่ actor ทำกับระบบ (วงรี อยู่ในกรอบ)</td><td>Borrow copy of book, Returning Item</td></tr>
+<tr><td>Pre-condition</td><td>สิ่งที่ต้องจริงก่อนเริ่ม</td><td>ผู้ยืมเป็นสมาชิกห้องสมุด</td></tr>
+<tr><td>Flow of events</td><td>ขั้นตอนใน use case (รวมทางเลือก)</td><td>ผู้ยืมพยายามยืม → บรรณารักษ์ตรวจ</td></tr>
+<tr><td>Post-condition</td><td>สถานะระบบหลังเสร็จ</td><td>ระบบอัปเดตจำนวนหนังสือที่ยืม</td></tr>
+<tr><td>Scenario</td><td>ตัวอย่างการเกิดขึ้นจริงแต่ละครั้งของ use case</td><td>ยืม "Using UML" สำเร็จ / ถูกปฏิเสธเพราะยืมครบ 6 เล่ม</td></tr>
+<tr><td>Trigger</td><td>เหตุที่ทำให้ use case เริ่ม (ใน narrative)</td><td>ผู้ใช้เลือกรายการทำทะเบียนยา</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch4-trap">จุดที่มักพลาด</h3>
+<ul>
+  <li><strong>ทิศลูกศรสลับกัน:</strong> extend ชี้จาก extension → main (ห้ามกลับทิศ) ส่วน include ชี้จากตัวที่เรียก → ตัวที่ถูก include · สไลด์ 25 เขียน «uses» ในตำแหน่งที่หน้าอื่นใช้ «include» (นอกสไลด์: «uses» เป็นชื่อเดิมของ «include» ใน UML รุ่นเก่า)</li>
+  <li><strong>include vs extend:</strong> ถ้า use case หลัก<em>ขาดไม่ได้</em>ต้องมีส่วนนั้น = include · ถ้าหลักครบอยู่แล้วและส่วนนั้นเป็นของเสริมมีเงื่อนไข = extend · "Refuse loan" กับ "Borrow copy of a book" เป็น<strong>สองสถานการณ์ที่แตกต่างกัน</strong></li>
+  <li><strong>สไลด์ขัดกัน — ตัวเลขในภาพ Sarah (สไลด์ 15):</strong> จอบอกลังกระดาษ $0.30 ต่อลัง รับ 6 ใบ ควรได้ $1.80 แต่ใบรับพิมพ์ Paper Crates x6 = $0.30 ถ้าเชื่อราคาต่อชิ้นรวมควรเป็น $10.80 ถ้าเชื่อใบรับรวมเป็น $9.30 สไลด์ไม่บอกว่าอันไหนถูก สิ่งที่ต้องจำคือ<strong>กระบวนการ</strong> (ใส่ของ → ยอดเพิ่ม → กดขอใบรับ)</li>
+  <li><strong>สไลด์ขัดกัน — Narrative กับ diagram ระบุ actor ไม่ตรง (คลังยา):</strong> D-0001 เขียน Primary Business Actor เป็น "เจ้าหน้าที่, หมอ, ผอ." แต่ diagram ไม่มี "ผอ." (มีแต่ผู้ดูแลระบบ) และไม่มีวงรี "ล็อคอิน" ตีความได้ว่า ผอ. = ผู้ดูแลระบบ และล็อคอินเป็นขั้นพื้นฐานที่ไม่วาด หรือ diagram ยังไม่ครบ · งานกลุ่มควรใช้ชื่อ actor ชุดเดียวกัน</li>
+  <li><strong>สไลด์ขัดกัน — Trigger ของ D-0001:</strong> เขียน "เมื่อผู้ใช้กรอก Username และ Password ถูกต้อง" แต่ flow รองรับกรณีกรอกผิด (Step 3-5) อ่านตรงตัวหรืออ่านเป็น "กรอกแล้วกดส่ง" ก็ได้ · เขียน trigger เองให้เป็นการกระทำ ไม่ใส่ผลลัพธ์ปน</li>
+  <li><strong>สไลด์ขัดกัน — กำหนดส่งเขียนปี 2568</strong> แต่สไลด์ลงวันที่ 2569 (น่าจะพิมพ์ผิด เป็น 2569-07-24) ควรถามอาจารย์ · และสัญลักษณ์เส้นประใน slide 5 ไม่มีหัวลูกศร บทเรียนเติมให้ตามหน้าหลัง ๆ</li>
+  <li><strong>Scenario ไม่ใช่กฎ:</strong> Scenario 1 ของสไลด์ยืมหนังสือเป็นกรณีที่ยังไม่ยืมเล่มอื่นเลย ส่วนกฎจริงคือ precondition (ยืมได้ไม่เกิน 6 เล่ม ตาม Scenario 2) · diagram เครื่องรีไซเคิลยังไม่มี Print Receipt และ Alarm เป็นฉบับเริ่มต้น</li>
+</ul>
+
+<h3 id="ch4-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+ "title": "ลองทำ บทที่ 4",
+ "questions": [
+  {
+   "type": "mc",
+   "q": "ระบบจองห้องประชุม: ทุกครั้งที่จองห้องต้องตรวจสอบสิทธิ์ผู้ใช้ก่อนเสมอ ส่วนการขออาหารว่างเพิ่มทำเฉพาะบางครั้งและไม่ขอก็จองห้องเสร็จสมบูรณ์ วาดความสัมพันธ์อย่างไรจึงถูกต้อง",
+   "options": [
+    {
+     "t": "จองห้อง include ขออาหารว่าง และตรวจสิทธิ์ extend จองห้อง (ลูกศรชี้เข้าจองห้อง)",
+     "why": "ผิด — สลับกัน อาหารว่างเป็นส่วนเสริม (extend) ส่วนตรวจสิทธิ์เป็นส่วนที่ต้องทำ (include)"
+    },
+    {
+     "t": "จองห้อง include ตรวจสิทธิ์ และ ขออาหารว่าง extend จองห้อง (ลูกศรชี้เข้าจองห้อง)",
+     "why": "ถูกต้อง — ส่วนที่ต้องทำคือ include ส่วนเสริมที่มีเงื่อนไขคือ extend โดยลูกศรชี้จากส่วนขยายเข้า use case หลัก"
+    },
+    {
+     "t": "ตรวจสิทธิ์และอาหารว่างต่างเป็น extend (ลูกศรชี้เข้าจองห้อง) เพราะไม่ใช่งานหลักของ actor",
+     "why": "ผิด — การตรวจสิทธิ์ขาดไม่ได้ จึงเป็น include ไม่ใช่ extend"
+    },
+    {
+     "t": "ทั้งสองอย่างเป็น generalization เพราะเป็นแบบเฉพาะของการจองห้อง",
+     "why": "ผิด — generalization คือแตกเป็นแบบเฉพาะของ use case พื้นฐาน ไม่ใช่ส่วนที่เรียกใช้หรือส่วนเสริม"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "type": "tf",
+   "q": "เครื่องพิมพ์ใบเสร็จภายนอกหรือระบบชำระเงินของธนาคารที่คุยกับระบบของเราโดยตรง ก็นับเป็น actor ได้",
+   "options": [
+    {
+     "t": "ถูก",
+     "why": "ถูกต้อง — actor เป็นคนหรือระบบอื่นก็ได้ โดย external hardware และ other systems เป็น actor รอง"
+    },
+    {
+     "t": "ผิด",
+     "why": "ไม่ถูก — สไลด์ระบุว่า actor อาจเป็นผู้ใช้หรือระบบ และ external hardware กับ other systems เป็น actor รอง"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "type": "mc",
+   "q": "ในกรณีศึกษา \"ทำทะเบียนยา\" ข้อความ \"ผู้ใช้ต้องล็อคอินก่อนจึงเข้าเมนูทำทะเบียนได้\" ตรงกับส่วนใดของ use case specification",
+   "options": [
+    {
+     "t": "Flow of events",
+     "why": "ผิด — Flow คือขั้นตอนที่เกิดขึ้นภายใน use case ไม่ใช่เงื่อนไขก่อนเริ่ม"
+    },
+    {
+     "t": "Pre-condition",
+     "why": "ถูกต้อง — เป็นสถานะของระบบที่ต้องเป็นจริงก่อน use case เริ่มต้น"
+    },
+    {
+     "t": "Post-condition",
+     "why": "ผิด — Post-condition คือสถานะหลัง use case เสร็จ เช่น เพิ่มทะเบียนยาใหม่โดยไม่ซ้ำ"
+    },
+    {
+     "t": "Scenario",
+     "why": "ผิด — Scenario คือเรื่องเล่าตัวอย่างแต่ละครั้ง ไม่ใช่ส่วนโครงสร้างของ specification"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "type": "mc",
+   "q": "ในระบบห้องสมุด JournalBorrower เชื่อมกับ BookBorrower ด้วย generalization (Journal borrower is a book borrower) ความหมายคือข้อใด",
+   "options": [
+    {
+     "t": "JournalBorrower ทำได้ทุกอย่างที่ BookBorrower ทำได้ รวมทั้งงานของตัวเอง",
+     "why": "ถูกต้อง — actor ลูกสืบทอดความสามารถของ actor แม่"
+    },
+    {
+     "t": "BookBorrower ทำได้ทุกอย่างที่ JournalBorrower ทำได้ รวมทั้งงานยืมวารสารด้วย",
+     "why": "ผิด — ทิศการสืบทอดกลับกัน ลูกศรชี้จากลูกไปที่แม่"
+    },
+    {
+     "t": "ทั้งสองต้องใช้ use case ชุดเดียวกันทุกอันเท่านั้น และห้ามมีงานเพิ่ม",
+     "why": "ผิด — JournalBorrower มีงานเพิ่ม เช่น Borrow journal และ Return journal"
+    },
+    {
+     "t": "JournalBorrower เป็นระบบภายนอกที่เรียกใช้ BookBorrower ผ่าน API ของห้องสมุด",
+     "why": "ผิด — เป็นความสัมพันธ์ของ actor ด้วยกัน ไม่ใช่การเรียกใช้ระบบ"
+    }
+   ],
+   "correct": 0
+  }
+ ]
+}
+</script>
+</div>
+
+
+<h2 id="ch5"><span class="num">5.</span> บทที่ 5 — Requirements Gathering (การเก็บความต้องการของระบบ)</h2>
+<p><a href="lesson-05.html">→ เปิดบทเรียนเต็มบทที่ 5</a></p>
+<p>แก่นของบทนี้: <strong>ใครกำหนดความต้องการ เก็บอย่างไร รู้ได้อย่างไรว่าครบ</strong> และเขียนลงเอกสาร <strong>SRS</strong> (กรอบ IEEE 830-1998) อย่างไร</p>
+
+<h3 id="ch5-key">จำให้ขึ้นใจ</h3>
+<ul>
+  <li><strong>ผู้เกี่ยวข้อง 8 บทบาท</strong> (ไม่มีใครรู้ครบคนเดียว): Developer, Staff, เจ้าของธุรกิจ/ผู้ลงทุน, System Designer, UI/UX Designer, CEO/MD, ผู้อำนวยการ/หัวหน้าหน่วยงาน, Customer</li>
+  <li><strong>ความต้องการข้อเดียวแตกเป็นทางเลือกย่อยได้เรื่อย ๆ</strong> (เช่น เบิกเงิน → สาขา/ATM → มี/ไม่มีสมุด/บัตร) · การ์ตูนชิงช้า 12 ช่อง: โจทย์เดียวส่งต่อหลายมือแล้วเพี้ยน ช่อง 12 คือสิ่งที่ลูกค้าต้องการจริง</li>
+  <li><strong>System Requirement มี 2 ชนิด:</strong> <strong>Functional</strong> (ระบบ "ทำอะไร") และ <strong>Non-Functional</strong> (ระบบ "ทำได้ดีแค่ไหน") · ทำเพื่อให้ทุกฝ่ายรับรู้ตรงกัน และเอาไปออกแบบระบบ (Module ... Security)</li>
+  <li><strong>ลำดับชั้น (สไลด์ 6):</strong> Business → Stakeholder → (Solution, Transition) · Solution → Functional (User, System) + Non-Functional (Quality, Constraints, Assumptions)</li>
+  <li><strong>NFR สไลด์ 7:</strong> <strong>Product</strong> (Usability, Efficiency [Performance, Space], Dependability, Security) · <strong>Organizational</strong> (Environmental, Operational, Development) · <strong>External</strong> (Regulatory, Ethical, Legislative)</li>
+  <li><strong>แผนที่สไลด์ 8:</strong> Quality Factors → NFR 11 ตัว → Design Criteria 25 ตัว · <strong>Execution</strong> 5 ตัว (usability, integrity, efficiency, correctness, reliability) · <strong>Evolution</strong> 6 ตัว (maintainability, testability, flexibility, reusability, portability, interoperability)</li>
+  <li><strong>เทคนิคเก็บ 7 แบบ (สไลด์ 9):</strong> Interviews, Surveys/Questionnaires, Workshops, Observation, Document Analysis, Procedure Analysis, <strong>JAD</strong> (ผู้มีส่วนได้ส่วนเสียทำงานร่วมกันเก็บข้อกำหนดและออกแบบ)</li>
+  <li><strong>เครื่องมือ 8 อย่าง (สไลด์ 10):</strong> Use Cases, User Journey, User Stories, Prototypes, Wireframes, Activity Diagram, Flow Chart, Business Process Model</li>
+  <li><strong>Output หลัก = SRS</strong> (Software Requirements Specification) ที่ถูกนำไปออกแบบ 9 ส่วน (Business Process, UI/UX flow, Report, Dashboard, DB model, API, Security, Performance/Architecture, Network/System) · outcome 8 คู่ เช่น ปริมาณการใช้งาน → Sizing, สถานะ → State Diagrams, ข้อมูลที่เก็บ → Data Model</li>
+  <li><strong>รู้ว่าเก็บครบ (สัญญาณ):</strong> มีจุดเริ่ม-จบ + ระยะเวลา · เล่าเรื่องได้ตลอด · เห็นงานของคนและระบบ · ผ่านการ Review · <strong>เก็บทั้งหมดเป็นไปไม่ได้</strong> จึงต้อง <strong>Iteration</strong> เติมรายละเอียดทีละน้อย</li>
+  <li><strong>ความต้องการที่ดี 6 ข้อ:</strong> <strong>C</strong>omplete, <strong>C</strong>onsistency, <strong>U</strong>nambiguous, Correct, <strong>V</strong>erifiable, <strong>P</strong>rioritize</li>
+  <li><strong>ภาพรวม 4 มุมมอง:</strong> Capability, Operational, Systems, Technical (Technical ตั้งมาตรฐาน/ข้อจำกัดให้อีกสามมุม)</li>
+  <li><strong>วิธีการสไลด์ 16 (5 แบบ):</strong> แบบสอบถาม, สัมภาษณ์, Focus Groups/Workshops, Observation (ไม่ให้รู้ตัว/ไม่ขัดจังหวะ), ศึกษาจากเอกสาร · <strong>5W1H</strong> (Who What Where How When Why) และ <strong>5W3H</strong> เพิ่ม How much, How many</li>
+  <li><strong>เครื่องมือสไลด์ 18 (5 อย่าง):</strong> Mind Map (Yo! Sushi 13 กิ่ง), User Story Mapping, UML Use Case, UML Activity, BPMN (lane ตามผู้รับผิดชอบ, เส้นทึบ = ลำดับงานใน lane, เส้นประ = message ข้าม lane)</li>
+  <li><strong>UML 2.5 (สไลด์ 22-23):</strong> แบ่งเป็น Structure Diagram กับ Behavior Diagram · Use Case, Activity, State Machine, Interaction (มี 4 ชนิดย่อย) อยู่ฝั่ง Behavior · use case diagram มี subject/boundary, actor, use case, association (มี multiplicity), include, extend</li>
+  <li><strong>SRS ตาม IEEE 830-1998 มี 3 ภาค:</strong> 1 Introduction (5 ข้อ) · 2 Overall Description (2.1-2.6) · 3 Specific requirements (3.1-3.6)</li>
+  <li><strong>งานสัปดาห์หน้า:</strong> SRS (Word/PDF ปรับเพิ่มทุกสัปดาห์) + ไฟล์นำเสนอ 15-20 นาที · อาจารย์ประเมินความสมบูรณ์ของ <strong>Operation Flow / Functional</strong></li>
+</ul>
+
+<h3 id="ch5-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>Functional vs Non-Functional Requirements (ตัวอย่าง ATM จากบทเรียน)</caption>
+<thead><tr><th></th><th>Functional (ทำอะไร)</th><th>Non-Functional (ทำได้ดีแค่ไหน)</th></tr></thead>
+<tbody>
+<tr><td>ตัวอย่าง</td><td>ตรวจรหัสผ่าน · จ่ายเงินสด · พิมพ์ใบบันทึกรายการ · หักยอดบัญชี</td><td>ตอบเร็วภายใน 3 วินาที · ใช้ง่ายสำหรับผู้สูงอายุ · เข้ารหัสข้อมูลบัตร · พร้อมใช้ 24 ชม.</td></tr>
+<tr><td>หมวดในสไลด์</td><td>User, System</td><td>Quality, Constraints, Assumptions (สไลด์ 6) · Product / Organizational / External (สไลด์ 7)</td></tr>
+<tr><td>อยู่ใน SRS ภาคไหน</td><td>3.1 Functional Requirements</td><td>3.2 Performance · 3.3 Design Constraints · 3.4 Software system attributes</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>คุณสมบัติความต้องการที่ดี 6 ข้อ — ตัวอย่างที่ไม่ผ่าน และผ่าน (ตัวอย่างนอกสไลด์จากบทเรียน)</caption>
+<thead><tr><th>คุณสมบัติ</th><th>ความหมาย</th><th>ไม่ผ่าน</th><th>ผ่าน</th></tr></thead>
+<tbody>
+<tr><td>Complete</td><td>บรรยายคุณสมบัติที่ต้องการครบ</td><td>สมัครสมาชิกมีแค่ช่องชื่อ</td><td>ระบุข้อมูลครบทุกช่อง และกรณีกรอกไม่ครบ</td></tr>
+<tr><td>Consistency</td><td>ทุกข้อไม่ขัดแย้งกัน</td><td>ข้อ 3: ใช้ได้ 24 ชม. / ข้อ 8: ปิดระบบทุกคืน</td><td>แก้ให้ตรงกัน หรือระบุข้อยกเว้น</td></tr>
+<tr><td>Unambiguous</td><td>ตีความได้ทางเดียว</td><td>ระบบต้องตอบสนองเร็ว</td><td>ตอบภายใน 3 วินาทีสำหรับ 95% ของคำขอ</td></tr>
+<tr><td>Correct</td><td>เฉพาะสิ่งที่ลูกค้าต้องการจากระบบนี้</td><td>ใส่ข้อกำหนดโลโก้บริษัทลูกที่ไม่เกี่ยว</td><td>เก็บเฉพาะที่เกี่ยวข้อง</td></tr>
+<tr><td>Verifiable</td><td>ผูกกับการทดสอบ ลูกค้ายอมรับได้</td><td>ระบบต้องใช้ง่าย</td><td>ผู้ใช้ใหม่ทำรายการหลักเสร็จใน 5 นาทีโดยไม่ขอช่วย</td></tr>
+<tr><td>Prioritize</td><td>จัดลำดับความสำคัญ</td><td>ทุกข้อเขียน "สำคัญมาก"</td><td>ระบุ Must / Should / Could</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>5W1H / 5W3H — คำถามกับบทบาทในแผนภาพ (สไลด์ 17)</caption>
+<thead><tr><th>คำถาม</th><th>ความหมาย</th><th>ในแผนภาพคือ</th><th>ตัวอย่างระบบเบิกเงิน</th></tr></thead>
+<tbody>
+<tr><td>Who</td><td>ใคร</td><td>Role</td><td>ใครเบิกได้ ใครอนุมัติ</td></tr>
+<tr><td>What</td><td>อะไร</td><td>Product</td><td>เบิกได้สูงสุดวันละเท่าไร</td></tr>
+<tr><td>Where</td><td>ที่ไหน</td><td>Container</td><td>เบิกที่สาขาหรือตู้ไหน</td></tr>
+<tr><td>How</td><td>อย่างไร</td><td>Function (ศูนย์กลาง)</td><td>ยืนยันตัวตนอย่างไร</td></tr>
+<tr><td>When</td><td>เมื่อไร</td><td>Event</td><td>เปิดให้เบิกเวลาไหน</td></tr>
+<tr><td>Why</td><td>ทำไม</td><td>Rule</td><td>ทำไมต้องจำกัดวงเงิน</td></tr>
+<tr><td><strong>How much</strong> (5W3H)</td><td>มูลค่าเท่าไร</td><td>-</td><td>ค่าธรรมเนียมเท่าไร</td></tr>
+<tr><td><strong>How many</strong> (5W3H)</td><td>จำนวนเท่าไร</td><td>-</td><td>วันหนึ่งมีกี่รายการ</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>โครง SRS ตาม IEEE 830-1998 (สไลด์ 25-29)</caption>
+<thead><tr><th>ภาค</th><th>หัวข้อ</th></tr></thead>
+<tbody>
+<tr><td><strong>1 Introduction</strong></td><td>1.1 Purpose · 1.2 Scopes · 1.3 Definitions, Acronyms, Abbreviations · 1.4 Reference · 1.5 Overview</td></tr>
+<tr><td rowspan="2"><strong>2 Overall Description</strong></td><td>2.1 Product perspective (8 ข้อ): System interfaces → System Integration · User interfaces → UI Design · Hardware interface → Hardware Integration · Software Interface → API Design · Communication interfaces → Network Design · Memory → System Design · Operations → Flow/Business Process · Site adaptation → เตรียมสถานที่</td></tr>
+<tr><td>2.2 Product functions · 2.3 User characteristics · 2.4 Constraints · 2.5 Assumptions and dependencies · 2.6 Apportioning of requirements (แบ่ง Phase)</td></tr>
+<tr><td><strong>3 Specific requirements</strong></td><td>3.1 Functional · 3.2 Performance · 3.3 Design Constraints (3.3.1 Standards compliance) · 3.4 Software system attributes (Reliability, Availability, Security, Maintainability, Portability) · 3.5 Additional comments · 3.6 Change Management Process</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>Execution กับ Evolution quality factors (สไลด์ 8)</caption>
+<thead><tr><th>กลุ่ม</th><th>ความหมาย</th><th>Factors</th></tr></thead>
+<tbody>
+<tr><td>Execution</td><td>คุณภาพตอนระบบกำลังทำงาน</td><td>usability, integrity, efficiency, correctness, reliability</td></tr>
+<tr><td>Evolution</td><td>คุณภาพตอนแก้ไข/ต่อยอดภายหลัง</td><td>maintainability, testability, flexibility, reusability, portability, interoperability</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch5-trap">จุดที่มักพลาด</h3>
+<ul>
+  <li><strong>สไลด์อ่านไม่ครบ:</strong> เส้นช่วงล่างของแผนที่ NFR สไลด์ 8 (กลุ่ม Evolution) ทับกันจนไล่ทีละเส้นไม่ได้ บทเรียนจึงไม่เดา และตาราง McCall เป็นความรู้นอกสไลด์ใช้เทียบเท่านั้น</li>
+  <li><strong>สไลด์ 6, 7, 8 เป็นแผนผังคนละมุม ไม่ได้ขัดกัน:</strong> 6 = ชั้นของความต้องการทั้งระบบ, 7 = ชนิดของ NFR (Product/Organizational/External), 8 = quality factor ใช้ประกอบกัน</li>
+  <li><strong>เทคนิค 7 แบบ (สไลด์ 9) กับวิธีการ 5 แบบ (สไลด์ 16) ซ้อนกัน</strong> สไลด์ 16 ไม่มี Procedure Analysis และ JAD · เครื่องมือสไลด์ 10 (8 อย่าง) กับ 18 (5 อย่าง) ก็เป็นคนละชุดที่ทับซ้อนกัน</li>
+  <li><strong>"เก็บให้ครบทุกอย่างในครั้งเดียว" เป็นไปไม่ได้</strong> (Impossible) ต้องวนซ้ำเพิ่มรายละเอียด · รูป Sprint 1-4 (Planning, Implementation, Review, Retrospect) ใช้แสดงการวนซ้ำ</li>
+  <li><strong>SRS ใช้กรอบ IEEE 830-1998</strong> ส่วน IEEE/ISO/IEC 29148-2018 ในสไลด์ 29 เป็นมาตรฐานอ้างอิงเพิ่มเติม · ภาพ Use Case/Mind Map/Story Map ในบทนี้เป็นการทบทวนเครื่องมือ ไม่ใช่เนื้อหาใหม่</li>
+  <li><strong>ตัวย่อ "5W1H" มี 6 คำถาม</strong> (Who What Where How When Why) ส่วน 5W3H เพิ่ม How much และ How many · ระวังสับสน Verifiable (ทดสอบได้) กับ Correct (ตรงกับที่ลูกค้าต้องการจากระบบนี้)</li>
+</ul>
+
+<h3 id="ch5-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+ "title": "ลองทำ บทที่ 5",
+ "questions": [
+  {
+   "type": "mc",
+   "q": "เอกสารความต้องการของระบบจองห้องพักฉบับหนึ่งเขียนไว้ว่า ข้อ 3 ระบบเปิดให้จองได้ตลอด 24 ชั่วโมง แต่ข้อ 9 ระบุให้ปิดระบบทุกวันเวลา 22:00-06:00 เพื่อบำรุงรักษา คุณสมบัติของความต้องการที่ดีข้อใดที่ขาดไป",
+   "options": [
+    {
+     "t": "Verifiable เพราะทดสอบไม่ได้",
+     "why": "ผิด — ทั้งสองข้อพอทดสอบได้ ปัญหาคือสองข้อขัดกันเอง"
+    },
+    {
+     "t": "Consistency เพราะสองข้อขัดแย้งกัน",
+     "why": "ถูกต้อง — Consistency คือความต้องการทุกข้อต้องไม่ขัดแย้งกัน"
+    },
+    {
+     "t": "Prioritize เพราะไม่ได้ระบุว่าข้อไหนสำคัญกว่า",
+     "why": "ผิด — การจัดลำดับความสำคัญไม่ได้แก้ความขัดแย้งนี้ ต้องแก้ให้ข้อความตรงกัน"
+    },
+    {
+     "t": "Unambiguous เพราะทั้งสองข้อตีความได้หลายแบบ",
+     "why": "ผิด — แต่ละข้อมีความหมายชัดเจน ปัญหาคือสองข้อไม่ตรงกัน"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "type": "mc",
+   "q": "ทีมต้องเขียนข้อกำหนดว่า \"ระบบต้องมี Reliability, Availability และ Maintainability ตามที่กำหนด\" ลงใน SRS ตามกรอบ IEEE 830-1998 ควรไว้หัวข้อใด",
+   "options": [
+    {
+     "t": "2.1 Product perspective (ภาค Overall Description)",
+     "why": "ผิด — 2.1 ว่าด้วยส่วนเชื่อมต่อ (interface) เช่น User interfaces และ Software Interface"
+    },
+    {
+     "t": "1.2 Scopes (ภาค Introduction ของเอกสาร)",
+     "why": "ผิด — 1.2 ว่าด้วยขอบเขตของเอกสาร อยู่ในภาค Introduction"
+    },
+    {
+     "t": "3.1 Functional Requirements (ฟังก์ชันที่ระบบทำ)",
+     "why": "ผิด — 3.1 เก็บสิ่งที่ระบบทำ ส่วนคุณภาพ เช่น Reliability อยู่ใน 3.4"
+    },
+    {
+     "t": "3.4 Software system attributes (คุณลักษณะของระบบ)",
+     "why": "ถูกต้อง — 3.4 มี Reliability, Availability, Security, Maintainability และ Portability"
+    }
+   ],
+   "correct": 3
+  },
+  {
+   "type": "msq",
+   "q": "ข้อใดต่อไปนี้จัดเป็น Non-Functional Requirement ของระบบ ATM (เลือกได้มากกว่า 1 ข้อ)",
+   "options": [
+    {
+     "t": "ระบบพิมพ์ใบบันทึกรายการหลังถอนเงินเสร็จ",
+     "why": "ผิด — เป็นสิ่งที่ระบบต้องทำ จึงเป็น Functional"
+    },
+    {
+     "t": "ระบบตอบสนองการกดปุ่มภายใน 3 วินาที",
+     "why": "ถูกต้อง — เป็นคุณภาพด้านประสิทธิภาพ (Performance)"
+    },
+    {
+     "t": "ข้อมูลบนบัตรต้องถูกเข้ารหัสระหว่างส่ง",
+     "why": "ถูกต้อง — เป็นข้อกำหนดด้านความปลอดภัย (Security)"
+    },
+    {
+     "t": "ระบบหักยอดบัญชีเมื่อจ่ายเงินสดแล้ว",
+     "why": "ผิด — เป็นพฤติกรรมของระบบ จึงเป็น Functional"
+    }
+   ],
+   "correct": [
+    1,
+    2
+   ]
+  },
+  {
+   "type": "mc",
+   "q": "ทีมถามลูกค้าว่า \"คาดว่าแต่ละวันจะมีธุรกรรมกี่รายการ\" เพื่อใช้กำหนดขนาดเครื่องเซิร์ฟเวอร์และพื้นที่เก็บข้อมูล คำถามนี้ตรงกับตัวถามใดของ 5W3H",
+   "options": [
+    {
+     "t": "Who เพราะถามถึงผู้ใช้งาน",
+     "why": "ผิด — Who ถามว่าใครคือผู้ใช้หรือผู้รับผิดชอบ ไม่ใช่ปริมาณ"
+    },
+    {
+     "t": "How much เพราะเกี่ยวกับมูลค่าหรือค่าใช้จ่าย",
+     "why": "ผิด — How much ถามมูลค่า ส่วนข้อนี้ถามจำนวนรายการ"
+    },
+    {
+     "t": "How many เพราะถามจำนวนรายการ",
+     "why": "ถูกต้อง — How many ถามจำนวน และปริมาณการใช้งานโยงไปงาน Sizing"
+    },
+    {
+     "t": "When เพราะถามเรื่องช่วงเวลาในหนึ่งวัน",
+     "why": "ผิด — When ถามเวลาที่เกิดเหตุการณ์ ไม่ใช่จำนวนรายการ"
+    }
+   ],
+   "correct": 2
+  }
+ ]
+}
+</script>
+</div>
+
+
+<h2 id="ch6"><span class="num">6.</span> บทที่ 6 — PM: Project Progress Report</h2>
+<p><a href="lesson-06.html">→ เปิดบทเรียนเต็มบทที่ 6</a></p>
+<p>แก่นของบทนี้: <strong>ทำไมต้องรายงาน รายงานอะไรในทุกสัปดาห์ และอ่านกราฟ S-Curve ให้รู้ว่าโครงการล้ำหน้าหรือตามหลังแผน</strong></p>
+
+<h3 id="ch6-key">จำให้ขึ้นใจ</h3>
+<ul>
+  <li><strong>ทำไมต้องรายงาน:</strong> เป็นโอกาสสื่อสารกับคณะกรรมการ ผู้ควบคุมโครงการ และฝ่ายบริหาร ให้ <strong>stakeholder</strong> รู้ว่าโครงการเสร็จได้หรือไม่ · ต้องบอก งบ-เวลา, ความสำเร็จ/ความท้าทาย/ปัญหา, ทำแล้ว/ยังไม่ทำ, ผลกระทบ</li>
+  <li><strong>เงิน งาน เวลา:</strong> กรรมการอยากรู้ 3 อย่างนี้ · เริ่มจากรวบรวมข้อมูล (การเงิน ผลงาน เวลา) แล้วสรุปว่ายังอยู่ในแผนไหม (เช่น เร็วกว่าแผน 2 วัน / ใช้งบไป 85%)</li>
+  <li><strong>เล่าปัญหาตรง ๆ ไม่ปกปิด</strong> (ซ่อนแล้วจะใหญ่ขึ้นทีหลัง) · ตัวอย่างเสื้อยืด 1,000 ตัว งบ 200,000 บาท ผลิตแล้ว 300 ตัว ใช้งบ 90,000 บาท = งาน 30% แต่งบ 45%</li>
+  <li><strong>เสนอวิธีแก้</strong> ที่เหมาะกับเวลาและงบที่เหลือ เพื่อช่วยผู้จัดการตัดสินใจขั้นต่อไป (ตัวอย่าง: เร่งกำลังผลิตได้ แต่ต้นทุนเพิ่ม)</li>
+  <li><strong>วางสรุปผลไว้ต้นรายงาน</strong> ให้อ่านปุ๊บรู้สถานะ (ตัวอย่างปาร์กเกอร์: เร็วกว่าแผน ใช้งบ 50% ผลิต 30%)</li>
+  <li><strong>รายงานผลงาน ไม่ใช่กิจกรรม:</strong> "เร็วกว่าแผน 20% เพราะขยายเวลาผลิตวันละ 2 ชั่วโมง" ดีกว่า "แฟรงค์มาเช้า ซาแมนธากลับดึก"</li>
+  <li><strong>ความถี่:</strong> อย่างน้อย<strong>เดือนละครั้ง</strong> กรรมการอาจขอทุกสัปดาห์/สองสัปดาห์ · ถ้าขอถี่น้อยกว่านี้ ทำตามได้แต่ต้องติดตามภายใน</li>
+  <li><strong>Weekly Progress Report — ย้อนหลัง (สไลด์ 9):</strong> 1) แผนสัปดาห์ที่ผ่านมา 2) ผลการดำเนินการ (ตามแผน/ไม่ตามแผน) 3) สรุปงานเสร็จและสถานะ (เช่น แผน 75% ทำได้ 70%) 4) ขอบเขตเปลี่ยนไหม (เพิ่มความต้องการ / ปรับวิธีการ / ยกเลิกคุณสมบัติ / ยกเลิกงานที่ทำแล้ว) 5) ปัญหาอุปสรรค</li>
+  <li><strong>Weekly Progress Report — ข้างหน้า (สไลด์ 10):</strong> แนวทางแก้ปัญหา · ทรัพยากร/การสนับสนุนที่ต้องการเพิ่ม · แผนใหม่ที่ปรับแล้ว (เสร็จเมื่อไร เกินเวลาไหม ปรับตัวเลขต้นทุน/ทรัพยากร/ประสิทธิภาพ ประมาณการเวลา) · แผนสัปดาห์ถัดไป · ประเมินความเสี่ยง · ความสำเร็จ</li>
+  <li><strong>แยกโครงสร้างงาน 4 ส่วน (สไลด์ 11):</strong> ออกแบบ (UI/UX, Business Process, API, DB Model) · พัฒนา (FrontEnd, BackEnd, Integration) · ทดสอบ (FrontEnd, BackEnd/API, Integration, UAT) · เอกสาร (Project Charter, SRS, SDS, System Manual, User Manual) · แบบฟอร์มสไลด์ 23 ใส่ <strong>(%) ต่อรายการ</strong></li>
+  <li><strong>S-Curve เทียบ Planned กับ Actual 4 เรื่อง:</strong> Progress, Man-hours, Cost, Quantity · แกนนอน = เวลา แกนตั้ง = <strong>ค่าสะสม</strong> จึงโค้งรูปตัว S (เริ่มช้า ชันกลางทาง แบนตอนท้าย)</li>
+  <li><strong>Typical S-Curve:</strong> แท่ง = Mhr รายเดือน (สูงสุดกลางปี) · เส้น = Cumulative Mhr · งานกระจุกกลางโครงการจึงได้รูป S</li>
+  <li><strong>กราฟรายวัน 1-22 ก.พ.:</strong> Daily Planned/Actual (แท่ง) + Cum-Planned/Cum-Actual (เส้น) · สไลด์ 17 คือสไลด์ 16 ที่ปัดเลข</li>
+  <li><strong>S ในบริบทอื่น (สไลด์ 18):</strong> Business Life Cycle (Infancy → Expansion → Maturity) · Cost S-curve (Early / Target / Late start) · ผู้ยอมรับนวัตกรรม Innovators 2.5%, Early Adopters 13.5%, Early Majority 34%, Late Majority 34%, Laggards 16%</li>
+  <li><strong>สไลด์ 19:</strong> ณ Today's date มี 3 ระดับ How much was planned &gt; Costs incurred &gt; How much got done · เส้น Forecast costs ต่อ Actual Costs ไปข้างหน้า</li>
+  <li><strong>Variance = Actual − Planned:</strong> บวก = <strong>Ahead</strong> (ล้ำหน้า, Actual อยู่เหนือเส้นแผน) · ลบ = <strong>Behind</strong> (ตามหลัง, Actual อยู่ใต้เส้นแผน)</li>
+</ul>
+
+<h3 id="ch6-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>อ่าน S-Curve: Ahead of Schedule (สไลด์ 20) เทียบ Behind of Schedule (สไลด์ 21) — แผนสะสมเหมือนกัน</caption>
+<thead><tr><th>เดือน</th><th>Jan</th><th>Feb</th><th>Mar</th><th>Apr</th><th>May</th></tr></thead>
+<tbody>
+<tr><td>Cum. Planned</td><td>5.0%</td><td>13.0%</td><td>25.0%</td><td>41.0%</td><td>59.0%</td></tr>
+<tr><td>Cum. Actual (Ahead)</td><td>6.0%</td><td>15.0%</td><td>27.5%</td><td>45.0%</td><td>66.0%</td></tr>
+<tr><td><strong>Variance (Ahead)</strong></td><td>+1.0</td><td>+2.0</td><td>+2.5</td><td>+4.0</td><td>+7.0</td></tr>
+<tr><td>Cum. Actual (Behind)</td><td>6.0%</td><td>12.0%</td><td>22.0%</td><td>37.0%</td><td>54.0%</td></tr>
+<tr><td><strong>Variance (Behind)</strong></td><td>+1.0</td><td>-1.0</td><td>-3.0</td><td>-4.0</td><td>-5.0</td></tr>
+</tbody>
+</table>
+
+<figure>
+  <svg viewBox="0 0 640 280" width="640" role="img" aria-labelledby="ch6-fig-gap">
+  <title id="ch6-fig-gap">ภาพเปรียบเทียบเส้นแผนกับเส้นจริงสองกรณี เส้นจริงอยู่เหนือเส้นแผนแปลว่าล้ำหน้า เส้นจริงอยู่ใต้เส้นแผนแปลว่าตามหลัง</title>
+  <g font-family="inherit" fill="currentColor">
+  <rect x="0" y="0" width="640" height="280" rx="8" fill="var(--card)" stroke="var(--line)" stroke-width="1"/>
+  <line x1="60.0" y1="240.0" x2="610.0" y2="240.0" stroke="var(--fg)" stroke-width="1.6"/>
+  <line x1="60.0" y1="240.0" x2="60.0" y2="30.0" stroke="var(--fg)" stroke-width="1.6"/>
+  <text x="52" y="44" font-size="11" text-anchor="end" fill="var(--fg-soft)">สะสม %</text>
+  <text x="610" y="258" font-size="11" text-anchor="end" fill="var(--fg-soft)">เวลา</text>
+  <path d="M60.0 238.0 C76.7 233.3 126.7 224.7 160.0 210.0 C193.3 195.3 226.7 170.0 260.0 150.0 C293.3 130.0 326.7 105.7 360.0 90.0 C393.3 74.3 426.7 63.7 460.0 56.0 C493.3 48.3 543.3 46.0 560.0 44.0" fill="none" stroke="var(--bad)" stroke-width="2.6"/>
+  <path d="M60.0 238.0 C76.7 231.3 126.7 216.3 160.0 198.0 C193.3 179.7 231.7 147.3 260.0 128.0 C288.3 108.7 318.3 89.7 330.0 82.0" fill="none" stroke="var(--ok)" stroke-width="2.6" stroke-dasharray="8 4"/>
+  <path d="M60.0 238.0 C76.7 235.3 126.7 233.0 160.0 222.0 C193.3 211.0 231.7 187.3 260.0 172.0 C288.3 156.7 318.3 137.0 330.0 130.0" fill="none" stroke="var(--info)" stroke-width="2.6" stroke-dasharray="3 4"/>
+  <text x="570" y="36" font-size="12" text-anchor="end" fill="var(--bad)" font-weight="bold">เส้นแผน (Planned)</text>
+  <text x="84" y="70" font-size="12" text-anchor="start" fill="var(--ok)" font-weight="bold">จริงอยู่เหนือแผน = ล้ำหน้า (Ahead)</text>
+  <text x="345" y="196" font-size="12" text-anchor="start" fill="var(--info)" font-weight="bold">จริงอยู่ใต้แผน = ตามหลัง (Behind)</text>
+  </g>
+  </svg>
+  <figcaption>ภาพเสริม (นอกสไลด์): แผนผังสรุปการอ่านเส้น Actual เทียบเส้น Planned — เหนือเส้นแผน = ล้ำหน้า ใต้เส้นแผน = ตามหลัง</figcaption>
+  </figure>
+
+<table>
+<caption>Planned กับ Actual — 4 คู่เทียบ และเนื้อหารายงานย้อนหลัง/ข้างหน้า</caption>
+<thead><tr><th>กลุ่ม</th><th>หัวข้อ</th></tr></thead>
+<tbody>
+<tr><td>4 คู่ใน S-Curve (สไลด์ 13)</td><td>Progress · Man-hours · Cost · Quantity (ทั้งแผนและจริง)</td></tr>
+<tr><td>รายงานย้อนหลัง (สไลด์ 9)</td><td>แผนที่ผ่านมา · ผลที่ทำ · สรุปงานเสร็จ+สถานะ · ขอบเขตเปลี่ยน · ปัญหา</td></tr>
+<tr><td>รายงานข้างหน้า (สไลด์ 10)</td><td>วิธีแก้ · ทรัพยากรที่ขอ · แผนใหม่ · แผนสัปดาห์ถัดไป · ความเสี่ยง · ความสำเร็จ</td></tr>
+<tr><td>3 เส้นในสไลด์ 19</td><td>Planned Progress (ระดับสูงสุด) · Actual Costs (กลาง) · Actual Progress (ต่ำสุด) + Forecast costs (เส้นประ)</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>สไลด์ 11 เทียบสไลด์ 23 — รายการงานเต็ม กับแบบฟอร์มรายงานที่ใส่ %</caption>
+<thead><tr><th>ส่วนงาน</th><th>สไลด์ 11 (รายการเต็ม)</th><th>สไลด์ 23 (ฟอร์มใส่ %)</th></tr></thead>
+<tbody>
+<tr><td>ออกแบบ</td><td>UI/UX, Business Process, API Design, DB Model (ER/Data Dictionary)</td><td>FrontEnd Design (UI/UX, Business Process) · BackEnd Design (API, DB Model)</td></tr>
+<tr><td>พัฒนา</td><td>FrontEnd, BackEnd, <strong>Integration</strong> Dev</td><td>FrontEnd Dev, BackEnd Dev (ไม่มี Integration)</td></tr>
+<tr><td>ทดสอบ</td><td>FrontEnd, BackEnd (API), <strong>Integration</strong>, <strong>UAT</strong></td><td>FrontEnd Test, BackEnd Test/API (ไม่มี Integration และ UAT)</td></tr>
+<tr><td>เอกสาร</td><td>Project Charter, SRS, SDS, System Manual, User Manual</td><td>รายการเดียวกัน มี (%) ต่อท้าย</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch6-trap">จุดที่มักพลาด</h3>
+<ul>
+  <li><strong>บทนี้ไม่มีจุดที่สไลด์ขัดกันตรง ๆ</strong> แต่มีข้อสังเกตที่ควรรู้: สไลด์ 7 บอกรายงาน "อย่างน้อยเดือนละครั้ง" ส่วนสไลด์ 8 เป็นต้นไปพูดถึง Weekly ไม่ขัดกัน (เดือนละครั้งคือขั้นต่ำ รายสัปดาห์คือรูปแบบที่กรรมการอาจขอ)</li>
+  <li>สไลด์ 11 มี Integration/UAT แต่สไลด์ 23 ไม่มี เพราะเป็นคนละระดับรายละเอียด · สไลด์ 16 กับ 17 เป็นข้อมูลเดียวกันต่างกันที่การปัดเศษ · ชื่อสไลด์ 21 "Behind of Schedule" ความหมายคือตามหลังแผน</li>
+  <li><strong>ตัวอย่างปาร์กเกอร์:</strong> "เร็วกว่าแผน" กับ "ใช้งบ 50% สำหรับผลิต 30%" ไม่ขัดกัน (เวลาเร็วกว่าแผน แต่งบวิ่งนำงาน) บทเรียนอ่านว่าใช้งบ 50% ของงบทั้งหมด ผลิตได้ 30% ของงาน</li>
+  <li><strong>Variance คือ Actual − Planned</strong> ไม่ใช่ Planned − Actual · บวก = ล้ำหน้า ลบ = ตามหลัง และให้ดูด้วยว่าขนาดกำลังถ่างหรือหดตามเวลา (Behind เริ่มต้นที่ +1.0 ใน Jan ก่อนกลับเป็นลบตั้งแต่ Feb)</li>
+  <li><strong>เส้น Actual สั้นกว่า Plan เป็นเรื่องปกติ</strong> เพราะมีข้อมูลจริงถึงวันปัจจุบันเท่านั้น · S-Curve ใช้ค่า<strong>สะสม</strong> ไม่ใช่ค่ารายช่วง</li>
+  <li><strong>รายงานกิจกรรมแทนผลงาน</strong> (ใครมาเช้า ใครกลับดึก) เป็นข้อที่ควรเลี่ยง · และอย่าฝังบทสรุปไว้ท้ายรายงาน ต้องวางไว้ต้น</li>
+  <li><strong>ค่าแท่ง Mhr, เส้นโค้ง และวงกลม 2.14%/97.86%</strong> เป็นค่าที่อ่านโดยประมาณหรือเดาของผู้เรียบเรียง สไลด์ไม่ได้อธิบาย อย่าถือเป็นค่าตายตัว</li>
+</ul>
+
+<h3 id="ch6-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+ "title": "ลองทำ บทที่ 6",
+ "questions": [
+  {
+   "type": "num",
+   "q": "โครงการผลิตกระเป๋า 2,000 ใบ งบ 500,000 บาท ผ่านไปผลิตแล้ว 600 ใบ ใช้งบไปแล้ว 200,000 บาท งบที่ใช้ (เป็นเปอร์เซ็นต์) สูงกว่างานที่ทำได้ (เป็นเปอร์เซ็นต์) กี่จุดเปอร์เซ็นต์",
+   "answer": 10,
+   "tol": 0,
+   "unit": "จุดเปอร์เซ็นต์",
+   "explain": "งานทำได้ 600 / 2,000 = 30% ส่วนงบใช้ 200,000 / 500,000 = 40% ต่างกัน 40 - 30 = 10 จุดเปอร์เซ็นต์",
+   "wrongHint": "คำนวณเปอร์เซ็นต์งานกับเปอร์เซ็นต์งบแยกกันก่อน แล้วค่อยลบกัน"
+  },
+  {
+   "type": "mc",
+   "q": "ข้อความใดเหมาะเป็นประโยคสรุปผลงานที่ต้นรายงานความคืบหน้ามากที่สุด",
+   "options": [
+    {
+     "t": "ทำงานเสร็จเร็วกว่าแผน 10% เพราะเพิ่มคนทดสอบเป็นสองเท่า แต่ใช้งบ 60% สำหรับงาน 40%",
+     "why": "ถูกต้อง — บอกผลงาน สาเหตุ และสถานะงบเทียบกับงานทันที"
+    },
+    {
+     "t": "ทีมออกแบบทำงานล่วงเวลาทุกคืนคืนละ 3 ชั่วโมง ทุกคนทุ่มเทมาก และไม่เคยลาป่วยเลย",
+     "why": "ผิด — เล่ากิจกรรมและความตั้งใจ ไม่มีผลงานหรือสถานะเทียบแผน"
+    },
+    {
+     "t": "สัปดาห์นี้ประชุมไปทั้งหมด 8 ครั้ง และมีผู้เข้าร่วมครบทุกครั้ง ทุกครั้งเริ่มตรงเวลา",
+     "why": "ผิด — นับจำนวนกิจกรรม ไม่ได้บอกว่าโครงการอยู่ในแผนหรือไม่"
+    },
+    {
+     "t": "หัวหน้าทีมเข้างานก่อนทุกคนและกลับหลังสุดเสมอ ตลอดทั้งสัปดาห์ที่ผ่านมา",
+     "why": "ผิด — เป็นเรื่องรายบุคคลระหว่างทำงาน ไม่ใช่ผลงานที่กรรมการต้องการ"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "type": "tf",
+   "q": "ถ้ากรรมการโครงการขอให้รายงานห่างกว่าเดือนละครั้ง ทีมทำตามได้ แต่ควรมีการติดตามความคืบหน้าภายในแทน",
+   "options": [
+    {
+     "t": "ถูก",
+     "why": "ถูกต้อง — สไลด์ 7 ให้ทำตามที่กรรมการกำหนดได้ แต่ต้องติดตามภายในแทน"
+    },
+    {
+     "t": "ผิด",
+     "why": "ไม่ถูก — สไลด์ไม่ได้ห้ามทำตามกรรมการ เพียงแต่ให้ชดเชยด้วยการติดตามภายใน"
+    }
+   ],
+   "correct": 0
+  },
+  {
+   "type": "mc",
+   "q": "S-Curve ของโครงการหนึ่งมี Cum. Planned เดือนเมษายน 41% และ Cum. Actual 37% ตีความได้อย่างไร",
+   "options": [
+    {
+     "t": "Variance +4 จุด ล้ำหน้าแผน เพราะ 41 มากกว่า 37",
+     "why": "ผิด — Variance คือ Actual - Planned และเส้น Actual ต้องอยู่เหนือเส้นแผนจึงจะล้ำหน้า"
+    },
+    {
+     "t": "Variance -4 จุด ล้ำหน้าแผน เพราะ Actual น้อยกว่าจึงใช้ทรัพยากรน้อย",
+     "why": "ผิด — ค่าลบหมายถึงตามหลัง ไม่ใช่ประหยัด"
+    },
+    {
+     "t": "Variance +4 จุด ตามหลังแผน เพราะผลต่างเป็นบวก",
+     "why": "ผิด — ผลต่างของ Actual - Planned เป็นลบ และค่าบวกต้องแปลว่าล้ำหน้า"
+    },
+    {
+     "t": "Variance -4 จุด ตามหลังแผน เพราะเส้น Actual อยู่ใต้เส้นแผน",
+     "why": "ถูกต้อง — 37 - 41 = -4 จึงเป็น Behind schedule"
+    }
+   ],
+   "correct": 3
+  }
+ ]
+}
+</script>
+</div>
+
+
+<h2 id="ch7"><span class="num">7.</span> บทที่ 7 — UML Activity Diagram</h2>
+<p><a href="lesson-07.html">→ เปิดบทเรียนเต็มบทที่ 7</a></p>
+<p>แก่นของบทนี้: UML คืออะไร และใช้ <strong>Activity Diagram</strong> เล่ากระบวนการทำงานอย่างไร ตั้งแต่ decision, fork/join ไปจนถึง swimlane</p>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="ch7-mk-open" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto">
+      <path d="M1 1 L11 6 L1 11" fill="none" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+    <marker id="ch7-mk-fill" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="9" markerHeight="9" orient="auto">
+      <path d="M1 1 L11 6 L1 11 Z" fill="var(--fg)" stroke="var(--fg)" stroke-width="1"/>
+    </marker>
+    <marker id="ch7-mk-tri" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="12" markerHeight="12" orient="auto">
+      <path d="M1 1 L13 7 L1 13 Z" fill="var(--card)" stroke="var(--fg)" stroke-width="1.5"/>
+    </marker>
+  </defs>
+</svg>
+
+<h3 id="ch7-key">จำให้ขึ้นใจ</h3>
+<ul>
+  <li><strong>UML</strong> = Unified Modeling Language ภาษาภาพกลางสำหรับอธิบายระบบ ปัจจุบันเวอร์ชัน <strong>2.5</strong> · <strong>UML 2.0 มี 13 ประเภท = Structure 6 + Behavior 3 + Interaction 4</strong> · Activity Diagram อยู่ในหมวด <strong>Behavior</strong></li>
+  <li><strong>Structure 6:</strong> Class, Object, Package, Component, Deployment, Composite Structure · <strong>Behavior 3:</strong> Use Case, Activity, State Machine · <strong>Interaction 4:</strong> Sequence, Communication, Timing, Interaction Overview</li>
+  <li><strong>กระบวนการ (Process):</strong> แตก (Decomposition) เป็น Sub Process ลงไปทีละชั้นจนถึง Activity/Work ที่มี <strong>input/output</strong> และพัฒนาต่อเป็น Function/Method/API ได้ · ตัวอย่างซื้อตั๋วรถไฟ 7 ขั้น (ผู้ใช้ 4 เว็บไซต์ 3) และเปิดร้านกาแฟ 3 ช่วง</li>
+  <li><strong>Activity Diagram</strong> = บรรยายขั้นตอนการทำงานของระบบต่อผู้ใช้แต่ละบทบาท ประกอบด้วย <strong>Activities</strong> (สถานะที่ต้องดำเนินการ) กับ <strong>Transitions</strong> (การเปลี่ยนผ่าน อาจมีเงื่อนไขหรือไม่ก็ได้)</li>
+  <li><strong>องค์ประกอบ 8 อย่าง:</strong> State, Object, Activity, Transition, Trigger/Guard, Decision, Synchronization Bar, Swimlane</li>
+  <li><strong>State</strong> = สี่เหลี่ยมมุมมน บอกเงื่อนไข/สถานะ · <strong>Object</strong> = สี่เหลี่ยมมุมฉาก ของที่ไหลเข้า/ออก (นำไปออกแบบต่อเป็น ERD, Class Diagram, XML/JSON Schema) · <strong>Activity</strong> = สี่เหลี่ยมมุมมน งานที่ทำ · <strong>Last Activity</strong> = กิจกรรมที่ไม่มีเส้นออก</li>
+  <li><strong>Transition 2 แบบ:</strong> All Actions Complete (ทำเสร็จทั้งหมดแล้วไปต่อ) และ Event Trigger (ไปต่อเมื่อเงื่อนไข/trigger เกิด)</li>
+  <li><strong>Guard</strong> = เงื่อนไขในวงเล็บเหลี่ยม [ ] ค่าจริง/เท็จ กำหนดเส้นทาง · guard ของ decision เดียวกันต้อง <strong>exclusive</strong> (ไม่ทับซ้อน เพราะเวลาหนึ่ง trigger เกิดได้ทางเดียว)</li>
+  <li><strong>Decision</strong> = ข้าวหลามตัด เลือกเส้นทางตาม guard เทียบได้กับ if / else if / else</li>
+  <li><strong>Fork</strong> = แยก 1 เส้นเป็นหลายเส้นที่ทำ<strong>พร้อมกัน</strong> (parallel ไม่กำหนดลำดับ) · <strong>Join</strong> = รวมหลายเส้นเป็นเส้นเดียว (Sync Point) ใครเสร็จก่อนต้องรอ ออกครั้งเดียวเมื่อมาครบทุกเส้น</li>
+  <li><strong>แถบ (bar) = AND, กิจกรรม (activity) = OR:</strong> sync bar ปล่อย trigger ขาออกเมื่อขาเข้ามาครบทุกเส้น ส่วนกิจกรรมเกิดเมื่อขาเข้าเส้นใดเส้นหนึ่งมาถึง · bar เพิ่ม synchronization condition ได้</li>
+  <li><strong>ต่างจากผังงาน (Work Flow):</strong> Activity Diagram แสดงพฤติกรรม<strong>คู่ขนาน</strong>ได้ จึงเหมาะวางแผน thread และการซิงโครไนซ์</li>
+  <li><strong>Swimlane</strong> = เลนแยกตามผู้รับผิดชอบ (บุคคล บทบาท แผนก หน่วยงาน คลาส ระบบ) เติมสิ่งที่ Basic Activity Diagram ไม่บอก คือ <strong>ใครทำ</strong> · ซ้อนเลนได้ (Hierarchical) · เลนมี Object ไหลข้ามได้ (เช่น Document [Draft] → [Reviewed] → [Effective] → [Archived])</li>
+  <li><strong>สัญลักษณ์ 6 แบบ (สไลด์ 43):</strong> Start · Fork · Joint (Join) · Branch · Merge · End</li>
+  <li><strong>ภาพรวมสไลด์ 40:</strong> Use Case → Activity (ภาพระดับสูงของการตอบสนองเหตุการณ์) · State → Activity (workflow) · Activity → Interaction (ขยายจังหวะเวลา/ลำดับการโต้ตอบ) · เครื่องมือวาด: Visual Paradigm, Lucidchart, PlantUML, Web Sequence Diagram, sequencediagram.org (+ Miro)</li>
+  <li><strong>งานส่ง:</strong> Activity Diagram ของกระบวนการหลัก <strong>อย่างน้อย 3 แผนภาพ</strong> ก่อน 00:00 วันที่ 2569-08-14 · SRS และ Weekly Progress Report ทุกวันศุกร์ก่อน 13:00 เริ่ม 14-08-2569</li>
+</ul>
+
+<h3 id="ch7-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>องค์ประกอบ Activity Diagram ที่มักสับสน — เส้นเข้า/เส้นออก และ "รอหรือไม่รอ" (สไลด์ 43, 39)</caption>
+<thead><tr><th>สัญลักษณ์</th><th>เส้นเข้า → ออก</th><th>ความหมาย</th><th>ตรรกะ</th></tr></thead>
+<tbody>
+<tr><td><strong>Fork</strong> (แถบ)</td><td>1 → หลาย</td><td>แยกขนาน ทุกทางทำพร้อมกัน</td><td>ทุกเส้นเกิด</td></tr>
+<tr><td><strong>Join / Joint</strong> (แถบ)</td><td>หลาย → 1</td><td>รอครบทุกเส้น แล้วออกครั้งเดียว (Sync Point)</td><td>AND</td></tr>
+<tr><td><strong>Decision / Branch</strong> (ข้าวหลามตัด)</td><td>1 → หลาย</td><td>เลือกเส้นเดียวตาม guard (exclusive)</td><td>เลือกหนึ่ง</td></tr>
+<tr><td><strong>Merge</strong> (ข้าวหลามตัด)</td><td>หลาย → 1</td><td>ใครมาก่อนไปก่อน ไม่ต้องรอ</td><td>OR</td></tr>
+<tr><td>Start / End</td><td>-</td><td>Initial Node (จุดดำ) / Activity Final Node (วงกลมซ้อน)</td><td>-</td></tr>
+</tbody>
+</table>
+
+<figure>
+<svg viewBox="0 0 460 145" width="460" role="img" aria-labelledby="ch7-fig-fj">
+<title id="ch7-fig-fj">สัญลักษณ์ Fork (1 เข้า หลายออก) และ Join (หลายเข้า 1 ออก)</title>
+<g font-family="inherit">
+<text x="110" y="20" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Fork</text>
+<path d="M110 30 L110 78" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#ch7-mk-fill)"/>
+<rect x="35" y="77.5" width="150" height="5" fill="var(--fg)"/>
+<path d="M60 84 L60 130" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#ch7-mk-fill)"/>
+<path d="M160 84 L160 130" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#ch7-mk-fill)"/>
+<text x="350" y="20" text-anchor="middle" font-size="14" fill="var(--fg)" font-weight="bold">Join</text>
+<path d="M300 30 L300 78" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#ch7-mk-fill)"/>
+<path d="M400 30 L400 78" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#ch7-mk-fill)"/>
+<rect x="275" y="77.5" width="150" height="5" fill="var(--fg)"/>
+<path d="M350 84 L350 130" fill="none" stroke="var(--fg)" stroke-width="2.4" marker-end="url(#ch7-mk-fill)"/>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากสไลด์ 23 และ 24 — ซ้าย Fork: เส้นเข้า 1 เส้น แตกเป็นเส้นออกหลายเส้น (One-to-Many); ขวา Join: เส้นเข้าหลายเส้นรวมเป็นเส้นออกเส้นเดียว (Many-to-One)
+</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 560 505" width="560" role="img" aria-labelledby="ch7-fig-six">
+<title id="ch7-fig-six">แผนภาพกิจกรรมแสดงองค์ประกอบ Start, Fork, Branch, Merge, Joint, End ผ่านตัวอย่างรับออเดอร์</title>
+<g font-family="inherit">
+<circle cx="300" cy="30" r="9" fill="var(--fg)"/>
+<rect x="240" y="57" width="120" height="30" rx="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="300" y="75.7" text-anchor="middle" font-size="10.5" fill="var(--fg)">Receive Order</text>
+<rect x="273" y="105.5" width="54" height="5" fill="var(--fg)"/>
+<rect x="80" y="155" width="100" height="30" rx="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="130" y="173.7" text-anchor="middle" font-size="10.5" fill="var(--fg)">Fill Order</text>
+<rect x="420" y="150" width="100" height="30" rx="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="470" y="168.7" text-anchor="middle" font-size="10.5" fill="var(--fg)">Send Invoice</text>
+<path d="M122 222 L130 211.6 L138 222 L130 232.4 Z" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/>
+<rect x="10" y="270" width="130" height="30" rx="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="75" y="288.7" text-anchor="middle" font-size="10.5" fill="var(--fg)">Overnight Delivery</text>
+<rect x="140" y="270" width="130" height="30" rx="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="205" y="288.7" text-anchor="middle" font-size="10.5" fill="var(--fg)">Regular Delivery</text>
+<path d="M122 340 L130 329.6 L138 340 L130 350.4 Z" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/>
+<rect x="410" y="270" width="120" height="30" rx="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="470" y="288.7" text-anchor="middle" font-size="10.5" fill="var(--fg)">Receive Payment</text>
+<rect x="273" y="392.5" width="54" height="5" fill="var(--fg)"/>
+<rect x="245" y="420" width="110" height="30" rx="14" fill="var(--accent-soft)" stroke="var(--fg)" stroke-width="1.4"/><text x="300" y="438.7" text-anchor="middle" font-size="10.5" fill="var(--fg)">Close Order</text>
+<circle cx="300" cy="482" r="10" fill="var(--card)" stroke="var(--fg)" stroke-width="1.4"/><circle cx="300" cy="482" r="6.5" fill="var(--fg)"/>
+<path d="M300 39 L300 57" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M300 87 L300 105" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M300 112 L300 125 L130 125 L130 155" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M300 125 L470 125 L470 150" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M130 185 L130 211" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M124 228 L75 240 L75 270" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M136 228 L205 240 L205 270" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<text x="70" y="232" text-anchor="end" font-size="10" fill="var(--fg)">[rush order]</text>
+<text x="185" y="232" text-anchor="start" font-size="10" fill="var(--fg)">[else]</text>
+<path d="M75 300 L75 322 L122 336" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M205 300 L205 322 L138 336" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M130 349 L130 372 L300 372 L300 392" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M470 180 L470 270" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M470 300 L470 372 L300 372" fill="none" stroke="var(--fg)" stroke-width="1.3"/>
+<path d="M300 399 L300 420" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<path d="M300 450 L300 471" fill="none" stroke="var(--fg)" stroke-width="1.3" marker-end="url(#ch7-mk-open)"/>
+<text x="380" y="34" text-anchor="start" font-size="11" fill="var(--accent)" font-weight="bold">Start</text>
+<path d="M376 30 L312 30" fill="none" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ch7-mk-open)"/>
+<text x="390" y="100" text-anchor="start" font-size="11" fill="var(--accent)" font-weight="bold">Fork</text>
+<path d="M386 104 L330 108" fill="none" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ch7-mk-open)"/>
+<text x="210" y="205" text-anchor="start" font-size="11" fill="var(--accent)" font-weight="bold">Branch</text>
+<path d="M206 207 L145 220" fill="none" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ch7-mk-open)"/>
+<text x="210" y="360" text-anchor="start" font-size="11" fill="var(--accent)" font-weight="bold">Merge</text>
+<path d="M206 358 L146 344" fill="none" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ch7-mk-open)"/>
+<text x="380" y="400" text-anchor="start" font-size="11" fill="var(--accent)" font-weight="bold">Joint</text>
+<path d="M376 398 L330 396" fill="none" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ch7-mk-open)"/>
+<text x="380" y="486" text-anchor="start" font-size="11" fill="var(--accent)" font-weight="bold">End</text>
+<path d="M376 482 L314 482" fill="none" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ch7-mk-open)"/>
+</g>
+</svg>
+<figcaption>
+วาดใหม่จากสไลด์ 43 — Receive Order แล้ว Fork ไป Fill Order กับ Send Invoice พร้อมกัน; Fill Order ต่อ Branch ([rush order] ไป Overnight Delivery, [else] ไป Regular Delivery) แล้ว Merge; Send Invoice ต่อ Receive Payment; สองสายมารอกันที่
+Joint ก่อน Close Order และ End (ป้ายสีทองคือป้ายของสไลด์)
+</figcaption>
+</figure>
+
+<table>
+<caption>UML — กี่ประเภท จัดกลุ่มอย่างไร (สไลด์ 3, 4, 41)</caption>
+<thead><tr><th>แหล่ง</th><th>จำนวน</th><th>การจัดกลุ่ม</th></tr></thead>
+<tbody>
+<tr><td>สไลด์ 3 (UML 2.0)</td><td><strong>13</strong> ประเภท</td><td>Structure 6 + Behavior 3 + Interaction 4 (3 หมวด)</td></tr>
+<tr><td>สไลด์ 4 (UML 2.5)</td><td>กล่องดำ <strong>14</strong></td><td>Structure + Behavior (2 กิ่งใหญ่, Interaction เป็นลูกของ Behavior) เพิ่ม Profile Diagram</td></tr>
+<tr><td>สไลด์ 41 (Nytun)</td><td><strong>9</strong> ประเภท</td><td>Dynamic: Sequence, Collaboration, Activity, Statechart · Static: Use Case, Class, Object, Component, Deployment</td></tr>
+</tbody>
+</table>
+
+<table>
+<caption>Basic Activity Diagram เทียบ Swimlane Diagram และชนิดของ Transition</caption>
+<thead><tr><th>เรื่อง</th><th>ฝั่งแรก</th><th>ฝั่งหลัง</th></tr></thead>
+<tbody>
+<tr><td>บอกอะไร</td><td>Basic: ทำอะไรก่อนหลัง ต้องทำหรือไม่ต้องทำ</td><td>Swimlane: เพิ่มว่า <strong>ใครทำ</strong> (Actor / Role / Player)</td></tr>
+<tr><td>Transition</td><td>All Actions Complete: ทำงานต้นทางเสร็จทั้งหมดแล้วไปต่อ</td><td>Event Trigger: ไปต่อตามเงื่อนไข/trigger ที่กำหนด</td></tr>
+<tr><td>Join (แถบ)</td><td>AND: ต้องครบทุกเส้น</td><td>กิจกรรมรับหลายเส้น: OR เส้นใดเส้นหนึ่งก็ไป</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch7-trap">จุดที่มักพลาด</h3>
+<ul>
+  <li><strong>สไลด์ขัดกัน — จำนวนประเภท UML:</strong> 13 (สไลด์ 3, UML 2.0), กล่องดำ 14 (สไลด์ 4, UML 2.5 เพิ่ม Profile) และ 9 (สไลด์ 41, แหล่งอื่น) · ตอนสอบถ้าโจทย์ระบุเวอร์ชันให้ตอบตามนั้น ถ้าไม่ระบุยึด 13 ตามสไลด์ 3</li>
+  <li>สไลด์ 3 จัด Use Case ไว้ Behavior แต่สไลด์ 41 จัดไว้ Static · ชื่อ Communication (สไลด์ 3/4) = Collaboration (สไลด์ 41) และ State Machine = Statechart</li>
+  <li><strong>สไลด์ขัดกัน — ป้าย Decision/Merge ในสไลด์ 19 (ATM):</strong> ข้าวหลามตัดที่สไลด์ติดป้าย Decision Node ก่อน Show Balance มี 2 เส้นเข้า 1 เส้นออก ตามนิยามคือ <strong>Merge</strong> · ให้ดูจำนวนเส้นเข้า/ออกเพื่อแยกว่าเป็น decision หรือ merge</li>
+  <li><strong>สไลด์ขัดกัน — guard ใน ATM:</strong> สไลด์ 30 เขียน [balance &gt; amount] ส่วนสไลด์ 19 เขียน &gt;= · ป้าย [physical network capacity adequate] ของสไลด์ 36 (6 เลน) ติดอยู่สองที่และไม่ชัดว่าเป็นของเส้นไหน (อ่านได้ 2 แบบ ก. เป็นของ decision แรก ข. adequate น่าจะหมายถึง inadequate) ควรระบุข้อสังเกตแทนการเลือกข้างเงียบ ๆ</li>
+  <li><strong>สไลด์ขัดกัน — ชื่อเรียก:</strong> Joint (สไลด์ 43) = Join (สไลด์ 22/24) · Branch (43) = Decision (20) · Start/End (43) = Initial/Activity Final Node (19) คือสิ่งเดียวกันคนละตำรา ใช้ชื่อตามโจทย์ · สไลด์ 25 พูดถึงเลนเส้นประแนวตั้ง แต่ภาพ 26-36 ใช้เส้นทึบหรือตารางหัวเลน ความหมายเท่ากัน</li>
+  <li><strong>Fork/Join ต้องจับคู่:</strong> ในสไลด์ 22 Get Cups ไม่ได้ต่อเข้า Join ตามภาพ · อย่าสลับ AND (bar รอครบ) กับ OR (activity มาเส้นเดียวก็เกิด) และอย่าเขียน guard ทับซ้อนกัน</li>
+  <li><strong>Object ในแผนภาพ ไม่ใช่ Activity:</strong> Object คือของที่ไหลเข้า/ออก (กล่อง กรอบมุมฉาก) ส่วน Activity คืองานที่ทำ (มุมมน) · ป้าย stereotype ใน swimlane ซ้อนเลน เช่น &laquo;attribute&raquo; ไม่ต้องจำ · ตัวสัญลักษณ์ UML 2 ในสไลด์ 44 (Pin, Expansion Region ฯลฯ) แค่รู้ว่ามี</li>
+</ul>
+
+<h3 id="ch7-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+ "title": "ลองทำ บทที่ 7",
+ "questions": [
+  {
+   "type": "mc",
+   "q": "กระบวนการรับคำสั่งซื้อของร้านออนไลน์: หลังรับออเดอร์ ระบบต้องตรวจสต็อกและตรวจบัตรเครดิตไปพร้อมกัน และต้องผ่านทั้งสองอย่างก่อนจึงจะจัดส่ง ควรใช้องค์ประกอบใดวาดส่วนนี้",
+   "options": [
+    {
+     "t": "Decision แยกสองเส้นด้วย guard แล้ว Merge รวมกลับ",
+     "why": "ผิด — Decision เลือกเส้นทางเดียว ไม่ได้ทำทั้งสองอย่างพร้อมกัน และ Merge ไม่รอครบ"
+    },
+    {
+     "t": "Fork แยกเป็นสองงานขนานกัน แล้ว Join รอให้เสร็จทั้งคู่",
+     "why": "ถูกต้อง — Fork ทำพร้อมกัน และ Join (AND) รอครบทุกเส้นก่อนไปต่อ"
+    },
+    {
+     "t": "Merge สองเส้นแล้วไปจัดส่งได้เลยเมื่อเส้นใดเส้นหนึ่งมาถึง",
+     "why": "ผิด — Merge เป็น OR ใครมาก่อนไปก่อน ซึ่งขัดกับเงื่อนไขต้องผ่านทั้งสอง"
+    },
+    {
+     "t": "Swimlane สองเลน เพราะมีผู้ทำสองคน",
+     "why": "ผิด — Swimlane บอกว่าใครรับผิดชอบ ไม่ได้บอกว่างานขนานหรือต้องรอครบ"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "type": "mc",
+   "q": "ในแผนภาพมีข้าวหลามตัดตัวหนึ่ง มีเส้นเข้า 2 เส้น เส้นออก 1 เส้น และเส้นใดเส้นหนึ่งมาถึงก็ไปต่อได้ทันทีโดยไม่ต้องรออีกเส้น ข้าวหลามตัดนี้ทำหน้าที่ใด",
+   "options": [
+    {
+     "t": "Decision เพราะมี guard ช่วยเลือกเส้นทางตามเงื่อนไขจริงหรือเท็จ",
+     "why": "ผิด — Decision มี 1 เส้นเข้าและหลายเส้นออก"
+    },
+    {
+     "t": "Join เพราะรวมสองเส้นเข้าเป็นหนึ่งเส้นแล้วออกครั้งเดียว",
+     "why": "ผิด — Join เป็นแถบ (bar) ที่ต้องรอครบทุกเส้น ไม่ใช่ข้าวหลามตัดที่ไปต่อได้ทันที"
+    },
+    {
+     "t": "Merge เพราะรวมหลายเส้นเป็นหนึ่งโดยใครมาก่อนไปก่อน",
+     "why": "ถูกต้อง — Merge เป็นตรรกะ OR ไม่ต้องรอช่องทางอื่น"
+    },
+    {
+     "t": "Fork เพราะแตกงานออกเป็นหลายเส้นให้ทำขนานกัน",
+     "why": "ผิด — Fork แยกจาก 1 เป็นหลายเส้น ส่วนนี้รวมจากหลายเป็น 1"
+    }
+   ],
+   "correct": 2
+  },
+  {
+   "type": "tf",
+   "q": "guard ของ decision ตัวเดียวกันควรทับซ้อนกันได้ เพื่อให้เลือกเดินได้หลายเส้นพร้อมกัน",
+   "options": [
+    {
+     "t": "ถูก",
+     "why": "ไม่ถูก — สไลด์ย้ำว่าเวลาหนึ่งเกิด trigger ได้ทางเดียว guard จึงต้อง exclusive"
+    },
+    {
+     "t": "ผิด",
+     "why": "ถูกต้อง — guard ต้องไม่ทับซ้อนกัน (exclusive) เพราะ decision เลือกได้เส้นทางเดียว งานที่ต้องทำพร้อมกันให้ใช้ fork"
+    }
+   ],
+   "correct": 1
+  },
+  {
+   "type": "msq",
+   "q": "ข้อใดเป็นองค์ประกอบของ Activity Diagram ทั้ง 8 อย่างตามสไลด์ 13 (เลือกได้มากกว่า 1 ข้อ)",
+   "options": [
+    {
+     "t": "Object",
+     "why": "ถูกต้อง — เป็นหนึ่งใน 8 องค์ประกอบ ใช้แทนของที่ไหลเข้า/ออก"
+    },
+    {
+     "t": "Lifeline",
+     "why": "ผิด — Lifeline เป็นของ Sequence Diagram ไม่ใช่ Activity Diagram"
+    },
+    {
+     "t": "Swimlane",
+     "why": "ถูกต้อง — เลนแยกตามผู้รับผิดชอบ เป็นองค์ประกอบที่ 8"
+    },
+    {
+     "t": "Multiplicity",
+     "why": "ผิด — เป็นสัญลักษณ์ของ Class/Use Case Diagram ไม่ใช่องค์ประกอบทั้ง 8 ของ Activity Diagram"
+    }
+   ],
+   "correct": [
+    0,
+    2
+   ]
+  }
+ ]
+}
+</script>
+</div>
+
+<h2 id="map-b">ภาพรวมบท 8–14</h2>
+<p>ครึ่งหลังของวิชาไล่จาก<strong>การวาดกระบวนการธุรกิจ</strong> (BPMN) ไปสู่<strong>การออกแบบระบบ</strong> (SDS) แล้วแตกเป็นงานย่อย <strong>API</strong> กับ <strong>ฐานข้อมูล</strong> จากนั้น<strong>ทดสอบ</strong>ให้ตรงสเปก ก่อนมองภาพรวมของ<strong>กระบวนการพัฒนา</strong>ทั้งโครงการ และปิดท้ายที่<strong>สัญญาจ้าง งวดงาน และงวดเงิน</strong> อ่านเรียงตามลูกศรด้านล่างแล้วแต่ละบทจะต่อกันเป็นเรื่องเดียว</p>
+<figure>
+<svg viewBox="0 0 720 270" role="img" aria-labelledby="sb-map-t">
+<title id="sb-map-t">แผนที่ความเชื่อมโยงบท 8 ถึง 14</title>
+<defs>
+  <marker id="sb-arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="currentColor"/></marker>
+</defs>
+<g font-size="12" fill="currentColor" text-anchor="middle">
+  <rect x="12" y="20" width="156" height="70" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+  <text x="90" y="42" font-weight="700">บท 8 BPMN</text>
+  <text x="90" y="60">วาดกระบวนการธุรกิจ</text>
+  <text x="90" y="78" fill="var(--fg-soft)">event / gateway / pool</text>
+
+  <rect x="190" y="20" width="156" height="70" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+  <text x="268" y="42" font-weight="700">บท 9 System Design</text>
+  <text x="268" y="60">ออกแบบระบบ + SDS</text>
+  <text x="268" y="78" fill="var(--fg-soft)">UI / integration / DB / API</text>
+
+  <rect x="368" y="20" width="156" height="70" rx="8" fill="var(--info-bg)" stroke="var(--info)"/>
+  <text x="446" y="42" font-weight="700">บท 10 API Design</text>
+  <text x="446" y="60">HTTP / JSON / REST</text>
+  <text x="446" y="78" fill="var(--fg-soft)">JWT / webhook</text>
+
+  <rect x="546" y="20" width="162" height="70" rx="8" fill="var(--info-bg)" stroke="var(--info)"/>
+  <text x="627" y="42" font-weight="700">บท 11 Database</text>
+  <text x="627" y="60">ER Diagram / ตาราง</text>
+  <text x="627" y="78" fill="var(--fg-soft)">Chen / Crow's Foot</text>
+
+  <rect x="12" y="170" width="156" height="70" rx="8" fill="var(--warn-bg)" stroke="var(--warn)"/>
+  <text x="90" y="192" font-weight="700">บท 12 Testing</text>
+  <text x="90" y="210">ระดับทดสอบ + V-Model</text>
+  <text x="90" y="228" fill="var(--fg-soft)">วางแผนและประมาณเวลา</text>
+
+  <rect x="190" y="170" width="156" height="70" rx="8" fill="var(--ok-bg)" stroke="var(--ok)"/>
+  <text x="268" y="192" font-weight="700">บท 13 SE และ Process</text>
+  <text x="268" y="210">ธรรมชาติ + 10 ขั้น</text>
+  <text x="268" y="228" fill="var(--fg-soft)">ภาพรวมที่ร้อยบท 8-12</text>
+
+  <rect x="368" y="170" width="156" height="70" rx="8" fill="var(--ok-bg)" stroke="var(--ok)"/>
+  <text x="446" y="192" font-weight="700">บท 14 Contract</text>
+  <text x="446" y="210">เอกสาร + งวดงาน</text>
+  <text x="446" y="228" fill="var(--fg-soft)">งวดเงิน 15/15/25/25/20</text>
+</g>
+<g stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#sb-arr)">
+  <line x1="168" y1="55" x2="188" y2="55"/>
+  <line x1="346" y1="55" x2="366" y2="55"/>
+  <line x1="524" y1="55" x2="544" y2="55"/>
+  <path d="M627,90 L627,130 L90,130 L90,168"/>
+  <line x1="168" y1="205" x2="188" y2="205"/>
+  <line x1="346" y1="205" x2="366" y2="205"/>
+</g>
+<g font-size="11" fill="var(--fg-soft)" text-anchor="start">
+  <text x="545" y="200">ลูกศร = ลำดับในโครงการ</text>
+  <text x="545" y="218">ออกแบบ → ทดสอบ →</text>
+  <text x="545" y="236">กระบวนการ → สัญญา</text>
+</g>
+</svg>
+<figcaption>แผนที่บท 8-14: เริ่มจากวาดกระบวนการธุรกิจ (8) ลงมาออกแบบระบบ (9) แล้วแตกเป็น API (10) กับฐานข้อมูล (11) จากนั้นทดสอบ (12) ทั้งหมดนี้ร้อยเข้ากระบวนการพัฒนา 10 ขั้น (13) และปิดด้วยสัญญาจ้าง งวดงาน และงวดเงิน (14)</figcaption>
+</figure>
+
+<hr>
+
+<h2 id="ch8"><span class="num">8.</span> บทที่ 8 — Business Process Model and Notation (BPMN)</h2>
+<p><a href="lesson-08.html">→ เปิดบทเรียนเต็มบทที่ 8</a></p>
+<p>แก่นของบทนี้: วาด<strong>กระบวนการธุรกิจ</strong>ด้วยสัญลักษณ์มาตรฐาน BPMN อ่าน event, gateway, activity และ pool/lane ให้ออก แล้วใช้ pattern กับ exception ให้ถูก</p>
+
+<h3 id="ch8-key">จำให้ขึ้นใจ</h3>
+<ul>
+<li><strong>BPMN</strong> = สัญลักษณ์มาตรฐานวาด <strong>Business Process Diagram</strong> (สไลด์ 5 เขียนชื่อเต็มว่า Business Process <em>Modeling</em> Notation ส่วนหน้าปกเขียน Model and Notation เป็นอันเดียวกัน) · Working Group ตั้ง ส.ค. 2001 → BPMN 1.0 พ.ค. 2004 → รวมกับ OMG มิ.ย. 2005 · ถ้าข้อสอบถามนิยามให้ตอบตามสไลด์ 5 ไม่ใช่สไลด์ 3</li>
+<li>นาฬิกาทราย BPMI.org: <strong>BPMN</strong> (ฝั่ง modeling ใกล้ธุรกิจ) → BP → <strong>BPEL</strong> (ฝั่ง execution ใกล้ระบบ) · ผู้ใช้ 5 กลุ่ม ตั้งแต่ Strategy Consultants ถึง Software Engineers</li>
+<li><strong>Core set 6 อย่าง</strong>: Events (วงกลม), Activities (สี่เหลี่ยมมุมมน), Gateways (ข้าวหลามตัด) + เส้น Sequence Flow, Message Flow, Association</li>
+<li><strong>Event อ่าน 3 แกน</strong>: ตำแหน่ง (Start วงเดี่ยวบาง / Intermediate วงสองชั้น / End วงเดี่ยวหนา) · ขัดจังหวะไหม (Interrupting เส้นทึบ / Non-interrupting เส้นประ) · รับหรือส่ง (Catching ไอคอนโปร่ง / Throwing ไอคอนทึบ)</li>
+<li><strong>Catching</strong> รอ trigger (Start event เป็น catching เสมอ, intermediate แบบรับต้องได้รับก่อนถึงไปต่อ) · <strong>Throwing</strong> โยน trigger ออก (End event, intermediate แบบส่ง) · <strong>Boundary event</strong> ติดที่ขอบ activity ถ้าเกิดก่อนงานเสร็จ activity จะถูกยกเลิก (aborted)</li>
+<li><strong>Gateway 5 ชนิด</strong>: Exclusive (ทางเดียวตามเงื่อนไข มี default) · Parallel (fork = ทุกทางพร้อมกัน, join = รอครบ) · Inclusive (หนึ่ง บางส่วน หรือทั้งหมด) · Event-based (ทางที่ event มาก่อนชนะ) · Complex (ต้องมี annotation กำกับกฎ เช่น รอ 3 จาก 5)</li>
+<li><strong>Activity</strong> = process, sub-process, task · task 7 ชนิด: Service, Send, Receive, User, Manual, Business rule, Script · sub-process แบบ collapsed (กล่องมีเครื่องหมาย +) หรือ expanded · marker: Loop (วนซ้ำตัวเองตามลำดับ), Multi-instance (ทำซ้ำตามจำนวนรายการ แบบ series หรือ parallel), Compensation, Ad-hoc</li>
+<li><strong>Pool</strong> = swimlane ต่อองค์กร (มักใช้ตอน B2B) · <strong>Lane</strong> = แบ่งย่อยใน pool ตามแผนก/บทบาท/ระบบ ความยาวเท่า pool · Artifacts 3 อย่าง: Data Object, Text Annotation, Group</li>
+<li><strong>Exception</strong> = boundary event ขัดจังหวะ activity (เช่น timer หมดเวลารอ 2 วัน → Send Cancellation Notice) · <strong>Compensation/Transaction</strong> = ย้อนสิ่งที่ทำไปแล้ว (Book Flight + Book Hotel ล้มเหลว → Cancel Flight / Hotel)</li>
+<li><strong>Workflow pattern</strong>: Sequence, Parallel Split, Synchronization, Exclusive Choice, Simple Merge, Discriminator (ตัวแรกที่ถึงผ่าน), Arbitrary Cycles, Implicit Termination, Multi-Instance, Loop, Deferred Choice, Cancel Activity</li>
+<li><strong>Exception pattern 5 แบบ</strong>: internal business error (gateway หลัง activity), timeout (attached timer), system fault (error event บน service task), unsolicited external (attached message), solicited response (event-based gateway)</li>
+<li><strong>สร้างโมเดล 5 ขั้น</strong>: กำหนดขอบเขต (AS-IS / TO-BE) → รวบรวมข้อมูลพื้นฐาน → สัมภาษณ์ (หา happy path ก่อน) → ลงมือสร้างโมเดล → validate and iterate · ใบงาน: BPMN ของกระบวนการหลัก ไม่น้อยกว่า 3 diagram</li>
+</ul>
+
+<h3 id="ch8-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>เทียบ Gateway ทั้ง 5 ชนิด</caption>
+<thead><tr><th>Gateway</th><th>สัญลักษณ์</th><th>ตอน diverge (แยก)</th><th>ตอน converge (รวม)</th></tr></thead>
+<tbody>
+<tr><td>Exclusive (XOR)</td><td>ข้าวหลามตัดเปล่าหรือใส่ X</td><td>เลือกเพียงหนึ่งทางตามเงื่อนไข (มี default)</td><td>รอเส้นขาเข้าเส้นแรกที่เสร็จ</td></tr>
+<tr><td>Parallel (AND)</td><td>เครื่องหมายบวก +</td><td>Fork: ทุกทางเริ่มพร้อมกัน</td><td>Join: รอทุกเส้นเสร็จก่อนไปต่อ</td></tr>
+<tr><td>Inclusive (OR)</td><td>วงกลม O</td><td>หนึ่ง บางส่วน หรือทุกทางก็ได้</td><td>รวมเส้นที่ถูกเลือกไว้</td></tr>
+<tr><td>Event-based</td><td>วงสองชั้นในข้าวหลามตัด</td><td>เลือกทางตาม event ที่เกิดก่อน (message หรือ timer)</td><td>รวมทางเมื่อจบสาย</td></tr>
+<tr><td>Complex</td><td>ดอกจันหลายแฉก</td><td>ตามกฎที่ระบุเอง (ต้องมี annotation)</td><td>เช่น ไปต่อเมื่อได้ 3 จาก 5 ข้อมูลอ้างอิง</td></tr>
+</tbody>
+</table>
+<table>
+<caption>เทียบเส้นเชื่อม 3 แบบ</caption>
+<thead><tr><th>เส้น</th><th>หน้าตา</th><th>ใช้ทำอะไร</th><th>ข้าม pool ได้ไหม</th></tr></thead>
+<tbody>
+<tr><td>Sequence flow</td><td>เส้นทึบ หัวลูกศรทึบ</td><td>ลำดับที่กิจกรรมถูกทำ</td><td>ไม่ได้ (อยู่ใน pool เดียวกัน แต่ข้าม lane ได้)</td></tr>
+<tr><td>Message flow</td><td>เส้นประ วงกลมโปร่งที่ต้น หัวลูกศรสามเหลี่ยมโปร่ง</td><td>ข้อความระหว่างสองกิจกรรมที่ส่งและรับ</td><td>ได้ (ใช้ข้ามระหว่าง pool)</td></tr>
+<tr><td>Association</td><td>เส้นจุด</td><td>เชื่อมข้อมูล ข้อความ คำประกาศเข้ากับกิจกรรม</td><td>ไม่เกี่ยวกับการไหลของงาน</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch8-trap">จุดที่มักพลาด</h3>
+<ul>
+<li>⚠️ <strong>สไลด์ขัดกัน (Multiple Instance)</strong>: สไลด์ 43 บอก III = parallel และ ≡ = sequential ส่วนการ์ดสไลด์ 41 จับคู่กลับกัน (≡ = parallel, III = sequential) และสไลด์ 24 วาดเป็น II (แบบเก่า deprecated) · (ความรู้นอกสไลด์) มาตรฐาน BPMN 2.0 ตรงกับสไลด์ 43 แต่ถ้าข้อสอบถาม ควรถามผู้สอนว่ายึดสไลด์ไหน</li>
+<li>⚠️ <strong>สไลด์ขัดกัน (กำหนดส่งใบงาน)</strong>: สไลด์ 44 ให้ส่ง 00:00 ของ 2569-08-28 แต่สไลด์ 50 เขียน 2568-08-29 (น่าจะเป็นของปีก่อนที่ไม่ได้อัปเดต) · ถือสไลด์ 44 ไว้ก่อนแล้วยืนยันกับผู้สอน และ 00:00 ของวันที่ 28 คือเที่ยงคืนต้นวัน หมายถึงต้องส่งให้เสร็จภายในคืนวันที่ 27</li>
+<li>ตาราง event สไลด์ 12 มี 9 ชนิด สไลด์ 13 มี 12 ชนิด (Exception = Error, Rule = Conditional และเพิ่ม Escalation, Signal, Parallel Multiple) · สไลด์ 12 เขียน End ว่า "สองชั้นทึบ" แต่รูปวาดเป็นวงเดี่ยวเส้นหนา → ยึดตามรูป และยึดตารางสไลด์ 13 เมื่อโจทย์ไม่ระบุ</li>
+<li>คำว่า <strong>OR</strong> ใน pattern (OR-split / OR-merge / OR-join ของสไลด์ 56-58) หมายถึงข้าวหลามตัดเปล่า = Exclusive ไม่ใช่ Inclusive Gateway (วงกลม O) · ให้ดูรูปร่างสัญลักษณ์เป็นหลัก</li>
+</ul>
+
+<h3 id="ch8-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ลองทำ: สรุปบทที่ 8",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ร้านเฟอร์นิเจอร์ส่งใบเสนอราคาให้ลูกค้าแล้วต้องรอ ถ้าลูกค้าตอบรับก็ไปเตรียมของ แต่ถ้าเงียบเกิน 7 วันให้ส่งเตือน ควรใช้ gateway แบบใดหลังกิจกรรมส่งใบเสนอราคา",
+      "options": [
+        {
+          "t": "Exclusive Gateway ที่ตั้งเงื่อนไขจากข้อมูลในใบเสนอราคา แล้วเลือกเส้นทางเดียวตามค่าที่คำนวณได้ในตอนนั้น",
+          "why": "ผิด — exclusive ตัดสินจากเงื่อนไขของข้อมูลที่มีอยู่แล้ว แต่กรณีนี้ต้องรอ event (ข้อความตอบรับหรือเวลา) ว่าอะไรมาก่อน"
+        },
+        {
+          "t": "Parallel Gateway ที่แตกเป็นสายเตรียมของกับสายส่งเตือนแล้วทำพร้อมกันทุกสาย",
+          "why": "ผิด — parallel จะเริ่มทุกทางพร้อมกัน แต่โจทย์ต้องการเพียงทางเดียวที่ขึ้นกับว่าอะไรเกิดก่อน"
+        },
+        {
+          "t": "Event-based Gateway ที่รอ message ตอบรับกับ timer 7 วัน ทางไหนเกิดก่อนก็ไปทางนั้น",
+          "why": "ถูก — ตรงกับตัวอย่างสไลด์ 22 (รับ confirm quotation หรือครบ 15 days แล้วส่ง reminder)"
+        },
+        {
+          "t": "Complex Gateway ที่กำหนดว่าต้องได้รับข้อความครบ 3 จาก 5 ฉบับจึงไปต่อ",
+          "why": "ผิด — complex ใช้กับกฎเฉพาะที่ต้องมี annotation เช่น 3 จาก 5 ไม่ใช่การแข่งกันระหว่างข้อความกับเวลา"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "บริษัท A (Pool หนึ่ง) ต้องส่งใบสั่งซื้อให้บริษัท B (อีก Pool หนึ่ง) ควรเชื่อมสองกิจกรรมนี้ด้วย Sequence Flow เส้นทึบ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูก — Sequence Flow ใช้แสดงลำดับงานภายใน pool เดียวกันเท่านั้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — การสื่อสารข้าม pool ต้องใช้ Message Flow (เส้นประ) ส่วน Sequence Flow ใช้ภายใน pool เดียวกัน (ข้าม lane ได้)"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "event หนึ่งวาดเป็นวงกลมสองชั้นเส้นประ ข้างในมีซองจดหมายโปร่ง และติดอยู่ที่ขอบของ task event นี้คือชนิดใด",
+      "options": [
+        {
+          "t": "Boundary Intermediate Event แบบ non-interrupting ที่รอรับ message (catching)",
+          "why": "ถูก — สองชั้น = intermediate, เส้นประ = non-interrupting, ไอคอนโปร่ง = catching, ซองจดหมาย = message"
+        },
+        {
+          "t": "Start Event แบบ interrupting ที่ส่ง message ออกไป (throwing)",
+          "why": "ผิด — start มีวงเดียว และไอคอนทึบเท่านั้นที่เป็น throwing"
+        },
+        {
+          "t": "End Event แบบ interrupting ที่ส่ง message ออกไป (throwing)",
+          "why": "ผิด — end ต้องเป็นวงเดี่ยวเส้นหนา ไม่ใช่สองชั้น"
+        },
+        {
+          "t": "Intermediate Event แบบ interrupting ที่โยน message (throwing) ออกไปให้ผู้ร่วมกระบวนการอีกฝ่าย",
+          "why": "ผิด — เส้นประบอกว่า non-interrupting และไอคอนโปร่งบอกว่า catching"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็น exception pattern ที่ใช้ attached (boundary) event ติดกับ activity (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Internal business error — ตามหลัง activity ด้วย gateway ที่ทดสอบผลลัพธ์",
+          "why": "ไม่ใช่ — แบบนี้ activity เสร็จตามปกติแล้วใช้ gateway ตรวจผล ไม่มี event ติดขอบ"
+        },
+        {
+          "t": "Timeout — attached timer event ที่นับตั้งแต่ activity ถูกเปิดใช้",
+          "why": "ถูก — ถ้าเกินเวลา activity ถูก abort และไปทางออกจาก timer"
+        },
+        {
+          "t": "Solicited response — event-based gateway รอคำตอบปกติ คำตอบผิดปกติ หรือ timeout",
+          "why": "ไม่ใช่ — ใช้ event-based gateway ไม่ได้ติด event ที่ขอบ activity"
+        },
+        {
+          "t": "System fault — error event ติดกับ service task",
+          "why": "ถูก — error intermediate event ที่ติด service task บ่งบอก system fault"
+        },
+        {
+          "t": "Unsolicited external — attached message event ที่จับสัญญาณจากภายนอก",
+          "why": "ถูก — เช่น Customer cancel ระหว่างกิจกรรมกำลังทำงาน แล้วไป Handle cancel"
+        }
+      ],
+      "correct": [
+        1,
+        3,
+        4
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+
+<hr>
+
+<h2 id="ch9"><span class="num">9.</span> บทที่ 9 — System Design Specification (เอกสารผลการออกแบบระบบ)</h2>
+<p><a href="lesson-09.html">→ เปิดบทเรียนเต็มบทที่ 9</a></p>
+<p>แก่นของบทนี้: แปลง<strong>ความต้องการเป็นงานออกแบบ</strong>แต่ละส่วน (UI, integration, ฐานข้อมูล, API, computer system) แล้วรวมเป็นเอกสาร <strong>SDS</strong> 11 หัวข้อ</p>
+
+<h3 id="ch9-key">จำให้ขึ้นใจ</h3>
+<ul>
+<li>การ์ตูนต้นไม้กับชิงช้า (10 และ 18 ช่อง) สื่อว่าความต้องการเพี้ยนเมื่อส่งต่อหลายมือ → <strong>SDS</strong> ทำให้ผู้พัฒนาทำได้ตรงความต้องการ และทุกคนรับรู้รายละเอียดเท่ากัน (สไลด์ 7) · SDS = System/Software Design Specification เป็นเอกสารเดียวกัน</li>
+<li><strong>Requirement → Design</strong> (สไลด์ 4): UI/UX → Page/Card Flow · รายงาน → Report Design · ปริมาณใช้งาน → System/Data Sizing (CPU, Memory, Storage, Network, Transaction, Records) · กระบวนการ → BP/Activity/Sequence</li>
+<li><strong>Requirement → Design (ต่อ)</strong>: ระบบอื่น → Integration 3 ระดับ (ระบบ, กระบวนการธุรกิจ, ข้อมูล) · ข้อมูล → Data Model · ขั้นตอน → Functional Spec/API Schema · สถานะ → State Diagram · กฎหมาย → อายุเก็บ ทำลาย เข้าถึง ยินยอม · ความปลอดภัย → Security · ความฉลาด → AI/Expert Service</li>
+<li><strong>FR</strong> = ระบบทำอะไร (UI, ฐานข้อมูล, ส่วนพัฒนา) · <strong>NFR 5 หมวด</strong> = ทำได้ดีแค่ไหน: Performance, Security (Authentication, Authorization, Accounting = AAA), Usability, Reliability (SLA, HA, Downtime), Quality</li>
+<li>ผู้ออกแบบ → ผู้รับ: UI/UX → Front-End Dev · API → Back-End Dev · Database → DB Dev/DBA · Test → Functional Tester · Integration → Integration Tester · Security → SOC</li>
+<li><strong>UI Design</strong>: เห็น/เก็บ/ประมวลข้อมูล, Page/Card Flow, Navigator, Report Template, Message Template (SMS, Line, E-Mail, Mobile-Notify, Browser-Notify) · 5 คำถามต่อหน้าจอ · แนวทาง: ผู้ใช้แค่ต้องคิดก็ผิดแล้ว, ส่งเสริมและชี้นำการตัดสินใจ · Layout = โครงหน้า, Field Layout = จัดช่องกรอก, Flow = ลำดับหน้า</li>
+<li><strong>System Integration</strong> ต้องคิดถึง: SSO/KYC/IDM, Application Server, Web Service/API (SOAP, REST, XML-RPC, ebXML, HL7, DICOM, MCP), DB/Cache, ไฟล์/ECM/CMIS/S3, Log/SIEM, แจ้งเตือน, Security (API Gateway, WAF) และ Load Balancer/Reverse Proxy/ADC</li>
+<li><strong>API Gateway</strong> รวม 6 ชั้นไว้ที่เดียว: Routing &amp; Load Balancing, SSL termination, Authentication, ACL, Rate limiting, Logging &amp; monitoring · ทางเก่าแต่ละบริการทำเอง ซ้ำซ้อนและดูแลยาก</li>
+<li><strong>Database Design</strong>: โมเดล (SQL, NoSQL, RDBMS) + Class/ER/State Diagram + เทคโนโลยี (RDBMS ถึง Vector Database) · Multi-Model DBMS = หลายโมเดลในผลิตภัณฑ์เดียว · DBMS 10 ประเภท · Content Storage ใช้ ECM กับ CMIS เป็นมาตรฐานกลาง</li>
+<li><strong>API Service</strong> ออกแบบ API Schema + API Data Models เขียนตาม OpenAPI 3.0.3 · Front-end เห็นได้ ~20% ของงาน / Back-end ใต้น้ำ ~80% มี API ที่เส้นน้ำ · Back-end 3 ชั้น: Service → Business → Data Access (DAO) · BaaS ให้ 7 อย่าง (Servers, Database, Security, Social Login, Backup, File storage, Cloud code Functions)</li>
+<li><strong>Computer System</strong> ต้องเลือก FaaS/Serverless, Container/PaaS, VM/IaaS + OS, CPU, Memory, Storage, HA, Network, Backup/Restore, System Recovery, AIaaS/IaC/BaaS</li>
+<li><strong>SDS 11 หัวข้อ</strong>: 1 General Product Description · 2 System Requirement · 3 System Specification (Actors, Use Case) · 4 System Analysis and Design (Design Model, Business Object, Database Design Model: Class to Table Mapping, ER, Data Dictionary)</li>
+<li><strong>SDS (ต่อ)</strong>: 5 System Decomposition · 6 Data Store (System Log, Backup Cycle) · 7 Security · 8 Authorization · 9 System Recovery Procedure · 10 Installation and Deployment · 11 Back-out Procedure</li>
+<li><strong>งานส่ง</strong>: SDS ของกลุ่มเป็น Word + PDF เฉพาะหัวข้อที่จำเป็น กำหนด 00:00 ของ 2569-09-04 · งานประจำสัปดาห์ส่งศุกร์ก่อน 13:00 · นำเสนอ 20-25 นาที</li>
+</ul>
+
+<h3 id="ch9-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>ใครดูแลกี่ชั้น (จากทั้งหมด 8 ชั้น) — สไลด์ 26 และ 27</caption>
+<thead><tr><th>รูปแบบ</th><th>สไลด์ 26: เราดูแลเอง</th><th>สไลด์ 27: ลูกค้าดูแล</th></tr></thead>
+<tbody>
+<tr><td>On-Premises / Private Cloud</td><td>8 ชั้น (Data ถึง Data Center)</td><td>8 ชั้น</td></tr>
+<tr><td>Colocation</td><td>7 ชั้น (ผู้ให้บริการจัด Data Center)</td><td>-</td></tr>
+<tr><td>Hosting</td><td>5 ชั้น (ถึง Virtualization)</td><td>-</td></tr>
+<tr><td>IaaS</td><td>4 ชั้น: Data, Application, Databases, OS</td><td>4 ชั้น: Function, Application, Runtime, OS</td></tr>
+<tr><td>PaaS</td><td>2 ชั้น: Data, Application</td><td>2 ชั้น: Function, Application</td></tr>
+<tr><td>FaaS</td><td>-</td><td>1 ชั้น: Function</td></tr>
+<tr><td>SaaS</td><td>1 ชั้น: Data</td><td>0 ชั้น (ผู้ให้บริการดูแลทุกชั้น)</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Load Balancer / Proxy / Gateway / Mesh แยกกันที่ตรงไหน</caption>
+<thead><tr><th>อุปกรณ์</th><th>จำสั้น ๆ</th><th>จุดเน้นตามสไลด์ 16</th></tr></thead>
+<tbody>
+<tr><td>Load Balancer</td><td>กระจายทราฟฟิก</td><td>ไม่ให้เซิร์ฟเวอร์ตัวใดล้น เพิ่ม scalability และ reliability</td></tr>
+<tr><td>Reverse Proxy</td><td>รับแทนเซิร์ฟเวอร์ (ฝั่งเซิร์ฟเวอร์)</td><td>ซ่อนเซิร์ฟเวอร์จากผู้ใช้ เพิ่มความปลอดภัยและประสิทธิภาพ</td></tr>
+<tr><td>Forward Proxy</td><td>รับแทนลูกข่าย (ฝั่งผู้ใช้)</td><td>เป็นทางออกอินเทอร์เน็ต เพิ่ม privacy และ cache เนื้อหาที่เข้าบ่อย</td></tr>
+<tr><td>API Gateway</td><td>ประตูหน้าของ API</td><td>จัดการทราฟฟิก API และบังคับนโยบายความปลอดภัย</td></tr>
+<tr><td>Service Mesh</td><td>ประสานบริการย่อย</td><td>ทำให้ microservices เชื่อถือได้และสังเกตการณ์ได้ (observability)</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch9-trap">จุดที่มักพลาด</h3>
+<ul>
+<li>⚠️ <strong>กำหนดส่ง SDS</strong>: "00:00 ของวันที่ 2569-09-04" (วันศุกร์) คือต้นวัน = สิ้นคืนวันพฤหัสบดีที่ 3 ก.ย. ไม่ใช่สิ้นวันศุกร์ และงานประจำสัปดาห์ปิดวันเดียวกันก่อน 13:00 (ช้ากว่าราว 13 ชั่วโมง) · ผลการหาวันเป็นของบทเรียน ถ้าไม่แน่ใจให้ถามผู้สอน</li>
+<li><strong>SaaS = 1 หรือ 0 ชั้น?</strong> สไลด์ 26 นับ Data เป็นของเรา (1 ชั้น) แต่สไลด์ 27 ไม่มีชั้น Data ลูกค้าดูแล 0 ชั้น · IaaS ก็ 4 ชั้นทั้งคู่แต่ชื่อชั้นต่างกัน (Data/Application/Databases/OS กับ Function/Application/Runtime/OS) ถ้าข้อสอบอ้างสไลด์ ให้ตอบตามสไลด์นั้น</li>
+<li>สลับ <strong>Forward กับ Reverse Proxy</strong> ง่าย — จำที่ว่า proxy ยืนฝั่งใคร: forward ยืนฝั่งผู้ใช้ (ออกอินเทอร์เน็ต) reverse ยืนฝั่งเซิร์ฟเวอร์ (รับคำขอเข้า) · และอย่าสับสน Load Balancer (กระจายโหลด) กับ API Gateway (รวมหน้าที่ auth, rate limit, logging)</li>
+<li>จัด requirement ผิดกลุ่ม: Response time, TPS, Auto Scaling เป็น <strong>NFR (Performance)</strong> ไม่ใช่ FR · AAA คือ Authentication, Authorization, Accounting ในหมวด Security · สไลด์ใช้ชื่อ System/Software Design Specification สลับกัน แต่เป็นเอกสารเดียวกัน (SDS)</li>
+</ul>
+
+<h3 id="ch9-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ลองทำ: สรุปบทที่ 9",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบจองห้องประชุมของมหาวิทยาลัยต้องรองรับผู้ใช้พร้อมกัน 3,000 คน และตอบสนองไม่เกิน 1 วินาที ข้อกำหนดนี้จัดเป็นอะไรตามสไลด์ 5-6",
+      "options": [
+        {
+          "t": "Functional Requirement ในกลุ่มการออกแบบ User Interface เพราะผู้ใช้เห็นเวลาตอบสนองโดยตรง",
+          "why": "ผิด — เวลาตอบสนองและจำนวนผู้ใช้พร้อมกันไม่ใช่สิ่งที่ระบบ 'ทำได้' แต่เป็นความสามารถว่าทำได้ดีแค่ไหน"
+        },
+        {
+          "t": "Non-Functional Requirement ในหมวด Security Requirements เพราะต้องควบคุมการเข้าถึงของผู้ใช้จำนวนมากพร้อมกันและตรวจสิทธิ์ทุกครั้ง",
+          "why": "ผิด — Security หมายถึง Authentication, Authorization, Accounting ไม่ใช่ปริมาณผู้ใช้หรือเวลา"
+        },
+        {
+          "t": "Functional Requirement ในกลุ่มส่วนพัฒนาระบบ เพราะเป็นบริการ Business Logic ของระบบ",
+          "why": "ผิด — ส่วนพัฒนาระบบของ FR เป็นแผนภาพกระบวนการและบริการตรรกะธุรกิจ ไม่ใช่เกณฑ์วัดประสิทธิภาพ"
+        },
+        {
+          "t": "Non-Functional Requirement ในหมวด Performance Requirements (Concurrent Access และ Response Time)",
+          "why": "ถูก — สไลด์ 6 ระบุ Response Time, Concurrent Access, TPS ไว้ในหมวด Performance"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ทีมมี microservices 12 ตัวที่ต่างเขียนระบบจำกัดคำขอและยืนยันตัวตนเอง ซ้ำซ้อนกันมาก ข้อใดเป็นหน้าที่ที่ควรรวมไว้ที่ API Gateway ตามสไลด์ 14 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "SSL termination ที่ถอดรหัส HTTPS ก่อนส่งต่อให้บริการ",
+          "why": "ถูก — เป็นหนึ่งใน 6 ชั้นของ gateway"
+        },
+        {
+          "t": "Class to Table Mapping ที่จับคู่คลาสกับตารางฐานข้อมูล",
+          "why": "ไม่ใช่ — เป็นหัวข้อ 4.4 ของ SDS ด้านการออกแบบฐานข้อมูล ไม่ใช่หน้าที่ของ gateway"
+        },
+        {
+          "t": "Rate limiting ที่จำกัดจำนวนคำขอของแต่ละ client",
+          "why": "ถูก — ชั้น Rate limiting เป็นของ gateway"
+        },
+        {
+          "t": "Report Template ที่กำหนดแม่แบบรายงานของแต่ละหน้า",
+          "why": "ไม่ใช่ — เป็นงานออกแบบ UI ไม่เกี่ยวกับ gateway"
+        }
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "ใน PaaS ตามสไลด์ 26-27 ลูกค้าดูแลเพียง 2 ชั้นจากทั้งหมด 8 ชั้น คือ Data กับ Application (หรือ Function กับ Application ในสไลด์ 27)",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ทั้งสองสไลด์นับ PaaS ที่ 2 ชั้นเหมือนกัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูก — สไลด์ 26 และ 27 ตรงกันว่า PaaS ลูกค้าดูแล 2 ชั้น"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "บริษัทหนึ่งย้ายระบบจาก Traditional On-Premises IT ไปใช้ PaaS ตามตารางสไลด์ 26 ภาระชั้นที่ต้องดูแลเองลดลงกี่ชั้น",
+      "answer": 6,
+      "tol": 0,
+      "unit": "ชั้น",
+      "explain": "On-Premises ดูแลเอง 8 ชั้น ส่วน PaaS ดูแล 2 ชั้น (Data, Application) จึงลดลง 8 − 2 = 6 ชั้น",
+      "wrongHint": "ตอบ 2 คือจำนวนชั้นที่เหลือหลังย้าย ส่วนโจทย์ถามจำนวนที่ลดลง ต้องเอา 8 ลบ"
+    }
+  ]
+}
+</script>
+</div>
+
+
+<hr>
+
+<h2 id="ch10"><span class="num">10.</span> บทที่ 10 — API Design</h2>
+<p><a href="lesson-10.html">→ เปิดบทเรียนเต็มบทที่ 10</a></p>
+<p>แก่นของบทนี้: ออกแบบ <strong>REST API</strong> ให้ถูกหลัก ตั้งแต่ HTTP/HTTPS, JSON/XML, method และ status code, กฎตั้งชื่อ URL ไปจนถึง JWT และ API แบบ async</p>
+
+<h3 id="ch10-key">จำให้ขึ้นใจ</h3>
+<ul>
+<li><strong>HTTP</strong> พอร์ต 80 ไม่ verify server → เสี่ยง Man-In-The-Middle · <strong>HTTPS</strong> พอร์ต 443 ใช้ <strong>TLS</strong> (SSL คือชื่อเก่า) + CA/PKI ยืนยันตัว server และเข้ารหัสข้อมูล</li>
+<li>HTTP/1.1 = หลาย TCP connection (3 ไฟล์ = 3 connection) · HTTP/2 = connection เดียว สอดหลาย stream · HTTP/3 = ขึ้น QUIC/UDP</li>
+<li><strong>ใบรับรอง</strong>: EV (ธนาคาร ตรวจเข้มสุด 7-10 วัน) · OV (ชื่อองค์กร 1-2 วัน) · DV (โดเมนเดียว ออกเป็นนาที) · Wildcard (*.ku.ac.th) · MDC และ UCC (หลายโดเมน UCC เหมือน MDC)</li>
+<li><strong>JSON</strong>: name/value คั่นด้วย : · แต่ละชิ้นคั่นด้วย comma · { } = object · [ ] = array · 6 ชนิด: string, number, object, array, boolean, null</li>
+<li><strong>XML</strong>: element ซ้อนกัน (well-formed ห้ามปิดไขว้) · attribute ชื่อซ้ำไม่ได้ · ลำดับสำคัญ · เก็บเป็นตัวอักษรอย่างเดียว · attribute เหมาะกับค่าเดียว, sub-element เหมาะกับค่าได้หลายค่า · ยังมี mixed content, CDATA, comment, PI, prolog, xml:space, xml:lang</li>
+<li><strong>HTTP methods</strong>: GET อ่าน · POST สร้าง · PUT ทดแทนทั้งก้อน · PATCH แก้บางส่วน · DELETE ลบ · <strong>Status code</strong>: สำเร็จ 200 / 201 (ตั้ง Location header) / 204 (ไม่มี body) · ฝั่ง client 400 / 401 / 403 / 404 / 405 (ตั้ง Allow header) / 409 · ฝั่ง server 500 (ห้ามตั้งใจส่ง)</li>
+<li><strong>URL 8 กฎ</strong>: lowercase · id อยู่ใน path (/contacts/22) · path ลงท้ายด้วยชื่อ resource ไม่มี trailing slash · ซ้อนไม่เกิน 2 ระดับ · คำนามพหูพจน์ · คำประกอบคั่น hyphen · ไม่เปิดเผย implementation (ไม่มี .php) · query ใช้ search/filter</li>
+<li><strong>Versioning</strong>: ห้ามปล่อย API โดยไม่มีเลขเวอร์ชัน (/v1/...) · suffix บอก format (.json / .xml) · non-CRUD action ทำเป็น resource เช่น /users/{ID}/actions/suspend</li>
+<li><strong>Pagination</strong>: limit + offset (record 51-75 → limit=25&amp;offset=50, limit ไม่เกิน 1000) · response แยก metadata (count, offset, limit) ออกจาก results · error response มี status, developerMessage, userMessage, errorCode, moreInfo</li>
+<li><strong>Collection vs item</strong>: POST ที่ collection → 201 · POST ที่ item = error (405 ถ้าไม่รองรับ, 409 ถ้ามีอยู่แล้ว, 404 ถ้าไม่พบ) · PUT/PATCH/DELETE ที่ collection มัก 405 · JAX-RS annotation 6 ตัว: PathParam, QueryParam, FormParam, MatrixParam, HeaderParam, CookieParam</li>
+<li><strong>JWT</strong> = 3 ส่วนคั่นด้วยจุด: Header (alg HS256, typ JWT) . Payload (sub, name, iat) . Signature (HMACSHA256 ด้วย secret) · <strong>Async</strong>: polling / webhook / WebSocket · เครื่องมือ: Swagger, Apicurio, OpenAPI; ทดสอบด้วย cURL, Postman, Fiddler · ใบงาน: API Design Document ≥ 5 Main Resources PDF กำหนด 2569-09-18</li>
+</ul>
+
+<h3 id="ch10-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>Status code ที่ต้องแยกให้ออก (Top 10 ตามสไลด์ 39-41)</caption>
+<thead><tr><th>Code</th><th>ใช้เมื่อ</th><th>ตัวจำ</th></tr></thead>
+<tbody>
+<tr><td>200 OK</td><td>สำเร็จทั่วไป พบบ่อยที่สุด</td><td>ปกติ</td></tr>
+<tr><td>201 Created</td><td>สร้างสำเร็จ (POST/PUT) ตั้ง Location header ชี้ resource ใหม่</td><td>สร้างแล้ว มีลิงก์</td></tr>
+<tr><td>204 No Content</td><td>สำเร็จแต่ไม่มี body มักใช้กับ DELETE และ PUT</td><td>สำเร็จเงียบ ๆ</td></tr>
+<tr><td>400 Bad Request</td><td>request ผิดทั่วไป ทำตามแล้วเกิด invalid state เช่น ข้อมูลขาด</td><td>ข้อมูลผิด</td></tr>
+<tr><td>401 Unauthorized</td><td>authentication token หายหรือไม่ถูกต้อง</td><td>ไม่รู้ว่าคุณคือใคร</td></tr>
+<tr><td>403 Forbidden</td><td>ไม่มีสิทธิ์ทำ operation หรือ resource ใช้ไม่ได้ (เช่น ข้อจำกัดเวลา)</td><td>รู้ว่าคือใคร แต่ไม่มีสิทธิ์</td></tr>
+<tr><td>404 Not Found</td><td>ไม่พบ resource (หรือจงใจปิดบังด้วยเหตุผลด้านความปลอดภัย)</td><td>ไม่เจอ</td></tr>
+<tr><td>405 Method Not Allowed</td><td>URL มีอยู่ แต่ method ใช้ไม่ได้ ต้องตั้ง Allow header</td><td>ท่าผิด</td></tr>
+<tr><td>409 Conflict</td><td>ทำตามแล้ว resource ชนกัน เช่น รายการซ้ำ</td><td>ซ้ำ/ชน</td></tr>
+<tr><td>500 Internal Server Error</td><td>server throw exception ห้ามตั้งใจส่งกลับ</td><td>ฝั่ง server พัง</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Polling vs Webhook vs WebSocket (สไลด์ 75-81)</caption>
+<thead><tr><th>แบบ</th><th>เชื่อมต่อ</th><th>ลักษณะ</th><th>ตัวอย่างในสไลด์</th></tr></thead>
+<tbody>
+<tr><td>Web Service API (polling)</td><td>Private IP → Public IP</td><td>Client to Server — client ถามซ้ำ "Is it done yet?"</td><td>ถามสถานะรายงานผ่าน API Gateway (Multiple Polling Check Status)</td></tr>
+<tr><td>Webhook</td><td>Public IP → Public IP</td><td>Server to Server — push event ผ่าน callback URL</td><td>AWS SNS เรียก webhook ลูกค้า / Payment Service ให้ Stripe call back</td></tr>
+<tr><td>WebSocket</td><td>Private IP → Public IP</td><td>Client to Server — poll และ push ผ่านช่องทางสองทางที่เปิดค้าง</td><td>API Gateway (WebSockets) push report URL กลับ client</td></tr>
+</tbody>
+</table>
+<div class="box extra">
+<p class="box-t"><span class="ico">💡</span> 401 กับ 403 จำง่าย ๆ</p>
+<p>401 = "คุณคือใคร?" (token หาย/ผิด → เรื่อง Authentication) ส่วน 403 = "รู้ว่าคุณคือใคร แต่ไม่มีสิทธิ์" (เรื่อง Authorization) — การจับคู่นี้เป็นการตีความของบทเรียน ไม่ได้อยู่บนสไลด์</p>
+</div>
+
+<h3 id="ch10-trap">จุดที่มักพลาด</h3>
+<ul>
+<li>⚠️ <strong>Spring Boot</strong>: สไลด์ 3 จัดคู่กับ Tomcat เป็น Stateful (Session) แต่สไลด์ 6 บอกว่า Spring Boot เป็น Stateless + Asynchronous (มีแต่ Tomcat ที่ Stateful, Synchronous) · บทเรียนใช้ตารางสไลด์ 6 แต่ถ้าข้อสอบอ้างสไลด์ 3 ให้ตอบตามสไลด์ 3</li>
+<li>⚠️ <strong>Top 10 status code</strong>: สไลด์ 39-41 อธิบาย 200, 201, 204, 400, 401, 403, 404, <strong>405</strong>, 409, 500 แต่ดาวบนตารางสไลด์ 42 ติดที่ <strong>304</strong> Not Modified แทน 405 · ท่องชุดสไลด์ 39-41 เป็นหลัก</li>
+<li>⚠️ <strong>cURL POST</strong>: สไลด์ 69 หัวข้อ "Perform an HTTP POST request" ตามด้วยคำสั่ง <code>curl -X GET</code> (น่าจะพิมพ์ผิด) · ถ้าจะส่ง POST ใช้ <code>-X POST</code> · ตัวเลือกหลัก: -i/-I header, -X method, -d data, -H header, -L redirect, -o/-O เก็บไฟล์, -u user:pass</li>
+<li><strong>JWT payload ไม่ใช่การเข้ารหัสลับ</strong> (แค่ Base64URL อ่านกลับได้) จึงไม่ควรใส่ข้อมูลลับ · สไลด์ 71-73 หัวเขียน Java Web Token แต่เนื้อหาคือ JSON Web Token · ตัวอย่าง URL สไลด์ 54 บรรทัดสุดท้าย /bucket/sample เป็นเอกพจน์ ซึ่งผิดกฎพหูพจน์ น่าจะพิมพ์คลาดเคลื่อน</li>
+</ul>
+
+<h3 id="ch10-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ลองทำ: สรุปบทที่ 10",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมออกแบบ API ร้านหนังสือ ต้องการลบหนังสือเล่มที่ id 42 ข้อใดสอดคล้องกับกฎ REST และกฎตั้งชื่อ URL ของสไลด์ 45-52 มากที่สุด",
+      "options": [
+        {
+          "t": "DELETE /v1/books/42 แล้วตอบ 200 หรือ 204 เมื่อสำเร็จ",
+          "why": "ถูก — ใช้ verb DELETE กับ item, id อยู่ใน path, ชื่อ resource พหูพจน์ lowercase และมี version"
+        },
+        {
+          "t": "GET /v1/deleteBook?id=42 เพราะส่ง id ผ่าน query ได้สะดวก",
+          "why": "ผิด — id ของ item ควรอยู่ใน path (/books/42) และ GET มีไว้อ่านข้อมูล ไม่ใช่ลบ"
+        },
+        {
+          "t": "POST /v1/Books/42/ เพราะ POST ใช้กับทุกการเปลี่ยนแปลงข้อมูลได้",
+          "why": "ผิด — POST ที่ item เป็น error และมี trailing slash กับตัวพิมพ์ใหญ่ซึ่งผิดกฎ"
+        },
+        {
+          "t": "DELETE /v1/book.php?id=42 เพราะบอกชัดว่าเป็นสคริปต์ลบ",
+          "why": "ผิด — ห้ามเปิดเผย implementation เช่น .php และ resource ต้องเป็นพหูพจน์"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ผู้ใช้ล็อกอินสำเร็จแล้ว แต่ไปเรียก API ลบสินค้าของร้านอื่นที่ตัวเองไม่มีสิทธิ์ และ server ไม่ได้ต้องการปิดบังว่ามีสินค้านั้นอยู่ ควรตอบ status code ใด",
+      "options": [
+        {
+          "t": "401 Unauthorized เพราะ authentication token ไม่ถูกต้อง",
+          "why": "ผิด — token ถูกต้องและระบบรู้ตัวผู้ใช้แล้ว ปัญหาอยู่ที่สิทธิ์"
+        },
+        {
+          "t": "403 Forbidden เพราะผู้ใช้ไม่มีสิทธิ์ทำ operation นี้",
+          "why": "ถูก — สไลด์ 40 ระบุว่า 403 ใช้เมื่อผู้ใช้ไม่มีสิทธิ์ทำ operation"
+        },
+        {
+          "t": "409 Conflict เพราะการลบจะชนกับสินค้าของร้านอื่น",
+          "why": "ผิด — 409 ใช้เมื่อ resource ชนกัน เช่น รายการซ้ำหรือลบ root object ที่ไม่รองรับ cascade-delete"
+        },
+        {
+          "t": "500 Internal Server Error เพราะ server ปฏิเสธคำขอ",
+          "why": "ผิด — 500 ใช้กับ exception ฝั่ง server และห้ามตั้งใจส่งกลับ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ใน XML ถ้าข้อมูลหนึ่งอย่าง (เช่น ชื่อของบุคคล) มีได้หลายค่า ควรเก็บเป็น sub-element เพราะ attribute ที่ชื่อเดียวกันใน element เดียวซ้ำไม่ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ 27-28 บอกว่า attribute names must be unique และให้ใช้ attribute เมื่อมีค่าเดียว ใช้ sub-element เมื่อมีได้มากกว่าหนึ่ง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูก — attribute ชื่อซ้ำไม่ได้ ถ้าข้อมูลมีหลายค่าจึงต้องใช้ sub-element ที่ซ้ำได้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ลูกค้าเปิดหน้ารายการนิตยสารทีละ 25 รายการ และต้องการดู record ที่ 76 ถึง 100 ต้องตั้ง offset เท่าไร (limit = 25)",
+      "answer": 75,
+      "tol": 0,
+      "unit": "",
+      "explain": "offset คือจำนวน record ที่ข้ามไป ต้องข้าม 75 รายการแรก (1-75) เพื่อให้เริ่มที่ 76 และ limit=25 ได้ 76-100 เหมือนตัวอย่างสไลด์ 48 ที่ record 51-75 ใช้ offset=50",
+      "wrongHint": "ถ้าตอบ 76 คือเอาเลขเริ่มต้นมาใส่ ต้องใช้จำนวนที่ถูกข้าม ซึ่งน้อยกว่าเลขเริ่มอยู่ 1"
+    }
+  ]
+}
+</script>
+</div>
+
+
+<hr>
+
+<h2 id="ch11"><span class="num">11.</span> บทที่ 11 — Database Design with ER-Diagram</h2>
+<p><a href="lesson-11.html">→ เปิดบทเรียนเต็มบทที่ 11</a></p>
+<p>แก่นของบทนี้: ออกแบบ<strong>ฐานข้อมูลด้วย ER Diagram</strong> (entity, attribute, relationship, cardinality) แล้วแปลงเป็นตาราง/คอลัมน์ และเลือกรูปแบบฐานข้อมูล</p>
+
+<h3 id="ch11-key">จำให้ขึ้นใจ</h3>
+<ul>
+<li><strong>ER model</strong> เป็นฐานของ ERD ซึ่งแสดง conceptual database ในมุมมอง end user ด้วย 3 อย่าง: <strong>Entity, Attribute, Relationship</strong> · Entity = Table (RDBMS) หรือ Collection (Document DB) ไม่ใช่ Row · ชื่อเป็นคำนาม</li>
+<li><strong>Chen</strong>: entity เป็นสี่เหลี่ยม, attribute เป็นวงรีโยงเส้น, relationship เป็นข้าวหลามตัด · <strong>Crow's Foot</strong>: เขียน attribute ไว้ในกรอบส่วนล่างของ entity</li>
+<li><strong>Attribute</strong>: required (not null) / optional (allow null) · user / system information · domain (ชุดค่าที่เป็นไปได้) · simple / composite · single-value / multivalued · <strong>derived</strong> (คำนวณจาก attribute อื่น ไม่จำเป็นต้องเก็บ ใช้ View/Stored Procedure แทน)</li>
+<li><strong>Identifier / PK</strong> ระบุแต่ละรายการไม่ซ้ำ · composite PK ใช้หลาย attribute · ชื่อ attribute ห้ามซ้ำในตารางเดียว และชื่อเดียวกันต้องมีความหมายเดียวกันทั้งฐานข้อมูล</li>
+<li><strong>Multivalued attribute เก็บ 3 แบบ</strong>: Single Column (ค่าหลายตัวในช่องเดียว คั่น delimiter) · Multiple Column (Choice1-5 จำกัดจำนวน) · Multiple Table (1 แถวต่อ 1 ค่า ไม่จำกัด) · ไม่ควร implement ด้วย M:N</li>
+<li><strong>Connectivity</strong> = ประเภท (1:1, 1:M, M:N) · <strong>Cardinality</strong> = (min,max) จำนวนรายการที่ผูกกันได้ · ทั้งสองมาจาก business rules · Crow's Foot: วงกลม = 0, ขีด = 1, ตีนกา = many → (0,N) (1,N) (1,1) (0,1)</li>
+<li><strong>Existence dependence</strong>: entity อยู่ได้ก็ต่อเมื่อมีรายการของ entity อื่น · <strong>Weak relationship</strong> (non-identifying) = FK ไม่อยู่ใน PK ของ child (เส้นประ) · <strong>Strong relationship</strong> (identifying) = FK อยู่ใน PK (เส้นทึบ) · <strong>Weak entity</strong> = existence-dependent + PK บางส่วนหรือทั้งหมดมาจาก parent (เช่น DEPENDENT ของ EMPLOYEE)</li>
+<li><strong>Participation</strong>: optional (allow null) / mandatory (not null) · <strong>Degree</strong>: unary (EMPLOYEE manages EMPLOYEE) / binary (PROFESSOR teaches CLASS) / ternary (DOCTOR-PATIENT-DRUG → ตาราง PRESCRIPTION)</li>
+<li><strong>Recursive</strong>: 1:M ใช้ FK ชี้ตารางตัวเอง (PART_OF_PART, EMP_MANAGER) · M:N ใช้ตารางกลาง (COMPONENT) · 1:1 มี 3 วิธี (คอลัมน์ spouse / ตาราง MARRIED / ตาราง MARRIAGE + MARPART) · <strong>Associative (bridge) entity</strong> มี PK ของแต่ละฝั่ง แตก M:N เป็นสอง 1:M (STUDENT 1:M ENROLL M:1 CLASS)</li>
+<li><strong>พัฒนา ERD 6 ขั้น</strong> (iterative): narrative → business rules → entity และ relationship → ERD แรก → attribute และ PK → ทบทวนแก้ไข · Tiny College = 9 segment, 12 relationships (9 แบบ 1:M, 2 แบบ 1:1, 1 แบบ M:N) · UML class diagram ใช้ multiplicity min..max · นักออกแบบต้องประนีประนอมระหว่างมาตรฐาน ความเร็ว และความต้องการข้อมูล</li>
+<li><strong>Table/Column</strong>: application field (required/optional) กับ system field (data/status/process tracking) · ชื่อคอลัมน์ลงท้าย User, Time, Date, Type, Flag, Status, Version, ID, Code · เอกสารใน RDBMS ทำแบบ Master/Detail 2 tier หรือ Master/Main-Item/Sub-Item 3 tier</li>
+<li><strong>Database model</strong>: Centralized (single point of failure) · Replicated (สำเนาหลายที่) · Distributed (หลาย server เชื่อมกัน ดูแลและขยายง่ายสุด) · Decentralized (ใช้ Block chain Protocol fault tolerance สูงมาก)</li>
+<li><strong>ชนิดฐานข้อมูล</strong>: RDBMS, ORDBMS, OODBMS, NoSQL 4 แบบ (Document, Graph, Key-Value, Wide-column) · ใบงาน: ER-Diagram + Data Dictionary PDF กำหนด 00:00 ของ 2569-10-25</li>
+</ul>
+
+<h3 id="ch11-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>สัญลักษณ์ Crow's Foot และวิธีอ่าน (min,max)</caption>
+<thead><tr><th>ปลายเส้น</th><th>อ่านเป็น</th><th>ความหมาย</th><th>ตัวอย่างการอ่าน</th></tr></thead>
+<tbody>
+<tr><td>ตีนกา + วงกลม</td><td>(0,N)</td><td>ศูนย์หรือหลาย — ฝั่ง many เป็น optional</td><td>อาจารย์ 1 คนยังไม่ได้สอนวิชาใดก็ได้ หรือสอนหลายคลาส</td></tr>
+<tr><td>ตีนกา + ขีด</td><td>(1,N)</td><td>หนึ่งหรือหลาย — ฝั่ง many เป็น mandatory</td><td>แผนกต้องมีอาจารย์อย่างน้อย 1 คน</td></tr>
+<tr><td>ขีดคู่</td><td>(1,1)</td><td>หนึ่งเดียวเท่านั้น — mandatory</td><td>คลาสมีอาจารย์ผู้สอนได้ 1 คนพอดี</td></tr>
+<tr><td>ขีด + วงกลม</td><td>(0,1)</td><td>ศูนย์หรือหนึ่ง — optional</td><td>คณะอาจยังไม่มีคณบดี</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Weak vs Strong relationship</caption>
+<thead><tr><th></th><th>Weak (non-identifying)</th><th>Strong (identifying)</th></tr></thead>
+<tbody>
+<tr><td>เงื่อนไข</td><td>PK ของ parent ไม่อยู่ใน PK ของ child (FK not in PK)</td><td>PK ของ parent อยู่ใน PK ของ child (FK in PK)</td></tr>
+<tr><td>เส้นในแผนภาพ</td><td>เส้นประ</td><td>เส้นทึบ</td></tr>
+<tr><td>ตัวอย่าง</td><td>CLASS มี PK = CLASS_CODE, CRS_CODE เป็น FK ธรรมดา (Ch04_TinyCollege)</td><td>CLASS มี PK คู่ = CRS_CODE + CLASS_SECTION (Ch04_TinyCollege_Alt)</td></tr>
+<tr><td>weak entity?</td><td>ไม่จำเป็น</td><td>weak entity ต้องมี PK มาจาก parent บางส่วนหรือทั้งหมด (เช่น DEPENDENT: EMP_NUM + DEP_NUM)</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch11-trap">จุดที่มักพลาด</h3>
+<ul>
+<li>⚠️ <strong>ป้าย A/B สลับ</strong>: สไลด์ 21 และ 24 เรียก Table A = เอนทิตีหลัก (parent), Table B = เอนทิตีที่สนใจ แต่รูปสไลด์ 22-23 ติดป้าย A ที่ CLASS (ลูก) และ B ที่ COURSE (แม่) · อย่าท่องตามป้าย ให้ใช้กฎที่ไม่ขึ้นกับป้าย: <strong>PK ของ parent อยู่ใน PK ของ child ไหม</strong> — ไม่อยู่ = weak, อยู่ = strong</li>
+<li><strong>(min,max) เขียนคนละด้านใน Chen กับ Crow's Foot</strong>: Crow's Foot เขียนข้าง entity ที่ถูกนับ (ตัวเลขข้าง entity ใด = จำนวนรายการของ entity นั้นต่อหนึ่งรายการของฝั่งตรงข้าม) ส่วน Chen ในสไลด์ 25 เขียนข้าง entity ที่กำลังนับการมีส่วนร่วมของตัวเอง · ทั้งสองภาพหมายถึงสิ่งเดียวกัน อ่านเป็นประโยคเสมอว่า "1 ... มี ... ได้กี่ตัว"</li>
+<li><strong>M:N</strong>: สไลด์ 13 บอกไม่ควรใช้ แต่สไลด์ 56 บอกใช้ได้ระดับ conceptual — ไม่ขัดกัน ตอนวาดเชิงแนวคิดเขียน M:N ได้ แต่ตอน implement ต้องแตกด้วย associative entity · และอย่าเข้าใจว่า Entity = Row (Entity = Table/Collection) หรือ derived attribute ต้องเก็บเสมอ (เก็บหรือไม่เก็บเป็น trade-off ตาม Table 4.2)</li>
+<li>สไลด์ 75 จัดกลุ่มผลิตภัณฑ์ NoSQL ป้ายหัวข้อสองช่องล่างวางสลับกับโลโก้ (ความรู้นอกสไลด์: ตามที่ทั่วไป redis/DynamoDB เป็น key-value, Cassandra/HBase เป็น wide-column) — อย่าท่องการจัดกลุ่มจากสไลด์ไปตอบข้อสอบโดยไม่เช็ก · กำหนดส่งใบงาน 00:00 ของ 2569-10-25 (วันอาทิตย์) = ต้นวัน ส่งภายในคืนวันเสาร์ที่ 24 ให้ปลอดภัย</li>
+</ul>
+
+<h3 id="ch11-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ลองทำ: สรุปบทที่ 11",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ร้านขายของออนไลน์มีกฎว่า ลูกค้า 1 คนมีออเดอร์ได้หลายใบ ลูกค้าบางคนสมัครแล้วยังไม่เคยสั่ง และออเดอร์ 1 ใบเป็นของลูกค้าคนเดียวเท่านั้น ตามกฎสไลด์ 19 ตัวเลข (min,max) ที่เขียนข้าง ORDER ควรเป็นอะไร",
+      "options": [
+        {
+          "t": "(0,N) เพราะลูกค้า 1 คนมีออเดอร์ได้ตั้งแต่ศูนย์ถึงหลายใบ",
+          "why": "ถูก — ตัวเลขข้าง ORDER คือจำนวน ORDER ต่อ CUSTOMER 1 คน ซึ่งอาจเป็น 0 ถึงหลายใบ"
+        },
+        {
+          "t": "(1,1) เพราะลูกค้า 1 คนต้องมีออเดอร์พอดีหนึ่งใบเท่านั้นไม่ขาดไม่เกิน",
+          "why": "ผิด — ลูกค้ามีได้หลายใบและบางคนยังไม่มีเลย (1,1) ที่เหมาะอยู่ข้าง CUSTOMER ต่อ ORDER 1 ใบ"
+        },
+        {
+          "t": "(1,N) เพราะลูกค้าทุกคนต้องมีออเดอร์อย่างน้อยหนึ่งใบ",
+          "why": "ผิด — โจทย์บอกว่ามีลูกค้าที่สมัครแล้วยังไม่เคยสั่ง จึงเป็น optional (0)"
+        },
+        {
+          "t": "(0,1) เพราะลูกค้ามีออเดอร์ได้ศูนย์หรือหนึ่งใบเท่านั้น",
+          "why": "ผิด — โจทย์บอกว่ามีได้หลายใบ ขั้นสูงต้องเป็น N"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "โรงเรียนสอนพิเศษมี STUDENT และ COURSE โดยนักเรียนหนึ่งคนลงได้หลายวิชา และหนึ่งวิชามีนักเรียนหลายคน ต้องการเก็บเกรดของนักเรียนแต่ละคนในแต่ละวิชาด้วย ควรออกแบบตารางตามสไลด์ 37-39 อย่างไร",
+      "options": [
+        {
+          "t": "ใส่ attribute เกรดไว้ในตาราง STUDENT เพราะเป็นข้อมูลของนักเรียน",
+          "why": "ผิด — นักเรียนหนึ่งคนมีหลายวิชา เกรดจึงเป็นของคู่ นักเรียนกับวิชา ไม่ใช่ของนักเรียนอย่างเดียว"
+        },
+        {
+          "t": "ใส่รหัสนักเรียนหลายตัวคั่นด้วยจุลภาคไว้ในตาราง COURSE ช่องเดียว",
+          "why": "ผิด — เป็นวิธี Single Column ที่ค้นหายากและเก็บเกรดต่อคนไม่ได้"
+        },
+        {
+          "t": "สร้าง associative entity เช่น ENROLL ที่มี PK รวมสองฝั่ง และเก็บเกรดไว้ในตารางนั้น",
+          "why": "ถูก — แตก M:N เป็นสอง 1:M และใส่ attribute ของความสัมพันธ์ในตารางกลาง เหมือน ENROLL_GRADE ของสไลด์ 38"
+        },
+        {
+          "t": "ปล่อยให้ STUDENT กับ COURSE เป็น M:N ตรง ๆ ในตารางจริง แล้วเก็บเกรดเป็นช่องหนึ่งของความสัมพันธ์นั้น",
+          "why": "ผิด — M:N ใช้ได้ระดับ conceptual เท่านั้น ตอน implement ต้องแตกด้วยตารางกลาง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "attribute อายุของพนักงานที่คำนวณได้จากวันเกิดเป็น derived attribute ซึ่งต้องเก็บเป็นคอลัมน์ในตารางเสมอ ห้ามคำนวณตอนดึงข้อมูล",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูก — สไลด์ 13 บอกว่า derived attribute ไม่จำเป็นต้องเก็บ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — เก็บหรือไม่เก็บเป็น trade-off (Table 4.2) และ RDBMS เก็บสูตรไว้ใน View หรือ Stored Procedure ได้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นชื่อคอลัมน์ที่ลงท้ายด้วยคำมาตรฐานตามสไลด์ 61 (User, Time, Date, Type, Flag, Status, Version, ID, Code) เลือกได้มากกว่า 1 ข้อ",
+      "options": [
+        {
+          "t": "ModifyUser",
+          "why": "ถูก — ลงท้ายด้วย User บอกว่าเป็นผู้แก้ไขล่าสุด"
+        },
+        {
+          "t": "PhoneNumberFull",
+          "why": "ไม่ใช่ — ไม่ลงท้ายด้วยคำมาตรฐานใด ๆ ในรายการ"
+        },
+        {
+          "t": "DeletedTime",
+          "why": "ถูก — ลงท้ายด้วย Time บอกว่าเป็นเวลาที่ถูกลบ"
+        },
+        {
+          "t": "CustomerNameText",
+          "why": "ไม่ใช่ — Text ไม่อยู่ในรายการคำลงท้ายมาตรฐานของสไลด์"
+        },
+        {
+          "t": "DataStatus",
+          "why": "ถูก — ลงท้ายด้วย Status บอกสถานะของข้อมูล"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+
+<hr>
+
+<h2 id="ch12"><span class="num">12.</span> บทที่ 12 — Software Testing</h2>
+<p><a href="lesson-12.html">→ เปิดบทเรียนเต็มบทที่ 12</a></p>
+<p>แก่นของบทนี้: <strong>ทดสอบเพื่อหาข้อผิดพลาด</strong> ไล่ระดับ Unit → Integration → Validation → Acceptance แยก verification กับ validation และวางแผน/ประมาณเวลาทดสอบ</p>
+
+<h3 id="ch12-key">จำให้ขึ้นใจ</h3>
+<ul>
+<li><strong>Myers</strong>: ทดสอบ = ใช้โปรแกรมเพื่อ<em>ค้นหาข้อผิดพลาด</em> · แยก Development ออกจาก Testing (dev ไม่ควรทดสอบโค้ดตัวเอง) · เริ่มทดสอบตั้งแต่ระยะแรก · <strong>Dijkstra</strong>: แสดงได้ว่ามี bug แต่พิสูจน์ไม่ได้ว่าไม่มี</li>
+<li><strong>Test case ที่ดี</strong> = จับ bug ที่ยังไม่พบได้เก่ง (ทดสอบให้ผิด) · ทุก test case ต้องมี <strong>expected result</strong> · เลี่ยง Ad Hoc · เขียน scenario ทั้ง correct และ incorrect condition · พบ bug เยอะ → น่าจะยังมี bug ซ่อนเพิ่ม · ออกแบบให้ testable แต่ห้ามดัดแปลงโปรแกรมให้ทดสอบง่าย</li>
+<li><strong>ระดับทดสอบ</strong>: Unit → Integration → Validation (Regression, Alpha, Beta อยู่ใต้ Validation) → Acceptance · Unit test ตรวจ 6 อย่าง: algorithms/logic, data structures, interfaces, independent paths, boundary conditions, error handling</li>
+<li><strong>Regression</strong>: หลังแก้ bug เลือก test case เดิมที่ครอบคลุมส่วนที่แก้และส่วนที่ได้รับผลกระทบ (สร้างใหม่เมื่อจำเป็น) แล้วรันซ้ำ</li>
+<li><strong>Integration ที่ Unit ตรวจไม่เจอ</strong>: ปัญหาจากการเชื่อมโยง, Response Time ในระบบเวลาจริง, Resource Contention</li>
+<li><strong>Top-Down</strong>: เริ่มจากโมดูลควบคุมหลัก (Driver) ใช้ <strong>Stub</strong> แทนโมดูลล่างที่ยังไม่เสร็จ แทน Stub ด้วยของจริงทีละตัว + regression ซ้ำ · ปัญหา: low-level calculation, blind integration, ทดสอบล่าช้า, เสียเวลาทำ Stub · <strong>Bottom-Up</strong>: เริ่มจากโมดูลล่างสุดเป็นกลุ่ม/build ไล่ขึ้นบน ปัญหา: ไม่มีระบบจนกว่าจะรวมครบ, time/resource contention เจอตอนท้าย</li>
+<li><strong>Verification</strong> = อ้างอิง Requirement/Specification/Design ทำซ้ำตลอดการออกแบบ · <strong>Validation</strong> = อ้างอิง Business Need/User Expectation ทำหลัง verification ในสภาพใช้งานจริง (หรือจำลอง) · V-Model: ซ้ายคือเอกสาร/การออกแบบ ขวาคือการทดสอบระดับเดียวกัน</li>
+<li><strong>Alpha/Beta</strong>: ให้ลูกค้าหรือผู้ใช้กลุ่มย่อยทดสอบ ต้องกำหนด Test Scenarios และชี้แจงว่าใครรับผิดชอบแก้บั๊ก · <strong>Acceptance</strong>: ลูกค้าร่วมทดสอบ test case พัฒนาร่วมกับลูกค้า</li>
+<li><strong>Test methods</strong>: White Box (เห็นขั้นตอน), Black Box (ไม่เห็น), Top-Down/Bottom-Up (incremental integration), ALAC = Acting-Like-A-Customer (เล่นบทผู้ใช้) · <strong>Test types 11 แบบ</strong>: Functional, Algorithmic, Positive, Negative, Usability, Boundary, Startup/Shutdown, Platform, Load/Stress, Scalability, Security</li>
+<li><strong>Formal validation</strong>: informal (ทดสอบ/debug ช่วงต้น) → readiness review (แก้ได้เฉพาะ bug ห้ามเพิ่มฟีเจอร์หรือการทดสอบใหม่) → Entrance Criteria 12 ข้อ → Formal Validation → Exit Criteria</li>
+<li><strong>Formal Validation</strong>: รันซ้ำและบันทึก, เปิด <strong>SPR</strong> ทุกครั้งที่ล้มเหลว, สถานะ open/fixed/verified/deferred/not a bug · <strong>Exit Criteria</strong> (script รันครบ, SPR แก้อย่างน่าพอใจและทุกฝ่ายยอมรับ, ทดสอบการเปลี่ยนแปลงใหม่, ปรับเอกสาร, รายงานผลอนุมัติ)</li>
+<li><strong>Test Plan</strong> ตอบ 3 คำถาม (กี่การทดสอบ, พัฒนานานเท่าไร, รันนานเท่าไร) · test case ขึ้นกับ SRS + ALAC + coverage + reliability · พิจารณา test complexity, platform, automated/manual · มาตรฐาน IEEE 1012-1998 · Test Report มี script ที่ลงนาม, SPR, SPR ที่ยังเปิด, SPR ต่อ baseline, regression ทุก baseline</li>
+<li><strong>ประมาณเวลา</strong> (A = 165 cases): พัฒนา A × 3.5 = <strong>577.5</strong> คน-ชม. · รัน C = A × 1.5 = <strong>247.5</strong> · regression D = C × 50% = <strong>123.75</strong> · รวม E = C + D = <strong>371.25</strong> คน-ชม.</li>
+</ul>
+
+<h3 id="ch12-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>Verification vs Validation</caption>
+<thead><tr><th></th><th>Verification</th><th>Validation</th></tr></thead>
+<tbody>
+<tr><td>คำถามที่ตอบ</td><td>สร้างถูกตามสเปกไหม</td><td>สเปกนั้นตอบโจทย์ผู้ใช้จริงไหม</td></tr>
+<tr><td>เทียบกับ</td><td>Requirement, Specification, Design</td><td>Business Need, User Expectation</td></tr>
+<tr><td>ทำเมื่อไร</td><td>ซ้ำ ๆ ตลอดกระบวนการออกแบบ</td><td>หลัง verification สำเร็จ ในสภาพใช้งานจริงหรือจำลอง</td></tr>
+<tr><td>วิธี</td><td>ตรวจสอบ สาธิต ทดสอบทางกายภาพ จำลอง</td><td>ผู้ใช้ใช้ระบบโดยตรง ตรวจ Functional Specification ใน SRS</td></tr>
+</tbody>
+</table>
+<table>
+<caption>Top-Down vs Bottom-Up Integration</caption>
+<thead><tr><th>ประเด็น</th><th>Top-Down</th><th>Bottom-Up</th></tr></thead>
+<tbody>
+<tr><td>จุดเริ่ม</td><td>โมดูลควบคุมหลัก (Main Control = Driver)</td><td>โมดูลล่างสุด รวมเป็นกลุ่ม/Build</td></tr>
+<tr><td>ตัวช่วยชั่วคราว</td><td>Stub แทนโมดูลล่างที่ยังไม่เสร็จ</td><td>Driver ตามสไลด์ 11 และรูป (สไลด์ 15 เรียกว่า Stub)</td></tr>
+<tr><td>เปลี่ยนเป็นของจริง</td><td>แทน Stub ด้วยโมดูลจริงทีละตัว</td><td>ถอดตัวช่วยออก รวมโมดูลจริงเลื่อนขึ้นบน</td></tr>
+<tr><td>ปัญหาหลัก</td><td>Low-level calculation, Blind Integration, ทดสอบล่าช้า, Stub เสียเวลา</td><td>ไม่มีระบบจนกว่าจะรวมครบ, time/resource contention พบตอนท้าย</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch12-trap">จุดที่มักพลาด</h3>
+<ul>
+<li>⚠️ <strong>Stub กับ Driver ในสไลด์ 15</strong>: สไลด์ 11 นิยาม Driver = โมดูลควบคุมหลักที่เรียกโมดูลที่ถูกทดสอบ, Stub = โมดูลจำลองแทนโมดูลล่าง แต่สไลด์ 15 (Bottom-Up) เขียนว่า "ไดรเวอร์ (… ตัวแทนโมดูล (Stub))" และ "Stub จะถูกลบออก" ขณะที่ภาพมีแต่กล่อง Driver · อ่านได้ 2 แบบ ถ้าข้อสอบถาม ให้ตอบพร้อมอธิบายบทบาท (ตัวช่วยชั่วคราวที่ใช้เรียกกลุ่มโมดูลจากฝั่งบน)</li>
+<li>สไลด์ 3 ให้ "ทดสอบให้ผิด" ส่วนสไลด์ 4 ให้เขียนทั้งถูกและผิด — ไม่ขัดกัน: ข้อแรกพูดถึงลักษณะ test case ที่<em>จับ bug เก่ง</em> ข้อหลังพูดถึงความครอบคลุมของ scenario · Regression ในสไลด์ 7 มีขั้นสร้างใหม่ถ้าจำเป็น ส่วนสไลด์ 19 เน้นเลือกทำซ้ำของเดิม — อ่านรวมกัน งานหลักคือรันของเดิมซ้ำ</li>
+<li>ค่า B ของสูตรเป็น <strong>คนละค่า</strong>: พัฒนา test = 3.5 คน-ชม./case (สไลด์ 41) แต่รัน test = 1.5 คน-ชม./case (สไลด์ 42) · 165 cases ไม่ใช่ผลบวกของ 4 แถวที่โชว์ (3+2+4+5) เพราะมีแถว "..." ที่ซ่อนอยู่ · E = C + D ไม่ใช่ D อย่างเดียว</li>
+<li>สไลด์ไม่ได้บอกว่า Alpha ต่างจาก Beta อย่างไร (บอกแค่การเตรียมผู้ทดสอบ) จึงอย่าเดานิยามเพิ่ม · ชื่อระดับใน V-Model สามภาพไม่ตรงกันทั้งหมด (เช่น Integration Testing กับ Component Testing) ให้จับคู่ตามระดับเดียวกัน · Verification ทำเมื่อไร vs Validation: validation มาหลัง verification</li>
+</ul>
+
+<h3 id="ch12-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ลองทำ: สรุปบทที่ 12",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมทดสอบแต่ละโมดูลของระบบจองตั๋วผ่าน unit test ครบทุกข้อ แต่พอรวมระบบ กลับตอบช้ามากช่วงคนใช้พร้อมกันเพราะแย่งทรัพยากรกัน ทำไม unit test จึงไม่เจอปัญหานี้",
+      "options": [
+        {
+          "t": "เพราะ unit test ตรวจแค่ boundary conditions จึงมองไม่เห็นข้อผิดพลาดอื่นทั้งหมด",
+          "why": "ผิด — unit test ตรวจ 6 อย่างรวมถึง boundary แต่ความล้มเหลวนี้ไม่เกิดในโมดูลเดียว"
+        },
+        {
+          "t": "เพราะ unit test ไม่ตรวจ response time และ resource contention ซึ่งเกิดเมื่อโมดูลทำงานร่วมกัน",
+          "why": "ถูก — สไลด์ 10 ระบุว่า unit test ตรวจไม่พบปัญหาจากการเชื่อมโยง, response time ในระบบเวลาจริง และ resource contention"
+        },
+        {
+          "t": "เพราะผู้ทดสอบเป็นนักพัฒนาโมดูลเดียวกัน จึงสมมติว่าเวลาตอบสนองผ่านแล้ว",
+          "why": "ผิด — ปัญหาที่ยกมาไม่ใช่เรื่องใครทดสอบ แต่เป็นขอบเขตที่ unit test มองไม่ถึง"
+        },
+        {
+          "t": "เพราะ unit test ต้องรันใน Production เท่านั้นจึงจะเห็นเวลาตอบสนองจริง",
+          "why": "ผิด — unit test ไม่ได้จำกัดสภาพแวดล้อมแบบนั้น ประเด็นคือมองแต่ละโมดูลแยกกัน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการทดสอบหน้า checkout (โมดูลระดับบน) แต่โมดูลชำระเงิน (ระดับล่าง) ยังเขียนไม่เสร็จ ตามนิยามสไลด์ 11 ควรใช้อะไรแทนโมดูลชำระเงิน และเป็นการรวมระบบแบบใด",
+      "options": [
+        {
+          "t": "Driver แทนโมดูลชำระเงิน ในการรวมระบบแบบ Bottom-Up ที่เริ่มจากโมดูลล่างขึ้นบน",
+          "why": "ผิด — Driver คือโมดูลควบคุมที่เรียกโมดูลที่ถูกทดสอบ ไม่ใช่ของที่แทนโมดูลล่าง"
+        },
+        {
+          "t": "Stub แทนโมดูลชำระเงิน ในการรวมระบบแบบ Bottom-Up",
+          "why": "ผิด — การเริ่มจากหน้า checkout ลงไปคือ Top-Down ไม่ใช่ Bottom-Up"
+        },
+        {
+          "t": "Driver แทนโมดูลชำระเงิน ในการรวมระบบแบบ Top-Down",
+          "why": "ผิด — ในแบบ Top-Down โมดูลควบคุมหลักเป็น Driver ส่วนของที่แทนโมดูลล่างคือ Stub"
+        },
+        {
+          "t": "Stub แทนโมดูลชำระเงิน ในการรวมระบบแบบ Top-Down",
+          "why": "ถูก — Stub เป็นโมดูลจำลองแทนโมดูลระดับล่างที่ยังพัฒนาไม่เสร็จ และเริ่มจากบนลงล่างคือ Top-Down"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ในช่วง Validation Readiness Review ทีมเพิ่มฟีเจอร์เล็ก ๆ ได้ ถ้าไม่เพิ่ม test case ใหม่",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูก — สไลด์ 26 ห้ามเพิ่มคุณสมบัติใหม่ในช่วงนี้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — แก้ได้เฉพาะจุดบกพร่องที่พบระหว่างทดสอบ ห้ามเพิ่มฟีเจอร์ และชุดทดสอบเดิมถูกใช้ซ้ำโดยไม่เพิ่มการทดสอบใหม่"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "โครงการหนึ่งประมาณว่าต้องมี 200 test cases ใช้ค่า B = 1.5 คน-ชั่วโมงต่อ case สำหรับการรัน และเผื่อ regression test 50% ของเวลารัน เวลารันทดสอบทั้งหมดรวม regression (E) เป็นกี่คน-ชั่วโมง",
+      "answer": 450,
+      "tol": 0,
+      "unit": "คน-ชั่วโมง",
+      "explain": "C = 200 × 1.5 = 300, D = C × 50% = 150, E = C + D = 450 คน-ชั่วโมง",
+      "wrongHint": "ถ้าตอบ 300 คือลืมบวกเวลา regression ส่วน 150 คือเอาแค่ D มาตอบ ต้องรวม C + D"
+    }
+  ]
+}
+</script>
+</div>
+
+
+<hr>
+
+<h2 id="ch13"><span class="num">13.</span> บทที่ 13 — ธรรมชาติของซอฟต์แวร์ วิศวกรรมซอฟต์แวร์ และกระบวนการพื้นฐาน</h2>
+<p><a href="lesson-13.html">→ เปิดบทเรียนเต็มบทที่ 13</a></p>
+<p>บทนี้รวมสไลด์ 3 ไฟล์ของสัปดาห์ที่ 13 เป็น 3 ส่วน: 13-00 ธรรมชาติของซอฟต์แวร์ → 13-01 วิศวกรรมซอฟต์แวร์ → 13-02 กระบวนการพัฒนาระบบ 10 ขั้น</p>
+
+<h3 id="ch13-key">จำให้ขึ้นใจ</h3>
+<ul>
+<li><strong>Software = instructions + data structures + documentation</strong> (สไลด์ 2) · ถูกออกแบบตามหลักวิศวกรรม ไม่ wear out แต่ส่วนมาก custom-built แบบ make to order</li>
+<li>กราฟ <strong>Wear vs Deterioration</strong>: failure rate ของเส้นจริงลดแล้วไต่ขึ้น และมี spike หลังแต่ละ change จาก side effects → ซอฟต์แวร์ไม่ "สึก" แต่เสื่อมคุณภาพตามการเปลี่ยนแปลง · ประเภทซอฟต์แวร์ 10 กลุ่ม (System, Application, Business Service, Engineering/Scientific, Embedded, Industry, Packaged, Web/Mobile, Game, AI)</li>
+<li><strong>Legacy ต้องเปลี่ยนเพราะ 4 เหตุ</strong>: Adapted (ปรับตามสภาพแวดล้อมและเทคโนโลยีใหม่) · Enhanced (ตามความต้องการธุรกิจใหม่) · Extended (ทำงานร่วมกับระบบ/ฐานข้อมูลอื่น) · Re-Architected (ออกแบบใหม่ให้เข้ากับสภาพแวดล้อมใหม่)</li>
+<li><strong>Web App</strong>: Modern, Augmented, Standalone, Semantic Web, Aesthetic · ลักษณะ: Data driven, Content sensitive, Continuous evolution, Immediacy, Security, Aesthetics</li>
+<li><strong>Mobile</strong>: platform มือถือ, รู้ device และ location, ประมวลผลในเครื่อง, Mobile Web App, Near Field (BLE/NFC/WiFi) · <strong>Cloud</strong>: 3 ชั้น Application/Platform/Infrastructure · <strong>Software Product</strong>: แบ่งปัน features, สถาปัตยกรรม, assets ข้ามผลิตภัณฑ์</li>
+<li><strong>นิยาม SE</strong>: ทั่วไป = ใช้หลักวิศวกรรมเพื่อซอฟต์แวร์ที่ประหยัด เชื่อถือได้ ทำงานมีประสิทธิภาพ · IEEE = แนวทาง <strong>systematic, disciplined, quantifiable</strong> ในการพัฒนา ดำเนินงาน และบำรุงรักษา · Realities 4 ข้อ: เข้าใจปัญหา, ออกแบบ, คุณภาพ, maintainable</li>
+<li><strong>Layered Technology 4 ชั้น</strong> (ล่างขึ้นบน): Quality focus → Process Model → Methods → Tools</li>
+<li><strong>Framework activities 6</strong>: Communication, Planning, Modeling (requirement, analysis, design), Construction (code, test), Deployment, Maintenance · <strong>Other activities 8</strong>: Project Management, Risk, SQA, Technical Reviews, Measurement, SCM, Reusability, Work Product Preparation</li>
+<li><strong>ปรับ process ได้ 9 มิติ</strong> (flow, degree of actions, degree of work products, QA, tracking, process description, stakeholders involved, autonomy, role และ responsibility) · <strong>Essence of Practice 4 ขั้น</strong>: Understand the problem → Plan a solution → Carry out the plan → Examine the result</li>
+<li><strong>7 General Principles</strong>: The Reason It All Exists · Keep It Basic and Simple · Maintain the Vision · What You Produce, Others Will Consume · Be Open to the Future · Plan Ahead for Reuse · Think! · Myths ทำให้ตัดสินใจพลาด → insist on reality · โปรเจกต์เกิดจาก business need 4 แบบ: แก้ defect, ปรับ legacy, ขยายฟังก์ชัน, สร้างผลิตภัณฑ์ใหม่</li>
+<li><strong>กระบวนการพัฒนา 10 ขั้น</strong>: เป้าหมายและขอบเขต → วิเคราะห์ความต้องการ → วิเคราะห์ออกแบบ → พัฒนา → ออกแบบการทดสอบ → ติดตั้งและทดสอบ → เปิดให้บริการ → บริหารจัดการและติดตาม → รวบรวมความต้องการเพิ่ม → พัฒนาปรับปรุงรอบใหม่ (<strong>Revision ใหม่ทุก 6 เดือน</strong>)</li>
+<li><strong>ขั้น 1</strong>: Goal, Objective, Function/Feature ด้วย <strong>Value Proposition Canvas</strong> (Pains, Gains, Customer Jobs → Pain Relievers, Gain Creators) · ขอบเขตของแต่ละ <strong>MVP</strong> (Minimum Viable Product) ด้วย User Story Map และ User Journey Map</li>
+<li><strong>ขั้น 2-4</strong>: Use Case, Activity Diagram/BPMN, Mockup (Figma), Functional Requirement Specification (check list) และ Non-Functional Requirement (เช่น รองรับ 2,000 คนพร้อมกัน เก็บย้อนหลัง 3 ปี ตอบสนองไม่เกิน 1 วินาที) → SRS · ออกแบบ architecture, ER, API, UI, BP → SDS · Tech Stack (ภาษา, framework, platform, เครื่องมือ, ที่เก็บ source code รองรับ CI/CD)</li>
+</ul>
+
+<h3 id="ch13-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>10 ขั้นของกระบวนการพัฒนา — เอกสารและเครื่องมือหลักแต่ละขั้น (13-02)</caption>
+<thead><tr><th>ขั้น</th><th>เครื่องมือ/แนวทาง</th><th>เอกสาร/ผลลัพธ์</th></tr></thead>
+<tbody>
+<tr><td>1 เป้าหมาย ขอบเขต</td><td>Value Proposition Canvas, User Story Map, User Journey Map</td><td>Scope of Work, ขอบเขต MVP/Release</td></tr>
+<tr><td>2 วิเคราะห์ความต้องการ</td><td>Use Case, Activity Diagram/BPMN, Figma, Word check list</td><td>Functional + Non-Functional Requirement, SRS</td></tr>
+<tr><td>3 วิเคราะห์ออกแบบ</td><td>ER (PowerDesigner, Visual Paradigm), API (Postman, Apicurio, Swagger), UI (Figma), BP (Bizagi)</td><td>System Design Specification (SDS)</td></tr>
+<tr><td>4 พัฒนา</td><td>Tech Stack: ภาษา, framework, Github/AWS, CI/CD</td><td>ข้อกำหนดและแนวทางพัฒนา, ที่เก็บ source code</td></tr>
+<tr><td>5-6 ออกแบบและทดสอบ</td><td>รองรับ CI/CD</td><td>System Test Specification, System Test Result Report</td></tr>
+<tr><td>7 ติดตั้งเปิดบริการ</td><td>-</td><td>System Installation Specification, Installation Result and Service Test Result Report</td></tr>
+<tr><td>8-10 ติดตามและปรับปรุง</td><td>Revision ใหม่ทุก 6 เดือน</td><td>ข้อกำหนดความต้องการสำหรับ Version ถัดไป</td></tr>
+</tbody>
+</table>
+<table>
+<caption>ใครดูแลชั้นไหน — สไลด์ 12 เทียบสไลด์ 13 (บท 13-00)</caption>
+<thead><tr><th>รูปแบบ</th><th>สไลด์ 12 (8 ชั้น)</th><th>สไลด์ 13 (9 ชั้นซอฟต์แวร์)</th></tr></thead>
+<tbody>
+<tr><td>IaaS</td><td>ผู้ให้บริการจัดตั้งแต่ Virtualization ลงไป</td><td>คุณจัดการ Applications, Data, Runtime, Middleware, O/S</td></tr>
+<tr><td>PaaS</td><td>ผู้ให้บริการจัดตั้งแต่ Databases ลงไป เหลือ Data และ Application</td><td>ไม่มีคอลัมน์ PaaS (ป้าย FaaS ซ้ำสองคอลัมน์)</td></tr>
+<tr><td>FaaS</td><td>ไม่มีในสไลด์ 12</td><td>คอลัมน์ 3: คุณจัดการ Applications + Data / คอลัมน์ 4: คุณจัดการเฉพาะ Data</td></tr>
+<tr><td>SaaS</td><td>ผู้ให้บริการจัดทุกชั้นยกเว้น Data (ผู้ใช้ยังจัดการ Data เอง)</td><td>ผู้ให้บริการจัดการทุกชั้นรวม Data</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch13-trap">จุดที่มักพลาด</h3>
+<ul>
+<li>⚠️ <strong>ป้าย FaaS ซ้ำ (สไลด์ 13)</strong>: พิมพ์ "FaaS" ทั้งคอลัมน์ 3 และ 4 แต่ความรับผิดชอบต่างกัน — อ่านตามป้าย = FaaS มีสองแบบ; อ่านตามรูปแบบ = คอลัมน์ 3 ตรงกับ PaaS ของสไลด์ 12 จึงน่าจะพิมพ์ป้ายผิด · ถ้าถูกถาม ให้ระบุว่าอ้างคอลัมน์ไหน</li>
+<li>⚠️ <strong>SaaS จัดการ Data ไหม</strong>: สไลด์ 12 ผู้ใช้ยังจัดการ Data เอง (Self-Managed) แต่สไลด์ 13 ผู้ให้บริการจัดการ Data ด้วย · ตอบโดยอ้างสไลด์ที่ใช้ (สอดคล้องกับ SaaS 1 vs 0 ชั้นในบท 9)</li>
+<li>ซอฟต์แวร์ <strong>ไม่ wear out</strong> แต่ก็ไม่ได้ "ไม่มีปัญหาเสื่อม" — failure rate ไต่ขึ้นและมี spike หลังแต่ละ change · อย่าสับสน Framework activities (6) กับ Other activities (8) หรือ Realities (4) กับ General Principles (7)</li>
+<li>10 ขั้นในสไลด์ 2 ของ 13-02 มีเลขไม่ตรงกับหัวสไลด์รายละเอียด (หัวมีเลข 1-6 และสไลด์ 12 รวมขั้น 8-10 ไว้หน้าเดียว) เพราะจัดกลุ่มต่างกัน — ท่องตามสไลด์ 2 · Functional = ระบบทำอะไรได้ (ต่ออุปกรณ์เข้า Platform) ส่วน Non-Functional = ทำได้ดีแค่ไหน (2,000 คน / 3 ปี / 1 วินาที)</li>
+</ul>
+
+<h3 id="ch13-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ลองทำ: สรุปบทที่ 13",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ธนาคารแห่งหนึ่งต้องปรับระบบเก่าให้แลกเปลี่ยนข้อมูลกับระบบ core banking ที่ใหม่และทันสมัยกว่าได้ ตามสไลด์ 6 (Legacy Software) นี่คือการเปลี่ยนแปลงแบบใด",
+      "options": [
+        {
+          "t": "Adapted เพราะต้องดัดแปลงให้รองรับเทคโนโลยีใหม่ของสภาพแวดล้อม",
+          "why": "ผิด — Adapted เน้นปรับตามสภาพแวดล้อมการใช้งานและเทคโนโลยีใหม่ ไม่ใช่การทำงานร่วมกับระบบอื่น"
+        },
+        {
+          "t": "Extended เพราะต้องขยายให้ทำงานร่วมกับระบบหรือฐานข้อมูลอื่นได้",
+          "why": "ถูก — Extended ตามสไลด์ 6 คือขยายเพื่อให้ interoperable กับระบบอื่นหรือฐานข้อมูลที่ทันสมัยกว่า"
+        },
+        {
+          "t": "Enhanced เพราะต้องปรับปรุงตามข้อกำหนดทางธุรกิจที่เพิ่มขึ้น",
+          "why": "ผิด — Enhanced เน้นตอบความต้องการและข้อกำหนดทางธุรกิจใหม่ ๆ"
+        },
+        {
+          "t": "Re-Architected เพราะต้องออกแบบโครงสร้างระบบเก่าใหม่ทั้งหมดอย่างสม่ำเสมอ",
+          "why": "ผิด — Re-Architected คือออกแบบใหม่ให้ทำงานได้ตามสภาพแวดล้อมและเทคโนโลยีใหม่ ไม่ใช่การเชื่อมระบบ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ซอฟต์แวร์ไม่ได้ wear out แบบชิ้นส่วนกล แต่หลังมีการแก้ไข failure rate อาจพุ่งขึ้นชั่วคราวจาก side effects ของการเปลี่ยนแปลง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — กราฟสไลด์ 4 แสดง spike หลังแต่ละ change ตามคำกำกับ Increased failure rate due to side effects"
+        },
+        {
+          "t": "ผิด",
+          "why": "ไม่ถูก — ข้อความนี้เป็นจริงตามกราฟ Wear vs Deterioration ของสไลด์ 4"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ระบบสั่งอาหารล่วงหน้าของโรงอาหารมีข้อกำหนดต่อไปนี้ ข้อใดจัดเป็น Non-Functional Requirement (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ลูกค้าสั่งอาหารล่วงหน้าและเลือกเวลารับได้",
+          "why": "ไม่ใช่ — เป็นสิ่งที่ระบบต้องทำได้ จัดเป็น Functional"
+        },
+        {
+          "t": "ระบบรองรับผู้ใช้พร้อมกันไม่น้อยกว่า 500 คนช่วงพักเที่ยง",
+          "why": "ถูก — เป็นขอบเขตความสามารถที่รองรับได้ เหมือนตัวอย่าง 2,000 คนของสไลด์ 7"
+        },
+        {
+          "t": "หน้าเมนูแสดงผลภายในไม่เกิน 2 วินาที",
+          "why": "ถูก — เกณฑ์เวลาตอบสนอง เหมือนตัวอย่าง 1 วินาทีของสไลด์ 7"
+        },
+        {
+          "t": "ระบบส่งอีเมลยืนยันออเดอร์ให้ลูกค้าอัตโนมัติ",
+          "why": "ไม่ใช่ — เป็นสิ่งที่ระบบต้องทำเอง จัดเป็น Functional"
+        }
+      ],
+      "correct": [
+        1,
+        2
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ทีมกำลังถามตัวเองว่า เคยแก้ปัญหาคล้ายกันมาก่อนไหม ส่วนประกอบของคำตอบเดิมนำมาใช้ซ้ำได้ไหม และนิยามปัญหาย่อยได้หรือไม่ คำถามชุดนี้อยู่ในขั้นใดของ Essence of Practice",
+      "options": [
+        {
+          "t": "Carry out the plan — ตรวจว่าโค้ดตามรอยกลับไปยัง design model ได้",
+          "why": "ผิด — ขั้นนั้นถามเรื่องการลงมือทำและความถูกต้องของแต่ละองค์ประกอบ"
+        },
+        {
+          "t": "Understand the problem — ระบุ stakeholders และสิ่งที่ยังไม่รู้",
+          "why": "ผิด — ขั้นนั้นถามว่าใครมีส่วนได้ส่วนเสีย อะไรที่ยังไม่รู้ และแยกปัญหาย่อยได้ไหม"
+        },
+        {
+          "t": "Examine the result — ทดสอบแต่ละส่วนของคำตอบและตรวจเทียบกับความต้องการของ stakeholder",
+          "why": "ผิด — ขั้นนั้นถามเรื่องการทดสอบและการตรวจเทียบกับความต้องการ"
+        },
+        {
+          "t": "Plan a solution — เรียกดู old problems, old solution และ old subproblems",
+          "why": "ถูก — สไลด์ 14-15 ถามเรื่องปัญหาในอดีต วิธีแก้เดิม และปัญหาย่อยในอดีต"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+
+<hr>
+
+<h2 id="ch14"><span class="num">14.</span> บทที่ 14 — Software Project Contract (สัญญาโครงการซอฟต์แวร์)</h2>
+<p><a href="lesson-14.html">→ เปิดบทเรียนเต็มบทที่ 14</a></p>
+<p>บทนี้มาจากสไลด์ Week 15 (สัปดาห์ที่ 14 หยุดเรียน จึงนับเป็นบทที่ 14) · ตัวเลขเงินในโจทย์ลองทำเป็นตัวอย่างสมมติ ไม่ใช่คำแนะนำทางกฎหมาย</p>
+
+<h3 id="ch14-key">จำให้ขึ้นใจ</h3>
+<ul>
+<li><strong>ซอฟต์แวร์มาจากไหน</strong>: สำเร็จรูป (Off-the-shelf, Package, Customized, Tailor Made), SaaS, Appliance / Virtual Appliance, หรือพัฒนาเฉพาะ (Proprietary, In-House, Outsource) · องค์กรได้ซอฟต์แวร์ 3 ทาง: <strong>In-House / Package / Out-Source</strong></li>
+<li><strong>เหตุผลที่ outsource</strong> 3 ข้อ: บุคลากรขาดความรู้ความสามารถ (เช่น AI/Security) · ไม่มีกำลังคนเหลือ (ManDay/ManMonth) · บริษัทภายนอกพัฒนาได้เร็วทันใช้งาน</li>
+<li><strong>ประเภทโครงการ</strong>: Software Project Only · Software/Hardware Project · <strong>Turn-Key</strong> (ซอฟต์แวร์ + ฮาร์ดแวร์ + Network/Security/Infrastructure ครบ) · มี Service/Support/Maintenance แยกอีกรายการ</li>
+<li><strong>6 บทบาท</strong>: ผู้ว่าจ้าง · เจ้าของระบบ (Business/Service Owner กำหนดความต้องการธุรกิจ) · ฝ่าย IT/Digital · ผู้รับจ้าง · คณะทำงาน (ฝั่งผู้ว่าจ้าง) · ผู้ใช้งาน</li>
+<li><strong>คณะกรรมการ 4 ชุด</strong>: จัดทำ TOR/RFP (กำหนดขอบเขต) · พิจารณาจัดซื้อจัดจ้าง (เลือกผู้รับจ้าง) · พิจารณาและรับรองคุณภาพ (ประเมินตลอดช่วงพัฒนาและตอนส่งมอบ) · ตรวจรับงานจ้าง (ตรวจตามข้อกำหนดและสัญญา)</li>
+<li><strong>เอกสารช่วงจัดหา</strong>: Project Charter (เจ้าของระบบ) → TOR/RFP → Proposal + Pricing Proposal → เกณฑ์/ผลคัดเลือก → Contract Agreement</li>
+<li><strong>เอกสารช่วงพัฒนา (ผู้รับจ้าง)</strong>: Inception Report (งวด 1) · SRS + SRS Agreement/User Sign-Off (งวด 2) · SDS (งวด 3) · System Test Specification/Test Result + Installation Manual (งวด 4) · Project Close Report + Executive Summary (งวด 5) · Meeting Minute ทุกครั้งที่ประชุม · Progress Report ทุกเดือนหรือทุกสัปดาห์</li>
+<li><strong>ติดตั้ง</strong> 4 คู่มือ (Installation/Configuration, Production System Test, System Administrator, User Manual) · <strong>ถ่ายทอดความรู้</strong> 3 เอกสาร (User Training Plan, Training Manual, Training Result)</li>
+<li><strong>รับประกัน</strong> 1 ปี (ปิดด้วยเอกสารขอคืนเงินประกันผลงาน) · <strong>MA</strong> 4-5 ปี (ตรวจรับในแต่ละงวด) · ทั้งสองช่วงมี System Maintenance Plan และ Maintenance Result ทุก 3 เดือน</li>
+<li><strong>งวดส่งงาน 5 งวด</strong>: 1 Inception Report · 2 SRS · 3 SDS · 4 System Installation + UAT Result · 5 Manual/Training + Final Report · <strong>งวดเงิน 15% / 15% / 25% / 25% / 20%</strong> ของมูลค่าสัญญา สะสม 15 → 30 → 55 → 80 → 100%</li>
+<li><strong>Swimlane (สไลด์ 16)</strong>: 6 ลาน (IT Outsource Development, คณะกรรมการคัดเลือก, คณะกรรมการตรวจรับ, IT Department, Service/Business Owner, QA) · 31 แถว อ่านบนลงล่างเป็นลำดับเวลา · ตรวจรับงวด 1-5 เป็น 5 กล่องแดงท้ายแถวเอกสารของแต่ละงวด</li>
+<li><strong>เอกสารตลอดโครงการ</strong>: ตั้งชื่อ ProjID-รหัส-ลำดับ_ชื่อ V.เวอร์ชัน · กลุ่ม PP (รหัส PMP), REQM, SAM, CM (รหัส CFM), PMC, MA, PPQA, Development, Project Management · สไลด์ 17-20 ลิสต์ 30 บรรทัด ซ้ำ 3 → 27 ไฟล์ไม่ซ้ำ</li>
+</ul>
+
+<h3 id="ch14-tab">ตารางเปรียบเทียบ / สิ่งที่มักสับสน</h3>
+<table>
+<caption>งวดการส่งงาน งวดเงิน และระยะเวลา (เดือน) ตามขนาดสัญญา — สไลด์ 12-15</caption>
+<thead><tr><th>งวด</th><th>สิ่งส่งมอบ</th><th>เก็บเงิน</th><th>สะสม</th><th>9 ด.</th><th>12 ด.</th><th>18 ด.</th><th>24 ด.</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>Inception Report</td><td>15%</td><td>15%</td><td>1</td><td>1</td><td>1</td><td>1</td></tr>
+<tr><td>2</td><td>Software Requirement Specification</td><td>15%</td><td>30%</td><td>2</td><td>2</td><td>3</td><td>4</td></tr>
+<tr><td>3</td><td>Software Design Specification</td><td>25%</td><td>55%</td><td>2</td><td>2</td><td>4</td><td>5</td></tr>
+<tr><td>4</td><td>System Installation + User Acceptance Test Result</td><td>25%</td><td>80%</td><td>3</td><td>5</td><td>8</td><td>12</td></tr>
+<tr><td>5</td><td>User Manual/System Manual/Training + Final Report</td><td>20%</td><td>100%</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>รวม (คำนวณเอง)</td><td></td><td>100%</td><td></td><td>9</td><td>12</td><td>18</td><td>24</td></tr>
+</tbody>
+</table>
+<table>
+<caption>ช่วงรับประกัน vs ช่วงบำรุงรักษา (MA) — สไลด์ 11</caption>
+<thead><tr><th></th><th>รับประกันคุณภาพงาน</th><th>บำรุงดูแลรักษาระบบ (MA)</th></tr></thead>
+<tbody>
+<tr><td>ระยะเวลา</td><td>1 ปี</td><td>4-5 ปี</td></tr>
+<tr><td>เอกสาร</td><td>System Maintenance Plan + System Maintenance Result (ทุก 3 เดือน)</td><td>System Maintenance Plan + System Maintenance Result (ทุก 3 เดือน)</td></tr>
+<tr><td>การตรวจรับ</td><td>คณะกรรมการออกเอกสารขอคืนเงินประกันผลงาน</td><td>คณะกรรมการออกเอกสารผลตรวจรับงานในแต่ละงวด</td></tr>
+</tbody>
+</table>
+
+<h3 id="ch14-trap">จุดที่มักพลาด</h3>
+<ul>
+<li>⚠️ <strong>System Test Specification อยู่งวด 3 หรือ 4?</strong> สไลด์ 9 จัดไว้กลุ่มเดียวกับผลทดสอบและคู่มือติดตั้ง ปิดด้วยตรวจรับงวด 4 (งวด 3 = SDS) แต่ภาพสไลด์ 16 วางแถว "เอกสารการทดสอบระบบ" คู่กับกล่องตรวจรับงวด 3</li>
+<li>สไลด์ 12 และ 14 สอดคล้องสไลด์ 9 แต่ไม่ได้เอ่ย Test Specification ผลต่างคือสิ่งที่ถูกตรวจรับและเก็บเงินในงวด 3 กับ 4 ต่างกัน ถ้าถูกถามให้ระบุสไลด์ที่อ้าง</li>
+<li>สไลด์ 11 เขียนเงื่อนไข "ในกรณีเป็นการรับประกันผลงาน" สองบรรทัดต่อกัน (ส่ง Maintenance Result ทุก 3 เดือน กับ ไม่ต้องส่งผลงาน) อ่านได้ 2 แบบ: ไม่ขัดกัน (Result คือเอกสารรายงาน ส่วนผลงานคืองานงวดที่ตรวจรับ ซึ่งช่วงรับประกันไม่มี) หรือพิมพ์เงื่อนไขซ้ำ — สไลด์ไม่ชี้ขาด</li>
+<li>งวด 4 ใช้เวลานานที่สุดในทุกขนาดสัญญา (3, 5, 8, 12 เดือน) แต่เก็บเงินเท่ากับงวด 3 (25%) · แถวรวมระยะเวลาไม่ได้อยู่ในสไลด์ (บทเรียนบวกเอง) · เอกสารเดียวกันถูกเรียกต่างกัน: System/Software Requirement Specification และ System/Software Design Specification</li>
+<li>รหัส <strong>PMP-002</strong> ถูกใช้กับสองชื่อ (Project Planning สไลด์ 17 และ Project Closure สไลด์ 20) · รหัสกลางไม่ตรงชื่อกลุ่มเสมอ (กลุ่ม PP ใช้ PMP, กลุ่ม CM ใช้ CFM) · สไลด์ติดป้าย Week 15 เพราะสัปดาห์ที่ 14 หยุดเรียน</li>
+</ul>
+
+<h3 id="ch14-q">ลองทำ</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ลองทำ: สรุปบทที่ 14",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "องค์กรหนึ่งจ้างบริษัทพัฒนาระบบ และต้องการให้มีชุดคณะกรรมการพิจารณาว่าผลงานที่ส่งมอบแต่ละงวดเป็นไปตามข้อกำหนดและสัญญาที่ตกลงกันไว้ก่อนอนุมัติจ่ายเงินงวดนั้น ควรเป็นคณะกรรมการชุดใดตามสไลด์ 6",
+      "options": [
+        {
+          "t": "คณะกรรมการจัดทำข้อกำหนดและคุณลักษณะ (TOR/RFP)",
+          "why": "ผิด — ชุดนี้กำหนดขอบเขตความต้องการของระบบก่อนจ้าง ไม่ได้ตรวจผลงานที่ส่งมอบ"
+        },
+        {
+          "t": "คณะกรรมการพิจารณาจัดซื้อจัดจ้าง",
+          "why": "ผิด — ชุดนี้พิจารณาเรื่องผู้รับจ้างตามระเบียบองค์กร"
+        },
+        {
+          "t": "คณะกรรมการตรวจรับงานจ้าง",
+          "why": "ถูก — พิจารณาผลงานที่ส่งมอบให้เป็นไปตามข้อกำหนด คุณลักษณะ และสัญญา"
+        },
+        {
+          "t": "คณะกรรมการพิจารณาและรับรองคุณภาพ",
+          "why": "ผิด — ชุดนี้ประเมินคุณภาพงานตลอดช่วงพัฒนาและตอนส่งมอบตามมาตรฐานที่ตกลง ไม่ใช่การตรวจรับตามสัญญา"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "โครงการแบบ Turn-Key ตามสไลด์ 4 หมายถึงการจัดหาเฉพาะซอฟต์แวร์อย่างเดียว ไม่รวมฮาร์ดแวร์และโครงสร้างพื้นฐาน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ไม่ถูก — Turn-Key รวมซอฟต์แวร์ ฮาร์ดแวร์ และโครงสร้างพื้นฐานที่จำเป็น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้องที่ตอบว่าผิด — การจัดหาซอฟต์แวร์อย่างเดียวคือ Software Project Only ส่วน Turn-Key ครบทั้ง Software/Hardware/Network/Security/Infrastructure"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "สัญญาจ้างพัฒนาระบบมูลค่า 6,000,000 บาท (ตัวเลขสมมติ) ผู้รับจ้างผ่านการตรวจรับงานงวดที่ 4 แล้ว ยอดเงินที่เรียกเก็บสะสมถึงงวดนี้เป็นกี่บาท",
+      "answer": 4800000,
+      "tol": 0,
+      "unit": "บาท",
+      "explain": "สะสมถึงงวด 4 = 15 + 15 + 25 + 25 = 80% ของ 6,000,000 = 4,800,000 บาท",
+      "wrongHint": "ถ้าตอบ 1,500,000 คือคิดเฉพาะงวด 4 (25%) ต้องบวกยอดสะสมของงวด 1-4 ด้วย"
+    },
+    {
+      "type": "num",
+      "q": "สัญญาจ้างพัฒนา 18 เดือน ตามตารางสไลด์ 13 งวดที่ 2 (SRS) และงวดที่ 3 (SDS) ใช้เวลารวมกันกี่เดือน",
+      "answer": 7,
+      "tol": 0,
+      "unit": "เดือน",
+      "explain": "คอลัมน์ 18 เดือน: งวด 2 = 3 เดือน และงวด 3 = 4 เดือน รวม 3 + 4 = 7 เดือน",
+      "wrongHint": "ถ้าตอบ 9 คืออ่านคอลัมน์ 24 เดือน (4 + 5) ต้องดูคอลัมน์ 18 เดือนและรวมสองงวด"
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
