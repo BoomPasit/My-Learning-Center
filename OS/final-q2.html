@@ -3,20 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Final Q2: หน่วยความจำ ข้อยาก — วิเคราะห์และคำนวณ</title>
+<title>Final Q2: หน่วยความจำ ข้อยาก — ฉบับย่อ</title>
 <link rel="stylesheet" href="_shared/style.css">
 <style>
-details.ans{border:1px solid var(--line); border-radius:10px; background:var(--card); margin:16px 0; padding:0 18px; box-shadow:var(--shadow)}
+details.ans{border:1px solid var(--line); border-radius:10px; background:var(--card); margin:12px 0; padding:0 16px; box-shadow:var(--shadow)}
 details.ans > summary{cursor:pointer; font-weight:700; color:var(--accent); padding:12px 0; list-style-position:inside}
-details.ans[open] > summary{border-bottom:1px dashed var(--line); margin-bottom:14px}
-details.ans > :last-child{margin-bottom:16px}
+details.ans[open] > summary{border-bottom:1px dashed var(--line); margin-bottom:12px}
+details.ans > :last-child{margin-bottom:14px}
 .tag{display:inline-block; font-size:.74rem; font-weight:700; border-radius:20px; padding:0 9px; margin-right:4px; border:1px solid var(--line); color:var(--fg-soft); vertical-align:1px}
 .tag.ok{color:var(--ok); border-color:color-mix(in srgb, var(--ok) 40%, transparent)}
 .tag.bad{color:var(--bad); border-color:color-mix(in srgb, var(--bad) 40%, transparent)}
-.bits{display:flex; flex-wrap:wrap; gap:0; margin:10px 0; font-family:ui-monospace,Consolas,monospace; font-size:.9rem}
-.bits span{border:2px solid var(--accent); padding:4px 10px; text-align:center; background:var(--accent-soft); margin-right:-2px}
-.bits span small{display:block; color:var(--fg-soft); font-size:.75rem}
 .calc{font-family:ui-monospace,Consolas,monospace; font-size:.9rem; background:var(--bg-soft); border:1px solid var(--line); border-radius:8px; padding:10px 14px; overflow-x:auto; white-space:pre; line-height:1.6}
+.qcard{border-left:4px solid var(--accent); padding:4px 0 4px 16px; margin:26px 0 10px}
+.qcard .qh{font-weight:700; margin:0 0 6px}
 </style>
 </head>
 <body class="summary">
@@ -25,114 +24,61 @@ details.ans > :last-child{margin-bottom:16px}
 <nav id="toc" aria-label="สารบัญ">
   <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
   <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
-  <h2>สารบัญ — Final Q2</h2>
+  <h2>สารบัญ — Final Q2 ฉบับย่อ</h2>
   <ol id="toclist"></ol>
   <div class="toc-meta">
-    Q2 = 20 คะแนน · ระบบหน่วยความจำ (ข้อยาก)<br>
-    วิชา 01204332 Operating Systems<br>
-    อ่านจบประมาณ 1–1.5 ชั่วโมง (รวมลองทำโจทย์)
+    Q2 = 20 คะแนน · หน่วยความจำ (ข้อยาก)<br>
+    สอบ 26 ต.ค. 2026 · ข้อเขียนในสมุดคำตอบ<br>
+    อ่าน ~30 นาที + ฝึกเขียน<br>
+    <a href="final-q2-full.html">ฉบับเต็ม (ตารางไล่ทีละขั้นครบ)</a>
   </div>
 </nav>
 <main>
 <div class="wrap">
 
-<h1>Final Q2: หน่วยความจำ ข้อยาก</h1>
-<p class="subtitle">ข้อเขียน 20 คะแนนในสมุดคำตอบ — หน้านี้ไม่สอนพื้นฐานซ้ำ (อยู่ใน <a href="final-q1.html">Q1</a> และบทเรียน) แต่ฝึก<strong>วิเคราะห์ระบบหน่วยความจำที่ไม่เคยเห็น</strong> ตั้งแต่ออกแบบ page table, EAT แบบเต็ม, replacement ขั้นสูง, thrashing ไปจนถึง kernel memory พร้อมโจทย์ฝึก 5 ข้อ</p>
-<p class="srcline">อ้างอิง: สไลด์ ch9, ch10, Extra 9.X: Main Memory และ Extra 10.X: Virtual Memory (อ.ชวณัฐ), Lecture Notes 2026 และบทเรียน <a href="lesson-09.html">9</a> · <a href="lesson-10.html">10</a> · ตัวเลขทุกตัวในหน้านี้คำนวณด้วยโปรแกรมจำลอง (Python) แล้ว</p>
-
-<h2 id="intro">0. ข้อนี้ถามอะไร และจะเขียนตอบอย่างไร</h2>
+<h1>Final Q2: หน่วยความจำ ข้อยาก — ฉบับย่อ</h1>
+<p class="subtitle">ข้อเขียน 20 คะแนน: โจทย์ให้ข้อมูลระบบหน่วยความจำมา แล้วให้คำนวณ วิเคราะห์ และเสนอแนะ</p>
 
 <div class="box note">
-  <p class="box-t"><span class="ico">🎯</span> คำใบ้จริงของข้อ 2</p>
-  <p>Q2 (20 คะแนน) = <strong>ระบบหน่วยความจำ "ข้อยาก"</strong> ทำในสมุดคำตอบเล่ม 1 (สีฟ้า) ส่วน Q1 (10 คะแนน) เป็นข้อง่ายที่ทำในข้อสอบ ข้อยากจึงน่าจะเป็น<strong>โจทย์ยาวหลายส่วนย่อย</strong> ที่ต้องแสดงวิธีคิด ไม่ใช่แค่เติมตัวเลข</p>
-  <p>ใน midterm อาจารย์ให้วิเคราะห์ scheduling algorithm ที่ไม่เคยเห็นมาก่อน และข้อ "จงออกแบบระบบ" ด้วย semaphore จึงคาดได้ว่าข้อนี้จะ<strong>ให้ระบบหน่วยความจำสมมุติมา</strong> (เช่น address กี่บิต หน้ากี่ KB หรือ replacement algorithm แบบใหม่) แล้วให้คำนวณ วิเคราะห์ข้อดีข้อเสีย และเสนอแนะ</p>
-</div>
-
-<h3 id="intro-lo">0.1 เบาะแสจาก Lecture Notes และสไลด์ Extra</h3>
-<div class="box goals">
-  <p class="box-t"><span class="ico">🧭</span> LO ของบท 9 และ 10 ใช้คำเดียวกัน</p>
-  <ul>
-    <li>บท 9 LO2: "<strong>Analyze a computer system's main memory scheme based on information given</strong>"</li>
-    <li>บท 10 LO2: "<strong>Analyze a computer system's virtual memory scheme based on information given</strong>"</li>
-  </ul>
-  <p>"based on information given" ตรงกับแนวข้อสอบที่<b>ให้ข้อมูลระบบมาแล้วให้วิเคราะห์</b> คำว่า analyze ในวิชานี้หมายถึงต้องบอกได้ว่าตัวเลขที่คำนวณได้<em>แปลว่าอะไร</em> ระบบนี้ดีหรือแย่ตรงไหน และควรแก้อย่างไร</p>
-</div>
-<p>สไลด์ Extra ของอาจารย์เลือกเน้นไม่กี่เรื่อง ซึ่งน่าจะเป็นแกนของข้อสอบ:</p>
-<div class="tablewrap"><table>
-<caption>สิ่งที่สไลด์ Extra 9.X / 10.X เน้น และหัวข้อในหน้านี้ที่ตอบเรื่องนั้น</caption>
-<thead><tr><th class="l">สไลด์ Extra เน้น</th><th class="l">ประเด็นที่ควรจับ</th><th class="l">หัวข้อ</th></tr></thead>
-<tbody>
-<tr><td class="l">Address scheme: m, n, จำนวนหน้า, "Other numbers that can be inferred?"</td><td class="l">ให้บิตมาแล้วต้องหาค่าอื่นทั้งหมดได้เอง</td><td class="l">1.1</td></tr>
-<tr><td class="l"><b>Catches and Mistakes</b> 1–4</td><td class="l">PTE ไม่เท่ากับจำนวนบิต (m−n) · จำนวนหน้าไม่จำเป็นต้องเท่าจำนวนเฟรม · TLB ใช้ร่วมกันแต่ไม่แชร์ข้อมูล · ASID ≠ PID</td><td class="l">1.1, 1.6</td></tr>
-<tr><td class="l">Calculating TLB size</td><td class="l">entries × (ASID + PN + FN + flags)</td><td class="l">1.6</td></tr>
-<tr><td class="l">Multi-level paging: "500 processes = 2 GB RAM used just for page tables!"</td><td class="l">คำนวณขนาด page table และอธิบายว่าทำไมต้องแบ่งชั้น</td><td class="l">1.2–1.4</td></tr>
-<tr><td class="l">LRU แบบ stack</td><td class="l">ติดตาม stack ทีละขั้น และรู้ว่า LRU เป็น stack algorithm</td><td class="l">3.1</td></tr>
-<tr><td class="l">Frame allocation: fixed (equal/proportional) vs dynamic (reclaiming, working set, PFF)</td><td class="l">แบ่งเฟรมเป็นตัวเลขได้ และเลือกนโยบายพร้อมเหตุผล</td><td class="l">4, 5</td></tr>
-<tr><td class="l">Page Size Considerations: "Don't just remember … You have to read the problem statement and think."</td><td class="l">ห้ามท่องว่า "หน้าใหญ่ดี/ไม่ดี" ต้องโยงกับโจทย์</td><td class="l">7</td></tr>
-</tbody></table></div>
-<div class="box warn">
-  <p class="box-t"><span class="ico">⚠️</span> เรื่องที่สไลด์บอกตรง ๆ ว่า "Not on exam"</p>
-  <p>ตาราง 32/64-bit OS × CPU, PAE, Large Address Aware และคำพูดของ Linus Torvalds ในสไลด์ Extra 10.X มีป้าย "<em>Not on exam. Just added for practical reasons.</em>" (Lecture Notes 10.8 ก็เขียนว่า "Not on exam") จึงไม่ต้องท่อง แต่ยกมาใช้เป็นเหตุผลประกอบได้ เช่น "virtual space ควรใหญ่กว่า physical"</p>
-</div>
-
-<h3 id="intro-frame">0.2 โครงเขียนตอบข้อยาก 20 คะแนน</h3>
-<p>ข้อเขียนแบบนี้ได้คะแนนจาก<strong>ขั้นตอนที่ตรวจตามได้</strong> ถ้าตัวเลขสุดท้ายผิดแต่ขั้นตอนถูกก็ยังได้คะแนนบางส่วน ให้เขียนตามโครง 5 ส่วนนี้ทุกส่วนย่อย</p>
-<div class="tablewrap"><table>
-<caption>แม่แบบคำตอบ 5 ส่วน</caption>
-<thead><tr><th class="l">ส่วน</th><th class="l">เขียนอะไร</th><th class="l">ตัวอย่างประโยค</th></tr></thead>
-<tbody>
-<tr><td class="l"><b>1. ข้อมูล + สมมติฐาน</b></td><td class="l">ลอกค่าที่โจทย์ให้ แปลงหน่วยเป็นกำลังของ 2 และเขียนสมมติฐานที่โจทย์ไม่บอก</td><td class="l">"สมมติ byte-addressable, PTE = 8 bytes, ไม่คิดเวลาค้น TLB ตามสไลด์"</td></tr>
-<tr><td class="l"><b>2. โครงสร้าง</b></td><td class="l">แตกบิตของ address, วาดกล่อง p₁|p₂|d หรือวาดตาราง frame</td><td class="l">"offset = log₂(8 KB) = 13 บิต → VPN = 48 − 13 = 35 บิต"</td></tr>
-<tr><td class="l"><b>3. คำนวณ</b></td><td class="l">สูตร → แทนค่า → ผลลัพธ์พร้อมหน่วย เขียนทีละบรรทัด</td><td class="l">"EAT = 0.98 × 100 + 0.02 × 500 = 108 ns"</td></tr>
-<tr><td class="l"><b>4. วิเคราะห์</b></td><td class="l">ตัวเลขแปลว่าอะไร เทียบกับอะไร มีกรณีไหนที่แย่ลง trade-off คืออะไร</td><td class="l">"ช้ากว่าไม่มี paging 8% แต่ถ้า TLB miss เพิ่มเป็น 5% จะช้าลง 20%"</td></tr>
-<tr><td class="l"><b>5. เสนอแนะ</b></td><td class="l">เลือกทางแก้พร้อมเหตุผล และบอกผลข้างเคียงของทางแก้นั้นด้วย</td><td class="l">"ใช้ page 2 MB สำหรับ heap ใหญ่เพื่อเพิ่ม TLB reach แลกกับ internal fragmentation"</td></tr>
-</tbody></table></div>
-<div class="box recap">
-  <p class="box-t"><span class="ico">⏱️</span> วิธีใช้หน้านี้ใน 1–1.5 ชั่วโมง</p>
-  <ul>
-    <li>หัวข้อ 1–2 (page table + EAT) <b>ต้องอ่าน</b> ราว 25 นาที เพราะเป็นตัวเลขที่ข้อยากชอบถามต่อกันเป็นทอด ๆ</li>
-    <li>หัวข้อ 3–7 อ่านแก่นกับกล่อง "ถ้าโจทย์ถามแบบนี้" ราว 25 นาที ตารางที่ไล่ทีละขั้นให้ดูวิธีจดมากกว่าการจำผล</li>
-    <li>หัวข้อ 8 โจทย์ฝึก 5 ข้อ เลือกทำ 2–3 ข้อบนกระดาษข้อละ 10–15 นาที แล้วค่อยเปิดแนวคำตอบ</li>
-    <li>คืนก่อนสอบ อ่านหัวข้อ 9 (สูตรหน้าเดียว) ซ้ำ</li>
-    <li>กล่องสีม่วง <span class="tag">➕ นอกสไลด์</span> คือความรู้เสริมที่ไม่มีในสไลด์ ใช้ประกอบคำตอบได้ แต่อย่าใช้แทนเนื้อหาในสไลด์</li>
-  </ul>
+  <p class="box-t"><span class="ico">🎯</span> อ่านหน้านี้อย่างไร</p>
+  <p>LO ของบท 9 และ 10 เขียนว่า "Analyze ... memory scheme <strong>based on information given</strong>" แปลว่าต้องคำนวณได้ และ<strong>บอกได้ว่าตัวเลขแปลว่าอะไร</strong> อ่านส่วน 1–9 ตามลำดับ (~30 นาที) แล้วลองเขียนโจทย์ส่วน 10 ถ้าอยากเห็นตารางไล่ทีละขั้นครบ ดู<a href="final-q2-full.html">ฉบับเต็ม</a> · พื้นฐานอยู่ใน <a href="final-q1.html">Q1</a></p>
 </div>
 
 <hr>
 
-<h2 id="s1">1. วิเคราะห์ address scheme และออกแบบ page table</h2>
-
-<h3 id="s1-1">1.1 ทุกอย่างเริ่มจากบิต และกับดัก 4 ข้อของอาจารย์</h3>
-<p>สไลด์ Extra 9.X ให้ตัวอย่าง "1024 pages, 4 kB/page" แล้วถามต่อว่า "Other numbers that can be inferred? What about PT size and other things?" นี่คือรูปแบบของโจทย์วิเคราะห์ ให้ข้อมูลมาบางส่วน แล้วให้หาที่เหลือเอง ลำดับที่ควรไล่คือ</p>
+<!-- ============================================================ -->
+<h2 id="frame"><span class="num">1.</span> โครงเขียนตอบ 5 ส่วน</h2>
+<p>คะแนนมาจาก<strong>ขั้นตอนที่ตรวจตามได้</strong> ตัวเลขสุดท้ายผิดแต่ขั้นตอนถูกก็ยังได้บางส่วน เขียนแบบนี้ทุกข้อย่อย</p>
 <ol>
-  <li>offset n = log₂(page size) · page number = m − n บิต · จำนวนหน้า = 2<sup>m−n</sup></li>
-  <li>จำนวนเฟรม = physical memory ÷ frame size → บิตของ frame number (FN)</li>
-  <li>ขนาด page table <b>ต่อโพรเซส</b> = จำนวนหน้า × ขนาด PTE</li>
-  <li>virtual space ต่อโพรเซส = 2<sup>m</sup> (ไม่ขึ้นกับ RAM จริง)</li>
+  <li><strong>ข้อมูล + สมมติฐาน</strong>: ลอกค่าที่โจทย์ให้ แปลงเป็นกำลังของ 2 เขียนสิ่งที่โจทย์ไม่บอก เช่น "สมมติ PTE = 8 bytes, ไม่คิดเวลาค้น TLB"</li>
+  <li><strong>โครงสร้าง</strong>: แตกบิตของ address วาดกล่อง p₁|p₂|d</li>
+  <li><strong>คำนวณ</strong>: สูตร → แทนค่า → ผลพร้อมหน่วย ทีละบรรทัด</li>
+  <li><strong>วิเคราะห์</strong>: ตัวเลขแปลว่าอะไร แย่ลงเมื่อไร trade-off คืออะไร</li>
+  <li><strong>เสนอแนะ</strong>: ทางแก้ + เหตุผล + ผลข้างเคียงของทางแก้</li>
 </ol>
-<div class="box warn">
-  <p class="box-t"><span class="ico">🪤</span> Catches and Mistakes จากสไลด์ Extra 9.X</p>
-  <ol>
-    <li><b>ขนาด entry ไม่ใช่จำนวนบิตของ FN</b> — ขนาด PTE ขึ้นกับสถาปัตยกรรม (มักเป็น 4 หรือ 8 bytes) "This is NOT the (m − n) number" ถ้าโจทย์ไม่บอก ให้<b>เขียนสมมติฐาน</b>ว่า 4 bytes (32-bit) หรือ 8 bytes (64-bit)</li>
-    <li><b>จำนวนหน้าไม่จำเป็นต้องเท่าจำนวนเฟรม</b> — ระบบ 48-bit virtual อาจมี RAM แค่ 4 GB แต่ขนาด page กับ frame เท่ากันเสมอ</li>
-    <li><b>TLB "shared but not shared"</b> — ฮาร์ดแวร์ชุดเดียวที่ทุกโพรเซสใช้ แต่ entry เป็นของ address space ใด address space หนึ่ง จึงต้อง flush ทุก context switch หรือติด ASID</li>
-    <li><b>ASID ≠ PID</b> — ASID ใช้ในงาน MMU ส่วน PID ใช้จัดการโพรเซส หลาย PID อาจใช้ ASID เดียวกันได้ (shared memory model)</li>
-  </ol>
-</div>
 
-<h3 id="s1-2">1.2 ทำไม page table ถึงใหญ่ และ 64-bit ยิ่งหนัก</h3>
-<div class="calc">32-bit, page 4 KB, PTE 4 B
-  VPN = 32 − 12 = 20 บิต → 2^20 = 1,048,576 entries × 4 B = 4 MB ต่อโพรเซส
-  500 โพรเซส × 4 MB = 2,000 MB ≈ 2 GB ใช้ไปกับ page table อย่างเดียว   (สไลด์ Extra 9.X)
+<!-- ============================================================ -->
+<h2 id="formulas"><span class="num">2.</span> สูตรขั้นสูงหน้าเดียว</h2>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">เรื่อง</th><th class="l">สูตร / กฎ</th></tr></thead>
+<tbody>
+<tr><td class="l">บิตของ address</td><td class="l">offset = log₂(page) · VPN = m − offset · frames = RAM ÷ page · FN = log₂(frames)</td></tr>
+<tr><td class="l">single-level PT</td><td class="l">2<sup>VPN</sup> × PTE (PTE = 4/8 B ตามสถาปัตยกรรม ไม่ใช่จำนวนบิต)</td></tr>
+<tr><td class="l">multi-level</td><td class="l">entries/ชั้น = page ÷ PTE → บิต/ชั้น = log₂ ของมัน → ชั้น = ceil(VPN ÷ บิต/ชั้น) · TLB miss = L + 1 access</td></tr>
+<tr><td class="l">inverted / TLB</td><td class="l">inverted = จำนวนเฟรม × entry (ทั้งระบบ) · TLB = entries × (ASID + PN + FN + flags)</td></tr>
+<tr><td class="l">EAT</td><td class="l">EAT_mem = h·m + (1 − h)·(L + 1)·m · EAT = (1 − p)·EAT_mem + p·S</td></tr>
+<tr><td class="l">fault service S</td><td class="l">overhead + swap in + (สัดส่วน dirty) × swap out</td></tr>
+<tr><td class="l">หา p ย้อนกลับ</td><td class="l">ช้าไม่เกิน X%: p ≤ ((1 + X)·m − EAT_mem) ÷ (S − EAT_mem) → แปลงเป็น "1 ครั้งต่อ 1/p access"</td></tr>
+<tr><td class="l">allocation</td><td class="l">proportional a<sub>i</sub> = s<sub>i</sub>/S × m (ปัดแล้วเคารพขั้นต่ำ)</td></tr>
+<tr><td class="l">thrashing</td><td class="l">D = ΣWSS · D &gt; m → thrashing → suspend · PFF: เกินขอบบนให้เพิ่ม ต่ำกว่าขอบล่างดึงคืน</td></tr>
+<tr><td class="l">kernel</td><td class="l">buddy: ปัดเป็น 2<sup>k</sup>, รวมได้เฉพาะคู่ buddy · slab: objects/slab = floor(slab ÷ object)</td></tr>
+<tr><td class="l">TLB reach</td><td class="l">entries × page size</td></tr>
+</tbody></table></div>
 
-64-bit, page 4 KB (สไลด์ ch9 9.43)
-  2^52 entries → ถ้าทำ 2 ชั้นโดย inner = 2^10 entries × 4 B
-  outer = 2^42 entries = 2^44 B = 16 TB
-  เพิ่มชั้นที่ 3 แล้ว 2nd outer ยังเหลือ 2^34 B = 16 GB และอาจต้องเข้า memory 4 ครั้ง</div>
-<p>ปัญหามีสองชั้น: (1) ตารางใหญ่เกินกว่าจะวางเป็นก้อนต่อเนื่องใน memory (สไลด์ "Don't want to allocate that contiguously") และ (2) ส่วนใหญ่ของตารางเป็น entry ว่าง เพราะโพรเซสใช้ address space จริงแค่ส่วนน้อย ทางแก้ในสไลด์มีสามแบบ คือ hierarchical, hashed และ inverted</p>
-
-<h3 id="s1-3">1.3 Multi-level: ออกแบบจำนวนชั้นเอง</h3>
-<p>หลักคือ <strong>ให้ตารางแต่ละชั้นมีขนาดพอดี 1 หน้า</strong> จึงจะวางลงเฟรมใดก็ได้ (เป็นเหตุผลเดียวกับที่ทำ paging) จำนวน entry ต่อชั้น = page size ÷ PTE size</p>
+<!-- ============================================================ -->
+<h2 id="s1"><span class="num">3.</span> Page table: multi-level, inverted, TLB</h2>
+<p><strong>ปัญหา</strong>: 32-bit, 4 KB, PTE 4 B → ตาราง 4 MB ต่อโพรเซส 500 โพรเซส ≈ 2 GB (สไลด์ Extra 9.X) ขนาดตารางขึ้นกับ <em>virtual space</em> ไม่ใช่ขนาดโพรเซสหรือ RAM</p>
+<p><strong>Multi-level</strong>: ให้ตารางแต่ละชั้นพอดี 1 หน้า ข้อดีจริงคือ<strong>ไม่ต้องสร้างตารางของช่วงที่ไม่ได้ใช้</strong> (sparse) แลกกับ TLB miss ที่แพงขึ้นชั้นละ 1 access</p>
 <figure>
 <svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mlTitle mlDesc">
 <title id="mlTitle">Two-level page table</title>
@@ -168,115 +114,52 @@ details.ans > :last-child{margin-bottom:16px}
 <text x="370" y="250" fill="var(--fg-soft)">ครั้งที่ 2 → data ครั้งที่ 3</text>
 </g>
 </svg>
-<figcaption>วาดใหม่ตามแนวสไลด์ ch9 (Address-Translation Scheme) และ Extra 9.X — ถ้าไม่มี TLB การอ่าน 1 ครั้งต้องเข้า memory = จำนวนชั้น + 1</figcaption>
+<figcaption>Two-level page table (วาดตามแนวสไลด์ ch9) — ไม่มี TLB การอ่าน 1 ครั้งต้องเข้า memory = จำนวนชั้น + 1</figcaption>
 </figure>
+<p><strong>ตัวอย่าง</strong>: 48-bit virtual, page 8 KB, PTE 8 B, RAM 4 GB</p>
+<div class="calc">offset = 13 บิต · VPN = 48 − 13 = 35 บิต · frames = 2^19 → FN 19 บิต
+single-level = 2^35 × 8 B = 256 GB ต่อโพรเซส → เป็นไปไม่ได้
+entries/หน้า = 8 KB / 8 B = 1024 → ชั้นละ 10 บิต → ceil(35/10) = 4 ชั้น: 5|10|10|10|13
+TLB miss = 4 + 1 = 5 memory access
+โพรเซสใช้ 16 MB ล่าง + stack 1 MB บน → ตาราง 1+2+2+3 = 8 × 8 KB = 64 KB
+inverted = 2^19 × 8 B = 4 MB ทั้งระบบ (ไม่ว่ากี่โพรเซส)
+TLB 64 entries, ASID 8, flags 4 → (8+35+19+4) = 66 บิต × 64 = 528 bytes</div>
+<p><strong>Inverted</strong>: entry เท่าจำนวน<em>เฟรม</em> ตารางเดียวทั้งระบบ ได้พื้นที่เล็กและคงที่ แลกกับการค้นช้า (ต้องใช้ hash ช่วย) และ <strong>shared memory ทำยาก</strong> (1 เฟรมมีได้ 1 mapping) · <strong>Hashed</strong> เหมาะกับ address space &gt; 32 บิต</p>
+<p>ตรวจกับของจริง: x86-64 ใช้ 9|9|9|9|12 = 4 ชั้น · รายละเอียด: <a href="final-q2-full.html#s1-4">วิธีนับตาราง sparse</a> · <a href="final-q2-full.html#s1-5">ตารางเทียบ 3 แบบ</a> · <a href="final-q2-full.html#s1-7">IA-32 segmentation + paging</a></p>
 
-<p><b>ตัวอย่างที่ยากกว่าสไลด์:</b> ระบบ 48-bit virtual, page 8 KB, PTE 8 bytes, RAM 4 GB</p>
-<div class="calc">offset        = log2(8 KB) = 13 บิต
-VPN           = 48 − 13 = 35 บิต → 2^35 = 34,359,738,368 หน้า
-frames        = 4 GB / 8 KB = 2^19 = 524,288 → FN 19 บิต
-single-level  = 2^35 × 8 B = 256 GB ต่อโพรเซส  (ใหญ่กว่า RAM 64 เท่า → เป็นไปไม่ได้)
-entries/หน้า  = 8 KB / 8 B = 1024 = 2^10 → แต่ละชั้นใช้ index 10 บิต
-จำนวนชั้น     = ceil(35 / 10) = 4 ชั้น → 5 | 10 | 10 | 10 | 13
-ชั้นบนสุด      = 2^5 = 32 entries = 256 B (ไม่เต็มหน้า ไม่เป็นไร)
-TLB miss      = เข้า memory 4 ครั้ง + data 1 ครั้ง = 5 ครั้ง</div>
-<div class="bits"><span>5<small>L1</small></span><span>10<small>L2</small></span><span>10<small>L3</small></span><span>10<small>L4</small></span><span>13<small>offset</small></span></div>
-<p>ตรวจวิธีคิดกับของจริงได้: x86-64 ใช้ 48-bit, page 4 KB, PTE 8 bytes → 4096 ÷ 8 = 512 entries = 9 บิตต่อชั้น → 36 ÷ 9 = <b>4 ชั้น</b> (9|9|9|9|12) ตรงกับสไลด์ ch9 ที่ว่า x86-64 "Four levels of paging hierarchy" ส่วน IA-32 ใช้ 10|10|12 (สองชั้น)</p>
+<!-- ============================================================ -->
+<h2 id="s2"><span class="num">4.</span> EAT เต็ม + หา p ย้อนกลับ</h2>
+<p>คิดสองชั้น: ชั้นแรก TLB + page table (หน้าอยู่ใน memory) ชั้นที่สองเติม page fault สไลด์ไม่คิดเวลาค้น TLB ถ้าโจทย์ให้มา ให้บวกทั้งกรณี hit และ miss</p>
+<div class="calc">m = 100 ns, 4 ชั้น, TLB hit 98%, fault service 8 ms
+EAT_mem = 0.98 × 100 + 0.02 × (4 × 100 + 100) = 98 + 10 = 108 ns
 
-<h3 id="s1-4">1.4 Multi-level ประหยัดได้จริงเท่าไร (sparse address space)</h3>
-<p>ข้อดีของ multi-level ไม่ได้อยู่ที่ "ตารางเล็กลง" เพราะถ้าโพรเซสใช้เต็ม address space ตารางรวมทุกชั้นจะใหญ่<em>กว่า</em> single-level เล็กน้อยด้วยซ้ำ ข้อดีคือ<strong>ไม่ต้องสร้างตารางชั้นในของช่วงที่ไม่ได้ใช้</strong> ซึ่งตรงกับโครงสร้าง process memory ในสไลด์ Extra 10.X ที่ stack อยู่บนสุด text/data/heap อยู่ล่างสุด และมีช่องว่างตรงกลางที่ "does NOT consume memory yet"</p>
-<div class="tablewrap"><table>
-<caption>นับตาราง (1 ตาราง = 1 หน้า) ของโพรเซสที่ใช้ 16 MB ด้านล่าง + stack 1 MB ด้านบน</caption>
-<thead><tr><th class="l">ระบบ</th><th>หน้าที่ใช้จริง</th><th>ตารางแต่ละชั้น (บน → ล่าง)</th><th>รวม</th><th>เทียบ single-level</th></tr></thead>
-<tbody>
-<tr><td class="l">32-bit, 4 KB, PTE 4 B (2 ชั้น)</td><td class="num">4,352</td><td class="num">1 + 5</td><td class="num">6 × 4 KB = <b>24 KB</b></td><td class="num">4 MB</td></tr>
-<tr><td class="l">48-bit, 8 KB, PTE 8 B (4 ชั้น)</td><td class="num">2,176</td><td class="num">1 + 2 + 2 + 3</td><td class="num">8 × 8 KB = <b>64 KB</b></td><td class="num">256 GB</td></tr>
-</tbody></table></div>
-<p>วิธีนับ: ตารางชั้นล่างสุด 1 ตารางครอบคลุม (entries × page size) เช่น 1024 × 8 KB = 8 MB ดังนั้นช่วง 16 MB ใช้ 2 ตาราง และ stack ใช้อีก 1 ตาราง ส่วนชั้นที่สูงขึ้นไป ช่วงล่างกับช่วงบนอยู่คนละกิ่งตั้งแต่ชั้นที่ 2 จึงใช้ชั้นละ 2 ตาราง</p>
-<div class="box note">
-  <p class="box-t"><span class="ico">🧠</span> ถ้าโจทย์ถามแบบนี้ ให้คิดแบบนี้</p>
-  <ul>
-    <li><b>"ออกแบบ page table ให้ระบบนี้"</b> → คำนวณ single-level ก่อนเพื่อแสดงว่าทำไม่ได้ → เลือกจำนวนชั้นจาก entries ต่อหน้า → บอกจำนวน memory access ตอน TLB miss → แก้ปัญหาความช้าด้วย TLB (หัวข้อ 2)</li>
-    <li><b>"เพิ่มชั้นดีไหม"</b> → ได้: ตารางย่อยเล็กลง ประหยัดกับ sparse space · เสีย: miss แพงขึ้นชั้นละ 1 access → ถ้า TLB hit ratio สูง ผลเสียจะน้อย</li>
-    <li><b>"page table ใหญ่ทั้งที่โพรเซสเล็ก"</b> → ตอบว่าเพราะขนาดตารางขึ้นกับ <em>virtual space</em> ไม่ใช่ขนาดโพรเซสหรือ RAM</li>
-  </ul>
-</div>
-
-<h3 id="s1-5">1.5 Hashed vs Inverted page table</h3>
-<div class="tablewrap"><table>
-<caption>เปรียบเทียบโครงสร้าง page table สามแบบในสไลด์ ch9</caption>
-<thead><tr><th class="l">ประเด็น</th><th class="l">Hierarchical</th><th class="l">Hashed</th><th class="l">Inverted</th></tr></thead>
-<tbody>
-<tr><td class="l">จำนวน entry</td><td class="l">ตามหน้าที่ใช้ (ปัดเป็นตารางเต็มหน้า) ต่อโพรเซส</td><td class="l">ตามหน้าที่ map จริง + chain</td><td class="l"><b>เท่าจำนวนเฟรม</b> ทั้งระบบมีตารางเดียว</td></tr>
-<tr><td class="l">entry เก็บอะไร</td><td class="l">frame number / pointer</td><td class="l">VPN, frame, pointer ไป element ถัดไป</td><td class="l">PID (ASID) + VPN ของหน้าที่อยู่ในเฟรมนั้น</td></tr>
-<tr><td class="l">ค้นหาตอน TLB miss</td><td class="l">เดินทีละชั้น (L access)</td><td class="l">hash 1 ครั้ง + ไล่ chain</td><td class="l">ต้องค้นทั้งตาราง → สไลด์แนะนำใช้ hash ช่วย</td></tr>
-<tr><td class="l">เหมาะกับ</td><td class="l">32-bit, address space ไม่ใหญ่มาก</td><td class="l">address space &gt; 32 บิต ("Common in address spaces &gt; 32 bits") · clustered สำหรับ sparse</td><td class="l">RAM เล็กเมื่อเทียบกับ virtual space</td></tr>
-<tr><td class="l">จุดอ่อน</td><td class="l">miss แพงขึ้นเมื่อมีหลายชั้น</td><td class="l">chain ยาวเมื่อ collision มาก</td><td class="l">ค้นช้า · <b>shared memory ทำยาก</b> เพราะ 1 เฟรมมีได้ 1 mapping</td></tr>
-</tbody></table></div>
-<p>ตัวอย่างระบบใน 1.3 (RAM 4 GB, 8 KB) ถ้าใช้ inverted page table และ entry ละ 8 bytes จะได้ 2<sup>19</sup> × 8 B = <b>4 MB ทั้งระบบ</b> ไม่ว่าจะมีกี่โพรเซส เทียบกับ hierarchical ที่โตตามจำนวนโพรเซส (64 KB × จำนวนโพรเซสในตัวอย่าง 1.4) ข้อนี้คือ trade-off หลัก: <em>พื้นที่คงที่และเล็ก แลกกับเวลาค้นหาและการแชร์หน้า</em></p>
-
-<h3 id="s1-6">1.6 ขนาด TLB ตามสูตรของอาจารย์</h3>
-<p>สไลด์ Extra 9.X ("Calculating TLB size"): <strong>Number of Entries × (ASID + PN + FN + Flags)</strong> โดยถ้าโจทย์ไม่ให้ ASID ให้คิดเป็น 0 และ flags เป็น 1 บิตถ้ามีแค่ valid bit</p>
-<div class="calc">TLB 64 entries, ASID 8 บิต, ระบบ 48-bit / 8 KB / RAM 4 GB (PN 35, FN 19), flags 4 บิต
-  ต่อ entry = 8 + 35 + 19 + 4 = 66 บิต
-  ทั้ง TLB  = 64 × 66 = 4,224 บิต = 528 bytes</div>
-<p>สังเกตว่าในขนาด TLB ใช้ <em>จำนวนบิตจริง</em> ของ PN และ FN เพราะเป็นฮาร์ดแวร์ที่ออกแบบความกว้างได้เอง ต่างจาก PTE ใน memory ที่ปัดเป็น 4/8 bytes (กับดักข้อ 1) ส่วนการมี ASID ทำให้ไม่ต้อง flush ตอน context switch ("we just overwrite what we don't use (LRU) instead of force flushing") แลกกับ TLB ที่ใหญ่ขึ้น</p>
-
-<h3 id="s1-7">1.7 Segmentation + paging (IA-32) แบบย่อ</h3>
-<p>สไลด์ ch9 ยกตัวอย่าง IA-32: CPU สร้าง logical address → <b>segmentation unit</b> (selector + offset, segment ละไม่เกิน 4 GB, สูงสุด 16 K segments แบ่ง LDT 8 K / GDT 8 K) ได้ <b>linear address</b> → <b>paging unit</b> (10|10|12 หรือหน้า 4 MB) ได้ physical address · PAE ทำ paging 3 ชั้น (2 บิตบนสุดชี้ page directory pointer table) PTE เป็น 64 บิต address กายภาพ 36 บิต = 64 GB · x86-64 ใช้จริง 48 บิต หน้า 4 KB/2 MB/1 GB และ 4 ชั้น ถ้าโจทย์ให้ระบบ segment + page มา ให้แปลทีละขั้น: ตรวจ offset &lt; limit ของ segment ก่อน (ไม่ผ่าน = trap) แล้วจึงนำ linear address ไปแตกบิตแบบ paging</p>
-
-<hr>
-
-<h2 id="s2">2. Effective Access Time แบบเต็ม</h2>
-
-<h3 id="s2-1">2.1 สูตรรวม TLB + หลายชั้น + page fault</h3>
-<p>สไลด์แยกเป็นสองสูตร (9.33 สำหรับ TLB และ 10.x สำหรับ demand paging) แต่โจทย์ยากมักให้รวมกัน ให้คิดเป็นสองชั้น:</p>
-<div class="calc">ชั้นที่ 1 (หน้าอยู่ใน memory):  EAT_mem = h·(ε + m) + (1 − h)·(ε + L·m + m)
-ชั้นที่ 2 (มี page fault):      EAT = (1 − p)·EAT_mem + p·(fault service time)
-fault service time = overhead + swap in + (สัดส่วน dirty)·swap out
-
-h = TLB hit ratio, ε = เวลาค้น TLB (สไลด์ไม่คิด → ε = 0), m = memory access, L = จำนวนชั้นของ page table, p = page-fault rate</div>
-<p>ตรวจสูตรกับสไลด์: L = 1, m = 10 ns → h = 0.80 ได้ 0.8 × 10 + 0.2 × 20 = <b>12 ns</b> และ h = 0.99 ได้ <b>10.1 ns</b> ส่วน demand paging: m = 200 ns, service 8 ms, p = 1/1000 → EAT = 8,199.8 ns ≈ <b>8.2 µs</b> (ช้าลงราว 40 เท่า) และถ้ายอมให้ช้าลงไม่เกิน 10% ต้องได้ p &lt; 0.0000025 (<b>1 ครั้งต่อ 400,000 access</b>)</p>
-
-<h3 id="s2-2">2.2 ตัวอย่างคำนวณ: 4 ชั้น + TLB + HDD</h3>
-<p>m = 100 ns, page table 4 ชั้น, TLB hit 98%, ไม่คิด ε, page fault service = 8 ms</p>
-<div class="calc">EAT_mem = 0.98 × 100 + 0.02 × (4 × 100 + 100)
-        = 98 + 0.02 × 500 = 108 ns                 (ช้ากว่าไม่มี paging 8%)
-ถ้า h = 0.99 → 99 + 5 = 104 ns
-
-ต้องการ EAT ≤ 110 ns (ช้าไม่เกิน 10% จาก 100 ns):
+ต้องการช้าไม่เกิน 10% (EAT ≤ 110 ns):
   (1 − p)·108 + p·8,000,000 ≤ 110
   p·(8,000,000 − 108) ≤ 2
-  p ≤ 2.5 × 10⁻⁷  →  ไม่เกิน 1 fault ต่อประมาณ 4,000,000 access</div>
-<p>สังเกตว่างบ 10% ถูก TLB miss กินไปแล้ว 8 ns เหลือให้ page fault แค่ 2 ns จึงต้องการ p ต่ำกว่าตัวอย่างในสไลด์ 10 เท่า <b>ข้อสรุปเชิงวิเคราะห์:</b> ส่วนประกอบของ EAT แข่งกันใช้ "งบความช้า" ก้อนเดียวกัน</p>
+  p ≤ 2.5 × 10⁻⁷ → ไม่เกิน 1 fault ต่อ ~4,000,000 access</div>
+<p><strong>วิเคราะห์</strong>: งบ 10% ถูก TLB miss กินไปแล้ว 8 ns เหลือให้ fault แค่ 2 ns ส่วนประกอบของ EAT <strong>แย่งงบความช้าก้อนเดียวกัน</strong></p>
+<ul>
+  <li>victim dirty 30% → S = 10.4 ms → p ≤ 1.92 × 10⁻⁷ (เข้มขึ้น) · SSD S = 0.1 ms → p ≤ 2.0 × 10⁻⁵ (~1 ต่อ 50,000)</li>
+  <li>"ระบบช้า แก้ที่ไหน" → แยกส่วน TLB miss กับส่วน fault ดูว่าอะไรกินมากกว่า: fault เยอะ → เพิ่ม RAM/ลด multiprogramming/swap เร็วขึ้น · TLB miss เยอะ → เพิ่ม TLB reach</li>
+</ul>
+<p>ดูตารางเทียบทั้งหมด: <a href="final-q2-full.html#s2-3">dirty page และ SSD</a></p>
 
-<h3 id="s2-3">2.3 เปลี่ยนเงื่อนไข: dirty page และ SSD</h3>
-<div class="tablewrap"><table>
-<caption>p สูงสุดที่ยอมได้ (EAT ≤ 110 ns, EAT_mem = 108 ns)</caption>
-<thead><tr><th class="l">กรณี</th><th>fault service</th><th>p สูงสุด</th><th>เท่ากับ 1 fault ต่อ</th></tr></thead>
-<tbody>
-<tr><td class="l">HDD, victim สะอาดทั้งหมด</td><td class="num">8 ms</td><td class="num">2.5 × 10⁻⁷</td><td class="num">≈ 4.0 ล้าน access</td></tr>
-<tr><td class="l">HDD, victim dirty 30% (ต้องเขียนออกก่อน 8 ms)</td><td class="num">8 + 0.3 × 8 = 10.4 ms</td><td class="num">1.92 × 10⁻⁷</td><td class="num">≈ 5.2 ล้าน access</td></tr>
-<tr><td class="l">SSD เป็น swap, service 0.1 ms</td><td class="num">0.1 ms</td><td class="num">2.0 × 10⁻⁵</td><td class="num">≈ 50,000 access</td></tr>
-</tbody></table></div>
-<p>ถ้าวัดได้จริง p = 10⁻⁶: HDD ได้ EAT ≈ 116 ns (ไม่ผ่าน) ส่วน SSD ได้ ≈ 108.1 ns (ผ่าน) · ถ้า p = 10⁻⁵: HDD ≈ 188 ns, SSD ≈ 109 ns</p>
+<!-- ============================================================ -->
+<h2 id="s3"><span class="num">5.</span> Replacement ขั้นสูง: Clock, Belady</h2>
+<ul>
+  <li><strong>Stack algorithm</strong> (LRU, OPT): หน้าใน n เฟรมเป็นส่วนย่อยของ n + 1 เฟรมเสมอ → <strong>ไม่มี Belady's anomaly</strong></li>
+  <li><strong>FIFO และ Clock มีได้</strong>: string 1,2,3,4,1,2,5,1,2,3,4,5 ที่ 3 เฟรม 9 faults → 4 เฟรม 10 faults (Clock ทุกหน้า bit = 1 จะกลายเป็น FIFO)</li>
+  <li><strong>Clock</strong>: bit 1 → ล้างเป็น 0 แล้วเลื่อนเข็ม · bit 0 → ไล่ · string ของสไลด์ 3 เฟรมได้ 14 faults (FIFO 15, LRU 12, OPT 9) <strong>ต้องเขียน convention ก่อนทำตาราง</strong> (หน้าเพิ่งโหลด bit = 1 หรือ 0 ผลต่างกัน: 14 กับ 11)</li>
+  <li><strong>Enhanced</strong> (r, m): ไล่ (0,0) → (0,1) → (1,0) → (1,1) อาจต้องวนหลายรอบ ข้อดีคือเลือกหน้าสะอาดก่อน ลดการเขียนดิสก์</li>
+  <li><strong>Page buffering</strong>: มี free frame pool + เขียน dirty page ออกตอนดิสก์ว่าง → ตอนไล่จริงเป็นหน้าสะอาด</li>
+</ul>
 <div class="box note">
-  <p class="box-t"><span class="ico">🧠</span> ถ้าโจทย์ถามแบบนี้ ให้คิดแบบนี้</p>
-  <ul>
-    <li><b>"ต้องมี fault rate เท่าไรถึงช้าไม่เกิน X%"</b> → ตั้งอสมการ EAT ≤ (1 + X)·m แล้วแก้หา p และ<b>แปลงเป็น "1 ครั้งต่อกี่ access"</b> เพื่อให้เห็นว่าเข้มงวดแค่ไหน</li>
-    <li><b>"ระบบช้า จะแก้ที่ไหนก่อน"</b> → แยก EAT เป็นส่วน TLB miss กับส่วน fault ดูว่าส่วนไหนกินเวลามากกว่า แล้วแก้ส่วนนั้น เช่น fault เยอะ → เพิ่ม RAM/ลด multiprogramming/swap เร็วขึ้น, TLB miss เยอะ → เพิ่ม TLB reach (หัวข้อ 7)</li>
-    <li><b>dirty page</b> → ทำให้ 1 fault มี "2 page transfers" (สไลด์ 10.x) ทางลดคือ page buffering: เขียน dirty page ออกตอนดิสก์ว่าง (หัวข้อ 3.4)</li>
-  </ul>
+  <p class="box-t"><span class="ico">🧠</span> ถ้าโจทย์ให้ algorithm ที่ไม่เคยเห็น</p>
+  <p>จำลองแล้วเทียบ FIFO/LRU/OPT → ใช้ข้อมูลอะไร (เวลาโหลด/เวลาใช้/จำนวนครั้ง/r-m bit) → ต้นทุนต่อ reference หรือแค่ตอน fault → ถ้าลำดับไล่ขึ้นกับเวลาโหลด ให้สงสัย Belady แล้วหา string ตัวอย่าง → นับ write-back ด้วย → หากรณีที่แพ้ → เสนอปรับ</p>
 </div>
-
-<hr>
-
-<h2 id="s3">3. Page replacement ขั้นสูง</h2>
-
-<h3 id="s3-1">3.1 Stack algorithm และ Belady's anomaly</h3>
-<p>สไลด์ Extra 10.X วาด LRU แบบ stack: หน้าที่ถูกอ้างอิงย้ายขึ้นบนสุด หน้าที่ถูกไล่คือหน้าล่างสุด (3 เฟรม)</p>
+<details class="ans">
+<summary>ตาราง LRU แบบ stack (สไลด์ Extra 10.X) — 5 faults</summary>
 <div class="tablewrap"><table>
-<caption>LRU แบบ stack ตามสไลด์ Extra 10.X — รวม 5 faults (3 ครั้งแรกเป็น cold miss, สไลด์ทำเครื่องหมาย ✕ เฉพาะ 2 ครั้งที่ต้องไล่หน้า)</caption>
 <tbody>
 <tr><th class="l">อ้างอิง</th><th>1</th><th>3</th><th>2</th><th>3</th><th>4</th><th>2</th><th>3</th><th>1</th><th>3</th></tr>
 <tr><td class="l">บนสุด (ใช้ล่าสุด)</td><td class="num">1</td><td class="num">3</td><td class="num">2</td><td class="num">3</td><td class="num">4</td><td class="num">2</td><td class="num">3</td><td class="num">1</td><td class="num">3</td></tr>
@@ -284,322 +167,68 @@ h = TLB hit ratio, ε = เวลาค้น TLB (สไลด์ไม่ค�
 <tr><td class="l">ล่างสุด (LRU)</td><td class="num"></td><td class="num"></td><td class="num">1</td><td class="num">1</td><td class="num">2</td><td class="num">3</td><td class="num">4</td><td class="num">2</td><td class="num">2</td></tr>
 <tr><td class="l">fault?</td><td><b>F</b></td><td><b>F</b></td><td><b>F</b></td><td>–</td><td><b>F</b><br>ไล่ 1</td><td>–</td><td>–</td><td><b>F</b><br>ไล่ 4</td><td>–</td></tr>
 </tbody></table></div>
-<p><b>ทำไม LRU ไม่มี Belady's anomaly:</b> ชุดหน้าที่อยู่ใน n เฟรมคือ n หน้าบนสุดของ stack ซึ่งเป็น<em>ส่วนย่อย</em>ของ n + 1 หน้าบนสุดเสมอ (inclusion property) ถ้าหน้าใดอยู่ใน memory ตอนมี n เฟรม ก็ต้องอยู่ตอนมี n + 1 เฟรมด้วย fault จึงไม่มีทางเพิ่ม สไลด์เรียก LRU และ OPT ว่า "stack algorithms that don't have Belady's Anomaly" ส่วน FIFO ไม่มีคุณสมบัตินี้</p>
-<div class="tablewrap"><table>
-<caption>จำนวน fault บน reference string 1,2,3,4,1,2,5,1,2,3,4,5 (สไลด์ ch10)</caption>
-<thead><tr><th>เฟรม</th><th>FIFO</th><th>Clock</th><th>LRU</th><th>OPT</th></tr></thead>
-<tbody>
-<tr><td class="num">1</td><td class="num">12</td><td class="num">12</td><td class="num">12</td><td class="num">12</td></tr>
-<tr><td class="num">2</td><td class="num">12</td><td class="num">12</td><td class="num">12</td><td class="num">9</td></tr>
-<tr><td class="num">3</td><td class="num">9</td><td class="num">9</td><td class="num">10</td><td class="num">7</td></tr>
-<tr><td class="num">4</td><td class="num">10</td><td class="num">10</td><td class="num">8</td><td class="num">6</td></tr>
-<tr><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num">5</td><td class="num">5</td></tr>
-</tbody></table></div>
-<p>FIFO จาก 3 → 4 เฟรม fault เพิ่มจาก 9 เป็น 10 และ<b>Clock ก็มีอาการเดียวกัน</b> เพราะ clock มีพื้นฐานเป็น FIFO ถ้าทุกหน้ามี reference bit = 1 พร้อมกัน มันจะทำงานเหมือน FIFO ทุกประการ จุดนี้ใช้ตอบคำถาม "algorithm ใหม่นี้มี Belady's anomaly ไหม" ได้: ถ้าลำดับการไล่หน้ามาจากเวลาที่โหลด (ไม่ใช่เวลาที่ใช้) ให้สงสัยไว้ก่อนแล้วลองหา reference string ตัวอย่าง</p>
+</details>
+<p>ตาราง Clock 22 ขั้น และตัวอย่าง enhanced: <a href="final-q2-full.html#s3-2">Clock ไล่ทีละขั้น</a> · <a href="final-q2-full.html#s3-3">Enhanced</a> · <a href="final-q2-full.html#s3-4">LFU/MFU</a></p>
 
-<h3 id="s3-2">3.2 Second-chance (Clock) ไล่ทีละขั้น</h3>
-<figure>
-<svg viewBox="0 0 560 260" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="ckTitle ckDesc">
-<title id="ckTitle">Clock replacement</title>
-<desc id="ckDesc">เฟรมสี่ช่องเรียงเป็นวงกลม แต่ละช่องมีหมายเลขหน้าและ reference bit เข็มชี้ไปที่เฟรมที่จะตรวจ ถ้า bit เป็น 1 ให้ล้างเป็น 0 แล้วเลื่อนต่อ ถ้า bit เป็น 0 ให้แทนที่</desc>
-<defs><marker id="ckArr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/></marker></defs>
-<g font-family="inherit" font-size="14">
-<circle cx="150" cy="130" r="95" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="6 5"/>
-<rect x="115" y="15" width="70" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
-<text x="150" y="35" text-anchor="middle" fill="var(--fg)" font-weight="700">หน้า 4</text>
-<text x="150" y="52" text-anchor="middle" fill="var(--fg-soft)">bit 1</text>
-<rect x="225" y="108" width="70" height="44" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
-<text x="260" y="128" text-anchor="middle" fill="var(--fg)">หน้า 2</text>
-<text x="260" y="145" text-anchor="middle" fill="var(--fg-soft)">bit 0</text>
-<rect x="115" y="200" width="70" height="44" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
-<text x="150" y="220" text-anchor="middle" fill="var(--fg)">หน้า 7</text>
-<text x="150" y="237" text-anchor="middle" fill="var(--fg-soft)">bit 1</text>
-<rect x="5" y="108" width="70" height="44" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
-<text x="40" y="128" text-anchor="middle" fill="var(--fg)">หน้า 9</text>
-<text x="40" y="145" text-anchor="middle" fill="var(--fg-soft)">bit 0</text>
-<line x1="150" y1="130" x2="150" y2="68" stroke="var(--accent)" stroke-width="3" marker-end="url(#ckArr)"/>
-<circle cx="150" cy="130" r="5" fill="var(--accent)"/>
-<text x="320" y="40" fill="var(--fg)">ตัวอย่าง: ต้องการเฟรมว่าง</text>
-<text x="320" y="68" fill="var(--fg-soft)">1) หน้า 4 bit 1 → ล้างเป็น 0, เลื่อน</text>
-<text x="320" y="94" fill="var(--fg-soft)">2) หน้า 2 bit 0 → ไล่หน้า 2</text>
-<text x="320" y="120" fill="var(--fg-soft)">3) ใส่หน้าใหม่ที่ช่องนี้</text>
-<text x="320" y="146" fill="var(--fg-soft)">   แล้วเข็มชี้ช่องถัดไป (หน้า 7)</text>
-<text x="320" y="184" fill="var(--fg)">ถ้าทุกช่อง bit = 1:</text>
-<text x="320" y="210" fill="var(--fg-soft)">วนครบรอบ ล้างหมด แล้วไล่ช่องแรก</text>
-<text x="320" y="236" fill="var(--fg-soft)">= กลายเป็น FIFO</text>
-</g>
-</svg>
-<figcaption>วาดใหม่ตามแนวสไลด์ ch10 "Second-chance Algorithm" (circular queue + reference bits) ตัวเลขหน้าเป็นตัวอย่างที่แต่งขึ้น</figcaption>
-</figure>
-<p>ไล่ด้วย reference string ของสไลด์ (7,0,1,2,0,3,0,4,2,3,0,3,0,3,2,1,2,0,1,7,0,1) 3 เฟรม โดยใช้สมมติฐานที่ต้องเขียนกำกับในคำตอบ: <b>หน้าที่เพิ่งโหลดตั้ง bit = 1</b>, ตอน hit ตั้ง bit = 1, เข็มเลื่อนไปช่องถัดจากช่องที่เพิ่งแทน ช่องในตารางเขียนเป็น หน้า (bit)</p>
-<div class="tablewrap"><table>
-<caption>Clock 3 เฟรม — 14 faults (FIFO 15, LRU 12, OPT 9)</caption>
-<thead><tr><th>#</th><th>ref</th><th>F0</th><th>F1</th><th>F2</th><th>เข็มหลังทำ</th><th>fault</th><th class="l">หมายเหตุ</th></tr></thead>
-<tbody>
-<tr><td class="num">1</td><td class="num"><b>7</b></td><td class="num" style="font-weight:700">7 (1)</td><td>–</td><td>–</td><td class="num">F1</td><td><b>F</b></td><td class="l">เติมช่องว่าง</td></tr>
-<tr><td class="num">2</td><td class="num"><b>0</b></td><td class="num">7 (1)</td><td class="num" style="font-weight:700">0 (1)</td><td>–</td><td class="num">F2</td><td><b>F</b></td><td class="l">เติมช่องว่าง</td></tr>
-<tr><td class="num">3</td><td class="num"><b>1</b></td><td class="num">7 (1)</td><td class="num">0 (1)</td><td class="num" style="font-weight:700">1 (1)</td><td class="num">F0</td><td><b>F</b></td><td class="l">เติมช่องว่าง</td></tr>
-<tr><td class="num">4</td><td class="num"><b>2</b></td><td class="num" style="font-weight:700">2 (1)</td><td class="num">0 (0)</td><td class="num">1 (0)</td><td class="num">F1</td><td><b>F</b></td><td class="l">ไล่ 7</td></tr>
-<tr><td class="num">5</td><td class="num"><b>0</b></td><td class="num">2 (1)</td><td class="num">0 (1)</td><td class="num">1 (0)</td><td class="num">F1</td><td>–</td><td class="l">hit → ตั้ง bit = 1</td></tr>
-<tr><td class="num">6</td><td class="num"><b>3</b></td><td class="num">2 (1)</td><td class="num">0 (0)</td><td class="num" style="font-weight:700">3 (1)</td><td class="num">F0</td><td><b>F</b></td><td class="l">ไล่ 1</td></tr>
-<tr><td class="num">7</td><td class="num"><b>0</b></td><td class="num">2 (1)</td><td class="num">0 (1)</td><td class="num">3 (1)</td><td class="num">F0</td><td>–</td><td class="l">hit → ตั้ง bit = 1</td></tr>
-<tr><td class="num">8</td><td class="num"><b>4</b></td><td class="num" style="font-weight:700">4 (1)</td><td class="num">0 (0)</td><td class="num">3 (0)</td><td class="num">F1</td><td><b>F</b></td><td class="l">ไล่ 2</td></tr>
-<tr><td class="num">9</td><td class="num"><b>2</b></td><td class="num">4 (1)</td><td class="num" style="font-weight:700">2 (1)</td><td class="num">3 (0)</td><td class="num">F2</td><td><b>F</b></td><td class="l">ไล่ 0</td></tr>
-<tr><td class="num">10</td><td class="num"><b>3</b></td><td class="num">4 (1)</td><td class="num">2 (1)</td><td class="num">3 (1)</td><td class="num">F2</td><td>–</td><td class="l">hit → ตั้ง bit = 1</td></tr>
-<tr><td class="num">11</td><td class="num"><b>0</b></td><td class="num">4 (0)</td><td class="num">2 (0)</td><td class="num" style="font-weight:700">0 (1)</td><td class="num">F0</td><td><b>F</b></td><td class="l">ไล่ 3</td></tr>
-<tr><td class="num">12</td><td class="num"><b>3</b></td><td class="num" style="font-weight:700">3 (1)</td><td class="num">2 (0)</td><td class="num">0 (1)</td><td class="num">F1</td><td><b>F</b></td><td class="l">ไล่ 4</td></tr>
-<tr><td class="num">13</td><td class="num"><b>0</b></td><td class="num">3 (1)</td><td class="num">2 (0)</td><td class="num">0 (1)</td><td class="num">F1</td><td>–</td><td class="l">hit → ตั้ง bit = 1</td></tr>
-<tr><td class="num">14</td><td class="num"><b>3</b></td><td class="num">3 (1)</td><td class="num">2 (0)</td><td class="num">0 (1)</td><td class="num">F1</td><td>–</td><td class="l">hit → ตั้ง bit = 1</td></tr>
-<tr><td class="num">15</td><td class="num"><b>2</b></td><td class="num">3 (1)</td><td class="num">2 (1)</td><td class="num">0 (1)</td><td class="num">F1</td><td>–</td><td class="l">hit → ตั้ง bit = 1</td></tr>
-<tr><td class="num">16</td><td class="num"><b>1</b></td><td class="num">3 (0)</td><td class="num" style="font-weight:700">1 (1)</td><td class="num">0 (0)</td><td class="num">F2</td><td><b>F</b></td><td class="l">ไล่ 2</td></tr>
-<tr><td class="num">17</td><td class="num"><b>2</b></td><td class="num">3 (0)</td><td class="num">1 (1)</td><td class="num" style="font-weight:700">2 (1)</td><td class="num">F0</td><td><b>F</b></td><td class="l">ไล่ 0</td></tr>
-<tr><td class="num">18</td><td class="num"><b>0</b></td><td class="num" style="font-weight:700">0 (1)</td><td class="num">1 (1)</td><td class="num">2 (1)</td><td class="num">F1</td><td><b>F</b></td><td class="l">ไล่ 3</td></tr>
-<tr><td class="num">19</td><td class="num"><b>1</b></td><td class="num">0 (1)</td><td class="num">1 (1)</td><td class="num">2 (1)</td><td class="num">F1</td><td>–</td><td class="l">hit → ตั้ง bit = 1</td></tr>
-<tr><td class="num">20</td><td class="num"><b>7</b></td><td class="num">0 (0)</td><td class="num" style="font-weight:700">7 (1)</td><td class="num">2 (0)</td><td class="num">F2</td><td><b>F</b></td><td class="l">ไล่ 1</td></tr>
-<tr><td class="num">21</td><td class="num"><b>0</b></td><td class="num">0 (1)</td><td class="num">7 (1)</td><td class="num">2 (0)</td><td class="num">F2</td><td>–</td><td class="l">hit → ตั้ง bit = 1</td></tr>
-<tr><td class="num">22</td><td class="num"><b>1</b></td><td class="num">0 (1)</td><td class="num">7 (1)</td><td class="num" style="font-weight:700">1 (1)</td><td class="num">F0</td><td><b>F</b></td><td class="l">ไล่ 2</td></tr>
-</tbody></table></div>
-<p>ดูขั้นที่ 11 (อ้างอิง 0): ทุกเฟรม bit = 1 เข็มจึงวนครบรอบ ล้างทุก bit แล้วไล่หน้า 3 ซึ่งเป็นหน้าที่โหลดเข้ามานานที่สุดในขณะนั้น (พฤติกรรมเดียวกับ FIFO) ในตัวอย่างนี้ผลรวมของ clock จึงอยู่ระหว่าง FIFO กับ LRU</p>
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: ผลขึ้นกับ convention</p>
-  <p>ถ้าใช้ convention ที่หน้าเพิ่งโหลดตั้ง bit = 0 (บางตำราใช้แบบนี้) string เดียวกันได้ 11 faults แทน เพราะหน้าที่เพิ่งเข้ามาแต่ไม่ถูกใช้ซ้ำจะถูกไล่ก่อน ในข้อสอบจึงต้อง<b>เขียน convention ที่ใช้ไว้ก่อนเริ่มตาราง</b> เสมอ ผู้ตรวจจะตรวจตามสมมติฐานที่เราเขียน</p>
-</div>
-
-<h3 id="s3-3">3.3 Enhanced second-chance (reference, modify)</h3>
-<p>จัดหน้าเป็น 4 คลาสตาม (r, m): <b>(0,0)</b> ดีที่สุด → <b>(0,1)</b> ต้องเขียนออกก่อน → <b>(1,0)</b> น่าจะถูกใช้อีก → <b>(1,1)</b> แย่ที่สุด แล้วไล่จาก "lowest non-empty class" ด้วยการวนแบบ clock ซึ่ง "might need to search circular queue several times"</p>
-<div class="calc">เฟรม (r,m): A(1,1)  B(1,0)  C(0,1)  D(1,0)   เข็มชี้ A
-รอบ 1  หา (0,0) โดยไม่แก้ bit           → ไม่มี
-รอบ 2  หา (0,1) และล้าง r ระหว่างทาง     → A(1,1)→(0,1), B(1,0)→(0,0), เจอ C(0,1) → ไล่ C (ต้องเขียน C ออกก่อน)
-
-ถ้าทุกหน้า r = 1: A(1,1) B(1,0) C(1,1) D(1,0)
-รอบ 1 ไม่มี (0,0) · รอบ 2 ไม่มี (0,1) แต่ล้าง r หมด · รอบ 3 หา (0,0) อีกครั้ง → ไล่ B</div>
-<p>ข้อสังเกตเชิงวิเคราะห์: ในตัวอย่างแรก B กลายเป็น (0,0) ระหว่างรอบ 2 แต่ก็ไล่ C ก่อนเพราะเจอก่อน การ implement จริงจึงมีหลายแบบ ถ้าโจทย์ไม่กำหนดให้เขียนขั้นตอนที่ใช้ให้ชัด ข้อดีคือลดการเขียนดิสก์ (เลือกหน้าสะอาดก่อน) ข้อเสียคืออาจต้องวนหลายรอบ</p>
-
-<h3 id="s3-4">3.4 Counting, page buffering และแอปที่รู้ดีกว่า OS</h3>
-<div class="tablewrap"><table>
-<caption>เทียบบน reference string ของสไลด์ (LFU/MFU: ตัวนับเริ่มใหม่เมื่อหน้าถูกไล่, เสมอกันไล่หน้าที่โหลดก่อน)</caption>
-<thead><tr><th class="l">Algorithm</th><th>3 เฟรม</th><th>4 เฟรม</th></tr></thead>
-<tbody>
-<tr><td class="l">FIFO</td><td class="num">15</td><td class="num">10</td></tr>
-<tr><td class="l">Second-chance / Clock</td><td class="num">14</td><td class="num">9</td></tr>
-<tr><td class="l">LRU</td><td class="num">12</td><td class="num">8</td></tr>
-<tr><td class="l">OPT</td><td class="num">9</td><td class="num">8</td></tr>
-<tr><td class="l">LFU (นับเฉพาะตอนอยู่ใน memory)</td><td class="num">13</td><td class="num">9</td></tr>
-<tr><td class="l">MFU (นับเฉพาะตอนอยู่ใน memory)</td><td class="num">12</td><td class="num">9</td></tr>
-</tbody></table></div>
+<!-- ============================================================ -->
+<h2 id="s4"><span class="num">6.</span> Frame allocation</h2>
+<div class="calc">m = 64, ขนาด 40, 100, 260 หน้า (S = 400)
+  proportional: 6.4, 16.0, 41.6 → ปัดลง 6, 16, 41 = 63 เหลือ 1 → ให้เศษมากสุด (P3) → 6, 16, 42
+  equal: 21 ทุกตัว → P3 (260 หน้า) ได้แค่ 21</div>
 <ul>
-  <li><b>LFU</b> ไล่หน้าที่นับได้น้อยสุด · <b>MFU</b> ไล่หน้าที่นับได้มากสุด ด้วยเหตุผลว่าหน้าที่นับน้อย "was probably just brought in and has yet to be used" สไลด์บอกว่าทั้งคู่ "Not common" จุดอ่อนของ LFU คือหน้าที่เคยถูกใช้หนักช่วงต้นแล้วเลิกใช้จะค้างอยู่นาน (ถ้าไม่ล้างหรือลดค่าตัวนับ) และต้องมีวิธีตัดสินกรณีเสมอ</li>
-  <li><b>Page buffering</b> (ไม่ใช่ algorithm เลือกเหยื่อ แต่เป็นกลไกเสริม): เก็บ free frame pool ไว้เสมอ → อ่านหน้าใหม่เข้าเฟรมว่างได้ทันทีโดยไม่ต้องรอเขียนเหยื่อออก · เขียน dirty page ออกตอนดิสก์ว่าง → ตอนไล่จริงเป็นหน้าสะอาด · จำว่าเฟรมใน pool เคยมีหน้าอะไร → ถ้าเลือกเหยื่อผิดก็ดึงกลับได้โดยไม่อ่านดิสก์</li>
-  <li><b>แอปที่รู้ดีกว่า OS</b> (เช่นฐานข้อมูล): OS กับแอปอาจ buffer ข้อมูลซ้ำกัน (double buffering) จึงมี raw disk mode ให้แอปจัดการเอง</li>
+  <li>โพรเซสใหม่เข้ามา ทุกตัวเสียเฟรม → proportional ต้องคำนวณใหม่ตาม degree of multiprogramming</li>
+  <li>ต้องเคารพ<strong>ขั้นต่ำ</strong> (จำนวนหน้าที่คำสั่งเดียวแตะได้) · <strong>ขนาด ≠ ความต้องการจริง</strong> ควรดู working set</li>
+  <li><strong>Global</strong>: throughput สูง แต่เวลาแปรปรวนตามโพรเซสอื่น thrashing ลามได้ · <strong>Local</strong>: คาดเดาได้ แต่ memory อาจใช้ไม่เต็ม (ใช้คู่กับ PFF)</li>
 </ul>
 
-<h3 id="s3-5">3.5 เช็กลิสต์วิเคราะห์ algorithm ที่ไม่เคยเห็น</h3>
-<div class="box note">
-  <p class="box-t"><span class="ico">🧠</span> ถ้าโจทย์ให้ replacement algorithm แบบใหม่</p>
-  <ol>
-    <li><b>จำลองบน reference string ที่ให้มา</b> แล้วเทียบกับ FIFO, LRU และ OPT (OPT คือขอบล่าง ไม่มีใครดีกว่า)</li>
-    <li><b>ใช้ข้อมูลอะไร</b> — เวลาโหลด (แบบ FIFO), เวลาที่ใช้ล่าสุด (แบบ LRU), จำนวนครั้ง (counting), r/m bit หรือข้อมูลอนาคต (เป็นไปไม่ได้ ใช้ได้แค่เป็นเกณฑ์วัด)</li>
-    <li><b>ต้นทุน</b> — ทำงานทุก memory reference (แพง ต้องใช้ฮาร์ดแวร์ เช่น LRU แท้) หรือทำงานเฉพาะตอน fault (ถูกกว่า เช่น clock)</li>
-    <li><b>Belady's anomaly</b> — เป็น stack algorithm ไหม ถ้าลำดับการไล่ขึ้นกับเวลาโหลด ลองหา string ที่เพิ่มเฟรมแล้ว fault เพิ่ม</li>
-    <li><b>ต้นทุน I/O</b> — นับ write-back ของ dirty page ด้วย ไม่ใช่นับแค่ fault</li>
-    <li><b>กรณีขอบ</b> — มีหน้าที่ไม่มีวันถูกไล่ (เช่นถูกนับสูงค้าง) หรือหน้าที่ถูกไล่ซ้ำ ๆ ทั้งที่ใช้บ่อยไหม</li>
-    <li><b>เสนอปรับปรุง</b> — เช่นเพิ่ม reference bit, ลดค่าตัวนับตามเวลา, ใช้ page buffering</li>
-  </ol>
-  <p>ดูตัวอย่างเต็มในโจทย์ฝึก 8.3</p>
-</div>
-
-<hr>
-
-<h2 id="s4">4. Frame allocation</h2>
-
-<h3 id="s4-1">4.1 Equal, proportional และ priority</h3>
-<p>สไลด์ Extra 10.X แบ่งเป็น <b>fixed</b> (equal, proportional) กับ <b>dynamic</b> (reclaiming pages, working set, PFF) สูตร proportional: a<sub>i</sub> = s<sub>i</sub> / S × m</p>
-<div class="calc">สไลด์ ch10:  m = 62, s1 = 10, s2 = 127 (S = 137)
-  a1 = 10/137 × 62 = 4.53 → 4      a2 = 127/137 × 62 = 57.47 → 57
-สไลด์ Extra 10.X: 20 เฟรม ขนาดสัมพัทธ์ 10:3:3:2:2 → 10, 3, 3, 2, 2 (ลงตัวพอดี)
-
-ตัวอย่างที่ไม่ลงตัว: m = 64, ขนาด 40, 100, 260 หน้า (S = 400)
-  ได้ 6.4, 16.0, 41.6 → ปัดลง 6, 16, 41 = 63 เหลือ 1 เฟรม
-  ให้ตัวที่เศษมากสุด (0.6 ของ P3) → 6, 16, 42
-  equal: 64/3 = 21.33 → 21 ทุกตัว เหลือ 1 → P1 (40 หน้า) ได้มากกว่าสัดส่วนของตัวเองมาก ส่วน P3 (260 หน้า) ได้แค่ 21
-
-P4 ขนาด 200 เข้ามา (S = 600): 4.27, 10.67, 27.73, 21.33 → 4, 11, 28, 21
-  → ทุกโพรเซสเดิมเสียเฟรม = proportional ต้อง "dynamic as degree of multiprogramming changes"
-
-priority (ถ่วงด้วยขนาด × priority 3, 1, 1): 120 : 100 : 260 → 16, 13.33, 34.67 → 16, 13, 35</div>
-<div class="box note">
-  <p class="box-t"><span class="ico">🧠</span> จุดที่ต้องพูดถึงเวลาวิเคราะห์ allocation</p>
-  <ul>
-    <li><b>ขั้นต่ำ</b> — ทุกโพรเซสต้องได้อย่างน้อยเท่าจำนวนหน้าที่คำสั่งเดียวอาจแตะ (IBM 370 SS MOVE ต้อง 6 หน้า) ถ้า proportional ปัดแล้วต่ำกว่าขั้นต่ำ (เช่นตอน P4 เข้ามา P1 เหลือ 4 เฟรม) ต้องยกขึ้นก่อน</li>
-    <li><b>ขนาดโพรเซส ≠ ความต้องการจริง</b> — proportional ใช้ขนาด แต่สิ่งที่ควรใช้คือ locality/working set (หัวข้อ 5) โพรเซสใหญ่ที่ใช้แค่ส่วนน้อยจะได้เฟรมเกิน</li>
-    <li><b>priority</b> — สไลด์เสนอ "proportional allocation scheme using priorities rather than size" และตอน fault อาจเอาเฟรมจากโพรเซส priority ต่ำกว่า</li>
-  </ul>
-</div>
-
-<h3 id="s4-2">4.2 Global vs local replacement</h3>
-<div class="tablewrap"><table>
-<caption>Global vs local (สไลด์ ch10)</caption>
-<thead><tr><th class="l">ประเด็น</th><th class="l">Global</th><th class="l">Local</th></tr></thead>
-<tbody>
-<tr><td class="l">เลือกเหยื่อจาก</td><td class="l">ทุกเฟรมในระบบ แย่งจากโพรเซสอื่นได้</td><td class="l">เฉพาะเฟรมของตัวเอง</td></tr>
-<tr><td class="l">ข้อดี</td><td class="l">throughput สูงกว่า ใช้ memory คุ้ม จึงพบบ่อยกว่า</td><td class="l">ประสิทธิภาพของแต่ละโพรเซสคงที่ คาดเดาได้</td></tr>
-<tr><td class="l">ข้อเสีย</td><td class="l">เวลาทำงานของโพรเซสแปรปรวนตามพฤติกรรมของโพรเซสอื่น · thrashing ลามข้ามโพรเซสได้</td><td class="l">memory อาจถูกใช้ไม่เต็มที่ · โพรเซสที่ได้น้อยเกินจะ thrash อยู่คนเดียว</td></tr>
-<tr><td class="l">ใช้คู่กับ</td><td class="l">reclaiming pages (เติม free-frame list เมื่อต่ำกว่า threshold)</td><td class="l">PFF ("use local replacement policy"), ลดผลของ thrashing</td></tr>
-</tbody></table></div>
-
-<hr>
-
-<h2 id="s5">5. Thrashing, working set และ PFF</h2>
-
-<h3 id="s5-1">5.1 กลไก: ทำไมยิ่งเพิ่มโพรเซสยิ่งแย่</h3>
-<figure>
-<svg viewBox="0 0 560 270" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="thTitle thDesc">
-<title id="thTitle">CPU utilization กับ degree of multiprogramming</title>
-<desc id="thDesc">กราฟเชิงแนวคิด CPU utilization เพิ่มขึ้นตาม degree of multiprogramming จนถึงจุดสูงสุด แล้วตกลงอย่างรวดเร็วเมื่อเกิด thrashing</desc>
-<defs><marker id="thArr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--fg-soft)"/></marker></defs>
-<g font-family="inherit" font-size="13">
-<line x1="60" y1="230" x2="530" y2="230" stroke="var(--fg-soft)" stroke-width="2" marker-end="url(#thArr)"/>
-<line x1="60" y1="230" x2="60" y2="20" stroke="var(--fg-soft)" stroke-width="2" marker-end="url(#thArr)"/>
-<text x="295" y="258" text-anchor="middle" fill="var(--fg)">degree of multiprogramming</text>
-<text x="20" y="130" text-anchor="middle" fill="var(--fg)" transform="rotate(-90 20 130)">CPU utilization</text>
-<path d="M60 220 C 150 120, 230 60, 300 55 C 340 55, 360 100, 390 190 L 430 215" fill="none" stroke="var(--accent)" stroke-width="3"/>
-<line x1="320" y1="30" x2="320" y2="230" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="5 4"/>
-<text x="330" y="40" fill="var(--bad)">ΣWSS เริ่มเกิน m</text>
-<text x="400" y="150" fill="var(--bad)" font-weight="700">thrashing</text>
-<text x="120" y="190" fill="var(--fg-soft)">เพิ่มโพรเซส → CPU ว่างน้อยลง</text>
-</g>
-</svg>
-<figcaption>กราฟเชิงแนวคิด วาดใหม่ตามรูปในสไลด์ ch10 "Thrashing (Cont.)" ไม่ใช่ข้อมูลวัดจริง</figcaption>
-</figure>
-<p>วงจรตามสไลด์: โพรเซสมีเฟรมไม่พอ → fault สูง → ไล่หน้าที่เดี๋ยวก็ต้องใช้อีก → ทุกโพรเซสรอดิสก์ → <b>CPU utilization ต่ำ</b> → OS เข้าใจผิดว่าควร<b>เพิ่ม degree of multiprogramming</b> → เพิ่มโพรเซสใหม่ซึ่งไปแย่งเฟรมอีก → แย่ลงไปอีก สาเหตุเชิงหลักการคือ "<b>size of locality &gt; total memory size</b>" (Σ ขนาด locality ของทุกโพรเซสเกินจำนวนเฟรม)</p>
-
-<h3 id="s5-2">5.2 คำนวณ working set จาก reference string</h3>
-<p>WS(t, Δ) = เซตของหน้าที่ถูกอ้างอิงใน Δ ครั้งล่าสุด (นับรวมครั้งที่ t) · WSS = ขนาดเซต · D = ΣWSS<sub>i</sub> · <b>D &gt; m → thrashing → suspend/swap out โพรเซส</b> · ใช้ string ของสไลด์ ch10 (Δ = 10):</p>
-<p style="font-family:ui-monospace,Consolas,monospace; font-size:.9rem; overflow-x:auto; white-space:nowrap">2 6 1 5 7 7 7 7 5 1 6 2 3 4 1 2 3 4 4 4 3 4 3 4 4 4 1 3 2 3 4 4 4 3 4 4 4</p>
-<div class="tablewrap"><table>
-<caption>WS(t) ที่ Δ = 10 ช่วง t = 10–27 (t₁ และ t₂ ตรงกับสไลด์)</caption>
-<thead><tr><th>t</th><th>ref</th><th class="l">WS(t)</th><th>WSS</th></tr></thead>
-<tbody>
-<tr class="avg"><td class="num">10 ← t₁</td><td class="num">1</td><td class="l">{1,2,5,6,7}</td><td class="num">5</td></tr>
-<tr><td class="num">11</td><td class="num">6</td><td class="l">{1,5,6,7}</td><td class="num">4</td></tr>
-<tr><td class="num">12</td><td class="num">2</td><td class="l">{1,2,5,6,7}</td><td class="num">5</td></tr>
-<tr><td class="num">13</td><td class="num">3</td><td class="l">{1,2,3,5,6,7}</td><td class="num">6</td></tr>
-<tr class="avg"><td class="num">14</td><td class="num">4</td><td class="l">{1,2,3,4,5,6,7}</td><td class="num">7</td></tr>
-<tr><td class="num">15</td><td class="num">1</td><td class="l">{1,2,3,4,5,6,7}</td><td class="num">7</td></tr>
-<tr><td class="num">16</td><td class="num">2</td><td class="l">{1,2,3,4,5,6,7}</td><td class="num">7</td></tr>
-<tr><td class="num">17</td><td class="num">3</td><td class="l">{1,2,3,4,5,6,7}</td><td class="num">7</td></tr>
-<tr><td class="num">18</td><td class="num">4</td><td class="l">{1,2,3,4,5,6}</td><td class="num">6</td></tr>
-<tr><td class="num">19</td><td class="num">4</td><td class="l">{1,2,3,4,6}</td><td class="num">5</td></tr>
-<tr><td class="num">20</td><td class="num">4</td><td class="l">{1,2,3,4,6}</td><td class="num">5</td></tr>
-<tr><td class="num">21</td><td class="num">3</td><td class="l">{1,2,3,4}</td><td class="num">4</td></tr>
-<tr><td class="num">22</td><td class="num">4</td><td class="l">{1,2,3,4}</td><td class="num">4</td></tr>
-<tr><td class="num">23</td><td class="num">3</td><td class="l">{1,2,3,4}</td><td class="num">4</td></tr>
-<tr><td class="num">24</td><td class="num">4</td><td class="l">{1,2,3,4}</td><td class="num">4</td></tr>
-<tr><td class="num">25</td><td class="num">4</td><td class="l">{2,3,4}</td><td class="num">3</td></tr>
-<tr class="avg"><td class="num">26 ← t₂</td><td class="num">4</td><td class="l">{3,4}</td><td class="num">2</td></tr>
-<tr><td class="num">27</td><td class="num">1</td><td class="l">{1,3,4}</td><td class="num">3</td></tr>
-</tbody></table></div>
-<p>ได้ WS(t₁) = {1,2,5,6,7} และ WS(t₂) = {3,4} ตรงกับสไลด์ <b>สิ่งที่สไลด์ไม่ได้ชี้แต่ควรวิเคราะห์ได้:</b> ช่วง t = 14–17 WSS พุ่งเป็น <b>7</b> เพราะหน้าต่าง Δ คร่อมสอง locality (หน้าเก่า 5,6,7 ยังไม่หลุด แต่หน้าใหม่ 3,4 เข้ามาแล้ว) ถ้า OS ใช้ WSS ขณะเปลี่ยน locality ตัดสินใจ จะประเมินความต้องการเกินจริงชั่วคราว นี่คือเหตุผลของประโยค "if Δ too large will encompass several localities"</p>
-
-<h3 id="s5-3">5.3 วัด working set ในทางปฏิบัติ และ PFF</h3>
+<!-- ============================================================ -->
+<h2 id="s5"><span class="num">7.</span> Thrashing, working set, PFF</h2>
+<p><strong>วงจร</strong>: เฟรมไม่พอ → fault สูง → ทุกโพรเซสรอดิสก์ → CPU utilization ต่ำ → OS เข้าใจผิดว่าควร<strong>เพิ่ม</strong>โพรเซส → แย่ลงอีก สาเหตุคือ Σ ขนาด locality &gt; จำนวนเฟรม</p>
 <ul>
-  <li><b>Interval timer + reference bit</b> (สไลด์): Δ = 10,000, timer ทุก 5,000, เก็บ 2 บิตในหน่วยความจำต่อหน้า → รู้แค่ว่าหน้าถูกใช้ "ในช่วง 5,000 ไหน" ไม่รู้ว่าตรงไหนของช่วง จึงไม่แม่นยำ · ปรับเป็น 10 บิต interrupt ทุก 1,000 ได้ความละเอียดดีขึ้น แลกกับ interrupt ถี่ขึ้น 5 เท่าและหน่วยความจำ 5 เท่า</li>
-  <li><b>PFF</b>: กำหนดขอบบน/ล่างของ fault rate และใช้ local replacement · เกินขอบบน → ให้เฟรมเพิ่ม · ต่ำกว่าขอบล่าง → ดึงเฟรมคืน · ถ้าต้องให้เพิ่มแต่ไม่มีเฟรมว่าง → suspend โพรเซส ข้อดีกว่า WS คือวัดผลลัพธ์ (fault rate) ตรง ๆ ไม่ต้องติดตามทุก reference</li>
-  <li>สไลด์ "Working Sets and Page Fault Rates": fault rate พุ่งเป็น<b>ยอด</b>ตอนเริ่ม locality ใหม่ แล้วลดลงเมื่อหน้าของ locality นั้นเข้ามาครบ สอดคล้องกับ WSS ที่พุ่งในตาราง 5.2</li>
+  <li><strong>WS(t, Δ)</strong> = หน้าที่ถูกอ้างอิงใน Δ ครั้งล่าสุด · WSS = ขนาดเซต · D = ΣWSS · <strong>D &gt; m → suspend</strong></li>
+  <li>WSS <strong>พุ่ง</strong>ตอนเปลี่ยน locality (หน้าต่างคร่อมสอง locality) ในตัวอย่างสไลด์ WSS ขึ้นไปถึง 7 → Δ ใหญ่ไปจองเฟรมเกิน · Δ เล็กไปไม่ครอบ locality</li>
+  <li><strong>PFF</strong>: วัด fault rate ตรงๆ เกินขอบบน → ให้เฟรม · ต่ำกว่าขอบล่าง → ดึงคืน · ไม่มีเฟรมว่าง → suspend</li>
+  <li>อาการ "CPU ต่ำ + disk ยุ่ง" → <strong>ลด</strong> multiprogramming หรือเพิ่ม RAM · CPU เร็วขึ้นไม่ช่วย · disk เร็วขึ้นช่วยบ้างแต่ไม่แก้ต้นเหตุ</li>
 </ul>
-<div class="box note">
-  <p class="box-t"><span class="ico">🧠</span> ถ้าโจทย์ถามแบบนี้ ให้คิดแบบนี้</p>
-  <ul>
-    <li><b>"CPU utilization ต่ำ disk ยุ่งมาก ควรทำอย่างไร"</b> → วินิจฉัยว่า thrashing → <em>ลด</em> degree of multiprogramming (ไม่ใช่เพิ่ม) · เพิ่ม RAM ช่วยแน่ · CPU เร็วขึ้นไม่ช่วย · paging disk เร็วขึ้นช่วยบ้างแต่ไม่แก้ต้นเหตุ</li>
-    <li><b>"ให้ WSS มา จะ suspend ตัวไหน"</b> → หาว่าต้องลด D เท่าไรให้ ≤ m แล้วเลือกตามเกณฑ์ (priority ต่ำ, WSS ที่พอดี, ทำงานใกล้เสร็จหรือยัง) บอกเหตุผลของเกณฑ์ด้วย</li>
-    <li><b>"เลือก Δ"</b> → เล็กไป = ไม่ครอบ locality → fault สูง · ใหญ่ไป = คร่อมหลาย locality → จองเฟรมเกิน</li>
-  </ul>
-</div>
+<p>ตาราง WS(t) ทีละขั้น: <a href="final-q2-full.html#s5-2">working set จาก reference string</a></p>
 
-<hr>
+<!-- ============================================================ -->
+<h2 id="s6"><span class="num">8.</span> COW, buddy, slab</h2>
+<ul>
+  <li><strong>COW</strong>: พ่อ 2,000 หน้า × 4 KB คัดลอกหมด = 8,000 KB · ลูก exec() ทันที (เขียน stack 3 หน้า) = 12 KB · <strong>ไม่คุ้ม</strong>เมื่อเขียนเกือบทุกหน้า (fault เพิ่มหน้าละ 1 ครั้ง) · vfork() เร็วสุดแต่อันตรายถ้าลูกแก้ข้อมูลก่อน exec()</li>
+  <li><strong>Buddy</strong>: ปัดขึ้นเป็น 2<sup>k</sup> แตกครึ่งซ้ำๆ คืนแล้วรวมได้<strong>เฉพาะคู่ buddy</strong> · ขอ 21 KB จาก 256 KB ได้ก้อน 32 KB · เสีย internal fragmentation (ตัวอย่างในฉบับเต็ม 42%) และพื้นที่ว่างรวมพอแต่ไม่ใช่ buddy กันก็ขอไม่ได้</li>
+  <li><strong>Slab</strong>: cache ต่อชนิด object สร้างไว้ล่วงหน้า · object 600 B ใน slab 4 KB = 6 ตัว เหลือ 496 B · 1,000 ตัวใช้ 167 หน้า · เหมาะกับ object ขนาดเดิมที่สร้าง/ทำลายบ่อย (buddy เหมาะกับก้อนต่อเนื่องขนาดหลากหลาย ระบบจริง slab ขอหน้าจาก buddy)</li>
+</ul>
+<p>ตาราง buddy ทีละคำขอ: <a href="final-q2-full.html#s6-2">Buddy 1,024 KB</a></p>
 
-<h2 id="s6">6. Copy-on-write และ kernel memory</h2>
-
-<h3 id="s6-1">6.1 Copy-on-write กับ fork()</h3>
-<p>COW ให้พ่อกับลูกใช้หน้าเดียวกัน (ตั้งเป็น read-only) จนกว่าฝ่ายใดจะเขียน → เกิด fault → OS คัดลอกเฉพาะหน้านั้นจาก pool ของ zero-fill-on-demand frames</p>
-<div class="calc">โพรเซสพ่อ 2,000 หน้า × 4 KB
-fork() แบบคัดลอกทั้งหมด          = 2,000 หน้า = 8,000 KB (≈ 7.8 MB)
-COW แล้วลูก exec() ทันที (เขียนแค่ stack 3 หน้า) = 3 หน้า = 12 KB
-COW แต่ลูกทำงานต่อและเขียน 5% ของหน้า     = 100 หน้า = 400 KB</div>
-<p><b>วิเคราะห์:</b> COW ได้มากเมื่อลูก exec() ทันที แต่ถ้าทั้งสองฝ่ายเขียนเกือบทุกหน้า ต้นทุนรวมจะ<em>มากกว่า</em>คัดลอกครั้งเดียว เพราะแต่ละหน้ามี fault เพิ่ม 1 ครั้ง · <b>vfork()</b> ไม่ใช้ COW เลย (พ่อหยุดรอ ลูกใช้ address space ของพ่อตรง ๆ) จึงเร็วที่สุดแต่อันตรายถ้าลูกแก้ข้อมูลก่อน exec() · คำถาม "Why zero-out a page before allocating it?" ในสไลด์ ตอบว่าเพื่อไม่ให้ข้อมูลของโพรเซสเดิมรั่วไปถึงโพรเซสใหม่ (security)</p>
-
-<h3 id="s6-2">6.2 Buddy system ไล่ทีละคำขอ</h3>
-<p>กฎ: ปัดคำขอขึ้นเป็นกำลังของ 2 · ถ้าไม่มีก้อนขนาดนั้นให้แตกก้อนใหญ่ครึ่งหนึ่งซ้ำ ๆ · ตอนคืน ถ้า <b>buddy</b> (ก้อนคู่ที่แตกมาด้วยกัน address = addr XOR size) ว่างด้วยให้รวมกลับขึ้นไปเรื่อย ๆ · ตัวอย่างสไลด์: 256 KB ขอ 21 KB → 128 → 64 → 32 KB ได้ก้อน 32 KB (เสีย 11 KB)</p>
-<div class="tablewrap"><table>
-<caption>Buddy 1,024 KB (address เป็น KB, ใช้ก้อน address ต่ำสุดก่อน)</caption>
-<thead><tr><th class="l">คำขอ</th><th class="l">ผล</th><th class="l">free list หลังทำ</th><th class="l">ที่จองอยู่</th></tr></thead>
-<tbody>
-<tr><td class="l">A ขอ 70K</td><td class="l">ได้ก้อน 128K @0K (แตก 512→256→128) · waste 58K</td><td class="l">128K@128, 256K@256, 512K@512</td><td class="l">A=128K@0</td></tr>
-<tr><td class="l">B ขอ 35K</td><td class="l">ได้ก้อน 64K @128K (แตก 64) · waste 29K</td><td class="l">64K@192, 256K@256, 512K@512</td><td class="l">A=128K@0, B=64K@128</td></tr>
-<tr><td class="l">C ขอ 80K</td><td class="l">ได้ก้อน 128K @256K (แตก 128) · waste 48K</td><td class="l">64K@192, 128K@384, 512K@512</td><td class="l">A=128K@0, B=64K@128, C=128K@256</td></tr>
-<tr><td class="l">free A</td><td class="l">คืน A → buddy ไม่ว่าง รวมไม่ได้</td><td class="l">64K@192, 128K@0,384, 512K@512</td><td class="l">B=64K@128, C=128K@256</td></tr>
-<tr><td class="l">D ขอ 60K</td><td class="l">ได้ก้อน 64K @192K · waste 4K</td><td class="l">128K@0,384, 512K@512</td><td class="l">B=64K@128, C=128K@256, D=64K@192</td></tr>
-<tr><td class="l">free B</td><td class="l">คืน B → buddy ไม่ว่าง รวมไม่ได้</td><td class="l">64K@128, 128K@0,384, 512K@512</td><td class="l">C=128K@256, D=64K@192</td></tr>
-<tr><td class="l">free D</td><td class="l">คืน D → รวมกลับได้ถึงก้อน 256K @0K</td><td class="l">128K@384, 256K@0, 512K@512</td><td class="l">C=128K@256</td></tr>
-<tr><td class="l">free C</td><td class="l">คืน C → รวมกลับได้ถึงก้อน 1024K @0K</td><td class="l">1024K@0</td><td class="l">–</td></tr>
-</tbody></table></div>
-<p>อ่านผล: ตอนคืน A (0–128) รวมไม่ได้เพราะ buddy คือก้อน 128–256 ซึ่งถูกแตกเป็น 64 KB สองก้อนและ B ใช้อยู่ก้อนหนึ่ง · ตอนคืน D ก้อน 192 รวมกับ 128 (B คืนแล้ว) เป็น 128 KB แล้วรวมกับ A ที่ 0 เป็น 256 KB · internal fragmentation รวมขณะ A, B, C จองอยู่ = 58 + 29 + 48 = 135 KB จากที่จอง 320 KB (42%) แสดงข้อเสียที่สไลด์ระบุไว้ ("Disadvantage - fragmentation")</p>
-
-<h3 id="s6-3">6.3 Slab allocator</h3>
-<p>slab = หน้าต่อเนื่องทางกายภาพ 1 หน้าขึ้นไป · cache หนึ่งชุดต่อชนิดโครงสร้างข้อมูล kernel · ขอ object ใหม่ → ใช้ช่องว่างใน slab partial ก่อน → slab empty → ค่อยสร้าง slab ใหม่ · ได้ "no fragmentation, fast memory request satisfaction" (ไม่มีการปัดขึ้นเป็นกำลังของ 2 และ object ถูกสร้างล่วงหน้าแล้ว)</p>
-<div class="calc">object 600 B ใน slab 1 หน้า (4 KB): 4096 / 600 = 6 objects, เหลือ 496 B (12.1% ของ slab)
-1,000 objects → ceil(1000/6) = 167 หน้า   (ถ้าให้ object ละ 1 หน้าจะใช้ 1,000 หน้า)</div>
-<p>คำว่า "no fragmentation" ในสไลด์หมายถึงไม่มีการเสียจากการปัดขนาดต่อ object ยังมีเศษท้าย slab อยู่ (496 B ในตัวอย่าง) ถ้าโจทย์ให้เลือกระหว่าง buddy กับ slab: buddy เหมาะกับคำขอขนาดหลากหลายที่ต้องการหน้าต่อเนื่อง (เช่น buffer ของ device I/O) slab เหมาะกับ object ขนาดเดิมที่สร้าง/ทำลายบ่อย (เช่น task_struct ≈ 1.7 KB) ระบบจริงใช้ทั้งสองแบบซ้อนกัน คือ slab ขอหน้ามาจาก buddy</p>
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: memory-mapped files</p>
-  <p>บท 10 ในตำรามีหัวข้อ memory-mapped files แต่สไลด์ที่ใช้สอนไม่มีรายละเอียด แนวคิดคือ map บล็อกของไฟล์เข้ากับหน้าใน virtual memory แล้วใช้ demand paging โหลดเมื่อแตะ (อ่าน/เขียนไฟล์กลายเป็นการอ่าน/เขียน memory, หลายโพรเซส map ไฟล์เดียวกันเพื่อแชร์ได้) เชื่อมกับภาพ "File-Backed" ในสไลด์ Extra 10.X ได้ ใช้ตอบเรื่องการแชร์ข้อมูลหรือโหลดไฟล์ใหญ่แบบ lazy</p>
-</div>
-
-<hr>
-
-<h2 id="s7">7. Program structure, page size, TLB reach, prepaging</h2>
-
-<h3 id="s7-1">7.1 โครงสร้างโปรแกรมเปลี่ยนจำนวน fault</h3>
-<p>สไลด์: <code>int data[128][128]</code> แต่ละแถวอยู่ 1 หน้า (row-major) วนตามคอลัมน์ได้ 128 × 128 = <b>16,384</b> faults ส่วนวนตามแถวได้ <b>128</b> faults จำลองด้วย LRU แล้วได้ผลนี้<b>เมื่อมีเฟรมน้อยกว่า 128</b> (ลอง 1, 10, 127 เฟรมได้ 16,384 เท่ากันหมด) ถ้ามี 128 เฟรมขึ้นไปทั้งสองแบบเหลือ 128</p>
-<p><b>สรุปเป็นกฎ:</b> วนตามคอลัมน์จะ fault ทุก access ถ้าเฟรมน้อยกว่าจำนวนแถวที่ต้องวนผ่านในหนึ่งคอลัมน์ การเพิ่มเฟรมช่วยไม่ได้เลยจนกว่าจะพอทั้ง array (กราฟ fault แบบหน้าผา) ต่างจากการแก้ลำดับลูปซึ่งลดได้ 128 เท่าโดยไม่ต้องเพิ่มฮาร์ดแวร์</p>
-
-<h3 id="s7-2">7.2 Page size และ TLB reach</h3>
-<div class="tablewrap"><table>
-<caption>ผลของขนาดหน้า (ระบบ 48-bit, PTE 8 B)</caption>
-<thead><tr><th>Page size</th><th>single-level PT</th><th>internal frag เฉลี่ยต่อ segment</th><th>TLB reach (64 entries)</th></tr></thead>
-<tbody>
-<tr><td class="num">4 KB</td><td class="num">512 GB</td><td class="num">2 KB</td><td class="num">256 KB</td></tr>
-<tr><td class="num">8 KB</td><td class="num">256 GB</td><td class="num">4 KB</td><td class="num">512 KB</td></tr>
-<tr><td class="num">2 MB</td><td class="num">1 GB</td><td class="num">1 MB</td><td class="num">128 MB</td></tr>
-</tbody></table></div>
-<p>TLB reach = TLB size × page size "Ideally, the working set of each process is stored in the TLB" ถ้า working set ใหญ่กว่า TLB reach จะเกิด TLB miss บ่อยแม้ไม่มี page fault (กลับไปดู EAT_mem ในหัวข้อ 2) ทางแก้ในสไลด์: เพิ่มขนาดหน้า (เสีย fragmentation) หรือ<b>รองรับหลายขนาดหน้า</b> (ใช้หน้าใหญ่เฉพาะแอปที่ต้องการ) · ปัจจัยที่สไลด์ให้พิจารณาเมื่อเลือก page size: fragmentation, page table size, resolution, I/O overhead, จำนวน page fault, locality, TLB · ตัวอย่างการคำนวณ internal fragmentation ในสไลด์: page 2,048 B, โพรเซส 72,766 B = 35 หน้า + 1,086 B → เสีย 2,048 − 1,086 = 962 B</p>
+<!-- ============================================================ -->
+<h2 id="s7"><span class="num">9.</span> Program structure, page size, TLB reach + กับดัก</h2>
+<ul>
+  <li><code>int data[128][128]</code> (แถวละ 1 หน้า) วนตามคอลัมน์ = <strong>16,384</strong> faults วนตามแถว = <strong>128</strong> เมื่อเฟรมน้อยกว่า 128 เพิ่มเฟรมไม่ช่วยจนพอทั้ง array แต่สลับลูปลดได้ 128 เท่า</li>
+  <li><strong>TLB reach</strong> = entries × page: 64 entries × 4 KB = 256 KB · × 2 MB = 128 MB ถ้า working set ใหญ่กว่า reach → TLB miss บ่อยแม้ไม่มี fault · แก้ด้วยหน้าใหญ่หรือหลายขนาดหน้า (แลกกับ fragmentation)</li>
+  <li>อาจารย์เตือนเรื่อง page size: "Don't just remember ... read the problem statement and think." ต้องเขียนว่า "ในโจทย์นี้ ... จึง ..." เสมอ</li>
+</ul>
 <div class="box warn">
-  <p class="box-t"><span class="ico">🎯</span> คำเตือนของอาจารย์เรื่อง page size</p>
-  <p>"Many things are actually interrelated. Don't just <em>remember</em> that doing something will change another thing in a specific way." เช่น หน้าใหญ่ <em>มักจะ</em> ลด fault (ดึงข้อมูลเข้าทีละมาก) แต่ถ้า locality กระจายและ RAM จำกัด หน้าใหญ่จะทำให้จำนวนเฟรมน้อยลงและ fault <em>เพิ่ม</em>ได้ ต้องเขียนว่า "ในโจทย์นี้ ... จึง ..." ทุกครั้ง</p>
+  <p class="box-t"><span class="ico">🪤</span> กับดักสำคัญ (Catches and Mistakes ของอาจารย์ + อื่นๆ)</p>
+  <ol>
+    <li><strong>ขนาด PTE ไม่ใช่จำนวนบิตของ FN</strong> ("This is NOT the (m − n) number") ไม่บอกให้สมมติ 4 หรือ 8 bytes · แต่ขนาด <em>TLB</em> ใช้จำนวนบิตจริง</li>
+    <li><strong>จำนวนหน้าไม่จำเป็นต้องเท่าจำนวนเฟรม</strong> แต่ขนาด page = frame เสมอ</li>
+    <li><strong>TLB "shared but not shared"</strong>: ต้อง flush ทุก context switch หรือติด ASID · <strong>ASID ≠ PID</strong></li>
+    <li><strong>Inverted คิดตามจำนวนเฟรม</strong> ไม่ใช่จำนวนหน้า · ฐานของ (1 − p) คือ EAT_mem ไม่ใช่ m · แปลง ms เป็น ns ก่อนแทนค่า</li>
+    <li><strong>"Not on exam"</strong>: ตาราง 32/64-bit OS × CPU, PAE, Large Address Aware (สไลด์ Extra 10.X) ไม่ต้องท่อง ใช้เป็นเหตุผลประกอบได้</li>
+  </ol>
 </div>
-
-<h3 id="s7-3">7.3 Prepaging</h3>
-<p>สไลด์: prepage s หน้า ใช้จริงสัดส่วน α → เทียบ s·α × (ต้นทุน fault ที่ประหยัดได้) กับ s·(1 − α) × (ต้นทุนหน้าที่โหลดเสียเปล่า) "α near zero ⇒ prepaging loses" · ถ้าสมมติ fault ละ 8 ms และการโหลดล่วงหน้าแบบเรียงต่อเนื่องหน้าละ 0.5 ms ต้นทุน prepage ทั้งชุด = s × 0.5 แต่ประหยัด s·α × 8 → คุ้มเมื่อ α &gt; 0.5/8 = <b>0.0625</b> (ตัวเลขเวลาเป็นสมมติฐาน จุดสำคัญคือวิธีตั้งสมการ)</p>
+<p>เพิ่มเติม: <a href="final-q2-full.html#s7-2">ตาราง page size</a> · <a href="final-q2-full.html#s7-3">prepaging</a></p>
 
 <hr>
 
-<h2 id="s8">8. โจทย์ฝึกแบบข้อสอบจริง</h2>
-<div class="box recap">
-  <p class="box-t"><span class="ico">✍️</span> วิธีฝึก</p>
-  <p>ทำบนกระดาษ ข้อละ 12–15 นาที เขียนตามแม่แบบ 5 ส่วนในหัวข้อ 0.2 แล้วเปิดแนวคำตอบ ตัวเลขทุกตัวในแนวคำตอบคำนวณด้วยโปรแกรมแล้ว ส่วน "เกณฑ์" เป็น<b>การคาดเดา</b>ว่าน่าจะได้หรือเสียคะแนนตรงไหน อาจารย์ไม่ได้ให้ rubric จริงมา</p>
-</div>
+<!-- ============================================================ -->
+<h2 id="s8"><span class="num">10.</span> โจทย์ฝึก</h2>
+<p>เขียนบนกระดาษข้อละ 12–15 นาทีตามโครง 5 ส่วน แล้วค่อยเปิดแนวคำตอบ (เกณฑ์เป็นการคาดเดา ไม่ใช่ rubric จริง) โจทย์ 5 (buddy + fork) อยู่ใน<a href="final-q2-full.html#p5">ฉบับเต็ม</a></p>
 
-<h3 id="p1">8.1 โจทย์ 1: ออกแบบ page table ของระบบ Nimbus-48</h3>
-<div class="box note">
-  <p>ระบบ Nimbus-48 ใช้ virtual address <b>48 บิต</b> (byte-addressable), หน้า <b>8 KB</b>, RAM <b>16 GB</b>, PTE <b>8 bytes</b> ปกติรัน <b>1,000 โพรเซส</b> โพรเซสทั่วไปใช้ <b>64 MB</b> ที่ address ต่ำ (code/data/heap) และ stack <b>8 MB</b> ที่ address สูงสุด TLB มี <b>128 entries</b> ใช้ ASID 12 บิต และ flags 4 บิต memory access = <b>80 ns</b> (ไม่คิดเวลาค้น TLB)</p>
-  <ol type="a">
-    <li>แตกบิตของ virtual address หาจำนวนหน้า จำนวนเฟรม และบิตของ frame number</li>
-    <li>ถ้าใช้ single-level page table จะใช้ memory เท่าไรต่อโพรเซส และทั้งระบบ วิเคราะห์ว่าทำได้หรือไม่</li>
-    <li>ออกแบบ hierarchical page table (จำนวนชั้น, บิตแต่ละชั้น) และคำนวณ memory ที่โพรเซสทั่วไปใช้กับ page table</li>
-    <li>ถ้าเปลี่ยนเป็น inverted page table ใช้ memory เท่าไร ได้อะไรเสียอะไร</li>
-    <li>คำนวณขนาด TLB และ EAT เมื่อ hit ratio = 99% และ 95% แล้ววิเคราะห์ TLB reach</li>
-    <li>เสนอแนะการออกแบบโดยรวม</li>
-  </ol>
+<div class="qcard">
+<p class="qh">โจทย์ 1 — ออกแบบ page table ของ Nimbus-48</p>
+<p>VA 48 บิต, หน้า 8 KB, RAM 16 GB, PTE 8 B, 1,000 โพรเซส แต่ละตัวใช้ 64 MB ล่าง + stack 8 MB บน · TLB 128 entries, ASID 12 บิต, flags 4 บิต · memory 80 ns (a) แตกบิต (b) single-level ได้ไหม (c) ออกแบบ hierarchical + memory ที่ใช้ (d) inverted (e) ขนาด TLB, EAT ที่ hit 99%/95%, TLB reach (f) เสนอแนะ</p>
 </div>
 <details class="ans">
 <summary>แนวคำตอบ</summary>
@@ -622,15 +251,9 @@ COW แต่ลูกทำงานต่อและเขียน 5% ขอ
 </ul>
 </details>
 
-<h3 id="p2">8.2 โจทย์ 2: งบความช้าของเซิร์ฟเวอร์ (EAT + page fault)</h3>
-<div class="box note">
-  <p>เซิร์ฟเวอร์มี memory access = <b>100 ns</b>, page table <b>2 ชั้น</b>, TLB hit ratio <b>95%</b> (ไม่คิดเวลาค้น TLB) victim ที่ถูกไล่ <b>50%</b> เป็น dirty (เขียนออกใช้เวลาเท่าอ่านเข้า) ทีมงานต้องการให้เวลาเข้าถึงเฉลี่ย<b>ช้ากว่า 100 ns ไม่เกิน 20%</b> ตัวเลือกอุปกรณ์ swap: HDD (อ่าน 1 หน้า 8 ms) หรือ SSD (0.1 ms)</p>
-  <ol type="a">
-    <li>คำนวณ EAT เมื่อไม่มี page fault</li>
-    <li>หา page-fault rate สูงสุดที่ยอมได้ สำหรับ HDD และ SSD</li>
-    <li>ถ้าวัด p ได้ 10⁻⁶ แต่ละแบบผ่านเกณฑ์ไหม</li>
-    <li>ถ้างบไม่พอซื้อ SSD เสนอวิธีอื่นอย่างน้อย 2 วิธีพร้อมตัวเลขประกอบ</li>
-  </ol>
+<div class="qcard">
+<p class="qh">โจทย์ 2 — งบความช้าของเซิร์ฟเวอร์ (EAT + page fault)</p>
+<p>memory 100 ns, page table 2 ชั้น, TLB hit 95%, victim dirty 50% (เขียนออกใช้เวลาเท่าอ่านเข้า) ต้องการช้ากว่า 100 ns ไม่เกิน 20% · swap: HDD 8 ms หรือ SSD 0.1 ms (a) EAT ไม่มี fault (b) p สูงสุดของแต่ละแบบ (c) วัดได้ p = 10⁻⁶ ผ่านไหม (d) ไม่มีงบซื้อ SSD เสนอ 2 วิธีพร้อมตัวเลข</p>
 </div>
 <details class="ans">
 <summary>แนวคำตอบ</summary>
@@ -643,7 +266,7 @@ SSD: p ≤ 10 / (150,000 − 110)    = 6.67 × 10⁻⁵  → 1 fault ต่อ �
 <ul>
   <li><b>ลดงบที่ TLB miss กินไป</b>: ถ้าเพิ่ม hit ratio เป็น 97.5% (เช่นใช้หน้าใหญ่ขึ้นเพื่อเพิ่ม TLB reach) EAT_mem = 105 ns งบสำหรับ fault จะเพิ่มจาก 10 เป็น 15 ns</li>
   <li><b>Page buffering</b>: เขียน dirty page ออกล่วงหน้าตอนดิสก์ว่าง ให้ victim ส่วนใหญ่เป็นหน้าสะอาด service time HDD ลดจาก 12 เหลือ ~8 ms → p สูงสุดเพิ่มเป็น 1.25 × 10⁻⁶ (1 ต่อ ≈ 800,000) ซึ่งทำให้ p = 10⁻⁶ ผ่านเกณฑ์</li>
-  <li><b>ลด p โดยตรง</b>: เพิ่ม RAM, ลด degree of multiprogramming, ใช้ working set/PFF ไม่ให้โพรเซสได้เฟรมน้อยกว่า locality, ปรับโปรแกรมให้มี locality ดี (หัวข้อ 7.1)</li>
+  <li><b>ลด p โดยตรง</b>: เพิ่ม RAM, ลด degree of multiprogramming, ใช้ working set/PFF ไม่ให้โพรเซสได้เฟรมน้อยกว่า locality, ปรับโปรแกรมให้มี locality ดี (ส่วน 9)</li>
 </ul>
 </details>
 <details class="ans">
@@ -657,16 +280,9 @@ SSD: p ≤ 10 / (150,000 − 110)    = 6.67 × 10⁻⁵  → 1 fault ต่อ �
 </ul>
 </details>
 
-<h3 id="p3">8.3 โจทย์ 3: วิเคราะห์ algorithm ใหม่ "CF-FIFO"</h3>
-<div class="box note">
-  <p>บริษัทหนึ่งเสนอ <b>Clean-First FIFO (CF-FIFO)</b>: เมื่อต้องไล่หน้า ให้เลือก<b>หน้าสะอาด (dirty bit = 0) ที่โหลดเข้ามานานที่สุด</b> ถ้าไม่มีหน้าสะอาดเลยจึงไล่หน้าที่โหลดนานที่สุด (dirty bit ค้างจนกว่าหน้าจะถูกไล่) ใช้กับ reference string ต่อไปนี้ (r = อ่าน, w = เขียน)</p>
-  <p style="font-family:ui-monospace,Consolas,monospace">1<sub>r</sub> 2<sub>w</sub> 3<sub>r</sub> 1<sub>r</sub> 4<sub>r</sub> 2<sub>r</sub> 5<sub>w</sub> 1<sub>r</sub> 3<sub>r</sub> 4<sub>r</sub> 2<sub>r</sub> 5<sub>r</sub> 6<sub>r</sub> 1<sub>r</sub> 2<sub>w</sub> 3<sub>r</sub></p>
-  <ol type="a">
-    <li>จำลอง FIFO, LRU และ CF-FIFO ที่ 3 เฟรม นับ page fault และจำนวน write-back</li>
-    <li>ถ้า fault ที่ไล่หน้าสะอาดใช้ 1 transfer และไล่หน้า dirty ใช้ 2 transfers ตัวไหนดีที่สุด ที่ 3 และ 4 เฟรม</li>
-    <li>CF-FIFO มี Belady's anomaly ได้ไหม</li>
-    <li>หาจุดอ่อนของ CF-FIFO และเสนอการปรับปรุง</li>
-  </ol>
+<div class="qcard">
+<p class="qh">โจทย์ 3 — วิเคราะห์ algorithm ใหม่ "CF-FIFO"</p>
+<p>Clean-First FIFO: ไล่<strong>หน้าสะอาดที่โหลดนานที่สุด</strong> ถ้าไม่มีหน้าสะอาดจึงไล่หน้าที่โหลดนานที่สุด (dirty bit ค้างจนถูกไล่) · string: <span style="font-family:ui-monospace,Consolas,monospace">1r 2w 3r 1r 4r 2r 5w 1r 3r 4r 2r 5r 6r 1r 2w 3r</span> (a) จำลอง FIFO, LRU, CF-FIFO ที่ 3 เฟรม นับ fault และ write-back (b) ไล่หน้าสะอาด = 1 transfer, dirty = 2 ตัวไหนดีสุดที่ 3 และ 4 เฟรม (c) มี Belady ได้ไหม (d) จุดอ่อน + ปรับปรุง</p>
 </div>
 <details class="ans">
 <summary>แนวคำตอบ</summary>
@@ -716,16 +332,9 @@ SSD: p ≤ 10 / (150,000 − 110)    = 6.67 × 10⁻⁵  → 1 fault ต่อ �
 </ul>
 </details>
 
-<h3 id="p4">8.4 โจทย์ 4: เซิร์ฟเวอร์ที่ CPU ว่างแต่ช้า</h3>
-<div class="box note">
-  <p>เซิร์ฟเวอร์มี <b>120 เฟรม</b> สำหรับโพรเซสผู้ใช้ รัน 6 โพรเซส วัดได้ <b>CPU utilization 14%</b> และ <b>paging disk ทำงาน 97%</b> working set size (Δ = 10,000) ของแต่ละโพรเซส: A 30, B 25, C 22, D 18, E 15, F 20</p>
-  <ol type="a">
-    <li>วินิจฉัยว่าเกิดอะไรขึ้น พร้อมตัวเลขยืนยัน</li>
-    <li>ผู้ดูแลเสนอ (i) เพิ่มโพรเซสอีก 2 ตัว "เพราะ CPU ว่าง" (ii) เปลี่ยน CPU ที่เร็วขึ้น (iii) เพิ่ม RAM (iv) เปลี่ยน paging disk เป็น SSD (v) suspend บางโพรเซส — วิเคราะห์ทีละข้อ</li>
-    <li>ถ้าจะ suspend ให้น้อยที่สุด ควร suspend ตัวไหน</li>
-    <li>โพรเซส X มี reference string ข้างล่าง คำนวณ WSS(t) ที่ Δ = 5 และบอกว่าควรให้กี่เฟรม (local LRU)<br><span style="font-family:ui-monospace,Consolas,monospace">1 2 1 3 1 2 4 5 4 5 6 4 5 6 4 5 7 7 7 8 7 8 1 2</span></li>
-    <li>ถ้าใช้ PFF ขอบล่าง 2% ขอบบน 8% และวัดได้ A 12%, B 1%, C 5% ระบบจะทำอะไร</li>
-  </ol>
+<div class="qcard">
+<p class="qh">โจทย์ 4 — เซิร์ฟเวอร์ที่ CPU ว่างแต่ช้า</p>
+<p>120 เฟรม, 6 โพรเซส, CPU 14%, paging disk 97% · WSS (Δ = 10,000): A 30, B 25, C 22, D 18, E 15, F 20 (a) วินิจฉัยพร้อมตัวเลข (b) วิเคราะห์ข้อเสนอ: เพิ่มโพรเซส 2 ตัว / CPU เร็วขึ้น / เพิ่ม RAM / SSD / suspend (c) suspend น้อยที่สุดควรเลือกตัวไหน (d) X มี string <span style="font-family:ui-monospace,Consolas,monospace">1 2 1 3 1 2 4 5 4 5 6 4 5 6 4 5 7 7 7 8 7 8 1 2</span> หา WSS(t) ที่ Δ = 5 และควรให้กี่เฟรม (local LRU) (e) PFF ขอบ 2%–8% วัดได้ A 12%, B 1%, C 5% ระบบทำอะไร</p>
 </div>
 <details class="ans">
 <summary>แนวคำตอบ</summary>
@@ -753,99 +362,13 @@ SSD: p ≤ 10 / (150,000 − 110)    = 6.67 × 10⁻⁵  → 1 fault ต่อ �
 </ul>
 </details>
 
-<h3 id="p5">8.5 โจทย์ 5: kernel allocator และ fork</h3>
-<div class="box note">
-  <p>kernel มีก้อน memory ต่อเนื่อง <b>512 KB</b> จัดการด้วย buddy system ลำดับคำขอ: A 100 KB, B 30 KB, C 60 KB, D 120 KB, E 200 KB, คืน B, คืน C, E 200 KB (ลองใหม่), คืน A, คืน D</p>
-  <ol type="a">
-    <li>ไล่สถานะ buddy ทุกขั้น ระบุก้อนที่ได้และ internal fragmentation</li>
-    <li>หลังคืน B และ C มีพื้นที่ว่างรวมเท่าไร ทำไม E ยังขอไม่ได้</li>
-    <li>ถ้า kernel ต้องสร้าง/ทำลาย descriptor ขนาด 600 B จำนวนมาก ควรใช้อะไร คำนวณประกอบ</li>
-    <li>โพรเซสขนาด 2,000 หน้า (4 KB) เรียก fork() แล้วลูก exec() ทันที เทียบการคัดลอกทั้งหมดกับ COW และบอกว่าเมื่อไร COW ไม่คุ้ม</li>
-  </ol>
-</div>
-<details class="ans">
-<summary>แนวคำตอบ</summary>
-<p><b>(a)</b></p>
-<div class="tablewrap"><table>
-<caption>Buddy 512 KB</caption>
-<thead><tr><th class="l">คำขอ</th><th class="l">ผล</th><th class="l">free list หลังทำ</th><th class="l">ที่จองอยู่</th></tr></thead>
-<tbody>
-<tr><td class="l">A ขอ 100K</td><td class="l">ได้ก้อน 128K @0K (แตก 256→128) · waste 28K</td><td class="l">128K@128, 256K@256</td><td class="l">A=128K@0</td></tr>
-<tr><td class="l">B ขอ 30K</td><td class="l">ได้ก้อน 32K @128K (แตก 64→32) · waste 2K</td><td class="l">32K@160, 64K@192, 256K@256</td><td class="l">A=128K@0, B=32K@128</td></tr>
-<tr><td class="l">C ขอ 60K</td><td class="l">ได้ก้อน 64K @192K · waste 4K</td><td class="l">32K@160, 256K@256</td><td class="l">A=128K@0, B=32K@128, C=64K@192</td></tr>
-<tr><td class="l">D ขอ 120K</td><td class="l">ได้ก้อน 128K @256K (แตก 128) · waste 8K</td><td class="l">32K@160, 128K@384</td><td class="l">A=128K@0, B=32K@128, C=64K@192, D=128K@256</td></tr>
-<tr><td class="l">E ขอ 200K</td><td class="l">ล้มเหลว — 256K ไม่มีก้อนว่าง</td><td class="l">32K@160, 128K@384</td><td class="l">A=128K@0, B=32K@128, C=64K@192, D=128K@256</td></tr>
-<tr><td class="l">free B</td><td class="l">คืน B → รวมกลับได้ถึงก้อน 64K @128K</td><td class="l">64K@128, 128K@384</td><td class="l">A=128K@0, C=64K@192, D=128K@256</td></tr>
-<tr><td class="l">free C</td><td class="l">คืน C → รวมกลับได้ถึงก้อน 128K @128K</td><td class="l">128K@128,384</td><td class="l">A=128K@0, D=128K@256</td></tr>
-<tr><td class="l">E ขอ 200K</td><td class="l">ล้มเหลว — 256K ไม่มีก้อนว่าง</td><td class="l">128K@128,384</td><td class="l">A=128K@0, D=128K@256</td></tr>
-<tr><td class="l">free A</td><td class="l">คืน A → รวมกลับได้ถึงก้อน 256K @0K</td><td class="l">128K@384, 256K@0</td><td class="l">D=128K@256</td></tr>
-<tr><td class="l">free D</td><td class="l">คืน D → รวมกลับได้ถึงก้อน 512K @0K</td><td class="l">512K@0</td><td class="l">–</td></tr>
-</tbody></table></div>
-<p>หลัง D: จองจริง 128 + 32 + 64 + 128 = 352 KB สำหรับคำขอ 310 KB → internal fragmentation <b>42 KB</b> (28 + 2 + 4 + 8) · E 200 KB ต้องการก้อน 256 KB แต่เหลือแค่ 32 + 128 = 160 KB จึงล้มเหลว</p>
-<p><b>(b)</b> หลังคืน B และ C ว่างรวม <b>256 KB</b> (ก้อน 128 @128 และ 128 @384) เท่ากับที่ E ต้องการพอดี แต่<b>สองก้อนนี้ไม่ใช่ buddy กัน</b> (buddy ของ 128@128 คือ 128@0 ซึ่ง A ยังใช้อยู่, buddy ของ 128@384 คือ 128@256 ซึ่ง D ใช้อยู่) จึงรวมเป็น 256 KB ต่อเนื่องไม่ได้ → เป็น<b>external fragmentation ในระดับ buddy</b> นอกเหนือจาก internal fragmentation ที่สไลด์พูดถึง E จะขอได้ก็ต่อเมื่อคืน A แล้ว (0 กับ 128 รวมเป็น 256 KB @0)</p>
-<p><b>(c)</b> ใช้ <b>slab allocator</b>: slab 1 หน้า (4 KB) เก็บได้ 6 objects เหลือเศษ 496 B · 1,000 objects ใช้ 167 หน้า · object ถูกสร้างล่วงหน้าใน cache จัดสรร/คืนได้เร็ว ไม่ต้องแตกหรือรวม buddy ทุกครั้ง · ถ้าใช้ buddy ตรง ๆ คำขอ 600 B จะถูกปัดเป็นก้อนกำลังของ 2 (อย่างน้อย 1 KB ถ้าหน่วยเล็กสุดคือ 1 KB) เสียก้อนละ 424 B (41%) และการแตก/รวมทุกครั้งช้ากว่า</p>
-<p><b>(d)</b> คัดลอกทั้งหมด = 2,000 หน้า = <b>8,000 KB</b> (≈ 7.8 MB) แล้วถูกทิ้งทันทีเมื่อ exec() · COW คัดลอกเฉพาะหน้าที่ถูกเขียนก่อน exec() เช่น stack 3 หน้า = <b>12 KB</b> · COW ไม่คุ้มเมื่อพ่อหรือลูกเขียนเกือบทุกหน้า เพราะทุกหน้ามี protection fault เพิ่ม 1 ครั้งบวกค่าคัดลอก แพงกว่าคัดลอกรวดเดียว · ถ้ารู้แน่ว่าจะ exec() ทันที <b>vfork()</b> เร็วที่สุด</p>
-</details>
-<details class="ans">
-<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดเดา)</summary>
-<ul>
-  <li><span class="tag ok">ได้</span> ปัดขนาดเป็นกำลังของ 2 ถูกทุกคำขอ และแสดงการแตก/รวม buddy</li>
-  <li><span class="tag ok">ได้</span> อธิบายได้ว่าทำไมพื้นที่ว่างรวมพอแต่ขอไม่ได้ (ไม่ใช่ buddy กัน)</li>
-  <li><span class="tag ok">ได้</span> เลือก slab พร้อมตัวเลข และบอกว่า buddy ยังจำเป็นสำหรับก้อนต่อเนื่องขนาดใหญ่</li>
-  <li><span class="tag bad">เสีย</span> รวมก้อนว่างที่อยู่ติดกันแต่ไม่ใช่ buddy เข้าด้วยกัน</li>
-  <li><span class="tag bad">เสีย</span> บอกว่า COW "ดีกว่าเสมอ" โดยไม่พูดถึงกรณีที่เขียนทุกหน้า</li>
-</ul>
-</details>
-
 <hr>
-
-<h2 id="s9">9. สรุปสูตรขั้นสูงหน้าเดียว</h2>
-<div class="box nutshell">
-  <p class="box-t"><span class="ico">📌</span> Address และ page table</p>
-  <ul>
-    <li>offset = log₂(page) · VPN = m − offset · frames = RAM ÷ page · FN = log₂(frames)</li>
-    <li>single-level = 2<sup>VPN</sup> × PTE (PTE ตามสถาปัตยกรรม 4/8 B ไม่ใช่จำนวนบิต)</li>
-    <li>entries/ชั้น = page ÷ PTE → บิต/ชั้น = log₂ ของมัน → ชั้น = ceil(VPN ÷ บิต/ชั้น)</li>
-    <li>ตารางล่างสุด 1 ตารางครอบคลุม entries × page · TLB miss = L + 1 memory access</li>
-    <li>inverted = จำนวนเฟรม × entry (ทั้งระบบ) · TLB = entries × (ASID + PN + FN + flags)</li>
-  </ul>
-</div>
-<div class="box nutshell">
-  <p class="box-t"><span class="ico">⏱️</span> เวลา</p>
-  <ul>
-    <li>EAT_mem = h(ε + m) + (1 − h)(ε + (L + 1)m) · สไลด์: ε = 0</li>
-    <li>EAT = (1 − p)·EAT_mem + p·(overhead + swap in + dirty × swap out)</li>
-    <li>ช้าไม่เกิน X%: p ≤ ((1 + X)m − EAT_mem) ÷ (S − EAT_mem) → แปลงเป็น 1/p access</li>
-    <li>TLB reach = entries × page size · prepaging คุ้มเมื่อ s·α·(ต้นทุน fault) &gt; ต้นทุนโหลด s หน้า</li>
-  </ul>
-</div>
-<div class="box nutshell">
-  <p class="box-t"><span class="ico">🔁</span> Replacement, allocation, thrashing, kernel</p>
-  <ul>
-    <li>stack algorithm (LRU, OPT) ไม่มี Belady · FIFO และ Clock มีได้ (1,2,3,4,1,2,5,1,2,3,4,5: 3 เฟรม 9 → 4 เฟรม 10)</li>
-    <li>Clock: bit 1 → ล้างแล้วเลื่อน · bit 0 → ไล่ · ทุกหน้า bit 1 = FIFO · enhanced: (0,0) &lt; (0,1) &lt; (1,0) &lt; (1,1)</li>
-    <li>proportional a<sub>i</sub> = s<sub>i</sub>/S × m (ปัด + เคารพขั้นต่ำ) · global = throughput, local = คาดเดาได้</li>
-    <li>WSS = จำนวนหน้าไม่ซ้ำใน Δ ล่าสุด · D = ΣWSS · D &gt; m → thrashing → suspend · PFF: เกินบนให้เพิ่ม ต่ำกว่าล่างดึงคืน</li>
-    <li>Buddy: ปัดเป็น 2<sup>k</sup>, buddy = addr XOR size, รวมได้เฉพาะคู่ buddy · Slab: objects/slab = floor(slab ÷ object)</li>
-    <li>COW คุ้มเมื่อเขียนน้อยหน้า · loop ตามคอลัมน์บน row-major = fault ทุก access ถ้าเฟรม &lt; จำนวนแถว</li>
-  </ul>
-</div>
-<div class="box warn">
-  <p class="box-t"><span class="ico">⚠️</span> จุดที่ยังไม่แน่ใจ</p>
-  <ul>
-    <li>ไม่มีข้อมูลว่า Q2 จะเน้นบท 9 หรือบท 10 มากกว่ากัน หน้านี้จึงครอบคลุมทั้งสองบทตามที่สไลด์ Extra เน้น</li>
-    <li>convention ของ clock (bit ของหน้าที่เพิ่งโหลด) และการนับ LFU ไม่ได้ระบุในสไลด์ ผลจึงต่างกันได้ ให้เขียนสมมติฐานกำกับเสมอ</li>
-    <li>สูตร EAT ในสไลด์ไม่คิดเวลาค้น TLB (ε) ถ้าโจทย์ให้ค่า ε มา ให้บวกเข้าทั้งกรณี hit และ miss</li>
-  </ul>
-</div>
+<p class="srcline">อ้างอิง: สไลด์ ch9, ch10, Extra 9.X / 10.X (อ.ชวณัฐ), Lecture Notes 2026 · ตัวเลขทุกตัวมาจาก<a href="final-q2-full.html">ฉบับเต็ม</a>ซึ่งตรวจด้วยโปรแกรมจำลอง (Python) แล้ว · บทเรียน <a href="lesson-09.html">9</a> · <a href="lesson-10.html">10</a></p>
 
 </div>
 </main>
 </div>
-
 <button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
-
 <script src="_shared/quiz-engine.js"></script>
-
 </body>
 </html>
