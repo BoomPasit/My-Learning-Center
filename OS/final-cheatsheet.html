@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Cheat Sheet — Q3 + Q5</title>
+<link rel="stylesheet" href="_shared/style.css">
+<style>
+.tag{display:inline-block; font-size:.74rem; font-weight:700; border-radius:20px; padding:0 9px; margin:1px 4px 1px 0; border:1px solid var(--line); color:var(--fg-soft); white-space:nowrap; vertical-align:1px}
+.tag.ok{color:var(--ok); border-color:color-mix(in srgb, var(--ok) 40%, transparent)}
+.tag.bad{color:var(--bad); border-color:color-mix(in srgb, var(--bad) 40%, transparent)}
+.cmp td, .cmp th{vertical-align:top}
+ol.story{padding-left:1.4em}
+ol.story li{margin:6px 0}
+.legendline{font-size:.92rem; color:var(--fg-soft)}
+</style>
+</head>
+<body class="summary">
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — Final Cheat Sheet</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    ส่วน A: Q3 File Storage (30 คะแนน)<br>
+    ส่วน B: Q5 PHP2Shell (30 คะแนน)<br>
+    สอบ 26 ต.ค. 2026 · ใช้ทบทวนก่อนเข้าห้อง (สอบ CB/CN นำเข้าห้องไม่ได้)<br>
+    <a href="final-q3.html">Q3 ฉบับย่อ</a> · <a href="final-q5.html">Q5 ฉบับย่อ</a>
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>Final Cheat Sheet — Q3 + Q5</h1>
+<p class="subtitle">Q3: เจอคำนี้ในโจทย์ → ตอบหัวข้อไหน อะไร เพราะอะไร · Q5: เนื้อเรื่องของ 618 กับ 619 และบทที่ต้องโยง</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🎯</span> ใช้หน้านี้อย่างไร</p>
+  <p>สอบเป็น closed book จึงพกหน้านี้เข้าห้องไม่ได้ ใช้อ่านทวนก่อนสอบเพื่อให้เห็นคำในโจทย์แล้วนึกคำตอบออกทันที แต่ทุกคำตอบต้องตามด้วย <b>"เพราะ … แลกกับ …"</b> เสมอ ถ้าเขียนแค่ชื่อเทคนิคจะได้คะแนนน้อย</p>
+</div>
+
+<hr>
+
+<h2 id="a">A. Q3 สูตรโกง: เจอคำนี้ ตอบอันนี้</h2>
+<p class="legendline">หัวข้อ: 📁 Directory · 🧱 Allocation · 🆓 Free space · ⚡ Cache/Write · 🛟 Recovery · 💽 Device/RAID · 🔒 Protection (ชั้นเสริม)</p>
+<div class="box">
+  <p><b>รูปประโยค:</b> "[หัวข้อ] โจทย์บอกว่า [คำ] จึงเลือก [ตอบ] เพราะ [เหตุผล] แลกกับ [ข้อเสีย]"</p>
+  <p><b>ลำดับเขียนในสมุด:</b> สมมติฐาน (ตัวเลข) → 📁 → 🧱 → 🆓 → ⚡ → 🛟 → 💽 → จุดอ่อน "ถ้า workload เปลี่ยน …"</p>
+</div>
+
+<h3 id="a1">A1. คำบอกขนาดและจำนวนไฟล์</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">เจอในโจทย์</th><th class="l">หัวข้อ</th><th class="l">ตอบ</th><th class="l">เพราะ</th><th class="l">แลกกับ</th></tr></thead>
+<tbody>
+<tr><td class="l" rowspan="5">วิดีโอ, backup image, ไฟล์ระดับ GB</td><td class="l">🧱 Allocation</td><td class="l"><b>extent + cluster ใหญ่</b></td><td class="l">ไฟล์โตต่อท้าย extent จึงเก็บข้อมูลติดกันเป็นก้อน อ่านเรียงได้เร็ว ส่วน cluster ใหญ่ทำให้ metadata เล็ก (bitmap 24 TB ที่ 1 MB ใช้ 3 MB เทียบกับ 768 MB ที่ 4 KB)</td><td class="l">เสียเศษไม่เกิน 1 cluster ต่อไฟล์ ซึ่งเล็กมากเมื่อเทียบกับไฟล์ GB</td></tr>
+<tr><td class="l">🆓 Free space</td><td class="l"><b>counting</b></td><td class="l">ลบไฟล์ใหญ่ทั้งไฟล์คืนพื้นที่เป็นก้อนยาว เก็บแค่ (start, จำนวน)</td><td class="l">ถ้าพื้นที่ว่างแตกเป็นชิ้น รายการจะยาว</td></tr>
+<tr><td class="l">💽 Device</td><td class="l"><b>HDD</b></td><td class="l">งาน sequential ไม่ต้อง seek บ่อย และถูกต่อ TB</td><td class="l">random ช้า (แต่งานนี้ไม่มี)</td></tr>
+<tr><td class="l">💽 RAID</td><td class="l"><b>RAID 6</b></td><td class="l">ดิสก์ลูกใหญ่ rebuild นาน อาจเสียลูกที่สองระหว่างนั้น double parity จึงรับได้</td><td class="l">เสียพื้นที่ 2 ลูก, เขียนเล็กช้า (แต่งานนี้เขียนเป็นก้อนใหญ่)</td></tr>
+<tr><td class="l">⚡ Cache</td><td class="l"><b>free-behind</b> (ดูย้อนหลังใช้ read-ahead)</td><td class="l">เขียนหรืออ่านวิดีโอครั้งเดียว ไม่ควรไล่ของที่ใช้บ่อยออกจาก cache</td><td class="l">—</td></tr>
+<tr><td class="l" rowspan="6">ไฟล์เล็กเป็นล้าน (20–200 KB)</td><td class="l">🧱 Allocation</td><td class="l"><b>inode + block 4 KB</b></td><td class="l">ไฟล์ ≤ 48 KB ใช้ direct pointer ล้วน (1–2 access) และ block เล็กเสียเศษน้อย (10M ไฟล์: ≈19 GB เทียบกับ ≈305 GB ที่ 64 KB)</td><td class="l">metadata เยอะ ต้องเช็กว่า inode พอ</td></tr>
+<tr><td class="l">📁 Directory</td><td class="l"><b>hash / B+ tree + แบ่งโฟลเดอร์ตาม hash</b></td><td class="l">linear list ค้นแบบ O(n) ช้ามาก hash ได้ O(1) และ B+ tree ได้ O(log n) การแบ่งโฟลเดอร์ทำให้แต่ละโฟลเดอร์เล็กพอให้ cache ได้</td><td class="l">ต้องจัดการ collision และโครงสร้างซับซ้อน</td></tr>
+<tr><td class="l">⚡ Cache</td><td class="l"><b>cache inode/dentry ใน RAM</b></td><td class="l">ปัญหาอยู่ที่ metadata เพราะการเปิดไฟล์ต้อง lookup path และอ่าน inode ก่อนทุกครั้ง</td><td class="l">ใช้ RAM</td></tr>
+<tr><td class="l">💽 Device</td><td class="l"><b>SSD</b></td><td class="l">HDD random ได้ ~107 IOPS เปิด 1,000 รูปต้องรอ ~9 วินาที ส่วน SSD ได้หลักแสน IOPS</td><td class="l">แพงต่อ TB (เขียนน้อย จึงไม่ต้องกังวลเรื่องการสึก)</td></tr>
+<tr><td class="l">💽 RAID</td><td class="l"><b>RAID 1/10</b></td><td class="l">ทุกสำเนาช่วยกันตอบการอ่าน</td><td class="l">เสียพื้นที่ครึ่งหนึ่ง</td></tr>
+<tr><td class="l">🆓 Free space</td><td class="l"><b>bitmap + TRIM</b></td><td class="l">งานทั่วไปบน SSD ต้องบอกอุปกรณ์ว่าหน้าไหนว่างเมื่อลบรูป</td><td class="l">—</td></tr>
+<tr><td class="l">"ขนาดคงที่" / "ไม่แก้ไข"</td><td class="l">🧱 Allocation</td><td class="l"><b>contiguous</b></td><td class="l">ไฟล์ไม่โต อ่านได้ทั้งเรียงและสุ่ม (block i = start + i) และเร็วที่สุด</td><td class="l">external fragmentation ถ้าลบหรือเพิ่มไฟล์บ่อย</td></tr>
+<tr><td class="l">ไฟล์น้อย</td><td class="l">📁 Directory</td><td class="l"><b>linear list</b></td><td class="l">ไม่กี่ร้อยชื่อค้นเส้นตรงก็เร็วพอ และง่ายที่สุด</td><td class="l">ถ้าไฟล์โตเป็นแสน จะช้า</td></tr>
+<tr><td class="l">ข้อมูลมีลำดับเวลา</td><td class="l">📁 Directory</td><td class="l"><b>แบ่งตามอุปกรณ์/วัน/ชั่วโมง</b></td><td class="l">ค้นตามเวลาได้ทันที และลบของเก่าได้ทีละโฟลเดอร์</td><td class="l">—</td></tr>
+</tbody></table></div>
+
+<h3 id="a2">A2. คำบอกรูปแบบการเข้าถึง</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">เจอในโจทย์</th><th class="l">หัวข้อ</th><th class="l">ตอบ</th><th class="l">เพราะ</th><th class="l">แลกกับ</th></tr></thead>
+<tbody>
+<tr><td class="l" rowspan="3">append / log / "บันทึกตลอด"</td><td class="l">🧱 Allocation</td><td class="l"><b>extent + pre-allocate</b></td><td class="l">จองก้อนไว้ก่อน จึงไม่ต้องแก้ metadata ทุกครั้งที่เขียน ทั้งเร็วขึ้นและเสี่ยงน้อยลงตอนไฟดับ</td><td class="l">อาจจองเกิน</td></tr>
+<tr><td class="l">⚡ Write</td><td class="l"><b>async</b></td><td class="l">รวมการเขียนเป็นก้อนผ่าน buffer</td><td class="l">ข้อมูลใน buffer อาจหายตอนไฟดับ</td></tr>
+<tr><td class="l">⚡ Cache</td><td class="l"><b>free-behind</b></td><td class="l">เขียนครั้งเดียว ไม่ควรค้างใน page cache</td><td class="l">—</td></tr>
+<tr><td class="l" rowspan="2">random / IOPS / ผู้ใช้เยอะ</td><td class="l">💽 Device</td><td class="l"><b>SSD</b></td><td class="l">ไม่มี seek และ rotation เวลาเข้าถึงทุกตำแหน่งเท่ากัน</td><td class="l">แพง, อายุการเขียนจำกัด</td></tr>
+<tr><td class="l">⚡ Cache</td><td class="l"><b>cache RAM</b>, read-ahead <b>ไม่ช่วย</b></td><td class="l">block ถัดไปไม่ใช่สิ่งที่จะถูกอ่านต่อ ดึงมาก็เสีย I/O เปล่า</td><td class="l">ใช้ RAM</td></tr>
+<tr><td class="l">อ่านมากกว่าเขียน</td><td class="l">💽 RAID</td><td class="l"><b>RAID 1/10</b> (งบน้อยใช้ 5/6)</td><td class="l">ทุกสำเนาช่วยกันอ่าน ส่วน parity RAID ตอนอ่านไม่ต้องคำนวณ parity</td><td class="l">1/10 เสียพื้นที่ครึ่งหนึ่ง</td></tr>
+<tr><td class="l" rowspan="3">เขียนสุ่มหนัก / ฐานข้อมูล</td><td class="l">💽 RAID</td><td class="l"><b>RAID 1+0, ห้าม RAID 5</b></td><td class="l">1+0 เขียนลงสองสำเนาตรง ๆ ส่วน RAID 5 เขียนเล็ก 1 ครั้งต้อง read-modify-write ถึง 4 I/O</td><td class="l">เสียพื้นที่ครึ่งหนึ่ง</td></tr>
+<tr><td class="l">💽 Device</td><td class="l"><b>SSD</b></td><td class="l">random write เร็ว</td><td class="l">แพง</td></tr>
+<tr><td class="l">⚡ Write</td><td class="l"><b>sync เฉพาะ commit log</b></td><td class="l">transaction ที่ commit แล้วต้องไม่หาย</td><td class="l">commit ช้าลง</td></tr>
+<tr><td class="l">อ่านเรียง / เล่นวิดีโอ</td><td class="l">⚡ Cache</td><td class="l"><b>read-ahead</b></td><td class="l">รู้ว่า block ถัดไปจะถูกอ่าน ดึงมารอจึงซ่อนเวลารอดิสก์ได้</td><td class="l">เดาผิดก็เสีย I/O และ RAM</td></tr>
+<tr><td class="l">อ่านครั้งเดียว</td><td class="l">⚡ Cache</td><td class="l"><b>free-behind</b></td><td class="l">ทิ้ง page ทันที เก็บ cache ไว้ให้ของที่ใช้ซ้ำ</td><td class="l">—</td></tr>
+</tbody></table></div>
+
+<h3 id="a3">A3. คำบอกความทนทาน</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">เจอในโจทย์</th><th class="l">หัวข้อ</th><th class="l">ตอบ</th><th class="l">เพราะ</th><th class="l">แลกกับ</th></tr></thead>
+<tbody>
+<tr><td class="l" rowspan="4">"ไฟดับบ่อย" / "บูตเร็ว"</td><td class="l">🛟 Recovery</td><td class="l"><b>journaling</b></td><td class="l">replay แค่ transaction ที่ค้าง ใช้เวลาวินาที ส่วน fsck ต้องไล่ทั้งดิสก์ ("slow and sometimes fails")</td><td class="l">ปกป้องแค่ metadata และเขียนซ้ำ 2 ครั้ง</td></tr>
+<tr><td class="l">🛟 Recovery</td><td class="l">หรือ <b>CoW</b></td><td class="l">ไม่เขียนทับ block เดิม โครงสร้างเก่าจึงครบเสมอ แล้วสลับ pointer ทีเดียว</td><td class="l">ข้อมูลกระจาย</td></tr>
+<tr><td class="l">💽 RAID</td><td class="l"><b>RAID ไม่ช่วย</b></td><td class="l">RAID เขียนข้อมูลที่ไม่สอดคล้องลงทุกดิสก์พร้อมกัน ปัญหาของไฟดับคือ consistency</td><td class="l">—</td></tr>
+<tr><td class="l">💽 Device</td><td class="l"><b>UPS</b></td><td class="l">แก้ที่ต้นเหตุ ทำให้ shutdown ได้เรียบร้อย</td><td class="l">ต้นทุนอุปกรณ์</td></tr>
+<tr><td class="l" rowspan="2">"ห้ามหายแม้บรรทัดเดียว"</td><td class="l">⚡ Write</td><td class="l"><b>sync (fsync / O_SYNC)</b></td><td class="l">ต้องรอให้ข้อมูลถึงดิสก์ก่อนตอบรับ</td><td class="l">ช้า จึงใช้เฉพาะส่วนสำคัญ</td></tr>
+<tr><td class="l">💽 Device</td><td class="l"><b>ดิสก์มี power-loss protection</b></td><td class="l">write cache ในดิสก์ที่เป็น volatile อาจตอบว่าเสร็จทั้งที่ข้อมูลยังไม่ลงจริง</td><td class="l">แพงกว่า</td></tr>
+<tr><td class="l">"หายได้ไม่เกิน X นาที"</td><td class="l">⚡ Write</td><td class="l"><b>async + flush ทุก ≤ X</b></td><td class="l">เร็ว และรอบ flush กำหนดขอบเขตข้อมูลที่หายได้พอดี</td><td class="l">ข้อมูลช่วงล่าสุดหายได้ตามที่โจทย์ยอม</td></tr>
+<tr><td class="l">"ดิสก์เสียห้ามหาย"</td><td class="l">💽 RAID</td><td class="l"><b>RAID (ไม่ใช่ 0) + hot spare</b></td><td class="l">redundancy ทำให้ระบบทำงานต่อได้ hot spare ลด MTTR (MTTDL = MTTF² ÷ 2·MTTR)</td><td class="l">ต้องเสียดิสก์ให้ redundancy</td></tr>
+<tr><td class="l">ลบผิด / ransomware</td><td class="l">🛟 Recovery</td><td class="l"><b>snapshot + backup แยกที่</b></td><td class="l">RAID และ replication ลบตามไปด้วย ต้องมีสำเนาจากเวลาก่อนหน้า</td><td class="l">snapshot อยู่ดิสก์เดียวกัน ส่วน backup เก่าเท่ารอบล่าสุด</td></tr>
+<tr><td class="l">เครื่องหาย / ไฟไหม้ / หลักฐาน</td><td class="l">🛟 Recovery</td><td class="l"><b>คัดลอกออกไปที่อื่น, replication ข้ามไซต์</b></td><td class="l">ทุกอย่างในเครื่องเดียวหายพร้อมกันได้</td><td class="l">bandwidth และค่าเก็บข้อมูล</td></tr>
+<tr><td class="l">"ห้ามแก้ log ย้อนหลัง"</td><td class="l">🔒 Protection</td><td class="l"><b>append-only, ห้าม delete</b></td><td class="l">least privilege ถ้าถูกเจาะก็ลบหลักฐานไม่ได้</td><td class="l">ต้องมีงานลบอัตโนมัติแยกที่มีสิทธิ์</td></tr>
+<tr><td class="l">ข้อมูล 2 ระดับ (alarm กับทั่วไป)</td><td class="l">⚡ Write + 📁 Directory</td><td class="l"><b>แยกไฟล์/แยก FS แล้ว sync ส่วนสำคัญ async ส่วนที่เหลือ</b></td><td class="l">ได้ทั้งความทนทานตรงจุดที่ต้องการ และความเร็วในส่วนที่เหลือ</td><td class="l">จัดการ 2 ชุด</td></tr>
+</tbody></table></div>
+
+<h3 id="a4">A4. คำบอกอุปกรณ์และสภาพแวดล้อม</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">เจอในโจทย์</th><th class="l">หัวข้อ</th><th class="l">ตอบ</th><th class="l">เพราะ</th><th class="l">แลกกับ</th></tr></thead>
+<tbody>
+<tr><td class="l" rowspan="4">flash / eMMC / "อายุ 5 ปี"</td><td class="l">⚡ Write</td><td class="l"><b>batch การเขียน</b></td><td class="l">record 100 B เขียนทีละ page 4 KB ทำให้ write amplification ~41 เท่า การรวม ~40 record ต่อ page ลดได้ 40 เท่า</td><td class="l">buffer หายตอนไฟหมด</td></tr>
+<tr><td class="l">🧱 Allocation</td><td class="l"><b>log-structured / append-only</b></td><td class="l">NAND เขียนทับไม่ได้ ต้อง erase ทั้ง block ก่อน</td><td class="l">ต้องมี GC</td></tr>
+<tr><td class="l">🆓 Free space</td><td class="l"><b>TRIM + overprovisioning</b></td><td class="l">ไม่บอกว่าหน้าไหนว่าง GC จะคัดลอกข้อมูลตายไปด้วย และพื้นที่ว่างเยอะช่วยให้ wear leveling มีที่หมุนเวียน</td><td class="l">ใช้ความจุไม่เต็ม</td></tr>
+<tr><td class="l">💽 Device</td><td class="l"><b>wear leveling (FTL)</b>, ห้ามพูด seek/SCAN/defrag</td><td class="l">erase ได้จำกัด (~100,000 ครั้ง) และ flash ไม่มีหัวอ่าน defrag จึงยิ่งทำให้สึก</td><td class="l">—</td></tr>
+<tr><td class="l" rowspan="2">แบต / ไฟหมดกะทันหัน</td><td class="l">🛟 Recovery</td><td class="l"><b>CoW / append-only</b></td><td class="l">ไม่เขียนทับของเดิม ไฟหมดกลางทางของเก่าจึงไม่เสีย</td><td class="l">—</td></tr>
+<tr><td class="l">⚡ Write</td><td class="l"><b>บอก trade-off ของขนาด buffer, flush เมื่อแบตต่ำ</b></td><td class="l">buffer ยิ่งใหญ่ยิ่งประหยัดอายุ flash แต่เสี่ยงข้อมูลหายมากขึ้น</td><td class="l">ต้องเลือกจุดสมดุล</td></tr>
+<tr><td class="l">อุปกรณ์ชิปเดียว / IoT</td><td class="l">💽 RAID</td><td class="l"><b>ไม่ใช้ RAID</b></td><td class="l">มีอุปกรณ์เดียว เป้าหมายไม่ใช่เรื่องดิสก์เสีย</td><td class="l">—</td></tr>
+<tr><td class="l">"เครือข่ายหลุดบ่อย"</td><td class="l">🛟 Recovery + 💽 Device</td><td class="l"><b>เก็บในเครื่องจน cloud ยืนยัน + cloud ผ่าน API</b></td><td class="l">ลบก่อนยืนยันข้อมูลจะหาย ส่วน NAS คาดหวัง LAN ที่เสถียร ขณะที่ API รับความล้มเหลวของเครือข่ายได้</td><td class="l">ต้องมีที่เก็บข้อมูลค้าง</td></tr>
+<tr><td class="l">"หลายเครื่องแชร์"</td><td class="l">💽 Device (location)</td><td class="l"><b>NAS (NFS/CIFS)</b></td><td class="l">file system เดียวที่หลายเครื่องมองเห็น</td><td class="l">latency ของเครือข่าย</td></tr>
+<tr><td class="l">"โตไม่จำกัด" / "อ้างด้วย ID"</td><td class="l">💽 Device + 📁 Directory</td><td class="l"><b>object storage / cloud</b></td><td class="l">flat namespace ไม่ต้องมี directory ใหญ่ ขยายแนวนอนได้ และมี N สำเนาในตัว</td><td class="l">แก้บางส่วนของไฟล์ไม่ได้ ต้องเข้าผ่าน API</td></tr>
+<tr><td class="l">"งบน้อย"</td><td class="l">💽 Device + RAID</td><td class="l"><b>HDD + RAID 5/6</b></td><td class="l">ถูกต่อ TB และ parity เสียพื้นที่แค่ 1–2 ลูก</td><td class="l">random และเขียนเล็กช้า</td></tr>
+<tr><td class="l">"ไฟล์ชั่วคราว"</td><td class="l">💽 Device</td><td class="l"><b>tmpfs (RAM)</b></td><td class="l">เร็ว ไม่สึก flash และไม่ต้องรอดไฟดับอยู่แล้ว</td><td class="l">หายเมื่อรีบูต และกิน RAM</td></tr>
+</tbody></table></div>
+
+<h3 id="a5">A5. คำบอกตัวเลข (ต้องคำนวณ)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">เจอในโจทย์</th><th class="l">หัวข้อ</th><th class="l">ทำ</th></tr></thead>
+<tbody>
+<tr><td class="l">N กล้อง × X Mb/s × D วัน</td><td class="l">สมมติฐาน → 💽</td><td class="l">÷ 8 เป็น MB/s → × 86,400 × D → เลือกจำนวนดิสก์และ RAID ให้ความจุพอ</td></tr>
+<tr><td class="l">ดิสก์ N ลูก × S TB</td><td class="l">💽 RAID</td><td class="l">RAID 0 = NS · 5 = (N−1)S · 6 = (N−2)S · 10 = NS/2</td></tr>
+<tr><td class="l">block, pointer, direct/indirect</td><td class="l">🧱 Allocation</td><td class="l">ไฟล์ใหญ่สุด = (direct + p + p² + p³) × block, p = block ÷ pointer · disk access = 1 (inode) + ชั้น index + 1</td></tr>
+<tr><td class="l">ขนาดดิสก์ + block</td><td class="l">🆓 Free space</td><td class="l">bitmap = (disk ÷ block) ÷ 8 bytes</td></tr>
+<tr><td class="l">RPM, seek, transfer</td><td class="l">💽 Device</td><td class="l">latency = 30/RPM วินาที + seek + transfer + overhead → IOPS = 1 ÷ เวลารวม</td></tr>
+<tr><td class="l">MTTF, MTTR</td><td class="l">💽 RAID</td><td class="l">MTTDL = MTTF² ÷ (2 × MTTR) → เสนอ hot spare</td></tr>
+<tr><td class="l">record เล็ก บน flash</td><td class="l">⚡ Write</td><td class="l">write amplification = page ÷ record → เสนอ batch</td></tr>
+</tbody></table></div>
+
+<h3 id="a6">A6. กับดัก</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">คำตอบผิด</th><th class="l">หัวข้อ</th><th class="l">ทำไมผิด</th></tr></thead>
+<tbody>
+<tr><td class="l">SSD กับงานวิดีโอเพราะ "เร็วกว่า"</td><td class="l">💽 Device</td><td class="l">งาน sequential ไม่ได้ใช้จุดเด่นเรื่อง random IOPS แพงต่อ TB และสึกจากการเขียนตลอด</td></tr>
+<tr><td class="l">RAID = ปลอดภัยแล้ว</td><td class="l">💽 RAID / 🛟 Recovery</td><td class="l">ลบผิดหายทุกดิสก์ ไฟดับก็เขียนข้อมูลเสียลงทุกดิสก์</td></tr>
+<tr><td class="l">contiguous เพราะ "เร็วสุด" กับไฟล์ที่ลบหรือเพิ่มบ่อย</td><td class="l">🧱 Allocation</td><td class="l">external fragmentation และไฟล์โตต่อไม่ได้</td></tr>
+<tr><td class="l">cluster ใหญ่กับไฟล์เล็ก</td><td class="l">🧱 Allocation</td><td class="l">เสียเศษครึ่ง cluster × ล้านไฟล์ = หลายร้อย GB</td></tr>
+<tr><td class="l">linked กับงาน random</td><td class="l">🧱 Allocation</td><td class="l">ต้องไล่ pointer ทีละ block</td></tr>
+<tr><td class="l">sync ทุกอย่าง / async ทุกอย่าง</td><td class="l">⚡ Write</td><td class="l">อย่างแรกช้าโดยไม่จำเป็น อย่างหลังขัดกับเงื่อนไข "ห้ามหาย"</td></tr>
+<tr><td class="l">RAID 0 เพื่อความจุเต็ม</td><td class="l">💽 RAID</td><td class="l">เสียลูกเดียวข้อมูลหายทั้งชุด</td></tr>
+<tr><td class="l">linear list กับไฟล์เป็นล้าน</td><td class="l">📁 Directory</td><td class="l">ค้นแบบ O(n) ทุกครั้งที่เปิดไฟล์</td></tr>
+<tr><td class="l">defrag / SCAN บน SSD</td><td class="l">💽 Device</td><td class="l">ไม่มีหัวอ่าน และยังทำให้เขียนเพิ่มจนสึก</td></tr>
+</tbody></table></div>
+
+<hr>
+
+<h2 id="b">B. Q5 PHP2Shell: เนื้อเรื่อง 618 กับ 619</h2>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📄</span> ก่อนอ่าน</p>
+  <p>เอกสาร "PHP2Shell for Operating Systems" จะแนบท้ายข้อสอบ เลข CVE เวอร์ชัน และ config จึงไม่ต้องท่อง ส่วนนี้คือเนื้อเรื่องที่ต้องเล่าได้ด้วยศัพท์ OS อาจารย์เน้น <b>วิเคราะห์ภาพรวม</b> ไม่ถามข้อเท็จจริง</p>
+</div>
+
+<h3 id="b0">B0. ฉากหลัง (ต้องเข้าใจก่อนทั้งสองตัว)</h3>
+<ul>
+  <li><b>Worker process ถูกใช้ซ้ำ:</b> PHP ไม่ได้ fork+exec ใหม่ทุก request แต่มี worker ไม่กี่ตัวรับ request ต่อกันไปเรื่อย ๆ (แนวคิดเดียวกับ thread pool บท 4)</li>
+  <li><b>2 อายุของข้อมูล:</b> ของ <b>request</b> (สั้น: heap ที่ free ตอนจบ request) กับของ <b>worker</b> (ยาว: global ที่อยู่ตลอดอายุ process)</li>
+  <li><b>OS แยกได้แค่ระดับ process:</b> สำหรับ MMU ทุกอย่างคือ page ของ worker ตัวเดียว OS ไม่รู้ว่าก้อนไหนเป็นของ request A หรือ B การแยก request เป็นหน้าที่ของ PHP เอง <i>(ประโยคหัวใจของทั้งข้อ)</i></li>
+  <li><b>PHP แกะ input ก่อนโค้ดเว็บรัน:</b> ตอน request startup PHP แกะ body (multipart → $_POST, $_FILES) และ session upload progress เอง แอปจะเขียนดีแค่ไหนก็ไม่ช่วย และผู้โจมตีไม่ต้อง login</li>
+  <li><b>memory_limit</b> คือเพดานต่อ request ที่ PHP นับเอง (default 128M) ไม่ใช่ของ OS เมื่อเกิน PHP ไม่คืน NULL แต่ "bail out" ด้วย <code>longjmp()</code></li>
+</ul>
+
+<h3 id="b1">B1. เนื้อเรื่อง CVE-2026-109618: ถูกตัดกลางทาง (OOM corruption)</h3>
+<ol class="story">
+  <li><b>ผู้โจมตีส่ง multipart พิเศษ:</b> ส่วนหัวของ part มีได้ไม่จำกัด ช่องไฟล์ว่างไม่ถูกนับ ชื่อ field ซ้อนกันได้ ทำให้ PHP ใช้หน่วยความจำมากกว่าข้อมูลที่ส่งมาหลายเท่า (amplification) แม้ผ่าน post_max_size แล้วก็ตาม</li>
+  <li><b>ชน memory_limit ตรงจังหวะ:</b> ระหว่างที่ PHP กำลังสร้างโครงสร้างข้อมูลหลายขั้น เช่น hash table ที่เพิ่มตัวนับ entry ไปแล้วแต่ยังจองที่ให้ key ไม่สำเร็จ</li>
+  <li><b>longjmp() กระโดดออกทันที:</b> ข้ามขั้นที่เหลือทั้งหมด ข้อมูลจึงค้างครึ่งทาง (invariant เสีย ตัวนับบอกว่ามี entry แต่ entry ยังไม่สมบูรณ์)</li>
+  <li><b>request shutdown ยังรัน:</b> บน mod_php ขั้น cleanup เชื่อว่าข้อมูลนั้นสมบูรณ์แล้วไปอ่าน/ตัดสินใจตามมัน → memory corruption</li>
+  <li><b>ผู้โจมตีคุมผลของ corruption:</b> เบี่ยง control flow ไปเรียกฟังก์ชันที่รันคำสั่ง (ต้องผ่าน ASLR/NX) → RCE</li>
+  <li><b>ได้ shell:</b> fork() + exec("/bin/sh") ลูกสืบทอด UID จึงได้สิทธิ์ของ worker (www-data)</li>
+</ol>
+<div class="box">
+  <p><b>แก่นของ 618:</b> ปัญหาไม่ใช่ "memory หมด" แต่คือ <b>"ทางออกฉุกเฉินข้ามขั้นตอนที่ทำให้ข้อมูลกลับมาสอดคล้อง"</b> ผู้โจมตีใช้ resource exhaustion (ปกติคือ DoS) เป็นสวิตช์พาโปรแกรมเข้า error path ที่มีบั๊ก</p>
+  <p><b>ทำไม mod_php หนักสุด:</b> mod_php เรียก shutdown เสมอแม้ startup ล้ม ส่วน FPM ฆ่า child ทิ้ง state เสียจึงไม่ถูกใช้ (แต่ถ้า OOM เกิดหลัง startup FPM ก็ยังไปถึง shutdown ได้ จึงไม่ปลอดภัย 100%)</p>
+  <p><b>แพตช์:</b> เลิกใช้ longjmp สำหรับ OOM → <b>soft OOM</b> หยุดที่ safe point ถัดไป · ถ้าเกินเกณฑ์ที่สูงกว่า → <b>hard OOM</b> จบด้วย <code>_exit()</code> ให้ OS คืน address space ทั้งก้อน</p>
+</div>
+
+<h3 id="b2">B2. เนื้อเรื่อง CVE-2026-109619: โน้ตเก่าที่ลืมลบ (stale global state)</h3>
+<ol class="story">
+  <li><b>Request A (producer) จบแบบผิดปกติ:</b> fatal error, OOM หรือ timeout ขัดจังหวะก่อนขั้น reset จะได้รัน (หรือมี warning ระหว่าง cleanup ไปเติม state กลับเข้ามา) เช่น fatal_error_backtraces ของ PHP 8.5 หรือ session upload progress</li>
+  <li><b>heap ของ A ถูก free:</b> แต่ pointer ใน global ของ worker ยังชี้อยู่ → <b>dangling pointer</b> (free(p) ไม่ล้างสำเนาอื่นของ p)</li>
+  <li><b>MMU ไม่เห็นอะไรผิด:</b> ZendMM เก็บ chunk ไว้ใช้ซ้ำแทนคืน OS page จึงยัง map อยู่ valid bit ยังเป็น valid ไม่เกิด page fault/segfault</li>
+  <li><b>Request B ลง worker ตัวเดียวกัน:</b> ผู้โจมตีส่งข้อมูลให้ไปจองทับพื้นที่ที่ถูก free แล้ว</li>
+  <li><b>Consumer ใน B ใช้ pointer ค้างก่อน init ปกติ:</b> เช่น INI diagnostics (ค่าจาก .htaccess ถูกใส่ก่อน request startup บน mod_php) หรือ session upload progress → <b>use-after-free</b></li>
+  <li><b>ผล 2 แบบ:</b> memory disclosure (รั่วข้อมูล ช่วยหาที่อยู่เพื่อผ่าน ASLR) และ RCE → shell ด้วยสิทธิ์ worker</li>
+</ol>
+<div class="box">
+  <p><b>แก่นของ 619:</b> <b>ข้อมูลหมดอายุแล้วแต่ยังถูกอ้างถึง</b> และเพราะ process ถูกใช้ซ้ำ ของเหลือจากงานก่อนจึงรั่วไปงานถัดไป process isolation ช่วยไม่ได้เพราะ A กับ B อยู่ใน process เดียวกัน</p>
+  <p><b>เกิดตามลำดับ ไม่ใช่พร้อมกัน:</b> producer ต้องมาก่อน consumer บน worker เดียวกัน หลาย worker หรือการ recycle ทำให้เกิดยากขึ้น แต่ผู้โจมตียิงซ้ำได้ ("เกิดยาก" ≠ "ไม่เกิด")</p>
+  <p><b>แพตช์:</b> reset global state ให้ครบทุกเส้นทาง รวมถึงทาง error · ระหว่างรอ: ปิด session.upload_progress, ปิด fatal_error_backtraces (8.5) ซึ่งปิดได้แค่บางทาง · ทางแก้จริงคือ patch + <b>restart worker ทุกตัว</b> (worker เก่ายังมีโค้ดเก่าและ state ค้าง)</p>
+</div>
+
+<h3 id="b3">B3. ต้นเหตุร่วม + เทียบสองตัว</h3>
+<div class="box">
+  <p><b>ต้นเหตุร่วม:</b> งานจบผิดปกติแล้วเก็บกวาดไม่ครบ และเพราะ process ถูกใช้ซ้ำ ของที่เหลือจึงมีผลต่อ</p>
+</div>
+<div class="tablewrap"><table class="cmp">
+<thead><tr><th class="l"></th><th class="l">618</th><th class="l">619</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>ปัญหาแบบไหน</b></td><td class="l">จังหวะ (ถูกตัดกลางทางตอนข้อมูลยังไม่พร้อม)</td><td class="l">อายุข้อมูล (หมดอายุแล้วแต่ยังถูกใช้)</td></tr>
+<tr><td class="l"><b>ตัวจุดชนวน</b></td><td class="l">OOM จาก multipart → longjmp</td><td class="l">fatal error / OOM ที่ข้ามขั้น reset</td></tr>
+<tr><td class="l"><b>ของเสียอยู่ที่ไหน</b></td><td class="l">ข้อมูลครึ่งทางใน request เดียว</td><td class="l">pointer ใน global ข้าม request</td></tr>
+<tr><td class="l"><b>ใครใช้ของเสีย</b></td><td class="l">request shutdown ของ request เดียวกัน</td><td class="l">request ถัดไปบน worker เดียวกัน</td></tr>
+<tr><td class="l"><b>ต้องกี่ request</b></td><td class="l">1</td><td class="l">2 (producer → consumer)</td></tr>
+<tr><td class="l"><b>ประเภทบั๊ก</b></td><td class="l">ละเมิด atomicity / invariant</td><td class="l">use-after-free (dangling pointer)</td></tr>
+<tr><td class="l"><b>บทหลัก</b></td><td class="l">6 + 10</td><td class="l">3 + 4 + 9</td></tr>
+<tr><td class="l"><b>หลักการแก้</b></td><td class="l">หยุดที่ safe point หรือ _exit() (fail-stop)</td><td class="l">ล้างการอ้างอิงเมื่อหมดอายุ + recycle worker</td></tr>
+<tr><td class="l"><b>process recycling ช่วยไหม</b></td><td class="l">ไม่ช่วย (เกิดใน request เดียว)</td><td class="l">ช่วย (ตัดสาย A → B)</td></tr>
+</tbody></table></div>
+
+<h2 id="c">C. Q5 เชื่อมโยงบทเรียน</h2>
+
+<h3 id="c1">C1. 618 โยงบทไหน</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">บท</th><th class="l">เชื่อมตรงไหน</th><th class="l">ประโยคเอาไปเขียน</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>6 Synchronization</b> (หลัก)</td><td class="l">อัปเดตหลายขั้นแล้ว longjmp ตัดกลางทาง เหมือน critical section ที่โดนแทรก ต่างกันตรงที่ตัวแทรกไม่ใช่ thread อื่น แต่เป็น control flow ของตัวเอง</td><td class="l">"618 คือการละเมิด atomicity: bailout กลาง critical section ทำให้ invariant เสีย ทางแก้คือสร้างให้เสร็จก่อนค่อย publish หรือหยุดที่ safe point"</td></tr>
+<tr><td class="l"><b>10 Virtual memory</b> (หลัก)</td><td class="l">memory_limit เป็นงบของ PHP ไม่ใช่ OOM killer ของ OS หมดได้แม้ RAM ยังเหลือ · RLIMIT ทำให้ mmap() ล้ม แล้วเข้าเส้นทางเดียวกัน ส่วน cgroup ฆ่า process · overcommit ทำให้การจองไม่ค่อยล้ม</td><td class="l">"ต้องดูว่าชนเพดานแล้วเกิดอะไร: คืน error ให้เดินต่อ (RLIMIT) จะเข้าเส้นทางที่มีบั๊ก แต่จบ process (cgroup) state เสียจะหายไปด้วย"</td></tr>
+<tr><td class="l"><b>3 Process</b></td><td class="l">mod_php เก็บกวาดแล้วใช้ process ต่อ ส่วน FPM ฆ่า child และแพตช์ใช้ _exit() ให้ OS คืน address space ทั้งก้อน</td><td class="l">"การ terminate process เป็นวิธีทิ้ง state เสียที่แน่นอนที่สุด เพราะ OS ไม่ต้องเชื่อข้อมูลใน heap เลย"</td></tr>
+<tr><td class="l"><b>9 Main memory</b></td><td class="l">field ที่ยังไม่ใส่ค่ามีข้อมูลเก่าค้าง เพราะหน่วยความจำถูกใช้ซ้ำภายใน process และ MMU ยอมให้เข้าถึง page ของ process เอง</td><td class="l">"hardware protection ไม่รู้ว่าข้อมูลใน page สร้างเสร็จหรือยัง"</td></tr>
+<tr><td class="l"><b>16 Security</b></td><td class="l">resource exhaustion (ปกติคือ DoS) ถูกใช้เป็นตัวจุดชนวน memory corruption และเกิดก่อน login จึงมี attack surface กว้าง</td><td class="l">"ความล้มเหลวกลายเป็นปุ่มที่ผู้โจมตีกด ไม่ใช่เหตุบังเอิญ"</td></tr>
+</tbody></table></div>
+
+<h3 id="c2">C2. 619 โยงบทไหน</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">บท</th><th class="l">เชื่อมตรงไหน</th><th class="l">ประโยคเอาไปเขียน</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>3 Process</b> (หลัก)</td><td class="l">global อยู่ใน DATA/BSS/heap ของ worker ตลอดอายุ process PCB จำ register ให้ แต่ข้อมูลใน address space ไม่มีใครล้างให้ระหว่างงานสองชิ้น</td><td class="l">"OS แยกข้อมูลระดับ process ไม่ใช่ระดับ request ข้อมูลจึงมี 2 อายุ คือของ request กับของ worker"</td></tr>
+<tr><td class="l"><b>4 Thread pool</b> (หลัก)</td><td class="l">worker ที่ใช้ซ้ำแบบ pool ได้ความเร็วเพราะไม่สร้างใหม่ แต่ของเหลือจากงานก่อนรั่วไปงานถัดไปได้</td><td class="l">"การ reuse worker แลกความเร็วกับ isolation ถ้า reset state ไม่ครบทุกเส้นทาง งานหนึ่งจะรั่วไปงานถัดไป"</td></tr>
+<tr><td class="l"><b>9 Main memory</b> (หลัก)</td><td class="l">free(p) ไม่ล้างสำเนาอื่นของ p, page ยัง map อยู่ valid bit ยัง valid, MMU ตรวจระดับ page ไม่รู้ lifetime ของ object</td><td class="l">"hardware protection ไม่เห็น use-after-free ภายใน process เดียว การป้องกันจึงเป็นหน้าที่ของโปรแกรม"</td></tr>
+<tr><td class="l"><b>6 Synchronization</b></td><td class="l">ขึ้นกับลำดับ producer → consumer บน worker เดียวกัน คล้าย race (แต่เกิดตามลำดับ ไม่ใช่สอง thread พร้อมกัน)</td><td class="l">"คล้าย race condition ที่เกิดยากแต่ยิงซ้ำได้ เกิดยากไม่ได้แปลว่าปลอดภัย"</td></tr>
+<tr><td class="l"><b>16 Security</b></td><td class="l">memory disclosure (confidentiality) + RCE</td><td class="l">"ข้อมูลที่รั่วช่วยผู้โจมตีหาที่อยู่เพื่อผ่าน ASLR แล้วต่อเป็น RCE"</td></tr>
+</tbody></table></div>
+
+<h3 id="c3">C3. ใช้ร่วมกันทั้งสองตัว</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">บท</th><th class="l">เชื่อมตรงไหน</th><th class="l">ประโยคเอาไปเขียน</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>2 System call / dual mode</b></td><td class="l">PHP รันใน user mode · mmap, fork, exec เป็น system call</td><td class="l">"ผู้โจมตีได้รันโค้ดใน user mode ด้วยสิทธิ์ของ worker จะกระทบ kernel ต้องมีช่องโหว่อื่นเพิ่ม"</td></tr>
+<tr><td class="l"><b>3 Process</b></td><td class="l">shell มาจาก fork() + exec() ลูกสืบทอด UID/GID (exec ไม่เปลี่ยน UID ยกเว้น setuid)</td><td class="l">"shell ได้สิทธิ์เท่า worker เป๊ะ คือ www-data ไม่ใช่ root"</td></tr>
+<tr><td class="l"><b>9 Main memory</b></td><td class="l">NX bit ใน page table ห้ามรันโค้ดใน data page · ASLR สุ่มตำแหน่ง</td><td class="l">"NX และ ASLR ทำให้ยากขึ้น แต่ไม่ปิดช่อง เพราะผู้โจมตีเรียกโค้ดที่มีอยู่แล้วและใช้ memory leak หาที่อยู่"</td></tr>
+<tr><td class="l"><b>16 Security</b></td><td class="l">program threat แบบ code injection ผ่าน memory corruption · กระทบ CIA: confidentiality (รหัส DB), integrity (webshell), availability (crash)</td><td class="l">"Attack code can get a shell with the processes' owner's permissions (ch16)"</td></tr>
+<tr><td class="l"><b>17 Protection</b></td><td class="l">shell อยู่ใน protection domain ของ www-data · root = ยึดทั้งเครื่อง · seccomp ห้าม exec, sandbox, container</td><td class="l">"least privilege ไม่กันการเจาะ แต่จำกัดความเสียหายไว้ใน domain ของ worker ตามหลัก defense in depth"</td></tr>
+</tbody></table></div>
+<div class="box">
+  <p><b>จำง่าย ๆ:</b> 618 = บท 6 + 10 (ถูกขัดจังหวะเพราะงบหมด) · 619 = บท 3 + 4 + 9 (worker ใช้ซ้ำ + MMU ไม่เห็น) · ทั้งคู่ = บท 2 + 3 + 16 + 17 (user mode → fork/exec → code injection → สิทธิ์ www-data)</p>
+</div>
+
+<h3 id="c4">C4. ภาพรวม: ต้นเหตุ 6 ชั้น (อาจารย์เน้น)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th class="l">ต้นเหตุ</th><th class="l">เห็นใน PHP2Shell</th><th class="l">หลักการแก้ (แลกกับ)</th></tr></thead>
+<tbody>
+<tr><td class="l">1. ภาษา C ไม่ดูแล memory ให้</td><td class="l">free(p) ไม่ล้างสำเนาอื่น (619) · ข้อมูลมีอยู่ก่อนทุก field จะ valid (618)</td><td class="l">ภาษาที่ปลอดภัยด้าน memory / fuzzing (ต้นทุนสูง)</td></tr>
+<tr><td class="l">2. ทางออกฉุกเฉินข้ามการเก็บกวาด</td><td class="l">longjmp ไม่มี finally/destructor คอยเก็บกวาด (618)</td><td class="l">safe point หรือ fail-stop (เกินลิมิตชั่วครู่ / สร้าง process ใหม่)</td></tr>
+<tr><td class="l">3. error path ถูกทดสอบน้อย แต่ผู้โจมตีบังคับเข้าได้</td><td class="l">ส่ง multipart ให้ชน memory_limit ตรงจังหวะ</td><td class="l">fault injection, จำกัด input ก่อน login</td></tr>
+<tr><td class="l">4. ประกาศข้อมูลก่อนสร้างเสร็จ</td><td class="l">เพิ่มตัวนับก่อนจอง key (618)</td><td class="l">สร้างให้เสร็จก่อนค่อย publish (โค้ดยาวขึ้น)</td></tr>
+<tr><td class="l">5. ใช้ process ซ้ำเพื่อความเร็ว</td><td class="l">ขอบเขตที่ OS ป้องกัน (process) ใหญ่กว่าขอบเขตที่แอปต้องการ (request) (619)</td><td class="l">recycle worker / process ต่อ request (ช้าลง เสียข้อดีของ pool)</td></tr>
+<tr><td class="l">6. โค้ดเสี่ยงอยู่ก่อนด่านตรวจ</td><td class="l">แกะ multipart และ upload progress ก่อนโค้ดเว็บและ login</td><td class="l">ปิดฟีเจอร์ที่ไม่ใช้ (ฟีเจอร์บางอย่างหายไป)</td></tr>
+</tbody></table></div>
+<div class="box">
+  <p><b>แก่นที่ใช้ได้ทุกคำถาม:</b> ทุกชั้นเชื่อชั้นอื่นมากเกินไป: MMU เชื่อว่า page ที่ map อยู่ใช้ได้, PHP เชื่อว่า state ถูก reset แล้ว, cleanup เชื่อว่าข้อมูลสร้างเสร็จ, เว็บเชื่อว่า runtime ปลอดภัย ช่องโหว่อยู่ที่ <b>รอยต่อระหว่างสมมติฐาน</b> · ทุกต้นเหตุมาจาก <b>trade-off ที่สมเหตุสมผล</b> (C เร็ว, longjmp ทำให้โค้ดสั้น, worker ซ้ำเร็วกว่า fork ใหม่) แต่แลกกับความปลอดภัยที่มองไม่เห็น</p>
+</div>
+
+<h3 id="c5">C5. จุดที่เอกสารแนบตั้งใจย้ำ (น่าจะถูกถาม)</h3>
+<ul>
+  <li><b>process แยกกัน vs request ใน worker เดียว</b> → ทำไม process isolation ของ OS ไม่ช่วยกรณี 619</li>
+  <li><b>OOM ของ PHP ≠ OOM killer ของ OS</b> → จบ request (worker ยังอยู่) vs จบ process</li>
+  <li><b>crash อย่างเดียวยังไม่ใช่ RCE</b> → ผู้โจมตีต้องคุมได้ว่าข้อมูลเสียไปมีผลอย่างไร อย่าสรุปเกินหลักฐาน</li>
+  <li><b>MMU ยอมให้เข้าถึงแม้ object หมดอายุ</b> → ความล้มเหลวของ object lifetime ภายใน process ที่ฮาร์ดแวร์มองไม่เห็น</li>
+  <li><b>สิทธิ์ของ worker ไม่ใช่ root</b> → least privilege จำกัดความเสียหาย ไม่ได้กันการเจาะ</li>
+  <li><b>ทางแก้ชั่วคราวปิดได้แค่บางทาง</b> → memory_limit=-1 แลกกับ DoS และไม่ช่วย 619 · ทางแก้จริงคือ patch + restart worker</li>
+</ul>
+
+<h3 id="c6">C6. โครงเขียนตอบ 5 ย่อหน้า</h3>
+<ol>
+  <li><b>คืออะไร:</b> RCE ไม่ต้อง login, 2 CVE, ต้นเหตุร่วม (อ้างเอกสารแนบได้)</li>
+  <li><b>Process:</b> worker ถูกใช้ซ้ำ, mod_php vs FPM (บท 3–4)</li>
+  <li><b>หน่วยความจำ:</b> OOM + longjmp (618), UAF ข้าม request (619), ทำไม MMU ช่วยไม่ได้ (บท 6, 9–10)</li>
+  <li><b>Security:</b> corruption → code injection → shell สิทธิ์ www-data, least privilege (บท 16–17)</li>
+  <li><b>ต้นเหตุและข้อเสนอ:</b> ต้นเหตุ 6 ชั้น → หลักการแก้ + สิ่งที่ต้องแลก → patch + restart → defense in depth</li>
+</ol>
+<p>รูปประโยค: <b>"ต้นเหตุ → กลไก OS ที่เกี่ยว → ผล → หลักการแก้ + สิ่งที่ต้องแลก"</b></p>
+
+<p class="srcline">ที่มา: <a href="final-q3.html">Q3 ฉบับย่อ</a> / <a href="final-q3-full.html">ฉบับเต็ม</a> · <a href="final-q5.html">Q5 ฉบับย่อ</a> / <a href="final-q5-full.html">ฉบับเต็มพร้อมแหล่งอ้างอิง</a> (ข้อมูล PHP2Shell ณ 24 ต.ค. 2026)</p>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+
+</body>
+</html>
