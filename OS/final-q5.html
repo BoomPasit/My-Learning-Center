@@ -177,6 +177,46 @@ main details > :last-child{margin-bottom:14px}
 <tr><td>17 Protection</td><td>shell อยู่ใน protection domain ของ www-data; root = เสียทั้งเครื่อง; เสริมด้วย seccomp ห้าม exec, sandbox</td><td>"least privilege ไม่กันการเจาะ แต่จำกัดความเสียหายไว้ใน domain ของ worker ตามหลัก defense in depth"</td></tr>
 </tbody></table></div>
 
+<h3 id="s4-618">618 โยงบทไหน · ปัญหาเรื่อง "จังหวะ" (ถูกตัดกลางทางตอนข้อมูลยังไม่พร้อม)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>บท</th><th>เชื่อมตรงไหน</th></tr></thead>
+<tbody>
+<tr><td><strong>6 Synchronization</strong> (บทหลัก)</td><td>ข้อมูลถูกอัปเดตหลายขั้น แล้ว <code>longjmp()</code> ตัดกลางทาง = ละเมิด <strong>atomicity/invariant</strong> เหมือน critical section ที่โดนแทรก ทางแก้คือสร้างให้เสร็จก่อนค่อยให้คนอื่นเห็น หรือหยุดที่ safe point</td></tr>
+<tr><td><strong>10 Virtual memory</strong> (บทหลัก)</td><td><code>memory_limit</code> เป็นงบของ PHP <strong>ไม่ใช่ OOM killer ของ OS</strong> งบหมดได้แม้ RAM ยังเหลือ PHP จบแค่ request แต่ worker ยังอยู่ (ถ้าตั้ง RLIMIT ของ OS แล้ว <code>mmap()</code> ล้ม ก็เข้าเส้นทางเดียวกัน)</td></tr>
+<tr><td>3 Process</td><td>mod_php เก็บกวาดแล้วใช้ process ต่อ ส่วน FPM ฆ่า worker และแพตช์ hard limit ใช้ <code>_exit()</code> ให้ OS คืน address space ทั้งก้อน ข้อมูลครึ่งทางจึงไม่มีใครได้ใช้</td></tr>
+<tr><td>9 Main memory</td><td>field ที่ยังไม่ใส่ค่ามีข้อมูลเก่าค้าง เพราะหน่วยความจำถูกใช้ซ้ำภายใน process และ MMU ยอมให้เข้าถึงเพราะเป็น page ของ process เอง</td></tr>
+<tr><td>16 Security</td><td>ใช้ resource exhaustion (ปกติคือ DoS) เป็นตัวจุดชนวน memory corruption และเกิดก่อนโค้ดเว็บหรือการ login จึงมี attack surface กว้าง</td></tr>
+</tbody></table></div>
+
+<h3 id="s4-619">619 โยงบทไหน · ปัญหาเรื่อง "อายุข้อมูล" (หมดอายุแล้วแต่ยังถูกอ้างถึง)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>บท</th><th>เชื่อมตรงไหน</th></tr></thead>
+<tbody>
+<tr><td><strong>3 Process</strong> (บทหลัก)</td><td>global อยู่ใน address space ของ worker <strong>ตลอดอายุ process</strong> OS ไม่ล้างให้ระหว่าง request ข้อมูลจึงมี 2 อายุ คือของ request (สั้น) กับของ worker (ยาว)</td></tr>
+<tr><td><strong>4 Thread pool</strong> (บทหลัก)</td><td>ใช้ worker ซ้ำแบบ pool ทำให้ของเหลือจากงานก่อนรั่วไปงานถัดไป (trade-off ความเร็ว vs isolation)</td></tr>
+<tr><td><strong>9 Main memory</strong> (บทหลัก)</td><td><code>free(p)</code> ไม่ล้างสำเนาอื่นของ p, page ยัง map อยู่, MMU ตรวจระดับ page <strong>ไม่รู้ lifetime ของ object</strong> จึงไม่เกิด segfault ให้เห็น</td></tr>
+<tr><td>6 Synchronization</td><td>ต้องเกิดตามลำดับ request A → B บน worker เดียวกัน คล้าย race condition มีหลาย worker ทำให้เกิดยาก แต่ลองซ้ำได้</td></tr>
+<tr><td>16 Security</td><td>ผลมีทั้ง memory disclosure (confidentiality) และ RCE</td></tr>
+</tbody></table></div>
+
+<h3 id="s4-both">ใช้ร่วมกันทั้งสองตัว + เทียบให้เห็นชัด</h3>
+<ul>
+  <li><strong>บท 2</strong>: PHP รันใน user mode ได้แค่สิทธิ์ของโปรแกรม</li>
+  <li><strong>บท 3</strong>: shell มาจาก <code>fork()</code> + <code>exec()</code> สืบทอด UID จึงได้สิทธิ์ www-data · ทางแก้คือ restart worker / จบ process ให้ OS ล้าง</li>
+  <li><strong>บท 9</strong>: MMU แยกได้ระหว่าง process ไม่แยกระหว่าง request · NX ทำให้ยากขึ้นแต่ไม่ปิดช่อง</li>
+  <li><strong>บท 16–17</strong>: memory corruption → code injection, defense in depth, least privilege (root vs www-data)</li>
+</ul>
+<div class="tablewrap"><table>
+<thead><tr><th></th><th>618</th><th>619</th></tr></thead>
+<tbody>
+<tr><td>ปัญหาแบบไหน</td><td><strong>จังหวะ</strong> (ถูกตัดกลางทาง)</td><td><strong>อายุข้อมูล</strong> (หมดอายุแต่ยังถูกใช้)</td></tr>
+<tr><td>บทหลัก</td><td><strong>6</strong> (atomicity) + <strong>10</strong> (PHP limit vs OS)</td><td><strong>3</strong> (state ข้าม request) + <strong>4</strong> (pool) + <strong>9</strong> (MMU ไม่รู้ lifetime)</td></tr>
+<tr><td>ใช้บท 6 แบบไหน</td><td>atomicity ถูกละเมิด</td><td>ลำดับเหตุการณ์ (คล้าย race)</td></tr>
+<tr><td>ใช้บท 9 แบบไหน</td><td>ข้อมูลเก่าค้างใน field ที่ยังไม่ใส่ค่า</td><td>page ยัง valid หลัง free</td></tr>
+<tr><td>ใช้บท 3 แบบไหน</td><td>ฆ่า process แทนการ cleanup (FPM, <code>_exit()</code>)</td><td>global อยู่ตลอดอายุ process</td></tr>
+</tbody></table></div>
+<p><strong>จำง่ายๆ:</strong> 618 = <strong>บท 6 + 10</strong> (ถูกขัดจังหวะเพราะงบหมด) · 619 = <strong>บท 3 + 4 + 9</strong> (worker ใช้ซ้ำ + MMU ไม่เห็น)</p>
+
 <!-- ============================================================ -->
 <h2 id="s5"><span class="num">6.</span> แก้ยังไง + โครงเขียนตอบ</h2>
 <ul>
