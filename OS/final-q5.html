@@ -25,7 +25,7 @@ main details > :last-child{margin-bottom:14px}
   <div class="toc-meta">
     Q5 = 30 คะแนน (ข้อเขียนวิเคราะห์)<br>
     สอบ 26 ต.ค. 2026 · ข้อมูล ณ 24 ต.ค. 2026<br>
-    อ่าน ~25 นาที + ฝึกเขียน<br>
+    อ่าน ~40 นาที + ฝึกเขียน<br>
     <a href="final-q5-full.html">ฉบับเต็ม + แหล่งอ้างอิง</a>
   </div>
 </nav>
@@ -37,7 +37,41 @@ main details > :last-child{margin-bottom:14px}
 
 <div class="box note">
   <p class="box-t"><span class="ico">🎯</span> อ่านหน้านี้อย่างไร</p>
-  <p>อาจารย์บอกว่าข้อสอบ "มีข้อมูลให้" คะแนนจึงไม่ได้อยู่ที่จำเลข CVE แต่อยู่ที่<strong>อธิบายด้วยศัพท์ OS ได้ว่ามันเกิดได้อย่างไร และอะไรช่วยหรือไม่ช่วย</strong> อ่านส่วน 1–5 ตามลำดับ แล้วลองเขียนโจทย์ในส่วน 6 ถ้าอยากรู้รายละเอียดหรืออยากเห็นแหล่งอ้างอิง ดู<a href="final-q5-full.html">ฉบับเต็ม</a></p>
+  <p>อาจารย์แจก<strong>เอกสารอ้างอิง PHP2Shell 3 หน้า</strong> ซึ่งจะแนบท้ายชุดคำถามในวันสอบ ข้อเท็จจริง (เลข CVE, เวอร์ชัน, config) จึงมีให้อยู่แล้ว คะแนนอยู่ที่<strong>การอธิบายด้วยศัพท์ OS ว่ามันเกิดได้อย่างไร และอะไรช่วยหรือไม่ช่วย</strong> อ่านส่วน 0 ก่อนเพื่อรู้ว่าเอกสารให้อะไรและต้องเขียนอะไรเพิ่ม จากนั้นอ่านส่วน 1–6 (ส่วน 4 คือภาพรวมว่าทำไมเกิด ซึ่งอาจารย์เน้น) แล้วลองเขียนโจทย์ในส่วน 7 ถ้าอยากรู้รายละเอียด ดู<a href="final-q5-full.html">ฉบับเต็ม</a></p>
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<h2 id="s0"><span class="num">0.</span> เอกสารจากอาจารย์ (แนบท้ายข้อสอบ)</h2>
+<div class="box warn">
+  <p class="box-t"><span class="ico">📄</span> สิ่งที่ต้องรู้</p>
+  <ul>
+    <li>ชื่อเอกสาร "PHP2Shell for Operating Systems" (ข้อมูล ณ 23 ต.ค. 2026) มี 3 ส่วน แต่ละส่วนเป็นภาษาอังกฤษ ปิดท้ายด้วยสรุปภาษาไทยและศัพท์สำคัญ</li>
+    <li><strong>ห้ามนำเข้าห้องสอบ</strong> (ยังเป็น CB/CN) แต่<strong>จะมีแนบท้ายชุดคำถาม</strong> ไม่ต้องท่องเลข CVE หรือเวอร์ชัน ให้อ่านเอกสารให้คุ้นตาตอนนี้ ในห้องสอบจะได้หาข้อมูลเร็ว</li>
+    <li>เอกสารบอก <em>"เกิดอะไรขึ้น"</em> ไว้แล้ว และมีย่อหน้า <strong>OS connection</strong> ทุกส่วนเป็นใบ้ว่าอาจารย์อยากให้โยงไปเรื่องไหน คะแนนอยู่ที่ <em>"ทำไม"</em> ซึ่งต้องอธิบายด้วยทฤษฎีจากบทเรียนเอง</li>
+    <li>ในคำตอบอ้างเอกสารได้ เช่น "ตามเอกสารแนบส่วนที่ 3 …" แล้วต่อด้วยการวิเคราะห์ อย่าลอกเอกสารมาเฉยๆ เพราะส่วนนั้นอาจารย์ให้มาแล้ว</li>
+  </ul>
+</div>
+
+<div class="tablewrap"><table>
+<thead><tr><th>ส่วนของเอกสาร</th><th>เอกสารให้ข้อมูลอะไรแล้ว</th><th>สิ่งที่ต้องเขียนเพิ่มเอง (ได้คะแนน)</th></tr></thead>
+<tbody>
+<tr><td><strong>1</strong> PHP2Shell and the OS boundary</td><td>runtime / request / worker, mod_php vs PHP-FPM, ตาราง 2 CVE, RCE ได้สิทธิ์ของ worker ไม่ใช่ root, process แยก address space กันได้ แต่หลาย request ใน worker เดียวที่ยังไม่ตายไม่ได้แยกกัน</td><td><strong>บท 3</strong>: address space ของ process, worker อยู่ยาวจึงเก็บ state ข้าม request, shell ได้สิทธิ์เท่า worker เพราะ fork/exec สืบทอด UID · <strong>บท 17</strong>: protection domain, least privilege, ถ้าจะเป็น root ต้องหา privilege escalation อีกขั้น</td></tr>
+<tr><td><strong>2</strong> OOM and unsafe cleanup (618)</td><td>memory_limit เป็นงบต่อ request หมดได้แม้ RAM ยังเหลือ, multipart ใช้หน่วยความจำมากกว่าข้อมูลที่ส่ง, longjmp ข้ามขั้นตอน, mod_php ยังรัน shutdown, crash ไม่ได้แปลว่า RCE, OOM ของ PHP ไม่ใช่ OOM killer ของ OS, แพตช์ soft/hard (<code>_exit()</code>), ปิด memory_limit เป็นแค่ทางแก้บางส่วน</td><td><strong>บท 6</strong>: atomicity / invariant ถูกตัดกลาง critical section · <strong>บท 3</strong>: ทำไม <code>_exit()</code> ปลอดภัย (จบ process แล้ว OS คืน address space ทั้งก้อน) เทียบกับการจบแค่ request ที่ worker ยังอยู่ · <strong>บท 10</strong>: limit ของ PHP vs limit ของ OS, OOM killer ฆ่าทั้ง process · <strong>บท 16</strong>: ปิด limit แล้วเสี่ยง DoS (availability)</td></tr>
+<tr><td><strong>3</strong> Freed memory and the next request (619)</td><td>2 lifetime (ของ request vs ของ worker), global = เก็บใน worker ไม่ได้แชร์ทุก process, ตารางลำดับ request A → B, upload progress, <code>free(p)</code> ไม่ล้างทุกสำเนาของ p, MMU ยังอนุญาตให้เข้าถึง, แพตช์ reset global state, ปิด upload progress/backtrace ปิดได้แค่บางทาง, อัปเดต + restart worker</td><td><strong>บท 9</strong>: MMU ตรวจระดับ page (valid bit) ไม่รู้จัก object, ที่ free แล้วยัง map อยู่จึงไม่เกิด trap · <strong>บท 4</strong>: reuse worker แบบ pool แลกกับ isolation · <strong>บท 6</strong>: ขึ้นกับลำดับเหตุการณ์ คล้าย race · <strong>บท 16</strong>: leak = confidentiality, ใช้เป็น control data = code injection · ทำไมต้อง restart (worker เก่ายังมีโค้ดเก่าและ state ค้าง)</td></tr>
+</tbody></table></div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">🔎</span> จุดที่เอกสารตั้งใจย้ำ = น่าจะถูกถาม</p>
+  <ul>
+    <li><strong>process แยกกัน vs request ใน worker เดียว</strong> → ทำไม process isolation ของ OS ไม่ช่วยกรณี 619</li>
+    <li><strong>OOM ของ PHP ≠ OOM killer ของ OS</strong> → แยก limit ระดับโปรแกรมกับระดับ OS และผลที่ต่างกัน (จบ request vs จบ process)</li>
+    <li><strong>crash อย่างเดียวยังไม่ใช่ RCE</strong> → ผู้โจมตีต้องคุมได้ว่าข้อมูลเสียจะไปมีผลต่อการทำงานอย่างไร (อย่าสรุปเกินหลักฐาน)</li>
+    <li><strong>MMU ยอมให้เข้าถึง แม้ object หมดอายุแล้ว</strong> → "ความล้มเหลวของ object lifetime ภายใน process" ซึ่งฮาร์ดแวร์มองไม่เห็น</li>
+    <li><strong>สิทธิ์ของ worker ไม่ใช่ root</strong> → least privilege จำกัดความเสียหาย ไม่ได้กันการเจาะ</li>
+    <li><strong>ทางแก้ชั่วคราวปิดได้แค่บางทาง</strong> → ทางแก้จริงคืออัปเดต + restart worker ทุกตัว</li>
+  </ul>
 </div>
 
 <hr>
@@ -92,7 +126,44 @@ main details > :last-child{margin-bottom:14px}
 </ol>
 
 <!-- ============================================================ -->
-<h2 id="s4"><span class="num">4.</span> โยงกับบทที่เรียน (หัวใจของคำตอบ)</h2>
+<h2 id="root"><span class="num">4.</span> ภาพรวม: ทำไมช่องโหว่แบบนี้ถึงเกิดได้</h2>
+<p>อาจารย์บอกว่าข้อสอบเน้น<strong>วิเคราะห์ภาพรวม</strong> ไม่ถามข้อเท็จจริง ส่วนนี้จึงถอยออกมามองว่า PHP2Shell ไม่ใช่ "บั๊กสองตัวที่บังเอิญเกิด" แต่เป็นผลของ<strong>ต้นเหตุ 6 ชั้นที่ซ้อนกัน</strong> ขาดชั้นใดชั้นหนึ่ง การโจมตีก็ยากขึ้นมาก</p>
+
+<div class="tablewrap"><table>
+<thead><tr><th>ต้นเหตุ</th><th>อธิบาย</th><th>เห็นใน PHP2Shell อย่างไร</th></tr></thead>
+<tbody>
+<tr><td><strong>1. ภาษา C ไม่ดูแล memory ให้</strong></td><td>โปรแกรมเมอร์ต้องจำเองว่าข้อมูลไหนยังใช้ได้ (lifetime) ใครเป็นเจ้าของ และต้องล้างอะไรบ้าง ไม่มีใครตรวจให้ตอนรัน</td><td><code>free(p)</code> ไม่ล้างสำเนาอื่นของ p (619); โครงสร้างข้อมูลมีอยู่ในหน่วยความจำก่อนทุก field จะ valid (618)</td></tr>
+<tr><td><strong>2. ทางออกฉุกเฉินข้ามการเก็บกวาด</strong></td><td><code>longjmp()</code> ย้าย control flow ไปจุดอื่นทันที โดยไม่ทำขั้น "เก็บกวาด" ของโค้ดที่ถูกข้าม (ต่างจาก exception ในภาษาใหม่ๆ ที่มี finally/destructor คอยทำความสะอาดระหว่างทาง)</td><td>OOM ตัดกลางการสร้างข้อมูล ข้อมูลครึ่งทางจึงค้างอยู่ให้ cleanup ไปใช้</td></tr>
+<tr><td><strong>3. เส้นทาง error ถูกทดสอบน้อย แต่ผู้โจมตีบังคับเข้าได้</strong></td><td>โค้ดทางปกติถูกรันเป็นล้านครั้งทุกวัน ทางผิดพลาด (หน่วยความจำหมด, fatal error) แทบไม่เคยถูกรัน บั๊กจึงซ่อนอยู่ได้นาน</td><td>ผู้โจมตี<strong>สร้างความล้มเหลวได้ตามใจ</strong> (ส่ง multipart ให้ชน memory_limit ตรงจังหวะ) ความล้มเหลวกลายเป็นสวิตช์ ไม่ใช่เรื่องบังเอิญ</td></tr>
+<tr><td><strong>4. ประกาศข้อมูลก่อนสร้างเสร็จ</strong></td><td>ทำให้คนอื่นมองเห็นข้อมูล (เช่นเพิ่มตัวนับ หรือใส่ pointer ลง global) ก่อนข้อมูลนั้นพร้อม = ละเมิด invariant ถ้าถูกขัดจังหวะกลางทาง</td><td>618 คือกรณีนี้ตรงๆ (บท 6: atomicity ของการอัปเดตหลายขั้น)</td></tr>
+<tr><td><strong>5. ใช้ process ซ้ำเพื่อความเร็ว</strong></td><td>ไม่สร้าง process ใหม่ทุก request จึงมี lifetime สองระดับ: ของ request (สั้น) กับของ worker (ยาว) ขอบเขตที่ OS ป้องกันให้คือ process ซึ่งใหญ่กว่าขอบเขตที่แอปต้องการคือ request</td><td>619: state ของ request A ค้างอยู่ใน worker แล้ว request B ไปใช้ OS/MMU มองไม่เห็นเพราะอยู่ใน process เดียวกัน</td></tr>
+<tr><td><strong>6. โค้ดที่เสี่ยงอยู่ก่อนด่านตรวจ</strong></td><td>attack surface คือโค้ดที่ผู้โจมตีเข้าถึงได้ ยิ่งโค้ดทำงานก่อนการยืนยันตัวตน ยิ่งมีคนเข้าถึงได้มาก</td><td>PHP แกะ input (multipart, upload progress) ตั้งแต่ request startup ก่อนโค้ดเว็บหรือการ login จะรัน ใครบนอินเทอร์เน็ตก็ยิงได้</td></tr>
+</tbody></table></div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">🧠</span> แก่นที่ใช้ได้กับทุกคำถามวิเคราะห์</p>
+  <p><strong>ทุกชั้นเชื่อชั้นอื่นมากเกินไป</strong>: MMU เชื่อว่า page ที่ map อยู่คือของที่ใช้ได้, PHP เชื่อว่า state ถูก reset แล้ว, cleanup เชื่อว่าข้อมูลถูกสร้างเสร็จ, เว็บไซต์เชื่อว่า runtime ปลอดภัย ช่องโหว่จึงอยู่ที่<strong>รอยต่อระหว่างสมมติฐาน</strong> ไม่ใช่ที่ชั้นใดชั้นหนึ่ง และเพราะบั๊กอยู่ใน runtime เว็บที่เขียนโค้ดถูกต้องก็ยังโดน</p>
+  <p><strong>ทุกต้นเหตุมาจาก trade-off ที่สมเหตุสมผล</strong>: C เร็ว, longjmp ทำให้โค้ดจัดการ error สั้น, ใช้ worker ซ้ำเร็วกว่า fork ใหม่, แกะ input ตั้งแต่แรกสะดวกกับนักพัฒนาเว็บ ทั้งหมดได้ประสิทธิภาพหรือความสะดวก แต่แลกกับความปลอดภัยที่มองไม่เห็นจนมีคนโจมตี</p>
+</div>
+
+<h3 id="root-fix">หลักการแก้ที่ต้นเหตุ (ใช้เป็นส่วน "เสนอแนะ" ในคำตอบ)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>หลักการ</th><th>แก้ต้นเหตุข้อไหน</th><th>แลกกับอะไร</th></tr></thead>
+<tbody>
+<tr><td><strong>หยุดที่จุดปลอดภัย</strong> (safe point): ไม่ตัดกลางทาง รอให้ข้อมูลสอดคล้องก่อน</td><td>2, 4 (แพตช์ soft OOM ทำแบบนี้)</td><td>ใช้หน่วยความจำเกินลิมิตได้ชั่วครู่</td></tr>
+<tr><td><strong>Fail-stop</strong>: ถ้าสงสัยว่า state เสีย ให้จบ process ทิ้ง ให้ OS คืนหน่วยความจำทั้งก้อน แทนการพยายามเก็บกวาด</td><td>2, 5 (hard OOM → <code>_exit()</code>, FPM ฆ่า child)</td><td>เสียเวลาสร้าง process ใหม่ และ request นั้นล้มเหลว</td></tr>
+<tr><td><strong>ล้างการอ้างอิงเมื่อหมด lifetime</strong>: reset global ที่ชี้ไปข้อมูลของ request ก่อนที่ใครจะใช้</td><td>1, 5 (แพตช์ 619)</td><td>โค้ดซับซ้อนขึ้น ต้องครบทุกเส้นทางรวมถึงทาง error</td></tr>
+<tr><td><strong>แยก request ด้วย process</strong>: process ใหม่ต่อ request (หรือ recycle worker บ่อย)</td><td>5 (ใช้ขอบเขตของ OS แทนการเชื่อโปรแกรม)</td><td>ช้าลงมาก เสียข้อดีของ pool (บท 4)</td></tr>
+<tr><td><strong>ลด attack surface ก่อนยืนยันตัวตน</strong>: ปิดฟีเจอร์ที่ไม่ใช้, จำกัด input ตั้งแต่หน้าด่าน</td><td>3, 6</td><td>ฟีเจอร์บางอย่าง (เช่น upload progress) ใช้ไม่ได้</td></tr>
+<tr><td><strong>ภาษาที่ปลอดภัยด้าน memory</strong> หรือเครื่องมือตรวจ (fuzzing ที่บังคับเข้าทาง error)</td><td>1, 3</td><td>ต้องเขียนใหม่/ลงทุนสูง (ข้อเสนอระยะยาว)</td></tr>
+<tr><td><strong>Least privilege + defense in depth</strong>: ถึงถูกเจาะก็เสียหายจำกัด</td><td>ไม่แก้ต้นเหตุ แต่จำกัดผล</td><td>ตั้งค่ายากขึ้น</td></tr>
+</tbody></table></div>
+<p>เวลาเขียนคำตอบ ให้ใช้รูป <strong>"ต้นเหตุ → กลไก OS ที่เกี่ยว → ผล → หลักการแก้ + สิ่งที่ต้องแลก"</strong> ข้อเท็จจริงเฉพาะ (เลข CVE, เวอร์ชัน) มีในเอกสารแนบ ไม่ต้องท่อง</p>
+
+<hr>
+
+<!-- ============================================================ -->
+<h2 id="s4"><span class="num">5.</span> โยงกับบทที่เรียน (หัวใจของคำตอบ)</h2>
 <div class="tablewrap"><table>
 <thead><tr><th>บท</th><th>เจอใน PHP2Shell ตรงไหน</th><th>ประโยคเอาไปเขียน</th></tr></thead>
 <tbody>
@@ -107,9 +178,9 @@ main details > :last-child{margin-bottom:14px}
 </tbody></table></div>
 
 <!-- ============================================================ -->
-<h2 id="s5"><span class="num">5.</span> แก้ยังไง + โครงเขียนตอบ</h2>
+<h2 id="s5"><span class="num">6.</span> แก้ยังไง + โครงเขียนตอบ</h2>
 <ul>
-  <li><strong>ทางแก้จริง</strong>: อัปเดตเป็น PHP 8.5.12 / 8.4.27 / 8.3.36 / 8.2.35 (21 ต.ค. 2026) แล้ว <strong>restart worker ทุกตัว</strong></li>
+  <li><strong>ทางแก้จริง</strong>: อัปเดต PHP เป็นเวอร์ชันที่แก้แล้ว (เลขเวอร์ชันมีในเอกสารแนบ ไม่ต้องท่อง) แล้ว <strong>restart worker ทุกตัว</strong></li>
   <li><strong>หลักการของแพตช์</strong>: เลิกกระโดดออกทันที → รอหยุดที่จุดปลอดภัย (soft limit) หรือฆ่า process ไปเลย (hard limit → <code>_exit()</code>)</li>
   <li><strong>ระหว่างรอ patch</strong> (ลดความเสี่ยงได้บางส่วนเท่านั้น): <code>memory_limit=-1</code> (แลกกับเสี่ยง DoS), ปิด <code>session.upload_progress</code>, ย้ายไป FPM, รันสิทธิ์ต่ำ, เฝ้าดู <code>sh</code> ที่เป็นลูกของ web worker</li>
 </ul>
@@ -120,15 +191,15 @@ main details > :last-child{margin-bottom:14px}
     <li><strong>process</strong>: worker ถูกใช้ซ้ำ, mod_php vs FPM (บท 3–4)</li>
     <li><strong>หน่วยความจำ</strong>: OOM + longjmp (618), UAF ข้าม request (619), ทำไม MMU ช่วยไม่ได้ (บท 6, 9–10)</li>
     <li><strong>security</strong>: corruption → code injection → shell สิทธิ์ www-data, least privilege (บท 16–17)</li>
-    <li><strong>แก้</strong>: patch + restart, หลักการแพตช์, mitigation และสิ่งที่ต้องแลก, defense in depth</li>
+    <li><strong>ต้นเหตุและข้อเสนอ</strong>: ทำไมช่องโหว่แบบนี้เกิดได้ (ส่วน 4), หลักการแก้ที่ต้นเหตุ, patch + restart, mitigation และสิ่งที่ต้องแลก, defense in depth</li>
   </ol>
-  <p>หยิบข้อมูลที่โจทย์ให้มาใส่ในแต่ละย่อหน้า แล้วอธิบายด้วยประโยคในตารางส่วน 4</p>
+  <p>หยิบข้อมูลที่โจทย์ให้มาใส่ในแต่ละย่อหน้า แล้วอธิบายด้วยประโยคในตารางส่วน 5 และปิดด้วยหลักการแก้ที่ต้นเหตุจากส่วน 4</p>
 </div>
 
 <hr>
 
 <!-- ============================================================ -->
-<h2 id="s6"><span class="num">6.</span> โจทย์ฝึกเขียน</h2>
+<h2 id="s6"><span class="num">7.</span> โจทย์ฝึกเขียน</h2>
 <p>เขียนลงกระดาษข้อละ 6–10 นาที แล้วค่อยเปิดแนวคำตอบเทียบ</p>
 <div class="qcard">
 <p class="qh">ข้อ 1 — ทำไม mod_php ถึงเสี่ยงกว่า PHP-FPM ในมุมของ process model</p>
@@ -231,6 +302,48 @@ main details > :last-child{margin-bottom:14px}
   <li><strong>ได้</strong>: แยก "ป้องกันการเจาะ" กับ "ลดความเสียหาย" ชัด; อย่างน้อย 4 กลไกพร้อมเหตุผลเฉพาะกับเคสนี้ (ไม่ใช่นิยามลอยๆ); มี patch + restart ในแผน</li>
   <li><strong>ได้เพิ่ม</strong>: ชี้ว่า mitigation เป็นชั่วคราวและไม่สมบูรณ์ตามที่ PHP ยืนยัน; พูดถึง backport/การตรวจด้วย CVE; มี incident response หลังแพตช์; ใช้คำว่า defense in depth อย่างมีเนื้อหา</li>
   <li><strong>เสีย</strong>: บอกว่า ASLR/NX "ป้องกันได้แล้ว" · ลืม restart · เสนอซ่อน error (display_errors) ว่าเป็นทางแก้ · อ้างข้อมูลที่แหล่งยังขัดกัน (เช่น "ถูกเจาะไปหลายล้านเครื่อง") เป็นข้อเท็จจริง</li>
+</ul>
+</details>
+
+<h3 id="s6-big">โจทย์วิเคราะห์ภาพรวม (แนวที่อาจารย์บอกว่าจะเน้น)</h3>
+
+<div class="qcard">
+<p class="qh">ข้อ 6 — ทำไมบั๊กใน "เส้นทางจัดการข้อผิดพลาด" ถึงอันตรายกว่าบั๊กในเส้นทางปกติ จงวิเคราะห์โดยใช้ PHP2Shell เป็นกรณีศึกษา</p>
+</div>
+<details><summary>แนวคำตอบ</summary>
+<ul>
+  <li>เส้นทางปกติถูกรันและทดสอบตลอด บั๊กจึงถูกพบเร็ว ส่วนเส้นทาง error (OOM, fatal error) เกิดน้อย จึงถูกทดสอบน้อยและซ่อนบั๊กได้นาน</li>
+  <li>ตอนเกิด error โปรแกรมอยู่ในสถานะที่ผิดปกติอยู่แล้ว (ข้อมูลสร้างไม่เสร็จ, ถูกตัดกลาง critical section) การเก็บกวาดจึงต้องรับมือกับข้อมูลที่ invariant ไม่ครบ ซึ่งยากกว่าทางปกติ</li>
+  <li>ใน PHP2Shell ผู้โจมตี<strong>ควบคุมให้เกิด error ได้เอง</strong> (ส่ง input ให้ชน memory_limit ตรงจังหวะ, ทำให้เกิด fatal error) ความล้มเหลวจึงไม่ใช่เหตุบังเอิญ แต่เป็นปุ่มที่ผู้โจมตีกด</li>
+  <li>เมื่อ process ไม่ตาย (mod_php จบแค่ request) ผลของ error path ที่ผิดจะไม่ถูก OS ล้างให้ แต่ค้างอยู่ให้ shutdown หรือ request ถัดไปใช้</li>
+  <li>สรุป/เสนอแนะ: ออกแบบให้ error path เรียบง่าย (fail-stop, หยุดที่ safe point), ทดสอบด้วยการบังคับให้ล้ม (fault injection/fuzzing), และไม่ให้ผู้ใช้ภายนอกกระตุ้น error ได้ง่ายก่อนการยืนยันตัวตน</li>
+</ul>
+</details>
+
+<div class="qcard">
+<p class="qh">ข้อ 7 — เปรียบเทียบสองปรัชญาการจัดการ error: "เก็บกวาดแล้วทำงานต่อ" (แบบ mod_php) กับ "ปล่อยให้ตายแล้วเริ่มใหม่" (แบบ FPM/hard OOM) ในมุม performance, security และ availability</p>
+</div>
+<details><summary>แนวคำตอบ</summary>
+<ul>
+  <li><strong>เก็บกวาดแล้วทำงานต่อ</strong>: เร็ว (ไม่ต้องสร้าง process ใหม่, ได้ประโยชน์จาก pool และ cache ที่อุ่นแล้ว) แต่ความปลอดภัยขึ้นกับว่าโค้ดเก็บกวาด<strong>ถูกต้องทุกเส้นทาง</strong> ถ้าพลาดจุดเดียว state เสียจะค้างข้าม request (619) หรือถูกใช้ตอน shutdown (618)</li>
+  <li><strong>ตายแล้วเริ่มใหม่</strong>: อาศัย OS (บท 3 process termination) คืน address space ทั้งก้อน รับประกันว่าไม่มีใครใช้ state เสียต่อ ไม่ต้องเชื่อโค้ดเก็บกวาด แต่เสียเวลาสร้าง process ใหม่ และถ้าถูกกระตุ้นบ่อยอาจกลายเป็น DoS (availability ลด)</li>
+  <li>มุม security: แบบที่สองใช้ขอบเขตที่ OS บังคับได้จริง (process isolation) ส่วนแบบแรกใช้ขอบเขตที่โปรแกรมต้องรักษาเอง (request) ซึ่งฮาร์ดแวร์มองไม่เห็น</li>
+  <li>ทางสายกลาง: recycle worker ทุก N request, ฆ่า process เฉพาะเมื่อเกิด error ร้ายแรง (แพตช์ทำแบบนี้: soft limit สำหรับกรณีทั่วไป, hard limit → <code>_exit()</code> เมื่อเกินมาก)</li>
+  <li>สรุป: เป็น trade-off ระหว่าง performance กับ isolation แบบเดียวกับ thread pool (บท 4) ระบบที่ต้องเปิดรับ input จากอินเทอร์เน็ตควรเอนไปทาง fail-stop ในเส้นทางที่เกิดความผิดปกติ</li>
+</ul>
+</details>
+
+<div class="qcard">
+<p class="qh">ข้อ 8 — ถ้าให้ออกแบบ runtime สำหรับเว็บตัวใหม่ จะออกแบบอย่างไรไม่ให้เกิดปัญหาแบบ PHP2Shell จงเสนออย่างน้อย 3 แนวทางพร้อมสิ่งที่ต้องแลก</p>
+</div>
+<details><summary>แนวคำตอบ</summary>
+<ul>
+  <li><strong>แยกหน่วยความจำของแต่ละ request ให้ชัด</strong>: ทุกอย่างที่เป็นของ request อยู่ใน arena ของ request และห้าม global ชี้เข้าไป หรือล้างการอ้างอิงทั้งหมดก่อนคืน arena (แก้ต้นเหตุ 619) แลกกับต้องออกแบบ API ให้เคร่งครัด</li>
+  <li><strong>ไม่ใช้ non-local jump ในจุดที่ข้อมูลยังไม่สอดคล้อง</strong>: ใช้ error code หรือหยุดที่ safe point และสร้างข้อมูลให้เสร็จก่อนค่อย publish (แก้ต้นเหตุ 618, บท 6) แลกกับโค้ดยาวขึ้น</li>
+  <li><strong>fail-stop เมื่อสงสัยว่า state เสีย</strong> + recycle worker เป็นระยะ ใช้ process isolation ของ OS เป็นด่านสุดท้าย (บท 3) แลกกับ performance</li>
+  <li><strong>ลด attack surface ก่อนยืนยันตัวตน</strong>: แกะ input แบบจำกัดขนาด/ความลึก ปิดฟีเจอร์ที่ไม่จำเป็นเป็นค่าเริ่มต้น แลกกับความสะดวกของนักพัฒนา</li>
+  <li><strong>ใช้ภาษาที่ปลอดภัยด้าน memory หรือเครื่องมือตรวจ</strong> (fuzzing, sanitizer) แลกกับต้นทุนการพัฒนา</li>
+  <li><strong>รันด้วยสิทธิ์ต่ำ + sandbox/seccomp</strong> (บท 17) ไม่กันการเจาะ แต่จำกัดผลถ้ายังมีบั๊กหลุด (defense in depth)</li>
 </ul>
 </details>
 
