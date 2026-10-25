@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Q4: Deadlock Concepts — เตรียมข้อเขียน 10 คะแนน</title>
+<link rel="stylesheet" href="_shared/style.css">
+<style>
+details.ans{border:1px solid var(--line); border-radius:10px; background:var(--card); margin:16px 0; padding:0 18px; box-shadow:var(--shadow)}
+details.ans > summary{cursor:pointer; font-weight:700; color:var(--accent); padding:12px 0; list-style-position:inside}
+details.ans[open] > summary{border-bottom:1px dashed var(--line); margin-bottom:14px}
+details.ans > :last-child{margin-bottom:16px}
+.tag{display:inline-block; font-size:.74rem; font-weight:700; border-radius:20px; padding:0 9px; margin-right:4px; border:1px solid var(--line); color:var(--fg-soft); vertical-align:1px}
+.tag.ok{color:var(--ok); border-color:color-mix(in srgb, var(--ok) 40%, transparent)}
+.tag.bad{color:var(--bad); border-color:color-mix(in srgb, var(--bad) 40%, transparent)}
+figure svg{width:100%; height:auto; max-width:640px; display:block; margin:0 auto}
+</style>
+</head>
+<body class="summary">
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — Final Q4</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    Q4 = 10 คะแนน · Deadlock Concepts<br>
+    วิชา 01204332 Operating Systems<br>
+    อ่านจบประมาณ 45 นาที (รวมลองทำโจทย์)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>Final Q4: Deadlock Concepts</h1>
+<p class="subtitle">หน้าทบทวนสำหรับคนที่อ่านบท 8 มาแล้ว เน้นสิ่งที่ใช้วิเคราะห์สถานการณ์ใหม่ได้ ได้แก่ เช็กลิสต์ 4 เงื่อนไข, วิธีอ่านกราฟ, ตารางว่าแต่ละแนวทางต้องแลกกับอะไร, Banker's ทีละขั้น, กับดักที่มักพลาด และโจทย์ฝึก 6 สถานการณ์</p>
+<p class="srcline">อ้างอิง: สไลด์ ch8, <b>Extra 6.3: Deadlocks (อ.ชวณัฐ, revised 2026-08-27)</b>, Lecture Notes 2026 บท 8 และบทเรียน <a href="lesson-08.html">8</a> · <a href="lesson-06.html">6</a> · <a href="lesson-07.html">7</a></p>
+
+<h2 id="intro">0. ข้อนี้ถามอะไร และควรเขียนตอบอย่างไร</h2>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🎯</span> คำใบ้จริงของข้อ 4</p>
+  <p>Q4 = <strong>Deadlock Concepts</strong> 10 คะแนน ทำใน<strong>สมุดคำตอบเล่ม 2</strong> เล่มเดียวกับ Q5 (PHP2Shell 30 คะแนน) ข้อนี้คะแนนน้อยและชื่อข้อคือ "Concepts" จึงน่าจะถาม<strong>แนวคิด</strong>มากกว่าให้คำนวณยาว เป้าหมายคือ<strong>เขียนให้ครบใน 15–20 นาที</strong> แล้วเก็บเวลาที่เหลือไว้ทำ Q5</p>
+  <p>Midterm ของอาจารย์ท่านนี้ชอบให้<strong>เอาหลักการไปใช้กับสถานการณ์ใหม่</strong> จึงควรเตรียมรับโจทย์แบบ "ระบบนี้ deadlock ได้ไหม เพราะอะไร จะแก้อย่างไร"</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🧭</span> Learning Objectives บท 8 จาก Lecture Notes 2026 (ตัวบอกใบ้ที่ดีที่สุด)</p>
+  <ul>
+    <li><b>LO1</b>: Differentiate among deadlock <em>prevention, avoidance, detection and recovery, and ignorance</em></li>
+    <li><b>LO2</b>: <em>Analyze a small-scope system</em> using the four Coffman conditions to determine whether the necessary conditions for deadlock are present</li>
+    <li><b>LO3</b>: <em>Identify deadlock risks in a small-scope system and propose an appropriate strategy</em> for mitigating them</li>
+  </ul>
+  <p>LO2 กับ LO3 เขียนไว้ตรงกับรูปแบบ "ให้ระบบเล็ก ๆ มา แล้ววิเคราะห์ 4 เงื่อนไข และเสนอวิธีแก้" ส่วน Banker's มีใน notes ยาวหลายหน้า (รวมหัวข้อ "Banker's is NOT detection") จึงควรคำนวณได้ด้วย เผื่อมีโจทย์ย่อยสั้น ๆ</p>
+</div>
+
+<h3 id="q0-1">0.1 โครงคำตอบ 4 ขั้นที่ใช้ได้กับเกือบทุกโจทย์</h3>
+<div class="tablewrap"><table>
+<caption>โครงเขียนตอบโจทย์ deadlock แบบสถานการณ์ (สัดส่วนคะแนนเป็นการคาดเดา)</caption>
+<thead><tr><th>ขั้น</th><th class="l">เขียนอะไร</th><th class="l">ตัวอย่างประโยค</th><th>คะแนน (เดา)</th></tr></thead>
+<tbody>
+<tr><td>1</td><td class="l"><b>แปลโจทย์เป็นโมเดล</b>: อะไรคือ process/thread, อะไรคือ resource, มีกี่ instance, ใครถือ (hold) ใครรอ (request) วาด RAG หรือ wait-for graph เล็ก ๆ</td><td class="l">"Resource: บัญชี A, B (lock ละ 1 instance) Thread: T1 = โอน A→B, T2 = โอน B→A"</td><td>2</td></tr>
+<tr><td>2</td><td class="l"><b>ไล่ 4 เงื่อนไขทีละข้อ</b> โดยชี้หลักฐานจากโจทย์ ไม่ใช่ท่องนิยาม</td><td class="l">"Hold and wait: T1 ถือ lock A อยู่ระหว่างรอ lock B"</td><td>3–4</td></tr>
+<tr><td>3</td><td class="l"><b>สรุป</b>: deadlock แน่นอน / เป็นไปได้ / เป็นไปไม่ได้ (ถ้า resource มีหลาย instance ต้องบอกว่า cycle ยังไม่พอ)</td><td class="l">"ครบทั้ง 4 ข้อและทุก resource ในวงมี 1 instance จึง deadlock ได้ถ้าจังหวะสลับกันพอดี"</td><td>1</td></tr>
+<tr><td>4</td><td class="l"><b>เสนอวิธี</b> บอกว่าทำลายเงื่อนไขไหนหรือใช้แนวทางไหน ทำอย่างไร และ<b>ต้องแลกกับอะไร</b></td><td class="l">"ใช้ lock ordering ตามเลขบัญชี ทำลาย circular wait โดยไม่ลด concurrency มากนัก แต่ทุกจุดในโค้ดต้องทำตามกฎ"</td><td>2–3</td></tr>
+</tbody></table></div>
+<p>ถ้าโจทย์ถามสั้น ๆ เช่น "prevention ต่างจาก avoidance อย่างไร" ก็ยังใช้หลักเดียวกัน คือ<strong>นิยาม + ตัวอย่าง + ข้อแลกเปลี่ยน</strong> สามท่อนเสมอ</p>
+
+<hr>
+
+<h2 id="s1">1. Deadlock คืออะไร และต่างจาก starvation อย่างไร</h2>
+
+<h3 id="s1-1">1.1 System model: request → use → release</h3>
+<p>ระบบมี resource type R1…Rm แต่ละชนิดมี W<sub>i</sub> instance (เช่น CPU cycle, memory, I/O device, mutex lock) และ thread ใช้ resource ตามลำดับ <b>request → use → release</b> เสมอ deadlock เกิดขึ้น<strong>ตรงช่วง request</strong> เมื่อ thread ขอ resource เพิ่ม ทั้งที่ยังไม่ได้ release ของที่ถืออยู่</p>
+<p>ตัวอย่างในสไลด์: semaphore S1, S2 มีค่าเริ่มต้นเป็น 1 ทั้งคู่ T1 ทำ <code>wait(S1); wait(S2)</code> ส่วน T2 ทำ <code>wait(S2); wait(S1)</code> ถ้า T1 ได้ S1 และ T2 ได้ S2 ในเวลาใกล้กัน ทั้งสองจะรอกันไปตลอด จุดสำคัญคือ deadlock <strong>ขึ้นกับจังหวะเวลา</strong> ถ้ารันแล้วไม่เกิดก็ไม่ได้แปลว่าโค้ดปลอดภัย</p>
+
+<h3 id="s1-2">1.2 Deadlock vs starvation vs livelock</h3>
+<div class="tablewrap"><table>
+<caption>สามอาการของ liveness failure ที่มักถูกถามคู่กัน</caption>
+<thead><tr><th class="l"></th><th class="l">Deadlock</th><th class="l">Starvation</th><th class="l">Livelock ➕</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>อาการ</b></td><td class="l">กลุ่ม thread รอ resource ที่อีกฝ่ายถืออยู่เป็นวงกลม <b>ไม่มีใครขยับได้เลย</b></td><td class="l">thread หนึ่งรอนานไม่มีกำหนด เพราะ<b>คนอื่นได้ไปก่อนเรื่อย ๆ</b> แต่ระบบโดยรวมยังเดินหน้า</td><td class="l">thread ยัง<b>ทำงานอยู่</b> (ไม่ได้ block) แต่ต่างฝ่ายต่างถอยแล้วลองใหม่พร้อมกันซ้ำ ๆ จึงไม่มีงานคืบหน้า</td></tr>
+<tr><td class="l"><b>CPU</b></td><td class="l">ว่าง (ทุกตัว block)</td><td class="l">คนอื่นใช้อยู่</td><td class="l">ถูกใช้ แต่สูญเปล่า</td></tr>
+<tr><td class="l"><b>หายเองได้ไหม</b></td><td class="l">ไม่ได้ ต้องมีคนจากภายนอกมาแก้ (kill/preempt)</td><td class="l">ได้ ถ้าโชคดีหรือจังหวะเปลี่ยน</td><td class="l">ได้ ถ้าจังหวะเพี้ยนไปจากเดิม</td></tr>
+<tr><td class="l"><b>ตัวอย่าง</b></td><td class="l">ล็อก 2 ตัวสลับลำดับกัน</td><td class="l">writer ไม่ได้เขียนเลยใน first readers-writers (บท 7) หรือ victim ตัวเดิมถูก rollback ซ้ำ ๆ</td><td class="l">ทั้งสอง thread ใช้ <code>trylock</code> ไม่สำเร็จ ปล่อยของที่ถือ แล้วลองใหม่พร้อมกันซ้ำ ๆ</td></tr>
+</tbody></table></div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: livelock</p>
+  <p>สไลด์ ch8 ของวิชาไม่มีหัวข้อ livelock (ตำรา Silberschatz 10e มีไว้ในบท 8) แต่ควรรู้ เพราะเป็น<strong>ราคาที่ต้องจ่าย</strong>เมื่อแก้ deadlock ด้วยวิธี "Release on failed hold-and-wait" ในสไลด์ Extra 6.3 ถ้าทุก thread ปล่อยแล้วลองใหม่ในจังหวะเดียวกัน ก็จะชนกันไปเรื่อย ๆ วิธีแก้ที่ใช้กันทั่วไปคือให้แต่ละ thread รอเป็นเวลาสุ่มก่อนลองใหม่ (randomized backoff) เหมือนการส่งซ้ำของ Ethernet</p>
+</div>
+
+<hr>
+
+<h2 id="s2">2. เงื่อนไข 4 ข้อ (Coffman Conditions)</h2>
+
+<h3 id="s2-1">2.1 นิยามสั้น ๆ และทำไมต้องครบทั้ง 4 ข้อ</h3>
+<div class="tablewrap"><table>
+<caption>เงื่อนไขทั้ง 4 ข้อและคำถามที่ใช้ตรวจกับสถานการณ์</caption>
+<thead><tr><th class="l">เงื่อนไข</th><th class="l">ความหมาย</th><th class="l">ถามโจทย์ว่า…</th><th class="l">ถ้าขาดข้อนี้ จะเกิดอะไร</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>Mutual exclusion</b></td><td class="l">resource ใช้ได้ทีละ thread</td><td class="l">resource นี้แชร์กันได้ไหม (อ่านอย่างเดียว?)</td><td class="l">ถ้าแชร์ได้ ไม่มีใครต้องรอใคร</td></tr>
+<tr><td class="l"><b>Hold and wait</b></td><td class="l">ถือ resource อย่างน้อย 1 ชิ้นอยู่ระหว่างรอชิ้นอื่น</td><td class="l">มีจังหวะที่ "ถือของอยู่แล้วขอเพิ่ม" ไหม</td><td class="l">คนที่รอไม่ได้ถืออะไร จึงไม่ได้ขวางใคร</td></tr>
+<tr><td class="l"><b>No preemption</b></td><td class="l">resource จะคืนก็ต่อเมื่อเจ้าของปล่อยเอง</td><td class="l">ระบบดึงคืนได้ไหม มี timeout ไหม</td><td class="l">ระบบดึงของจากคนที่รอมาให้คนอื่นได้ วงจึงคลาย</td></tr>
+<tr><td class="l"><b>Circular wait</b></td><td class="l">T0 รอ T1, T1 รอ T2, …, Tn รอ T0</td><td class="l">ลำดับการขอ resource ของแต่ละ thread สลับกันได้ไหม</td><td class="l">สายการรอเป็นเส้นตรง ตัวท้ายสุดย่อมทำเสร็จได้ แล้วคืนของให้ตัวก่อนหน้า</td></tr>
+</tbody></table></div>
+<p>ทั้ง 4 ข้อเป็น<strong>เงื่อนไขจำเป็น (necessary)</strong> ต้องเกิดพร้อมกันทั้งหมด deadlock จึงจะเกิดได้ ดังนั้นแค่<strong>ทำลายข้อเดียว</strong>ก็ป้องกันได้แล้ว (เป็นหลักของ prevention) แต่ในทางกลับกัน<strong>ครบ 4 ข้อก็ไม่ได้แปลว่า deadlock แน่นอน</strong>:</p>
+<ul>
+  <li>ครบ 4 ข้อแค่ "บางจังหวะ" ก็ได้ โค้ดที่ล็อกสลับลำดับอาจรันได้ปกติเป็นพันครั้ง แล้วค้างในครั้งที่ thread สลับกันพอดี</li>
+  <li>ถ้า resource ในวงมี<strong>หลาย instance</strong> การรอเป็นวงยังอาจคลายได้ เพราะมี thread นอกวงที่ถือ instance อยู่แล้วกำลังจะคืน (ดูหัวข้อ 3.3)</li>
+</ul>
+<p>สรุปให้จำ: <b>ขาดข้อใดข้อหนึ่ง ⇒ ไม่ deadlock แน่นอน</b> · <b>ครบ 4 ข้อ ⇒ มีความเสี่ยง</b> (ถ้าทุก resource มี instance เดียวและการรอปิดเป็นวงแล้ว ⇒ deadlock แน่นอน)</p>
+
+<h3 id="s2-2">2.2 ฝึกตรวจกับระบบจริง</h3>
+<div class="tablewrap"><table>
+<caption>ตัวอย่างตรวจ 4 เงื่อนไขกับสถานการณ์ที่คุ้นเคย</caption>
+<thead><tr><th class="l">สถานการณ์</th><th class="l">ME</th><th class="l">H&amp;W</th><th class="l">No preempt</th><th class="l">Circular</th><th class="l">ผล</th></tr></thead>
+<tbody>
+<tr><td class="l">รถติดวนเต็มสี่แยก (gridlock) รถแต่ละคันกินช่องหนึ่งแล้วรอช่องข้างหน้า</td><td class="l">✓ พื้นที่ช่องหนึ่งรับรถได้คันเดียว</td><td class="l">✓ จอดอยู่ในช่องตัวเองแล้วรอช่องถัดไป</td><td class="l">✓ ยกรถออกไม่ได้</td><td class="l">✓ สี่ทิศรอกันเป็นวง</td><td class="l">deadlock ต้องให้ตำรวจสั่งถอย (= preemption/rollback)</td></tr>
+<tr><td class="l">Dining philosophers หยิบตะเกียบซ้ายก่อนทุกคน (บท 7)</td><td class="l">✓ ตะเกียบใช้ได้ทีละคน</td><td class="l">✓ ถือซ้ายรอขวา</td><td class="l">✓ แย่งตะเกียบไม่ได้</td><td class="l">✓ 5 คนรอกันเป็นวง</td><td class="l">deadlock ถ้าทุกคนหยิบซ้ายพร้อมกัน</td></tr>
+<tr><td class="l">หลาย thread อ่านไฟล์ config เดียวกันแบบ read-only</td><td class="l">✗ อ่านพร้อมกันได้</td><td class="l">–</td><td class="l">–</td><td class="l">–</td><td class="l">ไม่ deadlock (ข้อ 1 ไม่เป็นจริง)</td></tr>
+<tr><td class="l">ทุก thread ล็อก <code>m1</code> ก่อน <code>m2</code> เสมอ</td><td class="l">✓</td><td class="l">✓</td><td class="l">✓</td><td class="l">✗ ไม่มีใครถือ m2 แล้วรอ m1</td><td class="l">ไม่ deadlock (คือหลักของ lock ordering)</td></tr>
+</tbody></table></div>
+<p>คำตอบจากบท 7 สำหรับ dining philosophers ก็ใช้ภาษาเดียวกันได้: "ให้นักปรัชญาบางคนหยิบขวาก่อน" (asymmetric) และ "หยิบเมื่อว่างทั้งสองข้าง" (monitor) ทำลาย circular wait และ hold-and-wait ตามลำดับ ส่วน "ให้นั่งได้พร้อมกันไม่เกิน 4 คน" ทำให้<strong>การรอไม่ปิดเป็นวง</strong> เพราะต้องมีอย่างน้อยหนึ่งคนที่ได้ตะเกียบครบทั้งคู่</p>
+
+<hr>
+
+<h2 id="s3">3. Resource-Allocation Graph (RAG) และ wait-for graph</h2>
+
+<h3 id="s3-1">3.1 สัญลักษณ์และกฎ 3 ข้อ</h3>
+<ul>
+  <li>วงกลม = thread · สี่เหลี่ยม = resource type โดย<b>จุดข้างใน = จำนวน instance</b></li>
+  <li><b>Request edge</b> T<sub>i</sub> → R<sub>j</sub> (กำลังขอ) · <b>Assignment edge</b> R<sub>j</sub> → T<sub>i</sub> (ถืออยู่ ลากออกจากจุด instance) · <b>Claim edge</b> T<sub>i</sub> ⇢ R<sub>j</sub> เส้นประ (อาจขอในอนาคต ใช้เฉพาะ avoidance)</li>
+</ul>
+<div class="box recap">
+  <p class="box-t"><span class="ico">📌</span> Basic facts (สไลด์ 8.11)</p>
+  <ul>
+    <li><b>ไม่มี cycle</b> ⇒ ไม่มี deadlock</li>
+    <li><b>มี cycle + ทุก resource มี instance เดียว</b> ⇒ deadlock</li>
+    <li><b>มี cycle + บาง resource มีหลาย instance</b> ⇒ <em>อาจ</em> deadlock ต้องไล่ต่อด้วยวิธีในหัวข้อ 3.3</li>
+  </ul>
+</div>
+
+<h3 id="s3-2">3.2 กรณี cycle ที่เป็น deadlock จริง (Extra 6.3 Example 2)</h3>
+<figure>
+<svg viewBox="0 0 660 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dlTitle dlDesc">
+<title id="dlTitle">RAG ที่มี deadlock: T1, T2, T3 กับ R1, R2, R3 อย่างละ 1 instance</title>
+<desc id="dlDesc">R1 ถูกจัดให้ T1 และ T1 ขอ R2; R2 ถูกจัดให้ T2 และ T2 ขอ R3; R3 ถูกจัดให้ T3 และ T3 ขอ R1 เกิดวงปิด</desc>
+<defs>
+<marker id="dlA" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="var(--fg-soft)"/></marker>
+<marker id="dlR" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="var(--bad)"/></marker>
+</defs>
+<g font-family="inherit" font-size="15">
+<g fill="var(--card)" stroke="var(--fg)" stroke-width="2">
+<circle cx="110" cy="70" r="24"/><circle cx="110" cy="165" r="24"/><circle cx="110" cy="260" r="24"/>
+<rect x="303" y="30" width="54" height="40" rx="4"/><rect x="303" y="125" width="54" height="40" rx="4"/><rect x="303" y="220" width="54" height="40" rx="4"/>
+</g>
+<g fill="var(--fg)"><circle cx="330" cy="50" r="5"/><circle cx="330" cy="145" r="5"/><circle cx="330" cy="240" r="5"/></g>
+<g fill="var(--fg)" text-anchor="middle">
+<text x="110" y="75">T1</text><text x="110" y="170">T2</text><text x="110" y="265">T3</text>
+<text x="330" y="22">R1</text><text x="330" y="117">R2</text><text x="330" y="212">R3</text>
+</g>
+<g stroke-width="2.2" fill="none">
+<line x1="303" y1="52" x2="136" y2="69" stroke="var(--fg-soft)" marker-end="url(#dlA)"/>
+<line x1="132" y1="81" x2="301" y2="140" stroke="var(--bad)" marker-end="url(#dlR)"/>
+<line x1="303" y1="147" x2="136" y2="164" stroke="var(--fg-soft)" marker-end="url(#dlA)"/>
+<line x1="132" y1="176" x2="301" y2="235" stroke="var(--bad)" marker-end="url(#dlR)"/>
+<line x1="303" y1="242" x2="136" y2="259" stroke="var(--fg-soft)" marker-end="url(#dlA)"/>
+<path d="M126 279 C 260 335, 470 320, 450 170 C 440 90, 410 52, 361 50" stroke="var(--bad)" marker-end="url(#dlR)"/>
+</g>
+<g font-size="13">
+<line x1="495" y1="250" x2="525" y2="250" stroke="var(--fg-soft)" stroke-width="2.2" marker-end="url(#dlA)"/>
+<text x="533" y="255" fill="var(--fg)">assignment (ถือ)</text>
+<line x1="495" y1="275" x2="525" y2="275" stroke="var(--bad)" stroke-width="2.2" marker-end="url(#dlR)"/>
+<text x="533" y="280" fill="var(--fg)">request (ขอ)</text>
+</g>
+</g>
+</svg>
+<figcaption>วาดใหม่จาก Extra 6.3 "What about this circular wait?" — วง T1→R2→T2→R3→T3→R1→T1 ทุก resource มี 1 instance และไม่มี thread ไหนที่ไม่ได้รอ จึงไม่มีใครเริ่มคืนของได้ อาจารย์สรุปในสไลด์ว่า "Deadlock in T1, T2, T3!"</figcaption>
+</figure>
+
+<h3 id="s3-3">3.3 กรณีมี cycle แต่ไม่ deadlock (Extra 6.3 Example 1) และวิธีไล่กราฟของอาจารย์</h3>
+<figure>
+<svg viewBox="0 0 620 290" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="cyTitle cyDesc">
+<title id="cyTitle">RAG ที่มี cycle แต่ไม่มี deadlock</title>
+<desc id="cyDesc">R1 และ R2 มีอย่างละ 2 instance; R1 ถูกจัดให้ T2 และ T3; R2 ถูกจัดให้ T1 และ T4; T1 ขอ R1 และ T3 ขอ R2 จึงเกิดวง T1-R1-T3-R2-T1 แต่ T2 และ T4 ไม่ได้รออะไร</desc>
+<defs>
+<marker id="cyA" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="var(--fg-soft)"/></marker>
+<marker id="cyR" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="var(--bad)"/></marker>
+</defs>
+<g font-family="inherit" font-size="15">
+<g fill="var(--card)" stroke="var(--fg)" stroke-width="2">
+<circle cx="100" cy="140" r="24"/>
+<circle cx="460" cy="140" r="24"/>
+<rect x="250" y="35" width="60" height="52" rx="4"/><rect x="250" y="195" width="60" height="52" rx="4"/>
+</g>
+<g fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="2">
+<circle cx="460" cy="50" r="24"/><circle cx="460" cy="232" r="24"/>
+</g>
+<g fill="var(--fg)"><circle cx="280" cy="50" r="5"/><circle cx="280" cy="72" r="5"/><circle cx="280" cy="210" r="5"/><circle cx="280" cy="232" r="5"/></g>
+<g fill="var(--fg)" text-anchor="middle">
+<text x="100" y="145">T1</text><text x="460" y="55">T2</text><text x="460" y="145">T3</text><text x="460" y="237">T4</text>
+<text x="280" y="27">R1 (2)</text><text x="280" y="270">R2 (2)</text>
+</g>
+<g stroke-width="2.2" fill="none">
+<line x1="121" y1="128" x2="248" y2="66" stroke="var(--bad)" marker-end="url(#cyR)"/>
+<line x1="285" y1="50" x2="434" y2="50" stroke="var(--fg-soft)" marker-end="url(#cyA)"/>
+<line x1="285" y1="73" x2="437" y2="131" stroke="var(--fg-soft)" marker-end="url(#cyA)"/>
+<line x1="440" y1="153" x2="312" y2="209" stroke="var(--bad)" marker-end="url(#cyR)"/>
+<line x1="250" y1="212" x2="122" y2="152" stroke="var(--fg-soft)" marker-end="url(#cyA)"/>
+<line x1="285" y1="232" x2="434" y2="232" stroke="var(--fg-soft)" marker-end="url(#cyA)"/>
+</g>
+<g font-size="12.5" fill="var(--ok)">
+<text x="492" y="40">ไม่ได้รอ</text><text x="492" y="56">→ เสร็จ คืน R1</text>
+<text x="492" y="226">ไม่ได้รอ</text><text x="492" y="242">→ เสร็จ คืน R2</text>
+</g>
+</g>
+</svg>
+<figcaption>วาดใหม่จาก Extra 6.3 "Deadlock RAG Example 1" (ต้นฉบับจาก Silberschatz) — วง T1→R1→T3→R2→T1 มีอยู่จริง แต่ T2 กับ T4 (สีเขียว) ไม่ได้ขออะไร เมื่อทำเสร็จจะคืน R1 ให้ T1 และคืน R2 ให้ T3 อาจารย์สรุปว่า "No Deadlock!"</figcaption>
+</figure>
+<p>สไลด์ Extra 6.3 ให้วิธีไล่กราฟ 4 ขั้น ซึ่งควรเขียนลงในคำตอบเป็นขั้น ๆ:</p>
+<ol>
+  <li><b>No cycle, no deadlock</b>: ถ้าไม่มี cycle ตอบได้ทันที</li>
+  <li><b>Clear non-waiting processes</b>: thread ที่ไม่มี request edge ออก (T2, T4) จะทำเสร็จ ให้ลบออกแล้วคืน instance เข้ากองกลาง</li>
+  <li><b>Try to allocate</b>: นำ instance ที่ว่างไปให้ thread ที่รออยู่ (R1 ให้ T1, R2 ให้ T3)</li>
+  <li><b>Keep going</b> จนกว่าทุก thread ทำเสร็จ (ไม่ deadlock) หรือเหลือกลุ่มที่ไม่มีใครขยับได้ (deadlock ในกลุ่มนั้น)</li>
+</ol>
+<p>วิธีนี้คือ detection algorithm ฉบับทำด้วยมือบนกราฟ (ขั้น 2–4 = หา Request ≤ Work แล้วคืน Allocation)</p>
+
+<h3 id="s3-4">3.4 Wait-for graph</h3>
+<p>ถ้าทุก resource มี instance เดียว ให้ตัด node resource ออก เหลือแต่ T<sub>i</sub> → T<sub>j</sub> ซึ่งแปลว่า "T<sub>i</sub> รอของที่ T<sub>j</sub> ถืออยู่" (ได้จาก T<sub>i</sub>→R→T<sub>j</sub>) จากนั้น<strong>มี cycle ⇔ deadlock</strong> ระบบต้องดูแลกราฟนี้และเรียกตรวจ cycle เป็นระยะ ซึ่งใช้เวลา O(n²)</p>
+<p>ข้อควรระวัง: wait-for graph <strong>ใช้ไม่ได้</strong>กับ resource ที่มีหลาย instance เพราะ T<sub>i</sub> ที่รอ R ซึ่งมี 2 instance ไม่ได้รอ thread ใด thread หนึ่งโดยเฉพาะ กรณีนี้ต้องใช้ detection algorithm แบบเมทริกซ์ (หัวข้อ 5.4)</p>
+
+<hr>
+
+<h2 id="s4">4. แนวทางรับมือ 4 แบบ: แต่ละแบบต้องแลกกับอะไร</h2>
+
+<h3 id="s4-1">4.1 ตารางรวม (ควรจำได้มากที่สุดในหน้านี้)</h3>
+<div class="tablewrap"><table>
+<caption>แนวทางจัดการ deadlock (จากตาราง "What can we do with deadlocks?" ใน Extra 6.3 เพิ่มคอลัมน์ต้นทุน)</caption>
+<thead><tr><th class="l">แนวทาง</th><th class="l">แนวคิดหลัก</th><th class="l">ใช้อะไร / ต้องรู้อะไร</th><th class="l">แลกกับอะไร</th><th class="l">เหมาะกับ</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>Prevent</b></td><td class="l">ออกแบบให้เงื่อนไขอย่างน้อย 1 ข้อเกิดไม่ได้เลย</td><td class="l">กฎตอนออกแบบ เช่น lock ordering หรือ all-or-nothing ไม่ต้องรู้อนาคต</td><td class="l">utilization ต่ำ, starvation, โค้ดถูกบังคับรูปแบบ</td><td class="l">โค้ด multithreaded ที่เราคุมลำดับการล็อกได้เอง</td></tr>
+<tr><td class="l"><b>Avoid</b></td><td class="l">ให้ resource เฉพาะเมื่อระบบยังอยู่ใน <b>safe state</b></td><td class="l">ทุก thread ต้อง<b>ประกาศ Max ล่วงหน้า</b> · RAG + claim edge (1 instance) หรือ Banker's (หลาย instance)</td><td class="l">ต้องรัน safety check ทุกครั้งที่มีคำขอ, บางครั้งปฏิเสธทั้งที่ของว่าง, ต้องรู้ Max</td><td class="l">ระบบปิดที่รู้ความต้องการล่วงหน้า เช่น batch job หรือระบบจองที่ประกาศโควตา</td></tr>
+<tr><td class="l"><b>Detect + recover</b></td><td class="l">ปล่อยให้เกิด แล้วตรวจเป็นระยะและกู้คืน</td><td class="l">wait-for graph หรือ detection algorithm (Available, Allocation, <b>Request</b>) แล้ว kill หรือ preempt</td><td class="l">งานที่ทำไปแล้วเสีย, ต้อง rollback ได้, ค่าใช้จ่ายของการตรวจ, victim อาจ starve</td><td class="l">ฐานข้อมูล (transaction rollback ได้) หรือระบบที่ deadlock เกิดไม่บ่อย</td></tr>
+<tr><td class="l"><b>Ignore</b></td><td class="l">ถือว่า deadlock เกิดน้อยมาก ไม่ทำอะไรพิเศษ (<b>Ostrich algorithm</b>)</td><td class="l">ไม่ใช้อะไร ให้ผู้ใช้หรือ programmer จัดการเอง (restart, kill)</td><td class="l">เมื่อเกิดขึ้นจริง ระบบค้างและต้องมีคนมาแก้</td><td class="l">OS ทั่วไป</td></tr>
+</tbody></table></div>
+<p>จำแบบสั้น: <b>prevent = ทำให้เกิดไม่ได้</b> · <b>avoid = เกิดได้ แต่ไม่ยอมเดินเข้าทางเสี่ยง</b> · <b>detect = ยอมให้เกิด แล้วตามแก้</b> · <b>ignore = ไม่สนใจ</b></p>
+
+<h3 id="s4-2">4.2 Prevention: ทำลายแต่ละเงื่อนไขด้วยวิธีอะไร</h3>
+<div class="tablewrap"><table>
+<caption>ตาราง "How to prevent Deadlocks" ของอาจารย์ (Extra 6.3) พร้อมข้อเสียจากสไลด์ ch8 และ Lecture Notes 8.3</caption>
+<thead><tr><th class="l">เงื่อนไข</th><th class="l">วิธีป้องกัน/บรรเทาตามตารางของอาจารย์</th><th class="l">ข้อจำกัด / สิ่งที่ต้องแลก</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>Mutual exclusion</b></td><td class="l">ใช้ <b>read-only mode</b> เมื่อทำได้ · <b>ลดเวลาที่ถือ mutex</b> และ <code>signal</code> ทันทีที่ใช้เสร็จ</td><td class="l">ทรัพยากรที่แชร์ไม่ได้โดยธรรมชาติ (printer, ข้อมูลที่ต้องแก้) ยังต้องมี mutual exclusion อยู่ดี การลดเวลาถือ mutex เป็นแค่การ<em>ลดโอกาส</em> ไม่ใช่การกำจัดเงื่อนไข</td></tr>
+<tr><td class="l"><b>Hold and wait</b></td><td class="l"><b>Advance reservation</b> (จองทั้งหมดก่อนเริ่มงาน) · <b>All-or-nothing allocation</b> (ถือหรือรออย่างใดอย่างหนึ่ง ไม่ทำทั้งสองพร้อมกัน)</td><td class="l"><b>low resource utilization</b> (ถือไว้นานทั้งที่ยังไม่ใช้) และ <b>starvation</b> (งานที่ต้องการของหลายชิ้นอาจไม่เคยได้ครบพร้อมกัน) ต้องรู้ล่วงหน้าว่าจะใช้อะไรบ้าง</td></tr>
+<tr><td class="l"><b>No preemption</b></td><td class="l"><b>Release on failed hold-and-wait</b> (ขอเพิ่มไม่ได้ก็ปล่อยของทั้งหมดแล้วเริ่มใหม่) · <b>Preempt on overtime</b></td><td class="l">ใช้ได้กับ resource ที่บันทึกและคืนสถานะได้ (CPU register, memory) แต่<b>ไม่เหมาะ</b>กับ mutex หรือ printer ที่พิมพ์ไปครึ่งหน้า เสี่ยง livelock และงานที่ทำไปแล้วเสียเปล่า</td></tr>
+<tr><td class="l"><b>Circular wait</b></td><td class="l"><b>Resource ordering</b>: ให้ resource ทุกตัวมีหมายเลข และขอได้เฉพาะเรียงจากน้อยไปมาก</td><td class="l">ทุกส่วนของโปรแกรมต้องทำตามกฎ (เครื่องมือบังคับให้ไม่ได้) ถ้าลำดับการใช้จริงไม่ตรงกับเลข ต้องล็อกไว้ก่อนใช้ (ถือนานขึ้น) และยากเมื่อไม่รู้ล่วงหน้าว่าจะต้องใช้อะไร</td></tr>
+</tbody></table></div>
+<p>สไลด์ ch8 หน้า Circular Wait ระบุว่า "Invalidating the circular wait condition is most common" คือการทำลาย <b>circular wait เป็นวิธีที่ใช้มากที่สุด</b> เพราะทำได้ในระดับโค้ด และไม่ต้องจองทุกอย่างล่วงหน้าเหมือน hold-and-wait</p>
+
+<h3 id="s4-3">4.3 Lock ordering ในโค้ด multithreaded</h3>
+<p>ตัวอย่างในสไลด์ (first_mutex = 1, second_mutex = 5) thread_two <strong>ห้ามเขียน</strong>แบบนี้:</p>
+<pre><code>/* thread_one */                      /* thread_two — ผิดกฎ */
+pthread_mutex_lock(&amp;first_mutex);     pthread_mutex_lock(&amp;second_mutex);
+pthread_mutex_lock(&amp;second_mutex);    pthread_mutex_lock(&amp;first_mutex);
+/* ... */                             /* ... */</code></pre>
+<p>ถ้าแก้ให้ทั้งสอง thread ล็อก 1 → 5 จะไม่มีใครถือ 5 แล้วรอ 1 การรอจึงปิดเป็นวงไม่ได้</p>
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> กับดัก: ลำดับที่ขึ้นกับพารามิเตอร์ (ลำดับที่เปลี่ยนตอนรัน)</p>
+<pre><code>void transfer(Account *from, Account *to, int amt) {
+    lock(&amp;from-&gt;m);          /* ล็อก "ต้นทาง" ก่อนเสมอ */
+    lock(&amp;to-&gt;m);
+    from-&gt;bal -= amt;  to-&gt;bal += amt;
+    unlock(&amp;to-&gt;m);  unlock(&amp;from-&gt;m);
+}
+/* T1: transfer(A, B, 100)    T2: transfer(B, A, 50)  → deadlock ได้ */</code></pre>
+  <p>ในโค้ดดูเหมือนล็อกเรียงลำดับเดียวกันทุกครั้ง ("from ก่อน to") แต่ลำดับของ<b>ตัว resource จริง</b>สลับกันตามค่าที่ส่งเข้ามา วิธีแก้คือเรียงตาม<b>คุณสมบัติคงที่ของ resource</b> เช่น เลขบัญชี:</p>
+<pre><code>Account *lo = (from-&gt;id &lt; to-&gt;id) ? from : to;
+Account *hi = (from-&gt;id &lt; to-&gt;id) ? to   : from;
+lock(&amp;lo-&gt;m);  lock(&amp;hi-&gt;m);     /* ทุก thread ล็อกบัญชีเลขน้อยก่อนเสมอ */</code></pre>
+  <p>(ต้องตรวจกรณี <code>from == to</code> ด้วย ไม่อย่างนั้นจะล็อก mutex ตัวเดียวกันซ้ำและค้างอยู่คนเดียว)</p>
+</div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: trylock</p>
+  <p>อีกทางหนึ่งคือ <code>pthread_mutex_trylock()</code> ถ้าได้ lock ตัวแรกแต่ไม่ได้ตัวที่สอง ให้ปล่อยตัวแรกแล้วลองใหม่ ซึ่งตรงกับ "Release on failed hold-and-wait" ในตารางของอาจารย์ (ทำลาย no preemption แบบสมัครใจ) ข้อเสียคือเสี่ยง <b>livelock</b> จึงควรรอเป็นเวลาสุ่มก่อนลองใหม่</p>
+</div>
+
+<h3 id="s4-4">4.4 Avoidance: safe state และ claim edge</h3>
+<p><b>Safe state</b> หมายความว่ามีลำดับ &lt;T<sub>1</sub>, …, T<sub>n</sub>&gt; ของ<em>ทุก</em> thread ที่ทำให้แต่ละตัวได้ Need ครบจาก Available + ของที่ตัวก่อนหน้าคืน (Lecture Notes 8.4) ความสัมพันธ์ที่ต้องเขียนให้ถูก:</p>
+<ul>
+  <li>safe ⇒ ไม่มี deadlock · unsafe ⇒ <em>อาจ</em> deadlock · <b>deadlocked ⊂ unsafe</b> (deadlock ทุกครั้งเป็น unsafe แต่ unsafe ไม่จำเป็นต้อง deadlock)</li>
+  <li>ทำไม unsafe ยังไม่ใช่ deadlock: Max คือ<em>เพดาน</em>ที่ thread อาจขอ ในความเป็นจริงมันอาจไม่ขอถึง Max ก็ได้ แต่ระบบ<b>รับประกันไม่ได้</b>แล้ว</li>
+  <li>อาจารย์เปรียบเทียบไว้ว่า safe state คือ "quiz ทุกตัว ≥ 50 และ assignment ทุกตัว ≥ 50 และสอบทุกครั้ง ≥ 50" ส่วน unsafe คือ "มีบางตัว &lt; 50" ซึ่งยังไม่ได้แปลว่าตกแน่นอน แต่ไม่มีอะไรรับประกันแล้ว</li>
+</ul>
+<p>Avoidance แบบ RAG (ใช้เมื่อทุก resource มี 1 instance): เพิ่ม <b>claim edge</b> (เส้นประ) ไว้ล่วงหน้า เมื่อ T ขอจริง claim จะกลายเป็น request และจะ<b>อนุมัติได้ก็ต่อเมื่อเปลี่ยนเป็น assignment แล้วไม่เกิด cycle</b> (นับรวม claim edge ด้วย)</p>
+<figure>
+<svg viewBox="0 0 620 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="clTitle clDesc">
+<title id="clTitle">RAG avoidance ด้วย claim edge</title>
+<desc id="clDesc">ซ้าย: R1 ถูกจัดให้ T1, T2 ขอ R1, ทั้ง T1 และ T2 มี claim edge เส้นประไปที่ R2 ขวา: ถ้าให้ R2 แก่ T2 จะเกิดวง T1 ไป R2 ไป T2 ไป R1 กลับมา T1 จึงเป็น unsafe</desc>
+<defs>
+<marker id="clA" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="var(--fg-soft)"/></marker>
+<marker id="clR" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="var(--bad)"/></marker>
+<marker id="clC" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0 0 L9 4.5 L0 9 Z" fill="var(--info)"/></marker>
+</defs>
+<g font-family="inherit" font-size="15">
+<g fill="var(--card)" stroke="var(--fg)" stroke-width="2">
+<circle cx="50" cy="120" r="22"/><circle cx="250" cy="120" r="22"/>
+<rect x="125" y="28" width="50" height="34" rx="4"/><rect x="125" y="178" width="50" height="34" rx="4"/>
+<circle cx="370" cy="120" r="22"/><circle cx="570" cy="120" r="22"/>
+<rect x="445" y="28" width="50" height="34" rx="4"/><rect x="445" y="178" width="50" height="34" rx="4"/>
+</g>
+<g fill="var(--fg)" text-anchor="middle">
+<text x="50" y="125">T1</text><text x="250" y="125">T2</text><text x="150" y="22">R1</text><text x="150" y="232">R2</text>
+<text x="370" y="125">T1</text><text x="570" y="125">T2</text><text x="470" y="22">R1</text><text x="470" y="232">R2</text>
+</g>
+<g stroke-width="2.2" fill="none">
+<line x1="125" y1="52" x2="68" y2="106" stroke="var(--fg-soft)" marker-end="url(#clA)"/>
+<line x1="235" y1="103" x2="177" y2="55" stroke="var(--bad)" marker-end="url(#clR)"/>
+<line x1="67" y1="135" x2="123" y2="184" stroke="var(--info)" stroke-dasharray="6 5" marker-end="url(#clC)"/>
+<line x1="233" y1="135" x2="177" y2="184" stroke="var(--info)" stroke-dasharray="6 5" marker-end="url(#clC)"/>
+<line x1="445" y1="52" x2="388" y2="106" stroke="var(--fg-soft)" marker-end="url(#clA)"/>
+<line x1="555" y1="103" x2="497" y2="55" stroke="var(--bad)" marker-end="url(#clR)"/>
+<line x1="387" y1="135" x2="443" y2="184" stroke="var(--info)" stroke-dasharray="6 5" marker-end="url(#clC)"/>
+<line x1="497" y1="186" x2="552" y2="136" stroke="var(--fg-soft)" marker-end="url(#clA)"/>
+</g>
+<text x="310" y="125" text-anchor="middle" font-size="22" fill="var(--fg-soft)">⇒</text>
+<text x="150" y="248" text-anchor="middle" font-size="12.5" fill="var(--fg-soft)">ก่อน: R2 ว่าง และ T2 จะขอ R2</text>
+<text x="470" y="248" text-anchor="middle" font-size="12.5" fill="var(--bad)">ถ้าให้: เกิด cycle → unsafe → ไม่อนุมัติ</text>
+</g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ "RAG Avoidance" ใน Extra 6.3 (ต้นฉบับจาก Silberschatz) — เส้นประสีน้ำเงิน = claim edge, เทา = assignment, แดง = request ถ้าให้ R2 แก่ T2 จะได้วง T1⇢R2→T2→R1→T1 แม้ยังไม่ deadlock (T1 ยังไม่ได้ขอ R2 จริง) แต่ถ้า T1 ขอเมื่อไรก็จะ deadlock ทันที จึงเป็น unsafe และ T2 ต้องรอ ทั้งที่ R2 ว่างอยู่</figcaption>
+</figure>
+
+<h3 id="s4-5">4.5 Detection และ recovery</h3>
+<ul>
+  <li><b>ตรวจเมื่อไร</b> (สไลด์ 8.40): ขึ้นกับว่า deadlock เกิดบ่อยแค่ไหน และต้อง rollback กี่ process ถ้าตรวจทุกครั้งที่มีคำขอที่ต้องรอ จะรู้ได้ว่าคำขอไหนทำให้เกิด แต่เปลือง ถ้าตรวจนาน ๆ ครั้งจะเห็นหลายวงปนกันจนบอกไม่ได้ว่าใคร "ทำให้เกิด"</li>
+  <li><b>Recovery แบบ process termination</b>: kill ทุกตัวในวง (แน่นอนแต่เสียงานมาก) หรือ kill ทีละตัวแล้วรัน detection ใหม่ (เสียงานน้อยกว่าแต่ช้า) โดยเลือกจาก priority, ทำงานไปนานแค่ไหนและเหลืออีกเท่าไร, resource ที่ใช้ไปแล้ว, resource ที่ยังต้องการ, ต้อง kill กี่ตัว และเป็นงาน interactive หรือ batch</li>
+  <li><b>Recovery แบบ resource preemption</b>: 3 ประเด็นคือ <b>selecting a victim</b> (เลือกให้ต้นทุนต่ำสุด), <b>rollback</b> (ย้อนกลับไป safe state หรือเริ่มใหม่ทั้งหมด) และ <b>starvation</b> (ตัวเดิมอาจถูกเลือกซ้ำทุกครั้ง จึงต้อง<b>นับจำนวนครั้งที่ถูก rollback รวมเข้าไปใน cost</b>)</li>
+  <li>Lecture Notes 8.12 ย้ำว่า "process termination is a recovery strategy, <em>not part of the deadlock detection algorithm itself</em>" ในคำตอบจึงควรแยกขั้นตรวจกับขั้นกู้ให้ชัด</li>
+</ul>
+
+<h3 id="s4-6">4.6 Ignore (Ostrich algorithm): ทำไม OS จริงเลือกแบบนี้</h3>
+<p>สไลด์ 8.12 ระบุทางเลือก "Ignore the problem and pretend that deadlocks never occur" และตารางของอาจารย์อธิบายว่า "Assume deadlocks are sufficiently rare and do nothing special" ในการเขียนตอบ ควรให้<strong>เหตุผลเชิงต้นทุน</strong>:</p>
+<ul>
+  <li><b>Avoidance ใช้จริงได้ยาก</b> เพราะต้องรู้ Max ล่วงหน้า ซึ่งโปรแกรมทั่วไปไม่รู้ และต้องรัน safety algorithm ทุกครั้งที่มีคำขอ</li>
+  <li><b>Prevention ในระดับ OS</b> ทำให้ utilization ลดลงหรือบังคับรูปแบบโปรแกรมของทุกคน</li>
+  <li><b>Detection</b> มีค่าใช้จ่ายต่อเนื่อง และการ kill หรือ rollback process ทั่วไปไม่ปลอดภัยเสมอไป</li>
+  <li>เมื่อเทียบกับต้นทุนเหล่านี้ deadlock เกิดไม่บ่อย จึงคุ้มกว่าที่จะปล่อยให้ผู้ใช้ restart หรือให้ programmer ป้องกันเองในโค้ด (เช่น lock ordering)</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: ignore ไม่ได้แปลว่าไม่มีใครป้องกันเลย</p>
+  <p>ในทางปฏิบัติ ภาระย้ายไปอยู่ที่<b>ผู้เขียนโปรแกรม</b> kernel ของ Linux เองก็ใช้ lock ordering ภายใน และมีเครื่องมือตรวจลำดับการล็อกตอนพัฒนา (lockdep) ส่วนฐานข้อมูลอย่าง PostgreSQL หรือ MySQL InnoDB เลือก <b>detect + abort transaction</b> เพราะ transaction rollback ได้อยู่แล้ว การเลือกแนวทางจึงขึ้นกับว่า<b>ระบบนั้น rollback ได้ไหม และรู้อนาคตได้แค่ไหน</b></p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: เงื่อนไข กราฟ และแนวทาง",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นวิธีที่ทำลายเงื่อนไข hold and wait ตามตารางของอาจารย์ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Resource ordering (ขอ resource เรียงตามหมายเลขเสมอ)", "why": "ไม่ใช่ — วิธีนี้ทำลาย circular wait thread ยังถือของแล้วรอของชิ้นถัดไปได้"},
+        {"t": "Advance reservation (จองทุกอย่างให้ครบก่อนเริ่มงาน)", "why": "ใช่ — ระหว่างทำงานไม่มีการขอเพิ่ม จึงไม่มีจังหวะที่ถือของอยู่แล้วรอ"},
+        {"t": "ใช้ read-only mode เมื่อทำได้ (ให้หลายตัวอ่านพร้อมกัน)", "why": "ไม่ใช่ — วิธีนี้ทำลาย mutual exclusion"},
+        {"t": "All-or-nothing allocation (ได้ครบทุกชิ้น หรือไม่ได้เลยสักชิ้น)", "why": "ใช่ — ตารางเขียนว่า you either hold or wait, not both at once"},
+        {"t": "Preempt on overtime (ดึงคืนเมื่อถือเกินเวลา)", "why": "ไม่ใช่ — วิธีนี้ทำลาย no preemption"}
+      ],
+      "correct": [1, 3]
+    },
+    {
+      "type": "tf",
+      "q": "ถ้า RAG มี cycle แปลว่าระบบ deadlock เสมอ",
+      "options": [
+        {"t": "ถูก", "why": "ข้อความนี้ผิด — ถ้าใน cycle มี resource ที่มีหลาย instance อาจมี thread นอกวงที่ถือ instance อยู่และกำลังจะคืน (Example 1 ใน Extra 6.3)"},
+        {"t": "ผิด", "why": "ถูกต้อง — cycle จะยืนยัน deadlock ได้ก็ต่อเมื่อทุก resource ในวงมี instance เดียว"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ในระบบที่ทุก resource มี instance เดียว ถ้า wait-for graph มี cycle แปลว่ามี deadlock",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ 8.33 ระบุว่า If there is a cycle, there exists a deadlock (สำหรับกรณี single instance)"},
+        {"t": "ผิด", "why": "ข้อความนี้ถูก — เมื่อทุก resource มีชิ้นเดียว thread ในวงไม่มีทางได้ของจากที่อื่น"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นเหตุผลหลักที่ OS ทั่วไปไม่ใช้ Banker's algorithm กับทุก process",
+      "options": [
+        {"t": "Banker's ใช้ได้แค่ resource ที่มี instance เดียว (หลาย instance ต้องใช้ RAG)", "why": "ผิดกลับด้าน — RAG scheme ใช้กับ instance เดียว ส่วน Banker's ออกแบบมาสำหรับหลาย instance"},
+        {"t": "Banker's อาจทำให้เกิด deadlock เองได้ (ถ้าลำดับ safe sequence ไม่ถูก)", "why": "ผิด — ถ้าระบบอยู่ใน safe state เสมอ จะไม่เกิด deadlock และ safe sequence เป็นแค่สิ่งที่ใช้พิสูจน์ ไม่ใช่ลำดับที่บังคับให้รันจริง"},
+        {"t": "ทุก process ต้องประกาศ Max ล่วงหน้า และต้องรัน safety check ทุกคำขอ (โปรแกรมทั่วไปไม่รู้ Max)", "why": "ถูก — avoidance requires a priori information และมีค่าใช้จ่ายทุกครั้งที่มีคำขอ จึงเหมาะกับระบบปิดที่รู้ความต้องการล่วงหน้า"},
+        {"t": "Banker's ต้อง kill process เมื่อพบ unsafe state (จึงเสียงานบ่อย)", "why": "ผิด — Banker's แค่ไม่อนุมัติคำขอและให้รอ ไม่มีการ kill การ kill เป็นงานของ recovery หลัง detection"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ฟังก์ชัน transfer(from, to) ล็อก from ก่อนแล้วล็อก to ทุกครั้ง ข้อใดอธิบายความเสี่ยงได้ถูกต้อง",
+      "options": [
+        {"t": "เสี่ยง deadlock เมื่อมีการโอน A→B และ B→A พร้อมกัน (ลำดับของ lock จริงสลับกัน)", "why": "ถูก — กฎ from ก่อน to ไม่ใช่ลำดับของตัว resource ต้องเรียงด้วยค่าคงที่ เช่น เลขบัญชี"},
+        {"t": "ไม่เสี่ยง เพราะทุก thread ใช้โค้ดเดียวกันจึงล็อกตามลำดับเดียวกัน (from แล้ว to)", "why": "ผิด — โค้ดเดียวกันแต่ค่าพารามิเตอร์ต่างกัน ทำให้ลำดับของ lock จริงต่างกัน"},
+        {"t": "เสี่ยงแค่ starvation เพราะบัญชีที่โอนบ่อยจะได้ lock ก่อนเสมอ (ไม่ใช่ deadlock)", "why": "ผิด — ปัญหาหลักคือ circular wait ระหว่างสอง transfer ที่ทิศทางตรงข้ามกัน"},
+        {"t": "เสี่ยงเฉพาะเมื่อ resource มีหลาย instance (mutex มี instance เดียวจึงปลอดภัย)", "why": "ผิด — กลับกัน เมื่อ mutex มี instance เดียว การรอเป็นวงจะเป็น deadlock แน่นอน"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<hr>
+
+<h2 id="s5">5. Banker's algorithm และ detection ทีละขั้น</h2>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">🧮</span> สูตรที่ใช้ (สไลด์ 8.26–8.28 และ Lecture Notes 8.6)</p>
+  <ul>
+    <li><b>Need = Max − Allocation</b> · Available = Total − ΣAllocation</li>
+    <li><b>Safety</b>: Work = Available → หา T ที่ยังไม่เสร็จและ <b>Need ≤ Work</b> (ทุกช่อง) → Work += Allocation ของมัน → ทำซ้ำ ถ้าทุกตัวเสร็จได้ = safe</li>
+    <li><b>Request</b>: (1) Request ≤ Need? ไม่ใช่ = error (ขอเกินที่ประกาศ) (2) Request ≤ Available? ไม่ใช่ = รอ (3) <b>ลองจัดสรรสมมติ</b> แล้วรัน safety: safe = อนุมัติ, unsafe = คืนสถานะเดิมและให้รอ</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 อุ่นเครื่อง: resource ชนิดเดียว 10 instance</h3>
+<p>ตัวอย่างที่แต่งขึ้นเพื่อดูแนวคิด (ตรวจด้วย Python แล้ว) Available = 10 − (4+2+2) = <b>2</b></p>
+<div class="tablewrap"><table>
+<caption>สถานะเริ่มต้น</caption>
+<thead><tr><th>Thread</th><th>Max</th><th>Allocation</th><th>Need</th></tr></thead>
+<tbody>
+<tr><td>T0</td><td class="num">8</td><td class="num">4</td><td class="num">4</td></tr>
+<tr><td>T1</td><td class="num">4</td><td class="num">2</td><td class="num">2</td></tr>
+<tr><td>T2</td><td class="num">7</td><td class="num">2</td><td class="num">5</td></tr>
+</tbody></table></div>
+<ul>
+  <li>Safety: Work 2 → T1 (2 ≤ 2) → 4 → T0 (4 ≤ 4) → 8 → T2 (5 ≤ 8) → 10 ⇒ <b>safe, &lt;T1, T0, T2&gt;</b> (เป็นลำดับเดียวที่ใช้ได้)</li>
+  <li><b>T2 ขอ 1</b>: มีของพอ ลองให้ → Available 1, Need = (4, 2, 4) ไม่มีใคร ≤ 1 ⇒ <b>unsafe → ไม่อนุมัติ</b></li>
+  <li><b>T1 ขอ 2</b> (ขอมากกว่า และใช้ของที่ว่างจนหมด): Available 0 แต่ Need ของ T1 = 0 จึงทำเสร็จและคืน 4 ⇒ <b>safe → อนุมัติ</b></li>
+</ul>
+<p>สิ่งที่ได้จากตัวอย่างนี้: Banker's ไม่ได้ดูว่า<b>ขอมากหรือน้อย</b> แต่ดูว่า<b>หลังให้ไปแล้ว ยังมีทางที่ทุกคนจบได้หรือไม่</b></p>
+
+<h3 id="s5-2">5.2 ตัวอย่างในสไลด์ของอาจารย์: หา Need และ safe sequence</h3>
+<p>5 thread, A = 10, B = 5, C = 7 instance (สไลด์ 8.29 และ "Basic Anatomy" ใน Extra 6.3)</p>
+<div class="tablewrap"><table>
+<caption>สถานะเริ่มต้น Available = (3, 3, 2)</caption>
+<thead><tr><th>Thread</th><th>Allocation A B C</th><th>Max A B C</th><th>Need A B C</th></tr></thead>
+<tbody>
+<tr><td>T0</td><td class="num">0 1 0</td><td class="num">7 5 3</td><td class="num">7 4 3</td></tr>
+<tr><td>T1</td><td class="num">2 0 0</td><td class="num">3 2 2</td><td class="num">1 2 2</td></tr>
+<tr><td>T2</td><td class="num">3 0 2</td><td class="num">9 0 2</td><td class="num">6 0 0</td></tr>
+<tr><td>T3</td><td class="num">2 1 1</td><td class="num">2 2 2</td><td class="num">0 1 1</td></tr>
+<tr><td>T4</td><td class="num">0 0 2</td><td class="num">4 3 3</td><td class="num">4 3 1</td></tr>
+</tbody></table></div>
+<p>อาจารย์ไล่ทีละขั้นในสไลด์ตามลำดับ <b>&lt;T1, T3, T4, T0, T2&gt;</b> ("Identify completable process → Pick → Add Allocation to Available → Completed"):</p>
+<div class="tablewrap"><table>
+<caption>ไล่ Safety algorithm (ตรวจด้วยโค้ดแล้ว)</caption>
+<thead><tr><th>ขั้น</th><th>เลือก</th><th>Need ≤ Work?</th><th>Work ใหม่ = Work + Allocation</th></tr></thead>
+<tbody>
+<tr><td>0</td><td>–</td><td>–</td><td class="num">(3, 3, 2)</td></tr>
+<tr><td>1</td><td>T1</td><td class="num">(1,2,2) ≤ (3,3,2) ✓</td><td class="num">(5, 3, 2)</td></tr>
+<tr><td>2</td><td>T3</td><td class="num">(0,1,1) ≤ (5,3,2) ✓</td><td class="num">(7, 4, 3)</td></tr>
+<tr><td>3</td><td>T4</td><td class="num">(4,3,1) ≤ (7,4,3) ✓</td><td class="num">(7, 4, 5)</td></tr>
+<tr><td>4</td><td>T0</td><td class="num">(7,4,3) ≤ (7,4,5) ✓</td><td class="num">(7, 5, 5)</td></tr>
+<tr><td>5</td><td>T2</td><td class="num">(6,0,0) ≤ (7,5,5) ✓</td><td class="num">(10, 5, 7) = Total ✓</td></tr>
+</tbody></table></div>
+<p>สไลด์ ch8 ให้ลำดับ &lt;T1, T3, T4, T2, T0&gt; ซึ่งก็ถูกเช่นกัน เมื่อลองทุกลำดับด้วยโค้ดพบว่ามี <b>16 ลำดับที่ safe</b> และทุกลำดับต้องเริ่มด้วย T1 หรือ T3 (ตอนเริ่มมีแค่สองตัวนี้ที่ Need ≤ (3,3,2)) ในข้อสอบ <b>ตอบลำดับใดก็ได้ที่ถูกต้อง แต่ต้องแสดง Work ทุกขั้น</b> สุดท้าย Work ต้องเท่ากับ Total เสมอ ใช้ตรวจคำตอบตัวเองได้</p>
+
+<h3 id="s5-3">5.3 ทดสอบคำขอ: อนุมัติ / รอ / ปฏิเสธ</h3>
+<div class="tablewrap"><table>
+<caption>คำขอในสไลด์ 8.31 (ตรวจทุกข้อด้วยโค้ด)</caption>
+<thead><tr><th class="l">คำขอ</th><th class="l">ขั้น 1–2</th><th class="l">ลองจัดสรรแล้วรัน safety</th><th class="l">ผล</th></tr></thead>
+<tbody>
+<tr><td class="l">T1 ขอ (1,0,2) จากสถานะเริ่มต้น</td><td class="l">≤ Need (1,2,2) ✓ · ≤ Avail (3,3,2) ✓</td><td class="l">Avail (2,3,0), Need T1 = (0,2,0) → &lt;T1, T3, T4, T0, T2&gt; ผ่าน</td><td class="l"><span class="tag ok">อนุมัติ</span></td></tr>
+<tr><td class="l">หลังจากนั้น T4 ขอ (3,3,0)</td><td class="l">≤ Need ✓ · <b>A: 3 &gt; 2</b> ✗</td><td class="l">ไม่ต้องรัน safety</td><td class="l"><span class="tag">รอ (ของไม่พอ)</span></td></tr>
+<tr><td class="l">หลังจากนั้น T0 ขอ (0,2,0)</td><td class="l">≤ Need (7,4,3) ✓ · ≤ Avail (2,3,0) ✓</td><td class="l">Avail (2,1,0) แต่ไม่มีใครที่ Need ≤ (2,1,0) (T1 ต้องการ B 2, T3 ต้องการ C 1 …)</td><td class="l"><span class="tag bad">ปฏิเสธ (unsafe)</span></td></tr>
+</tbody></table></div>
+<p>คำขอของ T0 คือกรณีที่ควรจำ: <strong>ของว่างพอให้ แต่ระบบไม่ให้</strong> เพราะหลังให้แล้วจะไม่มีลำดับที่ทุก thread จบได้ Lecture Notes เขียนไว้ว่า "A request may therefore be denied even when all of the requested resources are currently available"</p>
+
+<h3 id="s5-4">5.4 Banker's ไม่ใช่ detection (สไลด์ "Caveat" ของอาจารย์)</h3>
+<div class="tablewrap"><table>
+<caption>เทียบสองอัลกอริทึมที่หน้าตาคล้ายกัน (Extra 6.3 และ Lecture Notes 8.11)</caption>
+<thead><tr><th class="l"></th><th class="l">Banker's / Safety (avoidance)</th><th class="l">Deadlock detection</th></tr></thead>
+<tbody>
+<tr><td class="l">คำถาม</td><td class="l">"ถ้าให้ตามคำขอนี้ ระบบจะยัง safe ไหม"</td><td class="l">"ตอนนี้มีใคร deadlock อยู่แล้วหรือยัง"</td></tr>
+<tr><td class="l">ใช้เมื่อ</td><td class="l"><b>ก่อน</b>อนุมัติคำขอ</td><td class="l"><b>หลัง</b>จัดสรรไปแล้ว (เรียกเป็นระยะ)</td></tr>
+<tr><td class="l">ข้อมูล</td><td class="l">Available, Max, Allocation, <b>Need</b></td><td class="l">Available, Allocation, <b>Request</b> (คำขอที่รออยู่จริงตอนนี้)</td></tr>
+<tr><td class="l">ต้องรู้ Max ล่วงหน้า</td><td class="l">ต้องรู้</td><td class="l">ไม่ต้อง</td></tr>
+<tr><td class="l">ผลลัพธ์</td><td class="l">safe / unsafe</td><td class="l"><b>รายชื่อ</b> thread ที่ deadlock (Finish = false)</td></tr>
+<tr><td class="l">จุดเริ่ม Finish</td><td class="l">false ทุกตัว</td><td class="l">ถ้า Allocation = 0 ตั้ง Finish = true ไว้ก่อน (ไม่ได้ถือของจึงไม่ได้ขวางใคร)</td></tr>
+</tbody></table></div>
+<p><b>ตัวอย่างในสไลด์ 8.38–8.39</b> (A=7, B=2, C=6, Available = (0,0,0)): ตอนแรก &lt;T0, T2, T1, T3, T4&gt; ผ่านทั้งหมด จึงไม่มี deadlock แต่เมื่อ T2 ขอ C เพิ่ม 1 (Request T2 = (0,0,1)) จะคืนของได้แค่ T0 (Request (0,0,0)) ได้ Work (0,1,0) ซึ่งไม่พอให้ใครอีก ⇒ <b>T1, T2, T3, T4 deadlock</b> (ตรวจด้วยโค้ดแล้ว)</p>
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ความต่างที่ทำให้คำตอบผิด</p>
+  <p>ใน Banker's, thread ที่ Need ≤ Work ถือว่า "จบได้" เพราะ<b>สมมติว่าขอถึง Max</b> ส่วน detection ใช้แค่ Request ที่<b>รออยู่ตอนนี้</b> (มองโลกในแง่ดีว่าหลังได้ของแล้วจะไม่ขออะไรอีก ถ้าขอเพิ่มทีหลังก็แค่ตรวจรอบหน้า) ถ้านำเมทริกซ์ Need ไปใช้ในโจทย์ detection หรือนำ Request ไปใช้ในโจทย์ Banker's จะได้คำตอบผิดทั้งข้อ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Banker's และ detection",
+  "questions": [
+    {
+      "type": "num",
+      "q": "resource ชนิดเดียวมี 12 instance: T0 Max 10 ถือ 5, T1 Max 4 ถือ 2, T2 Max 9 ถือ 2 (Available = 3) ถ้าลองให้ T2 เพิ่ม 1 ชิ้นแล้วรัน safety algorithm จะมี thread ที่ทำเสร็จได้กี่ตัว",
+      "answer": 1,
+      "tol": 0,
+      "unit": "ตัว",
+      "explain": "หลังให้: Available = 2, Need = (5, 2, 6) → T1 (2 ≤ 2) จบได้ คืนแล้ว Work = 4 → T0 ต้องการ 5, T2 ต้องการ 6 ซึ่งมากกว่า 4 ทั้งคู่ จึงจบได้แค่ 1 ตัว ⇒ unsafe ต้องไม่อนุมัติคำขอของ T2 (ก่อนให้ระบบ safe ด้วยลำดับ <T1, T0, T2>)",
+      "wrongHint": "ถ้าได้ 3 แสดงว่าคิดจากสถานะก่อนให้ หรือลืมลด Available และ Need ของ T2 ก่อนรัน safety"
+    },
+    {
+      "type": "mc",
+      "q": "จากสถานะเริ่มต้นในหัวข้อ 5.2 (Available = (3,3,2)) ถ้า T4 ขอ (3,3,0) ระบบจะทำอย่างไร",
+      "options": [
+        {"t": "อนุมัติ (เพราะ Request ≤ Need และ Request ≤ Available)", "why": "ผิด — ผ่านแค่สองขั้นแรก ยังต้องลองจัดสรรแล้วรัน safety ก่อน"},
+        {"t": "แจ้ง error (เพราะ T4 ขอเกิน Max ที่ประกาศไว้)", "why": "ผิด — Need ของ T4 = (4,3,1) และ (3,3,0) ≤ (4,3,1) จึงไม่เกิน"},
+        {"t": "ให้รอ (เพราะ Available ไม่พอสำหรับคำขอนี้)", "why": "ผิด — (3,3,0) ≤ (3,3,2) ของจึงพอ"},
+        {"t": "ไม่อนุมัติ (เพราะหลังให้ Available เหลือ (0,0,2) และไม่มีใครที่ Need ≤ Work)", "why": "ถูก — Need หลังให้ = T0 (7,4,3), T1 (1,2,2), T2 (6,0,0), T3 (0,1,1), T4 (1,0,1) ทุกตัวต้องการ A หรือ B ซึ่งเหลือ 0 จึงเป็น unsafe (ตรวจด้วยโค้ดแล้ว)"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Deadlock detection algorithm ต้องให้ทุก process ประกาศ Max ล่วงหน้าเหมือน Banker's",
+      "options": [
+        {"t": "ถูก", "why": "ข้อความนี้ผิด — detection ใช้ Request ที่รออยู่จริงตอนนี้ ไม่ต้องรู้ Max"},
+        {"t": "ผิด", "why": "ถูกต้อง — Lecture Notes: It does not require processes to declare their maximum future resource requirements"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ระบบที่อยู่ใน unsafe state ยังอาจทำงานจนจบครบทุก thread โดยไม่เกิด deadlock ได้",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Max เป็นแค่เพดาน ถ้า thread ไม่ได้ขอถึง Max จริงก็อาจจบได้ทั้งหมด unsafe แปลว่าระบบรับประกันไม่ได้ (deadlocked ⊂ unsafe)"},
+        {"t": "ผิด", "why": "ข้อความนี้ถูก — Lecture Notes 8.7: An unsafe state is not necessarily a deadlocked state"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ระบบกู้คืน deadlock ด้วย resource preemption และเลือก victim จาก cost ต่ำสุดเพียงอย่างเดียว ปัญหาที่น่าจะตามมาคืออะไร",
+      "options": [
+        {"t": "Circular wait กลับมาทันที (เพราะ resource ถูกคืนผิดลำดับ)", "why": "ผิด — การ preempt ทำให้วงขาด ไม่ได้สร้าง circular wait ใหม่ในทันที"},
+        {"t": "Starvation (process เดิมที่ cost ต่ำถูกเลือกเป็น victim ซ้ำทุกครั้ง)", "why": "ถูก — สไลด์ 8.42 จึงให้นับจำนวนครั้งที่ถูก rollback รวมเข้าไปใน cost"},
+        {"t": "Unsafe state (เพราะ preemption ทำให้ Need ของทุกตัวเพิ่มขึ้น)", "why": "ผิด — unsafe เป็นแนวคิดของ avoidance และ Need ของตัวอื่นไม่ได้เปลี่ยน"},
+        {"t": "Mutual exclusion หายไป (เพราะ resource ถูกใช้ร่วมกันระหว่าง rollback)", "why": "ผิด — resource ยังใช้ได้ทีละตัวเหมือนเดิม แค่ย้ายเจ้าของ"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<hr>
+
+<h2 id="s6">6. กับดักที่มักพลาด</h2>
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> 10 จุดที่เสียคะแนนบ่อย</p>
+  <ol>
+    <li><b>"มี cycle = deadlock"</b> ถูกเฉพาะกรณีทุก resource ในวงมี instance เดียว ถ้ามีหลาย instance ต้องไล่กราฟต่อ</li>
+    <li><b>"unsafe = deadlock"</b> ผิด เพราะ deadlocked ⊂ unsafe เท่านั้น</li>
+    <li><b>"ของว่างพอ = อนุมัติ"</b> ผิด Banker's ปฏิเสธได้แม้ของว่าง (T0 ขอ (0,2,0) ในหัวข้อ 5.3)</li>
+    <li><b>ลืมขั้น Request ≤ Need</b> ถ้าขอเกิน Need เป็น <em>error</em> ไม่ใช่ "รอ"</li>
+    <li><b>ใช้ Need ในโจทย์ detection</b> หรือใช้ Request ในโจทย์ Banker's (อาจารย์ทำสไลด์ "Caveat" ไว้แยกต่างหาก แสดงว่าเป็นจุดที่ตั้งใจออก)</li>
+    <li><b>บอกแค่ชื่อวิธี</b> เช่น "ใช้ prevention" โดยไม่บอกว่าทำลาย<em>เงื่อนไขไหน</em>และ<em>แลกกับอะไร</em></li>
+    <li><b>ไล่ 4 เงื่อนไขด้วยการท่องนิยาม</b> แทนที่จะชี้ว่าในสถานการณ์นั้นอะไรคือ resource และใครถือใครรอ</li>
+    <li><b>สับสน starvation กับ deadlock</b> starvation มีคนได้ resource อยู่ ระบบยังเดินหน้า แต่บางตัวไม่ได้เลยสักที</li>
+    <li><b>lock ordering ตามชื่อพารามิเตอร์</b> (from/to) แทนค่าคงที่ของ resource (เลข id หรือ address)</li>
+    <li><b>สับสน preemption ตอน recovery กับ no-preemption ตอน prevention</b> recovery คือการดึงคืนหลัง deadlock เกิดแล้ว ส่วน prevention คือการออกแบบให้ดึงคืนได้ตั้งแต่ต้น</li>
+  </ol>
+</div>
+
+<hr>
+
+<h2 id="s7">7. โจทย์ฝึก 6 สถานการณ์</h2>
+<p>ให้เขียนตอบบนกระดาษข้อละ <b>5–8 นาที</b> ตามโครง 4 ขั้นในหัวข้อ 0.1 ก่อน แล้วค่อยเปิดแนวคำตอบ เกณฑ์ได้/เสียคะแนนเป็น<b>การคาดเดา</b>จากแนวของ LO และ midterm ไม่ใช่เกณฑ์จริงของอาจารย์ ตัวเลขทุกข้อตรวจด้วย Python แล้ว</p>
+
+<h3 id="p1">7.1 โจทย์ 1: โอนเงินระหว่างสองบัญชี</h3>
+<div class="box note">
+  <p>ระบบธนาคารมี mutex หนึ่งตัวต่อบัญชี ฟังก์ชัน <code>transfer(from, to, amt)</code> ล็อก <code>from</code> แล้วล็อก <code>to</code> จากนั้นปรับยอดและปลดล็อก ลูกค้า X โอนจากบัญชี 1001 ไป 2002 ในขณะเดียวกับที่ลูกค้า Y โอนจาก 2002 ไป 1001 (ก) ระบบนี้ deadlock ได้หรือไม่ วิเคราะห์ด้วย 4 เงื่อนไข (ข) เสนอวิธีแก้พร้อมข้อแลกเปลี่ยน</p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>โมเดล</b>: resource = lock บัญชี 1001 (L1) และ 2002 (L2) อย่างละ 1 instance · T<sub>X</sub> = transfer(1001, 2002), T<sub>Y</sub> = transfer(2002, 1001)</p>
+<p><b>ลำดับที่ค้าง</b>: T<sub>X</sub> ได้ L1 → T<sub>Y</sub> ได้ L2 → T<sub>X</sub> ขอ L2 (รอ) → T<sub>Y</sub> ขอ L1 (รอ)</p>
+<ul>
+  <li><b>ME</b> ✓ mutex ถือได้ทีละ thread (และจำเป็น ไม่อย่างนั้นยอดเงินจะเกิด race condition)</li>
+  <li><b>H&amp;W</b> ✓ T<sub>X</sub> ถือ L1 ระหว่างรอ L2</li>
+  <li><b>No preemption</b> ✓ pthread mutex ถูกดึงคืนไม่ได้</li>
+  <li><b>Circular wait</b> ✓ T<sub>X</sub> → T<sub>Y</sub> → T<sub>X</sub> (RAG: T<sub>X</sub>→L2→T<sub>Y</sub>→L1→T<sub>X</sub>)</li>
+</ul>
+<p>ครบทั้ง 4 ข้อ และทุก lock มี 1 instance ⇒ <b>deadlock ได้</b> เมื่อจังหวะสลับกันพอดี (ไม่ได้เกิดทุกครั้ง)</p>
+<p><b>วิธีแก้หลัก</b>: <b>lock ordering ตามเลขบัญชี</b> (ล็อกเลขน้อยก่อนเสมอ ไม่ว่าจะเป็น from หรือ to) ทำลาย circular wait ข้อดีคือไม่ต้องจองทั้งระบบ และโอนคู่บัญชีอื่นยังทำขนานกันได้ ต้องแลกด้วยการที่ทุกจุดในโค้ดต้องทำตามกฎ และต้องจัดการกรณี from == to</p>
+<p><b>ทางเลือกอื่น</b>: ใช้ global lock เดียว (ไม่มี hold-and-wait แต่ทำให้การโอนทั้งธนาคารต้องเข้าคิวทีละรายการ ซึ่ง throughput แย่มาก) หรือใช้ trylock แล้วปล่อยถ้าไม่ได้ (ทำลาย no preemption แต่เสี่ยง livelock) <em>ไม่ควร</em>เลือก ostrich เพราะระบบเงินค้างไม่ได้</p>
+</details>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> แสดงลำดับเหตุการณ์ (interleaving) ที่ทำให้ค้าง</li>
+  <li><span class="tag ok">ได้</span> ชี้ว่า "from ก่อน to" ไม่ใช่ลำดับของ resource จริง แล้วเรียงตามเลขบัญชี</li>
+  <li><span class="tag bad">เสีย</span> แก้ด้วยการเอา mutex ออก (ทำลาย ME) ซึ่งทำให้ยอดเงินผิด</li>
+  <li><span class="tag bad">เสีย</span> ตอบว่า deadlock เกิดทุกครั้ง หรือไม่เกิดเลยเพราะทดสอบแล้วไม่ค้าง</li>
+</ul>
+</details>
+
+<h3 id="p2">7.2 โจทย์ 2: เครื่องพิมพ์กับสแกนเนอร์</h3>
+<div class="box note">
+  <p>สำนักงานมีเครื่องพิมพ์ 1 เครื่องและสแกนเนอร์ 1 เครื่อง งาน "ถ่ายเอกสาร" (P) ขอสแกนเนอร์ สแกน แล้วขอเครื่องพิมพ์โดยยังไม่ปล่อยสแกนเนอร์ งาน "เซ็นแล้วสแกนกลับ" (Q) ขอเครื่องพิมพ์ พิมพ์แบบฟอร์ม แล้วขอสแกนเนอร์โดยยังไม่ปล่อยเครื่องพิมพ์ จงวาด RAG ในกรณีที่ค้าง และเสนอวิธีแก้อย่างน้อย 2 วิธี พร้อมเปรียบเทียบ</p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>RAG</b>: Scanner → P (assign), P → Printer (request), Printer → Q (assign), Q → Scanner (request) ⇒ cycle P→Printer→Q→Scanner→P และทุก resource มี 1 instance ⇒ <b>deadlock</b> (ME: เครื่องใช้ได้ทีละงาน · H&amp;W: ถือเครื่องหนึ่งรออีกเครื่อง · No preemption: ดึงงานพิมพ์ครึ่งหน้าคืนไม่ได้ · Circular: P↔Q)</p>
+<div class="tablewrap"><table>
+<caption>เทียบวิธีแก้</caption>
+<thead><tr><th class="l">วิธี</th><th class="l">ทำลาย</th><th class="l">ข้อดี</th><th class="l">ต้องแลก</th></tr></thead>
+<tbody>
+<tr><td class="l">ขอทั้งสองเครื่องพร้อมกัน (all-or-nothing / advance reservation)</td><td class="l">Hold and wait</td><td class="l">เข้าใจง่าย ตรวจได้ที่จุดเดียว</td><td class="l">ระหว่าง P สแกน เครื่องพิมพ์ว่างแต่ไม่มีใครใช้ได้ (utilization ต่ำ) งานที่ต้องใช้ทั้งคู่อาจ starve</td></tr>
+<tr><td class="l">กำหนดลำดับ Scanner (1) &lt; Printer (2) ทุกงานต้องขอ scanner ก่อน</td><td class="l">Circular wait</td><td class="l">งานที่ใช้เครื่องเดียวไม่ถูกกระทบ</td><td class="l">Q ต้องจองสแกนเนอร์ไว้ตั้งแต่ก่อนพิมพ์ ทั้งที่ยังไม่ได้ใช้ (ถือนานขึ้น)</td></tr>
+<tr><td class="l">ปล่อยของที่ถือถ้ารอเกิน N วินาที (preempt on overtime)</td><td class="l">No preemption</td><td class="l">ไม่ต้องรู้ลำดับล่วงหน้า</td><td class="l">งานพิมพ์หรือสแกนที่ทำค้างไว้ต้องเริ่มใหม่ เปลืองกระดาษ และเสี่ยง livelock</td></tr>
+</tbody></table></div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: spooling</p>
+  <p>ระบบจริงไม่ให้งานถือเครื่องพิมพ์โดยตรง แต่เขียนงานลง <b>spool</b> (คิวบนดิสก์) แล้วมี daemon ตัวเดียวเป็นผู้พิมพ์ จากมุมของงานเหมือนเครื่องพิมพ์ "แชร์ได้" จึงเป็นการลดผลของ mutual exclusion</p>
+</div>
+</details>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> RAG ถูกทิศ (request: T→R, assignment: R→T) และสรุปจาก "1 instance + cycle"</li>
+  <li><span class="tag ok">ได้</span> ทุกวิธีระบุเงื่อนไขที่ทำลาย และข้อเสียที่เฉพาะกับสถานการณ์นี้</li>
+  <li><span class="tag bad">เสีย</span> ใช้ Banker's กับ resource ชนิดละ 1 instance โดยไม่บอกว่ากรณีนี้ RAG + claim edge ก็พอ</li>
+</ul>
+</details>
+
+<h3 id="p3">7.3 โจทย์ 3: ระบบจองห้องและอุปกรณ์ (Banker's)</h3>
+<div class="box note">
+  <p>ระบบจองของคณะมีห้องประชุม (A) 9 ห้อง, โปรเจกเตอร์ (B) 6 เครื่อง, ไมโครโฟน (C) 6 ชุด แต่ละงาน (E0–E3) ต้องประกาศจำนวนสูงสุดที่จะใช้ตั้งแต่ลงทะเบียน และจะคืนทั้งหมดเมื่องานจบ</p>
+  <div class="tablewrap"><table>
+  <caption>สถานะปัจจุบัน</caption>
+  <thead><tr><th>งาน</th><th>Allocation A B C</th><th>Max A B C</th></tr></thead>
+  <tbody>
+  <tr><td>E0</td><td class="num">1 0 2</td><td class="num">5 3 3</td></tr>
+  <tr><td>E1</td><td class="num">2 1 1</td><td class="num">3 2 2</td></tr>
+  <tr><td>E2</td><td class="num">3 2 0</td><td class="num">5 3 2</td></tr>
+  <tr><td>E3</td><td class="num">0 1 1</td><td class="num">4 2 3</td></tr>
+  </tbody></table></div>
+  <p>(ก) หา Available และ Need (ข) ระบบ safe หรือไม่ (ค) E3 ขอไมค์ (0,0,2) (ง) E2 ขอ (2,1,2) (จ) E1 ขอ (2,0,0) — แต่ละคำขอให้คิดจากสถานะปัจจุบัน ระบบควรทำอย่างไร</p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>(ก)</b> ΣAllocation = (6,4,4) ⇒ <b>Available = (3,2,2)</b> · Need: E0 (4,3,1), E1 (1,1,1), E2 (2,1,2), E3 (4,1,2)</p>
+<p><b>(ข)</b> Work (3,2,2) → E1 (1,1,1) ✓ → (5,3,3) → E0 (4,3,1) ✓ → (6,3,5) → E2 (2,1,2) ✓ → (9,5,5) → E3 (4,1,2) ✓ → (9,6,6) = Total ⇒ <b>safe, &lt;E1, E0, E2, E3&gt;</b> (มีทั้งหมด 12 ลำดับ ทุกลำดับเริ่มด้วย E1 หรือ E2)</p>
+<p><b>(ค) E3 ขอ (0,0,2)</b>: ≤ Need (4,1,2) ✓ · ≤ Available ✓ · ลองให้ → Available (3,2,0) ไมค์หมด ทุกงานยังต้องการไมค์อย่างน้อย 1 (E0, E1, E2) ส่วน E3 ต้องการห้อง 4 &gt; 3 ⇒ <b>unsafe → ไม่อนุมัติ ให้ E3 รอ</b> ทั้งที่ไมค์ว่างอยู่</p>
+<p><b>(ง) E2 ขอ (2,1,2)</b>: ≤ Need (2,1,2) ✓ · ≤ Available ✓ · ลองให้ → Available (1,1,0) แต่ Need ของ E2 = (0,0,0) จึงจบได้ทันที → (6,4,2) → E0 → (7,4,4) → E1 → (9,5,5) → E3 → (9,6,6) ⇒ <b>safe → อนุมัติ</b></p>
+<p><b>(จ) E1 ขอ (2,0,0)</b>: Need ของ E1 = (1,1,1) ห้องที่ขอ 2 &gt; 1 ⇒ <b>error: ขอเกิน Max ที่ประกาศ</b> (ไม่ใช่ "รอ")</p>
+<p>ข้อสังเกตที่ควรเขียน: (ค) ขอน้อยกว่า (ง) มาก แต่ถูกปฏิเสธ เพราะ Banker's ดูว่าหลังให้แล้ว<b>มีใครจบงานแล้วคืนของได้หรือไม่</b> ไม่ได้ดูขนาดของคำขอ</p>
+</details>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> ตรวจครบ 3 ขั้น (≤ Need, ≤ Available, safety หลังลองให้) และแสดง Work ทุกขั้น</li>
+  <li><span class="tag ok">ได้</span> แยกผล 3 แบบ: อนุมัติ / รอเพราะ unsafe / error</li>
+  <li><span class="tag bad">เสีย</span> อนุมัติ (ค) เพราะ "ไมค์ว่างพอ"</li>
+  <li><span class="tag bad">เสีย</span> ตอบ (จ) ว่า "รอ"</li>
+</ul>
+</details>
+
+<h3 id="p4">7.4 โจทย์ 4: ฐานข้อมูลล็อกหลายแถว</h3>
+<div class="box note">
+  <p>ฐานข้อมูลล็อกแบบ exclusive รายแถว ขณะนี้ T1 ถือแถว 10 และรอแถว 20 · T2 ถือแถว 20 และรอแถว 30 · T3 ถือแถว 30 และรอแถว 10 · T4 ถือแถว 40 และรอแถว 10 (ก) วาด wait-for graph แล้วบอกว่าใคร deadlock (ข) DBMS ควรใช้ prevention, avoidance หรือ detection เพราะอะไร (ค) ถ้าจะกู้คืน ควรเลือก victim อย่างไร</p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>(ก)</b> แถวละ 1 instance จึงใช้ wait-for graph ได้: T1→T2 (แถว 20), T2→T3 (แถว 30), T3→T1 (แถว 10), T4→T1 (แถว 10) ⇒ cycle T1→T2→T3→T1 ⇒ <b>T1, T2, T3 deadlock</b> ส่วน T4 <em>ไม่ได้อยู่ในวง</em> แต่ก็ค้างไปด้วย เพราะรอ T1 ที่ไม่มีวันปล่อย ถ้าทำลายวงแล้ว T4 จะได้ไปต่อ</p>
+<p><b>(ข)</b> <b>Detection + recovery</b> เหมาะที่สุด เพราะ: transaction <em>rollback ได้อยู่แล้ว</em> (มี log) การ abort จึงไม่ทำให้ข้อมูลเสีย · แถวที่จะล็อกขึ้นกับข้อมูลตอนรัน (WHERE) จึงไม่รู้ Max ล่วงหน้าและใช้ Banker's ไม่ได้ · ถ้าใช้ prevention แบบล็อกทั้งตารางหรือจองทุกแถวก่อน จะทำให้ concurrency ต่ำมาก ส่วน lock ordering ตาม primary key ใช้ได้ในบางงาน แต่บังคับกับ query ทั่วไปไม่ได้</p>
+<p><b>(ค)</b> abort ทีละตัวจนวงขาด (ตัวเดียวในวงนี้ก็พอ) เลือก victim จากปัจจัยในสไลด์: งานที่ทำไปน้อยที่สุด (rollback ถูก), priority ต่ำ, ถือ lock น้อย, เป็น batch ไม่ใช่ interactive และ<b>นับจำนวนครั้งที่เคยถูก abort</b>ไว้ใน cost เพื่อกัน starvation เช่น ถ้า T3 เพิ่งเริ่มและแก้ไปแถวเดียว abort T3 → แถว 30 ว่าง → T2 ทำต่อ → ปล่อย 20 → T1 ทำต่อ → ปล่อย 10 → T4 ได้ต่อ</p>
+</details>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> แยกว่า T4 ค้างแต่ไม่อยู่ใน cycle</li>
+  <li><span class="tag ok">ได้</span> เหตุผลที่เลือก detection โยงกับ "rollback ได้" และ "ไม่รู้ Max"</li>
+  <li><span class="tag bad">เสีย</span> abort ทั้ง 4 ตัว โดยไม่พิจารณาต้นทุน หรือไม่พูดถึง starvation ของ victim</li>
+</ul>
+</details>
+
+<h3 id="p5">7.5 โจทย์ 5: microservice เรียกกันเป็นวง</h3>
+<div class="box note">
+  <p>บริการ Order มี thread pool <b>2 thread</b> ทุกคำขอที่เข้า Order จะเรียก Inventory แบบ synchronous (ถือ thread ไว้ระหว่างรอคำตอบ) บริการ Inventory ก็มี pool 2 thread และทุกคำขอจะเรียก <code>/price</code> ของ Order กลับมาแบบ synchronous (ก) ถ้ามีผู้ใช้ 1 คนเรียก Order ระบบค้างหรือไม่ แล้วถ้ามีคำขอเข้า Order 2 คำขอพร้อมกันล่ะ (ข) วิเคราะห์ 4 เงื่อนไข (ค) เสนอวิธีแก้</p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>โมเดล</b>: resource = thread ของ Order (2 instance) และ thread ของ Inventory (2 instance) งานแต่ละชิ้นคือสายการเรียก</p>
+<p><b>(ก)</b> คำขอ 1 รายการ: ใช้ Order 1 thread → Inventory 1 thread → <code>/price</code> ได้ thread ที่ 2 ของ Order → ตอบกลับได้ <b>ไม่ค้าง</b> ทั้งที่กราฟการเรียกเป็นวง (Order→Inventory→Order) ถ้ามี 2 คำขอพร้อมกัน: Order ใช้ครบ 2 thread → Inventory ใช้ครบ 2 thread → ทั้งคู่เรียก <code>/price</code> แต่ Order ไม่มี thread ว่างแล้ว ⇒ <b>ทุก thread รอกันเป็นวง = deadlock</b> (ในระบบจริงมักเห็นเป็น request timeout ทั้งระบบ)</p>
+<p>นี่คือกรณี "cycle + หลาย instance" ในชีวิตจริง: cycle อย่างเดียว<b>ยังไม่พอ</b> จะ deadlock เมื่อ instance ถูกใช้จนหมด</p>
+<p><b>(ข)</b> ME ✓ thread หนึ่งรับได้ทีละคำขอ · H&amp;W ✓ ถือ thread ของตัวเองไว้ระหว่างรอ thread ของอีกบริการ · No preemption ✓ (ถ้าไม่มี timeout) · Circular ✓ Order ↔ Inventory</p>
+<p><b>(ค)</b></p>
+<ul>
+  <li><b>ตัดวงการเรียก</b> (circular wait): กำหนดชั้นของบริการให้เรียกได้แค่ "ลงล่าง" เช่น Inventory ห้ามเรียก Order ให้ Order ส่งราคามาพร้อมคำขอ (เทียบเท่า resource ordering)</li>
+  <li><b>timeout ฝั่งผู้เรียก</b> (no preemption → preempt on overtime): ยกเลิกคำขอแล้วปล่อย thread ระบบจึงไม่ค้างถาวร แต่คำขอนั้นล้มเหลว และถ้า retry พร้อมกันอาจกลายเป็น livelock หรือ retry storm</li>
+  <li><b>เรียกแบบ asynchronous</b> (ไม่ถือ thread ระหว่างรอ = ทำลาย hold-and-wait)</li>
+  <li><b>แยก pool</b> ของ <code>/price</code> ออกจาก pool ของคำขอหลัก ทำให้ resource ในวงไม่ใช่ชนิดเดียวกัน (ลดความเสี่ยง ต้องแลกด้วย thread ที่เพิ่ม) ส่วนการเพิ่มขนาด pool อย่างเดียว<em>แค่เลื่อนจุดที่ค้างออกไป</em></li>
+</ul>
+</details>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> มองออกว่า resource คือ thread ใน pool (หลาย instance) และอธิบายว่าทำไม 1 คำขอไม่ค้างแต่ 2 คำขอค้าง</li>
+  <li><span class="tag ok">ได้</span> วิธีแก้โยงกับเงื่อนไขที่ทำลาย</li>
+  <li><span class="tag bad">เสีย</span> แก้ด้วย "เพิ่ม thread" แล้วสรุปว่าแก้ได้แล้ว</li>
+</ul>
+</details>
+
+<h3 id="p6">7.6 โจทย์ 6: render farm (detection algorithm)</h3>
+<div class="box note">
+  <p>render farm มี GPU (A) 2 ตัว, license ซอฟต์แวร์ (B) 2 สิทธิ์, พื้นที่ scratch disk (C) 3 ช่อง งานไม่ได้ประกาศ Max ล่วงหน้า สถานะตอนนี้ Available = (0,0,1)</p>
+  <div class="tablewrap"><table>
+  <caption>สถานะปัจจุบัน</caption>
+  <thead><tr><th>งาน</th><th>Allocation A B C</th><th>Request A B C</th></tr></thead>
+  <tbody>
+  <tr><td>P0</td><td class="num">0 0 1</td><td class="num">0 0 1</td></tr>
+  <tr><td>P1</td><td class="num">0 2 0</td><td class="num">1 0 0</td></tr>
+  <tr><td>P2</td><td class="num">2 0 0</td><td class="num">0 1 0</td></tr>
+  <tr><td>P3</td><td class="num">0 0 1</td><td class="num">0 1 0</td></tr>
+  </tbody></table></div>
+  <p>(ก) ทำไมต้องใช้ detection algorithm ไม่ใช่ Banker's (ข) รัน detection แล้วบอกว่าใคร deadlock (ค) ถ้าต้อง kill 1 งาน ควร kill งานไหน</p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>(ก)</b> ไม่มี Max จึงคำนวณ Need ไม่ได้ และคำถามคือ "ค้างอยู่แล้วหรือยัง" ไม่ใช่ "ควรอนุมัติไหม" · resource มีหลาย instance จึงใช้ wait-for graph ไม่ได้ ต้องใช้แบบเมทริกซ์ (Available, Allocation, Request)</p>
+<p><b>(ข)</b> ทุกงานถือของอยู่ Finish เริ่มเป็น false ทั้งหมด · Work (0,0,1) → P0 Request (0,0,1) ✓ → Work (0,0,2) → P1 ต้องการ GPU, P2 ต้องการ license, P3 ต้องการ license แต่ Work มีแค่ disk ⇒ <b>P1, P2, P3 deadlock</b> (Finish = false) ตรวจด้วยโค้ดแล้ว</p>
+<p>ถ้าดูละเอียด วงจริงมีแค่ <b>P1 ↔ P2</b> (P1 ถือ license ทั้ง 2 รอ GPU, P2 ถือ GPU ทั้ง 2 รอ license) ส่วน P3 รอ license ซึ่ง P1 ถือ จึงค้างตาม แต่ algorithm รายงานรวมทั้งหมด สังเกตด้วยว่า A และ B มี 2 instance แต่ยัง deadlock เพราะ<b>ทุก instance อยู่ในมือของคนในวง</b></p>
+<p><b>(ค)</b> kill งานใดงานหนึ่งในวงก็พอ (ตรวจด้วยโค้ดแล้วทั้งสองกรณี):</p>
+<ul>
+  <li>kill <b>P1</b> → license 2 สิทธิ์ว่าง → P2 และ P3 ได้คนละ 1 ทันที → จบทั้งหมด</li>
+  <li>kill <b>P2</b> → GPU 2 ตัวว่าง → P1 จบแล้วคืน license → P3 ได้ต่อ</li>
+</ul>
+<p>เลือกตามปัจจัยในสไลด์ เช่น งานไหน render ไปน้อยกว่า, priority ต่ำกว่า หรือถือ resource ราคาแพงกว่า (GPU) ถ้าไม่มีข้อมูลอื่น kill P1 ทำให้งานที่ค้างอีก 2 งาน (P2, P3) ไปต่อได้พร้อมกันทันที ไม่ต้องรอเป็นทอด ๆ ไม่ควร kill P3 เพราะไม่ได้อยู่ในวง kill แล้ววงก็ยังอยู่</p>
+</details>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> ใช้ Request ไม่ใช่ Need และแสดง Work ทีละขั้น</li>
+  <li><span class="tag ok">ได้</span> เลือก victim จากในวง พร้อมเหตุผลด้านต้นทุน</li>
+  <li><span class="tag bad">เสีย</span> kill P0 หรือ P3 ซึ่งไม่ทำให้วงขาด</li>
+</ul>
+</details>
+
+<hr>
+
+<h2 id="s8">8. สรุปก่อนเข้าห้องสอบ</h2>
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🥜</span> In a nutshell</p>
+  <ul>
+    <li>ตอบตามโครง: <b>โมเดล (ใครถือ ใครรอ) → 4 เงื่อนไขพร้อมหลักฐาน → สรุป → วิธีแก้ + เงื่อนไขที่ทำลาย + ต้นทุน</b></li>
+    <li>4 เงื่อนไข: ME, H&amp;W, No preemption, Circular wait ต้องเกิด<b>พร้อมกัน</b> ทำลายข้อเดียวก็พอ</li>
+    <li>RAG: ไม่มี cycle ⇒ ไม่ deadlock · cycle + 1 instance ⇒ deadlock · cycle + หลาย instance ⇒ ต้องไล่ (clear non-waiting → allocate → repeat)</li>
+    <li>Prevent (ทำให้เกิดไม่ได้) · Avoid (safe state, ต้องรู้ Max) · Detect + recover (Request, kill/preempt, rollback, starvation) · Ignore (ostrich, OS ทั่วไป)</li>
+    <li>Prevention ที่ใช้มากที่สุด = <b>lock ordering</b> (ทำลาย circular wait) เรียงตามค่าคงที่ของ resource</li>
+    <li>Banker's: Need = Max − Alloc · ≤ Need → ≤ Avail → ลองให้แล้วรัน safety · <b>ปฏิเสธได้แม้ของว่าง</b> · deadlocked ⊂ unsafe</li>
+    <li>Banker's ≠ detection: Need กับ Request, ก่อนกับหลัง, safe/unsafe กับรายชื่อที่ deadlock</li>
+  </ul>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+
+</body>
+</html>
