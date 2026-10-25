@@ -46,7 +46,7 @@ ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
 
 <div class="box warn">
   <p class="box-t"><span class="ico">👉</span> อ่านแล้วงง? เริ่มที่ส่วน 0</p>
-  <p><a href="#s0"><strong>ส่วน 0 ฉบับเข้าใจง่าย</strong></a> อธิบายทั้งเรื่องด้วยภาษาง่ายและการเปรียบเทียบกับร้านอาหาร (~20 นาที) พร้อมโครงเขียนตอบ อ่านส่วนนั้นให้เข้าใจก่อน ส่วนที่เหลือค่อยเปิดดูเมื่ออยากรู้ลึก</p>
+  <p><a href="#s0"><strong>ส่วน 0 ฉบับเข้าใจง่าย</strong></a> อธิบายทั้งเรื่องด้วยภาษาง่ายและการเปรียบเทียบกับร้านอาหาร คำศัพท์ทั้งหมดที่ต้องรู้ การเชื่อมโยงกับแต่ละบทที่เรียน และโครงเขียนตอบ (~40 นาที) อ่านส่วนนั้นให้เข้าใจก่อน ส่วนที่เหลือค่อยเปิดดูเมื่ออยากรู้ลึก</p>
 </div>
 
 <div class="box note">
@@ -73,7 +73,7 @@ ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
 <hr>
 
 <!-- ============================================================ -->
-<h2 id="s0"><span class="num">0.</span> ฉบับเข้าใจง่าย — อ่านตรงนี้ก่อน (~20 นาที)</h2>
+<h2 id="s0"><span class="num">0.</span> ฉบับเข้าใจง่าย — อ่านตรงนี้ก่อน (~40 นาที)</h2>
 
 <div class="box note">
   <p class="box-t"><span class="ico">👋</span> วิธีใช้หน้านี้</p>
@@ -100,18 +100,74 @@ ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
 <p>ทั้งสองบั๊กมีต้นเหตุเดียวกัน คือ<strong>งานจบแบบผิดปกติแล้วเก็บกวาดไม่ครบ</strong> และเพราะ process ถูกใช้ซ้ำ ของที่เก็บไม่หมดจึงส่งผลต่อไปได้</p>
 
 <h3 id="s0-2">0.2 ศัพท์ที่ต้องรู้ (ภาษาง่าย)</h3>
+<p>แบ่งเป็น 4 กลุ่ม คอลัมน์ขวาสุดบอกว่าคำนั้นไปโผล่ตรงไหนในเรื่อง PHP2Shell ถ้าเจอคำที่ไม่รู้จักในส่วน 1–7 ให้กลับมาดูที่นี่</p>
+
+<h3 id="s0-2a">0.2.1 กลุ่มเว็บและ PHP</h3>
 <div class="tablewrap"><table>
-<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th></tr></thead>
+<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th><th>ในเรื่องนี้</th></tr></thead>
 <tbody>
-<tr><td>RCE (Remote Code Execution)</td><td>คนจากภายนอกสั่งให้เครื่องเรารันคำสั่งที่เขาต้องการผ่านเน็ตได้ เป็นช่องโหว่ระดับร้ายแรงที่สุด</td></tr>
-<tr><td>Shell</td><td>โปรแกรมรับคำสั่ง (เช่น <code>/bin/sh</code>) ได้ shell = พิมพ์คำสั่งบนเครื่องเหยื่อได้ ชื่อ "PHP2Shell" มาจากตรงนี้</td></tr>
-<tr><td>mod_php</td><td>PHP ฝังอยู่ใน process ของ Apache เลย process เดียวรับหลาย request ต่อกัน <strong>เสี่ยงที่สุด</strong> ยิงได้ก่อนโค้ดของเว็บจะรันด้วยซ้ำ</td></tr>
-<tr><td>PHP-FPM</td><td>PHP แยกเป็น process ต่างหาก และถ้าเริ่ม request ไม่สำเร็จจะ<strong>ฆ่า process นั้นทิ้ง</strong>แล้วเริ่มใหม่ จึงยากกว่า แต่ยังไม่ปลอดภัย 100%</td></tr>
-<tr><td>memory_limit / OOM</td><td>เพดานหน่วยความจำต่อ request ที่ PHP ตั้งเอง ถ้าเกินเรียกว่า Out Of Memory</td></tr>
-<tr><td><code>longjmp()</code></td><td>คำสั่งภาษา C ที่ "กระโดดออก" ไปจุดที่กำหนดไว้ทันที ข้ามโค้ดที่เหลือทั้งหมด (เหมือนทางออกฉุกเฉิน)</td></tr>
-<tr><td>free / dangling pointer</td><td>free = คืนหน่วยความจำ; dangling pointer = ตัวชี้ที่ยังชี้ไปที่หน่วยความจำที่คืนไปแล้ว</td></tr>
-<tr><td>www-data</td><td>บัญชีผู้ใช้ (UID) ที่เว็บเซิร์ฟเวอร์รันอยู่ ผู้โจมตีจะได้สิทธิ์เท่านี้ ไม่ใช่ root (ถ้าตั้งค่าถูก)</td></tr>
-<tr><td>ASLR / NX</td><td>กลไก OS ที่ทำให้โจมตียากขึ้น: ASLR สุ่มตำแหน่งในหน่วยความจำ, NX ห้ามรันโค้ดในพื้นที่ข้อมูล (ทำให้ยากขึ้น ไม่ได้กันได้ทั้งหมด)</td></tr>
+<tr><td>Web server (เช่น Apache, Nginx)</td><td>โปรแกรมที่รอรับการเชื่อมต่อจาก browser แล้วส่งหน้าเว็บกลับไป</td><td>เป็นประตูหน้าที่ผู้โจมตีส่ง request เข้ามา</td></tr>
+<tr><td>HTTP request</td><td>"คำขอ" หนึ่งครั้งจาก browser ประกอบด้วย header (ข้อมูลกำกับ) และ body (เนื้อข้อมูล เช่นไฟล์ที่ upload)</td><td>ผู้โจมตีปั้น request พิเศษได้เองทั้งหมด ไม่ต้อง login</td></tr>
+<tr><td>multipart / upload</td><td>รูปแบบ body ที่แบ่งเป็นหลายส่วน ใช้ส่งฟอร์มที่มีไฟล์แนบ PHP จะแกะ (parse) ให้อัตโนมัติก่อนโค้ดของเว็บจะรัน</td><td>ช่องทางหลักที่ใช้ดันหน่วยความจำให้เต็ม เพราะ PHP ใช้หน่วยความจำมากกว่าข้อมูลที่ส่งมาหลายเท่า</td></tr>
+<tr><td>Worker process</td><td>process ที่รับ request มาประมวลผล ถูกสร้างไว้ล่วงหน้าและ<strong>ใช้ซ้ำ</strong>กับหลาย request</td><td>หัวใจของปัญหา: ของที่ request ก่อนทิ้งไว้ยังอยู่ใน process เดิม</td></tr>
+<tr><td>Apache prefork</td><td>โหมดของ Apache ที่สร้าง worker process ไว้หลายตัว (ด้วย <code>fork()</code>) แต่ละตัวรับทีละ request</td><td>คู่กับ mod_php = config ที่ถูก exploit สำเร็จแล้ว</td></tr>
+<tr><td>SAPI</td><td>"ปลั๊ก" ที่เชื่อม PHP เข้ากับ web server มีหลายแบบ เช่น mod_php, FPM, CGI</td><td>แต่ละแบบเสี่ยงไม่เท่ากัน (ตารางส่วน 3.3)</td></tr>
+<tr><td>mod_php</td><td>PHP ถูกฝังอยู่<strong>ใน process ของ Apache เลย</strong> process เดียวรับหลาย request ต่อกัน และถ้าเริ่ม request ไม่สำเร็จก็ยังพยายามเก็บกวาดแล้วใช้ต่อ</td><td><strong>เสี่ยงที่สุด</strong> โจมตีได้ก่อนโค้ดของเว็บจะรัน</td></tr>
+<tr><td>PHP-FPM (master / child)</td><td>PHP แยกเป็น process ต่างหาก มี master คอยคุม และ child เป็นตัวทำงาน ถ้าเริ่ม request ไม่สำเร็จจะ<strong>ฆ่า child ทิ้ง</strong>แล้วสร้างใหม่</td><td>ยากกว่า แต่ OOM ที่เกิดทีหลังยังเป็นปัญหาได้</td></tr>
+<tr><td>Request startup / shutdown</td><td>startup = เตรียมของให้ request (แกะ input, ตั้งค่า), shutdown = เก็บกวาดหลังจบ (คืนหน่วยความจำ, reset ค่า)</td><td>618: shutdown ไปจัดการข้อมูลที่ startup ทำค้างไว้</td></tr>
+<tr><td>php.ini / INI setting</td><td>ไฟล์ตั้งค่า PHP เช่น <code>memory_limit</code>, <code>session.upload_progress.enabled</code></td><td>ทางแก้ชั่วคราวส่วนใหญ่คือปรับค่าตรงนี้</td></tr>
+</tbody></table></div>
+
+<h3 id="s0-2b">0.2.2 กลุ่มหน่วยความจำ</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th><th>ในเรื่องนี้</th></tr></thead>
+<tbody>
+<tr><td>Heap</td><td>พื้นที่หน่วยความจำของ process ที่โปรแกรมขอเพิ่ม/คืนได้ระหว่างรัน (ต่างจาก stack ที่ใช้กับตัวแปรในฟังก์ชัน)</td><td>ข้อมูลของแต่ละ request อยู่ใน heap</td></tr>
+<tr><td>Allocate / free</td><td>allocate = ขอหน่วยความจำ, free = คืน ที่คืนแล้วจะถูกนำไปให้การขอครั้งต่อไปใช้</td><td>ที่ที่ถูก free แล้วอาจถูกจองใหม่ด้วยข้อมูลของผู้โจมตี</td></tr>
+<tr><td>ZendMM</td><td>ตัวจัดการหน่วยความจำของ PHP เอง ขอก้อนใหญ่จาก OS (ผ่าน <code>mmap()</code>) แล้วแบ่งย่อยใช้เอง และมักเก็บไว้ใช้ซ้ำแทนการคืน OS</td><td>เป็นคนนับ memory_limit และเป็นคนสั่ง bailout</td></tr>
+<tr><td>memory_limit / OOM</td><td>เพดานหน่วยความจำต่อ request ที่ PHP ตั้งเอง (ไม่ใช่ของ OS) ถ้าเกินเรียกว่า Out Of Memory</td><td>ตัวจุดชนวนของ 618</td></tr>
+<tr><td><code>longjmp()</code> / bailout</td><td>คำสั่งภาษา C ที่ "กระโดดออก" ไปยังจุดที่ตั้งไว้ทันที ข้ามโค้ดที่เหลือทั้งหมด PHP เรียกการออกแบบนี้ว่า bailout</td><td>ข้ามขั้นตอนที่ทำให้ข้อมูลสมบูรณ์ → ข้อมูลค้างครึ่งทาง</td></tr>
+<tr><td>Initialize</td><td>ใส่ค่าเริ่มต้นให้ข้อมูลก่อนใช้งาน ข้อมูลที่ยังไม่ initialize อาจมีค่าขยะอะไรก็ได้</td><td>618: cleanup อ่านข้อมูลที่ยัง initialize ไม่เสร็จ</td></tr>
+<tr><td>Pointer</td><td>ตัวแปรที่เก็บ "ที่อยู่" ของข้อมูลอื่น เหมือนโน้ตที่บอกว่าของอยู่ถาดไหน</td><td>ถ้าที่อยู่ผิด โปรแกรมจะไปอ่าน/เขียนผิดที่</td></tr>
+<tr><td>Global state</td><td>ตัวแปรที่ไม่ได้เป็นของฟังก์ชันใด อยู่ตลอดอายุ process จึงอยู่ข้าม request ได้</td><td>619: pointer ใน global ไม่ถูกล้าง</td></tr>
+<tr><td>Dangling pointer</td><td>pointer ที่ยังชี้ไปที่หน่วยความจำที่ถูก free ไปแล้ว</td><td>โน้ตที่ไม่ได้ลบ</td></tr>
+<tr><td>Use-after-free (UAF)</td><td>การใช้หน่วยความจำผ่าน dangling pointer หลังจาก free ไปแล้ว ถ้ามีคนอื่นมาจองที่นั้นต่อ ก็จะได้ข้อมูลของคนนั้นแทน</td><td>619 เป็น heap UAF</td></tr>
+<tr><td>Memory corruption</td><td>หน่วยความจำมีค่าผิดจากที่โปรแกรมตั้งใจ (เพราะบั๊ก) และโปรแกรมยังเชื่อค่านั้น</td><td>ผลรวมของทั้งสองบั๊ก</td></tr>
+<tr><td>Memory disclosure / leak</td><td>ข้อมูลในหน่วยความจำที่ไม่ควรเห็นรั่วออกไปให้ผู้โจมตีเห็น</td><td>619 ทำให้รั่วได้ และใช้หาตำแหน่งเพื่อเอาชนะ ASLR</td></tr>
+<tr><td><code>mmap()</code></td><td>system call ที่ขอพื้นที่หน่วยความจำ (หรือ map ไฟล์) จาก OS</td><td>ถ้า mmap ล้ม ก็ปลุกบั๊กแบบเดียวกับ OOM ได้</td></tr>
+<tr><td>RLIMIT_AS / RLIMIT_DATA</td><td>เพดานหน่วยความจำต่อ process ที่ <strong>OS</strong> ตั้ง ถ้าเกิน system call ที่ขอพื้นที่จะคืน error</td><td>advisory ห้ามใช้ เพราะทำให้ mmap ล้มแล้วไปปลุกบั๊ก</td></tr>
+<tr><td>cgroup (memory.max) / OOM killer</td><td>กลไก Linux ที่จำกัดหน่วยความจำของกลุ่ม process ถ้าเกินมักถูก OOM killer ฆ่าทิ้ง</td><td>ใช้ได้บางส่วน เพราะ process ที่ตายไปแล้วไม่ได้ใช้ข้อมูลเสียต่อ</td></tr>
+</tbody></table></div>
+
+<h3 id="s0-2c">0.2.3 กลุ่มช่องโหว่และการโจมตี</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th><th>ในเรื่องนี้</th></tr></thead>
+<tbody>
+<tr><td>Vulnerability (ช่องโหว่)</td><td>จุดบกพร่องที่ทำให้ระบบถูกใช้ผิดวัตถุประสงค์ได้</td><td>2 ช่องโหว่ใน PHP</td></tr>
+<tr><td>CVE</td><td>เลขประจำตัวช่องโหว่ที่ใช้เรียกกันทั่วโลก รูปแบบ CVE-ปี-เลข</td><td>CVE-2026-109618 และ CVE-2026-109619</td></tr>
+<tr><td>CVSS</td><td>คะแนนความรุนแรง 0–10 ยิ่งสูงยิ่งร้ายแรง</td><td>9.2 (Critical) ทั้งคู่</td></tr>
+<tr><td>Advisory</td><td>ประกาศทางการจากผู้พัฒนา บอกว่าช่องโหว่คืออะไร ใครโดน แก้อย่างไร</td><td>แหล่งข้อมูลที่เชื่อถือได้ที่สุด</td></tr>
+<tr><td>Exploit / PoC</td><td>exploit = วิธีหรือโค้ดที่ใช้ช่องโหว่โจมตีจริง; PoC (Proof of Concept) = โค้ดตัวอย่างพิสูจน์ว่าโจมตีได้</td><td>มี PoC ปลอม/ใช้ไม่ได้ปนเยอะหลังประกาศ</td></tr>
+<tr><td>RCE (Remote Code Execution)</td><td>คนจากภายนอกสั่งให้เครื่องเรารันโค้ดที่เขาต้องการผ่านเน็ตได้ ร้ายแรงที่สุด</td><td>ผลสุดท้ายของทั้งสองบั๊ก</td></tr>
+<tr><td>Unauthenticated</td><td>ไม่ต้องยืนยันตัวตน (ไม่ต้อง login)</td><td>ใครก็ยิงได้ ทำให้อันตรายมาก</td></tr>
+<tr><td>Shell / webshell</td><td>shell = โปรแกรมรับคำสั่ง (เช่น <code>/bin/sh</code>); webshell = ไฟล์ PHP ที่ผู้โจมตีวางไว้เพื่อสั่งคำสั่งผ่านเว็บได้ภายหลัง</td><td>ชื่อ "PHP2Shell" = จาก PHP ไปถึง shell</td></tr>
+<tr><td>Code injection</td><td>(สไลด์ ch16) โค้ดของระบบไม่ได้ชั่วร้าย แต่มีบั๊กที่ทำให้ผู้โจมตีเพิ่มหรือแก้โค้ดที่จะถูกรันได้</td><td>PHP2Shell อยู่ในหมวดนี้</td></tr>
+<tr><td>Privilege escalation</td><td>ยกระดับสิทธิ์ เช่นจากผู้ใช้ธรรมดาเป็น root</td><td>ขั้นต่อไปที่ผู้โจมตีต้องหาช่องโหว่อีกตัว ถ้าอยากได้ทั้งเครื่อง</td></tr>
+<tr><td>DoS (Denial of Service)</td><td>ทำให้ระบบใช้งานไม่ได้ เช่นทำให้ทรัพยากรหมด</td><td>การทำให้หน่วยความจำหมดปกติคือ DoS แต่ที่นี่ใช้เป็นสวิตช์ไปสู่ RCE</td></tr>
+</tbody></table></div>
+
+<h3 id="s0-2d">0.2.4 กลุ่มการป้องกัน</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th><th>ในเรื่องนี้</th></tr></thead>
+<tbody>
+<tr><td>Patch / restart</td><td>patch = โค้ดที่แก้บั๊ก; ต้อง restart process เพราะ process เก่ายังรันโค้ดเก่าและมีข้อมูลเสียค้างอยู่</td><td>ทางแก้จริงทางเดียว</td></tr>
+<tr><td>Mitigation (ทางแก้ชั่วคราว)</td><td>วิธีลดความเสี่ยงระหว่างยังแก้จริงไม่ได้ ไม่ได้ปิดช่องโหว่ทั้งหมด</td><td><code>memory_limit=-1</code>, ปิด upload progress</td></tr>
+<tr><td>UID / root / www-data</td><td>UID = เลขประจำตัวผู้ใช้ใน OS; root = ผู้ดูแลที่ทำได้ทุกอย่าง; www-data = ผู้ใช้สิทธิ์ต่ำที่ web server รันอยู่</td><td>shell ที่ได้มีสิทธิ์เท่า UID ของ worker</td></tr>
+<tr><td>ASLR</td><td>Address Space Layout Randomization: สุ่มตำแหน่งของ code/heap/stack ทุกครั้งที่รัน ผู้โจมตีจึงเดาที่อยู่ไม่ได้</td><td>ผู้โจมตีต้องหา memory leak ก่อน</td></tr>
+<tr><td>NX / DEP</td><td>บิตใน page table ที่บอกว่า page นี้ "ห้ามรันเป็นโค้ด" (สไลด์ ch16 "non-executable")</td><td>ฝังโค้ดลงใน data ตรงๆ ไม่ได้ ต้องไปเรียกโค้ดที่มีอยู่แล้วแทน</td></tr>
+<tr><td>Least privilege</td><td>(ch16–17) ให้สิทธิ์แค่เท่าที่จำเป็นต่อการทำงาน</td><td>จำกัดความเสียหายเมื่อโดนเจาะ</td></tr>
+<tr><td>Sandbox / seccomp</td><td>sandbox = กักโปรแกรมให้ทำได้จำกัด; seccomp = กลไก Linux กรองว่า process เรียก system call ไหนได้บ้าง (ch17)</td><td>ถ้าห้าม worker เรียก <code>execve</code> ก็เปิด shell ไม่ได้</td></tr>
+<tr><td>Defense in depth</td><td>(ch16–17) ป้องกันหลายชั้น ชั้นหนึ่งพังยังมีชั้นอื่น</td><td>patch + least privilege + sandbox + monitoring</td></tr>
 </tbody></table></div>
 
 <h3 id="s0-3">0.3 จาก request เดียว ไปจนได้ shell (5 ขั้น)</h3>
@@ -123,7 +179,7 @@ ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
   <li><strong>ได้ shell</strong>: ข้างในคือ <code>fork()</code> + <code>exec("/bin/sh")</code> process ลูกได้สิทธิ์เดียวกับพ่อ (www-data) จากนั้นจะอ่านไฟล์ config รหัส DB หรือวาง webshell ไว้ใช้ต่อก็ได้</li>
 </ol>
 
-<h3 id="s0-4">0.4 โยงกับบทที่เรียน (ข้อสอบต้องการส่วนนี้)</h3>
+<h3 id="s0-4">0.4 โยงกับบทที่เรียน — สรุปบรรทัดเดียว (ฉบับละเอียดอยู่ที่ <a href="#s0-5">0.5</a>)</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>บท</th><th>โยงยังไง (ประโยคเดียว)</th></tr></thead>
 <tbody>
@@ -135,14 +191,133 @@ ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
 <tr><td>17 Protection</td><td>หลัก least privilege: ผู้โจมตีได้แค่สิทธิ์ของ domain ที่ process รันอยู่ ถ้ารันเว็บเป็น root จะเสียทั้งเครื่อง ถ้าเป็น www-data จะเสียเฉพาะสิ่งที่เว็บเข้าถึงได้</td></tr>
 </tbody></table></div>
 
-<h3 id="s0-5">0.5 แก้ยังไง</h3>
+<h3 id="s0-5">0.5 เชื่อมโยงกับสิ่งที่เรียน ทีละบท (ละเอียด)</h3>
+<p>แต่ละบทแบ่งเป็น 3 ช่อง: <strong>ที่เรียนมา</strong> (ทวนสั้นๆ) → <strong>เจอใน PHP2Shell ตรงไหน</strong> → <strong>ประโยคเอาไปเขียน</strong> ข้อสอบให้คะแนนตรงที่เราเอาศัพท์ OS มาอธิบายเหตุการณ์ได้ จึงควรใช้คำในช่องสุดท้ายให้ได้</p>
+
+<div class="qcard">
+<p class="qh">บท 2 · OS Structure: system call, user mode / kernel mode</p>
+<ul>
+  <li><strong>ที่เรียนมา</strong>: CPU มี 2 โหมด (dual mode) โปรแกรมทั่วไปรันใน user mode ถ้าจะใช้ทรัพยากร (ขอหน่วยความจำ สร้าง process เปิดไฟล์) ต้องขอ OS ผ่าน system call ซึ่งอาจสำเร็จหรือคืน error ก็ได้</li>
+  <li><strong>เจอตรงไหน</strong>: PHP รันใน user mode ทั้งหมด การได้ RCE จึงได้แค่ "รันโค้ดใน process ของ PHP" ยังไม่ได้คุม kernel ส่วนการขอหน่วยความจำ (<code>mmap()</code>) และการเปิด shell (<code>fork()</code>, <code>execve()</code>) ล้วนเป็น system call และกรณี <code>mmap()</code> คืน error (เช่นเพราะ RLIMIT) ก็ปลุกบั๊กเดียวกับ OOM</li>
+  <li><strong>ประโยคเอาไปเขียน</strong>: "ผู้โจมตีได้การรันโค้ดใน user mode ภายใต้สิทธิ์ของ worker process การจะกระทบ kernel ต้องอาศัยช่องโหว่อื่นเพิ่ม ส่วนการ handle error ของ system call ที่ไม่ดีคือเหตุที่การตั้ง RLIMIT กลับทำให้แย่ลง"</li>
+</ul>
+</div>
+
+<div class="qcard">
+<p class="qh">บท 3 · Process: address space, fork/exec, process termination</p>
+<ul>
+  <li><strong>ที่เรียนมา</strong>: process แต่ละตัวมี address space ของตัวเอง (text, data/bss, heap, stack); <code>fork()</code> สร้างลูกที่สืบทอดของจากพ่อ, <code>exec()</code> เปลี่ยนโปรแกรมที่รัน; เมื่อ process จบ OS จะคืนทรัพยากรทั้งหมดให้</li>
+  <li><strong>เจอตรงไหน</strong>:
+    <ul>
+      <li>worker อยู่ยาวและรับหลาย request ข้อมูลใน heap และ global (data/bss) จึง<strong>ค้างข้าม request</strong> OS ไม่ได้ล้างให้ระหว่าง request เพราะในสายตา OS มันคือ process เดียวที่ยังทำงานอยู่</li>
+      <li>FPM ฆ่า child ทิ้งเมื่อ startup ล้ม = ใช้ process termination ให้ OS ล้าง address space ทั้งก้อน ข้อมูลเสียจึงไม่มีใครได้ใช้ต่อ ส่วน mod_php เก็บกวาดเองแล้วใช้ต่อ</li>
+      <li>การได้ shell คือ <code>fork()</code> + <code>exec("/bin/sh")</code> ลูกสืบทอด UID ของพ่อ จึงได้สิทธิ์เท่า worker</li>
+      <li>แพตช์ใช้ <code>_exit()</code> สำหรับ hard OOM ก็คือเลือกจบ process แทนการพยายามเก็บกวาด</li>
+    </ul>
+  </li>
+  <li><strong>ประโยคเอาไปเขียน</strong>: "เพราะ worker process ถูกใช้ซ้ำ ขอบเขตการแยกข้อมูลที่ OS ให้คือระดับ process ไม่ใช่ระดับ request การ terminate process เป็นวิธีที่แน่นอนที่สุดในการทิ้ง state ที่เสีย ซึ่งเป็นเหตุผลที่ FPM และแพตช์ (hard limit → _exit) ปลอดภัยกว่า"</li>
+</ul>
+</div>
+
+<div class="qcard">
+<p class="qh">บท 4 · Threads: thread pool</p>
+<ul>
+  <li><strong>ที่เรียนมา</strong>: thread pool สร้าง thread ไว้ล่วงหน้าแล้วหยิบมาใช้ซ้ำ เร็วกว่าสร้างใหม่ทุกงาน และจำกัดจำนวนได้</li>
+  <li><strong>เจอตรงไหน</strong>: pool ของ worker process ใน Apache prefork และ FPM คือแนวคิดเดียวกัน ได้ความเร็ว แต่แลกกับความเสี่ยงที่ของเหลือจากงานก่อนรั่วไปงานถัดไป (619 คือกรณีนี้ตรงๆ) และการมีหลาย worker ทำให้ผู้โจมตีต้องยิงซ้ำหลายครั้งให้ 2 request ไปลง worker ตัวเดียวกัน</li>
+  <li><strong>ประโยคเอาไปเขียน</strong>: "การ reuse worker แบบ pool เป็น trade-off ระหว่างประสิทธิภาพกับการแยกกัน (isolation) ระหว่างงาน ถ้าไม่ reset state ให้ครบทุกเส้นทาง รวมถึงเส้นทาง error งานหนึ่งจะส่งผลต่องานถัดไปได้"</li>
+</ul>
+</div>
+
+<div class="qcard">
+<p class="qh">บท 6 · Synchronization: critical section, atomicity, race condition</p>
+<ul>
+  <li><strong>ที่เรียนมา</strong>: การอัปเดตข้อมูลที่ต้องทำหลายขั้น (เช่น <code>count++</code> ที่เป็น load–add–store) ต้องทำให้เป็น atomic ไม่ให้ใครแทรกกลางทาง ไม่งั้นข้อมูลจะอยู่ในสถานะที่ไม่สอดคล้องกัน และ race condition คือผลลัพธ์ขึ้นกับลำดับเหตุการณ์</li>
+  <li><strong>เจอตรงไหน</strong>:
+    <ul>
+      <li>618: ตัวอย่างจากรายงาน security คือ hash table <em>เพิ่มตัวนับก่อน</em>แล้วค่อยจองหน่วยความจำให้ key ถ้า OOM ตรงกลาง ตัวนับบอกว่ามีข้อมูล แต่ข้อมูลยังไม่สมบูรณ์ ตัวที่แทรกกลางไม่ใช่ thread อื่น แต่เป็น <code>longjmp()</code> ที่ตัด control flow (คล้าย interrupt/signal ที่มาขัด critical section)</li>
+      <li>619: ต้องเกิดตามลำดับ "producer ก่อน consumer" บน worker เดียวกัน เหมือน race condition ที่เกิดยาก แต่ผู้โจมตีลองซ้ำจนลำดับออกมาตามต้องการได้</li>
+    </ul>
+  </li>
+  <li><strong>ประโยคเอาไปเขียน</strong>: "618 คือการละเมิด atomicity ของการอัปเดตหลายขั้น: การ bailout กลาง critical section ทำให้ invariant ของโครงสร้างข้อมูลเสีย วิธีแก้ตามหลักเดียวกันคือ publish ข้อมูลเมื่อสร้างเสร็จแล้วเท่านั้น หรือรอหยุดที่ safe point (ซึ่งแพตช์ทำ soft limit)"</li>
+</ul>
+</div>
+
+<div class="qcard">
+<p class="qh">บท 9 · Main Memory: MMU, page table, protection</p>
+<ul>
+  <li><strong>ที่เรียนมา</strong>: MMU แปล logical address เป็น physical ผ่าน page table ของแต่ละ process และใช้ base/limit หรือ valid-invalid bit กับ protection bit (read/write/execute) ป้องกันไม่ให้ process ยุ่งกับหน่วยความจำของคนอื่น</li>
+  <li><strong>เจอตรงไหน</strong>:
+    <ul>
+      <li>MMU ป้องกันได้ที่ <strong>ระดับ page และระดับ process</strong> แต่ request หลายตัวใน worker เดียวใช้ address space เดียวกัน ฮาร์ดแวร์จึงไม่รู้ว่าข้อมูลไหนเป็นของ request ไหน</li>
+      <li>หลัง free ที่อยู่นั้นยังถูก map อยู่ (ZendMM เก็บไว้ใช้ซ้ำ ไม่คืน OS) valid bit ยังเป็น valid การใช้ dangling pointer จึง<strong>ไม่เกิด trap/segfault</strong> ให้เห็น</li>
+      <li>NX คือ protection bit "ห้าม execute" ใน page table ทำให้ฝังโค้ดลงข้อมูลแล้วรันตรงๆ ไม่ได้</li>
+    </ul>
+  </li>
+  <li><strong>ประโยคเอาไปเขียน</strong>: "hardware memory protection แยกได้ระหว่าง process แต่ไม่แยกระหว่าง request ใน process เดียวกัน การป้องกัน use-after-free ภายใน process จึงเป็นหน้าที่ของ allocator และโปรแกรมเอง ไม่ใช่ MMU"</li>
+</ul>
+</div>
+
+<div class="qcard">
+<p class="qh">บท 10 · Virtual Memory: demand paging, copy-on-write, การจองที่ล้ม</p>
+<ul>
+  <li><strong>ที่เรียนมา</strong>: virtual memory ให้ process เห็นพื้นที่ใหญ่กว่าหน่วยความจำจริง page จะถูกโหลดเมื่อใช้จริง (demand paging); <code>fork()</code> ใช้ copy-on-write ให้พ่อลูกแชร์ page กันจนกว่าจะมีคนเขียน; memory-mapped file ใช้ <code>mmap()</code></li>
+  <li><strong>เจอตรงไหน</strong>:
+    <ul>
+      <li>มีเพดานหน่วยความจำ 2 ชั้นที่ต่างกัน: memory_limit ของ PHP (นับเอง ในระดับโปรแกรม) กับเพดานของ OS (RLIMIT นับ virtual address space, cgroup นับหน่วยความจำจริง) ชั้นไหนชน ผลก็ต่างกัน</li>
+      <li>RLIMIT ทำให้ system call คืน error → PHP เข้าเส้นทาง bailout (แย่) ส่วน cgroup เกินแล้วมักถูกฆ่าทั้ง process → ไม่มีใครใช้ข้อมูลเสียต่อ (พอได้)</li>
+      <li>Linux จองแบบ "สัญญาไว้ก่อน ให้จริงเมื่อใช้" (overcommit + demand paging) การขอแบบ virtual จึงไม่ค่อยล้ม ความล้มจริงไปโผล่ตอนใช้ page แทน</li>
+      <li>Apache prefork สร้าง worker ด้วย fork ที่ใช้ COW ทำให้สร้างเร็วและประหยัด แต่แต่ละ worker ก็มีสำเนาของตัวเองเมื่อเขียน state ค้างจึงอยู่เฉพาะ worker ตัวนั้น</li>
+    </ul>
+  </li>
+  <li><strong>ประโยคเอาไปเขียน</strong>: "การจำกัดหน่วยความจำต้องดูว่าเมื่อชนเพดานแล้วเกิดอะไร: ถ้าคืน error ให้โปรแกรมเดินต่อ (RLIMIT) จะไปเข้าเส้นทาง error ที่มีบั๊ก แต่ถ้าจบ process (cgroup/OOM killer, hard limit) state เสียจะหายไปพร้อม process"</li>
+</ul>
+</div>
+
+<div class="qcard">
+<p class="qh">บท 16 · Security: ภัยคุกคาม, code injection, การป้องกัน</p>
+<ul>
+  <li><strong>ที่เรียนมา</strong>: การละเมิดความปลอดภัยแบ่งเป็น breach of confidentiality / integrity / availability, theft of service, denial of service; program threat แบบ code injection (โค้ดระบบไม่ได้ร้าย แต่มีบั๊กให้เพิ่ม/แก้โค้ดได้ เช่น buffer overflow); สไลด์บอกว่า "attack code can get a shell with the processes' owner's permissions"; ป้องกันด้วย NX bit, sandbox, defense in depth</li>
+  <li><strong>เจอตรงไหน</strong>:
+    <ul>
+      <li><strong>Confidentiality</strong>: อ่าน config.php (รหัส DB, API key), อ่าน session ของผู้ใช้อื่น, 619 ทำให้หน่วยความจำรั่ว</li>
+      <li><strong>Integrity</strong>: แก้ไฟล์เว็บ, วาง webshell, แก้ข้อมูลใน DB ด้วยสิทธิ์ของแอป</li>
+      <li><strong>Availability</strong>: worker crash ได้ และการทำให้หน่วยความจำหมดเองก็เป็น DoS</li>
+      <li><strong>Theft of service</strong>: ใช้เครื่องที่ยึดได้ไปขุดเหรียญหรือโจมตีต่อ (เป็นสถานการณ์ทั่วไปหลังได้ shell ไม่ใช่ข้อมูลยืนยันของเหตุการณ์นี้)</li>
+      <li>เป็น code injection ผ่าน memory corruption แบบเดียวกับ buffer overflow ในสไลด์ ต่างกันที่ต้นเหตุคือ OOM/UAF</li>
+    </ul>
+  </li>
+  <li><strong>ประโยคเอาไปเขียน</strong>: "PHP2Shell เป็น program threat ประเภท code injection ที่จุดชนวนด้วย resource exhaustion ผลคือละเมิดทั้ง confidentiality, integrity และ availability โดยผู้โจมตีได้ shell ด้วยสิทธิ์ของเจ้าของ process ตามที่สไลด์บท 16 อธิบาย"</li>
+</ul>
+</div>
+
+<div class="qcard">
+<p class="qh">บท 17 · Protection: least privilege, domain, access matrix, setuid, sandbox</p>
+<ul>
+  <li><strong>ที่เรียนมา</strong>: principle of least privilege และ need-to-know; process ทำงานใน protection domain (ใน UNIX คือ UID) ที่กำหนดว่าเข้าถึง object ไหนได้แค่ไหน (แถวหนึ่งของ access matrix); setuid ทำให้รันด้วยสิทธิ์เจ้าของไฟล์; protection ring แยก kernel กับ user; compartmentalization, system-call filtering (seccomp) และ sandboxing</li>
+  <li><strong>เจอตรงไหน</strong>:
+    <ul>
+      <li>shell ที่ได้อยู่ใน domain ของ www-data = ทำได้ทุกอย่างที่แถว www-data ใน access matrix อนุญาต ไม่มากกว่านั้น</li>
+      <li>ถ้ารันเว็บเป็น root (ผิดหลัก least privilege) = เสียทั้งเครื่อง ถ้าเป็น www-data ผู้โจมตีต้องหา privilege escalation เพิ่ม เช่นไฟล์ setuid ที่มีบั๊ก หรือช่องโหว่ kernel (ข้าม ring)</li>
+      <li>เสริมได้ด้วย compartmentalization (แยก pool/UID ต่อเว็บ), seccomp ห้าม worker เรียก <code>execve</code> (เปิด shell ไม่ได้ แต่แอปที่ต้องเรียกคำสั่งภายนอกจะใช้ไม่ได้), sandbox/container</li>
+    </ul>
+  </li>
+  <li><strong>ประโยคเอาไปเขียน</strong>: "least privilege ไม่ได้ป้องกันการถูกเจาะ แต่จำกัดสิ่งที่ผู้โจมตีทำได้หลังเจาะให้อยู่ใน protection domain ของ worker การแยก domain ต่อแอปและการกรอง system call ช่วยลดผลกระทบเพิ่มอีกชั้น ตามหลัก defense in depth"</li>
+</ul>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">🧩</span> เส้นเรื่องเดียวที่ร้อยทุกบท</p>
+  <p>request ที่ใครก็ส่งได้ (บท 16) → ทำให้หน่วยความจำของ PHP หมด หรือ error ตรงจังหวะ (บท 9–10) → งานถูกตัดกลาง critical section (บท 6) → state เสียค้างใน worker ที่ถูกใช้ซ้ำ (บท 3–4) → MMU ไม่เห็นปัญหาเพราะอยู่ใน process เดียวกัน (บท 9) → ถูกต่อยอดเป็น code injection แล้ว fork/exec ได้ shell (บท 3, 16) → สิทธิ์ที่ได้ขึ้นกับ protection domain ของ worker (บท 17) → แก้ด้วย patch + restart, ใช้ process termination แทนการเก็บกวาด และ defense in depth (บท 3, 16, 17)</p>
+</div>
+
+<h3 id="s0-6">0.6 แก้ยังไง</h3>
 <ul>
   <li><strong>ทางแก้จริง</strong>: อัปเดตเป็น PHP 8.5.12 / 8.4.27 / 8.3.36 / 8.2.35 (ออก 21 ต.ค. 2026) แล้ว<strong>restart worker ทุกตัว</strong> (worker เก่ายังมี state เสียค้างในหน่วยความจำ)</li>
   <li><strong>แพตช์แก้หลักการ</strong>: เลิก "กระโดดออกทันที" เปลี่ยนเป็น (1) รอไปหยุดที่จุดที่ข้อมูลเรียบร้อยแล้ว (soft limit) หรือ (2) ถ้าเกินมากจริงๆ ก็ฆ่า process ทิ้งไปเลย (hard limit → <code>_exit()</code>) ทั้งสองทางทำให้ไม่มีใครได้ใช้ข้อมูลที่เสีย</li>
   <li><strong>ระหว่างรอ patch</strong> (ลดความเสี่ยงได้บางส่วน ไม่ใช่ทางแก้): <code>memory_limit=-1</code>, <code>session.upload_progress.enabled=0</code>, ย้ายจาก mod_php ไป FPM, รันด้วยสิทธิ์ต่ำ, เฝ้าดู process <code>sh</code> ที่เป็นลูกของ web worker</li>
 </ul>
 
-<h3 id="s0-6">0.6 โครงเขียนตอบ (5 ย่อหน้า)</h3>
+<h3 id="s0-7">0.7 โครงเขียนตอบ (5 ย่อหน้า)</h3>
 <ol>
   <li><strong>คืออะไร</strong>: RCE ไม่ต้องยืนยันตัวตนใน PHP, 2 CVE, ต้นเหตุเดียวกัน (งานจบผิดปกติแล้วเก็บกวาดไม่ครบ)</li>
   <li><strong>กลไกด้าน process</strong>: worker ถูกใช้ซ้ำ ทำไม mod_php เสี่ยงกว่า FPM (บท 3–4)</li>
