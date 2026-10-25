@@ -3,23 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Final Q5: PHP2Shell — วิเคราะห์ด้วยความรู้ OS</title>
+<title>Final Q5: PHP2Shell — ฉบับย่อ</title>
 <link rel="stylesheet" href="_shared/style.css">
 <style>
-/* เฉพาะหน้านี้: details/summary + ป้ายระดับความน่าเชื่อถือของข้อมูล */
 main details{border:1px solid var(--line); border-radius:10px; background:var(--card); margin:12px 0; padding:0 16px}
 main details > summary{cursor:pointer; font-weight:700; padding:12px 0; color:var(--accent); list-style-position:inside}
 main details[open] > summary{border-bottom:1px solid var(--line); margin-bottom:10px}
 main details > :last-child{margin-bottom:14px}
-.tag{display:inline-block; font-size:.74rem; font-weight:700; line-height:1.4; padding:1px 8px; border-radius:999px; margin:0 3px; vertical-align:1px; white-space:nowrap; border:1px solid currentColor}
-.tag.v{color:var(--ok); background:var(--ok-bg)}
-.tag.s{color:var(--warn); background:var(--warn-bg)}
-.tag.a{color:var(--info); background:var(--info-bg)}
-.tag.x{color:var(--extra); background:var(--extra-bg)}
-.cite{font-size:.8rem; vertical-align:super; text-decoration:none; margin-left:1px}
 .qcard{border-left:4px solid var(--accent); padding:4px 0 4px 16px; margin:26px 0 10px}
 .qcard .qh{font-weight:700; margin:0 0 6px}
-ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
 </style>
 </head>
 <body class="summary">
@@ -28,775 +20,116 @@ ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
 <nav id="toc" aria-label="สารบัญ">
   <a class="toc-home" href="index.html">← กลับสารบัญรวม</a>
   <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
-  <h2>สารบัญ — Final Q5 PHP2Shell</h2>
+  <h2>สารบัญ — Final Q5 ฉบับย่อ</h2>
   <ol id="toclist"></ol>
   <div class="toc-meta">
     Q5 = 30 คะแนน (ข้อเขียนวิเคราะห์)<br>
-    วิชา 01204332 Operating Systems<br>
     สอบ 26 ต.ค. 2026 · ข้อมูล ณ 24 ต.ค. 2026<br>
-    เวลาอ่านโดยประมาณ 75–100 นาที
+    อ่าน ~25 นาที + ฝึกเขียน<br>
+    <a href="final-q5-full.html">ฉบับเต็ม + แหล่งอ้างอิง</a>
   </div>
 </nav>
 <main>
 <div class="wrap">
 
-<h1>Final Q5: PHP2Shell — วิเคราะห์ด้วยความรู้ OS</h1>
-<p class="subtitle">ช่องโหว่ RCE ไม่ต้องยืนยันตัวตนใน PHP 2 ตัว (CVE-2026-109618 / CVE-2026-109619) อธิบายผ่าน process model, การจัดการหน่วยความจำ และบท Security/Protection — เพื่อเขียนวิเคราะห์ในสมุดคำตอบ</p>
-<p class="srcline">ข้อมูลเหตุการณ์จาก advisory ทางการของ PHP + รายงานบริษัท security (ลิงก์ท้ายหน้า เข้าถึง 24 ต.ค. 2026) · เนื้อหา OS โยงจาก <code>lesson-03/04/06/09/10.html</code> และสไลด์ <code>ch16.pdf</code>, <code>ch17.pdf</code></p>
-
-<div class="box warn">
-  <p class="box-t"><span class="ico">👉</span> อ่านแล้วงง? เริ่มที่ส่วน 0</p>
-  <p><a href="#s0"><strong>ส่วน 0 ฉบับเข้าใจง่าย</strong></a> อธิบายทั้งเรื่องด้วยภาษาง่ายและการเปรียบเทียบกับร้านอาหาร คำศัพท์ทั้งหมดที่ต้องรู้ การเชื่อมโยงกับแต่ละบทที่เรียน และโครงเขียนตอบ (~40 นาที) อ่านส่วนนั้นให้เข้าใจก่อน ส่วนที่เหลือค่อยเปิดดูเมื่ออยากรู้ลึก</p>
-</div>
+<h1>Final Q5: PHP2Shell — ฉบับย่อ</h1>
+<p class="subtitle">ช่องโหว่ PHP เดือน ต.ค. 2026 อธิบายด้วยความรู้ OS ให้พอเขียนตอบข้อวิเคราะห์ 30 คะแนน</p>
 
 <div class="box note">
-  <p class="box-t"><span class="ico">🎯</span> คำใบ้จากอาจารย์ และหน้านี้ช่วยอะไร</p>
-  <p>อาจารย์บอกว่าข้อสอบ "มีข้อมูลให้" แต่ให้ไปอ่านมาก่อนเรื่อง <strong>กลไกภายใต้ PHP2Shell ที่เกี่ยวกับ OS, การจัดการหน่วยความจำ และความมั่นคงปลอดภัย</strong> แล้วจะเป็นการ<strong>เขียนวิเคราะห์</strong> แปลว่าคะแนนไม่ได้อยู่ที่จำเลข CVE ได้ แต่อยู่ที่ว่า<em>อธิบายได้ไหมว่าทำไมมันเกิด ทำไมบาง config เสี่ยงกว่า และกลไก OS ตัวไหนช่วยหรือไม่ช่วย</em> หน้านี้เลยเรียงตามลำดับนั้น แล้วจบด้วยโจทย์ฝึกเขียน 5 ข้อพร้อมเกณฑ์ให้คะแนน</p>
-</div>
-
-<div class="box goals">
-  <p class="box-t"><span class="ico">🏷️</span> ป้ายความน่าเชื่อถือ (ดูให้ออกก่อนอ่าน)</p>
-  <ul>
-    <li><span class="tag v">ยืนยัน: advisory</span> = มาจากประกาศทางการของ PHP (php.net / GitHub Security Advisory ของ php-src) หรือ NVD — ใช้เขียนเป็นข้อเท็จจริงได้</li>
-    <li><span class="tag s">รายงาน security</span> = มาจาก write-up / telemetry ของบริษัท security หรือข่าว ยังไม่ได้รับการยืนยันจาก PHP — ถ้าใช้ในข้อสอบให้เขียนว่า "มีรายงานว่า…"</li>
-    <li><span class="tag a">วิเคราะห์ OS</span> = การโยงเข้ากับทฤษฎี OS ที่หน้านี้เขียนเอง ไม่ใช่คำพูดของแหล่งข่าว — ตรงนี้แหละคือสิ่งที่ข้อสอบต้องการให้เราทำ</li>
-    <li><span class="tag x">นอกคอร์ส</span> = ความรู้เสริม (เช่นภายใน PHP / Apache) ที่ช่วยให้เข้าใจ แต่ไม่ได้อยู่ในสไลด์</li>
-  </ul>
-  <p>ตัวเลขยก <span class="cite">[n]</span> คือหมายเลขแหล่งอ้างอิงใน<a href="#refs">ส่วนท้ายหน้า</a></p>
-</div>
-
-<div class="box nutshell">
-  <p class="box-t"><span class="ico">🥜</span> ทั้งเรื่องในย่อหน้าเดียว</p>
-  <p>PHP ถูกโหลดอยู่ใน <strong>worker process ที่อยู่ยาวและรับหลาย request</strong> (โดยเฉพาะ Apache + mod_php แบบ prefork) ทั้งสอง CVE เกิดจาก <strong>request จบแบบผิดปกติ</strong> แล้วหน่วยความจำเหลืออยู่ในสถานะผิด: <strong>…618</strong> = memory หมด (OOM) แล้ว PHP กระโดดออกด้วย <code>longjmp()</code> ระหว่างที่ข้อมูลยังสร้างไม่เสร็จ ขั้น cleanup เลยเชื่อข้อมูลครึ่งๆ กลางๆ นั้น · <strong>…619</strong> = pointer ใน global state ของ worker ยังชี้ไปหน่วยความจำที่ถูก free แล้ว (dangling pointer → use-after-free) แล้ว <em>request ถัดไปบน worker เดียวกัน</em>ไปใช้มัน · memory corruption นี้ถูกต่อยอดเป็นการรันโค้ด → ได้ shell ที่มี<strong>สิทธิ์เท่ากับ process เว็บเซิร์ฟเวอร์</strong> · ทางแก้จริงคือ patch แล้ว <strong>restart worker ทุกตัว</strong> ที่เหลือ (memory_limit=-1, ปิด upload progress, ย้ายไป FPM, least privilege, sandbox) เป็นแค่การลดความเสี่ยงตามหลัก defense in depth</p>
+  <p class="box-t"><span class="ico">🎯</span> อ่านหน้านี้อย่างไร</p>
+  <p>อาจารย์บอกว่าข้อสอบ "มีข้อมูลให้" คะแนนจึงไม่ได้อยู่ที่จำเลข CVE แต่อยู่ที่<strong>อธิบายด้วยศัพท์ OS ได้ว่ามันเกิดได้อย่างไร และอะไรช่วยหรือไม่ช่วย</strong> อ่านส่วน 1–5 ตามลำดับ แล้วลองเขียนโจทย์ในส่วน 6 ถ้าอยากรู้รายละเอียดหรืออยากเห็นแหล่งอ้างอิง ดู<a href="final-q5-full.html">ฉบับเต็ม</a></p>
 </div>
 
 <hr>
 
 <!-- ============================================================ -->
-<h2 id="s0"><span class="num">0.</span> ฉบับเข้าใจง่าย — อ่านตรงนี้ก่อน (~40 นาที)</h2>
-
-<div class="box note">
-  <p class="box-t"><span class="ico">👋</span> วิธีใช้หน้านี้</p>
-  <p>ส่วน 1–7 ข้างล่างละเอียดมากและมีศัพท์เยอะ เพราะต้องอ้างแหล่งข้อมูลให้ครบ <strong>ไม่ต้องอ่านทั้งหมด</strong> ให้อ่านส่วน 0 นี้ให้เข้าใจก่อน แล้วไปลองเขียนโจทย์ฝึกใน<a href="#s8">ส่วน 8</a> ส่วนที่เหลือใช้เปิดดูเฉพาะตอนอยากรู้ลึกหรืออยากได้ประโยคไปใช้ในคำตอบ</p>
-</div>
-
-<h3 id="s0-1">0.1 เปรียบเทียบกับร้านอาหาร</h3>
-<p>นึกภาพร้านอาหารที่มี<strong>พนักงานครัวประจำอยู่ไม่กี่คน</strong> ออเดอร์ (ลูกค้าแต่ละคน) เข้ามาเรื่อยๆ และพนักงานคนเดิมรับออเดอร์ต่อกันไปทั้งวัน ไม่ได้จ้างคนใหม่ทุกออเดอร์ ทำแบบนี้เพราะเร็วกว่า</p>
-<div class="tablewrap"><table>
-<thead><tr><th>ในร้านอาหาร</th><th>ในระบบจริง</th></tr></thead>
-<tbody>
-<tr><td>ร้าน</td><td>เว็บเซิร์ฟเวอร์ (เช่น Apache)</td></tr>
-<tr><td>พนักงานครัวที่ทำงานทั้งวัน</td><td><strong>worker process</strong>: process ที่รันโค้ด PHP อยู่ตลอด ไม่ถูกปิดหลังจบแต่ละงาน</td></tr>
-<tr><td>ออเดอร์ของลูกค้าแต่ละคน</td><td><strong>HTTP request</strong> (ใครก็ส่งมาได้ รวมถึงผู้โจมตี)</td></tr>
-<tr><td>โต๊ะทำงานของพนักงาน</td><td>หน่วยความจำ (heap) ที่ PHP จองไว้ใช้กับ request นั้น</td></tr>
-<tr><td>กระดานโน้ตติดผนังข้างพนักงาน</td><td><strong>global state</strong>: ตัวแปรที่อยู่ข้าม request ใน process เดียวกัน</td></tr>
-<tr><td>เก็บโต๊ะหลังจบออเดอร์</td><td>request shutdown / cleanup: คืนหน่วยความจำ (free) และ reset ค่าต่างๆ</td></tr>
-</tbody></table></div>
-
-<p><strong>บั๊กตัวที่ 1 (CVE-2026-109618 · "OOM")</strong>: พนักงานกำลังจัดจานอยู่ครึ่งๆ กลางๆ แล้วโต๊ะเต็ม (<em>หน่วยความจำเกิน memory_limit = Out Of Memory</em>) PHP จะสั่ง "หยุด ออกเลย!" ทันที (ใช้ฟังก์ชัน <code>longjmp()</code> กระโดดข้ามขั้นตอนที่เหลือทั้งหมด) จานที่ยังทำไม่เสร็จจึงค้างอยู่บนโต๊ะ ต่อมาคนเก็บโต๊ะ (cleanup) <strong>เข้าใจว่าจานนั้นเสร็จสมบูรณ์แล้ว</strong>และจัดการตามนั้น ทั้งที่ข้างในยังผิดอยู่ ผู้โจมตีใช้จุดนี้โดย<strong>ตั้งใจส่ง request ที่ทำให้หน่วยความจำเต็มตรงจังหวะที่ต้องการ</strong> (เช่นส่ง upload แบบ multipart ที่ทำให้ PHP จองหน่วยความจำมากกว่าข้อมูลที่ส่งมาหลายเท่า)</p>
-
-<p><strong>บั๊กตัวที่ 2 (CVE-2026-109619 · "state ค้าง")</strong>: ระหว่างทำออเดอร์ พนักงานจดบนกระดานว่า "ของอยู่ในถาดที่ 3" พอออเดอร์จบแบบผิดปกติ (เช่น error ร้ายแรง) ถาดที่ 3 ถูกเก็บคืนไปแล้ว (<em>free</em>) แต่<strong>ลืมลบโน้ตบนกระดาน</strong> ออเดอร์ถัดไปที่<strong>พนักงานคนเดิม</strong>รับ ไปอ่านโน้ตเก่าแล้วหยิบของจากถาดที่ 3 ซึ่งตอนนี้อาจมีของที่ผู้โจมตีใส่ไว้ ในภาษาโปรแกรมเรียกว่า <strong>dangling pointer → use-after-free</strong> (ใช้หน่วยความจำหลังคืนไปแล้ว) ต้องมี 2 request ต่อกันบน worker เดียวกัน: request แรก "ทิ้งโน้ตค้าง" (producer) และ request ถัดไป "อ่านโน้ตค้าง" (consumer)</p>
-
-<p>ทั้งสองบั๊กมีต้นเหตุเดียวกัน คือ<strong>งานจบแบบผิดปกติแล้วเก็บกวาดไม่ครบ</strong> และเพราะ process ถูกใช้ซ้ำ ของที่เก็บไม่หมดจึงส่งผลต่อไปได้</p>
-
-<h3 id="s0-2">0.2 ศัพท์ที่ต้องรู้ (ภาษาง่าย)</h3>
-<p>แบ่งเป็น 4 กลุ่ม คอลัมน์ขวาสุดบอกว่าคำนั้นไปโผล่ตรงไหนในเรื่อง PHP2Shell ถ้าเจอคำที่ไม่รู้จักในส่วน 1–7 ให้กลับมาดูที่นี่</p>
-
-<h3 id="s0-2a">0.2.1 กลุ่มเว็บและ PHP</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th><th>ในเรื่องนี้</th></tr></thead>
-<tbody>
-<tr><td>Web server (เช่น Apache, Nginx)</td><td>โปรแกรมที่รอรับการเชื่อมต่อจาก browser แล้วส่งหน้าเว็บกลับไป</td><td>เป็นประตูหน้าที่ผู้โจมตีส่ง request เข้ามา</td></tr>
-<tr><td>HTTP request</td><td>"คำขอ" หนึ่งครั้งจาก browser ประกอบด้วย header (ข้อมูลกำกับ) และ body (เนื้อข้อมูล เช่นไฟล์ที่ upload)</td><td>ผู้โจมตีปั้น request พิเศษได้เองทั้งหมด ไม่ต้อง login</td></tr>
-<tr><td>multipart / upload</td><td>รูปแบบ body ที่แบ่งเป็นหลายส่วน ใช้ส่งฟอร์มที่มีไฟล์แนบ PHP จะแกะ (parse) ให้อัตโนมัติก่อนโค้ดของเว็บจะรัน</td><td>ช่องทางหลักที่ใช้ดันหน่วยความจำให้เต็ม เพราะ PHP ใช้หน่วยความจำมากกว่าข้อมูลที่ส่งมาหลายเท่า</td></tr>
-<tr><td>Worker process</td><td>process ที่รับ request มาประมวลผล ถูกสร้างไว้ล่วงหน้าและ<strong>ใช้ซ้ำ</strong>กับหลาย request</td><td>หัวใจของปัญหา: ของที่ request ก่อนทิ้งไว้ยังอยู่ใน process เดิม</td></tr>
-<tr><td>Apache prefork</td><td>โหมดของ Apache ที่สร้าง worker process ไว้หลายตัว (ด้วย <code>fork()</code>) แต่ละตัวรับทีละ request</td><td>คู่กับ mod_php = config ที่ถูก exploit สำเร็จแล้ว</td></tr>
-<tr><td>SAPI</td><td>"ปลั๊ก" ที่เชื่อม PHP เข้ากับ web server มีหลายแบบ เช่น mod_php, FPM, CGI</td><td>แต่ละแบบเสี่ยงไม่เท่ากัน (ตารางส่วน 3.3)</td></tr>
-<tr><td>mod_php</td><td>PHP ถูกฝังอยู่<strong>ใน process ของ Apache เลย</strong> process เดียวรับหลาย request ต่อกัน และถ้าเริ่ม request ไม่สำเร็จก็ยังพยายามเก็บกวาดแล้วใช้ต่อ</td><td><strong>เสี่ยงที่สุด</strong> โจมตีได้ก่อนโค้ดของเว็บจะรัน</td></tr>
-<tr><td>PHP-FPM (master / child)</td><td>PHP แยกเป็น process ต่างหาก มี master คอยคุม และ child เป็นตัวทำงาน ถ้าเริ่ม request ไม่สำเร็จจะ<strong>ฆ่า child ทิ้ง</strong>แล้วสร้างใหม่</td><td>ยากกว่า แต่ OOM ที่เกิดทีหลังยังเป็นปัญหาได้</td></tr>
-<tr><td>Request startup / shutdown</td><td>startup = เตรียมของให้ request (แกะ input, ตั้งค่า), shutdown = เก็บกวาดหลังจบ (คืนหน่วยความจำ, reset ค่า)</td><td>618: shutdown ไปจัดการข้อมูลที่ startup ทำค้างไว้</td></tr>
-<tr><td>php.ini / INI setting</td><td>ไฟล์ตั้งค่า PHP เช่น <code>memory_limit</code>, <code>session.upload_progress.enabled</code></td><td>ทางแก้ชั่วคราวส่วนใหญ่คือปรับค่าตรงนี้</td></tr>
-</tbody></table></div>
-
-<h3 id="s0-2b">0.2.2 กลุ่มหน่วยความจำ</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th><th>ในเรื่องนี้</th></tr></thead>
-<tbody>
-<tr><td>Heap</td><td>พื้นที่หน่วยความจำของ process ที่โปรแกรมขอเพิ่ม/คืนได้ระหว่างรัน (ต่างจาก stack ที่ใช้กับตัวแปรในฟังก์ชัน)</td><td>ข้อมูลของแต่ละ request อยู่ใน heap</td></tr>
-<tr><td>Allocate / free</td><td>allocate = ขอหน่วยความจำ, free = คืน ที่คืนแล้วจะถูกนำไปให้การขอครั้งต่อไปใช้</td><td>ที่ที่ถูก free แล้วอาจถูกจองใหม่ด้วยข้อมูลของผู้โจมตี</td></tr>
-<tr><td>ZendMM</td><td>ตัวจัดการหน่วยความจำของ PHP เอง ขอก้อนใหญ่จาก OS (ผ่าน <code>mmap()</code>) แล้วแบ่งย่อยใช้เอง และมักเก็บไว้ใช้ซ้ำแทนการคืน OS</td><td>เป็นคนนับ memory_limit และเป็นคนสั่ง bailout</td></tr>
-<tr><td>memory_limit / OOM</td><td>เพดานหน่วยความจำต่อ request ที่ PHP ตั้งเอง (ไม่ใช่ของ OS) ถ้าเกินเรียกว่า Out Of Memory</td><td>ตัวจุดชนวนของ 618</td></tr>
-<tr><td><code>longjmp()</code> / bailout</td><td>คำสั่งภาษา C ที่ "กระโดดออก" ไปยังจุดที่ตั้งไว้ทันที ข้ามโค้ดที่เหลือทั้งหมด PHP เรียกการออกแบบนี้ว่า bailout</td><td>ข้ามขั้นตอนที่ทำให้ข้อมูลสมบูรณ์ → ข้อมูลค้างครึ่งทาง</td></tr>
-<tr><td>Initialize</td><td>ใส่ค่าเริ่มต้นให้ข้อมูลก่อนใช้งาน ข้อมูลที่ยังไม่ initialize อาจมีค่าขยะอะไรก็ได้</td><td>618: cleanup อ่านข้อมูลที่ยัง initialize ไม่เสร็จ</td></tr>
-<tr><td>Pointer</td><td>ตัวแปรที่เก็บ "ที่อยู่" ของข้อมูลอื่น เหมือนโน้ตที่บอกว่าของอยู่ถาดไหน</td><td>ถ้าที่อยู่ผิด โปรแกรมจะไปอ่าน/เขียนผิดที่</td></tr>
-<tr><td>Global state</td><td>ตัวแปรที่ไม่ได้เป็นของฟังก์ชันใด อยู่ตลอดอายุ process จึงอยู่ข้าม request ได้</td><td>619: pointer ใน global ไม่ถูกล้าง</td></tr>
-<tr><td>Dangling pointer</td><td>pointer ที่ยังชี้ไปที่หน่วยความจำที่ถูก free ไปแล้ว</td><td>โน้ตที่ไม่ได้ลบ</td></tr>
-<tr><td>Use-after-free (UAF)</td><td>การใช้หน่วยความจำผ่าน dangling pointer หลังจาก free ไปแล้ว ถ้ามีคนอื่นมาจองที่นั้นต่อ ก็จะได้ข้อมูลของคนนั้นแทน</td><td>619 เป็น heap UAF</td></tr>
-<tr><td>Memory corruption</td><td>หน่วยความจำมีค่าผิดจากที่โปรแกรมตั้งใจ (เพราะบั๊ก) และโปรแกรมยังเชื่อค่านั้น</td><td>ผลรวมของทั้งสองบั๊ก</td></tr>
-<tr><td>Memory disclosure / leak</td><td>ข้อมูลในหน่วยความจำที่ไม่ควรเห็นรั่วออกไปให้ผู้โจมตีเห็น</td><td>619 ทำให้รั่วได้ และใช้หาตำแหน่งเพื่อเอาชนะ ASLR</td></tr>
-<tr><td><code>mmap()</code></td><td>system call ที่ขอพื้นที่หน่วยความจำ (หรือ map ไฟล์) จาก OS</td><td>ถ้า mmap ล้ม ก็ปลุกบั๊กแบบเดียวกับ OOM ได้</td></tr>
-<tr><td>RLIMIT_AS / RLIMIT_DATA</td><td>เพดานหน่วยความจำต่อ process ที่ <strong>OS</strong> ตั้ง ถ้าเกิน system call ที่ขอพื้นที่จะคืน error</td><td>advisory ห้ามใช้ เพราะทำให้ mmap ล้มแล้วไปปลุกบั๊ก</td></tr>
-<tr><td>cgroup (memory.max) / OOM killer</td><td>กลไก Linux ที่จำกัดหน่วยความจำของกลุ่ม process ถ้าเกินมักถูก OOM killer ฆ่าทิ้ง</td><td>ใช้ได้บางส่วน เพราะ process ที่ตายไปแล้วไม่ได้ใช้ข้อมูลเสียต่อ</td></tr>
-</tbody></table></div>
-
-<h3 id="s0-2c">0.2.3 กลุ่มช่องโหว่และการโจมตี</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th><th>ในเรื่องนี้</th></tr></thead>
-<tbody>
-<tr><td>Vulnerability (ช่องโหว่)</td><td>จุดบกพร่องที่ทำให้ระบบถูกใช้ผิดวัตถุประสงค์ได้</td><td>2 ช่องโหว่ใน PHP</td></tr>
-<tr><td>CVE</td><td>เลขประจำตัวช่องโหว่ที่ใช้เรียกกันทั่วโลก รูปแบบ CVE-ปี-เลข</td><td>CVE-2026-109618 และ CVE-2026-109619</td></tr>
-<tr><td>CVSS</td><td>คะแนนความรุนแรง 0–10 ยิ่งสูงยิ่งร้ายแรง</td><td>9.2 (Critical) ทั้งคู่</td></tr>
-<tr><td>Advisory</td><td>ประกาศทางการจากผู้พัฒนา บอกว่าช่องโหว่คืออะไร ใครโดน แก้อย่างไร</td><td>แหล่งข้อมูลที่เชื่อถือได้ที่สุด</td></tr>
-<tr><td>Exploit / PoC</td><td>exploit = วิธีหรือโค้ดที่ใช้ช่องโหว่โจมตีจริง; PoC (Proof of Concept) = โค้ดตัวอย่างพิสูจน์ว่าโจมตีได้</td><td>มี PoC ปลอม/ใช้ไม่ได้ปนเยอะหลังประกาศ</td></tr>
-<tr><td>RCE (Remote Code Execution)</td><td>คนจากภายนอกสั่งให้เครื่องเรารันโค้ดที่เขาต้องการผ่านเน็ตได้ ร้ายแรงที่สุด</td><td>ผลสุดท้ายของทั้งสองบั๊ก</td></tr>
-<tr><td>Unauthenticated</td><td>ไม่ต้องยืนยันตัวตน (ไม่ต้อง login)</td><td>ใครก็ยิงได้ ทำให้อันตรายมาก</td></tr>
-<tr><td>Shell / webshell</td><td>shell = โปรแกรมรับคำสั่ง (เช่น <code>/bin/sh</code>); webshell = ไฟล์ PHP ที่ผู้โจมตีวางไว้เพื่อสั่งคำสั่งผ่านเว็บได้ภายหลัง</td><td>ชื่อ "PHP2Shell" = จาก PHP ไปถึง shell</td></tr>
-<tr><td>Code injection</td><td>(สไลด์ ch16) โค้ดของระบบไม่ได้ชั่วร้าย แต่มีบั๊กที่ทำให้ผู้โจมตีเพิ่มหรือแก้โค้ดที่จะถูกรันได้</td><td>PHP2Shell อยู่ในหมวดนี้</td></tr>
-<tr><td>Privilege escalation</td><td>ยกระดับสิทธิ์ เช่นจากผู้ใช้ธรรมดาเป็น root</td><td>ขั้นต่อไปที่ผู้โจมตีต้องหาช่องโหว่อีกตัว ถ้าอยากได้ทั้งเครื่อง</td></tr>
-<tr><td>DoS (Denial of Service)</td><td>ทำให้ระบบใช้งานไม่ได้ เช่นทำให้ทรัพยากรหมด</td><td>การทำให้หน่วยความจำหมดปกติคือ DoS แต่ที่นี่ใช้เป็นสวิตช์ไปสู่ RCE</td></tr>
-</tbody></table></div>
-
-<h3 id="s0-2d">0.2.4 กลุ่มการป้องกัน</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th><th>ในเรื่องนี้</th></tr></thead>
-<tbody>
-<tr><td>Patch / restart</td><td>patch = โค้ดที่แก้บั๊ก; ต้อง restart process เพราะ process เก่ายังรันโค้ดเก่าและมีข้อมูลเสียค้างอยู่</td><td>ทางแก้จริงทางเดียว</td></tr>
-<tr><td>Mitigation (ทางแก้ชั่วคราว)</td><td>วิธีลดความเสี่ยงระหว่างยังแก้จริงไม่ได้ ไม่ได้ปิดช่องโหว่ทั้งหมด</td><td><code>memory_limit=-1</code>, ปิด upload progress</td></tr>
-<tr><td>UID / root / www-data</td><td>UID = เลขประจำตัวผู้ใช้ใน OS; root = ผู้ดูแลที่ทำได้ทุกอย่าง; www-data = ผู้ใช้สิทธิ์ต่ำที่ web server รันอยู่</td><td>shell ที่ได้มีสิทธิ์เท่า UID ของ worker</td></tr>
-<tr><td>ASLR</td><td>Address Space Layout Randomization: สุ่มตำแหน่งของ code/heap/stack ทุกครั้งที่รัน ผู้โจมตีจึงเดาที่อยู่ไม่ได้</td><td>ผู้โจมตีต้องหา memory leak ก่อน</td></tr>
-<tr><td>NX / DEP</td><td>บิตใน page table ที่บอกว่า page นี้ "ห้ามรันเป็นโค้ด" (สไลด์ ch16 "non-executable")</td><td>ฝังโค้ดลงใน data ตรงๆ ไม่ได้ ต้องไปเรียกโค้ดที่มีอยู่แล้วแทน</td></tr>
-<tr><td>Least privilege</td><td>(ch16–17) ให้สิทธิ์แค่เท่าที่จำเป็นต่อการทำงาน</td><td>จำกัดความเสียหายเมื่อโดนเจาะ</td></tr>
-<tr><td>Sandbox / seccomp</td><td>sandbox = กักโปรแกรมให้ทำได้จำกัด; seccomp = กลไก Linux กรองว่า process เรียก system call ไหนได้บ้าง (ch17)</td><td>ถ้าห้าม worker เรียก <code>execve</code> ก็เปิด shell ไม่ได้</td></tr>
-<tr><td>Defense in depth</td><td>(ch16–17) ป้องกันหลายชั้น ชั้นหนึ่งพังยังมีชั้นอื่น</td><td>patch + least privilege + sandbox + monitoring</td></tr>
-</tbody></table></div>
-
-<h3 id="s0-3">0.3 จาก request เดียว ไปจนได้ shell (5 ขั้น)</h3>
-<ol>
-  <li><strong>ส่ง request พิเศษ</strong>: ไม่ต้อง login ไม่ต้องรู้รหัสผ่าน</li>
-  <li><strong>ทำให้ PHP จบงานผิดปกติตรงจังหวะ</strong>: หน่วยความจำเต็ม (618) หรือเกิด error ร้ายแรง (619)</li>
-  <li><strong>ข้อมูลในหน่วยความจำเสียแต่ยังถูกใช้</strong>: cleanup เชื่อข้อมูลครึ่งๆ กลางๆ หรือ request ถัดไปใช้ pointer ที่ชี้ไปที่ที่ถูก free แล้ว (memory corruption)</li>
-  <li><strong>คุมข้อมูลตรงนั้นให้ได้</strong>: ใส่ข้อมูลของตัวเองลงไป แล้วเบี่ยงให้โปรแกรมไปเรียกฟังก์ชันที่รันคำสั่ง (ต้องผ่าน ASLR/NX ให้ได้ก่อน)</li>
-  <li><strong>ได้ shell</strong>: ข้างในคือ <code>fork()</code> + <code>exec("/bin/sh")</code> process ลูกได้สิทธิ์เดียวกับพ่อ (www-data) จากนั้นจะอ่านไฟล์ config รหัส DB หรือวาง webshell ไว้ใช้ต่อก็ได้</li>
-</ol>
-
-<h3 id="s0-4">0.4 โยงกับบทที่เรียน — สรุปบรรทัดเดียว (ฉบับละเอียดอยู่ที่ <a href="#s0-5">0.5</a>)</h3>
-<div class="tablewrap"><table>
-<thead><tr><th>บท</th><th>โยงยังไง (ประโยคเดียว)</th></tr></thead>
-<tbody>
-<tr><td>3 Process</td><td>worker เป็น process ที่อยู่ยาวและถูกใช้ซ้ำ ข้อมูลใน address space จึงค้างข้าม request ได้ ถ้าฆ่า process ทิ้ง OS จะคืนหน่วยความจำทั้งก้อนให้ (เหตุผลที่ FPM ปลอดภัยกว่า) และ shell เกิดจาก fork + exec ที่สืบทอด UID</td></tr>
-<tr><td>4 Thread</td><td>worker ที่ใช้ซ้ำคือแนวคิดเดียวกับ thread pool: เร็วเพราะไม่สร้างใหม่ แต่ "ของเหลือจากงานก่อน" รั่วไปงานถัดไปได้</td></tr>
-<tr><td>6 Synchronization</td><td>618 คือปัญหา atomicity: ข้อมูลถูกอัปเดตหลายขั้นแล้วถูกขัดจังหวะกลางทาง เหมือน critical section ที่โดนแทรก ส่วน 619 ขึ้นกับลำดับเหตุการณ์ เหมือน race condition (ทำให้ "เกิดยาก" ไม่ได้แปลว่า "ปลอดภัย")</td></tr>
-<tr><td>9–10 Memory</td><td>MMU ป้องกันได้แค่ระดับ "process ต่อ process" ไม่ได้แยกหน่วยความจำของแต่ละ request ใน process เดียวกัน; หน่วยความจำที่ free แล้วยังถูก map อยู่ (valid bit ยังเป็น valid) จึงไม่เกิด segfault ให้เห็น; การตั้ง RLIMIT ของ OS ยิ่งทำให้การจองล้มและไปปลุกบั๊ก</td></tr>
-<tr><td>16 Security</td><td>เป็นการโจมตีแบบ memory corruption → code injection; ใช้ resource exhaustion (ทำให้หน่วยความจำหมด) เป็นตัวจุดชนวน; ป้องกันด้วย defense in depth (patch, ASLR, NX, sandbox, monitoring)</td></tr>
-<tr><td>17 Protection</td><td>หลัก least privilege: ผู้โจมตีได้แค่สิทธิ์ของ domain ที่ process รันอยู่ ถ้ารันเว็บเป็น root จะเสียทั้งเครื่อง ถ้าเป็น www-data จะเสียเฉพาะสิ่งที่เว็บเข้าถึงได้</td></tr>
-</tbody></table></div>
-
-<h3 id="s0-5">0.5 เชื่อมโยงกับสิ่งที่เรียน ทีละบท (ละเอียด)</h3>
-<p>แต่ละบทแบ่งเป็น 3 ช่อง: <strong>ที่เรียนมา</strong> (ทวนสั้นๆ) → <strong>เจอใน PHP2Shell ตรงไหน</strong> → <strong>ประโยคเอาไปเขียน</strong> ข้อสอบให้คะแนนตรงที่เราเอาศัพท์ OS มาอธิบายเหตุการณ์ได้ จึงควรใช้คำในช่องสุดท้ายให้ได้</p>
-
-<div class="qcard">
-<p class="qh">บท 2 · OS Structure: system call, user mode / kernel mode</p>
-<ul>
-  <li><strong>ที่เรียนมา</strong>: CPU มี 2 โหมด (dual mode) โปรแกรมทั่วไปรันใน user mode ถ้าจะใช้ทรัพยากร (ขอหน่วยความจำ สร้าง process เปิดไฟล์) ต้องขอ OS ผ่าน system call ซึ่งอาจสำเร็จหรือคืน error ก็ได้</li>
-  <li><strong>เจอตรงไหน</strong>: PHP รันใน user mode ทั้งหมด การได้ RCE จึงได้แค่ "รันโค้ดใน process ของ PHP" ยังไม่ได้คุม kernel ส่วนการขอหน่วยความจำ (<code>mmap()</code>) และการเปิด shell (<code>fork()</code>, <code>execve()</code>) ล้วนเป็น system call และกรณี <code>mmap()</code> คืน error (เช่นเพราะ RLIMIT) ก็ปลุกบั๊กเดียวกับ OOM</li>
-  <li><strong>ประโยคเอาไปเขียน</strong>: "ผู้โจมตีได้การรันโค้ดใน user mode ภายใต้สิทธิ์ของ worker process การจะกระทบ kernel ต้องอาศัยช่องโหว่อื่นเพิ่ม ส่วนการ handle error ของ system call ที่ไม่ดีคือเหตุที่การตั้ง RLIMIT กลับทำให้แย่ลง"</li>
-</ul>
-</div>
-
-<div class="qcard">
-<p class="qh">บท 3 · Process: address space, fork/exec, process termination</p>
-<ul>
-  <li><strong>ที่เรียนมา</strong>: process แต่ละตัวมี address space ของตัวเอง (text, data/bss, heap, stack); <code>fork()</code> สร้างลูกที่สืบทอดของจากพ่อ, <code>exec()</code> เปลี่ยนโปรแกรมที่รัน; เมื่อ process จบ OS จะคืนทรัพยากรทั้งหมดให้</li>
-  <li><strong>เจอตรงไหน</strong>:
-    <ul>
-      <li>worker อยู่ยาวและรับหลาย request ข้อมูลใน heap และ global (data/bss) จึง<strong>ค้างข้าม request</strong> OS ไม่ได้ล้างให้ระหว่าง request เพราะในสายตา OS มันคือ process เดียวที่ยังทำงานอยู่</li>
-      <li>FPM ฆ่า child ทิ้งเมื่อ startup ล้ม = ใช้ process termination ให้ OS ล้าง address space ทั้งก้อน ข้อมูลเสียจึงไม่มีใครได้ใช้ต่อ ส่วน mod_php เก็บกวาดเองแล้วใช้ต่อ</li>
-      <li>การได้ shell คือ <code>fork()</code> + <code>exec("/bin/sh")</code> ลูกสืบทอด UID ของพ่อ จึงได้สิทธิ์เท่า worker</li>
-      <li>แพตช์ใช้ <code>_exit()</code> สำหรับ hard OOM ก็คือเลือกจบ process แทนการพยายามเก็บกวาด</li>
-    </ul>
-  </li>
-  <li><strong>ประโยคเอาไปเขียน</strong>: "เพราะ worker process ถูกใช้ซ้ำ ขอบเขตการแยกข้อมูลที่ OS ให้คือระดับ process ไม่ใช่ระดับ request การ terminate process เป็นวิธีที่แน่นอนที่สุดในการทิ้ง state ที่เสีย ซึ่งเป็นเหตุผลที่ FPM และแพตช์ (hard limit → _exit) ปลอดภัยกว่า"</li>
-</ul>
-</div>
-
-<div class="qcard">
-<p class="qh">บท 4 · Threads: thread pool</p>
-<ul>
-  <li><strong>ที่เรียนมา</strong>: thread pool สร้าง thread ไว้ล่วงหน้าแล้วหยิบมาใช้ซ้ำ เร็วกว่าสร้างใหม่ทุกงาน และจำกัดจำนวนได้</li>
-  <li><strong>เจอตรงไหน</strong>: pool ของ worker process ใน Apache prefork และ FPM คือแนวคิดเดียวกัน ได้ความเร็ว แต่แลกกับความเสี่ยงที่ของเหลือจากงานก่อนรั่วไปงานถัดไป (619 คือกรณีนี้ตรงๆ) และการมีหลาย worker ทำให้ผู้โจมตีต้องยิงซ้ำหลายครั้งให้ 2 request ไปลง worker ตัวเดียวกัน</li>
-  <li><strong>ประโยคเอาไปเขียน</strong>: "การ reuse worker แบบ pool เป็น trade-off ระหว่างประสิทธิภาพกับการแยกกัน (isolation) ระหว่างงาน ถ้าไม่ reset state ให้ครบทุกเส้นทาง รวมถึงเส้นทาง error งานหนึ่งจะส่งผลต่องานถัดไปได้"</li>
-</ul>
-</div>
-
-<div class="qcard">
-<p class="qh">บท 6 · Synchronization: critical section, atomicity, race condition</p>
-<ul>
-  <li><strong>ที่เรียนมา</strong>: การอัปเดตข้อมูลที่ต้องทำหลายขั้น (เช่น <code>count++</code> ที่เป็น load–add–store) ต้องทำให้เป็น atomic ไม่ให้ใครแทรกกลางทาง ไม่งั้นข้อมูลจะอยู่ในสถานะที่ไม่สอดคล้องกัน และ race condition คือผลลัพธ์ขึ้นกับลำดับเหตุการณ์</li>
-  <li><strong>เจอตรงไหน</strong>:
-    <ul>
-      <li>618: ตัวอย่างจากรายงาน security คือ hash table <em>เพิ่มตัวนับก่อน</em>แล้วค่อยจองหน่วยความจำให้ key ถ้า OOM ตรงกลาง ตัวนับบอกว่ามีข้อมูล แต่ข้อมูลยังไม่สมบูรณ์ ตัวที่แทรกกลางไม่ใช่ thread อื่น แต่เป็น <code>longjmp()</code> ที่ตัด control flow (คล้าย interrupt/signal ที่มาขัด critical section)</li>
-      <li>619: ต้องเกิดตามลำดับ "producer ก่อน consumer" บน worker เดียวกัน เหมือน race condition ที่เกิดยาก แต่ผู้โจมตีลองซ้ำจนลำดับออกมาตามต้องการได้</li>
-    </ul>
-  </li>
-  <li><strong>ประโยคเอาไปเขียน</strong>: "618 คือการละเมิด atomicity ของการอัปเดตหลายขั้น: การ bailout กลาง critical section ทำให้ invariant ของโครงสร้างข้อมูลเสีย วิธีแก้ตามหลักเดียวกันคือ publish ข้อมูลเมื่อสร้างเสร็จแล้วเท่านั้น หรือรอหยุดที่ safe point (ซึ่งแพตช์ทำ soft limit)"</li>
-</ul>
-</div>
-
-<div class="qcard">
-<p class="qh">บท 9 · Main Memory: MMU, page table, protection</p>
-<ul>
-  <li><strong>ที่เรียนมา</strong>: MMU แปล logical address เป็น physical ผ่าน page table ของแต่ละ process และใช้ base/limit หรือ valid-invalid bit กับ protection bit (read/write/execute) ป้องกันไม่ให้ process ยุ่งกับหน่วยความจำของคนอื่น</li>
-  <li><strong>เจอตรงไหน</strong>:
-    <ul>
-      <li>MMU ป้องกันได้ที่ <strong>ระดับ page และระดับ process</strong> แต่ request หลายตัวใน worker เดียวใช้ address space เดียวกัน ฮาร์ดแวร์จึงไม่รู้ว่าข้อมูลไหนเป็นของ request ไหน</li>
-      <li>หลัง free ที่อยู่นั้นยังถูก map อยู่ (ZendMM เก็บไว้ใช้ซ้ำ ไม่คืน OS) valid bit ยังเป็น valid การใช้ dangling pointer จึง<strong>ไม่เกิด trap/segfault</strong> ให้เห็น</li>
-      <li>NX คือ protection bit "ห้าม execute" ใน page table ทำให้ฝังโค้ดลงข้อมูลแล้วรันตรงๆ ไม่ได้</li>
-    </ul>
-  </li>
-  <li><strong>ประโยคเอาไปเขียน</strong>: "hardware memory protection แยกได้ระหว่าง process แต่ไม่แยกระหว่าง request ใน process เดียวกัน การป้องกัน use-after-free ภายใน process จึงเป็นหน้าที่ของ allocator และโปรแกรมเอง ไม่ใช่ MMU"</li>
-</ul>
-</div>
-
-<div class="qcard">
-<p class="qh">บท 10 · Virtual Memory: demand paging, copy-on-write, การจองที่ล้ม</p>
-<ul>
-  <li><strong>ที่เรียนมา</strong>: virtual memory ให้ process เห็นพื้นที่ใหญ่กว่าหน่วยความจำจริง page จะถูกโหลดเมื่อใช้จริง (demand paging); <code>fork()</code> ใช้ copy-on-write ให้พ่อลูกแชร์ page กันจนกว่าจะมีคนเขียน; memory-mapped file ใช้ <code>mmap()</code></li>
-  <li><strong>เจอตรงไหน</strong>:
-    <ul>
-      <li>มีเพดานหน่วยความจำ 2 ชั้นที่ต่างกัน: memory_limit ของ PHP (นับเอง ในระดับโปรแกรม) กับเพดานของ OS (RLIMIT นับ virtual address space, cgroup นับหน่วยความจำจริง) ชั้นไหนชน ผลก็ต่างกัน</li>
-      <li>RLIMIT ทำให้ system call คืน error → PHP เข้าเส้นทาง bailout (แย่) ส่วน cgroup เกินแล้วมักถูกฆ่าทั้ง process → ไม่มีใครใช้ข้อมูลเสียต่อ (พอได้)</li>
-      <li>Linux จองแบบ "สัญญาไว้ก่อน ให้จริงเมื่อใช้" (overcommit + demand paging) การขอแบบ virtual จึงไม่ค่อยล้ม ความล้มจริงไปโผล่ตอนใช้ page แทน</li>
-      <li>Apache prefork สร้าง worker ด้วย fork ที่ใช้ COW ทำให้สร้างเร็วและประหยัด แต่แต่ละ worker ก็มีสำเนาของตัวเองเมื่อเขียน state ค้างจึงอยู่เฉพาะ worker ตัวนั้น</li>
-    </ul>
-  </li>
-  <li><strong>ประโยคเอาไปเขียน</strong>: "การจำกัดหน่วยความจำต้องดูว่าเมื่อชนเพดานแล้วเกิดอะไร: ถ้าคืน error ให้โปรแกรมเดินต่อ (RLIMIT) จะไปเข้าเส้นทาง error ที่มีบั๊ก แต่ถ้าจบ process (cgroup/OOM killer, hard limit) state เสียจะหายไปพร้อม process"</li>
-</ul>
-</div>
-
-<div class="qcard">
-<p class="qh">บท 16 · Security: ภัยคุกคาม, code injection, การป้องกัน</p>
-<ul>
-  <li><strong>ที่เรียนมา</strong>: การละเมิดความปลอดภัยแบ่งเป็น breach of confidentiality / integrity / availability, theft of service, denial of service; program threat แบบ code injection (โค้ดระบบไม่ได้ร้าย แต่มีบั๊กให้เพิ่ม/แก้โค้ดได้ เช่น buffer overflow); สไลด์บอกว่า "attack code can get a shell with the processes' owner's permissions"; ป้องกันด้วย NX bit, sandbox, defense in depth</li>
-  <li><strong>เจอตรงไหน</strong>:
-    <ul>
-      <li><strong>Confidentiality</strong>: อ่าน config.php (รหัส DB, API key), อ่าน session ของผู้ใช้อื่น, 619 ทำให้หน่วยความจำรั่ว</li>
-      <li><strong>Integrity</strong>: แก้ไฟล์เว็บ, วาง webshell, แก้ข้อมูลใน DB ด้วยสิทธิ์ของแอป</li>
-      <li><strong>Availability</strong>: worker crash ได้ และการทำให้หน่วยความจำหมดเองก็เป็น DoS</li>
-      <li><strong>Theft of service</strong>: ใช้เครื่องที่ยึดได้ไปขุดเหรียญหรือโจมตีต่อ (เป็นสถานการณ์ทั่วไปหลังได้ shell ไม่ใช่ข้อมูลยืนยันของเหตุการณ์นี้)</li>
-      <li>เป็น code injection ผ่าน memory corruption แบบเดียวกับ buffer overflow ในสไลด์ ต่างกันที่ต้นเหตุคือ OOM/UAF</li>
-    </ul>
-  </li>
-  <li><strong>ประโยคเอาไปเขียน</strong>: "PHP2Shell เป็น program threat ประเภท code injection ที่จุดชนวนด้วย resource exhaustion ผลคือละเมิดทั้ง confidentiality, integrity และ availability โดยผู้โจมตีได้ shell ด้วยสิทธิ์ของเจ้าของ process ตามที่สไลด์บท 16 อธิบาย"</li>
-</ul>
-</div>
-
-<div class="qcard">
-<p class="qh">บท 17 · Protection: least privilege, domain, access matrix, setuid, sandbox</p>
-<ul>
-  <li><strong>ที่เรียนมา</strong>: principle of least privilege และ need-to-know; process ทำงานใน protection domain (ใน UNIX คือ UID) ที่กำหนดว่าเข้าถึง object ไหนได้แค่ไหน (แถวหนึ่งของ access matrix); setuid ทำให้รันด้วยสิทธิ์เจ้าของไฟล์; protection ring แยก kernel กับ user; compartmentalization, system-call filtering (seccomp) และ sandboxing</li>
-  <li><strong>เจอตรงไหน</strong>:
-    <ul>
-      <li>shell ที่ได้อยู่ใน domain ของ www-data = ทำได้ทุกอย่างที่แถว www-data ใน access matrix อนุญาต ไม่มากกว่านั้น</li>
-      <li>ถ้ารันเว็บเป็น root (ผิดหลัก least privilege) = เสียทั้งเครื่อง ถ้าเป็น www-data ผู้โจมตีต้องหา privilege escalation เพิ่ม เช่นไฟล์ setuid ที่มีบั๊ก หรือช่องโหว่ kernel (ข้าม ring)</li>
-      <li>เสริมได้ด้วย compartmentalization (แยก pool/UID ต่อเว็บ), seccomp ห้าม worker เรียก <code>execve</code> (เปิด shell ไม่ได้ แต่แอปที่ต้องเรียกคำสั่งภายนอกจะใช้ไม่ได้), sandbox/container</li>
-    </ul>
-  </li>
-  <li><strong>ประโยคเอาไปเขียน</strong>: "least privilege ไม่ได้ป้องกันการถูกเจาะ แต่จำกัดสิ่งที่ผู้โจมตีทำได้หลังเจาะให้อยู่ใน protection domain ของ worker การแยก domain ต่อแอปและการกรอง system call ช่วยลดผลกระทบเพิ่มอีกชั้น ตามหลัก defense in depth"</li>
-</ul>
-</div>
-
-<div class="box recap">
-  <p class="box-t"><span class="ico">🧩</span> เส้นเรื่องเดียวที่ร้อยทุกบท</p>
-  <p>request ที่ใครก็ส่งได้ (บท 16) → ทำให้หน่วยความจำของ PHP หมด หรือ error ตรงจังหวะ (บท 9–10) → งานถูกตัดกลาง critical section (บท 6) → state เสียค้างใน worker ที่ถูกใช้ซ้ำ (บท 3–4) → MMU ไม่เห็นปัญหาเพราะอยู่ใน process เดียวกัน (บท 9) → ถูกต่อยอดเป็น code injection แล้ว fork/exec ได้ shell (บท 3, 16) → สิทธิ์ที่ได้ขึ้นกับ protection domain ของ worker (บท 17) → แก้ด้วย patch + restart, ใช้ process termination แทนการเก็บกวาด และ defense in depth (บท 3, 16, 17)</p>
-</div>
-
-<h3 id="s0-6">0.6 แก้ยังไง</h3>
-<ul>
-  <li><strong>ทางแก้จริง</strong>: อัปเดตเป็น PHP 8.5.12 / 8.4.27 / 8.3.36 / 8.2.35 (ออก 21 ต.ค. 2026) แล้ว<strong>restart worker ทุกตัว</strong> (worker เก่ายังมี state เสียค้างในหน่วยความจำ)</li>
-  <li><strong>แพตช์แก้หลักการ</strong>: เลิก "กระโดดออกทันที" เปลี่ยนเป็น (1) รอไปหยุดที่จุดที่ข้อมูลเรียบร้อยแล้ว (soft limit) หรือ (2) ถ้าเกินมากจริงๆ ก็ฆ่า process ทิ้งไปเลย (hard limit → <code>_exit()</code>) ทั้งสองทางทำให้ไม่มีใครได้ใช้ข้อมูลที่เสีย</li>
-  <li><strong>ระหว่างรอ patch</strong> (ลดความเสี่ยงได้บางส่วน ไม่ใช่ทางแก้): <code>memory_limit=-1</code>, <code>session.upload_progress.enabled=0</code>, ย้ายจาก mod_php ไป FPM, รันด้วยสิทธิ์ต่ำ, เฝ้าดู process <code>sh</code> ที่เป็นลูกของ web worker</li>
-</ul>
-
-<h3 id="s0-7">0.7 โครงเขียนตอบ (5 ย่อหน้า)</h3>
-<ol>
-  <li><strong>คืออะไร</strong>: RCE ไม่ต้องยืนยันตัวตนใน PHP, 2 CVE, ต้นเหตุเดียวกัน (งานจบผิดปกติแล้วเก็บกวาดไม่ครบ)</li>
-  <li><strong>กลไกด้าน process</strong>: worker ถูกใช้ซ้ำ ทำไม mod_php เสี่ยงกว่า FPM (บท 3–4)</li>
-  <li><strong>กลไกด้านหน่วยความจำ</strong>: OOM + longjmp ทิ้งข้อมูลครึ่งทาง (618), dangling pointer → use-after-free ข้าม request (619), ทำไม MMU ช่วยไม่ได้ (บท 6, 9–10)</li>
-  <li><strong>ผลด้าน security</strong>: memory corruption → รันโค้ด → shell ด้วยสิทธิ์ www-data, least privilege จำกัดความเสียหาย (บท 16–17)</li>
-  <li><strong>ป้องกัน/แก้</strong>: patch + restart, หลักการของแพตช์, ทางแก้ชั่วคราวและสิ่งที่ต้องแลก, defense in depth</li>
-</ol>
-<p>โจทย์จริงจะ "มีข้อมูลให้" ให้หยิบข้อมูลในโจทย์มาใส่ในแต่ละย่อหน้า แล้ว<strong>อธิบายด้วยศัพท์ OS</strong> ถ้าอยากได้รายละเอียดหรือประโยคที่ละเอียดขึ้น ดูส่วน <a href="#s3">3</a> (บั๊ก 1), <a href="#s4">4</a> (บั๊ก 2), <a href="#s6">6</a> (security) และ<a href="#s9">ส่วน 9 ประโยคสำคัญ</a></p>
-
-<hr>
-
-<!-- ============================================================ -->
-<h2 id="s1"><span class="num">1.</span> PHP2Shell คืออะไร</h2>
-
-<h3 id="s1-1">1.1 สองช่องโหว่ในตารางเดียว</h3>
-<div class="tablewrap"><table>
-<thead><tr><th class="l">หัวข้อ</th><th class="l">CVE-2026-109618</th><th class="l">CVE-2026-109619</th></tr></thead>
-<tbody>
-<tr><td class="l">ชื่อใน advisory</td><td class="l">RCE via OOM corruption (GHSA-w8hw-w9fx-j79w)</td><td class="l">RCE via stale global state (GHSA-6wmf-4rv5-p3rp)</td></tr>
-<tr><td class="l">ใจความ (คำอธิบายทางการ)</td><td class="l">การจัดการ out-of-memory อาจขัดจังหวะ PHP ระหว่างที่ข้อมูลภายในของ request ยัง initialize ไม่ครบ แล้ว request cleanup ถือข้อมูลที่ invalid นั้นเป็นของ valid</td><td class="l">state ภายในที่เป็นของ request อยู่รอดต่อหลังหน่วยความจำที่รองรับมันถูก free แล้ว request ถัดไปบน worker เดียวกันอาจใช้ state ที่ค้างอยู่นั้นก่อนการ initialize ปกติจะ reset</td></tr>
-<tr><td class="l">ระดับความรุนแรง (PHP เป็น CNA)</td><td class="l" colspan="2">CVSS v4.0 = 9.2 Critical ทั้งคู่ · vector <code>AV:N/AC:H/AT:P/PR:N/UI:N</code> = โจมตีผ่านเครือข่าย, ไม่ต้องมีสิทธิ์, ไม่ต้องให้ผู้ใช้ทำอะไร แต่ความซับซ้อนสูง (AC:H) และต้องมีเงื่อนไขบางอย่าง (AT:P)</td></tr>
-<tr><td class="l">CWE ที่ advisory ระบุ</td><td class="l" colspan="2">CWE-416 Use After Free, CWE-755 จัดการเงื่อนไขพิเศษไม่ถูก, CWE-824 ใช้ pointer ที่ยังไม่ initialize, CWE-1325 การจองหน่วยความจำต่อเนื่องที่ควบคุมไม่ดี, CWE-1419 initialize resource ไม่ถูก</td></tr>
-<tr><td class="l">ผลกระทบ</td><td class="l" colspan="2">รันโค้ดได้ในฐานะบัญชีของ web worker (และ …619 ยังรวม memory disclosure) — Rapid7 สรุปตรงกัน <a class="cite" href="#r11">[11]</a></td></tr>
-</tbody></table></div>
-<p><span class="tag v">ยืนยัน: advisory</span> ทุกแถวมาจาก <a class="cite" href="#r1">[1]</a><a class="cite" href="#r2">[2]</a><a class="cite" href="#r3">[3]</a> และ NVD <a class="cite" href="#r4">[4]</a></p>
-
-<h3 id="s1-2">1.2 เวอร์ชันที่แก้ และใครโดน</h3>
-<ul>
-  <li><strong>แก้ใน PHP 8.5.12, 8.4.27, 8.3.36, 8.2.35</strong> ออก 21 ต.ค. 2026 เวลา 14:00 UTC; เวอร์ชันก่อนหน้านั้นในแต่ละสาย = ได้รับผลกระทบ <span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r1">[1]</a><a class="cite" href="#r2">[2]</a></li>
-  <li><strong>PHP 8.1 ลงไป</strong> ไม่ได้รับอัปเดตจากโครงการ PHP แล้ว แต่ทีม PHP ทำ minimal source backport ให้ 7.4, 8.0, 8.1 สำหรับคนที่ build เอง; distro และ LTS vendor ได้แพตช์ล่วงหน้า <span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r1">[1]</a></li>
-  <li><strong>SAPI ที่ได้รับผลกระทบ</strong>: ทุกการติดตั้ง PHP ที่ให้บริการเว็บ — PHP-FPM, Apache + mod_php, php-cgi, FrankenPHP, LiteSpeed — โดย PHP <strong>ถือว่า mod_php เสี่ยงที่สุด</strong> เพราะมี exploit ที่สาธิตแล้วว่า request ที่ไม่ต้องยืนยันตัวตนจุดการโจมตีได้<em>ก่อนโค้ดของแอปพลิเคชันจะได้รันเสียอีก</em> <span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r1">[1]</a></li>
-  <li>ผู้รายงาน (ตาม credits ใน GHSA): นักวิจัยจากหลายกลุ่ม ข่าวระบุว่าเป็น Calif, OpenAI และ Wiz <span class="tag v">credits ใน advisory</span> <a class="cite" href="#r2">[2]</a> <span class="tag s">ชื่อองค์กรจากข่าว</span> <a class="cite" href="#r9">[9]</a></li>
-</ul>
-
-<h3 id="s1-3">1.3 ไทม์ไลน์</h3>
-<div class="tablewrap"><table>
-<thead><tr><th class="l">วันที่ (2026)</th><th class="l">เหตุการณ์</th><th class="l">ระดับข้อมูล</th></tr></thead>
-<tbody>
-<tr><td class="l">11 ส.ค. – 18 ก.ย.</td><td class="l">ช่องโหว่ถูกรายงานเข้าทีม PHP เป็นระยะโดยหลายกลุ่ม (รวมทั้ง vector โจมตีเพิ่มเติม)</td><td class="l"><span class="tag s">รายงาน security</span> <a class="cite" href="#r6">[6]</a></td></tr>
-<tr><td class="l">17 ต.ค.</td><td class="l">Amazon รายงานความพยายามโจมตีครั้งแรกที่เห็น (ก่อนแพตช์ 4 วัน) — ไม่ชัดว่าจะสำเร็จหรือไม่</td><td class="l"><span class="tag s">รายงาน security</span> <a class="cite" href="#r5">[5]</a><a class="cite" href="#r6">[6]</a></td></tr>
-<tr><td class="l">20 ต.ค.</td><td class="l">เลข CVE หลุดออกมาก่อน (พร้อมคะแนน 10.0 ที่ไม่ถูกต้อง) มีโพสต์บน Hacker News; PHP ประกาศล่วงหน้าว่าจะออก security release วันที่ 21 ต.ค. 14:00 UTC (เลื่อนเร็วขึ้นจากแผนเดิม)</td><td class="l">ประกาศล่วงหน้า <span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r1">[1]</a> · การหลุด <span class="tag s">รายงาน security</span> <a class="cite" href="#r6">[6]</a><a class="cite" href="#r7">[7]</a><a class="cite" href="#r8">[8]</a></td></tr>
-<tr><td class="l">21 ต.ค. 14:00 UTC</td><td class="l">PHP ออก 8.5.12 / 8.4.27 / 8.3.36 / 8.2.35 + GHSA สองฉบับ "update now"</td><td class="l"><span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r1">[1]</a></td></tr>
-<tr><td class="l">22–23 ต.ค.</td><td class="l">PoC สาธารณะเกิดขึ้นจำนวนมาก (ส่วนใหญ่ใช้ไม่ได้/บางอันเป็นของปลอม), มีรายงาน PoC ที่ bypass ASLR ได้ใน config เฉพาะ</td><td class="l"><span class="tag s">รายงาน security</span> <a class="cite" href="#r7">[7]</a><a class="cite" href="#r6">[6]</a></td></tr>
-<tr><td class="l">23 ต.ค.</td><td class="l">PHP ออก informational advisory เพิ่ม: แนะนำ <code>session.upload_progress.enabled=0</code> จนกว่าจะถึงรอบ release ปกติ เพื่อปิด vector ที่ "ไม่น่าเกิด" ซึ่งจะได้ CVE ใหม่ (CVE-2026-115560) — เกิดได้เฉพาะแอปที่สลับ <code>session.serialize_handler</code> ขณะรัน</td><td class="l"><span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r1">[1]</a></td></tr>
-</tbody></table></div>
-
-<div class="box warn">
-  <p class="box-t"><span class="ico">⚖️</span> จุดที่แหล่งข้อมูลยังขัดกัน — ถ้าข้อสอบถาม ให้เขียนทั้งสองฝั่ง</p>
-  <ul>
-    <li><strong>มีการโจมตีจริงแล้วหรือยัง?</strong> ฝั่งที่บอกว่า "มี": Amazon เห็นความพยายามตั้งแต่ 17 ต.ค., Cloudflare บอกว่าเห็น "early attacks", Cisco Talos/Wordfence เห็นการสแกนและการพยายามรันคำสั่ง <a class="cite" href="#r5">[5]</a><a class="cite" href="#r9">[9]</a> · ฝั่งที่ระวังกว่า: CISA (ณ 21 ต.ค.) ยังไม่เห็นการโจมตี, Bitdefender ไม่เห็นใน telemetry ตัวเอง, Wordfence ไม่พบการ compromise ที่ยืนยันได้, VulnCheck เห็นความพยายามปลูก webshell ที่<em>ล้มเหลว</em>, ยังไม่อยู่ใน CISA KEV ณ เวลาที่เขียน <a class="cite" href="#r5">[5]</a><a class="cite" href="#r6">[6]</a><a class="cite" href="#r7">[7]</a><a class="cite" href="#r8">[8]</a> → สรุปที่ปลอดภัย: <em>"มีความพยายามโจมตีและสแกนในวงกว้าง แต่ ณ 23–24 ต.ค. ยังไม่มีรายงานการเจาะสำเร็จที่ยืนยันต่อสาธารณะ"</em> — และอย่าลืมว่า request ที่เป็นอันตราย ≠ การเจาะสำเร็จ <a class="cite" href="#r5">[5]</a></li>
-    <li><strong>embargo หลุดแค่ไหน?</strong> รายงานหลายแหล่งบอกว่าเลข CVE หลุด, มีโพสต์ใน Hacker News, Calif เผลอเผยแพร่วิดีโอ PoC และ Chainguard ปล่อย image ที่แก้แล้วก่อนเวลา; แต่ Bitdefender อ้างว่า PHP ยืนยันว่า <em>ไม่มีรายละเอียดทางเทคนิครั่ว</em> (เพียงแต่วิดีโอช่วยให้คนสร้าง PoC ได้เร็วขึ้น) <a class="cite" href="#r6">[6]</a><a class="cite" href="#r7">[7]</a><a class="cite" href="#r8">[8]</a></li>
-    <li><strong>คะแนนความรุนแรง</strong>: PHP (CNA) ให้ CVSS v4.0 = 9.2; NVD ประเมิน …618 ด้วย CVSS v3.1 = 9.8 (ให้ AC:L); Red Hat ให้ 8.1 (AC:H); ตัวเลข 10.0 ที่ลือกันตอน leak ไม่ใช่คะแนนทางการ — ที่ต่างกันเพราะคนละเวอร์ชันของ CVSS และตีความ attack complexity ต่างกัน <a class="cite" href="#r4">[4]</a><a class="cite" href="#r5">[5]</a><a class="cite" href="#r6">[6]</a></li>
-    <li><strong>เวอร์ชันที่โดน</strong>: advisory ระบุแค่ "ก่อน 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12" (และทำ backport ให้ 7.4–8.1); ข้ออ้างว่าโดนย้อนถึง PHP 5.4 มาจาก Wiz/บริษัทอื่น ไม่ใช่ PHP <a class="cite" href="#r2">[2]</a><a class="cite" href="#r6">[6]</a><a class="cite" href="#r8">[8]</a></li>
-    <li><strong>ASLR ช่วยไหม?</strong> VulnCheck ช่วงแรกบอกว่า PoC สาธารณะยังไม่มีอันไหน bypass ASLR บน x86-64 ได้ ต่อมา (22 ต.ค.) มีรายงานทั้ง exploit ของ VulnCheck เองและ PoC สาธารณะหนึ่งตัวที่ chain memory leak มา bypass ASLR ได้ใน config เฉพาะ → ASLR <em>เพิ่มความยาก ไม่ได้ปิดช่อง</em> <a class="cite" href="#r7">[7]</a><a class="cite" href="#r5">[5]</a></li>
-  </ul>
-</div>
-
-<hr>
-
-<!-- ============================================================ -->
-<h2 id="s2"><span class="num">2.</span> พื้นฐานที่ต้องเข้าใจก่อน</h2>
-
-<h3 id="s2-1">2.1 PHP รันอยู่ "ใน process ไหน" — mod_php เทียบ PHP-FPM</h3>
-<p>PHP ไม่ได้เป็นโปรแกรมที่ถูก <code>fork()</code>+<code>exec()</code> ใหม่ทุกครั้งที่มีคนเปิดเว็บ (ถ้าทำแบบนั้นจะช้ามาก — นี่คือเหตุผลเดียวกับที่บท 4 พูดถึง <a href="lesson-04.html#s5-2">thread pool</a>: สร้างไว้ก่อนแล้วใช้ซ้ำ) แต่จะถูกโหลดค้างไว้ใน <strong>worker process</strong> ที่รับ request ทีละตัวไปเรื่อยๆ มีสองแบบหลัก:</p>
-
-<figure class="svgbox">
-<svg viewBox="0 0 720 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="f1t f1d">
-  <title id="f1t">เปรียบเทียบ process model ของ Apache mod_php กับ PHP-FPM</title>
-  <desc id="f1d">ซ้าย: Apache parent (root) fork child หลายตัว แต่ละ child มี Apache และ PHP interpreter อยู่ใน address space เดียวกัน request เข้ามาที่ child ตรงๆ ขวา: nginx หรือ Apache ส่ง request ผ่าน FastCGI ไปให้ php-fpm master ซึ่งมี child pool แยก process ออกจากเว็บเซิร์ฟเวอร์</desc>
-  <g font-family="inherit" font-size="12" fill="currentColor">
-    <text x="175" y="20" text-anchor="middle" font-weight="700" font-size="14" fill="var(--accent)">Apache + mod_php (prefork)</text>
-    <text x="535" y="20" text-anchor="middle" font-weight="700" font-size="14" fill="var(--accent)">nginx/Apache + PHP-FPM</text>
-    <line x1="360" y1="8" x2="360" y2="320" stroke="var(--line)" stroke-width="2"/>
-    <!-- left -->
-    <rect x="95" y="36" width="160" height="40" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".6"/>
-    <text x="175" y="54" text-anchor="middle" font-weight="700">httpd parent</text>
-    <text x="175" y="69" text-anchor="middle" font-size="11" fill="var(--fg-soft)">มักรันเป็น root (bind port 80)</text>
-    <g stroke="currentColor" stroke-opacity=".5" fill="none">
-      <path d="M140 76 L65 110"/><path d="M175 76 L175 110"/><path d="M210 76 L285 110"/>
-    </g>
-    <text x="250" y="96" font-size="11" fill="var(--fg-soft)">fork()</text>
-    <g>
-      <rect x="15" y="110" width="100" height="120" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-      <text x="65" y="128" text-anchor="middle" font-weight="700">child 1</text>
-      <text x="65" y="142" text-anchor="middle" font-size="10" fill="var(--fg-soft)">user www-data</text>
-      <rect x="25" y="150" width="80" height="28" rx="5" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
-      <text x="65" y="168" text-anchor="middle" font-size="11">Apache code</text>
-      <rect x="25" y="186" width="80" height="34" rx="5" fill="var(--warn-bg)" stroke="var(--warn)"/>
-      <text x="65" y="201" text-anchor="middle" font-size="11" font-weight="700">PHP engine</text>
-      <text x="65" y="214" text-anchor="middle" font-size="10">+ globals ค้าง</text>
-    </g>
-    <g>
-      <rect x="125" y="110" width="100" height="120" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-      <text x="175" y="128" text-anchor="middle" font-weight="700">child 2</text>
-      <text x="175" y="142" text-anchor="middle" font-size="10" fill="var(--fg-soft)">user www-data</text>
-      <rect x="135" y="150" width="80" height="28" rx="5" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
-      <text x="175" y="168" text-anchor="middle" font-size="11">Apache code</text>
-      <rect x="135" y="186" width="80" height="34" rx="5" fill="var(--warn-bg)" stroke="var(--warn)"/>
-      <text x="175" y="201" text-anchor="middle" font-size="11" font-weight="700">PHP engine</text>
-      <text x="175" y="214" text-anchor="middle" font-size="10">+ globals ค้าง</text>
-    </g>
-    <g>
-      <rect x="235" y="110" width="100" height="120" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-      <text x="285" y="128" text-anchor="middle" font-weight="700">child N</text>
-      <text x="285" y="142" text-anchor="middle" font-size="10" fill="var(--fg-soft)">user www-data</text>
-      <rect x="245" y="150" width="80" height="28" rx="5" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
-      <text x="285" y="168" text-anchor="middle" font-size="11">Apache code</text>
-      <rect x="245" y="186" width="80" height="34" rx="5" fill="var(--warn-bg)" stroke="var(--warn)"/>
-      <text x="285" y="201" text-anchor="middle" font-size="11" font-weight="700">PHP engine</text>
-      <text x="285" y="214" text-anchor="middle" font-size="10">+ globals ค้าง</text>
-    </g>
-    <text x="175" y="252" text-anchor="middle" font-size="11">HTTP request ถูกส่งเข้า child ตรงๆ — PHP แกะ body</text>
-    <text x="175" y="267" text-anchor="middle" font-size="11">ใน address space เดียวกับเว็บเซิร์ฟเวอร์</text>
-    <text x="175" y="292" text-anchor="middle" font-size="11" font-weight="700" fill="var(--bad)">child หนึ่งตัวรับ request A, B, C… ต่อกัน</text>
-    <text x="175" y="307" text-anchor="middle" font-size="11" fill="var(--bad)">(อยู่จน MaxConnectionsPerChild)</text>
-    <!-- right -->
-    <rect x="385" y="36" width="140" height="44" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".6"/>
-    <text x="455" y="55" text-anchor="middle" font-weight="700">web server</text>
-    <text x="455" y="71" text-anchor="middle" font-size="10" fill="var(--fg-soft)">ไม่มี PHP อยู่ข้างใน</text>
-    <path d="M525 58 L585 58" stroke="var(--info)" stroke-width="2" fill="none"/>
-    <path d="M579 53 L587 58 L579 63" stroke="var(--info)" stroke-width="2" fill="none"/>
-    <text x="555" y="50" text-anchor="middle" font-size="10" fill="var(--info)">FastCGI</text>
-    <rect x="590" y="36" width="120" height="44" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".6"/>
-    <text x="650" y="55" text-anchor="middle" font-weight="700">php-fpm master</text>
-    <text x="650" y="71" text-anchor="middle" font-size="10" fill="var(--fg-soft)">คุม pool (pm.*)</text>
-    <g stroke="currentColor" stroke-opacity=".5" fill="none">
-      <path d="M620 80 L450 120"/><path d="M650 80 L560 120"/><path d="M680 80 L670 120"/>
-    </g>
-    <g>
-      <rect x="400" y="120" width="96" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-      <text x="448" y="140" text-anchor="middle" font-weight="700">fpm child</text>
-      <rect x="410" y="152" width="76" height="34" rx="5" fill="var(--warn-bg)" stroke="var(--warn)"/>
-      <text x="448" y="173" text-anchor="middle" font-size="11" font-weight="700">PHP engine</text>
-    </g>
-    <g>
-      <rect x="512" y="120" width="96" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-      <text x="560" y="140" text-anchor="middle" font-weight="700">fpm child</text>
-      <rect x="522" y="152" width="76" height="34" rx="5" fill="var(--warn-bg)" stroke="var(--warn)"/>
-      <text x="560" y="173" text-anchor="middle" font-size="11" font-weight="700">PHP engine</text>
-    </g>
-    <g>
-      <rect x="624" y="120" width="86" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
-      <text x="667" y="140" text-anchor="middle" font-weight="700">fpm child</text>
-      <rect x="632" y="152" width="70" height="34" rx="5" fill="var(--warn-bg)" stroke="var(--warn)"/>
-      <text x="667" y="173" text-anchor="middle" font-size="11" font-weight="700">PHP</text>
-    </g>
-    <text x="550" y="226" text-anchor="middle" font-size="11">PHP แยก process + แยก user ต่อ pool ได้</text>
-    <text x="550" y="244" text-anchor="middle" font-size="11">startup ล้มเหลว → FPM ฆ่า child ทิ้ง</text>
-    <text x="550" y="262" text-anchor="middle" font-size="11">(ตัด sequence หนึ่งของ …618/…619)</text>
-    <text x="550" y="292" text-anchor="middle" font-size="11" font-weight="700" fill="var(--warn)">แต่ child ก็ยังรับหลาย request ต่อกัน</text>
-    <text x="550" y="307" text-anchor="middle" font-size="11" fill="var(--warn)">(จนถึง pm.max_requests) → ยังเสี่ยงทางอื่น</text>
-  </g>
-</svg>
-<figcaption>ภาพ 1 — สองโมเดล: mod_php ฝัง PHP ไว้ใน process ของ Apache เอง; FPM แยก PHP ออกเป็น process pool ต่างหาก คุยกับเว็บเซิร์ฟเวอร์ผ่าน FastCGI ทั้งสองแบบ worker <em>อยู่ข้าม request</em> — ซึ่งเป็นเงื่อนไขของ …619</figcaption>
-</figure>
+<h2 id="s1"><span class="num">1.</span> เรื่องทั้งหมด เล่าแบบร้านอาหาร</h2>
+<p>web server มี <strong>worker process</strong> (เหมือนพนักงานครัว) ไม่กี่ตัวที่<strong>รับ request (ออเดอร์) ต่อกันทั้งวัน</strong> ไม่ได้สร้างใหม่ทุกครั้งเพราะเร็วกว่า แต่ละ request ใช้หน่วยความจำ heap (โต๊ะทำงาน) และ worker ยังมี <strong>global state</strong> (กระดานโน้ตข้างโต๊ะ) ที่อยู่ข้าม request</p>
 
 <div class="box extra">
-  <p class="box-t"><span class="ico">🧩</span> นอกคอร์ส: Apache prefork ทำงานยังไง</p>
-  <p><span class="tag x">นอกคอร์ส</span> เอกสาร Apache บรรยาย prefork MPM ว่าเป็นเว็บเซิร์ฟเวอร์ "non-threaded, pre-forking" — ใช้ <strong>child process แยกกัน</strong>รับ request (ไม่ใช่ thread) เหมาะกับไลบรารีที่ไม่ thread-safe และเตรียม child ว่างไว้ล่วงหน้าเพื่อไม่ต้องรอ fork ตอนมี request; parent มักเริ่มเป็น <code>root</code> เพื่อ bind port 80 ส่วน child ถูกลดสิทธิ์เป็น user ที่ตั้งด้วย <code>User</code>/<code>Group</code> (เช่น <code>www-data</code>); child ถูก recycle ตาม <code>MaxConnectionsPerChild</code> <a class="cite" href="#r13">[13]</a> · advisory ระบุว่า exploit ของ …618 ถูกยืนยันบน mod_php แบบ <strong>prefork ที่มีหลาย worker</strong> <a class="cite" href="#r2">[2]</a></p>
-  <p><span class="tag a">วิเคราะห์ OS</span> โยงบท 3–4: prefork = "process pool" ส่วน worker/event MPM = process ที่มีหลาย thread (บท 4 <a href="lesson-04.html#s1-3">สถาปัตยกรรมเซิร์ฟเวอร์แบบหลายเธรด</a>) · process isolation ของ prefork ปกป้อง<em>ระหว่าง child ด้วยกัน</em> (แต่ละ child มี address space ของตัวเอง บท 9 <a href="lesson-09.html#s3-5">memory protection</a>) แต่ <strong>ไม่ได้ปกป้องระหว่าง request ที่วิ่งผ่าน child ตัวเดียวกันตามลำดับเวลา</strong> — และนั่นคือช่องที่ …619 ใช้</p>
+  <p class="box-t"><span class="ico">1️⃣</span> CVE-2026-109618 · หน่วยความจำเต็มกลางทาง</p>
+  <p>จานยังจัดไม่เสร็จ โต๊ะก็เต็ม (<strong>เกิน memory_limit = OOM</strong>) PHP สั่งออกทันทีด้วย <code>longjmp()</code> ข้ามขั้นตอนที่เหลือทั้งหมด ข้อมูลจึงค้างอยู่ครึ่งทาง จากนั้นขั้นเก็บกวาด (request shutdown) <strong>เชื่อว่าข้อมูลนั้นสมบูรณ์</strong>แล้วใช้มัน ผู้โจมตีจุดชนวนได้เองด้วยการส่ง upload ที่ทำให้ PHP ใช้หน่วยความจำมากกว่าข้อมูลที่ส่งมาหลายเท่า</p>
 </div>
-
-<h3 id="s2-2">2.2 วงจรชีวิตของ request ใน PHP</h3>
-<p><span class="tag x">นอกคอร์ส</span> ภายใน PHP แบ่งงานเป็น "ระดับ module" (ครั้งเดียวต่อ process: startup ตอน worker เกิด, shutdown ตอน worker ตาย) กับ "ระดับ request" (ทุก request: <strong>request startup</strong> → รันสคริปต์ → <strong>request shutdown</strong>) <a class="cite" href="#r12">[12]</a> สิ่งสำคัญต่อข้อสอบมีสามจุด:</p>
-<ol>
-  <li><strong>ตอน request startup PHP แกะ body ของ HTTP request เองอัตโนมัติ</strong> (เช่น <code>multipart/form-data</code> → สร้าง <code>$_POST</code>, <code>$_FILES</code>) — เกิด<em>ก่อน</em>โค้ดแอปตัวแรกจะรัน ดังนั้นแอปจะเขียนดีแค่ไหนก็ไม่ช่วย <span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r2">[2]</a></li>
-  <li><strong>session upload progress</strong> เขียนข้อมูลความคืบหน้าการอัปโหลดลง session "ก่อนสคริปต์ใดๆ จะถูกรัน" <a class="cite" href="#r15">[15]</a> และ advisory ระบุว่า<em>เปิดเป็นค่า default และไม่ต้องเรียก <code>session_start()</code></em> <a class="cite" href="#r3">[3]</a></li>
-  <li><strong>บน mod_php</strong> request shutdown ถูกเรียก<em>เสมอ แม้ request startup จะล้มเหลว</em>; <strong>บน FPM</strong> ถ้า startup ล้มเหลว child จะ exit ทิ้ง <span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r2">[2]</a></li>
-</ol>
-
-<h3 id="s2-3">2.3 หน่วยความจำต่อ request และ <code>memory_limit</code></h3>
 <div class="box extra">
-  <p class="box-t"><span class="ico">🧩</span> นอกคอร์ส: Zend Memory Manager (ZendMM)</p>
-  <ul>
-    <li>หน่วยความจำส่วนใหญ่ของ PHP เป็นแบบ <strong>request-bound</strong>: จองผ่าน <code>emalloc()</code>/<code>efree()</code> ของ ZendMM และถูกเคลียร์เมื่อ request จบ; ส่วน <strong>persistent</strong> (จองด้วย <code>malloc()</code> ปกติ) อยู่ข้าม request — ใช้น้อยและ ZendMM ไม่ติดตาม <a class="cite" href="#r12">[12]</a></li>
-    <li>heap ของ ZendMM สร้างจาก <strong>chunk ขนาด 2 MB</strong> แบ่งเป็น <strong>page 4 KB</strong> 512 หน้า; ของชิ้นใหญ่ ≥ 2 MB ขอจาก OS ตรงๆ ด้วย <code>mmap()</code>; ตอนจบ request heap <em>ไม่ได้คืน OS ทั้งหมด</em> แต่เก็บ chunk ไว้ใช้ซ้ำ <a class="cite" href="#r12">[12]</a> <span class="tag a">วิเคราะห์ OS</span> นี่คือแนวคิดเดียวกับ allocator ระดับ kernel ใน <a href="lesson-10.html#s7-3">บท 10 Slab Allocator</a> — จองก้อนใหญ่ไว้แล้วแบ่งย่อยเอง เร็วกว่าขอ OS ทุกครั้ง</li>
-    <li><code>memory_limit</code> (default 128M) คือเพดานที่ ZendMM นับเองว่าสคริปต์จองไปเท่าไร — <strong>ไม่ใช่ขีดจำกัดของ OS</strong>; ตั้ง <code>-1</code> = ไม่จำกัด <a class="cite" href="#r14">[14]</a></li>
-    <li>เมื่อจองเกินลิมิต ZendMM <strong>ไม่คืน NULL</strong> ให้ผู้เรียก แต่ "bail out" กระโดดไปยังจุด catch ทันที <a class="cite" href="#r12">[12]</a> — ซึ่ง advisory เรียกว่าการใช้ <code>longjmp()</code> <a class="cite" href="#r2">[2]</a> (ตัวเอกของ …618)</li>
-  </ul>
+  <p class="box-t"><span class="ico">2️⃣</span> CVE-2026-109619 · โน้ตเก่าที่ลืมลบ</p>
+  <p>request แรกจบแบบผิดปกติ (fatal error/OOM) หน่วยความจำของมันถูกคืน (<strong>free</strong>) แล้ว แต่ <strong>pointer ใน global ไม่ถูกล้าง</strong> (dangling pointer) request ถัดไปบน<strong>worker ตัวเดียวกัน</strong>ไปใช้ pointer นั้น ซึ่งตอนนี้อาจชี้ไปที่ข้อมูลของผู้โจมตี = <strong>use-after-free</strong></p>
 </div>
-<p><span class="tag a">วิเคราะห์ OS</span> จาก <a href="lesson-10.html#s1-3">บท 10 โครงสร้าง address space</a>: ทั้งหมดนี้อยู่ใน <strong>heap ของ worker process</strong> ซึ่งเป็น virtual memory ส่วนตัวของ process นั้น — OS ไม่รู้ว่าก้อนไหนเป็นของ "request A" หรือ "request B" สำหรับ OS มันเป็นแค่ page ของ process เดียว <strong>การแยกหน่วยความจำระหว่าง request เป็นหน้าที่ของ PHP เอง ไม่ใช่ของ MMU</strong> ประโยคนี้คือหัวใจของการวิเคราะห์ทั้งข้อ</p>
-
-<hr>
+<p><strong>ต้นเหตุร่วม</strong>: งานจบผิดปกติแล้วเก็บกวาดไม่ครบ และเพราะ process ถูกใช้ซ้ำ ของที่เหลือจึงมีผลต่อ</p>
+<p><strong>ทำไม mod_php เสี่ยงสุด</strong>: PHP อยู่ใน process ของ Apache เลย แกะ request ก่อนโค้ดเว็บจะรัน และถ้าเริ่ม request ไม่สำเร็จก็ยังเก็บกวาดแล้วใช้ process ต่อ ส่วน <strong>PHP-FPM</strong> จะฆ่า process ทิ้ง (OS คืนหน่วยความจำทั้งก้อน) จึงยากกว่า แต่ยังไม่ปลอดภัย 100%</p>
 
 <!-- ============================================================ -->
-<h2 id="s3"><span class="num">3.</span> กลไก CVE-2026-109618 — OOM ทำให้ข้อมูลครึ่งๆ กลางๆ</h2>
-
-<h3 id="s3-1">3.1 ปัญหาของ "กระโดดออกกลางคัน" (nonlocal jump)</h3>
-<p><span class="tag v">ยืนยัน: advisory</span> PHP ใช้ <code>longjmp()</code> เพื่อทิ้ง request ทันทีเมื่อเกิด out-of-memory — เมื่อมีหน่วยความจำของ request ที่<em>ถูกมองเห็นได้ก่อนจะ initialize เสร็จ</em> การออกกลางคันจะทิ้งมันไว้ในสภาพ invalid และ<strong>การจองที่ล้มเหลวไม่จำเป็นต้องเกี่ยวกับหน่วยความจำก้อนนั้นเลย</strong> จากนั้นขั้น request shutdown ก็ไปอ่าน/ตัดสินใจ (branch) ตามข้อมูล invalid นั้น ซึ่งนำไปสู่ RCE ได้ <a class="cite" href="#r2">[2]</a><a class="cite" href="#r4">[4]</a></p>
-
-<figure class="svgbox">
-<svg viewBox="0 0 720 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="f2t f2d">
-  <title id="f2t">ลำดับเหตุการณ์ของ CVE-2026-109618</title>
-  <desc id="f2d">ขั้นที่ 1 โครงสร้างข้อมูลเริ่มถูกสร้างและถูกผูกเข้ากับ state ของ request ขั้นที่ 2 ระหว่างที่ยังสร้างไม่เสร็จมีการจองหน่วยความจำที่เกิน memory_limit ขั้นที่ 3 longjmp กระโดดข้ามโค้ดที่เหลือไปที่ bailout ขั้นที่ 4 request shutdown เดินผ่านโครงสร้างที่ยังไม่สมบูรณ์เหมือนเป็นของปกติ</desc>
-  <g font-family="inherit" font-size="12" fill="currentColor">
-    <g text-anchor="middle">
-      <rect x="10" y="40" width="160" height="78" rx="8" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".6"/>
-      <text x="90" y="62" font-weight="700">① เริ่มสร้างข้อมูล</text>
-      <text x="90" y="80" font-size="11">ผูกเข้า state ของ request</text>
-      <text x="90" y="96" font-size="11">แล้ว (cleanup มองเห็น)</text>
-      <text x="90" y="110" font-size="11" fill="var(--fg-soft)">แต่ field ยังไม่ครบ</text>
-      <rect x="190" y="40" width="160" height="78" rx="8" fill="var(--bad-bg)" stroke="var(--bad)"/>
-      <text x="270" y="62" font-weight="700" fill="var(--bad)">② จองเพิ่ม → เกินลิมิต</text>
-      <text x="270" y="80" font-size="11">memory_limit / mmap ล้ม</text>
-      <text x="270" y="96" font-size="11">(การจองที่ล้มอาจเป็นของ</text>
-      <text x="270" y="110" font-size="11">ก้อนอื่นก็ได้)</text>
-      <rect x="370" y="40" width="160" height="78" rx="8" fill="var(--warn-bg)" stroke="var(--warn)"/>
-      <text x="450" y="62" font-weight="700" fill="var(--warn)">③ longjmp() / bailout</text>
-      <text x="450" y="80" font-size="11">กระโดดข้ามโค้ดที่เหลือ</text>
-      <text x="450" y="96" font-size="11">ไม่มีโอกาส "เขียนให้ครบ"</text>
-      <text x="450" y="110" font-size="11">หรือ "ถอนออกให้เรียบร้อย"</text>
-      <rect x="550" y="40" width="160" height="78" rx="8" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="2"/>
-      <text x="630" y="62" font-weight="700" fill="var(--bad)">④ request shutdown</text>
-      <text x="630" y="80" font-size="11">เดินผ่าน/free ข้อมูลนั้น</text>
-      <text x="630" y="96" font-size="11">เหมือนเป็นของ valid</text>
-      <text x="630" y="110" font-size="11" font-weight="700">→ memory corruption</text>
-    </g>
-    <g stroke="currentColor" stroke-width="1.6" fill="none">
-      <path d="M170 79 L188 79"/><path d="M182 74 L189 79 L182 84"/>
-      <path d="M350 79 L368 79"/><path d="M362 74 L369 79 L362 84"/>
-      <path d="M530 79 L548 79"/><path d="M542 74 L549 79 L542 84"/>
-    </g>
-    <path d="M450 128 C450 170, 630 170, 630 128" stroke="var(--warn)" stroke-dasharray="5 4" fill="none" stroke-width="1.6"/>
-    <text x="540" y="182" text-anchor="middle" font-size="11" fill="var(--warn)">บน mod_php: เรียก shutdown เสมอแม้ startup ล้ม</text>
-    <text x="540" y="198" text-anchor="middle" font-size="11" fill="var(--warn)">บน FPM: startup ล้ม → child exit (ตัดช่วงนี้ทิ้ง)</text>
-    <text x="180" y="182" text-anchor="middle" font-size="11" fill="var(--fg-soft)">ทั้งหมดเกิดตอน PHP แกะ request body</text>
-    <text x="180" y="198" text-anchor="middle" font-size="11" fill="var(--fg-soft)">ก่อนโค้ดแอปจะรัน (เส้นทางที่ยืนยันบน mod_php)</text>
-  </g>
-</svg>
-<figcaption>ภาพ 2 — แก่นของ …618: ปัญหาไม่ใช่ "memory หมด" แต่คือ "ทางออกฉุกเฉินข้ามขั้นตอนที่ทำให้ข้อมูลกลับมาอยู่ในสภาพที่สอดคล้องกัน" (ภาพเชิงแนวคิดตามคำบรรยายของ advisory <a class="cite" href="#r2">[2]</a>)</figcaption>
-</figure>
-
-<div class="box extra">
-  <p class="box-t"><span class="ico">🧩</span> ตัวอย่างที่ช่วยให้เห็นภาพ <span class="tag s">รายงาน security</span></p>
-  <p>Hack The Box อ้างตัวอย่างของ Calif: hash table ที่<em>เพิ่มตัวนับจำนวน entry ก่อน</em>แล้วค่อยจองหน่วยความจำให้ key — ถ้าการจอง key ล้ม (OOM) ตัวนับบอกว่ามี entry อยู่แล้ว แต่ entry นั้นยังไม่สมบูรณ์ ขั้น cleanup จึงไปจัดการ entry ที่ยังสร้างไม่เสร็จ <a class="cite" href="#r10">[10]</a> <span class="tag a">วิเคราะห์ OS</span> เทียบกับบท 6: นี่คือปัญหา <strong>"atomicity ของการอัปเดตหลายขั้น"</strong> แบบเดียวกับ <a href="lesson-06.html#s1-1">race condition ของ counter</a> — ต่างกันตรงที่ตัวที่ "แทรกกลาง" ไม่ใช่ thread อื่น แต่เป็นการกระโดดออกของ control flow เอง (เทียบได้กับ signal/exception ที่มาขัดจังหวะ critical section) วิธีคิดแก้ก็เหมือนกัน: ทำให้ข้อมูลถูก "เผยแพร่" (publish) ให้คนอื่นเห็นก็ต่อเมื่อสร้างเสร็จแล้วเท่านั้น</p>
-</div>
-
-<h3 id="s3-2">3.2 ผู้โจมตีทำให้ OOM ได้อย่างไร (ระดับแนวคิด)</h3>
-<p><span class="tag v">ยืนยัน: advisory</span> advisory ระบุ vector ระดับแนวคิดไว้ <a class="cite" href="#r2">[2]</a>:</p>
-<ul>
-  <li><strong>การขยายตัวของหน่วยความจำ (amplification)</strong>: ส่วนหัวของแต่ละ part ใน multipart มีได้ไม่จำกัด และ<em>ขนาดที่ใช้ในหน่วยความจำของ PHP ใหญ่กว่าขนาดที่ส่งมาทางสายมาก</em> → request ที่ผ่านเกณฑ์ <code>post_max_size</code> ก็ยังดัน memory ให้เกิน <code>memory_limit</code> ได้</li>
-  <li>multipart ที่ไม่มี content length ที่ใช้ได้ อาจผ่านการเช็ก <code>post_max_size</code> ตอนแรกแล้วส่งข้อมูลต่อไปเรื่อยๆ</li>
-  <li>ช่องไฟล์ที่ว่างเปล่าไม่ถูกนับใน <code>max_file_uploads</code> แต่ยังสร้าง metadata array และชื่อ field แบบซ้อนกัน (nested) ทำให้งานทวีคูณ</li>
-  <li>input เฉพาะของแอปที่ทำให้จองหน่วยความจำมากก็เป็นอีกทาง (ทางนี้ใช้ได้กับ FPM ด้วย)</li>
-</ul>
-<p><span class="tag a">วิเคราะห์ OS</span> ประเด็นนี้คือ <strong>resource exhaustion ที่ผู้โจมตีควบคุมได้</strong> — ในบท 16 การทำให้ทรัพยากรหมดถูกจัดเป็น Denial of Service <a href="#s6-1">(ดู 6.1)</a> แต่ PHP2Shell น่ากลัวกว่า DoS ทั่วไป เพราะการ "ทำให้หมด" ถูกใช้เป็น<em>สวิตช์</em>เพื่อพาโปรแกรมไปยัง code path ผิดพลาดที่มีบั๊ก (error path มักถูกทดสอบน้อยที่สุด)</p>
-
-<h3 id="s3-3">3.3 ทำไม mod_php หนักสุด แต่ FPM ก็ยังไม่ปลอดภัย</h3>
+<h2 id="s2"><span class="num">2.</span> ศัพท์ที่ต้องรู้</h2>
 <div class="tablewrap"><table>
-<thead><tr><th class="l">SAPI</th><th class="l">พฤติกรรมเมื่อ request startup ล้ม</th><th class="l">สถานะ exploit …618 (ตาม advisory)</th></tr></thead>
+<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th></tr></thead>
 <tbody>
-<tr><td class="l">Apache mod_php</td><td class="l">เรียก request shutdown <strong>เสมอ</strong> แม้ startup ล้ม → การแกะ body ตอน startup ชนลิมิต แล้ว shutdown ประมวลผล state เสีย <em>ก่อนโค้ดแอปจะรัน</em></td><td class="l">ยืนยัน RCE ผ่าน HTTP ด้วย input/memory limit ค่า default บน prefork หลาย worker</td></tr>
-<tr><td class="l">PHP-FPM</td><td class="l">startup ล้ม → <strong>ฆ่า child ทิ้ง</strong> state เสียจึงไม่ถูกใช้ แต่ถ้า OOM เกิด<em>หลัง</em> startup สำเร็จ ในจุดที่จัดการ early exit ไม่ดี ก็ยังไปถึง shutdown ได้</td><td class="l">วิเคราะห์จาก source ว่าเสี่ยง แต่ยังไม่มี exploit FPM ที่สมบูรณ์</td></tr>
-<tr><td class="l">FrankenPHP</td><td class="l">เรียก shutdown แบบไม่มีเงื่อนไขเหมือน mod_php (จาก source)</td><td class="l">น่าจะเสี่ยงแบบไม่ขึ้นกับแอป</td></tr>
-<tr><td class="l">LSAPI (LiteSpeed)</td><td class="l">ออกแบบตาม FPM</td><td class="l">exploit เฉพาะแอปน่าจะเป็นไปได้ ยังไม่ validate</td></tr>
+<tr><td>RCE</td><td>Remote Code Execution: คนภายนอกสั่งเครื่องเรารันโค้ดผ่านเน็ตได้ (ที่นี่ไม่ต้อง login ด้วย)</td></tr>
+<tr><td>Shell / webshell</td><td>โปรแกรมรับคำสั่ง (<code>/bin/sh</code>) / ไฟล์ PHP ที่ผู้โจมตีวางไว้สั่งงานภายหลัง</td></tr>
+<tr><td>Worker process</td><td>process ที่รับ request และถูกใช้ซ้ำกับหลาย request</td></tr>
+<tr><td>mod_php / PHP-FPM</td><td>PHP ฝังใน Apache (เสี่ยงสุด) / PHP แยก process และฆ่า process ที่เริ่มงานไม่สำเร็จ</td></tr>
+<tr><td>Heap, allocate/free</td><td>พื้นที่หน่วยความจำที่ขอ/คืนระหว่างรัน ที่คืนแล้วจะถูกให้คนถัดไปใช้</td></tr>
+<tr><td>memory_limit / OOM</td><td>เพดานหน่วยความจำต่อ request ที่ PHP ตั้งเอง / เกินเพดาน (Out Of Memory)</td></tr>
+<tr><td><code>longjmp()</code></td><td>คำสั่ง C ที่กระโดดออกทันที ข้ามโค้ดที่เหลือ (ทางออกฉุกเฉิน)</td></tr>
+<tr><td>Global state</td><td>ตัวแปรที่อยู่ตลอดอายุ process จึงอยู่ข้าม request</td></tr>
+<tr><td>Dangling pointer / UAF</td><td>pointer ที่ยังชี้ไปที่หน่วยความจำที่ free แล้ว / การใช้มัน (use-after-free)</td></tr>
+<tr><td>Memory corruption</td><td>หน่วยความจำมีค่าผิด แต่โปรแกรมยังเชื่อและใช้ต่อ</td></tr>
+<tr><td>Code injection</td><td>(ch16) โค้ดระบบไม่ได้ร้าย แต่มีบั๊กให้ผู้โจมตีเพิ่ม/แก้โค้ดที่จะรันได้</td></tr>
+<tr><td>UID / www-data / root</td><td>เลขผู้ใช้ใน OS / ผู้ใช้สิทธิ์ต่ำของเว็บ / ผู้ดูแลที่ทำได้ทุกอย่าง</td></tr>
+<tr><td>ASLR / NX</td><td>สุ่มตำแหน่งในหน่วยความจำ / บิตใน page table ห้ามรันโค้ดในพื้นที่ข้อมูล ทั้งคู่ทำให้ยากขึ้นแต่ไม่ปิดช่อง</td></tr>
+<tr><td>RLIMIT vs cgroup</td><td>เพดานของ OS: RLIMIT คืน error ให้โปรแกรมเดินต่อ (ปลุกบั๊ก ห้ามใช้) / cgroup เกินแล้วฆ่า process (พอได้)</td></tr>
+<tr><td>Least privilege</td><td>(ch16–17) ให้สิทธิ์เท่าที่จำเป็น จำกัดความเสียหายหลังถูกเจาะ</td></tr>
+<tr><td>Defense in depth</td><td>(ch16–17) ป้องกันหลายชั้น ชั้นหนึ่งพังยังมีชั้นอื่น</td></tr>
 </tbody></table></div>
-<p><span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r2">[2]</a> · <span class="tag a">วิเคราะห์ OS</span> ความต่างนี้คือ <strong>นโยบายการจัดการ error ระดับ process</strong>: FPM เลือก "ถ้าสงสัยว่า state เสีย → ทิ้งทั้ง process แล้วเริ่มใหม่สะอาด" (OS จะคืน address space ทั้งก้อนเมื่อ process จบ — บท 3 <a href="lesson-03.html#s3-3">process termination</a>) ส่วน mod_php พยายาม "เก็บกวาดแล้วใช้ process เดิมต่อ" ซึ่งเร็วกว่าแต่ต้องเชื่อว่า state ที่เหลืออยู่ถูกต้อง</p>
-
-<h3 id="s3-4">3.4 จุดที่โยงกับ OS ได้ลึก: ขีดจำกัดของ PHP vs ขีดจำกัดของ OS</h3>
-<ul>
-  <li><span class="tag v">ยืนยัน: advisory</span> ทางแก้ชั่วคราว <code>memory_limit=-1</code> "ไม่สมบูรณ์" เพราะถ้า <code>mmap()</code> หรือการจองอื่นล้มที่ระดับ OS, <code>longjmp()</code> ก็ยังเกิดได้ <a class="cite" href="#r2">[2]</a></li>
-  <li><span class="tag v">ยืนยัน: advisory</span> <strong>ห้ามใช้ <code>RLIMIT_AS</code> หรือ <code>RLIMIT_DATA</code></strong> แทน เพราะมันทำให้ <code>mmap()</code> ล้ม ซึ่งไปเปิด path ที่มีช่องโหว่ <a class="cite" href="#r1">[1]</a><a class="cite" href="#r2">[2]</a></li>
-  <li><span class="tag v">ยืนยัน: advisory</span> ใช้ <strong>cgroup / container limit (<code>memory.max</code>)</strong> ได้แต่ไม่สมบูรณ์ — ถ้าคอนเทนเนอร์โดนฆ่า master กับ worker ทั้งหมดอาจตายตามไปด้วย ยกเว้นแยก group ต่อ worker <a class="cite" href="#r2">[2]</a></li>
-</ul>
-<div class="box recap">
-  <p class="box-t"><span class="ico">🧠</span> วิเคราะห์ OS: ทำไม RLIMIT แย่แต่ cgroup พอได้</p>
-  <p><span class="tag a">วิเคราะห์ OS</span> <code>RLIMIT_AS</code> จำกัดขนาด <em>virtual address space</em> — เมื่อชนเพดาน system call ที่ขอพื้นที่ (เช่น <code>mmap()</code>) จะ<strong>คืน error กลับมาให้ process</strong> → ZendMM เห็นว่าจองไม่ได้ → bailout ผ่าน path เดียวกับ OOM (คือปลุกบั๊กเอง) ส่วน cgroup <code>memory.max</code> นับ<em>หน่วยความจำจริงที่ใช้</em> และเมื่อเกินมักจบด้วย <strong>OOM killer ฆ่า process</strong> (ไม่ได้คืน error ให้โค้ดเดินต่อในสภาพเสีย) — process ที่ตายแล้วไม่มีโอกาสใช้ state เสีย นี่คือเหตุผลเดียวกับที่ FPM "ฆ่า child" ปลอดภัยกว่า · เทียบบท 10: Linux จองแบบ "สัญญาก่อน ให้จริงทีหลัง" (demand paging/overcommit — <a href="lesson-10.html#s2-1">บท 10 หัวข้อ 2</a>) การจองแบบ virtual จึงมักไม่ล้ม ความล้มเหลวจริงจะไปโผล่ตอนใช้ page ซึ่งเป็นงานของ OOM killer</p>
-</div>
-
-<h3 id="s3-5">3.5 แพตช์แก้อย่างไร</h3>
-<p><span class="tag v">ยืนยัน: advisory</span> แพตช์<strong>เลิกใช้ <code>longjmp()</code> สำหรับ OOM</strong>: เมื่อเกินลิมิตจะเป็น "soft OOM" ที่ถูกยกขึ้นมาอย่างสุภาพที่ <em>safe point</em> ถัดไปของ VM และถ้าใช้หน่วยความจำเกินเกณฑ์ที่สองซึ่งสูงกว่า จะเป็น "hard OOM" ที่จบด้วย <code>_exit()</code> <a class="cite" href="#r2">[2]</a> คู่มือ PHP จึงอธิบาย <code>memory_limit</code> ตั้งแต่เวอร์ชันที่แก้ว่าเป็น <strong>soft limit</strong> (process อาจเกินลิมิตชั่วครู่) โดยมี hard limit ควบคุมด้วย <code>memory_hard_limit_percent</code> <a class="cite" href="#r14">[14]</a></p>
-<p><span class="tag a">วิเคราะห์ OS</span> สองทางเลือกของแพตช์สะท้อนหลักการเดียวกัน: (1) <strong>รอจนถึงจุดที่ข้อมูลสอดคล้องกัน</strong>แล้วค่อยหยุด — เหมือนการไม่ยอมถูกขัดกลาง critical section (2) ถ้าไม่ไหวจริงๆ ให้ <strong>จบ process ทันที</strong> ด้วย <code>_exit()</code> ซึ่งไม่รัน cleanup ของผู้ใช้ — ให้ OS เก็บกวาด address space แทน ซึ่ง OS ทำได้ถูกต้องเสมอเพราะไม่ต้องเชื่อข้อมูลใน heap เลย</p>
-
-<hr>
+<p>คำอื่นๆ ดูได้ที่ <a href="final-q5-full.html#s2">ฉบับเต็ม ส่วน 2</a></p>
 
 <!-- ============================================================ -->
-<h2 id="s4"><span class="num">4.</span> กลไก CVE-2026-109619 — state ค้างข้าม request</h2>
-
-<h3 id="s4-1">4.1 dangling pointer ใน global ของ worker</h3>
-<p><span class="tag v">ยืนยัน: advisory</span> PHP เก็บ global state ที่เป็นของ request (ข้อมูล error, session, object, extension) ไว้ในหน่วยความจำของ worker ที่อยู่ถาวร; pointer บางตัว<strong>ไม่ถูกล้างก่อน request heap จะถูก free</strong> สาเหตุมีสามแบบ <a class="cite" href="#r3">[3]</a>:</p>
+<h2 id="s3"><span class="num">3.</span> จาก request เดียวไปจนได้ shell</h2>
 <ol>
-  <li><strong>fatal error</strong> (parse/compile ล้ม, uncaught error, <code>require</code> ล้ม, timeout, หรือ <em>out-of-memory</em>) ขัดจังหวะก่อนขั้น reset ที่คู่กันจะได้รัน</li>
-  <li><strong>warning/diagnostic</strong> ที่โผล่ระหว่าง cleanup ของ extension/เซิร์ฟเวอร์ ไปเติม error state กลับเข้ามาหลังจากถูกเคลียร์แล้ว</li>
-  <li>request heap ถูก free ขณะที่ global ของ worker ยังอ้างถึงมันอยู่</li>
-</ol>
-<p>ผลคือ <strong>heap use-after-free</strong> → memory disclosure และ RCE <a class="cite" href="#r3">[3]</a></p>
-
-<h3 id="s4-2">4.2 Producer / Consumer คนละ request แต่ worker เดียวกัน</h3>
-<p><span class="tag v">ยืนยัน: advisory</span> advisory อธิบายด้วยโมเดล "producer–consumer" เอง: <strong>producer</strong> = operation ที่ทิ้ง state ของ request ค้างไว้ใน global; <strong>consumer</strong> = operation ที่รัน<em>ก่อนการ initialize ปกติของ request ถัดไป</em> แล้วไปใช้ state ค้างนั้น — ทั้งสองอยู่<strong>คนละ HTTP request แต่ต้องถูกจัดการโดย worker ตัวเดียวกัน</strong> <a class="cite" href="#r3">[3]</a></p>
-
-<figure class="svgbox">
-<svg viewBox="0 0 720 250" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="f3t f3d">
-  <title id="f3t">ลำดับเวลาของ CVE-2026-109619 บน worker ตัวเดียว</title>
-  <desc id="f3d">แกนเวลาของ worker หนึ่งตัว request A เป็น producer ทำให้ global pointer ชี้ไปยังหน่วยความจำของ request A แล้วเกิด fatal error ทำให้ไม่ได้ reset จากนั้น request heap ถูก free pointer จึงกลายเป็น dangling ต่อมา request B เข้ามาที่ worker เดียวกัน และก่อน initialize ปกติ มี consumer อ่าน pointer นั้น เกิด use-after-free</desc>
-  <g font-family="inherit" font-size="12" fill="currentColor">
-    <text x="10" y="22" font-weight="700">worker process #7 (อยู่ข้าม request)</text>
-    <line x1="10" y1="130" x2="705" y2="130" stroke="currentColor" stroke-width="2"/>
-    <path d="M699 125 L708 130 L699 135" stroke="currentColor" stroke-width="2" fill="none"/>
-    <text x="690" y="150" text-anchor="end" font-size="11" fill="var(--fg-soft)">เวลา</text>
-    <!-- request A -->
-    <rect x="20" y="95" width="250" height="35" rx="6" fill="var(--warn-bg)" stroke="var(--warn)"/>
-    <text x="145" y="117" text-anchor="middle" font-weight="700">request A (producer)</text>
-    <text x="24" y="44" font-size="11">global_ptr ← ชี้ข้อมูลใน heap ของ A</text>
-    <path d="M90 50 L90 94" stroke="var(--warn)" fill="none"/>
-    <text x="230" y="60" text-anchor="middle" font-size="11" fill="var(--bad)" font-weight="700">fatal / OOM</text>
-    <text x="230" y="76" text-anchor="middle" font-size="11" fill="var(--bad)">ข้าม reset</text>
-    <path d="M230 82 L230 94" stroke="var(--bad)" fill="none"/>
-    <!-- free -->
-    <rect x="285" y="95" width="120" height="35" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".6"/>
-    <text x="345" y="117" text-anchor="middle" font-size="11">free request heap</text>
-    <text x="345" y="178" text-anchor="middle" font-size="11" fill="var(--bad)">global_ptr ยังชี้ที่เดิม</text>
-    <text x="345" y="194" text-anchor="middle" font-size="11" fill="var(--bad)" font-weight="700">= dangling pointer</text>
-    <path d="M345 131 L345 165" stroke="var(--bad)" stroke-dasharray="4 3" fill="none"/>
-    <!-- request B -->
-    <rect x="420" y="95" width="270" height="35" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
-    <text x="555" y="117" text-anchor="middle" font-weight="700">request B (ของผู้โจมตีอีกรอบ)</text>
-    <text x="490" y="60" text-anchor="middle" font-size="11" font-weight="700" fill="var(--bad)">consumer ก่อน init</text>
-    <text x="490" y="76" text-anchor="middle" font-size="11">เช่น INI diagnostic, upload progress</text>
-    <path d="M490 82 L490 94" stroke="var(--bad)" fill="none"/>
-    <text x="555" y="178" text-anchor="middle" font-size="11">อ่าน/branch ตาม global_ptr</text>
-    <text x="555" y="194" text-anchor="middle" font-size="11" font-weight="700" fill="var(--bad)">→ use-after-free</text>
-    <path d="M555 131 L555 165" stroke="var(--bad)" fill="none"/>
-    <text x="360" y="232" text-anchor="middle" font-size="11" fill="var(--fg-soft)">ระหว่าง free กับ B ผู้โจมตีพยายามทำให้พื้นที่เดิมถูกจองใหม่ด้วยข้อมูลที่ตัวเองคุมได้ (แนวคิดทั่วไปของ UAF)</text>
-  </g>
-</svg>
-<figcaption>ภาพ 3 — …619 ต้องมีสองจังหวะบน worker เดียวกัน (ภาพเชิงแนวคิดตาม producer/consumer model ของ advisory <a class="cite" href="#r3">[3]</a>; บรรทัดล่างสุดเป็นคำอธิบาย UAF ทั่วไป <span class="tag a">วิเคราะห์ OS</span>)</figcaption>
-</figure>
-
-<h3 id="s4-3">4.3 producer และ consumer ที่ยืนยันแล้ว</h3>
-<div class="tablewrap"><table>
-<thead><tr><th class="l">บทบาท</th><th class="l">ตัวอย่างจาก advisory</th><th class="l">หมายเหตุ</th></tr></thead>
-<tbody>
-<tr><td class="l">Producer (แรงสุด)</td><td class="l"><strong>PHP 8.5 <code>fatal_error_backtraces</code></strong>: ตอนรายงาน fatal error เก็บ backtrace ที่เป็นของ request ไว้ และขั้น reset ของมันถูกข้ามทุกครั้งตอน shutdown</td><td class="l">เป็นฐานของ RCE ที่ยืนยันบน mod_php</td></tr>
-<tr><td class="l">Producer</td><td class="l"><strong>วงจรชีวิตของ session upload progress</strong>: upload ตั้ง session/decoder state ตั้งแต่ต้น แล้ว OOM หรือ fatal error ระหว่างแกะ input ทำให้ไม่ได้ reset</td><td class="l">validate แล้วทั้ง mod_php และ FPM</td></tr>
-<tr><td class="l">Consumer</td><td class="l"><strong>INI diagnostics ก่อน request init</strong>: warning/notice/deprecation ระหว่างใส่ค่า INI บางตัวจะอ่าน state ค้าง; ปรับ <code>error_reporting</code>, ใช้ <code>@</code>, ปิด <code>display_errors</code> <em>ไม่ช่วย</em></td><td class="l">บน mod_php ค่าจาก <code>.htaccess</code>/<code>php_value</code> ถูกใส่ก่อน request startup</td></tr>
-<tr><td class="l">Consumer</td><td class="l"><strong>session upload progress</strong>: รันก่อน session init ปกติ เปิดเป็น default ไม่ต้อง <code>session_start()</code></td><td class="l">ปิดได้ด้วย <code>session.upload_progress.enabled=0</code></td></tr>
-<tr><td class="l">อื่นๆ (มีเงื่อนไข)</td><td class="l">state ของ error/exception/object/extension อื่น</td><td class="l">ขึ้นกับแอป/extension</td></tr>
-</tbody></table></div>
-<p><span class="tag v">ยืนยัน: advisory</span> ทั้งตาราง <a class="cite" href="#r3">[3]</a> · บน FPM: exposure มีเงื่อนไข — ต้องมีเว็บเซิร์ฟเวอร์ส่ง <code>PHP_VALUE</code>/<code>PHP_ADMIN_VALUE</code> ที่ทำให้เกิด diagnostic, ค่าของ pool ถูกใส่ตอน worker เกิดและ <code>.user.ini</code> ถูกใส่หลัง init จึงไม่เป็น early consumer แบบเดียวกัน, และ FPM ฆ่า child เมื่อ startup ล้ม จึงตัด sequence แบบ mod_php ได้ — exploit FPM ที่ validate ใช้ dynamic pool + operation ที่เหมาะในแอป <a class="cite" href="#r3">[3]</a></p>
-
-<h3 id="s4-4">4.4 โยงกับบท 3, 4, 6</h3>
-<div class="box recap">
-  <p class="box-t"><span class="ico">🧠</span> วิเคราะห์ OS: …619 คือ "shared state ข้ามเวลา"</p>
-  <ul>
-    <li><span class="tag a">วิเคราะห์ OS</span> <strong>บท 3 (process)</strong>: process มี <em>สถานะ</em> ที่ติดตัวไปตลอดอายุ (global/static ใน DATA/BSS, heap) — PCB จำ register/สถานะให้ แต่ข้อมูลใน address space ไม่มีใครล้างให้ระหว่าง "งาน" สองชิ้นที่ process เดียวทำต่อกัน ยกเว้นโปรแกรมล้างเอง (<a href="lesson-03.html#s1-2">layout ของโพรเซสในหน่วยความจำ</a>)</li>
-    <li><span class="tag a">วิเคราะห์ OS</span> <strong>บท 4 (thread pool)</strong>: worker ที่ใช้ซ้ำเป็นแนวคิดเดียวกับ <a href="lesson-04.html#s5-2">thread pool</a> — ได้ความเร็วเพราะไม่สร้างใหม่ แต่แลกกับความเสี่ยงที่ "ของเหลือจากงานก่อนหน้า" (เช่น <a href="lesson-04.html#s6-4">thread-local storage</a> หรือ global) รั่วไปถึงงานถัดไป</li>
-    <li><span class="tag a">วิเคราะห์ OS</span> <strong>บท 6 (synchronization)</strong>: แม้จะไม่ใช่ race condition แบบสอง thread ชนกัน (เกิดตามลำดับใน process เดียว) แต่โครงสร้างปัญหาคล้ายกันมาก — <em>ผลลัพธ์ขึ้นกับลำดับของเหตุการณ์</em> (producer ต้องเกิดก่อน consumer และ request ต้องลง worker เดียวกัน) และข้อมูลที่แชร์ (global) ไม่ได้ถูกปกป้องด้วย invariant ที่ถูกต้อง ผู้โจมตีจึงต้อง "ยิงซ้ำหลายรอบ" ให้ลำดับออกมาตามต้องการ — advisory บอกว่าหลาย worker และการ recycle worker ลดโอกาสสำเร็จต่อครั้ง แต่ไม่ได้ทำให้เงื่อนไขหายไป <a class="cite" href="#r3">[3]</a> (เหมือน race ที่ทำให้ "เกิดยาก" ไม่ได้แปลว่า "ปลอดภัย")</li>
-    <li><span class="tag a">วิเคราะห์ OS</span> <strong>บท 9–10 (memory)</strong>: dangling pointer ยังชี้ไปที่ virtual address ที่ <em>valid ในสายตา MMU</em> — เพราะ ZendMM มักเก็บ chunk ไว้ใช้ซ้ำแทนการคืน OS <a class="cite" href="#r12">[12]</a> page จึงมักยังถูก map อยู่ ไม่เกิด page fault/segfault ให้เห็น (<a href="lesson-10.html#s2-1">valid-invalid bit</a> ยังเป็น valid) hardware protection ทำงานที่ระดับ page ของ process ไม่ใช่ระดับ "object ของ request"</li>
-  </ul>
-</div>
-
-<hr>
-
-<!-- ============================================================ -->
-<h2 id="s5"><span class="num">5.</span> จาก memory corruption → ได้ shell</h2>
-
-<h3 id="s5-1">5.1 ห่วงโซ่ระดับแนวคิด</h3>
-<p>แหล่งข้อมูลทางการบอกแค่ว่า memory corruption "can be exploited for RCE" และผลคือรันโค้ดในฐานะ web worker <a class="cite" href="#r2">[2]</a><a class="cite" href="#r3">[3]</a> รายละเอียดการ exploit ไม่ได้เผยแพร่ในเอกสารทางการ ส่วนนี้จึงอธิบาย<strong>เส้นทางทั่วไป</strong>ของการโจมตีประเภท memory corruption ตามบท 16 — ไม่ใช่ขั้นตอนจริงของ PHP2Shell:</p>
-<ol>
-  <li><strong>คุมข้อมูลในหน่วยความจำที่ถูกใช้ผิด</strong> — เช่นทำให้พื้นที่ที่ถูก free ไปแล้วถูกจองใหม่ด้วยข้อมูลที่ผู้โจมตีส่งมา (body ของ request) <span class="tag a">วิเคราะห์ OS</span></li>
-  <li><strong>หา address ให้เจอ</strong> — เพราะ ASLR สุ่มตำแหน่ง ผู้โจมตีมักต้องมี memory leak ก่อน; รายงานของ VulnCheck บอกว่า exploit ของตนต้อง chain memory leak เข้ากับ RCE บน x86-64 ที่เปิด ASLR <span class="tag s">รายงาน security</span> <a class="cite" href="#r7">[7]</a> (และ …619 เองก็มีผลเป็น memory disclosure <a class="cite" href="#r3">[3]</a>)</li>
-  <li><strong>เบี่ยง control flow</strong> — เขียนทับ pointer ที่โปรแกรมจะใช้เรียกฟังก์ชัน ให้ไปเรียกโค้ดที่มีอยู่แล้วในหน่วยความจำ (เพราะ NX/DEP ห้ามรันโค้ดที่ฝังลงบน data page ตรงๆ — บท 16 "non-executable bit") <span class="tag a">วิเคราะห์ OS</span></li>
-  <li><strong>เรียกคำสั่ง shell</strong> — ใน PHP/libc มีฟังก์ชันที่สั่งรันคำสั่งอยู่แล้ว ซึ่งข้างในคือ <code>fork()</code> + <code>exec("/bin/sh", …)</code> แบบเดียวกับ <a href="lesson-03.html#s3-1">บท 3</a> → ได้ process <code>sh</code> เป็นลูกของ worker <span class="tag a">วิเคราะห์ OS</span></li>
-</ol>
-<p>สไลด์บท 16 พูดตรงนี้ไว้เลยว่า "Attack code can get a shell with the processes' owner's permissions" — ผู้โจมตีได้ shell ด้วยสิทธิ์ของเจ้าของ process (ch16 สไลด์ 16.14)</p>
-
-<h3 id="s5-2">5.2 shell ที่ได้มีสิทธิ์แค่ไหน</h3>
-<p><span class="tag v">ยืนยัน: advisory</span> ผลกระทบคือ "RCE as the web worker account" <a class="cite" href="#r2">[2]</a> <span class="tag a">วิเคราะห์ OS</span> เหตุผลเชิง OS: <code>fork()</code> ทำให้ลูก<strong>สืบทอด credential (UID/GID) ของพ่อ</strong> และ <code>exec()</code> เปลี่ยนแค่โปรแกรม ไม่เปลี่ยน UID (ยกเว้นไฟล์ที่ setuid — บท 17) ดังนั้น <code>sh</code> ได้สิทธิ์เท่ากับ worker เป๊ะ</p>
-<div class="tablewrap"><table>
-<thead><tr><th class="l">worker รันเป็น</th><th class="l">สิ่งที่ผู้โจมตีทำได้ทันที</th><th class="l">สิ่งที่ยังต้องข้ามอีกชั้น</th></tr></thead>
-<tbody>
-<tr><td class="l"><strong>root</strong> (ตั้งค่าผิด)</td><td class="l">ทุกอย่าง: อ่าน <code>/etc/shadow</code>, แก้ไฟล์ระบบ, ติดตั้ง backdoor/rootkit, โหลด kernel module, ลบ log, ใช้เครื่องโจมตีต่อ</td><td class="l">แทบไม่มี (เหลือแค่ MAC/SELinux ถ้าเปิด)</td></tr>
-<tr><td class="l"><strong>www-data</strong> (ค่าปกติ)</td><td class="l">อ่านทุกไฟล์ที่เว็บอ่านได้ (โค้ดแอป, <code>config.php</code> ที่มีรหัส DB, API key), ต่อ DB ด้วยสิทธิ์ของแอป, เขียนไฟล์ในโฟลเดอร์ upload/cache (วาง webshell), ต่อออกเน็ต, อ่านหน่วยความจำของ worker (session ของผู้ใช้อื่น)</td><td class="l">privilege escalation เพื่อเป็น root (ต้องหาช่องโหว่อีกตัว เช่นใน kernel หรือโปรแกรม setuid)</td></tr>
-<tr><td class="l">user แยกต่อ pool + container/sandbox</td><td class="l">เหมือน www-data แต่จำกัดอยู่ในแอปเดียวและ filesystem ของ container</td><td class="l">container escape + privilege escalation</td></tr>
-</tbody></table></div>
-<div class="box warn">
-  <p class="box-t"><span class="ico">⚠️</span> อย่าเขียนว่า "www-data แล้วปลอดภัย"</p>
-  <p>least privilege <strong>จำกัดความเสียหาย ไม่ได้ป้องกันการเจาะ</strong> ข้อมูลที่มีค่าที่สุดของเว็บ (ฐานข้อมูลลูกค้า, secret) มักอ่านได้ด้วยสิทธิ์ของเว็บอยู่แล้ว — Black Kite จึงแนะนำให้ rotate secret ที่อาจอยู่ในหน่วยความจำของ worker (app key, รหัส DB, API key, TLS private key) <span class="tag s">รายงาน security</span> <a class="cite" href="#r8">[8]</a> · <span class="tag a">วิเคราะห์ OS</span> ใน mod_php process เดียวกันถือทั้ง Apache และ PHP ดังนั้น secret ของ Apache ที่โหลดไว้ในหน่วยความจำของ child ก็อยู่ใน address space เดียวกับที่ผู้โจมตียึดได้</p>
-</div>
-
-<h3 id="s5-3">5.3 ร่องรอยที่ OS เห็น (การตรวจจับ)</h3>
-<p><span class="tag s">รายงาน security</span> ข้อแนะนำการล่าร่องรอยจากหลายบริษัท: <strong>shell ที่มี parent เป็น web worker</strong>, process/outbound connection ที่ไม่คาดคิด, ไฟล์สคริปต์ใหม่ในโฟลเดอร์ upload/cache/tmp, error "memory exhausted … Unknown on line 0" จำนวนมาก, HTTP 5xx พุ่ง, multipart ที่มี <code>PHP_SESSION_UPLOAD_PROGRESS</code> — ย้อนดู log ถึงอย่างน้อย 17 ต.ค.; และ exploit ที่สำเร็จอาจตอบ HTTP 200 โดยไม่มี crash ให้เห็น <a class="cite" href="#r5">[5]</a><a class="cite" href="#r6">[6]</a><a class="cite" href="#r8">[8]</a></p>
-<p><span class="tag a">วิเคราะห์ OS</span> ที่ "shell ลูกของ httpd" เป็นสัญญาณดี เพราะต้นไม้ process (<a href="lesson-03.html#s3-2">process tree</a>) ปกติของเว็บไม่ควรมี <code>sh</code> เลย — เป็น <strong>anomaly detection</strong> แบบในบท 16 (ตรวจพฤติกรรมผิดปกติ) ซึ่งจับ zero-day ได้แม้ยังไม่มี signature</p>
-
-<hr>
-
-<!-- ============================================================ -->
-<h2 id="s6"><span class="num">6.</span> บท 16–17 ฉบับย่อ เฉพาะที่ใช้กับเคสนี้</h2>
-
-<h3 id="s6-1">6.1 บท 16 Security — คำศัพท์ที่ต้องใช้ในคำตอบ</h3>
-<ul>
-  <li><strong>Threat vs Attack</strong>: threat = ความเป็นไปได้ที่จะถูกละเมิด, attack = ความพยายามละเมิดจริง (ch16 สไลด์ 16.4) → ช่องโหว่ PHP2Shell คือ threat; การสแกน/ยิง PoC คือ attack</li>
-  <li><strong>ประเภทการละเมิด</strong>: confidentiality (อ่านข้อมูลโดยไม่ได้รับอนุญาต), integrity (แก้ข้อมูล), availability (ทำลาย), theft of service, denial of service (16.5) → PHP2Shell กระทบ<strong>ครบทั้ง C-I-A</strong> (สอดคล้องกับ CVSS VC:H/VI:H/VA:H <a class="cite" href="#r4">[4]</a>); …619 มี memory disclosure = confidentiality โดยตรง</li>
-  <li><strong>วิธีการโจมตี</strong>: privilege escalation = "ได้สิทธิ์เกินที่ควรมี" (16.6) → จาก "ผู้ใช้นิรนามบนอินเทอร์เน็ต" (PR:N) กลายเป็น "รันโค้ดเป็น www-data" ก็คือ escalation ขั้นแรก</li>
-  <li><strong>4 ระดับของ security</strong>: physical, application, OS, network — "แข็งแรงเท่าข้อที่อ่อนที่สุด" (16.7) → ช่องโหว่อยู่ระดับ application runtime แต่ความเสียหายถูกกำหนดโดยระดับ OS (สิทธิ์, isolation)</li>
-  <li><strong>Code injection</strong>: โค้ดของระบบไม่ได้ประสงค์ร้ายแต่มีบั๊กที่ทำให้เพิ่ม/แก้โค้ดที่จะรันได้ พบบ่อยในภาษาระดับต่ำอย่าง C/C++ ที่เข้าถึงหน่วยความจำตรงผ่าน pointer (16.12) → PHP engine เขียนด้วย C</li>
-  <li><strong>Buffer overflow + NX</strong>: ปิด stack execution หรือใช้ bit "non-executable" ใน page table ได้ "แต่ก็ยังมี exploit อยู่ดี" (16.14) → ตรงกับเคสนี้ที่ใช้ UAF ไม่ใช่การฝังโค้ดลง stack</li>
-  <li><strong>Defense in depth</strong>, intrusion detection (signature-based vs anomaly), sandbox, auditing/logging (16.49) และ "keep systems patched", "minimize attack surface; disable all unused services" (16.53–54)</li>
-</ul>
-
-<h3 id="s6-2">6.2 บท 17 Protection — กรอบคิดเรื่องสิทธิ์</h3>
-<ul>
-  <li><strong>Principle of least privilege</strong>: ให้โปรแกรม/ผู้ใช้/ระบบมีสิทธิ์ "แค่พอทำงาน" — สิทธิ์ที่ตั้งถูกจะ<em>จำกัดความเสียหายเมื่อมีบั๊กหรือถูกใช้ในทางที่ผิด</em> (ch17) และ <strong>compartmentalization</strong> = ป้องกันแต่ละส่วนด้วยสิทธิ์เฉพาะ</li>
-  <li><strong>Grain</strong>: Unix ดั้งเดิมหยาบ — process มีสิทธิ์ของ user หรือของ root (ch17) → เหตุผลที่ "เว็บรันเป็น root" อันตรายมาก</li>
-  <li><strong>Protection domain</strong> = set ของ <code>&lt;object, rights-set&gt;</code>; ใน UNIX domain = user-id (ch17) → web worker ทำงานใน domain "www-data" และ shell ที่ผู้โจมตีได้ก็อยู่ใน domain เดียวกัน</li>
-  <li><strong>Access matrix</strong>: แถว = domain, คอลัมน์ = object (ch17) → ความเสียหายของ RCE = แถว www-data ทั้งแถว (ดูตารางล่าง)</li>
-  <li><strong>Protection rings</strong>: kernel กับแอปอยู่คนละ ring ข้ามได้ผ่าน gate อย่าง syscall (ch17) → exploit นี้อยู่ใน user mode; จะเข้าสู่ kernel ได้ต้องอาศัยช่องโหว่อีกชั้น</li>
-  <li><strong>MAC</strong> (SELinux ฯลฯ — แม้ root ก็ข้ามไม่ได้), <strong>capabilities</strong> (หั่นอำนาจ root เป็นชิ้น), <strong>system-call filtering</strong> (seccomp-bpf), <strong>sandboxing</strong> (ตั้งข้อจำกัดที่ถอนไม่ได้ตั้งแต่ก่อน <code>main()</code>) (ch17)</li>
-</ul>
-
-<figure>
-<div class="tablewrap"><table>
-<thead><tr><th class="l">domain \ object</th><th>โค้ดเว็บ /var/www</th><th>config.php (รหัส DB)</th><th>uploads/</th><th>/etc/shadow</th><th>/bin/sh</th><th>socket ออกเน็ต</th></tr></thead>
-<tbody>
-<tr><td class="l"><strong>root</strong></td><td>R W</td><td>R W</td><td>R W</td><td>R W</td><td>X</td><td>✓</td></tr>
-<tr><td class="l"><strong>www-data</strong></td><td>R</td><td>R</td><td>R W</td><td>—</td><td>X</td><td>✓</td></tr>
-<tr><td class="l"><strong>www-data + hardening</strong></td><td>R</td><td>R</td><td>R W (noexec)</td><td>—</td><td>— (seccomp/MAC ห้าม exec)</td><td>เฉพาะ DB (firewall)</td></tr>
-</tbody></table></div>
-<figcaption>ตาราง access matrix สมมติ <span class="tag a">วิเคราะห์ OS</span> — RCE ทำให้ผู้โจมตีได้ "ทั้งแถว" ของ domain ที่ worker อยู่ การลดความเสียหายจึงเท่ากับ "ทำให้แถวนั้นสั้นที่สุด"</figcaption>
-</figure>
-
-<h3 id="s6-3">6.3 กลไกป้องกันของ OS แต่ละตัว ช่วย/ไม่ช่วยตรงไหน</h3>
-<div class="tablewrap"><table>
-<thead><tr><th class="l">กลไก</th><th class="l">ป้องกันการเจาะ?</th><th class="l">ลดความเสียหาย?</th><th class="l">เหตุผลในเคส PHP2Shell</th></tr></thead>
-<tbody>
-<tr><td class="l"><strong>ASLR</strong> <span class="tag x">นอกสไลด์</span></td><td class="l">บางส่วน</td><td class="l">—</td><td class="l">ทำให้ต้องรู้ address ก่อน → ต้องมี memory leak เพิ่ม/ลองหลายครั้ง; มีรายงานว่ามีทั้ง exploit ที่ chain leak เพื่อ bypass บน x86-64 ได้ <a class="cite" href="#r7">[7]</a> · <span class="tag a">วิเคราะห์ OS</span> child ที่ได้จาก <code>fork()</code> สืบทอด address space layout ของพ่อ (ไม่สุ่มใหม่) — leak ที่ได้จาก worker หนึ่งจึงมักใช้กับ worker พี่น้องได้ด้วย</td></tr>
-<tr><td class="l"><strong>NX / DEP</strong> (ch16 non-executable bit)</td><td class="l">บางส่วน</td><td class="l">—</td><td class="l">ห้ามรันโค้ดที่ฝังบน heap/stack โดยตรง แต่ผู้โจมตีเรียกใช้โค้ดที่มีอยู่แล้ว (ฟังก์ชันรันคำสั่ง) ได้ จึง "ยังมี exploit อยู่" ตามสไลด์</td></tr>
-<tr><td class="l"><strong>Stack canary</strong> <span class="tag x">นอกสไลด์</span></td><td class="l">แทบไม่</td><td class="l">—</td><td class="l">ตรวจการเขียนทับ return address บน stack — แต่บั๊กนี้เป็น heap/UAF ไม่ได้ล้น stack</td></tr>
-<tr><td class="l"><strong>Process isolation / MMU</strong> (บท 9)</td><td class="l">ไม่</td><td class="l">บางส่วน</td><td class="l">กันไม่ให้ worker หนึ่งไปแตะหน่วยความจำของ process อื่น แต่ไม่แยก request ภายใน worker เดียวกัน (ซึ่งคือจุดของ …619); FPM แยก PHP ออกจาก process เว็บเซิร์ฟเวอร์ได้อีกชั้น</td></tr>
-<tr><td class="l"><strong>Least privilege</strong> (User www-data, pool แยก user)</td><td class="l">ไม่</td><td class="l"><strong>มาก</strong></td><td class="l">ไม่ได้ปิดช่องโหว่ แต่ทำให้ shell ไม่ใช่ root และ (ถ้าแยก user ต่อแอป) ไม่ลามไปเว็บอื่นบนเครื่องเดียวกัน</td></tr>
-<tr><td class="l"><strong>MAC / seccomp / sandbox / container</strong> (ch17)</td><td class="l">ไม่</td><td class="l"><strong>มาก</strong></td><td class="l">ห้าม worker <code>exec</code> shell, จำกัดไฟล์/เครือข่ายที่เข้าถึงได้ → แม้คุม control flow ได้ก็ทำได้น้อย</td></tr>
-<tr><td class="l"><strong>Process recycling</strong> (<code>pm.max_requests=1</code>, MaxConnectionsPerChild)</td><td class="l">บางส่วน (…619)</td><td class="l">—</td><td class="l">ถ้า worker รับ request เดียวแล้วตาย state จะค้างไปถึง request ถัดไปไม่ได้ (advisory/Bitdefender เสนอ <code>pm.max_requests=1</code> สำหรับ …619 <a class="cite" href="#r3">[3]</a><a class="cite" href="#r6">[6]</a>) แต่ช่วย …618 ไม่ได้ เพราะเกิดภายใน request เดียว · แลกกับประสิทธิภาพ (ต้อง fork ใหม่ทุก request)</td></tr>
-<tr><td class="l"><strong>Firewall / WAF</strong> (ch16)</td><td class="l">บางส่วน</td><td class="l">บางส่วน</td><td class="l">บล็อก pattern ที่รู้จัก, จำกัดขนาด request/multipart; Cloudflare เองบอกว่าเป็นของชั่วคราว <a class="cite" href="#r9">[9]</a> · outbound filtering ช่วยตัดการโหลดเครื่องมือ/ส่งข้อมูลออก</td></tr>
-<tr><td class="l"><strong>Patch</strong></td><td class="l"><strong>ใช่</strong></td><td class="l">—</td><td class="l">ทางเดียวที่ PHP บอกว่าปลอดภัย: "updating is the only safe choice" <a class="cite" href="#r1">[1]</a></td></tr>
-</tbody></table></div>
-
-<hr>
-
-<!-- ============================================================ -->
-<h2 id="s7"><span class="num">7.</span> ฝั่งป้องกันและตอบสนอง</h2>
-
-<h3 id="s7-1">7.1 ลำดับสิ่งที่ต้องทำ</h3>
-<ol>
-  <li><strong>Inventory ก่อน</strong> — รู้ให้ได้ว่ามี PHP ตรงไหนบ้าง (เซิร์ฟเวอร์, container image, ของที่ vendor bundle มา); Horizon3 เตือนว่า PHP ที่ฝังมากับผลิตภัณฑ์อาจต้องอัปเดตแยก <span class="tag s">รายงาน security</span> <a class="cite" href="#r5">[5]</a></li>
-  <li><strong>Patch</strong> เป็น 8.5.12 / 8.4.27 / 8.3.36 / 8.2.35 หรือแพ็กเกจของ distro ที่ backport แล้ว <span class="tag v">ยืนยัน: advisory</span> <a class="cite" href="#r1">[1]</a></li>
-  <li><strong>ตรวจด้วย CVE ไม่ใช่เลขเวอร์ชัน</strong> — distro backport แพตช์โดยไม่เปลี่ยนเลขเวอร์ชัน upstream จึงต้องเช็ก changelog/security tracker ของ distro ว่ามี CVE-2026-109618/109619; และตรวจว่า runtime ที่<em>เสิร์ฟเว็บอยู่จริง</em>คือตัวไหน (phpinfo / module ของ Apache) ไม่ใช่แค่ <code>php -v</code> ของ CLI <span class="tag v">advisory: distro ได้แพตช์ล่วงหน้า</span> <a class="cite" href="#r1">[1]</a> <span class="tag s">วิธีตรวจ</span> <a class="cite" href="#r6">[6]</a><a class="cite" href="#r8">[8]</a></li>
-  <li><strong>Restart worker ทุกตัว</strong> — advisory ย้ำทุก mitigation ว่าต้อง restart; Horizon3 ให้ยืนยันว่า runtime ที่แพตช์แล้วเป็นตัวที่เสิร์ฟ request อยู่ <a class="cite" href="#r2">[2]</a><a class="cite" href="#r5">[5]</a> <span class="tag a">วิเคราะห์ OS</span> เพราะไฟล์ไลบรารีบนดิสก์ที่ถูกแทนที่ไม่ได้เปลี่ยนโค้ดที่ถูก map อยู่ใน address space ของ process ที่รันอยู่แล้ว (โค้ดเก่ายังอยู่ใน memory จนกว่า process จะถูกสร้างใหม่และ <code>exec</code>/โหลดใหม่) ค่า <code>php.ini</code> ก็ถูกอ่านตอน worker เริ่มเช่นกัน</li>
-  <li><strong>ตรวจว่าโดนเจาะไปแล้วหรือยัง</strong> — patch ไม่ได้ลบผู้บุกรุกที่เข้ามาก่อนแล้ว; ดู log ย้อนถึง 17 ต.ค., หา webshell, rotate secret <span class="tag s">รายงาน security</span> <a class="cite" href="#r5">[5]</a><a class="cite" href="#r8">[8]</a></li>
+  <li><strong>ส่ง request พิเศษ</strong> ไม่ต้อง login</li>
+  <li><strong>ทำให้ PHP จบงานผิดปกติตรงจังหวะ</strong>: OOM (618) หรือ fatal error (619)</li>
+  <li><strong>ข้อมูลเสียแต่ยังถูกใช้</strong> = memory corruption</li>
+  <li><strong>คุมข้อมูลตรงนั้น</strong> แล้วเบี่ยงไปเรียกฟังก์ชันที่รันคำสั่ง (ต้องผ่าน ASLR/NX)</li>
+  <li><strong>ได้ shell</strong> ผ่าน <code>fork()</code> + <code>exec("/bin/sh")</code> ลูกสืบทอด UID → สิทธิ์เท่า worker (www-data)</li>
 </ol>
 
-<h3 id="s7-2">7.2 ทางแก้ชั่วคราว และสิ่งที่ต้องแลก</h3>
-<p><span class="tag v">ยืนยัน: advisory</span> PHP บอกชัดว่า interim mitigations "do not make an installation safe" และ "there is no complete generic configuration mitigation" <a class="cite" href="#r1">[1]</a><a class="cite" href="#r3">[3]</a></p>
+<!-- ============================================================ -->
+<h2 id="s4"><span class="num">4.</span> โยงกับบทที่เรียน (หัวใจของคำตอบ)</h2>
 <div class="tablewrap"><table>
-<thead><tr><th class="l">มาตรการ</th><th class="l">ช่วยตัวไหน / ทำไม</th><th class="l">ไม่ครอบคลุม / ต้องแลกอะไร</th></tr></thead>
+<thead><tr><th>บท</th><th>เจอใน PHP2Shell ตรงไหน</th><th>ประโยคเอาไปเขียน</th></tr></thead>
 <tbody>
-<tr><td class="l"><code>memory_limit=-1</code> (ตั้งแบบ admin ที่แอป override ไม่ได้ เช่น <code>php_admin_value</code>)</td><td class="l">…618: ตัดเงื่อนไข "ชนลิมิตที่ผู้โจมตีควบคุมได้" — ไม่มีลิมิตก็ไม่มี bailout จากลิมิต</td><td class="l">ถ้า <code>mmap()</code>/การจองระดับ OS ล้มก็ยังไปถึง path เดิม <a class="cite" href="#r2">[2]</a> · <span class="tag a">วิเคราะห์ OS</span> แลกกับการเสียเกราะกัน DoS: สคริปต์หนึ่งตัวกิน RAM ได้ไม่จำกัด → เครื่อง swap/<a href="lesson-10.html#s6-1">thrashing</a> หรือ OOM killer ฆ่า process อื่น — จึงต้องใช้คู่กับ cgroup limit และ <code>post_max_size</code> ต่ำ</td></tr>
-<tr><td class="l"><code>post_max_size</code> ต่ำ (8M ถ้าไม่อัปโหลด, 32M ถ้าต้องอัปโหลด), จำกัด multipart ที่ frontend</td><td class="l">…618: ลด input ที่จะใช้ขยายหน่วยความจำ</td><td class="l">ไม่ปิดช่อง (ข้อมูลในหน่วยความจำใหญ่กว่าบนสาย) · อาจทำให้ฟีเจอร์อัปโหลดใช้ไม่ได้ <a class="cite" href="#r1">[1]</a><a class="cite" href="#r2">[2]</a></td></tr>
-<tr><td class="l">cgroup / container memory limit</td><td class="l">…618: คุมการใช้ memory ระดับ OS แทน</td><td class="l">ถ้าคอนเทนเนอร์ถูกฆ่า worker ทั้งหมดตายตาม (availability) · <strong>ห้ามใช้ RLIMIT_AS/RLIMIT_DATA</strong> <a class="cite" href="#r2">[2]</a></td></tr>
-<tr><td class="l"><code>session.upload_progress.enabled=0</code> + restart (ต้องตั้งใน php.ini/pool/server config ห้ามพึ่ง <code>ini_set()</code> หรือ <code>.user.ini</code>)</td><td class="l">…619: ปิด session path ที่ยืนยันแล้ว (และ vector CVE-2026-115560)</td><td class="l">ไม่ปิด variant อื่น · เสียฟีเจอร์แถบความคืบหน้าการอัปโหลด <a class="cite" href="#r1">[1]</a></td></tr>
-<tr><td class="l">PHP 8.5: <code>fatal_error_backtraces=0</code> + restart</td><td class="l">…619: ตัด producer ที่แรงที่สุด</td><td class="l">ปิดแค่ path นั้น · เสีย backtrace สำหรับ debug <a class="cite" href="#r1">[1]</a></td></tr>
-<tr><td class="l">ซ่อน error (<code>display_errors</code>, <code>@</code>, <code>error_reporting</code>)</td><td class="l"><strong>ไม่ช่วย</strong></td><td class="l">state ถูกอ่านก่อนตัดสินใจว่าจะแสดงหรือไม่ <a class="cite" href="#r1">[1]</a><a class="cite" href="#r3">[3]</a></td></tr>
-<tr><td class="l"><code>pm.max_requests=1</code> (FPM)</td><td class="l">…619: worker ตายหลังทุก request</td><td class="l">ช้าลงมาก (fork ทุก request) · ไม่ช่วย …618 <a class="cite" href="#r3">[3]</a></td></tr>
-<tr><td class="l">ย้ายจาก mod_php ไป PHP-FPM</td><td class="l"><span class="tag a">วิเคราะห์ OS</span> ตัด sequence "startup ล้มแล้วยังเรียก shutdown" ของทั้งสอง CVE + แยก PHP ออกจาก process ของเว็บเซิร์ฟเวอร์ + แยก user ต่อ pool ได้</td><td class="l">advisory บอกว่า FPM ยัง "susceptible" และ …619 validate บน FPM แล้ว — ย้ายแล้วก็ยังต้อง patch <a class="cite" href="#r2">[2]</a><a class="cite" href="#r3">[3]</a></td></tr>
+<tr><td>2 System call / dual mode</td><td>PHP รันใน user mode; <code>mmap</code>, <code>fork</code>, <code>exec</code> เป็น system call</td><td>"ผู้โจมตีได้รันโค้ดใน user mode ด้วยสิทธิ์ของ worker จะกระทบ kernel ต้องมีช่องโหว่อื่นเพิ่ม"</td></tr>
+<tr><td>3 Process</td><td>worker อยู่ยาว ข้อมูลใน heap/global ค้างข้าม request; ฆ่า process = OS ล้างทั้งก้อน; shell มาจาก fork + exec</td><td>"OS แยกข้อมูลระดับ process ไม่ใช่ระดับ request การ terminate process จึงทิ้ง state เสียได้แน่นอนที่สุด (เหตุผลที่ FPM และ hard limit ปลอดภัยกว่า)"</td></tr>
+<tr><td>4 Thread pool</td><td>pool ของ worker = ใช้ซ้ำเพื่อความเร็ว</td><td>"การ reuse worker แลกความเร็วกับ isolation ถ้า reset state ไม่ครบทุกเส้นทาง งานหนึ่งจะรั่วไปงานถัดไป (619)"</td></tr>
+<tr><td>6 Synchronization</td><td>618 ถูกตัดกลางการอัปเดตหลายขั้น; 619 ขึ้นกับลำดับ producer → consumer</td><td>"618 คือการละเมิด atomicity: bailout กลาง critical section ทำให้ invariant เสีย ส่วน 619 คล้าย race condition ที่เกิดยากแต่ยิงซ้ำได้"</td></tr>
+<tr><td>9 Main memory</td><td>MMU แยกระหว่าง process ไม่แยกระหว่าง request; ที่ free แล้วยัง map อยู่จึงไม่ segfault; NX เป็น protection bit</td><td>"hardware protection ไม่เห็น use-after-free ภายใน process เดียว การป้องกันจึงเป็นหน้าที่ของโปรแกรม"</td></tr>
+<tr><td>10 Virtual memory</td><td>เพดานสองชั้น: memory_limit ของ PHP กับ RLIMIT/cgroup ของ OS; overcommit ทำให้การจองไม่ค่อยล้ม</td><td>"ต้องดูว่าชนเพดานแล้วเกิดอะไร: คืน error ให้เดินต่อ (RLIMIT) จะเข้าเส้นทางที่มีบั๊ก แต่จบ process (cgroup) state เสียจะหายไปด้วย"</td></tr>
+<tr><td>16 Security</td><td>code injection ผ่าน memory corruption จุดชนวนด้วย resource exhaustion; กระทบ confidentiality (รหัส DB), integrity (webshell), availability (crash)</td><td>"เป็น program threat แบบ code injection ผู้โจมตีได้ shell ด้วยสิทธิ์ของเจ้าของ process ตามสไลด์บท 16"</td></tr>
+<tr><td>17 Protection</td><td>shell อยู่ใน protection domain ของ www-data; root = เสียทั้งเครื่อง; เสริมด้วย seccomp ห้าม exec, sandbox</td><td>"least privilege ไม่กันการเจาะ แต่จำกัดความเสียหายไว้ใน domain ของ worker ตามหลัก defense in depth"</td></tr>
 </tbody></table></div>
 
-<div class="box note">
-  <p class="box-t"><span class="ico">🧱</span> Defense in depth สำหรับเคสนี้ (เรียงจากนอกเข้าใน)</p>
-  <p><span class="tag a">วิเคราะห์ OS</span> <strong>Network</strong>: WAF/จำกัดขนาด request, ปิดทางเข้า origin ตรง, outbound filtering → <strong>Application runtime</strong>: patch, ปิดฟีเจอร์ที่ไม่ใช้ (upload progress, multipart) = ลด attack surface → <strong>Process model</strong>: FPM, pool แยก user, recycle worker → <strong>OS protection</strong>: user ที่ไม่ใช่ root, ไฟล์ permission ถูก (โค้ดเว็บเขียนไม่ได้, upload เป็น noexec), MAC/seccomp ห้าม exec shell, container → <strong>Detection/response</strong>: logging, anomaly detection (shell ลูกของ httpd), แผน rotate secret · แต่ละชั้นทะลุได้ แต่ผู้โจมตีต้องทะลุ<em>ทุกชั้น</em> — ตรงกับสไลด์ ch17 "No single principle is a panacea… need defense in depth"</p>
+<!-- ============================================================ -->
+<h2 id="s5"><span class="num">5.</span> แก้ยังไง + โครงเขียนตอบ</h2>
+<ul>
+  <li><strong>ทางแก้จริง</strong>: อัปเดตเป็น PHP 8.5.12 / 8.4.27 / 8.3.36 / 8.2.35 (21 ต.ค. 2026) แล้ว <strong>restart worker ทุกตัว</strong></li>
+  <li><strong>หลักการของแพตช์</strong>: เลิกกระโดดออกทันที → รอหยุดที่จุดปลอดภัย (soft limit) หรือฆ่า process ไปเลย (hard limit → <code>_exit()</code>)</li>
+  <li><strong>ระหว่างรอ patch</strong> (ลดความเสี่ยงได้บางส่วนเท่านั้น): <code>memory_limit=-1</code> (แลกกับเสี่ยง DoS), ปิด <code>session.upload_progress</code>, ย้ายไป FPM, รันสิทธิ์ต่ำ, เฝ้าดู <code>sh</code> ที่เป็นลูกของ web worker</li>
+</ul>
+<div class="box recap">
+  <p class="box-t"><span class="ico">✍️</span> โครงเขียนตอบ 5 ย่อหน้า</p>
+  <ol>
+    <li><strong>คืออะไร</strong>: RCE ไม่ต้อง login, 2 CVE, ต้นเหตุร่วม</li>
+    <li><strong>process</strong>: worker ถูกใช้ซ้ำ, mod_php vs FPM (บท 3–4)</li>
+    <li><strong>หน่วยความจำ</strong>: OOM + longjmp (618), UAF ข้าม request (619), ทำไม MMU ช่วยไม่ได้ (บท 6, 9–10)</li>
+    <li><strong>security</strong>: corruption → code injection → shell สิทธิ์ www-data, least privilege (บท 16–17)</li>
+    <li><strong>แก้</strong>: patch + restart, หลักการแพตช์, mitigation และสิ่งที่ต้องแลก, defense in depth</li>
+  </ol>
+  <p>หยิบข้อมูลที่โจทย์ให้มาใส่ในแต่ละย่อหน้า แล้วอธิบายด้วยประโยคในตารางส่วน 4</p>
 </div>
 
 <hr>
 
 <!-- ============================================================ -->
-<h2 id="s8"><span class="num">8.</span> โจทย์ฝึกเขียนวิเคราะห์</h2>
-<div class="box recap">
-  <p class="box-t"><span class="ico">✍️</span> วิธีฝึก</p>
-  <p>อ่านโจทย์ → <strong>เขียนคำตอบลงกระดาษจริง 6–10 นาทีต่อข้อ</strong> → แล้วค่อยเปิด "แนวคำตอบ" และ "เกณฑ์" เทียบ โครงที่ใช้ได้กับทุกข้อ: <em>(1) บอกกลไกของ PHP2Shell ที่เกี่ยวข้อง → (2) โยงกับแนวคิด OS ด้วยศัพท์ที่ถูก → (3) สรุปว่าช่วย/ไม่ช่วย/แลกกับอะไร</em> ข้อสอบจริงมีข้อมูลให้ ฝึกอ้างข้อมูลจากโจทย์ในคำตอบด้วย</p>
-</div>
-
+<h2 id="s6"><span class="num">6.</span> โจทย์ฝึกเขียน</h2>
+<p>เขียนลงกระดาษข้อละ 6–10 นาที แล้วค่อยเปิดแนวคำตอบเทียบ</p>
 <div class="qcard">
 <p class="qh">ข้อ 1 — ทำไม mod_php ถึงเสี่ยงกว่า PHP-FPM ในมุมของ process model</p>
 </div>
@@ -902,76 +235,12 @@ ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
 </details>
 
 <hr>
-
-<!-- ============================================================ -->
-<h2 id="s9"><span class="num">9.</span> สรุปก่อนเข้าห้องสอบ</h2>
-<div class="box nutshell">
-  <p class="box-t"><span class="ico">📌</span> 10 ประโยคที่ควรเขียนได้โดยไม่ต้องคิด</p>
-  <ol>
-    <li>PHP2Shell = CVE-2026-109618 (OOM corruption) + CVE-2026-109619 (stale global state) — unauthenticated RCE, CVSS v4.0 9.2, แก้ใน 8.5.12/8.4.27/8.3.36/8.2.35 (21 ต.ค. 2026)</li>
-    <li>ทั้งคู่เกิดจาก <strong>request จบผิดปกติ</strong> แล้วหน่วยความจำอยู่ในสถานะที่โปรแกรมเชื่อผิดๆ ว่าถูกต้อง</li>
-    <li>…618: OOM → <code>longjmp()</code> ออกกลางคันระหว่างข้อมูลยัง initialize ไม่เสร็จ → shutdown ใช้ข้อมูลนั้น</li>
-    <li>…619: global ของ worker ชี้ไปยังหน่วยความจำที่ free แล้ว → request ถัดไปบน worker เดียวกันใช้มัน (use-after-free)</li>
-    <li>worker ที่อยู่ข้าม request = เร็ว (เหมือน pool) แต่ state รั่วข้าม request ได้</li>
-    <li>OS แยกหน่วยความจำระหว่าง process ไม่ใช่ระหว่าง request ใน process เดียว — การแยก request เป็นหน้าที่ของ PHP</li>
-    <li>mod_php เสี่ยงสุด: PHP อยู่ใน process ของ Apache, แกะ body ก่อนโค้ดแอป, เรียก shutdown แม้ startup ล้ม; FPM ฆ่า child แต่ยังเสี่ยงทางอื่น</li>
-    <li>shell ที่ได้มีสิทธิ์เท่า worker เพราะ fork/exec สืบทอด UID — least privilege จำกัดความเสียหาย ไม่ได้กันการเจาะ</li>
-    <li>ASLR/NX เพิ่มความยากแต่ไม่ปิดช่อง; MAC/seccomp/sandbox ลดความเสียหาย; patch คือทางแก้เดียว</li>
-    <li>ตอบสนอง: inventory → patch (เช็ก CVE ไม่ใช่เลขเวอร์ชัน) → <strong>restart worker</strong> → mitigation ชั่วคราวพร้อม trade-off → ตรวจการเจาะย้อนหลัง/rotate secret</li>
-  </ol>
-</div>
-
-<hr>
-
-<!-- ============================================================ -->
-<h2 id="refs"><span class="num">10.</span> แหล่งอ้างอิง</h2>
-<p>เข้าถึงทั้งหมดเมื่อ <strong>24 ตุลาคม 2026</strong> · เนื้อหาเหตุการณ์ยังเปลี่ยนได้ (โดยเฉพาะสถานะการโจมตีจริง) ถ้ามีเวลาก่อนสอบให้เปิด [1] ดูอัปเดตล่าสุด</p>
-
-<h3 id="refs-p">Primary — ประกาศทางการ / ฐานข้อมูล CVE</h3>
-<ol class="refs">
-  <li id="r1">PHP Group. "Security advisory: Critical remote code execution vulnerabilities, update now" (21 ต.ค. 2026), "Upcoming Critical PHP Security Release" (20 ต.ค.), "Informational advisory: Session upload progress" (23 ต.ค.) และประกาศ release 8.5.12/8.4.27/8.3.36/8.2.35 — <a href="https://www.php.net/archive/2026.php">https://www.php.net/archive/2026.php</a></li>
-  <li id="r2">php/php-src. GHSA-w8hw-w9fx-j79w "RCE via OOM corruption" (CVE-2026-109618) — <a href="https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w">https://github.com/php/php-src/security/advisories/GHSA-w8hw-w9fx-j79w</a></li>
-  <li id="r3">php/php-src. GHSA-6wmf-4rv5-p3rp "RCE via stale global state" (CVE-2026-109619) — <a href="https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp">https://github.com/php/php-src/security/advisories/GHSA-6wmf-4rv5-p3rp</a></li>
-  <li id="r4">NIST NVD. CVE-2026-109618 (คะแนน CNA v4.0 = 9.2, NVD v3.1 = 9.8, ไม่มี KEV) — <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-109618">https://nvd.nist.gov/vuln/detail/CVE-2026-109618</a> · CVE-2026-109619 — <a href="https://nvd.nist.gov/vuln/detail/CVE-2026-109619">https://nvd.nist.gov/vuln/detail/CVE-2026-109619</a></li>
-</ol>
-
-<h3 id="refs-s">Secondary — บริษัท security / ข่าว</h3>
-<ol class="refs" start="5">
-  <li id="r5">Horizon3.ai. "CVE-2026-109618 &amp; CVE-2026-109619" (ไทม์ไลน์, telemetry Amazon/Talos/Wordfence/CISA, ASLR, การตรวจจับ) — <a href="https://horizon3.ai/attack-research/vulnerabilities/cve-2026-109618-cve-2026-109619/">https://horizon3.ai/attack-research/vulnerabilities/cve-2026-109618-cve-2026-109619/</a></li>
-  <li id="r6">Bitdefender. "Technical Advisory: PHP2Shell pre-auth RCE" (ไทม์ไลน์การรายงาน/embargo, telemetry, วิธีตรวจเวอร์ชัน) — <a href="https://www.bitdefender.com/en-us/blog/businessinsights/technical-advisory-php2shell-pre-auth-rce">https://www.bitdefender.com/en-us/blog/businessinsights/technical-advisory-php2shell-pre-auth-rce</a></li>
-  <li id="r7">VulnCheck. "PHP2Shell vulnerabilities" (สถานะ PoC, ASLR, Canary telemetry, การหลุดบน Hacker News) — <a href="https://www.vulncheck.com/blog/php2shell-vulnerabilities">https://www.vulncheck.com/blog/php2shell-vulnerabilities</a></li>
-  <li id="r8">Black Kite. "PHP2Shell: Two critical remote code execution vulnerabilities in the PHP core" (ไทม์ไลน์, จำนวนเครื่องที่เปิดเผย, ข้อแนะนำ rotate secret) — <a href="https://blackkite.com/blog/php2shell-two-critical-remote-code-execution-vulnerabilities-in-the-php-core-">https://blackkite.com/blog/php2shell-two-critical-remote-code-execution-vulnerabilities-in-the-php-core-</a></li>
-  <li id="r9">BleepingComputer. "PHP ships emergency patches for critical PHP2Shell flaws" (ผู้ค้นพบ, คำพูด Cloudflare, NCSC) — <a href="https://www.bleepingcomputer.com/news/security/php-ships-emergency-patches-for-critical-php2shell-flaws/">https://www.bleepingcomputer.com/news/security/php-ships-emergency-patches-for-critical-php2shell-flaws/</a></li>
-  <li id="r10">Hack The Box. "PHP2Shell: PHP RCE vulnerabilities" (ตัวอย่าง hash table ของ Calif, multipart amplification) — <a href="https://www.hackthebox.com/blog/php2shell-php-rce-vulnerabilities">https://www.hackthebox.com/blog/php2shell-php-rce-vulnerabilities</a></li>
-  <li id="r11">Rapid7. "ETR: CVE-2026-109618 and CVE-2026-109619" — <a href="https://www.rapid7.com/blog/post/etr-cve-2026-109618-and-cve-2026-109619-critical-unauthenticated-remote-code-execution-in-php/">https://www.rapid7.com/blog/post/etr-cve-2026-109618-and-cve-2026-109619-critical-unauthenticated-remote-code-execution-in-php/</a></li>
-</ol>
-
-<h3 id="refs-x">เอกสารประกอบความรู้พื้นฐาน (นอกคอร์ส)</h3>
-<ol class="refs" start="12">
-  <li id="r12">PHP Internals Book. "Zend Memory Manager" — <a href="https://www.phpinternalsbook.com/php7/memory_management/zend_memory_manager.html">https://www.phpinternalsbook.com/php7/memory_management/zend_memory_manager.html</a></li>
-  <li id="r13">Apache HTTP Server 2.4 Documentation. "Apache MPM prefork" — <a href="https://httpd.apache.org/docs/2.4/mod/prefork.html">https://httpd.apache.org/docs/2.4/mod/prefork.html</a></li>
-  <li id="r14">PHP Manual. "Description of core php.ini directives" (<code>memory_limit</code>, <code>post_max_size</code>) — <a href="https://www.php.net/manual/en/ini.core.php">https://www.php.net/manual/en/ini.core.php</a></li>
-  <li id="r15">PHP Manual. "Session Upload Progress" — <a href="https://www.php.net/manual/en/session.upload-progress.php">https://www.php.net/manual/en/session.upload-progress.php</a></li>
-</ol>
-
-<h3 id="refs-c">เนื้อหาในคอร์ส</h3>
-<ul class="refs">
-  <li>Silberschatz, Galvin, Gagne. <em>Operating System Concepts</em> 10th ed. — สไลด์ Chapter 16 Security (<code>source/ch16.pdf</code>) และ Chapter 17 Protection (<code>source/ch17.pdf</code>)</li>
-  <li>บทเรียน: <a href="lesson-03.html">บท 3 Processes</a> · <a href="lesson-04.html">บท 4 Threads</a> · <a href="lesson-06.html">บท 6 Synchronization</a> · <a href="lesson-09.html">บท 9 Main Memory</a> · <a href="lesson-10.html">บท 10 Virtual Memory</a></li>
-</ul>
-
-<div class="box note">
-  <p class="box-t"><span class="ico">📖</span> จบหน้า Final Q5</p>
-  <p>ถ้าเหลือเวลา ให้ทำโจทย์ฝึกข้อ 1–5 อีกรอบแบบปิดเฉลย แล้วกลับไปทวนบท 3 (fork/exec), บท 10 (address space, COW) ตามลิงก์ <a href="index.html">กลับไปหน้าสารบัญรวม</a></p>
-</div>
+<p class="srcline">ข้อมูลเหตุการณ์จาก advisory ของ PHP และรายงานบริษัท security (เข้าถึง 24 ต.ค. 2026) · แหล่งอ้างอิงทั้งหมดและป้ายระดับความน่าเชื่อถืออยู่ใน<a href="final-q5-full.html#refs">ฉบับเต็ม</a></p>
 
 </div>
 </main>
 </div>
-
 <button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
-
 <script src="_shared/quiz-engine.js"></script>
-
 </body>
 </html>
