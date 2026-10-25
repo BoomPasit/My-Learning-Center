@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Q3 (ฉบับเต็ม): File Storage Design — เตรียมข้อเขียนออกแบบ</title>
+<link rel="stylesheet" href="_shared/style.css">
+<style>
+details.ans{border:1px solid var(--line); border-radius:10px; background:var(--card); margin:16px 0; padding:0 18px; box-shadow:var(--shadow)}
+details.ans > summary{cursor:pointer; font-weight:700; color:var(--accent); padding:12px 0; list-style-position:inside}
+details.ans[open] > summary{border-bottom:1px dashed var(--line); margin-bottom:14px}
+details.ans > :last-child{margin-bottom:16px}
+.tag{display:inline-block; font-size:.74rem; font-weight:700; border-radius:20px; padding:0 9px; margin-right:4px; border:1px solid var(--line); color:var(--fg-soft); vertical-align:1px}
+.tag.ok{color:var(--ok); border-color:color-mix(in srgb, var(--ok) 40%, transparent)}
+.tag.bad{color:var(--bad); border-color:color-mix(in srgb, var(--bad) 40%, transparent)}
+</style>
+</head>
+<body class="summary">
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="final-q3.html">← กลับฉบับย่อ</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — Final Q3</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    Q3 = 30 คะแนน · File Storage Design<br>
+    วิชา 01204332 Operating Systems<br>
+    อ่านจบประมาณ 1.5 ชั่วโมง (รวมลองทำโจทย์)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>Final Q3 (ฉบับเต็ม): File Storage Design</h1>
+<p class="subtitle">เตรียมข้อเขียนเชิงออกแบบ 30 คะแนน — จัดเนื้อหาบท 11–15 ใหม่ตาม "การตัดสินใจตอนออกแบบ" ไม่ใช่ไล่ตามบท พร้อมตัวอย่างคำนวณและโจทย์ฝึกเขียน 4 สถานการณ์</p>
+<p class="srcline">อ้างอิง: สไลด์ ch11–ch15, Extra 11.X: Storage (อ.ชวณัฐ), Lecture Notes 2026 และบทเรียน <a href="lesson-11.html">11</a> · <a href="lesson-13.html">13</a> · <a href="lesson-14.html">14</a> · <a href="lesson-15.html">15</a></p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">📚</span> นี่คือฉบับเต็ม (ไว้เปิดค้น)</p>
+  <p>หน้านี้มีรายละเอียด ตัวอย่างคำนวณ และ quiz ครบทุกหัวข้อ ถ้าจะอ่านทบทวนก่อนสอบ ให้อ่าน<a href="final-q3.html"><strong>ฉบับย่อ</strong></a>ก่อน แล้วค่อยกลับมาดูหัวข้อที่อยากรู้ลึก</p>
+</div>
+
+<h2 id="intro">0. ข้อนี้ถามอะไร และอ่านหน้านี้อย่างไร</h2>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🎯</span> คำใบ้จริงของข้อ 3</p>
+  <p>Q3 (30 คะแนน) = <strong>File Storage Design</strong> — "requires file system knowledge, other related knowledge helpful" และทำในสมุดคำตอบ แปลว่าเป็น<strong>ข้อเขียนออกแบบ</strong> ไม่ใช่ปรนัย</p>
+  <p>อาจารย์คนนี้ออก midterm แนว<strong>เอาหลักการไปใช้กับสถานการณ์ที่ไม่เคยเห็น</strong> (เช่น scheduling algorithm ที่แต่งขึ้นใหม่ หรือข้อ "จงออกแบบระบบ" ด้วย semaphore) จึงควรคาดว่าโจทย์จะให้สถานการณ์ใหม่มาแล้วถามว่าจะเก็บไฟล์อย่างไร คนที่ท่องได้แค่นิยามจะได้คะแนนน้อย</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🧭</span> เบาะแสจาก Lecture Notes 2026 (เอกสารแผนการสอนของวิชา)</p>
+  <ul>
+    <li>บท 11 LO2: "<strong>Design a storage system suitable for personal computer and small server use, including RAID schemes</strong>" — เป็น LO ข้อเดียวในบท 11–15 ที่ใช้คำว่า <em>design</em> กับ storage ตรง ๆ</li>
+    <li>บท 13 LO3: "Design protection policy for files on a personal computer or standalone server"</li>
+    <li>บท 14 LO1: "Explain the structures of a file system and space allocation" (FCB, allocation, free space)</li>
+    <li>บท 13–15 สอนรวมกันในคาบเดียว (notes ระบุ "Chapters 13-15 are taught together in a single lesson")</li>
+  </ul>
+  <p>สรุปคือ ให้เตรียมตอบได้ทั้ง<strong>ชั้นอุปกรณ์</strong> (HDD/SSD, RAID, NAS/cloud) และ<strong>ชั้นระบบไฟล์</strong> (allocation, free space, directory, recovery) แล้วอธิบายได้ว่าทั้งสองชั้นต้องเลือกให้เข้ากัน</p>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📖</span> วิธีใช้หน้านี้ภายใน 1–2 ชั่วโมง</p>
+  <ul>
+    <li>หัวข้อ 1 (กรอบคิด + โครงคำตอบ) <b>ต้องอ่าน</b> ใช้ราว 10 นาที เพราะเป็นตัวกำหนดว่าคำตอบในสมุดจะออกมาเป็นรูปแบบไหน</li>
+    <li>หัวข้อ 2–6 เป็นคลังความรู้ไว้หยิบใช้ตอนออกแบบ แต่ละหัวข้อจบด้วย<b>ตาราง trade-off</b> ซึ่งเป็นส่วนที่ควรจำได้มากที่สุด</li>
+    <li>หัวข้อ 7 (โจทย์ฝึก 4 ข้อ) ให้<b>เขียนตอบเองบนกระดาษ 10 นาทีก่อน</b>แล้วค่อยเปิดแนวคำตอบ</li>
+    <li>กล่องสีม่วง <span class="tag">➕ นอกสไลด์</span> คือความรู้เสริมที่ไม่มีในสไลด์ของวิชา ใช้ประกอบคำตอบได้ แต่ควรเขียนเหตุผลให้ครบ อย่าเขียนแค่ชื่อเทคโนโลยี</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s1">1. กรอบคิดก่อนออกแบบ และโครงคำตอบในสมุด</h2>
+
+<h3 id="s1-1">1.1 ห้าคำถามที่ต้องตอบก่อนเลือกอะไรทั้งนั้น</h3>
+<p>สไลด์บท 14 สรุปไว้ว่า "Best method depends on file access type" ซึ่งใช้ได้กับทุกการตัดสินใจในข้อนี้ ไม่ใช่แค่ allocation ก่อนออกแบบจึงต้องอ่าน workload จากโจทย์ให้ได้ก่อน ถ้าโจทย์ไม่บอก ให้<strong>สมมติเป็นตัวเลขแล้วเขียนลงไปเลย</strong></p>
+<div class="tablewrap"><table>
+<caption>ห้าคำถามเรื่อง workload และผลต่อการออกแบบ</caption>
+<thead><tr><th class="l">คำถาม</th><th class="l">ตัวอย่างคำตอบ</th><th class="l">กระทบการตัดสินใจเรื่อง</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>ขนาดและจำนวนไฟล์</b></td><td class="l">ไฟล์ใหญ่ไม่กี่ไฟล์ (วิดีโอ, backup image) หรือไฟล์เล็กหลายล้านไฟล์ (รูป thumbnail, log ย่อย)</td><td class="l">block size, allocation, จำนวน inode/FCB, directory</td></tr>
+<tr><td class="l"><b>อ่านมากหรือเขียนมาก</b></td><td class="l">read-heavy (คลังรูป เว็บ) หรือ write-heavy (กล้อง, sensor, log)</td><td class="l">RAID level, cache, ชนิดอุปกรณ์</td></tr>
+<tr><td class="l"><b>รูปแบบการเข้าถึง</b></td><td class="l">sequential, random หรือ <em>append-only</em> (เขียนต่อท้ายอย่างเดียว ไม่แก้กลางไฟล์)</td><td class="l">allocation, HDD หรือ NVM, read-ahead/free-behind</td></tr>
+<tr><td class="l"><b>ความทนทานที่ต้องการ</b></td><td class="l">ข้อมูลหายได้ไหม หายได้ย้อนหลังกี่นาที ไฟดับบ่อยหรือเปล่า ต้องกู้ไฟล์ที่ถูกลบผิดได้หรือไม่</td><td class="l">journaling, CoW/snapshot, RAID, backup, sync หรือ async write</td></tr>
+<tr><td class="l"><b>ขนาดและการขยาย</b></td><td class="l">ใช้กี่ TB ตอนนี้ โตปีละเท่าไร ใช้เครื่องเดียวหรือหลายเครื่อง</td><td class="l">RAID/LVM/pool, NAS, cloud, object storage</td></tr>
+</tbody></table></div>
+
+<h3 id="s1-2">1.2 ภาพรวมชั้นการตัดสินใจ</h3>
+<p>การออกแบบที่ดีต้องครบทุกชั้นในภาพข้างล่าง และแต่ละชั้นต้องให้เหตุผลโยงกลับไปที่ workload ในข้อ 1.1</p>
+<figure>
+<svg viewBox="0 0 600 440" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="stTitle stDesc">
+<title id="stTitle">ชั้นการตัดสินใจในการออกแบบ file storage</title>
+<desc id="stDesc">เจ็ดชั้นเรียงจากบนลงล่าง ได้แก่ workload, directory, allocation, free space, cache และ write policy, consistency และ recovery, volume และอุปกรณ์ แต่ละชั้นมีคำถามที่ต้องตัดสินใจกำกับไว้ทางขวา</desc>
+<defs><marker id="stArr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/></marker></defs>
+<g font-family="inherit" font-size="14">
+<line x1="14" y1="24" x2="14" y2="420" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#stArr)"/>
+<g>
+<rect x="30" y="8" width="190" height="50" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="125" y="38" text-anchor="middle" fill="var(--fg)" font-weight="700">1 Workload</text>
+<text x="234" y="30" fill="var(--fg)">ไฟล์เล็กหรือใหญ่ · อ่านหรือเขียน</text>
+<text x="234" y="50" fill="var(--fg-soft)">seq/random/append · ทนทานแค่ไหน</text>
+</g>
+<g>
+<rect x="30" y="68" width="190" height="50" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="125" y="98" text-anchor="middle" fill="var(--fg)">2 Directory</text>
+<text x="234" y="90" fill="var(--fg)">linear list หรือ hash table</text>
+<text x="234" y="110" fill="var(--fg-soft)">แบ่งโฟลเดอร์ · cache directory</text>
+</g>
+<g>
+<rect x="30" y="128" width="190" height="50" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="125" y="158" text-anchor="middle" fill="var(--fg)">3 Allocation</text>
+<text x="234" y="150" fill="var(--fg)">contiguous/extent/linked/FAT/indexed</text>
+<text x="234" y="170" fill="var(--fg-soft)">block size · cluster</text>
+</g>
+<g>
+<rect x="30" y="188" width="190" height="50" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="125" y="218" text-anchor="middle" fill="var(--fg)">4 Free space</text>
+<text x="234" y="210" fill="var(--fg)">bitmap/linked/grouping/counting</text>
+<text x="234" y="230" fill="var(--fg-soft)">TRIM สำหรับ NVM</text>
+</g>
+<g>
+<rect x="30" y="248" width="190" height="50" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="125" y="278" text-anchor="middle" fill="var(--fg)">5 Cache + write</text>
+<text x="234" y="270" fill="var(--fg)">sync หรือ async · unified buffer cache</text>
+<text x="234" y="290" fill="var(--fg-soft)">read-ahead · free-behind</text>
+</g>
+<g>
+<rect x="30" y="308" width="190" height="50" rx="8" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="125" y="338" text-anchor="middle" fill="var(--fg)">6 Recovery</text>
+<text x="234" y="330" fill="var(--fg)">fsck · journaling · CoW snapshot</text>
+<text x="234" y="350" fill="var(--fg-soft)">backup (แยกจาก RAID)</text>
+</g>
+<g>
+<rect x="30" y="368" width="190" height="50" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="125" y="398" text-anchor="middle" fill="var(--fg)" font-weight="700">7 Volume + device</text>
+<text x="234" y="390" fill="var(--fg)">HDD หรือ NVM · RAID level</text>
+<text x="234" y="410" fill="var(--fg-soft)">host-attached / NAS / cloud</text>
+</g>
+</g>
+</svg>
+<figcaption>ภาพสรุปที่วาดขึ้นสำหรับหน้านี้ (ไม่ได้มาจากสไลด์) — ลูกศรด้านซ้ายคือลำดับที่แนะนำให้เขียนตอบ เริ่มจาก workload แล้วไล่ลงไปจนถึงอุปกรณ์ ทุกชั้นต้องโยงเหตุผลกลับไปที่ชั้น 1</figcaption>
+</figure>
+
+<h3 id="s1-3">1.3 โครงคำตอบที่ควรเขียนในสมุด</h3>
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">✍️</span> แม่แบบ 5 ส่วน (ใช้ได้กับทุกโจทย์ออกแบบ)</p>
+  <ol>
+    <li><strong>สมมติฐานและความต้องการ</strong> — ทวนโจทย์เป็นตัวเลข เช่น "สมมติกล้อง 16 ตัว ตัวละ 4 Mb/s เก็บย้อนหลัง 30 วัน" ถ้าโจทย์ไม่ให้ตัวเลข การสมมติเองแสดงว่าเข้าใจขนาดของปัญหา</li>
+    <li><strong>ภาพรวมระบบ</strong> — วาดผังชั้นสั้น ๆ (อุปกรณ์ → RAID/volume → file system → แอป)</li>
+    <li><strong>การตัดสินใจทีละชั้น</strong> — เขียนเป็นคู่ "เลือก X <u>เพราะ</u> workload Y" และต่อด้วย "<u>แลกกับ</u> Z" ทุกข้อ</li>
+    <li><strong>เหตุการณ์ผิดปกติ</strong> — ไล่ให้ครบสามกรณี: ดิสก์เสีย, ไฟดับหรือ crash, ข้อมูลถูกลบหรือเขียนทับผิด แล้วบอกว่าส่วนไหนของระบบรับมือแต่ละกรณี</li>
+    <li><strong>จุดอ่อนและทางเลือกอื่น</strong> — ยอมรับข้อจำกัดของแบบที่เลือก แล้วบอกว่าถ้า workload เปลี่ยนไปจะปรับอย่างไร</li>
+  </ol>
+</div>
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> สามแบบที่มักเสียคะแนนในข้อออกแบบ</p>
+  <ul>
+    <li><b>ตอบเป็นรายชื่อเทคโนโลยี</b> เช่น "ใช้ RAID 5 + journaling + SSD" โดยไม่บอกว่าแต่ละอย่างแก้ปัญหาอะไรของโจทย์</li>
+    <li><b>คิดว่า RAID คือ backup</b> — RAID รับมือได้แค่ดิสก์เสีย ถ้าลบไฟล์ผิด ข้อมูลก็ถูกลบจากทุกดิสก์พร้อมกัน (ดูหัวข้อ 4.4)</li>
+    <li><b>ใช้แนวคิดของ HDD กับ NVM</b> เช่น บอกว่า SSD ต้องจัด contiguous เพื่อลด seek ทั้งที่สไลด์บท 14 บอกว่า NVM ไม่มีหัวอ่าน อัลกอริทึมเดิมที่พยายามลดการขยับหัวอ่านจึงเปลือง CPU เปล่า ๆ</li>
+  </ul>
+</div>
+
+<hr>
+
+<h2 id="s2">2. Allocation: วางบล็อกของไฟล์อย่างไร</h2>
+
+<h3 id="s2-1">2.1 ตาราง trade-off ของทุกวิธี</h3>
+<div class="tablewrap"><table>
+<caption>เปรียบเทียบวิธีจัดสรรบล็อก (contiguous, extent, linked, FAT, indexed ตามสไลด์บท 14 ส่วนแถว inode แบบหลายชั้นเป็นความรู้นอกสไลด์ ดูกล่องสีม่วงใน 2.2)</caption>
+<thead><tr><th class="l">วิธี</th><th class="l">เก็บอะไรใน directory/FCB</th><th>Sequential</th><th>Random</th><th class="l">ข้อดี</th><th class="l">ข้อเสีย</th><th class="l">เหมาะกับ</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>Contiguous</b></td><td class="l">บล็อกเริ่มต้น + ความยาว</td><td>ดีมาก</td><td>ดีมาก</td><td class="l">เร็วที่สุด ("best performance in most cases") ข้อมูลกำกับน้อย</td><td class="l">หาที่ว่างยาก ต้องรู้ขนาดไฟล์ล่วงหน้า เกิด external fragmentation ต้อง compaction</td><td class="l">ไฟล์ที่ขนาดรู้ล่วงหน้า ไม่โต, สื่อที่เขียนครั้งเดียว</td></tr>
+<tr><td class="l"><b>Extent-based</b></td><td class="l">รายการ extent (จุดเริ่ม + ความยาว) หลายชุด</td><td>ดีมาก</td><td>ดี</td><td class="l">ได้ความเร็วแบบ contiguous แต่ไฟล์โตต่อได้ด้วย extent ใหม่</td><td class="l">ถ้าพื้นที่แตกเป็นชิ้นเล็ก extent จะเยอะขึ้น</td><td class="l">ไฟล์ใหญ่ที่โตเรื่อย ๆ (วิดีโอ, log)</td></tr>
+<tr><td class="l"><b>Linked</b></td><td class="l">บล็อกแรก (และบล็อกสุดท้าย)</td><td>ดี</td><td>แย่</td><td class="l">ไม่มี external fragmentation ไม่ต้อง compaction</td><td class="l">อ่านบล็อกที่ n ต้องไล่ pointer n ครั้ง เสียที่ในบล็อกไปกับ pointer ถ้า pointer เสียก็ขาดทั้งสาย ("reliability can be a problem")</td><td class="l">ไฟล์ที่อ่านเรียงอย่างเดียว</td></tr>
+<tr><td class="l"><b>FAT</b></td><td class="l">บล็อกแรก ส่วน pointer รวมอยู่ในตารางต้น volume</td><td>ดี</td><td>พอใช้ ถ้า cache ตาราง</td><td class="l">ไล่ pointer ในหน่วยความจำแทนบนดิสก์ ระบบง่าย ใช้ข้ามอุปกรณ์ได้ดี</td><td class="l">ตารางใหญ่ตามขนาด volume ถ้าตารางเสียจะกระทบทุกไฟล์</td><td class="l">แฟลชไดรฟ์, การ์ดหน่วยความจำ</td></tr>
+<tr><td class="l"><b>Indexed</b></td><td class="l">ตำแหน่ง index block ของไฟล์</td><td>ดี</td><td>ดี</td><td class="l">random access ตรง ไม่มี external fragmentation</td><td class="l">เสีย index block แม้ไฟล์จะเล็ก การอ่านบล็อกเดียว "could require 2 index block reads then data block read"</td><td class="l">งานทั่วไปที่มีทั้งอ่านเรียงและอ่านสุ่ม</td></tr>
+<tr><td class="l"><b>inode หลายชั้น</b> ➕</td><td class="l">direct pointers + single/double/triple indirect</td><td>ดี</td><td>ดี</td><td class="l">ไฟล์เล็กใช้แค่ direct pointers (เร็ว ไม่เสีย index block) ไฟล์ใหญ่ก็ยังรองรับได้</td><td class="l">ไฟล์ใหญ่มากต้องอ่านผ่าน index หลายชั้น</td><td class="l">ระบบไฟล์ทั่วไปแบบ UNIX</td></tr>
+</tbody></table></div>
+<p>สไลด์ยังเสริมอีกสามประเด็น: (1) ให้ผู้ใช้<strong>ประกาศ access type ตอนสร้างไฟล์</strong>แล้วให้ระบบเลือก contiguous หรือ linked ได้ (2) <strong>clustering</strong> (จัดหลายบล็อกเป็นก้อน) เพิ่ม throughput และลด CPU overhead แต่ทำให้ internal fragmentation มากขึ้น (3) สำหรับ <strong>NVM</strong> เป้าหมายคือลด CPU cycle และความยาวเส้นทาง I/O ไม่ใช่ลดการขยับหัวอ่าน</p>
+
+<h3 id="s2-2">2.2 ตัวอย่างคำนวณ: ขนาดไฟล์สูงสุดของ inode และจำนวน disk access</h3>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: inode แบบ combined scheme</p>
+  <p>ไฟล์ ch14.pdf ที่ใช้ในวิชานี้ข้ามจากหน้า 14.24 (ตัวอย่าง indexed allocation) ไปที่ 14.31 (Performance) เลย หน้าที่ตำรา Silberschatz อธิบาย multilevel index และ <em>combined scheme</em> ของ UNIX จึงไม่อยู่ในสไลด์ของวิชา แต่เป็นการต่อยอดตรงจาก indexed allocation และคำว่า "2 index block reads" ในสไลด์ Performance ก็มาจากโครงสร้างนี้ จึงควรคำนวณได้</p>
+  <p>FCB ของ UNIX (inode) เก็บ pointer ไปบล็อกข้อมูลเป็นชั้น ๆ: <b>12 direct pointers</b> ชี้ไปบล็อกข้อมูลโดยตรง, <b>single indirect</b> ชี้ไปบล็อกที่เต็มไปด้วย pointer, <b>double indirect</b> ชี้ไปบล็อกของ pointer ที่ชี้ไปบล็อกของ pointer อีกชั้น และ <b>triple indirect</b> ซ้อนสามชั้น</p>
+</div>
+<figure>
+<svg viewBox="0 0 620 330" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="inTitle inDesc">
+<title id="inTitle">โครงสร้าง inode แบบ direct และ indirect หลายชั้น</title>
+<desc id="inDesc">กล่อง inode ทางซ้ายมีฟิลด์ metadata ตามด้วย direct pointer 12 ช่อง และ single, double, triple indirect โดย direct ชี้ไปบล็อกข้อมูลโดยตรง ส่วน indirect แต่ละแบบผ่านบล็อก index หนึ่ง สอง และสามชั้นตามลำดับก่อนถึงบล็อกข้อมูล</desc>
+<defs><marker id="inArr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7 Z" fill="var(--accent)"/></marker></defs>
+<g font-family="inherit" font-size="13">
+<rect x="10" y="10" width="180" height="310" rx="8" fill="var(--card)" stroke="var(--fg-soft)" stroke-width="2"/>
+<text x="100" y="32" text-anchor="middle" fill="var(--fg)" font-weight="700">inode (FCB)</text>
+<g fill="var(--fg-soft)">
+<text x="22" y="58">mode, owner</text>
+<text x="22" y="80">timestamps</text>
+<text x="22" y="102">size, block count</text>
+</g>
+<line x1="10" y1="114" x2="190" y2="114" stroke="var(--line)"/>
+<rect x="22" y="124" width="156" height="24" rx="4" fill="var(--bg-soft)" stroke="var(--line)"/><text x="30" y="141" fill="var(--fg)">direct 0</text>
+<text x="100" y="168" text-anchor="middle" fill="var(--fg-soft)">⋮</text>
+<rect x="22" y="178" width="156" height="24" rx="4" fill="var(--bg-soft)" stroke="var(--line)"/><text x="30" y="195" fill="var(--fg)">direct 11</text>
+<rect x="22" y="214" width="156" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="30" y="231" fill="var(--fg)">single indirect</text>
+<rect x="22" y="248" width="156" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="30" y="265" fill="var(--fg)">double indirect</text>
+<rect x="22" y="282" width="156" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="30" y="299" fill="var(--fg)">triple indirect</text>
+<g fill="var(--ok-bg)" stroke="var(--ok)">
+<rect x="540" y="124" width="64" height="24" rx="3"/><rect x="540" y="178" width="64" height="24" rx="3"/>
+<rect x="540" y="214" width="64" height="24" rx="3"/><rect x="540" y="248" width="64" height="24" rx="3"/><rect x="540" y="282" width="64" height="24" rx="3"/>
+</g>
+<g fill="var(--fg)" text-anchor="middle"><text x="572" y="141">data</text><text x="572" y="195">data</text><text x="572" y="231">data</text><text x="572" y="265">data</text><text x="572" y="299">data</text></g>
+<g fill="var(--bg-soft)" stroke="var(--fg-soft)">
+<rect x="250" y="214" width="70" height="24" rx="3"/>
+<rect x="250" y="248" width="70" height="24" rx="3"/><rect x="350" y="248" width="70" height="24" rx="3"/>
+<rect x="250" y="282" width="70" height="24" rx="3"/><rect x="350" y="282" width="70" height="24" rx="3"/><rect x="450" y="282" width="70" height="24" rx="3"/>
+</g>
+<g fill="var(--fg)" text-anchor="middle" font-size="12">
+<text x="285" y="231">index</text><text x="285" y="265">index</text><text x="385" y="265">index</text>
+<text x="285" y="299">index</text><text x="385" y="299">index</text><text x="485" y="299">index</text>
+</g>
+<g stroke="var(--accent)" stroke-width="1.8" fill="none" marker-end="url(#inArr)">
+<line x1="178" y1="136" x2="536" y2="136"/><line x1="178" y1="190" x2="536" y2="190"/>
+<line x1="178" y1="226" x2="246" y2="226"/><line x1="320" y1="226" x2="536" y2="226"/>
+<line x1="178" y1="260" x2="246" y2="260"/><line x1="320" y1="260" x2="346" y2="260"/><line x1="420" y1="260" x2="536" y2="260"/>
+<line x1="178" y1="294" x2="246" y2="294"/><line x1="320" y1="294" x2="346" y2="294"/><line x1="420" y1="294" x2="446" y2="294"/><line x1="520" y1="294" x2="536" y2="294"/>
+</g>
+<text x="400" y="60" text-anchor="middle" fill="var(--fg-soft)" font-size="12">index block แต่ละบล็อกบรรจุ pointer ได้</text>
+<text x="400" y="78" text-anchor="middle" fill="var(--fg-soft)" font-size="12">(block size ÷ pointer size) ตัว</text>
+</g>
+</svg>
+<figcaption>วาดขึ้นใหม่ (นอกสไลด์) — direct ชี้บล็อกข้อมูลตรง ส่วน single/double/triple indirect ต้องผ่านบล็อก index 1/2/3 ชั้นตามลำดับ ภาพแสดงแค่เส้นทางเดียวของแต่ละแบบ ความจริงแล้ว index block แต่ละบล็อกแตกออกไปได้เป็นพันทาง</figcaption>
+</figure>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🧮</span> ตัวอย่างที่ 1 — block 4 KB, pointer 4 bytes (32-bit), 12 direct + single + double + triple</p>
+  <p><b>ขั้น 1: pointer ต่อบล็อก</b> = 4096 ÷ 4 = <b>1024 ตัว</b> (= 2<sup>10</sup>)</p>
+  <div class="tablewrap"><table>
+  <thead><tr><th class="l">ส่วน</th><th>จำนวนบล็อกข้อมูล</th><th>ขนาด</th><th>ลำดับบล็อก (logical) ที่ครอบคลุม</th></tr></thead>
+  <tbody>
+  <tr><td class="l">12 direct</td><td class="num">12</td><td class="num">12 × 4 KB = 48 KB</td><td class="num">0 – 11</td></tr>
+  <tr><td class="l">single indirect</td><td class="num">1024</td><td class="num">1024 × 4 KB = 4 MB</td><td class="num">12 – 1,035</td></tr>
+  <tr><td class="l">double indirect</td><td class="num">1024² = 1,048,576</td><td class="num">4 GB</td><td class="num">1,036 – 1,049,611</td></tr>
+  <tr><td class="l">triple indirect</td><td class="num">1024³ = 1,073,741,824</td><td class="num">4 TB</td><td class="num">1,049,612 ขึ้นไป</td></tr>
+  <tr class="avg"><td class="l">รวม</td><td colspan="3">48 KB + 4 MB + 4 GB + 4 TB = 4,402,345,721,856 bytes ≈ <b>4 TB</b></td></tr>
+  </tbody></table></div>
+  <p><b>ข้อสังเกต:</b> address 32 bit ชี้บล็อกได้ 2<sup>32</sup> บล็อก × 4 KB = 16 TB ซึ่งมากกว่า 4 TB ข้อจำกัดของขนาดไฟล์ในกรณีนี้จึงมาจากโครงสร้าง inode ไม่ใช่ขนาด pointer (ถ้าโจทย์ให้ค่าอื่น ต้องตรวจทั้งสองข้อจำกัดเสมอ แล้วตอบค่าที่น้อยกว่า)</p>
+  <p><b>ขั้น 2: นับ disk access</b> เพื่ออ่าน 1 byte ที่ offset ต่าง ๆ (สมมติว่ายังไม่มี inode อยู่ใน memory): จำนวน access = 1 (inode) + จำนวนชั้น index + 1 (data)</p>
+  <div class="tablewrap"><table>
+  <thead><tr><th>offset</th><th>logical block = offset ÷ 4 KB</th><th>อยู่ช่วงไหน</th><th>disk access</th></tr></thead>
+  <tbody>
+  <tr><td class="num">40 KB</td><td class="num">10</td><td>direct</td><td class="num">1 + 0 + 1 = <b>2</b></td></tr>
+  <tr><td class="num">1 MB</td><td class="num">256</td><td>single (12–1,035)</td><td class="num">1 + 1 + 1 = <b>3</b></td></tr>
+  <tr><td class="num">1 GB</td><td class="num">262,144</td><td>double (1,036–1,049,611)</td><td class="num">1 + 2 + 1 = <b>4</b></td></tr>
+  <tr><td class="num">10 GB</td><td class="num">2,621,440</td><td>triple (≥ 1,049,612)</td><td class="num">1 + 3 + 1 = <b>5</b></td></tr>
+  </tbody></table></div>
+  <p>ถ้า inode ถูก cache อยู่ใน memory แล้ว (ตามสไลด์ system-wide open-file table เก็บสำเนา FCB ไว้ตอน open) ให้ลบออก 1 ทุกแถว เช่น offset 1 GB จะเหลือ 3 access ซึ่งตรงกับข้อความในสไลด์ "2 index block reads then data block read"</p>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🧮</span> ตัวอย่างที่ 2 — เปลี่ยน block เป็น 1 KB (pointer ยัง 4 bytes)</p>
+  <p>pointer ต่อบล็อก = 1024 ÷ 4 = 256 → direct 12 KB, single 256 KB, double 256² × 1 KB = 64 MB, triple 256³ × 1 KB = 16 GB → รวม ≈ <b>16 GB</b> (17,247,252,480 bytes)</p>
+  <p><b>ข้อคิดสำหรับข้อออกแบบ:</b> พอ block size ลดลง 4 เท่า ขนาดไฟล์สูงสุดลดลงราว 256 เท่า (4 TB → 16 GB) เพราะ block size เป็นตัวคูณทั้ง "ขนาดบล็อกข้อมูล" และ "จำนวน pointer ต่อชั้น" (ชั้น triple มีผลเป็นกำลังสาม) แต่ไฟล์เล็กจะเสียพื้นที่จาก internal fragmentation น้อยลง → <em>บล็อกเล็กเหมาะกับไฟล์เล็กจำนวนมาก บล็อกใหญ่เหมาะกับไฟล์ใหญ่</em></p>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🧮</span> ตัวอย่างที่ 3 — แปลง logical address ตามสูตรในสไลด์ (LA = 1300)</p>
+  <ul>
+    <li><b>Contiguous</b> (block 512 bytes): 1300 ÷ 512 → Q = 2, R = 276 → อ่านบล็อก <i>start + 2</i> ที่ displacement 276 อ่านได้ทันทีด้วยการคำนวณครั้งเดียว</li>
+    <li><b>Linked</b> (ข้อมูลในบล็อกเหลือ 511 bytes เพราะต้องกันที่ไว้ 1 byte ให้ pointer ตามสไลด์): 1300 ÷ 511 → Q = 2, R = 278 → ต้องไล่ chain ไปที่บล็อกลำดับ Q = 2 (บล็อกที่ 3 นับจาก 0) ที่ displacement R + 1 = 279 → <em>ต้องอ่าน 3 บล็อกจากดิสก์</em> ถึงจะได้ข้อมูล ซึ่งเป็นเหตุผลที่ linked ไม่เหมาะกับ random access</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Allocation",
+  "questions": [
+    {
+      "type": "num",
+      "q": "inode มี 12 direct + single indirect + double indirect (ไม่มี triple) โดย block size = 2 KB และ pointer = 4 bytes ไฟล์ใหญ่สุดได้กี่ KB?",
+      "answer": 525336,
+      "tol": 0,
+      "unit": "KB",
+      "explain": "pointer ต่อบล็อก = 2048 ÷ 4 = 512 → direct 12 × 2 = 24 KB, single 512 × 2 = 1,024 KB, double 512 × 512 × 2 = 524,288 KB → รวม 24 + 1,024 + 524,288 = 525,336 KB (ประมาณ 513 MB)",
+      "wrongHint": "ลืมนับส่วน direct 24 KB หรือใช้ pointer ต่อบล็อก 1024 (ซึ่งเป็นค่าของ block 4 KB) — ต้องคำนวณจาก block size ของโจทย์ใหม่ทุกครั้ง"
+    },
+    {
+      "type": "mc",
+      "q": "ระบบตัดต่อวิดีโอที่ต้องกระโดดไปเฟรมใดก็ได้ในไฟล์ขนาดหลายสิบ GB ข้อใดเป็นตัวเลือก allocation ที่แย่ที่สุด?",
+      "options": [
+        {"t": "Extent-based allocation (ไฟล์เป็นกลุ่มบล็อกติดกันไม่กี่ก้อน)", "why": "ไม่ใช่ตัวที่แย่ที่สุด — ใช้รายการ extent คำนวณหาบล็อกได้เร็ว เกือบเท่า contiguous"},
+        {"t": "Indexed allocation แบบหลายชั้น (inode + indirect blocks)", "why": "ไม่ใช่ตัวที่แย่ที่สุด — random access ทำได้ด้วยการอ่าน index ไม่กี่ชั้น ซึ่งยัง cache ไว้ใน memory ได้"},
+        {"t": "Linked allocation (แต่ละบล็อกเก็บ pointer ไปบล็อกถัดไปบนดิสก์)", "why": "ถูก — ถ้าจะไปบล็อกที่ n ต้องอ่าน pointer ทีละบล็อกบนดิสก์ n ครั้ง สไลด์บอกตรง ๆ ว่า linked \"good for sequential, not random\""},
+        {"t": "FAT ที่ cache ตารางไว้ใน memory (ไล่ chain ในตาราง)", "why": "ไม่ใช่ตัวที่แย่ที่สุด — ยังต้องไล่ chain ก็จริง แต่ไล่ใน memory ไม่ต้องอ่านดิสก์ทีละบล็อกแบบ linked"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "inode ที่ใช้ block 4 KB และ pointer 4 bytes ถ้ายังไม่ได้ cache inode การอ่านข้อมูลที่อยู่ในช่วง double indirect ต้องอ่านดิสก์ 4 ครั้ง",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — inode 1 + index ชั้นแรก 1 + index ชั้นที่สอง 1 + data 1 = 4"},
+        {"t": "ผิด", "why": "ข้อความนี้ถูก: 1 (inode) + 2 (index สองชั้น) + 1 (data) = 4"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<hr>
+
+<h2 id="s3">3. Free space และ Directory</h2>
+
+<h3 id="s3-1">3.1 เลือกวิธีจัดการพื้นที่ว่าง</h3>
+<div class="tablewrap"><table>
+<caption>เปรียบเทียบวิธีจัดการ free space (สไลด์บท 14)</caption>
+<thead><tr><th class="l">วิธี</th><th class="l">หลักการ</th><th class="l">ข้อดี</th><th class="l">ข้อเสีย</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>Bit vector / bitmap</b></td><td class="l">1 bit ต่อ 1 บล็อก (ในสไลด์ 1 = ว่าง, 0 = ใช้แล้ว)</td><td class="l">หาบล็อกว่างที่ติดกันได้ง่าย (เหมาะกับ contiguous/extent) CPU มีคำสั่งหา bit แรกที่เป็น 1 ใน word</td><td class="l">กินที่และ memory ตามขนาดดิสก์ ถ้าใหญ่มากจะเก็บไว้ใน memory ทั้งหมดไม่ได้</td></tr>
+<tr><td class="l"><b>Linked list</b></td><td class="l">บล็อกว่างชี้ต่อกันเป็นสาย</td><td class="l">ไม่เปลืองที่ ไม่ต้องไล่ทั้งสายถ้าเก็บจำนวนบล็อกว่างไว้</td><td class="l">หาที่ว่างที่ติดกันยาก</td></tr>
+<tr><td class="l"><b>Grouping</b></td><td class="l">บล็อกว่างบล็อกแรกเก็บ address ของบล็อกว่างอีก n−1 บล็อก + pointer ไปกลุ่มถัดไป</td><td class="l">ได้บล็อกว่างทีละมาก ๆ จากการอ่านครั้งเดียว</td><td class="l">ยังไม่ได้ช่วยเรื่องหาพื้นที่ติดกัน</td></tr>
+<tr><td class="l"><b>Counting</b></td><td class="l">เก็บ (address แรก, จำนวนบล็อกว่างที่ติดกัน)</td><td class="l">กะทัดรัดมากเมื่อ allocate/free เป็นก้อนติดกัน (contiguous, extent, clustering)</td><td class="l">ถ้าพื้นที่ว่างแตกเป็นชิ้นเล็ก รายการจะยาว</td></tr>
+<tr><td class="l"><b>Space map (ZFS)</b></td><td class="l">แบ่งดิสก์เป็น metaslab ใช้ counting และบันทึกแบบ log เมื่อใช้ metaslab ไหนก็โหลด log มาสร้าง balanced tree</td><td class="l">รองรับ file system ขนาดใหญ่มาก โดยไม่ต้องโหลด bitmap ทั้งหมดเข้า memory</td><td class="l">ซับซ้อน</td></tr>
+</tbody></table></div>
+<p><b>TRIM</b>: HDD เขียนทับที่เดิมได้ จึงต้องการแค่ free list แต่ NVM ต้อง erase ก่อนเขียน และ erase ทีละก้อนใหญ่ซึ่งช้า file system จึงต้องใช้ TRIM บอกอุปกรณ์ว่าหน้านี้ว่างแล้ว เพื่อให้ GC เก็บกวาดหรือ erase บล็อกนั้นได้ ถ้าโจทย์ใช้ SSD หรือ flash <strong>ต้องพูดถึง TRIM</strong></p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🧮</span> ตัวอย่างที่ 4 — ขนาด bitmap</p>
+  <p><b>ตัวอย่างในสไลด์:</b> block 4 KB = 2<sup>12</sup> B, ดิสก์ 1 TB = 2<sup>40</sup> B → n = 2<sup>40</sup> ÷ 2<sup>12</sup> = 2<sup>28</sup> bits = 2<sup>25</sup> bytes = <b>32 MB</b> ถ้าใช้ cluster 4 บล็อกจะเหลือ <b>8 MB</b></p>
+  <p><b>ลองกับ NVR ในโจทย์ฝึกข้อ 1</b> (volume 24 TB):</p>
+  <ul>
+    <li>block 4 KB: 24 × 2<sup>40</sup> ÷ 2<sup>12</sup> = 6 × 2<sup>30</sup> bits = 6 × 2<sup>27</sup> bytes = <b>768 MB</b></li>
+    <li>block/cluster 1 MB: 24 × 2<sup>40</sup> ÷ 2<sup>20</sup> = 24 × 2<sup>20</sup> bits = <b>3 MB</b> (เล็กลง 256 เท่า)</li>
+  </ul>
+  <p>ข้อสรุปที่ใช้ตอบได้: ถ้าไฟล์ใหญ่มากและเขียนต่อท้ายอย่างเดียว ควรใช้ <em>cluster/extent ใหญ่ + counting</em> เพื่อให้ข้อมูลกำกับเล็กพอจะเก็บไว้ใน memory ได้ทั้งหมด ส่วน internal fragmentation เสียได้ไม่เกิน 1 cluster ต่อไฟล์ ถ้าไฟล์ใหญ่ 1.8 GB ส่วนที่เสียไม่ถึง 1 MB ถือว่าน้อยมาก</p>
+</div>
+
+<h3 id="s3-2">3.2 Directory: เมื่อไฟล์มีเป็นล้าน</h3>
+<ul>
+  <li><strong>Linear list</strong> — เขียนโปรแกรมง่าย แต่ค้นหาช้า (linear search) จะเรียงตามตัวอักษรด้วย linked list หรือใช้ <b>B+ tree</b> ก็ได้</li>
+  <li><strong>Hash table</strong> — ค้นหาเร็วขึ้น แต่ต้องรับมือ <b>collision</b> และใช้ได้ดีถ้า entry มีขนาดคงที่ หรือใช้ <b>chained-overflow</b></li>
+  <li><strong>โครงสร้างเชิงตรรกะ</strong> (บท 13): single-level มีปัญหาเรื่องชื่อซ้ำและการจัดกลุ่ม, two-level แยกตามผู้ใช้, tree ใช้ทั่วไป, acyclic graph ทำให้แชร์ไฟล์ได้ (link) แต่ต้องระวัง dangling pointer ตอนลบ, general graph ต้องกันไม่ให้เกิดวงวน</li>
+  <li><strong>Cache</strong>: ตอน open ระบบจะดึง directory entry และ FCB มาเก็บใน memory (system-wide/per-process open-file table) ส่วน NFS มี DNLC ไว้ cache การแปลงชื่อ path</li>
+</ul>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: แบ่งโฟลเดอร์ตาม hash</p>
+  <p>ถ้ามีไฟล์ 10 ล้านไฟล์อยู่ใน directory เดียวแบบ linear list การค้นหาเฉลี่ยจะต้องเทียบชื่อประมาณ 5 ล้านครั้ง วิธีที่ใช้กันบ่อยคือนำ hash ของชื่อไฟล์ (หรือ ID) มาใช้เป็นชื่อโฟลเดอร์สองชั้น เช่น <code>ab/cd/abcd1234.jpg</code> โฟลเดอร์ชั้นละ 256 โฟลเดอร์ × 2 ชั้น = 65,536 โฟลเดอร์ เฉลี่ยโฟลเดอร์ละประมาณ 150 ไฟล์ ทำให้แต่ละ directory เล็กพอจะ cache และค้นหาได้เร็ว เป็นการเอา tree-structured directory (บท 13) กับแนวคิด hash (บท 14) มาใช้ด้วยกัน</p>
+</div>
+
+<hr>
+
+<h2 id="s4">4. ความทนทานและการกู้คืน</h2>
+
+<h3 id="s4-1">4.1 ปัญหา: ไฟดับกลางการอัปเดต metadata</h3>
+<p>การสร้างไฟล์หนึ่งไฟล์ต้องแก้ข้อมูลบนดิสก์หลายที่ (free-space map, FCB/inode, directory entry) ถ้าไฟดับหลังจากเขียนไปได้บางที่ โครงสร้างจะไม่สอดคล้องกัน เช่น บล็อกถูกมาร์กว่าใช้แล้วแต่ไม่มีไฟล์ไหนอ้างถึง หรือมี directory entry ที่ชี้ไปที่ inode ที่ยังไม่ได้เขียน สไลด์ให้วิธีรับมือไว้สามแนว</p>
+
+<h3 id="s4-2">4.2 สามแนวทางของสไลด์ + backup</h3>
+<div class="tablewrap"><table>
+<caption>เปรียบเทียบกลไกด้านความทนทาน</caption>
+<thead><tr><th class="l">กลไก</th><th class="l">ทำงานอย่างไร</th><th class="l">ข้อดี</th><th class="l">ข้อจำกัด</th></tr></thead>
+<tbody>
+<tr><td class="l"><b>Consistency checking</b> (fsck)</td><td class="l">เทียบ directory structure กับ data block บนดิสก์ แล้วพยายามแก้จุดที่ขัดกัน (ตอน mount ระบบก็ตรวจ metadata ด้วย)</td><td class="l">ไม่ต้องมีโครงสร้างพิเศษเพิ่ม</td><td class="l">"Can be slow and sometimes fails" ใช้เวลาตามขนาดดิสก์ ดิสก์ยิ่งใหญ่ยิ่งช้า</td></tr>
+<tr><td class="l"><b>Log-structured / journaling</b></td><td class="l">บันทึกการอัปเดต metadata แต่ละครั้งเป็น transaction ลง log แบบ sequential ถือว่า committed เมื่อเขียนลง log เสร็จ แล้วค่อยนำไปแก้โครงสร้างจริงแบบ asynchronous เมื่อแก้เสร็จก็ลบ transaction นั้นออกจาก log</td><td class="l">ฟื้นจาก crash ได้เร็ว เพราะแค่ทำ transaction ที่ค้างใน log ให้ครบ "removes chance of inconsistency of metadata" การเขียน log เป็นแบบ sequential จึงเร็ว</td><td class="l">ปกป้อง<b>metadata</b> ไม่ใช่เนื้อไฟล์ทั้งหมด log จะอยู่ device แยกหรืออยู่ส่วนหนึ่งของดิสก์ก็ได้</td></tr>
+<tr><td class="l"><b>Copy-on-write + snapshot</b> (WAFL, APFS)</td><td class="l">ไม่เขียนทับบล็อกเดิม แต่เขียนบล็อกใหม่แล้วย้าย pointer ส่วน snapshot ทำโดยคัดลอก root inode ไว้ บล็อกที่ไม่เปลี่ยนก็ใช้ร่วมกัน</td><td class="l">snapshot ทำได้ทันที และคัดลอกเฉพาะบล็อกที่เปลี่ยนจริง ดูข้อมูลย้อนหลัง ณ เวลาที่ถ่าย snapshot ได้ WAFL ใช้ NVRAM ช่วย cache การเขียน</td><td class="l">ข้อมูลกระจายไม่ติดกัน snapshot อยู่บนดิสก์เดียวกัน ถ้าดิสก์หรือ array เสียก็หายไปพร้อมกัน</td></tr>
+<tr><td class="l"><b>Backup / restore</b></td><td class="l">ใช้ system program สำรองไปไว้อีกอุปกรณ์ (tape, ดิสก์อีกลูก, optical) แล้วกู้กลับเมื่อจำเป็น</td><td class="l">รอดได้แม้ทั้งเครื่องเสียหรือมีคนลบไฟล์ผิด</td><td class="l">ข้อมูลที่ได้คืนมาเก่าเท่ารอบ backup ล่าสุด และ restore ใช้เวลา</td></tr>
+</tbody></table></div>
+
+<h3 id="s4-3">4.3 Sync หรือ Async write: ตัดสินใจระหว่างความเร็วกับความปลอดภัย</h3>
+<ul>
+  <li><strong>Synchronous write</strong> — ข้อมูลต้องถึงดิสก์ก่อนตอบกลับว่าเขียนเสร็จ ไม่มีการ buffer หรือ cache แอปขอใช้แบบนี้ได้ หรือ OS ใช้เองกับ metadata สำคัญ ปลอดภัยกว่าแต่ช้า</li>
+  <li><strong>Asynchronous write</strong> — พบบ่อยกว่า ใช้ buffer ได้และเร็ว แต่ข้อมูลที่ค้างใน memory จะหายถ้าไฟดับ</li>
+  <li>NFS (บท 15): server ต้อง commit ข้อมูลที่แก้ลงดิสก์ก่อนตอบ client ทำให้ปลอดภัยแม้ server ล่ม (stateless) แต่เสียประโยชน์ของ cache ไปบางส่วน</li>
+</ul>
+
+<h3 id="s4-4">4.4 RAID, snapshot, replication, backup ไม่ใช่เรื่องเดียวกัน</h3>
+<div class="tablewrap"><table>
+<caption>เหตุการณ์ผิดปกติแต่ละแบบ และกลไกที่รับมือได้</caption>
+<thead><tr><th class="l">เหตุการณ์</th><th>RAID 1/5/6</th><th>Journaling</th><th>Snapshot</th><th>Replication ข้ามไซต์</th><th>Backup แยกที่</th></tr></thead>
+<tbody>
+<tr><td class="l">ดิสก์ 1 ลูกเสีย</td><td>✓</td><td>✗</td><td>✗</td><td>✓</td><td>✓ (ช้า)</td></tr>
+<tr><td class="l">ไฟดับกลางการเขียน</td><td>✗*</td><td>✓ metadata</td><td>CoW ช่วยได้</td><td>✗</td><td>✗</td></tr>
+<tr><td class="l">ลบไฟล์ผิด / เขียนทับผิด</td><td>✗</td><td>✗</td><td>✓</td><td>✗ (ลบตามด้วย)</td><td>✓</td></tr>
+<tr><td class="l">ทั้งเครื่องหรือทั้ง array เสีย / ไฟไหม้</td><td>✗</td><td>✗</td><td>✗</td><td>✓</td><td>✓</td></tr>
+<tr><td class="l">ข้อมูลเพี้ยนแบบเงียบ (bit rot)</td><td>✗</td><td>✗</td><td>✗</td><td>✗</td><td>อาจได้</td></tr>
+</tbody></table></div>
+<p>* RAID ช่วยเรื่องไฟดับไม่ได้โดยตรง สไลด์บท 11 บอกว่า RAID มักใช้คู่กับ NVRAM เพื่อเร่งการเขียน แถวสุดท้ายมาจากสไลด์ "RAID alone does not prevent or detect data corruption" ซึ่ง <b>ZFS</b> แก้ด้วย checksum ของข้อมูลและ metadata ทุกก้อน (เก็บ checksum ไว้กับ pointer) จึงตรวจเจอและแก้ได้ <em>ประโยคที่ควรเขียนในข้อสอบ:</em> "RAID เพิ่ม availability เมื่อดิสก์เสีย ไม่ใช่ backup"</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: Free space และ Recovery",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ดิสก์ 2 TB (2^41 bytes) ใช้ block 4 KB และจัดการ free space ด้วย bitmap ขนาด bitmap เป็นกี่ MB?",
+      "answer": 64,
+      "tol": 0,
+      "unit": "MB",
+      "explain": "n = 2^41 ÷ 2^12 = 2^29 bits = 2^26 bytes = 64 MB (เป็นสองเท่าของตัวอย่างในสไลด์ที่ 1 TB → 32 MB)",
+      "wrongHint": "ถ้าได้ 512 แสดงว่าลืมหาร 8 ตอนแปลง bit เป็น byte (2^29 bits = 512 Mbit = 64 MB)"
+    },
+    {
+      "type": "mc",
+      "q": "ตามสไลด์บท 14 ข้อใดอธิบายสิ่งที่ journaling (log-structured) file system ให้ได้ถูกต้องที่สุด?",
+      "options": [
+        {"t": "กู้คืนจาก crash ได้เร็ว และกันไม่ให้ metadata ขัดกัน (นำ transaction ที่ค้างใน log มาทำให้ครบ)", "why": "ถูก — สไลด์บอกว่า \"Faster recovery from crash, removes chance of inconsistency of metadata\""},
+        {"t": "ทนดิสก์เสียได้ 1 ลูก (เพราะ log เก็บสำเนาของข้อมูลทุกบล็อกไว้อีกที่)", "why": "ผิด — log เก็บ transaction ของ metadata ไม่ได้เป็นสำเนาข้อมูลทั้งหมด การทนดิสก์เสียเป็นหน้าที่ของ RAID"},
+        {"t": "ทำให้การเขียนทุกครั้งเป็น synchronous (ข้อมูลถึงโครงสร้างจริงก่อนตอบกลับ)", "why": "ผิด — transaction ถือว่า committed เมื่อลง log แล้ว ส่วนการนำไปแก้โครงสร้างจริงทำแบบ asynchronous"},
+        {"t": "ไม่ต้อง backup อีกต่อไป (เพราะย้อน log กลับไปเวลาใดก็ได้)", "why": "ผิด — transaction จะถูกลบออกจาก log เมื่อแก้โครงสร้างจริงเสร็จ log จึงไม่ใช่ประวัติย้อนหลังที่ใช้แทน backup ได้"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าใช้ RAID 1 (mirroring) แล้ว ไม่จำเป็นต้องทำ backup เพราะมีสำเนาข้อมูลครบอยู่แล้ว",
+      "options": [
+        {"t": "ถูก", "why": "ข้อความนี้ผิด — การลบหรือเขียนทับผิดจะถูก mirror ไปที่ดิสก์ทั้งสองลูกทันที"},
+        {"t": "ผิด", "why": "ถูกต้อง — RAID 1 รับมือได้แค่ดิสก์เสีย ไม่ช่วยเรื่องลบผิด เครื่องเสียทั้งเครื่อง หรือข้อมูลเพี้ยน จึงยังต้องมี backup ที่แยกออกไป"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<hr>
+
+<h2 id="s5">5. ชั้นอุปกรณ์ที่ส่งผลต่อการออกแบบ</h2>
+
+<h3 id="s5-1">5.1 HDD กับ NVM/SSD</h3>
+<div class="tablewrap"><table>
+<caption>คุณสมบัติจากสไลด์บท 11 ที่ส่งผลต่อการออกแบบ</caption>
+<thead><tr><th class="l">ประเด็น</th><th class="l">HDD</th><th class="l">NVM / SSD</th></tr></thead>
+<tbody>
+<tr><td class="l">เวลาเข้าถึง</td><td class="l">seek (3–12 ms, 9 ms พบบ่อยในเครื่องเดสก์ท็อป) + rotational latency</td><td class="l">ไม่มี seek และ rotational latency</td></tr>
+<tr><td class="l">ถนัด</td><td class="l">sequential</td><td class="l">random — IOPS เป็นหลักแสน (HDD เป็นหลักร้อย)</td></tr>
+<tr><td class="l">การเขียน</td><td class="l">เขียนทับที่เดิมได้</td><td class="l">เขียนทับไม่ได้ ต้อง erase ทีละ block ใหญ่ก่อน erase ได้ราว 100,000 ครั้ง อายุวัดเป็น DWPD</td></tr>
+<tr><td class="l">Controller ต้องทำ</td><td class="l">จัดคิวคำขอ (SCAN, C-SCAN, deadline)</td><td class="l">FTL, garbage collection, overprovisioning, wear leveling ส่วน OS ใช้ NOOP และรวมคำขอ LBA ที่ติดกัน</td></tr>
+<tr><td class="l">ปัญหาเฉพาะ</td><td class="l">head crash</td><td class="l"><b>write amplification</b> (เขียนครั้งเดียวทำให้เกิด GC และการอ่าน/เขียนอีกหลายครั้ง) ทำให้ความเร็วที่ได้เปรียบลดลง</td></tr>
+<tr><td class="l">ราคาและความจุ</td><td class="l">ถูกกว่าต่อ MB ความจุมากกว่า</td><td class="l">แพงกว่าต่อ MB ความจุน้อยกว่า แต่เร็วกว่ามาก และอาจเชื่อถือได้มากกว่า</td></tr>
+</tbody></table></div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🧮</span> ตัวอย่างที่ 5 — HDD อ่านบล็อกสุ่มได้กี่ครั้งต่อวินาที (ตัวเลขจากสไลด์)</p>
+  <p>7200 RPM, average seek 5 ms, transfer 1 Gb/s, controller overhead 0.1 ms, อ่านบล็อก 4 KB:</p>
+  <ul>
+    <li>average latency = ½ × 60/7200 วินาที = 4.17 ms (สูตรใน Extra 11.X: 30/RPM วินาที)</li>
+    <li>transfer = 4 KB ÷ 1 Gb/s = 0.031 ms (สไลด์เตือนให้<b>ดูหน่วยดี ๆ ว่าเป็น GB/s หรือ Gb/s</b>)</li>
+    <li>average I/O time = 5 + 4.17 + 0.1 + 0.031 = <b>9.301 ms</b></li>
+  </ul>
+  <p>ต่อยอดไปใช้ออกแบบ: ถ้าทุกคำขอเป็น random ดิสก์ลูกนี้ทำได้ประมาณ 1000 ÷ 9.301 ≈ <b>107 IOPS</b> ถ้าคลังรูปต้องเปิดรูปสุ่ม 1,000 รูปจะใช้ราว <b>9.3 วินาที</b> เกือบทั้งหมดหมดไปกับ seek และ latency ไม่ใช่การส่งข้อมูล ส่วน NVM ทำได้หลักแสน IOPS นี่จึงเป็นเหตุผลที่ควรใช้ SSD กับงาน random ไฟล์เล็ก และใช้ HDD กับงาน sequential ไฟล์ใหญ่</p>
+</div>
+
+<h3 id="s5-2">5.2 RAID: คำนวณความจุและจำนวนดิสก์ที่เสียได้</h3>
+<div class="tablewrap"><table>
+<caption>สรุป RAID จาก Extra 11.X และสไลด์บท 11 (N = จำนวนดิสก์, S = ความจุต่อลูก)</caption>
+<thead><tr><th>Level</th><th>ขั้นต่ำ</th><th>ความจุที่ใช้ได้</th><th class="l">ทนดิสก์เสีย</th><th class="l">ลักษณะเด่น</th></tr></thead>
+<tbody>
+<tr><td>RAID 0</td><td>2</td><td>N × S</td><td class="l">0 (ยิ่งดิสก์เยอะยิ่งเสี่ยง)</td><td class="l">striping เร็ว ไม่มี redundancy</td></tr>
+<tr><td>RAID 1</td><td>2</td><td>S (50% เมื่อใช้ 2 ลูก)</td><td class="l">1 ใน 2 ลูก</td><td class="l">mirror เต็ม อ่านเร็ว</td></tr>
+<tr><td>RAID 5</td><td>3</td><td>(N−1) × S</td><td class="l">1</td><td class="l">single distributed parity (RAID 4 ใช้ parity disk ลูกเดียว)</td></tr>
+<tr><td>RAID 6</td><td>4</td><td>(N−2) × S</td><td class="l">2</td><td class="l">double distributed parity (P, Q)</td></tr>
+<tr><td>RAID 1+0</td><td>4</td><td>N × S ÷ 2</td><td class="l">รับประกัน 1 ลูก เสียได้มากกว่านั้นถ้าลูกที่เสียไม่อยู่ในคู่ mirror เดียวกัน</td><td class="l">striped mirrors เร็วและทนทาน</td></tr>
+<tr><td>JBOD/SPAN</td><td>—</td><td>รวมทุกลูก</td><td class="l">0</td><td class="l">แค่ต่อพื้นที่กัน ไม่นับเป็น RAID</td></tr>
+</tbody></table></div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🧮</span> ตัวอย่างที่ 6 — ดิสก์ 6 ลูก × 4 TB สำหรับ NAS สำนักงานเล็ก</p>
+  <div class="tablewrap"><table>
+  <thead><tr><th>Level</th><th>ใช้ได้</th><th>ประสิทธิภาพพื้นที่</th><th>ทนเสีย</th></tr></thead>
+  <tbody>
+  <tr><td>RAID 0</td><td class="num">24 TB</td><td class="num">100%</td><td>0</td></tr>
+  <tr><td>RAID 5</td><td class="num">20 TB</td><td class="num">83%</td><td>1</td></tr>
+  <tr><td>RAID 6</td><td class="num">16 TB</td><td class="num">67%</td><td>2</td></tr>
+  <tr><td>RAID 1+0</td><td class="num">12 TB</td><td class="num">50%</td><td>1 แน่นอน (สูงสุด 3 ถ้าเสียคนละคู่)</td></tr>
+  </tbody></table></div>
+  <p><b>MTTDL</b> (สไลด์): ดิสก์ mirror 2 ลูก MTTF 100,000 ชม., MTTR 10 ชม. → 100,000² ÷ (2 × 10) = 5 × 10<sup>8</sup> ชม. ≈ 57,000 ปี ตัวเลขนี้แสดงว่า <em>MTTR</em> มีผลมาก จึงควรมี <b>hot spare</b> ซึ่งสไลด์บอกว่าช่วยลด MTTR</p>
+</div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: แนวเลือก RAID ที่ใช้ได้จริง</p>
+  <p>RAID 5/6 ต้องคำนวณ parity ใหม่ทุกครั้งที่เขียน การเขียนเล็ก ๆ แบบสุ่มจึงช้ากว่า RAID 1+0 (ต้องอ่าน parity เก่ามาคำนวณก่อน) ระหว่าง rebuild ดิสก์ใหญ่หลาย TB ใช้เวลานานจนมีโอกาสที่ลูกที่สองจะเสียตาม ดิสก์ใหญ่จึงนิยม RAID 6 แนวโดยรวม: <b>RAID 1+0</b> สำหรับงานเขียนสุ่มหนัก ๆ เช่นฐานข้อมูล, <b>RAID 6</b> สำหรับคลังข้อมูลใหญ่ที่เขียนเรียงหรืออ่านเป็นหลัก, <b>RAID 1</b> สำหรับเครื่องเล็กที่มี 2 ลูก</p>
+</div>
+
+<h3 id="s5-3">5.3 Cache: page cache, buffer cache, read-ahead</h3>
+<ul>
+  <li><strong>Buffer cache</strong> — พื้นที่ใน main memory สำหรับบล็อกที่ถูกใช้บ่อย</li>
+  <li><strong>Page cache</strong> — cache เป็น page ด้วยเทคนิค virtual memory memory-mapped I/O ใช้ page cache ส่วน I/O ปกติผ่าน buffer cache ทำให้เกิด <b>double caching</b></li>
+  <li><strong>Unified buffer cache</strong> — ใช้ page cache เดียวสำหรับทั้ง mmap และ read()/write() ปกติ จึงไม่เกิด double caching แต่ต้องเลือกว่าจะให้ใครมีสิทธิ์ก่อนและใช้ replacement algorithm อะไร</li>
+  <li><strong>Read-ahead / free-behind</strong> — เทคนิคสำหรับ sequential access: อ่านบล็อกถัดไปมารอไว้ล่วงหน้า และคืน page ที่อ่านผ่านไปแล้วทันที ถ้าเป็นวิดีโอหรือ log ที่อ่านครั้งเดียว ไม่ควรปล่อยให้ไล่ข้อมูลที่ใช้บ่อยออกจาก cache</li>
+  <li>เก็บ <strong>data กับ metadata ไว้ใกล้กัน</strong> เพื่อลด seek บน HDD</li>
+  <li>บท 12: buffering ช่วยแก้ความเร็วและขนาดการส่งของอุปกรณ์ที่ไม่เท่ากัน, cache "always just a copy", <b>double buffering</b> ทำให้ผู้ผลิตกับผู้ใช้ข้อมูลทำงานพร้อมกันได้</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "เช็กความเข้าใจ: อุปกรณ์ RAID และ cache",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ใช้ดิสก์ 8 ลูก × 10 TB ทำ RAID 6 จะได้พื้นที่ใช้งานกี่ TB?",
+      "answer": 60,
+      "tol": 0,
+      "unit": "TB",
+      "explain": "RAID 6 ใช้ parity สองชุด เสียพื้นที่เท่ากับดิสก์ 2 ลูก → (8 − 2) × 10 = 60 TB และทนดิสก์เสียพร้อมกันได้ 2 ลูก",
+      "wrongHint": "70 TB คือสูตรของ RAID 5 (N−1) และ 40 TB คือสูตรของ RAID 1+0 (N/2) อย่าสลับกัน"
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นงานที่ NAND flash controller ทำตามสไลด์บท 11? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "เก็บตาราง flash translation layer (FTL) ว่า logical block ไหนอยู่ page ไหนและยัง valid", "why": "ใช่ — เพราะเขียนทับที่เดิมไม่ได้ จึงต้องติดตามตำแหน่งของข้อมูลที่ยัง valid"},
+        {"t": "จัดคิวคำขอแบบ elevator (SCAN) เพื่อลดระยะที่หัวอ่านต้องขยับ", "why": "ไม่ใช่ — NVM ไม่มีหัวอ่าน สไลด์บอกว่าใช้ NOOP แล้วรวมคำขอ LBA ที่ติดกันแทน"},
+        {"t": "garbage collection โดยใช้พื้นที่ overprovisioning เป็นที่ทำงาน", "why": "ใช่ — เก็บ page ที่ invalid คืนมา โดยมี overprovisioning ไว้เป็นพื้นที่ทำงานของ GC"},
+        {"t": "wear leveling กระจายการเขียนให้ทุก cell สึกพอ ๆ กัน", "why": "ใช่ — แต่ละ cell erase ได้จำกัด (ราว 100,000 ครั้ง) จึงต้องกระจายการเขียน"},
+        {"t": "จัดเรียงข้อมูลให้ติดกันบน track เดียว (เพื่อลด rotational latency)", "why": "ไม่ใช่ — NVM ไม่มี track และไม่มี rotational latency นี่เป็นแนวคิดของ HDD"}
+      ],
+      "correct": [0, 2, 3]
+    },
+    {
+      "type": "tf",
+      "q": "Unified buffer cache ช่วยไม่ให้เกิด double caching ระหว่างไฟล์ที่ใช้ memory-mapped I/O กับไฟล์ที่ใช้ read()/write() ปกติ",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ใช้ page cache ชุดเดียวกับ I/O ทั้งสองแบบ ตามที่สไลด์บอกว่า \"to avoid double caching\""},
+        {"t": "ผิด", "why": "ข้อความนี้ถูก — นี่คือเหตุผลหลักที่มี unified buffer cache"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<hr>
+
+<h2 id="s6">6. ความรู้อื่นที่ช่วยให้คำตอบสมบูรณ์</h2>
+<p>คำใบ้บอกว่า "other related knowledge helpful" หัวข้อนี้จึงสรุปเรื่องที่หยิบมาเสริมคำตอบได้ ข้อละ 1–2 บรรทัด</p>
+
+<h3 id="s6-1">6.1 Protection และการแชร์ไฟล์</h3>
+<ul>
+  <li><strong>ชนิดของ access</strong> ที่ต้องควบคุม: read, write, execute, append, delete, list ถ้าระบบเป็นแบบ append-only (เช่น log หรือกล้อง) ควร<b>ให้สิทธิ์ append แต่ไม่ให้ write/delete</b> กับโปรเซสที่บันทึก เป็นการใช้ protection เพื่อออกแบบความทนทานโดยตรง</li>
+  <li><strong>UNIX</strong>: owner/group/public × rwx (เช่น 761) ใช้ <code>chgrp</code> ผูก group กับไฟล์ <strong>Windows</strong>: ACL กำหนดรายผู้ใช้ได้ละเอียดกว่า</li>
+  <li><strong>File locking</strong>: shared (เหมือน reader lock) / exclusive (เหมือน writer lock) แบบ mandatory หรือ advisory</li>
+  <li><strong>Consistency semantics</strong>: UNIX semantics (คนอื่นเห็นการเขียนทันที) กับ session semantics (AFS เห็นเมื่อ close) ต้องเลือกให้ตรงกับงานที่หลายคนแก้ไฟล์พร้อมกัน</li>
+</ul>
+
+<h3 id="s6-2">6.2 Partition, volume, mount, VFS</h3>
+<ul>
+  <li><strong>Partition</strong> คือพื้นที่กายภาพบนดิสก์ลูกเดียว <strong>volume</strong> คือพื้นที่เชิงตรรกะที่ข้ามหลาย partition หรือหลายดิสก์ได้ (RAID, LVM, storage pool) ใช้ partition แบบ raw ก็ได้ เช่น ฐานข้อมูลที่ต้องการจัดการบล็อกเอง</li>
+  <li><strong>ZFS pool / APFS space sharing</strong>: หลาย file system ใช้พื้นที่จาก pool เดียว โตหรือหดได้ยืดหยุ่น ไม่ต้องกำหนดขนาด partition ตายตัว</li>
+  <li><strong>Mount</strong>: ตอน mount ระบบตรวจ consistency ของ metadata ก่อน ถ้าผ่านจึงเพิ่มเข้า mount table แยก file system ของข้อมูลกับของ OS เพื่อให้ข้อมูลเต็มแล้วไม่ทำให้ OS ล่ม</li>
+  <li><strong>VFS</strong>: ใช้ API เดียวกับ file system หลายชนิด (local หรือ remote) ผ่าน vnode โดย Linux มี object 4 ชนิดคือ inode, file, superblock, dentry → ออกแบบระบบที่มีหลาย file system ปนกันได้โดยแอปไม่ต้องรู้</li>
+  <li><strong>Special-purpose FS</strong>: tmpfs / RAM disk สำหรับไฟล์ชั่วคราวที่ต้องการความเร็วสูงและยอมให้หายเมื่อไฟดับ</li>
+</ul>
+
+<h3 id="s6-3">6.3 NAS, SAN, cloud, object storage</h3>
+<div class="tablewrap"><table>
+<caption>รูปแบบการต่อ storage (สไลด์บท 11 + Extra 11.X)</caption>
+<thead><tr><th class="l">แบบ</th><th class="l">ลักษณะ</th><th class="l">เหมาะกับ</th></tr></thead>
+<tbody>
+<tr><td class="l">Host-attached</td><td class="l">SATA, SAS, NVMe (ต่อกับ PCIe โดยตรง), USB</td><td class="l">เครื่องเดียว ต้องการความเร็ว</td></tr>
+<tr><td class="l">NAS</td><td class="l">ใช้ file system ระยะไกลผ่านเครือข่ายด้วย NFS หรือ CIFS (RPC บน TCP/UDP) ส่วน iSCSI แชร์เป็นระดับ block</td><td class="l">สำนักงานเล็ก แชร์ไฟล์หลายเครื่อง NAS ส่วนใหญ่รองรับ RAID แบบง่าย</td></tr>
+<tr><td class="l">SAN / storage array</td><td class="l">เครือข่าย storage แยกต่างหาก (FC, InfiniBand) ใช้ LUN masking มี snapshot, clone, replication, dedup, hot spare</td><td class="l">องค์กรใหญ่</td></tr>
+<tr><td class="l">Cloud</td><td class="l">เข้าถึงผ่าน API บน WAN/Internet (S3, Dropbox) เพราะเครือข่ายมี latency และล้มเหลวบ่อยเกินกว่าที่โปรโตคอลของ NAS จะรับได้</td><td class="l">backup นอกสถานที่, ข้อมูลที่ไม่ต้อง latency ต่ำ</td></tr>
+<tr><td class="l">Object storage</td><td class="l">pool ของ object ที่อ้างด้วย ID ไม่มี directory เก็บ N สำเนาบน N เครื่อง (HDFS, Ceph) ขยายแนวนอนได้ content-addressable</td><td class="l">ไฟล์จำนวนมหาศาลที่ไม่ต้องใช้ directory ของผู้ใช้</td></tr>
+</tbody></table></div>
+<p><b>Memory-mapped files</b>: map ไฟล์เข้า address space แล้วเข้าถึงเหมือน memory (ผ่าน page cache) เหมาะกับไฟล์ที่มีการเข้าถึงแบบสุ่มซ้ำ ๆ สไลด์บท 13 มีแค่หน้าหัวข้อของเรื่องนี้ จึงใช้เป็นข้อเสริมได้เท่านั้น</p>
+
+<hr>
+
+<h2 id="s7">7. โจทย์ฝึกเขียนแบบออกแบบ (สถานการณ์ใหม่)</h2>
+<div class="box recap">
+  <p class="box-t"><span class="ico">⏱️</span> วิธีฝึก</p>
+  <p>จับเวลา <b>10–12 นาทีต่อข้อ</b> เขียนตามแม่แบบ 5 ส่วนในหัวข้อ 1.3 ลงกระดาษ แล้วค่อยเปิด "แนวคำตอบ" ส่วน "เกณฑ์" ในแต่ละข้อเป็นการ<b>คาดการณ์</b>ว่าน่าจะได้หรือเสียคะแนนตรงไหน อาจารย์ไม่ได้ให้ rubric จริงมา</p>
+</div>
+
+<h3 id="p1">7.1 โจทย์ 1: NVR กล้องวงจรปิด 24 ชั่วโมง</h3>
+<div class="box note">
+  <p>ร้านค้ามีกล้อง <b>16 ตัว</b> ตัวละ <b>4 Mb/s</b> บันทึกตลอด 24 ชั่วโมง ต้องเก็บย้อนหลัง <b>30 วัน</b> แล้วลบของเก่าทิ้งอัตโนมัติ เปิดดูย้อนหลังแค่ตอนมีเหตุ ห้ามให้ภาพเหตุการณ์สำคัญหายเพราะดิสก์เสีย <b>จงออกแบบระบบเก็บไฟล์</b> (อุปกรณ์, RAID, การจัดไฟล์, การจัดสรรพื้นที่, ความทนทาน)</p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>1) สมมติฐาน + ขนาด</b>: 16 × 4 Mb/s = 64 Mb/s = <b>8 MB/s</b> → ต่อวัน 8 × 86,400 = 691,200 MB ≈ <b>0.69 TB/วัน</b> → 30 วัน ≈ <b>20.7 TB</b> (คิดแบบฐาน 10) workload เป็น <em>write-heavy, sequential, append-only</em> อ่านน้อยมาก ไฟล์ใหญ่ ถ้าตัดไฟล์ทุก 1 ชม. จะได้ไฟล์ละ 0.5 MB/s × 3,600 = 1,800 MB</p>
+<p><b>2) อุปกรณ์</b>: <b>HDD</b> เพราะงานเป็น sequential ล้วนซึ่ง HDD ถนัด และราคาต่อ TB ถูกกว่ามาก ส่วนจุดเด่นของ NVM (random IOPS) ไม่ได้ใช้เลย ถ้าใช้ flash ยังเสียอายุ (DWPD) จากการเขียนตลอดเวลาด้วย</p>
+<p><b>3) RAID</b>: เช่น <b>RAID 6 ดิสก์ 6 × 6 TB = (6−2) × 6 = 24 TB</b> พอสำหรับ 20.7 TB และทนดิสก์เสียได้ 2 ลูก ดิสก์ลูกใหญ่ rebuild นานจึงเลือก double parity จุดอ่อนของ RAID 5/6 คือการเขียนเล็ก ๆ แบบสุ่ม แต่ที่นี่เป็นการเขียนเรียงขนาดใหญ่ จึงไม่มีผลมาก (ถ้าต้องการถูกกว่าอาจใช้ RAID 5 กับ 5 × 6 TB = 24 TB แต่ทนเสียได้แค่ 1 ลูก) เพิ่ม <b>hot spare</b> เพื่อลด MTTR</p>
+<p><b>4) การจัดไฟล์และ allocation</b>: แบ่งไฟล์ <b>1 ไฟล์ต่อกล้องต่อชั่วโมง</b> เช่น <code>/cam07/2026-10-26/13.mp4</code> ทำให้ directory เล็ก ค้นตามเวลาได้ทันที และลบข้อมูลเก่าเป็นทั้งไฟล์ได้ง่าย ใช้ <b>extent-based / cluster ใหญ่</b> (เช่น 1 MB) เพราะไฟล์โตแบบต่อท้าย extent ทำให้ข้อมูลอยู่ติดกันเกือบตลอด อ่านเรียงได้เร็ว ข้อมูลกำกับน้อย (bitmap 24 TB ที่ 1 MB/บล็อก มีแค่ 3 MB เทียบกับ 768 MB ถ้าใช้ 4 KB) internal fragmentation เสียไม่เกิน 1 MB ต่อไฟล์ 1.8 GB</p>
+<p><b>5) Free space</b>: <b>counting</b> หรือ bitmap ของ cluster ใหญ่ เพราะการลบไฟล์เก่าทั้งไฟล์คืนพื้นที่ทีละก้อนยาวติดกัน แบบ counting จึงกะทัดรัดมาก</p>
+<p><b>6) ไฟดับ</b>: ใช้ <b>journaling</b> สำหรับ metadata เพื่อ mount กลับได้เร็ว ไม่ต้องรอ fsck บนดิสก์ 24 TB ที่ "can be slow" ยอมรับได้ว่าภาพไม่กี่วินาทีล่าสุดที่ค้างใน buffer แบบ async อาจหาย ถ้าต้องการลดความเสี่ยงให้ปิดไฟล์และ sync เป็นช่วง ๆ</p>
+<p><b>7) ภาพเหตุการณ์สำคัญ</b>: RAID ไม่ใช่ backup ถ้ามีเหตุ ให้ <b>คัดลอกคลิปออกไปที่อื่น</b> (NAS หรือ cloud) และตั้งสิทธิ์ให้โปรเซสบันทึกทำได้แค่ append/create ส่วนการ delete จำกัดไว้ให้งานลบอัตโนมัติเท่านั้น</p>
+<p><b>8) Cache</b>: ใช้ free-behind เพราะเขียนหรืออ่านวิดีโอครั้งเดียว ไม่ควรให้ไล่ข้อมูลอื่นออกจาก page cache ตอนเปิดดูย้อนหลังใช้ read-ahead</p>
+</details>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> คำนวณปริมาณข้อมูลต่อวันและ 30 วันได้ แล้วนำไปเลือกจำนวนดิสก์และ RAID level</li>
+  <li><span class="tag ok">ได้</span> ระบุว่างานเป็น sequential + append-only แล้วโยงไปเรื่อง HDD และ extent/cluster ใหญ่</li>
+  <li><span class="tag ok">ได้</span> แยกหน้าที่ของ RAID (ดิสก์เสีย) กับการคัดลอกคลิปออกไป (ลบผิด หรือเครื่องถูกขโมย)</li>
+  <li><span class="tag bad">เสีย</span> เลือก SSD เพราะ "เร็วกว่า" โดยไม่ดูว่างานเป็น sequential และไม่คิดเรื่องอายุการเขียน</li>
+  <li><span class="tag bad">เสีย</span> เลือก RAID 0 เพื่อให้ได้พื้นที่สูงสุด ทั้งที่โจทย์บอกว่าห้ามให้ภาพหายเพราะดิสก์เสีย</li>
+  <li><span class="tag bad">เสีย</span> ใช้ linked allocation หรือบล็อก 4 KB แล้วไม่พูดถึงขนาดของข้อมูลกำกับ</li>
+</ul>
+</details>
+
+<h3 id="p2">7.2 โจทย์ 2: คลังรูปภาพที่มีไฟล์เล็กหลายล้านไฟล์</h3>
+<div class="box note">
+  <p>แอปร้านค้าออนไลน์เก็บรูปสินค้าและ thumbnail รวม <b>10 ล้านไฟล์</b> ไฟล์เฉลี่ย 20–200 KB ผู้ใช้เปิดดูรูปตลอดเวลาแบบสุ่ม (อ่านมากกว่าเขียนประมาณ 100 เท่า) รูปที่อัปโหลดแล้วไม่ค่อยถูกแก้ไข ปีหน้าจำนวนไฟล์จะเพิ่มเป็นสองเท่า <b>จงออกแบบ</b></p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>1) Workload</b>: <em>ไฟล์เล็กจำนวนมาก, read-heavy, random</em> ปัญหาจึงอยู่ที่ <b>metadata และ IOPS</b> ไม่ใช่ throughput</p>
+<p><b>2) อุปกรณ์</b>: <b>SSD/NVM</b> เพราะ HDD ทำ random ได้ราว 107 IOPS (9.301 ms ต่อคำขอตามตัวอย่างในสไลด์) เปิดรูปสุ่ม 1,000 รูปต้องรอประมาณ 9 วินาที ส่วน NVM ได้หลักแสน IOPS งานนี้ไม่ค่อยเขียน write amplification และการสึกจึงไม่น่ากังวล แต่ต้องเปิด <b>TRIM</b> ไว้ตอนลบรูป</p>
+<p><b>3) RAID</b>: <b>RAID 1 หรือ RAID 1+0</b> เพราะทุกสำเนาช่วยกันตอบการอ่านได้ ("high read performance") ส่วน parity RAID ก็อ่านได้ดีเช่นกัน ถ้างบน้อยและเขียนน้อยจะเลือก RAID 5/6 ก็มีเหตุผลรองรับได้</p>
+<p><b>4) Block size + allocation</b>: <b>บล็อกเล็ก (4 KB)</b> + inode/indexed: ไฟล์เล็กใช้แค่ direct pointers (ไฟล์ ≤ 48 KB ใช้ 12 direct ล้วน อ่านได้ใน 2 access หรือ 1 access ถ้า cache inode แล้ว) ถ้าคิดคร่าว ๆ ว่าเสียเฉลี่ยครึ่งบล็อกต่อไฟล์: บล็อก 4 KB เสียประมาณ 10M × 2 KB ≈ <b>19 GB</b> แต่ถ้าใช้ cluster 64 KB จะเสียประมาณ 10M × 32 KB ≈ <b>305 GB</b> ต้องตรวจด้วยว่า file system สร้าง inode/FCB ได้พอสำหรับ 20 ล้านไฟล์ในปีหน้า</p>
+<p><b>5) Directory</b>: ห้ามเก็บ 10 ล้านไฟล์ไว้ในโฟลเดอร์เดียวแบบ linear list ให้ใช้ <b>hash table / B+ tree directory</b> และ<b>แบ่งโฟลเดอร์ตาม hash ของ ID</b> (เช่น 2 ชั้น × 256) แต่ละโฟลเดอร์จะเล็กพอให้ directory cache ทำงานได้ดี ถ้าต้องการขยายหลายเครื่องในอนาคต ให้ย้ายไป <b>object storage</b> (อ้างด้วย ID, ทำ N สำเนา, ขยายแนวนอนได้) ซึ่งตรงกับการเข้าถึงรูปด้วย ID ที่ไม่ต้องใช้ directory ของผู้ใช้</p>
+<p><b>6) Cache</b>: RAM ไว้ cache inode, directory entry และรูปยอดนิยม (unified buffer cache) งานนี้อ่านแบบสุ่มเป็นส่วนใหญ่ read-ahead จึงช่วยได้น้อย</p>
+<p><b>7) ความทนทาน</b>: journaling ช่วยให้ mount กลับได้เร็ว (ถ้า fsck 10 ล้านไฟล์จะช้ามาก) ใช้ snapshot หรือ backup รายวันไปที่ cloud เพื่อรับมือการลบผิด และเพราะรูปไม่ค่อยเปลี่ยน incremental backup จึงเล็ก</p>
+</details>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> ชี้ว่าปัญหาคือ metadata, directory lookup และ random IOPS ไม่ใช่ความจุ</li>
+  <li><span class="tag ok">ได้</span> ใช้ตัวเลข IOPS ของ HDD เทียบกับ NVM เป็นเหตุผล (ไม่ได้บอกแค่ว่า "SSD เร็วกว่า")</li>
+  <li><span class="tag ok">ได้</span> พูดถึง internal fragmentation กับการเลือก block size และวิธีแบ่ง directory</li>
+  <li><span class="tag bad">เสีย</span> ใช้ contiguous allocation เพราะ "เร็วที่สุด" โดยไม่พูดถึง external fragmentation ตอนลบหรือเพิ่มไฟล์เป็นล้าน</li>
+  <li><span class="tag bad">เสีย</span> ใช้ block/cluster ใหญ่ตามแนวไฟล์วิดีโอ ทั้งที่ไฟล์เล็ก</li>
+</ul>
+</details>
+
+<h3 id="p3">7.3 โจทย์ 3: เครื่องเก็บ log ในพื้นที่ที่ไฟดับบ่อย</h3>
+<div class="box note">
+  <p>โรงงานต่างจังหวัดมีเครื่องรวบรวม log จากเครื่องจักร 200 เครื่อง แต่ละเครื่องส่งบรรทัด log ขนาดเล็กเข้ามาทุกวินาที <b>ไฟดับเฉลี่ยสัปดาห์ละ 2 ครั้ง</b> หลังไฟกลับมาเครื่องต้องบูตกลับมารับ log ได้ภายในไม่กี่นาที log ด้านความปลอดภัยของเครื่องจักร (alarm) <b>ห้ามหายแม้แต่บรรทัดเดียว</b> ส่วน log ทั่วไปหายได้ไม่เกิน 1 นาทีล่าสุด <b>จงออกแบบ</b></p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>1) Workload</b>: <em>append-only, write-heavy, บันทึกเล็กจำนวนมาก</em> และมีความต้องการด้านความทนทาน<b>สองระดับ</b> (alarm ห้ามหาย, log ทั่วไปหายได้ 1 นาที) ปัญหาหลักคือ <b>ไฟดับกลางการเขียน</b></p>
+<p><b>2) Consistency หลังไฟดับ</b>: ใช้ <b>journaling (log-structured) FS</b> เพราะต้องบูตเร็ว ถ้าพึ่ง consistency checking ทั้งดิสก์ (fsck) จะ "slow and sometimes fails" ส่วน journaling แค่นำ transaction ที่ค้างใน log มาทำให้ครบ อีกทางคือ <b>copy-on-write</b> (แบบ WAFL/APFS) ซึ่งไม่เขียนทับบล็อกเดิม โครงสร้างเก่าจึงยังอยู่ครบเสมอ</p>
+<p><b>3) Write policy แยกตามระดับความสำคัญ</b>:</p>
+<ul>
+  <li>alarm log → <b>synchronous write</b> (ต้องถึงดิสก์ก่อนตอบรับ) ปริมาณน้อย ช้าลงก็ยอมรับได้</li>
+  <li>log ทั่วไป → <b>asynchronous write</b> ใช้ buffer แล้ว flush อย่างน้อยทุก 1 นาที ได้ทั้งความเร็วและอยู่ในเงื่อนไข "หายได้ไม่เกิน 1 นาที"</li>
+  <li>แยก alarm log ไว้คนละไฟล์หรือคนละ file system เพื่อให้ sync เฉพาะส่วนนั้น</li>
+</ul>
+<p><b>4) Allocation</b>: append-only → extent หรือ contiguous ที่ <b>จองพื้นที่ล่วงหน้า (pre-allocate)</b> เป็นก้อน เพื่อลดจำนวนการแก้ metadata ต่อการเขียนแต่ละครั้ง (แก้น้อยลงเท่าไร โอกาสที่ไฟดับแล้ว metadata ค้างกลางทางก็น้อยลง) หมุนไฟล์ (rotate) รายชั่วโมงหรือรายวัน แล้วบีบอัดและย้ายไฟล์เก่าออก</p>
+<p><b>5) อุปกรณ์และ RAID</b>: <b>RAID 1</b> สองลูกก็พอ (ปริมาณข้อมูลไม่มาก) ถ้าใช้ HDD การเขียนเรียงต่อท้ายจะเข้ากับ HDD และ journal ก็เขียนแบบ sequential เช่นกัน ถ้าใช้ SSD ต้องเลือกรุ่นที่มี power-loss protection</p>
+<p><b>6) Protection</b>: ให้โปรเซสรับ log มีสิทธิ์แค่ <b>append</b> ไม่มี write/delete ป้องกันการเขียนทับ log ย้อนหลัง</p>
+<p><b>7) Backup</b>: ส่ง alarm log ไป server กลางหรือ cloud (replication แบบ asynchronous) เพราะ RAID หรือ journaling ไม่ช่วยถ้าเครื่องเสียทั้งเครื่อง</p>
+</details>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์ที่ช่วยให้คำตอบนี้ดีขึ้น</p>
+  <ul>
+    <li><b>UPS</b> พร้อมสั่ง shutdown อย่างเรียบร้อยเมื่อไฟใกล้หมด เป็นการแก้ที่ต้นเหตุ ควรมีควบคู่กับ journaling เสมอ</li>
+    <li>ใน POSIX แอปบังคับ synchronous write ได้ด้วย <code>fsync()</code> หรือเปิดไฟล์ด้วย flag <code>O_SYNC</code></li>
+    <li>ระวัง write cache ในตัวดิสก์ที่เป็น volatile: ถ้าดิสก์ตอบว่าเขียนเสร็จทั้งที่ข้อมูลยังอยู่ใน cache การ sync ก็ไม่ได้ผล ต้องใช้ดิสก์ที่มี cache แบบสำรองไฟได้ (คล้ายแนวคิด NVRAM ของ WAFL ในสไลด์)</li>
+  </ul>
+</div>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> แยกระดับความสำคัญของข้อมูล แล้วเลือก sync หรือ async ตามระดับ (เป็นการแสดงว่าเข้าใจ trade-off)</li>
+  <li><span class="tag ok">ได้</span> อธิบายได้ว่าทำไม journaling ทำให้บูตเร็วกว่า fsck</li>
+  <li><span class="tag bad">เสีย</span> ตอบว่า "ใช้ RAID" เป็นทางแก้เรื่องไฟดับ</li>
+  <li><span class="tag bad">เสีย</span> ให้ทุกอย่างเป็น sync โดยไม่พูดถึงผลด้านประสิทธิภาพ หรือให้ทุกอย่างเป็น async แล้วไม่สนใจเงื่อนไขของ alarm log</li>
+</ul>
+</details>
+
+<h3 id="p4">7.4 โจทย์ 4: อุปกรณ์ IoT ที่เก็บข้อมูลบน flash</h3>
+<div class="box note">
+  <p>เซนเซอร์วัดคุณภาพน้ำใช้ eMMC flash 32 GB บันทึกค่าวัด <b>100 bytes ทุกวินาที</b> ส่งขึ้น cloud วันละครั้งผ่านเครือข่ายที่หลุดบ่อย อุปกรณ์ต้องใช้งานได้ <b>5 ปีโดยไม่ต้องเปลี่ยน</b> และใช้แบตเตอรี่ ซึ่งอาจหมดกะทันหันได้ <b>จงออกแบบการเก็บไฟล์</b></p>
+</div>
+<details class="ans">
+<summary>แนวคำตอบ</summary>
+<p><b>1) Workload</b>: ข้อมูลน้อย (100 B × 86,400 = 8.64 MB/วัน) แต่<em>เขียนถี่และเล็กมาก</em> บน NVM ที่เขียนทับไม่ได้และ erase ได้จำกัด (~100,000 ครั้ง) ปัญหาคือ<b>อายุ flash</b> และ<b>ไฟหมดกะทันหัน</b> ไม่ใช่ความจุ</p>
+<p><b>2) Write amplification</b>: ถ้าเขียนทันทีทุก record และแต่ละครั้งกิน 1 page 4 KB จะเขียนจริง 86,400 pages × 4 KB ≈ 354 MB/วัน หรือ <b>~41 เท่า</b>ของข้อมูลจริง (4096 ÷ 100) ยังไม่นับการแก้ metadata และ GC ที่เพิ่มขึ้นอีก</p>
+<p><b>3) รวมการเขียน (I/O coalescing)</b>: buffer ใน RAM ให้เต็ม 1 page (≈ 40 records) ก่อนเขียน → เหลือ 86,400 ÷ 40 = <b>2,160 page writes/วัน</b> (ลดลง 40 เท่า) แลกกับการที่ไฟหมดกะทันหันอาจทำให้ข้อมูลหายได้สูงสุด ~40 วินาที ต้องบอก trade-off นี้ให้ชัด ถ้ารับไม่ได้ให้ลดขนาด buffer หรือ flush เมื่อแบตต่ำ</p>
+<p><b>4) โครงสร้างแบบ log-structured / append-only</b>: ไม่เขียนทับไฟล์เดิม (เข้ากับคุณสมบัติ "can't overwrite in place" ของ NAND) เขียนต่อท้ายเป็น segment และพึ่ง <b>wear leveling</b> ของ controller (FTL) กระจายการเขียน การไม่เขียนทับบล็อกเดิมแบบ copy-on-write ยังทำให้ไฟหมดกลางคันแล้วข้อมูลเก่าไม่เสียหายด้วย</p>
+<p><b>5) Free space + TRIM</b>: หลังส่งขึ้น cloud สำเร็จ ให้ลบ segment เก่าแล้ว <b>TRIM</b> เพื่อให้ GC ไม่ต้องคัดลอกข้อมูลที่ไม่ใช้แล้ว (ลด write amplification) และเว้นพื้นที่ว่างไว้มาก ๆ (32 GB มากเกินพอสำหรับ 8.64 MB/วัน) เพื่อเป็น overprovisioning ให้ wear leveling</p>
+<p><b>6) เครือข่ายหลุด</b>: เก็บข้อมูลไว้ในเครื่องจนกว่า cloud จะยืนยันว่าได้รับแล้ว 32 GB เก็บได้ราว 3,700 วัน ใช้ cloud storage ผ่าน API (ตามสไลด์ cloud ใช้ API เพราะ latency และความล้มเหลวของเครือข่าย ซึ่งโปรโตคอลแบบ NAS รับไม่ได้)</p>
+<p><b>7) ไฟล์ชั่วคราว</b>: ใช้ <b>tmpfs / RAM disk</b> สำหรับข้อมูลที่ไม่ต้องรอดเมื่อไฟดับ ไม่ต้องเขียนลง flash เลย</p>
+<p><b>8) อายุ</b>: ตรวจด้วยหน่วย DWPD เช่น ถ้าเขียนจริง 2,160 × 4 KB ≈ 8.8 MB/วัน ยังน้อยกว่า 1 drive write ต่อวันของ 32 GB มาก จึงอยู่ได้ 5 ปีสบาย ๆ (ถ้า controller ทำ wear leveling)</p>
+</details>
+<details class="ans">
+<summary>เกณฑ์ที่น่าจะได้/เสียคะแนน (คาดการณ์)</summary>
+<ul>
+  <li><span class="tag ok">ได้</span> ชี้ว่าปัญหาคืออายุ flash และ write amplification แล้วเสนอการ batch โดยบอก trade-off กับข้อมูลที่อาจหายตอนไฟหมด</li>
+  <li><span class="tag ok">ได้</span> ใช้ TRIM, wear leveling และ append-only/log-structured พร้อมเหตุผลที่โยงกับคุณสมบัติของ NAND</li>
+  <li><span class="tag bad">เสีย</span> ใช้แนวคิดของ HDD (disk scheduling, ลด seek, defragment) กับ flash</li>
+  <li><span class="tag bad">เสีย</span> ใส่ RAID ทั้งที่อุปกรณ์มี flash ชิปเดียวและเป้าหมายไม่ใช่เรื่องดิสก์เสีย</li>
+</ul>
+</details>
+
+<hr>
+
+<h2 id="s8">8. สรุปก่อนเข้าห้องสอบ</h2>
+<div class="box nutshell">
+  <p class="box-t"><span class="ico">🧠</span> ถ้า workload เป็นแบบนี้ ให้นึกถึงอะไร</p>
+  <ul>
+    <li><strong>ไฟล์ใหญ่ + sequential/append</strong> → HDD, extent/cluster ใหญ่, counting free list, read-ahead/free-behind, RAID 5/6</li>
+    <li><strong>ไฟล์เล็กจำนวนมาก + random read</strong> → NVM, บล็อกเล็ก, inode (direct pointers), hash/B+ tree directory + แบ่งโฟลเดอร์, cache metadata, RAID 1/10</li>
+    <li><strong>เขียนสุ่มหนัก</strong> (ฐานข้อมูล) → RAID 1+0, NVM, raw partition ได้ถ้าแอปจัดการบล็อกเอง</li>
+    <li><strong>ไฟดับบ่อย</strong> → journaling หรือ CoW, sync เฉพาะข้อมูลสำคัญ, ลดการแก้ metadata (pre-allocate)</li>
+    <li><strong>flash / IoT</strong> → batch การเขียน, log-structured, TRIM, wear leveling, overprovisioning, ระวัง write amplification</li>
+    <li><strong>ต้องกู้ไฟล์ที่ลบผิด</strong> → snapshot (CoW) + backup แยกที่ — <em>ไม่ใช่ RAID</em></li>
+    <li><strong>หลายเครื่องแชร์กัน</strong> → NAS (NFS/CIFS), VFS, consistency semantics, file locking, protection (owner/group/ACL)</li>
+    <li><strong>ขยายไม่จำกัด</strong> → storage pool/LVM, object storage (HDFS, Ceph), cloud API</li>
+  </ul>
+</div>
+<div class="box recap">
+  <p class="box-t"><span class="ico">🔢</span> สูตรและตัวเลขที่ควรคำนวณได้เอง</p>
+  <ul>
+    <li>pointer ต่อบล็อก = block size ÷ pointer size → ไฟล์ใหญ่สุด = (direct + p + p² + p³) × block size แล้วเทียบกับข้อจำกัดของ address</li>
+    <li>disk access = 1 (inode ถ้ายังไม่ได้ cache) + จำนวนชั้น index + 1 (data)</li>
+    <li>bitmap = (ขนาดดิสก์ ÷ block size) bits ÷ 8 → 1 TB / 4 KB = 32 MB</li>
+    <li>HDD I/O = seek + 30/RPM วินาที + ขนาด ÷ transfer rate + overhead → ตัวอย่างในสไลด์ 9.301 ms ≈ 107 IOPS</li>
+    <li>RAID 0 = NS, RAID 1 = 50%, RAID 5 = (N−1)S ทนเสีย 1, RAID 6 = (N−2)S ทนเสีย 2, RAID 10 = NS/2</li>
+    <li>MTTDL (mirror) = MTTF² ÷ (2 × MTTR)</li>
+  </ul>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+
+</body>
+</html>

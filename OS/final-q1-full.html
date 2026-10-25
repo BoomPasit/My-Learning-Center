@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final Q1 (ฉบับเต็ม): ระบบหน่วยความจำ (ข้อง่าย) — สูตร ตัวอย่าง โจทย์ฝึก</title>
+<link rel="stylesheet" href="_shared/style.css">
+<style>
+details.ans{border:1px solid var(--line); border-radius:10px; background:var(--card); margin:16px 0; padding:0 18px; box-shadow:var(--shadow)}
+details.ans > summary{cursor:pointer; font-weight:700; color:var(--accent); padding:12px 0; list-style-position:inside}
+details.ans[open] > summary{border-bottom:1px dashed var(--line); margin-bottom:14px}
+details.ans > :last-child{margin-bottom:16px}
+.tag{display:inline-block; font-size:.74rem; font-weight:700; border-radius:20px; padding:0 9px; margin-right:4px; border:1px solid var(--line); color:var(--fg-soft); vertical-align:1px}
+table.pr{min-width:0; width:100%}
+table.pr th, table.pr td{text-align:center; padding:4px 7px; font-variant-numeric:tabular-nums}
+table.pr td.pf{color:var(--bad); font-weight:700}
+table.pr td.ph{color:var(--fg-soft)}
+table.pr caption, table.fit caption{caption-side:top; text-align:left; font-size:.9rem; color:var(--fg-soft); padding:0 0 6px}
+table.fit td.pf{color:var(--bad)}
+.calc{font-family:ui-monospace,Consolas,monospace; background:var(--code-bg); border-radius:8px; padding:10px 14px; margin:12px 0; line-height:1.8; overflow-x:auto; white-space:pre-wrap}
+.check li{list-style:none; margin-left:-1.2em}
+.check li::before{content:"☐ "; color:var(--accent)}
+</style>
+</head>
+<body class="summary">
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="final-q1.html">← กลับฉบับย่อ</a>
+  <button id="tocbtn" class="btn ghost" type="button">แสดง/ซ่อนสารบัญ</button>
+  <h2>สารบัญ — Final Q1</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    Q1 = 10 คะแนน · หน่วยความจำ (ข้อง่าย)<br>
+    วิชา 01204332 Operating Systems<br>
+    อ่าน + ทำโจทย์ ประมาณ 45–60 นาที
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>Final Q1 (ฉบับเต็ม): ระบบหน่วยความจำ — ข้อง่าย 10 คะแนน</h1>
+<p class="subtitle">หน้านี้ไม่สอนบท 9–10 ซ้ำ แต่รวม "ของที่ต้องคำนวณได้แม่นและเร็ว" ไว้ที่เดียว: สูตร · ตัวอย่างทีละขั้น · กับดัก · โจทย์ฝึก 10 ข้อ + quiz ตรวจอัตโนมัติ</p>
+<div class="box warn">
+  <p class="box-t"><span class="ico">📚</span> นี่คือฉบับเต็ม (ไว้เปิดค้น)</p>
+  <p>หน้านี้มีรายละเอียด ตัวอย่าง และโจทย์ฝึกครบ ถ้าจะอ่านทบทวนก่อนสอบ ให้อ่าน<a href="final-q1.html"><strong>ฉบับย่อ</strong></a>ก่อน แล้วค่อยกลับมาดูหัวข้อที่อยากรู้ลึก</p>
+</div>
+<p class="srcline">อ้างอิง: สไลด์ ch9, ch10, Extra 9.X: Main Memory และ Extra 10.X: Virtual Memory (อ.ชวณัฐ), Lecture Notes 2026 และบทเรียน <a href="lesson-09.html">9</a> · <a href="lesson-10.html">10</a> · ข้อยาก (Q2) อยู่ที่ <a href="final-q2.html">final-q2.html</a></p>
+
+<h2 id="intro">0. ข้อนี้ถามอะไร และจะเก็บ 10 คะแนนอย่างไร</h2>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🎯</span> คำใบ้จริงของข้อ 1</p>
+  <p>Q1 (10 คะแนน) = <strong>ระบบหน่วยความจำ ข้อง่าย</strong> และ<strong>ทำในกระดาษข้อสอบ</strong> (ไม่ใช่สมุดคำตอบ) จึงน่าจะเป็นข้อสั้น มีช่องให้เติม ให้คำนวณ หรือให้เติมตาราง ไม่ใช่เรียงความ ส่วน Q2 (20 คะแนน) เป็นข้อยากของเรื่องเดียวกัน</p>
+  <p>ธีมของอาจารย์คือ<strong>ใช้หลักการกับตัวเลขหรือสถานการณ์ใหม่</strong> ดังนั้นสิ่งที่ต้องทำได้คือ "ได้ตัวเลขมาแล้วรู้ทันทีว่าต้องทำขั้นไหนต่อ" ไม่ใช่ท่องนิยาม</p>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🧭</span> เบาะแสจาก Lecture Notes 2026 และสไลด์ Extra ของอาจารย์</p>
+  <ul>
+    <li>บท 9 LO2: "<strong>Analyze a computer system's main memory scheme based on information given</strong>" และบท 10 LO2 ใช้ประโยคเดียวกันกับ virtual memory → โจทย์จะ<em>ให้ข้อมูลระบบมา</em> แล้วให้หาค่าที่ตามมา</li>
+    <li>Extra 9.X มีสไลด์ <strong>"Address Scheme Problem Example"</strong> (1024 pages × 4 kB → 10 + 12 bits) ตามด้วยคำถาม <em>"Other numbers that can be inferred? What about PT size?"</em> → แนวโจทย์ "ให้ตัวเลข 2 ตัว หาที่เหลือให้หมด"</li>
+    <li>Extra 9.X มีสไลด์ชื่อ <strong>"Catches and Mistakes" 4 ข้อ</strong> (entry size ≠ จำนวนบิต, จำนวน page ≠ จำนวน frame, TLB ใช้ร่วมแต่ไม่แชร์ข้อมูล, ASID ≠ PID) อาจารย์เตรียมกับดักไว้ให้เอง → อยู่ในหัวข้อ 3</li>
+    <li>Extra 9.X ยังมี relocation register (limit 9000, relocation 12000), first/best/worst fit, ตัวอย่าง page table ของ P1/P2 (PTBR/PTLR), สูตร<strong>ขนาด TLB</strong> และ multi-level paging</li>
+    <li>Extra 10.X เลือกสอนเฉพาะ <strong>LRU แบบ stack</strong> (สายอ้างอิง 1, 3, 2, 3, 4, 2, 3, 1, 3 กับ 3 frames) และ <strong>frame allocation แบบ equal/proportional</strong> ส่วน PAE และ 32/64-bit อาจารย์เขียนกำกับไว้ว่า <em>"Not on exam"</em></li>
+  </ul>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">✍️</span> กลยุทธ์ทำข้อ 10 คะแนนในกระดาษข้อสอบ</p>
+  <ul>
+    <li><b>เขียนสูตรก่อนแทนค่าเสมอ</b> เช่น "EAT = h × m + (1 − h) × 2m" แล้วค่อยแทนตัวเลข ถ้าบวกเลขพลาด ยังได้คะแนนวิธีทำ</li>
+    <li><b>เขียนหน่วยกำกับทุกตัว</b> (bytes, bits, ns, ms) และแปลงหน่วยให้ตรงกันก่อนคำนวณ (8 ms = 8,000,000 ns)</li>
+    <li><b>page replacement ให้วาดตาราง frame ครบทุกคอลัมน์</b> พร้อมเขียน F ใต้คอลัมน์ที่ fault แล้วสรุปตัวเลขท้ายตาราง ผู้ตรวจจะเห็นว่าผิดตรงไหน ไม่ใช่ศูนย์ทั้งข้อ</li>
+    <li><b>ถ้าโจทย์กำกวม ให้เขียนสมมติฐาน</b> สั้น ๆ เช่น "สมมติ page-table entry = 4 bytes" หรือ "นับ page fault ตอน frame ว่างด้วย" (สไลด์ Extra เองก็ใช้คำว่า <em>assumed</em> แบบนี้)</li>
+    <li>ข้อง่ายควรใช้เวลาน้อย: ทำให้เสร็จเร็วแล้วเก็บเวลาไว้ให้ Q2–Q5</li>
+  </ul>
+</div>
+
+<h2 id="formulas">1. สูตรและขั้นตอนที่ต้องจำ (หน้าเดียว)</h2>
+
+<div class="tablewrap"><table>
+<tr><th>เรื่อง</th><th>สูตร / ขั้นตอน</th><th>จำให้ขึ้นใจ</th></tr>
+<tr><td>Base + limit (ไม่มี relocation)</td><td>ผ่านเมื่อ <code>base ≤ addr &lt; base + limit</code></td><td>ไม่ผ่านด้านใดด้านหนึ่ง → trap (under-base หรือ over-limit)</td></tr>
+<tr><td>Relocation register (MMU แบบบวก)</td><td>เช็ก <code>logical &lt; limit</code> ก่อน แล้ว <code>physical = relocation + logical</code></td><td>logical = limit ก็ trap (ต้อง <em>น้อยกว่า</em> เท่านั้น)</td></tr>
+<tr><td>First / Best / Worst fit</td><td>First = hole แรกที่พอ · Best = hole เล็กสุดที่พอ · Worst = hole ใหญ่สุด</td><td>หลังวางแต่ละครั้ง hole หดลง ต้องใช้ค่าใหม่กับคำขอถัดไป</td></tr>
+<tr><td>แยกบิต address</td><td>m บิตทั้งหมด, page = 2<sup>n</sup> bytes → offset = n บิต, page number = m − n บิต</td><td>จำนวน page = 2<sup>m−n</sup> · address space = 2<sup>m</sup> bytes</td></tr>
+<tr><td>แปล address (เลขฐานสิบ)</td><td><code>p = LA div page_size</code>, <code>d = LA mod page_size</code>, <code>PA = f × page_size + d</code></td><td>offset ไม่เปลี่ยนตอนแปล · p ≥ PTLR → trap</td></tr>
+<tr><td>แปล address (hex/binary)</td><td>ตัด n บิตขวาเป็น d, ที่เหลือเป็น p → แทน p ด้วย f แล้วต่อ f | d</td><td>page 4 KB = 12 บิต = 3 หลัก hex พอดี</td></tr>
+<tr><td>ขนาด page table (ต่อโพรเซส)</td><td>จำนวน entry = จำนวน page = 2<sup>m−n</sup>; ขนาด = entry × ขนาด entry</td><td>ขนาด entry มักเป็น 4 bytes (โจทย์ให้หรือ assume) ไม่ใช่จำนวนบิตของ frame</td></tr>
+<tr><td>ขนาด TLB (Extra 9.X)</td><td>entries × (ASID + PN + FN + flags) บิต</td><td>ASID = 0 ถ้าไม่บอก · flags = 1 ถ้ามีแค่ valid bit</td></tr>
+<tr><td>Internal fragmentation (paging)</td><td>จำนวน page = ⌈size ÷ page⌉; เศษ = page − (size mod page)</td><td>ถ้า size mod page = 0 → ไม่มีเศษ · worst case = page − 1 byte</td></tr>
+<tr><td>EAT ของ TLB (ตำรา 10e)</td><td><code>EAT = h × m + (1 − h) × 2m</code></td><td>hit = เข้า memory 1 ครั้ง · miss = 2 ครั้ง (page table + ข้อมูล)</td></tr>
+<tr><td>EAT ของ demand paging</td><td><code>EAT = (1 − p) × m + p × (เวลาบริการ page fault)</code></td><td>แปลง ms → ns ก่อน · p เล็กมากก็ทำให้ช้าลงหลายสิบเท่าได้</td></tr>
+<tr><td>Page replacement</td><td>FIFO = ไล่ตัวที่เข้ามาก่อนสุด · OPT = ไล่ตัวที่จะถูกใช้อีกไกลสุด · LRU = ไล่ตัวที่ไม่ได้ใช้นานสุด</td><td>OPT ได้ fault น้อยที่สุดเสมอ · LRU มักอยู่กลาง แต่ไม่รับประกันว่าดีกว่า FIFO ทุกสาย · Belady's anomaly เกิดกับ FIFO, ไม่เกิดกับ LRU/OPT</td></tr>
+<tr><td>Frame allocation</td><td>Equal: m ÷ n · Proportional: a<sub>i</sub> = s<sub>i</sub> ÷ S × m</td><td>ปัดเศษแล้วรวมต้องไม่เกิน m</td></tr>
+</table></div>
+
+<figure>
+<svg viewBox="0 0 640 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="trTitle trDesc">
+<title id="trTitle">การแปล logical address เป็น physical address ด้วย page table</title>
+<desc id="trDesc">logical address แบ่งเป็น p และ d โดย p ใช้เป็น index เข้า page table ได้ frame number f แล้วนำ f ต่อกับ d ที่ไม่เปลี่ยนแปลงเป็น physical address ถ้า p มากกว่าหรือเท่ากับ PTLR หรือ valid bit เป็น i จะเกิด trap</desc>
+<defs><marker id="trArr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="var(--accent)"/></marker></defs>
+<g font-family="inherit" font-size="14">
+<text x="20" y="22" fill="var(--fg-soft)">logical address (m บิต)</text>
+<rect x="20" y="32" width="110" height="40" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="75" y="57" text-anchor="middle" fill="var(--fg)" font-weight="700">p (m−n)</text>
+<rect x="130" y="32" width="90" height="40" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="175" y="57" text-anchor="middle" fill="var(--fg)" font-weight="700">d (n)</text>
+<rect x="250" y="20" width="150" height="150" rx="6" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+<text x="325" y="40" text-anchor="middle" fill="var(--fg-soft)">page table</text>
+<line x1="250" y1="90" x2="400" y2="90" stroke="var(--line)"/>
+<line x1="250" y1="116" x2="400" y2="116" stroke="var(--line)"/>
+<rect x="251" y="91" width="148" height="25" fill="var(--accent-soft)"/>
+<text x="262" y="108" fill="var(--fg)">[p]</text>
+<text x="340" y="108" fill="var(--fg)" font-weight="700">f · v</text>
+<path d="M75 72 L75 104 L248 104" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#trArr)"/>
+<text x="260" y="152" fill="var(--fg-soft)" font-size="12">p ≥ PTLR หรือ bit = i → trap</text>
+<text x="440" y="22" fill="var(--fg-soft)">physical address</text>
+<rect x="440" y="32" width="90" height="40" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+<text x="485" y="57" text-anchor="middle" fill="var(--fg)" font-weight="700">f</text>
+<rect x="530" y="32" width="90" height="40" rx="6" fill="var(--bg-soft)" stroke="var(--line)" stroke-width="2"/>
+<text x="575" y="57" text-anchor="middle" fill="var(--fg)" font-weight="700">d (n)</text>
+<path d="M400 104 L485 104 L485 76" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#trArr)"/>
+<path d="M175 72 L175 200 L575 200 L575 76" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#trArr)"/>
+<text x="375" y="220" text-anchor="middle" fill="var(--fg-soft)" font-size="13">offset d ถูกคัดลอกไปตรง ๆ ไม่ผ่าน page table</text>
+</g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์ Extra 9.X "Page to Frame Translation": p เปิด page table ได้ f แล้วต่อกับ d เดิม · PA = f × page size + d</figcaption>
+</figure>
+
+<h2 id="examples">2. ตัวอย่างคำนวณทีละขั้น</h2>
+<p>ทุกตัวเลขในหัวข้อนี้คำนวณด้วยโปรแกรมแล้ว ตัวอย่างส่วนใหญ่ใช้ตัวเลขจากสไลด์ เพื่อให้เทียบกับที่อาจารย์สอนได้ ส่วนตัวเลขใหม่อยู่ในหัวข้อ 4</p>
+
+<h3 id="ex-reloc">2.1 Relocation register + limit (ตัวเลขจาก Extra 9.X)</h3>
+<p>โจทย์: limit = 9000, relocation register = 12000 · CPU ส่ง logical address 123 และ 9001</p>
+<div class="calc">LA = 123 : 123 &lt; 9000 ✓  → PA = 12000 + 123 = 12,123
+LA = 9001: 9001 &lt; 9000 ✗ → TRAP (ไม่ถูกแปล ไม่ถึง memory)</div>
+<p>สไลด์ Extra เขียนไว้ว่า "(or equal, actually.)" แปลว่า <b>LA = 9000 ก็ trap</b> เพราะ address ที่ใช้ได้คือ 0 ถึง limit − 1 และในแบบ relocation register ตัว CPU ไม่เห็นค่า 12000 เลย เห็นแค่ logical address</p>
+
+<h3 id="ex-fit">2.2 First / Best / Worst fit</h3>
+<p>โจทย์คลาสสิกจากตำรา: hole 5 ก้อนเรียงตามตำแหน่ง และคำขอ 4 รายการตามลำดับ ในวงเล็บเหลี่ยมคือสถานะ hole ทั้งหมด<em>หลัง</em>วางคำขอนั้น</p>
+<div class="tablewrap"><table class="fit"><caption>ตัวอย่าง 2: hole เริ่มต้น [100, 500, 200, 300, 600] KB (เรียงตามตำแหน่งในหน่วยความจำ)</caption><tr><th>คำขอ</th><th>First-fit</th><th>Best-fit</th><th>Worst-fit</th></tr><tr><th>212 KB</th><td>hole #2 (500) → เหลือ 288<br><small>[100, 288, 200, 300, 600]</small></td><td>hole #4 (300) → เหลือ 88<br><small>[100, 500, 200, 88, 600]</small></td><td>hole #5 (600) → เหลือ 388<br><small>[100, 500, 200, 300, 388]</small></td></tr><tr><th>417 KB</th><td>hole #5 (600) → เหลือ 183<br><small>[100, 288, 200, 300, 183]</small></td><td>hole #2 (500) → เหลือ 83<br><small>[100, 83, 200, 88, 600]</small></td><td>hole #2 (500) → เหลือ 83<br><small>[100, 83, 200, 300, 388]</small></td></tr><tr><th>112 KB</th><td>hole #2 (288) → เหลือ 176<br><small>[100, 176, 200, 300, 183]</small></td><td>hole #3 (200) → เหลือ 88<br><small>[100, 83, 88, 88, 600]</small></td><td>hole #5 (388) → เหลือ 276<br><small>[100, 83, 200, 300, 276]</small></td></tr><tr><th>426 KB</th><td class="pf">ไม่มี hole ไหนพอ → <b>รอ</b><br><small>[100, 176, 200, 300, 183]</small></td><td>hole #5 (600) → เหลือ 174<br><small>[100, 83, 88, 88, 174]</small></td><td class="pf">ไม่มี hole ไหนพอ → <b>รอ</b><br><small>[100, 83, 200, 300, 276]</small></td></tr></table></div>
+<ul>
+  <li>Best-fit วางได้ครบ 4 ตัว ส่วน first-fit และ worst-fit ต้องให้ 426 KB <b>รอ</b> ทั้งที่ hole รวมกันยังเหลือมากกว่า 426 → นี่คือ <b>external fragmentation</b> (ที่ว่างรวมพอแต่ไม่ติดกัน) แก้ด้วย compaction ซึ่งทำได้เมื่อเป็น dynamic relocation เท่านั้น</li>
+  <li>สังเกต first-fit คำขอ 112 กลับไปลงที่ hole #2 (500 → 288 ที่เหลือจาก 212) เพราะ hole #1 = 100 เล็กไป อย่าลืมใช้<b>ขนาดที่เหลือ</b>หลังวางครั้งก่อน</li>
+  <li>Extra 9.X: best-fit ทิ้งเศษเล็กจิ๋วที่แทบใช้อะไรไม่ได้ ส่วน worst-fit ไปลดขนาด hole ที่ใหญ่ที่สุดของระบบ (ตัวอย่างในสไลด์: [1000, 500, 400, 300] รับโพรเซส 200 → [800, 500, 400, 300]) และ Lecture Notes ย้ำว่า "none of these methods is superior"</li>
+</ul>
+
+<h3 id="ex-bits">2.3 แยกบิต + ขนาด page table + ขนาด TLB</h3>
+<p><b>(ก) ตัวอย่างใน Extra 9.X:</b> ออกแบบระบบที่มี 1024 pages แต่ละ page 4 kB</p>
+<div class="calc">1024 pages = 2^10      → page number 10 บิต
+4 kB = 2^2 × 2^10 = 2^12 → offset 12 บิต
+logical address = 10 + 12 = 22 บิต → address space = 2^22 = 4,194,304 bytes = 4 MB (ต่อโพรเซส)
+page table = 1024 entries × 4 bytes (assume) = 4,096 bytes = 4 KB</div>
+<p><b>(ข) 32 บิต page 4 KB (Extra 9.X, multi-level paging):</b> page number = 32 − 12 = 20 บิต → 1,048,576 entries × 4 bytes = 4,194,304 bytes = <b>4 MB ต่อโพรเซส</b> ถ้ามี 500 โพรเซสจะใช้ราว 2 GB เพื่อเก็บ page table อย่างเดียว (1.9531 GiB ตามการคำนวณ สไลด์ปัดเป็น 2 GB) นี่คือเหตุผลของ multi-level paging: แบ่งเป็น 10 | 10 | 12 แล้ว outer table = 1024 × 4 B = 4,096 bytes และ inner แต่ละตาราง = 4 KB เท่ากัน ถ้าสร้าง inner ครบทั้ง 1024 ตารางจะได้ 4,198,400 bytes (4 MB + 4 KB) ข้อดีจึงอยู่ที่<em>ไม่ต้องสร้าง inner table ที่ไม่ได้ใช้</em></p>
+<p><b>(ค) ขนาด TLB (สูตรใน Extra 9.X):</b> TLB 64 entries, ASID 8 บิต, page number 20 บิต, frame number 18 บิต, flags = valid bit 1 บิต</p>
+<div class="calc">ต่อ entry = 8 + 20 + 18 + 1 = 47 บิต
+ทั้ง TLB  = 64 × 47 = 3,008 บิต = 376 bytes</div>
+
+<h3 id="ex-translate">2.4 แปล logical → physical (ตัวเลขจาก Extra 9.X)</h3>
+<p>ใช้ page table ของ P1 ในสไลด์ "Page Table Implementation &amp; Example": page size 1 kB (1024 bytes), PTLR = 4, page 0→frame 6, 1→3, 2→2, 3→7</p>
+<div class="calc">LA = 1500 : p = 1500 div 1024 = 1, d = 1500 mod 1024 = 476
+           p = 1 &lt; PTLR 4 ✓ → f = 3
+           PA = 3 × 1024 + 476 = 3,548
+LA = 4200 : p = 4, d = 104 → p = 4 ≥ PTLR 4 → TRAP (เกินขนาด page table)</div>
+<p><b>แบบ hex:</b> address 16 บิต, page 4 KB (offset 12 บิต = 3 หลัก hex), สมมติ page 3 อยู่ frame 9 · LA = <code>0x3A7F</code></p>
+<div class="calc">0x3A7F → p = 0x3 = 3, d = 0xA7F   (หลัก hex ซ้ายสุด 1 หลัก = page, ขวา 3 หลัก = offset)
+f = 9 → PA = 0x9 ต่อกับ A7F = 0x9A7F  (ตรวจด้วยฐานสิบ: 9 × 4096 + 2687 = 39,551)</div>
+<p>ถ้าขนาด page ไม่ลงตัวกับหลัก hex (เช่น 1 KB = 10 บิต) ให้แปลงเป็นเลขฐานสองก่อนแล้วตัดบิต ดูโจทย์ 4.5</p>
+
+<h3 id="ex-ifrag">2.5 Internal fragmentation (สไลด์ 9.27)</h3>
+<div class="calc">page = 2,048 bytes, process = 72,766 bytes
+72,766 ÷ 2,048 = 35 หน้าเต็ม เศษ 1,086 bytes → ต้องใช้ 36 pages
+internal fragmentation = 2,048 − 1,086 = 962 bytes</div>
+<p>Paging <b>ไม่มี external fragmentation</b> (frame ไหนว่างก็ใช้ได้) แต่<b>มี internal fragmentation</b> ที่หน้าสุดท้าย ส่วน contiguous allocation แบบ variable partition เป็นตรงกันข้าม</p>
+
+<h3 id="ex-tlb">2.6 EAT ของ TLB</h3>
+<p>สูตรของตำรา 10e (สไลด์ ch9): memory access = 10 ns, TLB hit = เข้าหน่วยความจำ 1 ครั้ง, miss = 2 ครั้ง</p>
+<div class="calc">h = 80% : EAT = 0.80 × 10 + 0.20 × 20 = 12 ns   (ช้าลง 20%)
+h = 99% : EAT = 0.99 × 10 + 0.01 × 20 = 10.1 ns (ช้าลง 1%)</div>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์: ถ้าโจทย์ให้เวลา TLB lookup (ε) มาด้วย</p>
+  <p>ตำรารุ่นเก่าและหลายมหาวิทยาลัยบวกเวลาค้น TLB เข้าไปทั้งกรณี hit และ miss: <code>EAT = h(ε + m) + (1 − h)(ε + 2m)</code> เช่น ε = 2 ns, m = 10 ns, h = 0.8 → EAT = 14 ns ถ้าโจทย์ให้ ε มา ให้ใช้สูตรนี้ และเขียนสูตรกำกับให้ผู้ตรวจเห็นว่าใช้แบบไหน</p>
+</div>
+
+<h3 id="ex-demand">2.7 Demand paging: ขั้นตอน page fault + EAT</h3>
+<p><b>ขั้นตอน page fault</b> (สไลด์ 10.15) ใช้ตอบข้อสั้นที่ถามว่า "เกิดอะไรขึ้นเมื่อ..."</p>
+<ol>
+  <li>อ้างอิงเพจที่ valid–invalid bit = <code>i</code> → MMU <b>trap</b> เข้า OS</li>
+  <li>OS ตรวจตารางภายใน: ถ้าอ้างอิงผิด (นอก address space) → <b>abort</b> · ถ้าแค่ยังไม่อยู่ใน memory → ทำต่อ</li>
+  <li>หา <b>free frame</b> (ถ้าไม่มี → ใช้ page replacement เลือกเหยื่อ ถ้าเหยื่อ dirty ต้องเขียนกลับก่อน)</li>
+  <li>สั่ง disk อ่านเพจเข้า frame นั้น</li>
+  <li>แก้ page table: ใส่ frame number, ตั้ง bit = <code>v</code></li>
+  <li><b>restart instruction</b> ที่ทำให้เกิด fault</li>
+</ol>
+<p><b>EAT</b> (สไลด์ 10.23): memory access 200 ns, page-fault service 8 ms = 8,000,000 ns, p = 1/1000</p>
+<div class="calc">EAT = (1 − p) × 200 + p × 8,000,000
+    = 0.999 × 200 + 0.001 × 8,000,000 = 8,199.8 ns ≈ 8.2 μs → ช้าลงประมาณ 41 เท่า
+
+อยากให้ช้าลงไม่เกิน 10% → EAT ≤ 220 ns
+220 ≥ 200 + 7,999,800p → p ≤ 20 ÷ 7,999,800 = 2.50 × 10⁻⁶
+→ fault ได้ไม่เกินราว 1 ครั้งใน 399,990 การอ้างอิง (สไลด์ปัดเป็น 1 ใน 400,000)</div>
+
+<h3 id="ex-repl">2.8 Page replacement: FIFO / OPT / LRU</h3>
+<p>สายอ้างอิงจาก Extra 10.X: <code>1, 3, 2, 3, 4, 2, 3, 1, 3</code> กับ 3 frames ตัวหนา = เพจที่เพิ่งโหลดเข้ามาในคอลัมน์นั้น, F = page fault, แถว "เหยื่อ" = เพจที่ถูกไล่ออก</p>
+<div class="tablewrap"><table class="pr"><caption>ตัวอย่าง 8 (สายอ้างอิงจาก Extra 10.X) — FIFO, 3 frames: <b>6 page faults</b> (ในนั้นเป็นการแทนที่ 3 ครั้ง)</caption><tr><th>อ้างอิง</th><th>1</th><th>3</th><th>2</th><th>3</th><th>4</th><th>2</th><th>3</th><th>1</th><th>3</th></tr><tr><th>frame 0</th><td><b>1</b></td><td>1</td><td>1</td><td>1</td><td><b>4</b></td><td>4</td><td>4</td><td>4</td><td>4</td></tr><tr><th>frame 1</th><td></td><td><b>3</b></td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td><b>1</b></td><td>1</td></tr><tr><th>frame 2</th><td></td><td></td><td><b>2</b></td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td><b>3</b></td></tr><tr><th>fault?</th><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="ph">·</td><td class="pf">F</td><td class="ph">·</td><td class="ph">·</td><td class="pf">F</td><td class="pf">F</td></tr><tr><th>เหยื่อ</th><td></td><td></td><td></td><td></td><td>1</td><td></td><td></td><td>3</td><td>2</td></tr></table></div>
+<div class="tablewrap"><table class="pr"><caption>ตัวอย่าง 8 (สายอ้างอิงจาก Extra 10.X) — OPT, 3 frames: <b>5 page faults</b> (ในนั้นเป็นการแทนที่ 2 ครั้ง)</caption><tr><th>อ้างอิง</th><th>1</th><th>3</th><th>2</th><th>3</th><th>4</th><th>2</th><th>3</th><th>1</th><th>3</th></tr><tr><th>frame 0</th><td><b>1</b></td><td>1</td><td>1</td><td>1</td><td><b>4</b></td><td>4</td><td>4</td><td>4</td><td>4</td></tr><tr><th>frame 1</th><td></td><td><b>3</b></td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr><tr><th>frame 2</th><td></td><td></td><td><b>2</b></td><td>2</td><td>2</td><td>2</td><td>2</td><td><b>1</b></td><td>1</td></tr><tr><th>fault?</th><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="ph">·</td><td class="pf">F</td><td class="ph">·</td><td class="ph">·</td><td class="pf">F</td><td class="ph">·</td></tr><tr><th>เหยื่อ</th><td></td><td></td><td></td><td></td><td>1</td><td></td><td></td><td>2</td><td></td></tr></table></div>
+<div class="tablewrap"><table class="pr"><caption>ตัวอย่าง 8 (สายอ้างอิงจาก Extra 10.X) — LRU, 3 frames: <b>5 page faults</b> (ในนั้นเป็นการแทนที่ 2 ครั้ง)</caption><tr><th>อ้างอิง</th><th>1</th><th>3</th><th>2</th><th>3</th><th>4</th><th>2</th><th>3</th><th>1</th><th>3</th></tr><tr><th>frame 0</th><td><b>1</b></td><td>1</td><td>1</td><td>1</td><td><b>4</b></td><td>4</td><td>4</td><td><b>1</b></td><td>1</td></tr><tr><th>frame 1</th><td></td><td><b>3</b></td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr><tr><th>frame 2</th><td></td><td></td><td><b>2</b></td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td></tr><tr><th>fault?</th><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="ph">·</td><td class="pf">F</td><td class="ph">·</td><td class="ph">·</td><td class="pf">F</td><td class="ph">·</td></tr><tr><th>เหยื่อ</th><td></td><td></td><td></td><td></td><td>1</td><td></td><td></td><td>4</td><td></td></tr></table></div>
+<ul>
+  <li>LRU ได้ 5 faults ตรงกับรูป stack ในสไลด์ Extra 10.X: เพจที่เพิ่งใช้อยู่บนสุดของ stack และ<b>เหยื่อคือตัวล่างสุดเสมอ</b> (ไล่ 1 ตอนอ้างอิง 4 และไล่ 4 ตอนอ้างอิง 1 ครั้งหลัง)</li>
+  <li><b>ระวัง:</b> ในสไลด์ Extra เครื่องหมาย ❌ มีแค่ 2 จุด คือจุดที่<em>ต้องไล่เพจออก</em> แต่ page fault ทั้งหมดคือ 5 ครั้ง (3 ครั้งแรกเป็น fault ตอน frame ยังว่าง) ถ้าโจทย์ถาม "page faults" ให้ตอบ 5 และเขียนกำกับว่า "รวม 3 ครั้งแรก (แทนที่จริง 2 ครั้ง)" จะได้ไม่เสียคะแนนไม่ว่าผู้ตรวจนับแบบไหน</li>
+  <li>OPT ตอนอ้างอิง 1 (คอลัมน์ที่ 8): 4 และ 2 จะไม่ถูกใช้อีกเลยทั้งคู่ เลือกตัวไหนก็ได้ จำนวน fault เท่ากัน ตารางนี้ใช้กติกาเลือกตัวที่เข้ามาก่อน</li>
+  <li>เทียบตัวอย่างใหญ่ในตำรา (7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1 กับ 3 frames): FIFO 15 · OPT 9 · LRU 12 (ตรวจด้วย simulator แล้วตรงกับสไลด์)</li>
+</ul>
+<div class="box recap">
+  <p class="box-t"><span class="ico">⚡</span> วิธีไล่มือให้เร็วในห้องสอบ</p>
+  <ul>
+    <li><b>FIFO:</b> เขียนคิวลำดับการเข้ามาไว้ข้างตาราง hit ไม่ต้องขยับคิว</li>
+    <li><b>LRU:</b> เขียน stack (ล่าสุดอยู่บน) hit ต้องย้ายเพจนั้นขึ้นบนสุด ไล่ตัวล่างสุด หรือมองย้อนซ้ายในสายอ้างอิงแล้วเลือกเพจที่เจอ "ไกลที่สุดทางซ้าย"</li>
+    <li><b>OPT:</b> มองไปทางขวาในสายอ้างอิง เพจไหนเจอช้าสุด (หรือไม่เจออีกเลย) ไล่ตัวนั้น</li>
+  </ul>
+</div>
+
+<h3 id="ex-belady">2.9 Belady's anomaly + frame allocation</h3>
+<p><b>Belady:</b> สาย <code>1, 2, 3, 4, 1, 2, 5, 1, 2, 3, 4, 5</code> ใช้ FIFO → 3 frames = 9 faults แต่ 4 frames = 10 faults (เพิ่ม frame แล้ว fault กลับเพิ่ม) ส่วน LRU บนสายเดียวกัน 3 frames = 10, 4 frames = 8 (ไม่เพิ่ม) เพราะ LRU และ OPT เป็น <em>stack algorithm</em>: เซตเพจตอนมี n frames เป็นสับเซตของตอนมี n + 1 frames เสมอ</p>
+<p><b>Frame allocation (Extra 10.X):</b> 20 frames, 5 โพรเซส</p>
+<div class="calc">Equal        : 20 ÷ 5 = 4 frames ทุกโพรเซส
+Proportional : ขนาดสัมพัทธ์ 10 : 3 : 3 : 2 : 2 (S = 20)
+               a_i = s_i ÷ S × 20 → 10, 3, 3, 2, 2 frames</div>
+
+<h3 id="ex-seg">2.10 Segmentation พื้นฐาน</h3>
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> นอกสไลด์ของอาจารย์ (ch9 ฉบับ 10e เหลือ segmentation แค่ใน IA-32)</p>
+  <p>logical address = &lt;segment s, offset d&gt; · segment table เก็บ (base, limit) · ถ้า <code>d ≥ limit</code> → trap ไม่งั้น PA = base + d (ต่างจาก paging ตรงที่ "บวก" base ไม่ใช่ "ต่อ" บิต)</p>
+  <p>ตาราง: seg 0 = (2000, 600), seg 1 = (5200, 150), seg 2 = (800, 300), seg 3 = (7000, 1200)</p>
+  <div class="calc">(1, 120)  : 120 &lt; 150 ✓   → 5200 + 120 = 5,320
+(2, 300)  : 300 &lt; 300 ✗   → TRAP
+(3, 1100) : 1100 &lt; 1200 ✓ → 7000 + 1100 = 8,100</div>
+</div>
+
+<h2 id="traps">3. กับดักที่มักพลาด</h2>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> 4 ข้อจากสไลด์ "Catches and Mistakes" ของอาจารย์ (Extra 9.X)</p>
+  <ol>
+    <li><b>ขนาด entry ≠ จำนวนบิต:</b> offset 4 บิต ไม่ได้แปลว่า entry ยาว 4 บิต ขนาด entry ขึ้นกับสถาปัตยกรรม (มักเป็น 32 หรือ 64 บิต) และ "This is NOT the (m − n) number" ถ้าโจทย์ไม่ให้ ให้เขียน "assume 4 bytes"</li>
+    <li><b>จำนวน page ไม่จำเป็นต้องเท่าจำนวน frame:</b> logical และ physical address ยาวไม่เท่ากันได้ แต่ขนาด page = ขนาด frame (offset เท่ากัน) เสมอ address space ต่อโพรเซสไม่ขึ้นกับ RAM ที่มีจริง</li>
+    <li><b>TLB ใช้ร่วมแต่ไม่แชร์:</b> เป็นฮาร์ดแวร์ชุดเดียวที่ทุกโพรเซสใช้ แต่ข้อมูลของโพรเซสหนึ่งต้องไม่ถูกอีกโพรเซสใช้ จึง flush ทุก context switch เว้นแต่มี ASID</li>
+    <li><b>ASID ≠ PID:</b> ASID ใช้จัดการ MMU, PID ใช้จัดการโพรเซส · 1 ASID อาจมีหลาย PID ได้ (shared memory)</li>
+  </ol>
+</div>
+
+<div class="tablewrap"><table>
+<tr><th>กับดัก</th><th>ที่ถูก</th></tr>
+<tr><td>4 KB = 4000 bytes</td><td>ในเรื่อง memory ใช้ 2<sup>10</sup>: 4 KB = 4,096 bytes, 1 MB = 2<sup>20</sup>, 1 GB = 2<sup>30</sup> · ใช้ 10<sup>3</sup> เฉพาะเวลา (1 ms = 10<sup>6</sup> ns)</td></tr>
+<tr><td>KB กับ Kb</td><td>B = byte, b = bit · ขนาด page/memory เป็น byte · ขนาด TLB จากสูตรได้เป็น bit ต้องหาร 8 ถ้าถามเป็น bytes</td></tr>
+<tr><td>offset bits คิดจากขนาด memory</td><td>offset คิดจาก<b>ขนาด page</b> เท่านั้น · page number คิดจาก address ทั้งหมด − offset</td></tr>
+<tr><td>physical address bits = logical bits</td><td>physical bits = log<sub>2</sub>(ขนาด RAM) · logical bits = log<sub>2</sub>(address space) ต่างกันได้</td></tr>
+<tr><td>logical = limit ยังผ่าน</td><td>ต้อง <code>&lt; limit</code> · logical = limit → trap (Extra: "or equal, actually")</td></tr>
+<tr><td>first-fit ใช้ขนาด hole เดิม</td><td>หลังวางแต่ละครั้งต้องอัปเดตขนาด hole ที่เหลือก่อนคำขอถัดไป</td></tr>
+<tr><td>EAT ของ TLB ตอน miss = m</td><td>miss ต้องเข้า memory 2 ครั้ง (page table + ข้อมูล) = 2m · ถ้ามี ε ให้บวกทั้งสองกรณี</td></tr>
+<tr><td>EAT demand paging ไม่แปลงหน่วย</td><td>ms → ns คูณ 10<sup>6</sup> ก่อน (8 ms = 8,000,000 ns)</td></tr>
+<tr><td>ไม่นับ fault ตอน frame ว่าง</td><td>นับ (เป็น page fault จริง เพจไม่อยู่ใน memory) · ถ้ากลัวผู้ตรวจนับต่าง ให้เขียนทั้ง "fault ทั้งหมด" และ "จำนวนการแทนที่"</td></tr>
+<tr><td>LRU: hit แล้วไม่อัปเดต</td><td>hit ต้องย้ายเพจขึ้นบน stack (อัปเดตเวลาใช้ล่าสุด) · FIFO ต่างหากที่ hit ไม่เปลี่ยนอะไร</td></tr>
+<tr><td>Belady เกิดกับทุก algorithm</td><td>เกิดกับ FIFO · LRU และ OPT เป็น stack algorithm ไม่เกิด</td></tr>
+<tr><td>Paging มี external fragmentation</td><td>Paging มีแต่ internal · contiguous (variable partition) มี external</td></tr>
+<tr><td>แผนภาพ memory: address 0 อยู่บนเสมอ</td><td>Extra 9.X เตือนว่า "Max on top or 0 on top can vary" อ่านป้ายกำกับในรูปของโจทย์ก่อน</td></tr>
+</table></div>
+
+<h2 id="practice">4. โจทย์ฝึก 10 ข้อ (ตัวเลขใหม่)</h2>
+<p>ลงมือเขียนในกระดาษก่อนเปิดเฉลย จับเวลาข้อละไม่เกิน 3–4 นาที (ข้อ 4.9 ไม่เกิน 8 นาที)</p>
+
+<h3 id="p1">4.1 Relocation register</h3>
+<p>relocation register = 30000, limit register = 12000 · หา physical address ของ logical address (ก) 4500 (ข) 12000</p>
+<details class="ans"><summary>เฉลยทีละขั้น</summary>
+<div class="calc">(ก) 4500 &lt; 12000 ✓ → PA = 30000 + 4500 = 34,500
+(ข) 12000 &lt; 12000 ✗ → TRAP (เท่ากับ limit ก็ไม่ผ่าน)</div>
+</details>
+
+<h3 id="p2">4.2 First / Best / Worst fit</h3>
+<p>hole 6 ก้อนเรียงตามตำแหน่ง: 300, 600, 350, 200, 750, 125 KB · คำขอตามลำดับ: 115, 500, 358, 200, 375 KB · แต่ละวิธีวางแต่ละคำขอลง hole ไหน และวิธีไหนวางไม่ได้ครบ?</p>
+<details class="ans"><summary>เฉลยทีละขั้น</summary>
+<div class="tablewrap"><table class="fit"><caption>โจทย์ 2: hole เริ่มต้น [300, 600, 350, 200, 750, 125] KB (เรียงตามตำแหน่งในหน่วยความจำ)</caption><tr><th>คำขอ</th><th>First-fit</th><th>Best-fit</th><th>Worst-fit</th></tr><tr><th>115 KB</th><td>hole #1 (300) → เหลือ 185<br><small>[185, 600, 350, 200, 750, 125]</small></td><td>hole #6 (125) → เหลือ 10<br><small>[300, 600, 350, 200, 750, 10]</small></td><td>hole #5 (750) → เหลือ 635<br><small>[300, 600, 350, 200, 635, 125]</small></td></tr><tr><th>500 KB</th><td>hole #2 (600) → เหลือ 100<br><small>[185, 100, 350, 200, 750, 125]</small></td><td>hole #2 (600) → เหลือ 100<br><small>[300, 100, 350, 200, 750, 10]</small></td><td>hole #5 (635) → เหลือ 135<br><small>[300, 600, 350, 200, 135, 125]</small></td></tr><tr><th>358 KB</th><td>hole #5 (750) → เหลือ 392<br><small>[185, 100, 350, 200, 392, 125]</small></td><td>hole #5 (750) → เหลือ 392<br><small>[300, 100, 350, 200, 392, 10]</small></td><td>hole #2 (600) → เหลือ 242<br><small>[300, 242, 350, 200, 135, 125]</small></td></tr><tr><th>200 KB</th><td>hole #3 (350) → เหลือ 150<br><small>[185, 100, 150, 200, 392, 125]</small></td><td>hole #4 (200) → เหลือ 0<br><small>[300, 100, 350, 0, 392, 10]</small></td><td>hole #3 (350) → เหลือ 150<br><small>[300, 242, 150, 200, 135, 125]</small></td></tr><tr><th>375 KB</th><td>hole #5 (392) → เหลือ 17<br><small>[185, 100, 150, 200, 17, 125]</small></td><td>hole #5 (392) → เหลือ 17<br><small>[300, 100, 350, 0, 17, 10]</small></td><td class="pf">ไม่มี hole ไหนพอ → <b>รอ</b><br><small>[300, 242, 150, 200, 135, 125]</small></td></tr></table></div>
+<p>First-fit และ best-fit วางได้ครบทั้ง 5 คำขอ แต่ <b>worst-fit วาง 375 ไม่ได้</b> เพราะเอา hole 750 ไปให้คำขอเล็ก (115 และ 500) จนไม่เหลือ hole ไหนถึง 375 ทั้งที่ hole รวมยังเหลือเยอะ เป็นตัวอย่างตรงตามที่ Extra 9.X เตือนเรื่อง worst-fit · best-fit ใช้ hole 200 พอดีจนเหลือ 0 และทิ้งเศษ 10 กับ 17 KB ที่แทบใช้ไม่ได้</p>
+</details>
+
+<h3 id="p3">4.3 แยกบิตและขนาด page table</h3>
+<p>(ก) page size 2 KB, logical address space ของโพรเซสมี 64 pages, physical memory มี 32 frames · logical address และ physical address ยาวกี่บิต? page table กี่ bytes (entry 4 bytes)?<br>
+(ข) ระบบ 32 บิต page 8 KB, entry 4 bytes · page table ต่อโพรเซสใหญ่เท่าไร?</p>
+<details class="ans"><summary>เฉลยทีละขั้น</summary>
+<div class="calc">(ก) offset: 2 KB = 2^11 → 11 บิต
+    logical : 64 pages = 2^6 → 6 + 11 = 17 บิต (address space 131,072 bytes)
+    physical: 32 frames = 2^5 → 5 + 11 = 16 บิต (RAM 65,536 bytes)
+    page table = 64 entries × 4 B = 256 bytes   (จำนวน entry = จำนวน page ไม่ใช่ frame)
+(ข) offset: 8 KB = 2^13 → 13 บิต → page number = 32 − 13 = 19 บิต
+    entries = 2^19 = 524,288 → × 4 B = 2,097,152 bytes = 2 MB</div>
+</details>
+
+<h3 id="p4">4.4 แปล address (ฐานสิบ)</h3>
+<p>page size 4 KB, page table: page 0→7, 1→12, 2→3, 3→0, 4→9 (PTLR = 5) · หา physical address ของ logical (ก) 10000 (ข) 5000 (ค) 21000</p>
+<details class="ans"><summary>เฉลยทีละขั้น</summary>
+<div class="calc">(ก) 10000: p = 10000 div 4096 = 2, d = 1,808 → f = 3 → PA = 3 × 4096 + 1,808 = 14,096
+(ข) 5000 : p = 1, d = 904 → f = 12 → PA = 12 × 4096 + 904 = 50,056
+(ค) 21000: p = 5, d = 520 → p = 5 ≥ PTLR 5 → TRAP</div>
+<p>กับดัก: (ก) อย่าใช้ 4000 เป็นขนาด page · (ค) page 5 ไม่มีในตาราง (มีแค่ 0–4)</p>
+</details>
+
+<h3 id="p5">4.5 แปล address (hex, page ไม่ลงหลัก hex)</h3>
+<p>logical address 16 บิต, page 1 KB, page 11 อยู่ที่ frame 5 · แปล <code>0x2C1F</code> เป็น physical address (ตอบเป็น hex)</p>
+<details class="ans"><summary>เฉลยทีละขั้น</summary>
+<div class="calc">1 KB = 2^10 → offset 10 บิต, page number 6 บิต
+0x2C1F = 0010110000011111
+         ^^^^^^ = page 11   |  ที่เหลือ 10 บิต = offset 31
+page 11 → frame 5 = 000101 ต่อด้วย offset 10 บิตเดิม
+PA = 0001010000011111 = 0x141F   (ตรวจ: 5 × 1024 + 31 = 5,151)</div>
+<p>กับดัก: ถ้าตัดตามหลัก hex (เอา 0x2 เป็น page) จะผิด เพราะ offset 10 บิตไม่ลงตัวกับ 4 บิตต่อหลัก</p>
+</details>
+
+<h3 id="p6">4.6 Internal fragmentation</h3>
+<p>page 4 KB โพรเซสขนาด 37,000 bytes ต้องใช้กี่ pages และเสียไปกับ internal fragmentation กี่ bytes?</p>
+<details class="ans"><summary>เฉลยทีละขั้น</summary>
+<div class="calc">37,000 ÷ 4,096 = 9 หน้าเต็ม (36,864) เศษ 136 bytes → 10 pages
+internal fragmentation = 4,096 − 136 = 3,960 bytes</div>
+</details>
+
+<h3 id="p7">4.7 EAT ของ TLB</h3>
+<p>memory access 50 ns, TLB hit ratio 95% (ไม่คิดเวลาค้น TLB) · (ก) EAT เท่าไร (ข) ถ้าต้องการ EAT ไม่เกิน 55 ns hit ratio ต้องอย่างน้อยเท่าไร?</p>
+<details class="ans"><summary>เฉลยทีละขั้น</summary>
+<div class="calc">(ก) EAT = 0.95 × 50 + 0.05 × 100 = 52.5 ns
+(ข) 50h + 100(1 − h) ≤ 55 → 100 − 50h ≤ 55 → h ≥ 0.9 (90%)</div>
+</details>
+
+<h3 id="p8">4.8 EAT ของ demand paging</h3>
+<p>memory access 100 ns, page-fault service time 10 ms, page fault 1 ครั้งต่อ 5,000 การอ้างอิง · EAT เท่าไร ช้าลงกี่เท่า?</p>
+<details class="ans"><summary>เฉลยทีละขั้น</summary>
+<div class="calc">10 ms = 10,000,000 ns, p = 1/5000 = 0.0002
+EAT = 0.9998 × 100 + 0.0002 × 10,000,000 = 99.98 + 2,000 = 2,099.98 ns
+ช้าลง ≈ 2,099.98 ÷ 100 ≈ 21 เท่า</div>
+</details>
+
+<h3 id="p9">4.9 Page replacement</h3>
+<p>สายอ้างอิง <code>5, 2, 4, 2, 1, 5, 3, 2, 5, 4, 1, 3</code> มี 3 frames (เริ่มว่าง) · นับ page fault ของ FIFO, OPT, LRU พร้อมวาดตาราง · ถ้าเพิ่มเป็น 4 frames FIFO ได้กี่ fault?</p>
+<details class="ans"><summary>เฉลยทีละขั้น (ตาราง 3 แบบ)</summary>
+<div class="tablewrap"><table class="pr"><caption>โจทย์ 10 — FIFO, 3 frames: <b>10 page faults</b> (ในนั้นเป็นการแทนที่ 7 ครั้ง)</caption><tr><th>อ้างอิง</th><th>5</th><th>2</th><th>4</th><th>2</th><th>1</th><th>5</th><th>3</th><th>2</th><th>5</th><th>4</th><th>1</th><th>3</th></tr><tr><th>frame 0</th><td><b>5</b></td><td>5</td><td>5</td><td>5</td><td><b>1</b></td><td>1</td><td>1</td><td><b>2</b></td><td>2</td><td>2</td><td>2</td><td><b>3</b></td></tr><tr><th>frame 1</th><td></td><td><b>2</b></td><td>2</td><td>2</td><td>2</td><td><b>5</b></td><td>5</td><td>5</td><td>5</td><td><b>4</b></td><td>4</td><td>4</td></tr><tr><th>frame 2</th><td></td><td></td><td><b>4</b></td><td>4</td><td>4</td><td>4</td><td><b>3</b></td><td>3</td><td>3</td><td>3</td><td><b>1</b></td><td>1</td></tr><tr><th>fault?</th><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="ph">·</td><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="ph">·</td><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td></tr><tr><th>เหยื่อ</th><td></td><td></td><td></td><td></td><td>5</td><td>2</td><td>4</td><td>1</td><td></td><td>5</td><td>3</td><td>2</td></tr></table></div>
+<div class="tablewrap"><table class="pr"><caption>โจทย์ 10 — OPT, 3 frames: <b>7 page faults</b> (ในนั้นเป็นการแทนที่ 4 ครั้ง)</caption><tr><th>อ้างอิง</th><th>5</th><th>2</th><th>4</th><th>2</th><th>1</th><th>5</th><th>3</th><th>2</th><th>5</th><th>4</th><th>1</th><th>3</th></tr><tr><th>frame 0</th><td><b>5</b></td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td><b>4</b></td><td>4</td><td>4</td></tr><tr><th>frame 1</th><td></td><td><b>2</b></td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td>2</td><td><b>1</b></td><td>1</td></tr><tr><th>frame 2</th><td></td><td></td><td><b>4</b></td><td>4</td><td><b>1</b></td><td>1</td><td><b>3</b></td><td>3</td><td>3</td><td>3</td><td>3</td><td>3</td></tr><tr><th>fault?</th><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="ph">·</td><td class="pf">F</td><td class="ph">·</td><td class="pf">F</td><td class="ph">·</td><td class="ph">·</td><td class="pf">F</td><td class="pf">F</td><td class="ph">·</td></tr><tr><th>เหยื่อ</th><td></td><td></td><td></td><td></td><td>4</td><td></td><td>1</td><td></td><td></td><td>5</td><td>2</td><td></td></tr></table></div>
+<div class="tablewrap"><table class="pr"><caption>โจทย์ 10 — LRU, 3 frames: <b>10 page faults</b> (ในนั้นเป็นการแทนที่ 7 ครั้ง)</caption><tr><th>อ้างอิง</th><th>5</th><th>2</th><th>4</th><th>2</th><th>1</th><th>5</th><th>3</th><th>2</th><th>5</th><th>4</th><th>1</th><th>3</th></tr><tr><th>frame 0</th><td><b>5</b></td><td>5</td><td>5</td><td>5</td><td><b>1</b></td><td>1</td><td>1</td><td><b>2</b></td><td>2</td><td>2</td><td><b>1</b></td><td>1</td></tr><tr><th>frame 1</th><td></td><td><b>2</b></td><td>2</td><td>2</td><td>2</td><td>2</td><td><b>3</b></td><td>3</td><td>3</td><td><b>4</b></td><td>4</td><td>4</td></tr><tr><th>frame 2</th><td></td><td></td><td><b>4</b></td><td>4</td><td>4</td><td><b>5</b></td><td>5</td><td>5</td><td>5</td><td>5</td><td>5</td><td><b>3</b></td></tr><tr><th>fault?</th><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="ph">·</td><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td><td class="ph">·</td><td class="pf">F</td><td class="pf">F</td><td class="pf">F</td></tr><tr><th>เหยื่อ</th><td></td><td></td><td></td><td></td><td>5</td><td>4</td><td>2</td><td>1</td><td></td><td>3</td><td>2</td><td>5</td></tr></table></div>
+<p>สรุป 3 frames: FIFO = 10, OPT = 7, LRU = 10 · 4 frames: FIFO = 6, OPT = 6, LRU = 8 (สายนี้เพิ่ม frame แล้ว FIFO ลดลง ไม่เกิด Belady)</p>
+<p>OPT คอลัมน์อ้างอิง 4 (ตัวที่ 10): 5 กับ 2 ไม่ถูกใช้อีกเลยทั้งคู่ เลือกตัวไหนก็ได้ fault เท่ากัน · ข้อสังเกต: LRU สายนี้ได้เท่า FIFO แปลว่า LRU ไม่ได้ดีกว่า FIFO ทุกสาย มีแต่ OPT ที่น้อยสุดเสมอ</p>
+</details>
+
+<h3 id="p10">4.10 Frame allocation + ขนาด TLB</h3>
+<p>(ก) 40 frames, 3 โพรเซสขนาด 15, 45, 60 pages · แต่ละโพรเซสได้กี่ frames แบบ equal และแบบ proportional?<br>
+(ข) TLB 128 entries, virtual address 32 บิต, page 4 KB, RAM 1 GB, flags = valid bit อย่างเดียว ไม่มี ASID · TLB ใหญ่กี่ bytes?</p>
+<details class="ans"><summary>เฉลยทีละขั้น</summary>
+<div class="calc">(ก) Equal: 40 ÷ 3 = 13.3 → 13 frames ต่อโพรเซส (เหลือ 1 frame ไว้เป็น free pool)
+    Proportional: S = 120 → 15/120 × 40, 45/120 × 40, 60/120 × 40 = 5, 15, 20 frames
+(ข) PN = 32 − 12 = 20 บิต · FN = log2(1 GB) − 12 = 30 − 12 = 18 บิต · valid 1 บิต · ASID 0
+    ต่อ entry = 20 + 18 + 1 = 39 บิต
+    TLB = 128 × 39 = 4,992 บิต = 624 bytes</div>
+<p>กับดัก (ข): FN คิดจากขนาด RAM ไม่ใช่จาก virtual address (Catch #2: จำนวน page ≠ จำนวน frame)</p>
+</details>
+
+<h3 id="quiz">4.11 Quiz ยิงเร็ว (ตรวจอัตโนมัติ)</h3>
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "Quiz ยิงเร็ว: หน่วยความจำข้อง่าย",
+  "questions": [
+    {
+      "type": "num",
+      "q": "logical address ยาว 20 บิต page size 2 KB โพรเซสหนึ่งมีได้สูงสุดกี่ pages?",
+      "answer": 512,
+      "tol": 0,
+      "unit": "pages",
+      "explain": "2 KB = 2^11 → offset 11 บิต → page number = 20 − 11 = 9 บิต → 2^9 = 512 pages",
+      "wrongHint": "offset คิดจากขนาด page (2 KB = 2^11) แล้วเอา 20 ลบ จะได้จำนวนบิตของ page number"
+    },
+    {
+      "type": "num",
+      "q": "relocation register = 25000, limit = 8000 · logical address 7999 จะได้ physical address เท่าไร?",
+      "answer": 32999,
+      "tol": 0,
+      "explain": "7999 < 8000 ผ่านการเช็ก limit → 25000 + 7999 = 32999",
+      "wrongHint": "เช็กว่า logical < limit ก่อน แล้วบวกค่า relocation register"
+    },
+    {
+      "type": "num",
+      "q": "memory access 80 ns, TLB hit ratio 90% (ไม่คิดเวลาค้น TLB) EAT เท่ากับกี่ ns?",
+      "answer": 88,
+      "tol": 0.01,
+      "unit": "ns",
+      "explain": "EAT = 0.9 × 80 + 0.1 × 160 = 72 + 16 = 88 ns (miss ต้องเข้า memory 2 ครั้ง)",
+      "wrongHint": "ตอน TLB miss ต้องเข้า memory 2 ครั้ง (page table + ข้อมูล) คือ 160 ns ไม่ใช่ 80 ns"
+    },
+    {
+      "type": "num",
+      "q": "สายอ้างอิง 1, 2, 3, 1, 4, 1, 2, 5 กับ 3 frames (เริ่มว่าง) ใช้ LRU เกิด page fault ทั้งหมดกี่ครั้ง?",
+      "answer": 6,
+      "tol": 0,
+      "unit": "faults",
+      "explain": "1F 2F 3F · 1 hit · 4F ไล่ 2 · 1 hit · 2F ไล่ 3 · 5F ไล่ 4 → รวม 6 (FIFO ได้ 7, OPT ได้ 5)",
+      "wrongHint": "อย่าลืมนับ 3 ครั้งแรกตอน frame ว่าง และตอน hit ต้องอัปเดตว่าเพจนั้นเพิ่งถูกใช้"
+    },
+    {
+      "type": "mc",
+      "q": "เพิ่มจำนวน frame จาก 3 เป็น 4 แล้วจำนวน page fault กลับเพิ่มขึ้น ระบบนี้น่าจะใช้ algorithm ใด?",
+      "options": [
+        {"t": "LRU (ไล่เพจที่ไม่ได้ใช้นานที่สุด)", "why": "LRU เป็น stack algorithm เซตเพจตอน n frames เป็นสับเซตของตอน n + 1 frames จึงไม่เกิด Belady's anomaly"},
+        {"t": "OPT (ไล่เพจที่จะถูกใช้อีกไกลที่สุด)", "why": "OPT เป็น stack algorithm และให้ fault น้อยที่สุดเสมอ เพิ่ม frame แล้ว fault ไม่เพิ่ม"},
+        {"t": "FIFO (ไล่เพจที่อยู่ในหน่วยความจำนานที่สุด)", "why": "ถูก — FIFO ไม่ใช่ stack algorithm จึงเกิด Belady's anomaly ได้ เช่น 1,2,3,4,1,2,5,1,2,3,4,5 ได้ 9 → 10 faults"},
+        {"t": "LRU แบบ counter (เก็บเวลาใช้ล่าสุดในแต่ละ entry)", "why": "เป็นแค่วิธี implement LRU อีกแบบ พฤติกรรมเหมือน LRU ทุกประการ จึงไม่เกิด Belady's anomaly"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ระบบใช้ paging ล้วน (ไม่มี segmentation) ข้อใดถูกเกี่ยวกับ fragmentation?",
+      "options": [
+        {"t": "มี internal fragmentation ได้ (ที่หน้าสุดท้ายของโพรเซส) แต่ไม่มี external", "why": "ถูก — frame ไหนว่างก็ใช้ได้จึงไม่มี external ส่วนหน้าสุดท้ายมักใช้ไม่เต็ม page"},
+        {"t": "มี external fragmentation ได้ (frame ว่างกระจัดกระจาย) แต่ไม่มี internal", "why": "กลับด้าน — frame ว่างกระจายก็ใช้ได้เพราะ page ไม่ต้องอยู่ติดกัน external จึงไม่เกิด"},
+        {"t": "มีทั้งสองแบบ (ต้องทำ compaction เป็นระยะ)", "why": "compaction ใช้แก้ external ของ contiguous allocation ซึ่ง paging ไม่มีปัญหานี้"},
+        {"t": "ไม่มีทั้งสองแบบ (เพราะ page กับ frame ขนาดเท่ากัน)", "why": "ขนาดเท่ากันกำจัด external ได้ แต่โพรเซสไม่ได้มีขนาดเป็นพหุคูณของ page เสมอ หน้าสุดท้ายจึงเหลือเศษ"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "CPU อ้างอิงเพจที่ valid–invalid bit เป็น i และ OS ตรวจแล้วว่าเป็น address ที่ถูกต้องของโพรเซส ขั้นตอนถัดไปของ OS คืออะไร?",
+      "options": [
+        {"t": "abort โพรเซสทันที (เพราะ bit = i คือการอ้างอิงผิดกฎ)", "why": "abort ทำเมื่ออ้างอิงนอก address space เท่านั้น กรณีนี้ address ถูกต้อง แค่เพจยังไม่อยู่ใน memory"},
+        {"t": "restart instruction ทันที (ให้ MMU แปลใหม่อีกครั้ง)", "why": "ถ้า restart ตอนนี้ เพจก็ยังไม่อยู่ใน memory จะ fault ซ้ำ restart เป็นขั้นสุดท้าย"},
+        {"t": "ตั้ง bit เป็น v ก่อน (แล้วค่อยโหลดเพจเข้ามาใน frame ตามหลัง)", "why": "ต้องโหลดเพจเข้า frame ให้เสร็จก่อนแล้วจึงแก้ page table เป็น v ไม่งั้นจะชี้ไป frame ที่ยังไม่มีข้อมูล"},
+        {"t": "หา free frame (ถ้าไม่มีให้เลือกเหยื่อ) แล้วอ่านเพจจาก disk เข้า frame", "why": "ถูก — ลำดับคือ trap → ตรวจ → หา frame → อ่านจาก disk → ตั้ง v → restart instruction"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ระบบ 32 บิต page 4 KB ใช้ two-level paging แบบ 10 | 10 | 12 และ entry 4 bytes ข้อใดถูก?",
+      "options": [
+        {"t": "outer page table ใหญ่ 4 MB (เท่ากับ page table ชั้นเดียว)", "why": "outer มีแค่ 2^10 entries × 4 B = 4 KB ส่วน 4 MB คือกรณีสร้าง inner ครบทุกตาราง"},
+        {"t": "outer page table ใหญ่ 4 KB และไม่ต้องสร้าง inner table ส่วนที่ไม่ได้ใช้", "why": "ถูก — 1024 × 4 B = 4 KB และประโยชน์จริงคือละ inner table ที่ไม่ได้ map ได้ (Extra 9.X)"},
+        {"t": "inner page table แต่ละตารางใหญ่ 4 MB (เพราะมี 2^20 entries)", "why": "inner แต่ละตารางมี 2^10 entries = 4 KB ตัวเลข 2^20 คือจำนวน page ทั้งหมด"},
+        {"t": "รวมทุกตารางเล็กกว่าแบบชั้นเดียวเสมอ (แม้ใช้ address ครบทุก page)", "why": "ถ้าสร้าง inner ครบ 1024 ตาราง จะได้ 4 MB + 4 KB ซึ่งใหญ่กว่าแบบชั้นเดียวเล็กน้อย"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ถ้า offset ยาว 12 บิตและ frame number ยาว 18 บิต แปลว่า page-table entry แต่ละตัวยาว 18 บิตพอดี",
+      "options": [
+        {"t": "ถูก", "why": "ไม่ถูก — Extra 9.X Catch #1: ขนาด entry ขึ้นกับสถาปัตยกรรม (มักเป็น 32/64 บิต) ไม่ใช่จำนวนบิตของ frame number"},
+        {"t": "ผิด", "why": "ถูกต้อง — entry มักถูกเก็บเป็น 4 หรือ 8 bytes ตามสถาปัตยกรรม ถ้าโจทย์ไม่บอกให้ assume เอง"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ใช้ relocation register = 5000 และ limit = 3000 แล้ว logical address 3000 จะถูก trap",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ต้อง logical < limit เท่านั้น 3000 เท่ากับ limit จึง trap (address ที่ใช้ได้คือ 0–2999)"},
+        {"t": "ผิด", "why": "ไม่ถูก — เงื่อนไขคือ < limit ไม่ใช่ ≤ limit ค่าเท่ากับ limit จึง trap"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "TLB ถูกใช้ร่วมกันโดยทุกโพรเซส ดังนั้นโพรเซส B สามารถใช้ entry ที่โพรเซส A ใส่ไว้ได้ทันทีหลัง context switch โดยไม่ต้องมี ASID",
+      "options": [
+        {"t": "ถูก", "why": "ไม่ถูก — page number เดียวกันของ A และ B ชี้คนละ frame ถ้าไม่มี ASID ต้อง flush TLB ทุก context switch (Catch #3)"},
+        {"t": "ผิด", "why": "ถูกต้อง — TLB เป็นฮาร์ดแวร์ที่ใช้ร่วม แต่ข้อมูลไม่แชร์ ไม่มี ASID ก็ต้อง flush"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ด้วย LRU การเพิ่มจำนวน frame จะไม่ทำให้จำนวน page fault บนสายอ้างอิงเดิมเพิ่มขึ้น",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — LRU เป็น stack algorithm จึงไม่เกิด Belady's anomaly"},
+        {"t": "ผิด", "why": "ไม่ถูก — Belady's anomaly เกิดกับ FIFO ส่วน LRU รับประกันว่า fault ไม่เพิ่ม"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="checklist">5. เช็คลิสต์ 1 นาทีก่อนเข้าห้องสอบ</h2>
+<ul class="check">
+  <li>2<sup>10</sup> = 1024 · 4 KB = 2<sup>12</sup> · 1 MB = 2<sup>20</sup> · 1 GB = 2<sup>30</sup> · 1 ms = 10<sup>6</sup> ns</li>
+  <li>offset = log<sub>2</sub>(page size) · page number = address bits − offset · entries = จำนวน page</li>
+  <li>PA = f × page size + d (หรือต่อ f | d ในฐานสอง) · offset ไม่เปลี่ยน · p ≥ PTLR → trap</li>
+  <li>relocation: logical &lt; limit (เท่ากับก็ trap) แล้วบวก relocation</li>
+  <li>fit: อัปเดตขนาด hole ทุกครั้ง · worst-fit ทำ hole ใหญ่หาย · best-fit ทิ้งเศษจิ๋ว</li>
+  <li>TLB EAT = h·m + (1−h)·2m (มี ε ให้บวกทั้งสองกรณี) · ขนาด TLB = entries × (ASID + PN + FN + flags)</li>
+  <li>Demand paging EAT = (1−p)·m + p·service (แปลง ms → ns)</li>
+  <li>page fault: trap → ตรวจ → หา frame → อ่าน disk → ตั้ง v → restart</li>
+  <li>FIFO คิว · LRU stack (hit ย้ายขึ้นบน) · OPT มองขวา · นับ fault ตอน frame ว่างด้วย · Belady = FIFO</li>
+  <li>proportional: s<sub>i</sub> ÷ S × m · entry size ≠ จำนวนบิต · page ≠ frame (จำนวน) · ASID ≠ PID</li>
+  <li>เขียนสูตร + หน่วย + สมมติฐานก่อนแทนค่าเสมอ</li>
+</ul>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" title="ขึ้นบนสุด" aria-label="ขึ้นบนสุด">↑</button>
+
+<script src="_shared/quiz-engine.js"></script>
+
+</body>
+</html>
