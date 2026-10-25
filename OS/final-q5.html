@@ -37,7 +37,41 @@ main details > :last-child{margin-bottom:14px}
 
 <div class="box note">
   <p class="box-t"><span class="ico">🎯</span> อ่านหน้านี้อย่างไร</p>
-  <p>อาจารย์บอกว่าข้อสอบ "มีข้อมูลให้" คะแนนจึงไม่ได้อยู่ที่จำเลข CVE แต่อยู่ที่<strong>อธิบายด้วยศัพท์ OS ได้ว่ามันเกิดได้อย่างไร และอะไรช่วยหรือไม่ช่วย</strong> อ่านส่วน 1–5 ตามลำดับ แล้วลองเขียนโจทย์ในส่วน 6 ถ้าอยากรู้รายละเอียดหรืออยากเห็นแหล่งอ้างอิง ดู<a href="final-q5-full.html">ฉบับเต็ม</a></p>
+  <p>อาจารย์แจก<strong>เอกสารอ้างอิง PHP2Shell 3 หน้า</strong> ซึ่งจะแนบท้ายชุดคำถามในวันสอบ ข้อเท็จจริง (เลข CVE, เวอร์ชัน, config) จึงมีให้อยู่แล้ว คะแนนอยู่ที่<strong>การอธิบายด้วยศัพท์ OS ว่ามันเกิดได้อย่างไร และอะไรช่วยหรือไม่ช่วย</strong> อ่านส่วน 0 ก่อนเพื่อรู้ว่าเอกสารให้อะไรและต้องเขียนอะไรเพิ่ม จากนั้นอ่านส่วน 1–5 แล้วลองเขียนโจทย์ในส่วน 6 ถ้าอยากรู้รายละเอียด ดู<a href="final-q5-full.html">ฉบับเต็ม</a></p>
+</div>
+
+<hr>
+
+<!-- ============================================================ -->
+<h2 id="s0"><span class="num">0.</span> เอกสารจากอาจารย์ (แนบท้ายข้อสอบ)</h2>
+<div class="box warn">
+  <p class="box-t"><span class="ico">📄</span> สิ่งที่ต้องรู้</p>
+  <ul>
+    <li>ชื่อเอกสาร "PHP2Shell for Operating Systems" (ข้อมูล ณ 23 ต.ค. 2026) มี 3 ส่วน แต่ละส่วนเป็นภาษาอังกฤษ ปิดท้ายด้วยสรุปภาษาไทยและศัพท์สำคัญ</li>
+    <li><strong>ห้ามนำเข้าห้องสอบ</strong> (ยังเป็น CB/CN) แต่<strong>จะมีแนบท้ายชุดคำถาม</strong> ไม่ต้องท่องเลข CVE หรือเวอร์ชัน ให้อ่านเอกสารให้คุ้นตาตอนนี้ ในห้องสอบจะได้หาข้อมูลเร็ว</li>
+    <li>เอกสารบอก <em>"เกิดอะไรขึ้น"</em> ไว้แล้ว และมีย่อหน้า <strong>OS connection</strong> ทุกส่วนเป็นใบ้ว่าอาจารย์อยากให้โยงไปเรื่องไหน คะแนนอยู่ที่ <em>"ทำไม"</em> ซึ่งต้องอธิบายด้วยทฤษฎีจากบทเรียนเอง</li>
+    <li>ในคำตอบอ้างเอกสารได้ เช่น "ตามเอกสารแนบส่วนที่ 3 …" แล้วต่อด้วยการวิเคราะห์ อย่าลอกเอกสารมาเฉยๆ เพราะส่วนนั้นอาจารย์ให้มาแล้ว</li>
+  </ul>
+</div>
+
+<div class="tablewrap"><table>
+<thead><tr><th>ส่วนของเอกสาร</th><th>เอกสารให้ข้อมูลอะไรแล้ว</th><th>สิ่งที่ต้องเขียนเพิ่มเอง (ได้คะแนน)</th></tr></thead>
+<tbody>
+<tr><td><strong>1</strong> PHP2Shell and the OS boundary</td><td>runtime / request / worker, mod_php vs PHP-FPM, ตาราง 2 CVE, RCE ได้สิทธิ์ของ worker ไม่ใช่ root, process แยก address space กันได้ แต่หลาย request ใน worker เดียวที่ยังไม่ตายไม่ได้แยกกัน</td><td><strong>บท 3</strong>: address space ของ process, worker อยู่ยาวจึงเก็บ state ข้าม request, shell ได้สิทธิ์เท่า worker เพราะ fork/exec สืบทอด UID · <strong>บท 17</strong>: protection domain, least privilege, ถ้าจะเป็น root ต้องหา privilege escalation อีกขั้น</td></tr>
+<tr><td><strong>2</strong> OOM and unsafe cleanup (618)</td><td>memory_limit เป็นงบต่อ request หมดได้แม้ RAM ยังเหลือ, multipart ใช้หน่วยความจำมากกว่าข้อมูลที่ส่ง, longjmp ข้ามขั้นตอน, mod_php ยังรัน shutdown, crash ไม่ได้แปลว่า RCE, OOM ของ PHP ไม่ใช่ OOM killer ของ OS, แพตช์ soft/hard (<code>_exit()</code>), ปิด memory_limit เป็นแค่ทางแก้บางส่วน</td><td><strong>บท 6</strong>: atomicity / invariant ถูกตัดกลาง critical section · <strong>บท 3</strong>: ทำไม <code>_exit()</code> ปลอดภัย (จบ process แล้ว OS คืน address space ทั้งก้อน) เทียบกับการจบแค่ request ที่ worker ยังอยู่ · <strong>บท 10</strong>: limit ของ PHP vs limit ของ OS, OOM killer ฆ่าทั้ง process · <strong>บท 16</strong>: ปิด limit แล้วเสี่ยง DoS (availability)</td></tr>
+<tr><td><strong>3</strong> Freed memory and the next request (619)</td><td>2 lifetime (ของ request vs ของ worker), global = เก็บใน worker ไม่ได้แชร์ทุก process, ตารางลำดับ request A → B, upload progress, <code>free(p)</code> ไม่ล้างทุกสำเนาของ p, MMU ยังอนุญาตให้เข้าถึง, แพตช์ reset global state, ปิด upload progress/backtrace ปิดได้แค่บางทาง, อัปเดต + restart worker</td><td><strong>บท 9</strong>: MMU ตรวจระดับ page (valid bit) ไม่รู้จัก object, ที่ free แล้วยัง map อยู่จึงไม่เกิด trap · <strong>บท 4</strong>: reuse worker แบบ pool แลกกับ isolation · <strong>บท 6</strong>: ขึ้นกับลำดับเหตุการณ์ คล้าย race · <strong>บท 16</strong>: leak = confidentiality, ใช้เป็น control data = code injection · ทำไมต้อง restart (worker เก่ายังมีโค้ดเก่าและ state ค้าง)</td></tr>
+</tbody></table></div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">🔎</span> จุดที่เอกสารตั้งใจย้ำ = น่าจะถูกถาม</p>
+  <ul>
+    <li><strong>process แยกกัน vs request ใน worker เดียว</strong> → ทำไม process isolation ของ OS ไม่ช่วยกรณี 619</li>
+    <li><strong>OOM ของ PHP ≠ OOM killer ของ OS</strong> → แยก limit ระดับโปรแกรมกับระดับ OS และผลที่ต่างกัน (จบ request vs จบ process)</li>
+    <li><strong>crash อย่างเดียวยังไม่ใช่ RCE</strong> → ผู้โจมตีต้องคุมได้ว่าข้อมูลเสียจะไปมีผลต่อการทำงานอย่างไร (อย่าสรุปเกินหลักฐาน)</li>
+    <li><strong>MMU ยอมให้เข้าถึง แม้ object หมดอายุแล้ว</strong> → "ความล้มเหลวของ object lifetime ภายใน process" ซึ่งฮาร์ดแวร์มองไม่เห็น</li>
+    <li><strong>สิทธิ์ของ worker ไม่ใช่ root</strong> → least privilege จำกัดความเสียหาย ไม่ได้กันการเจาะ</li>
+    <li><strong>ทางแก้ชั่วคราวปิดได้แค่บางทาง</strong> → ทางแก้จริงคืออัปเดต + restart worker ทุกตัว</li>
+  </ul>
 </div>
 
 <hr>
