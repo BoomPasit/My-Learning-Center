@@ -44,6 +44,11 @@ ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
 <p class="subtitle">ช่องโหว่ RCE ไม่ต้องยืนยันตัวตนใน PHP 2 ตัว (CVE-2026-109618 / CVE-2026-109619) อธิบายผ่าน process model, การจัดการหน่วยความจำ และบท Security/Protection — เพื่อเขียนวิเคราะห์ในสมุดคำตอบ</p>
 <p class="srcline">ข้อมูลเหตุการณ์จาก advisory ทางการของ PHP + รายงานบริษัท security (ลิงก์ท้ายหน้า เข้าถึง 24 ต.ค. 2026) · เนื้อหา OS โยงจาก <code>lesson-03/04/06/09/10.html</code> และสไลด์ <code>ch16.pdf</code>, <code>ch17.pdf</code></p>
 
+<div class="box warn">
+  <p class="box-t"><span class="ico">👉</span> อ่านแล้วงง? เริ่มที่ส่วน 0</p>
+  <p><a href="#s0"><strong>ส่วน 0 ฉบับเข้าใจง่าย</strong></a> อธิบายทั้งเรื่องด้วยภาษาง่ายและการเปรียบเทียบกับร้านอาหาร (~20 นาที) พร้อมโครงเขียนตอบ อ่านส่วนนั้นให้เข้าใจก่อน ส่วนที่เหลือค่อยเปิดดูเมื่ออยากรู้ลึก</p>
+</div>
+
 <div class="box note">
   <p class="box-t"><span class="ico">🎯</span> คำใบ้จากอาจารย์ และหน้านี้ช่วยอะไร</p>
   <p>อาจารย์บอกว่าข้อสอบ "มีข้อมูลให้" แต่ให้ไปอ่านมาก่อนเรื่อง <strong>กลไกภายใต้ PHP2Shell ที่เกี่ยวกับ OS, การจัดการหน่วยความจำ และความมั่นคงปลอดภัย</strong> แล้วจะเป็นการ<strong>เขียนวิเคราะห์</strong> แปลว่าคะแนนไม่ได้อยู่ที่จำเลข CVE ได้ แต่อยู่ที่ว่า<em>อธิบายได้ไหมว่าทำไมมันเกิด ทำไมบาง config เสี่ยงกว่า และกลไก OS ตัวไหนช่วยหรือไม่ช่วย</em> หน้านี้เลยเรียงตามลำดับนั้น แล้วจบด้วยโจทย์ฝึกเขียน 5 ข้อพร้อมเกณฑ์ให้คะแนน</p>
@@ -64,6 +69,88 @@ ol.refs li{margin:6px 0; font-size:.92rem; word-break:break-word}
   <p class="box-t"><span class="ico">🥜</span> ทั้งเรื่องในย่อหน้าเดียว</p>
   <p>PHP ถูกโหลดอยู่ใน <strong>worker process ที่อยู่ยาวและรับหลาย request</strong> (โดยเฉพาะ Apache + mod_php แบบ prefork) ทั้งสอง CVE เกิดจาก <strong>request จบแบบผิดปกติ</strong> แล้วหน่วยความจำเหลืออยู่ในสถานะผิด: <strong>…618</strong> = memory หมด (OOM) แล้ว PHP กระโดดออกด้วย <code>longjmp()</code> ระหว่างที่ข้อมูลยังสร้างไม่เสร็จ ขั้น cleanup เลยเชื่อข้อมูลครึ่งๆ กลางๆ นั้น · <strong>…619</strong> = pointer ใน global state ของ worker ยังชี้ไปหน่วยความจำที่ถูก free แล้ว (dangling pointer → use-after-free) แล้ว <em>request ถัดไปบน worker เดียวกัน</em>ไปใช้มัน · memory corruption นี้ถูกต่อยอดเป็นการรันโค้ด → ได้ shell ที่มี<strong>สิทธิ์เท่ากับ process เว็บเซิร์ฟเวอร์</strong> · ทางแก้จริงคือ patch แล้ว <strong>restart worker ทุกตัว</strong> ที่เหลือ (memory_limit=-1, ปิด upload progress, ย้ายไป FPM, least privilege, sandbox) เป็นแค่การลดความเสี่ยงตามหลัก defense in depth</p>
 </div>
+
+<hr>
+
+<!-- ============================================================ -->
+<h2 id="s0"><span class="num">0.</span> ฉบับเข้าใจง่าย — อ่านตรงนี้ก่อน (~20 นาที)</h2>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">👋</span> วิธีใช้หน้านี้</p>
+  <p>ส่วน 1–7 ข้างล่างละเอียดมากและมีศัพท์เยอะ เพราะต้องอ้างแหล่งข้อมูลให้ครบ <strong>ไม่ต้องอ่านทั้งหมด</strong> ให้อ่านส่วน 0 นี้ให้เข้าใจก่อน แล้วไปลองเขียนโจทย์ฝึกใน<a href="#s8">ส่วน 8</a> ส่วนที่เหลือใช้เปิดดูเฉพาะตอนอยากรู้ลึกหรืออยากได้ประโยคไปใช้ในคำตอบ</p>
+</div>
+
+<h3 id="s0-1">0.1 เปรียบเทียบกับร้านอาหาร</h3>
+<p>นึกภาพร้านอาหารที่มี<strong>พนักงานครัวประจำอยู่ไม่กี่คน</strong> ออเดอร์ (ลูกค้าแต่ละคน) เข้ามาเรื่อยๆ และพนักงานคนเดิมรับออเดอร์ต่อกันไปทั้งวัน ไม่ได้จ้างคนใหม่ทุกออเดอร์ ทำแบบนี้เพราะเร็วกว่า</p>
+<div class="tablewrap"><table>
+<thead><tr><th>ในร้านอาหาร</th><th>ในระบบจริง</th></tr></thead>
+<tbody>
+<tr><td>ร้าน</td><td>เว็บเซิร์ฟเวอร์ (เช่น Apache)</td></tr>
+<tr><td>พนักงานครัวที่ทำงานทั้งวัน</td><td><strong>worker process</strong>: process ที่รันโค้ด PHP อยู่ตลอด ไม่ถูกปิดหลังจบแต่ละงาน</td></tr>
+<tr><td>ออเดอร์ของลูกค้าแต่ละคน</td><td><strong>HTTP request</strong> (ใครก็ส่งมาได้ รวมถึงผู้โจมตี)</td></tr>
+<tr><td>โต๊ะทำงานของพนักงาน</td><td>หน่วยความจำ (heap) ที่ PHP จองไว้ใช้กับ request นั้น</td></tr>
+<tr><td>กระดานโน้ตติดผนังข้างพนักงาน</td><td><strong>global state</strong>: ตัวแปรที่อยู่ข้าม request ใน process เดียวกัน</td></tr>
+<tr><td>เก็บโต๊ะหลังจบออเดอร์</td><td>request shutdown / cleanup: คืนหน่วยความจำ (free) และ reset ค่าต่างๆ</td></tr>
+</tbody></table></div>
+
+<p><strong>บั๊กตัวที่ 1 (CVE-2026-109618 · "OOM")</strong>: พนักงานกำลังจัดจานอยู่ครึ่งๆ กลางๆ แล้วโต๊ะเต็ม (<em>หน่วยความจำเกิน memory_limit = Out Of Memory</em>) PHP จะสั่ง "หยุด ออกเลย!" ทันที (ใช้ฟังก์ชัน <code>longjmp()</code> กระโดดข้ามขั้นตอนที่เหลือทั้งหมด) จานที่ยังทำไม่เสร็จจึงค้างอยู่บนโต๊ะ ต่อมาคนเก็บโต๊ะ (cleanup) <strong>เข้าใจว่าจานนั้นเสร็จสมบูรณ์แล้ว</strong>และจัดการตามนั้น ทั้งที่ข้างในยังผิดอยู่ ผู้โจมตีใช้จุดนี้โดย<strong>ตั้งใจส่ง request ที่ทำให้หน่วยความจำเต็มตรงจังหวะที่ต้องการ</strong> (เช่นส่ง upload แบบ multipart ที่ทำให้ PHP จองหน่วยความจำมากกว่าข้อมูลที่ส่งมาหลายเท่า)</p>
+
+<p><strong>บั๊กตัวที่ 2 (CVE-2026-109619 · "state ค้าง")</strong>: ระหว่างทำออเดอร์ พนักงานจดบนกระดานว่า "ของอยู่ในถาดที่ 3" พอออเดอร์จบแบบผิดปกติ (เช่น error ร้ายแรง) ถาดที่ 3 ถูกเก็บคืนไปแล้ว (<em>free</em>) แต่<strong>ลืมลบโน้ตบนกระดาน</strong> ออเดอร์ถัดไปที่<strong>พนักงานคนเดิม</strong>รับ ไปอ่านโน้ตเก่าแล้วหยิบของจากถาดที่ 3 ซึ่งตอนนี้อาจมีของที่ผู้โจมตีใส่ไว้ ในภาษาโปรแกรมเรียกว่า <strong>dangling pointer → use-after-free</strong> (ใช้หน่วยความจำหลังคืนไปแล้ว) ต้องมี 2 request ต่อกันบน worker เดียวกัน: request แรก "ทิ้งโน้ตค้าง" (producer) และ request ถัดไป "อ่านโน้ตค้าง" (consumer)</p>
+
+<p>ทั้งสองบั๊กมีต้นเหตุเดียวกัน คือ<strong>งานจบแบบผิดปกติแล้วเก็บกวาดไม่ครบ</strong> และเพราะ process ถูกใช้ซ้ำ ของที่เก็บไม่หมดจึงส่งผลต่อไปได้</p>
+
+<h3 id="s0-2">0.2 ศัพท์ที่ต้องรู้ (ภาษาง่าย)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>คำ</th><th>ความหมายแบบง่าย</th></tr></thead>
+<tbody>
+<tr><td>RCE (Remote Code Execution)</td><td>คนจากภายนอกสั่งให้เครื่องเรารันคำสั่งที่เขาต้องการผ่านเน็ตได้ เป็นช่องโหว่ระดับร้ายแรงที่สุด</td></tr>
+<tr><td>Shell</td><td>โปรแกรมรับคำสั่ง (เช่น <code>/bin/sh</code>) ได้ shell = พิมพ์คำสั่งบนเครื่องเหยื่อได้ ชื่อ "PHP2Shell" มาจากตรงนี้</td></tr>
+<tr><td>mod_php</td><td>PHP ฝังอยู่ใน process ของ Apache เลย process เดียวรับหลาย request ต่อกัน <strong>เสี่ยงที่สุด</strong> ยิงได้ก่อนโค้ดของเว็บจะรันด้วยซ้ำ</td></tr>
+<tr><td>PHP-FPM</td><td>PHP แยกเป็น process ต่างหาก และถ้าเริ่ม request ไม่สำเร็จจะ<strong>ฆ่า process นั้นทิ้ง</strong>แล้วเริ่มใหม่ จึงยากกว่า แต่ยังไม่ปลอดภัย 100%</td></tr>
+<tr><td>memory_limit / OOM</td><td>เพดานหน่วยความจำต่อ request ที่ PHP ตั้งเอง ถ้าเกินเรียกว่า Out Of Memory</td></tr>
+<tr><td><code>longjmp()</code></td><td>คำสั่งภาษา C ที่ "กระโดดออก" ไปจุดที่กำหนดไว้ทันที ข้ามโค้ดที่เหลือทั้งหมด (เหมือนทางออกฉุกเฉิน)</td></tr>
+<tr><td>free / dangling pointer</td><td>free = คืนหน่วยความจำ; dangling pointer = ตัวชี้ที่ยังชี้ไปที่หน่วยความจำที่คืนไปแล้ว</td></tr>
+<tr><td>www-data</td><td>บัญชีผู้ใช้ (UID) ที่เว็บเซิร์ฟเวอร์รันอยู่ ผู้โจมตีจะได้สิทธิ์เท่านี้ ไม่ใช่ root (ถ้าตั้งค่าถูก)</td></tr>
+<tr><td>ASLR / NX</td><td>กลไก OS ที่ทำให้โจมตียากขึ้น: ASLR สุ่มตำแหน่งในหน่วยความจำ, NX ห้ามรันโค้ดในพื้นที่ข้อมูล (ทำให้ยากขึ้น ไม่ได้กันได้ทั้งหมด)</td></tr>
+</tbody></table></div>
+
+<h3 id="s0-3">0.3 จาก request เดียว ไปจนได้ shell (5 ขั้น)</h3>
+<ol>
+  <li><strong>ส่ง request พิเศษ</strong>: ไม่ต้อง login ไม่ต้องรู้รหัสผ่าน</li>
+  <li><strong>ทำให้ PHP จบงานผิดปกติตรงจังหวะ</strong>: หน่วยความจำเต็ม (618) หรือเกิด error ร้ายแรง (619)</li>
+  <li><strong>ข้อมูลในหน่วยความจำเสียแต่ยังถูกใช้</strong>: cleanup เชื่อข้อมูลครึ่งๆ กลางๆ หรือ request ถัดไปใช้ pointer ที่ชี้ไปที่ที่ถูก free แล้ว (memory corruption)</li>
+  <li><strong>คุมข้อมูลตรงนั้นให้ได้</strong>: ใส่ข้อมูลของตัวเองลงไป แล้วเบี่ยงให้โปรแกรมไปเรียกฟังก์ชันที่รันคำสั่ง (ต้องผ่าน ASLR/NX ให้ได้ก่อน)</li>
+  <li><strong>ได้ shell</strong>: ข้างในคือ <code>fork()</code> + <code>exec("/bin/sh")</code> process ลูกได้สิทธิ์เดียวกับพ่อ (www-data) จากนั้นจะอ่านไฟล์ config รหัส DB หรือวาง webshell ไว้ใช้ต่อก็ได้</li>
+</ol>
+
+<h3 id="s0-4">0.4 โยงกับบทที่เรียน (ข้อสอบต้องการส่วนนี้)</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>บท</th><th>โยงยังไง (ประโยคเดียว)</th></tr></thead>
+<tbody>
+<tr><td>3 Process</td><td>worker เป็น process ที่อยู่ยาวและถูกใช้ซ้ำ ข้อมูลใน address space จึงค้างข้าม request ได้ ถ้าฆ่า process ทิ้ง OS จะคืนหน่วยความจำทั้งก้อนให้ (เหตุผลที่ FPM ปลอดภัยกว่า) และ shell เกิดจาก fork + exec ที่สืบทอด UID</td></tr>
+<tr><td>4 Thread</td><td>worker ที่ใช้ซ้ำคือแนวคิดเดียวกับ thread pool: เร็วเพราะไม่สร้างใหม่ แต่ "ของเหลือจากงานก่อน" รั่วไปงานถัดไปได้</td></tr>
+<tr><td>6 Synchronization</td><td>618 คือปัญหา atomicity: ข้อมูลถูกอัปเดตหลายขั้นแล้วถูกขัดจังหวะกลางทาง เหมือน critical section ที่โดนแทรก ส่วน 619 ขึ้นกับลำดับเหตุการณ์ เหมือน race condition (ทำให้ "เกิดยาก" ไม่ได้แปลว่า "ปลอดภัย")</td></tr>
+<tr><td>9–10 Memory</td><td>MMU ป้องกันได้แค่ระดับ "process ต่อ process" ไม่ได้แยกหน่วยความจำของแต่ละ request ใน process เดียวกัน; หน่วยความจำที่ free แล้วยังถูก map อยู่ (valid bit ยังเป็น valid) จึงไม่เกิด segfault ให้เห็น; การตั้ง RLIMIT ของ OS ยิ่งทำให้การจองล้มและไปปลุกบั๊ก</td></tr>
+<tr><td>16 Security</td><td>เป็นการโจมตีแบบ memory corruption → code injection; ใช้ resource exhaustion (ทำให้หน่วยความจำหมด) เป็นตัวจุดชนวน; ป้องกันด้วย defense in depth (patch, ASLR, NX, sandbox, monitoring)</td></tr>
+<tr><td>17 Protection</td><td>หลัก least privilege: ผู้โจมตีได้แค่สิทธิ์ของ domain ที่ process รันอยู่ ถ้ารันเว็บเป็น root จะเสียทั้งเครื่อง ถ้าเป็น www-data จะเสียเฉพาะสิ่งที่เว็บเข้าถึงได้</td></tr>
+</tbody></table></div>
+
+<h3 id="s0-5">0.5 แก้ยังไง</h3>
+<ul>
+  <li><strong>ทางแก้จริง</strong>: อัปเดตเป็น PHP 8.5.12 / 8.4.27 / 8.3.36 / 8.2.35 (ออก 21 ต.ค. 2026) แล้ว<strong>restart worker ทุกตัว</strong> (worker เก่ายังมี state เสียค้างในหน่วยความจำ)</li>
+  <li><strong>แพตช์แก้หลักการ</strong>: เลิก "กระโดดออกทันที" เปลี่ยนเป็น (1) รอไปหยุดที่จุดที่ข้อมูลเรียบร้อยแล้ว (soft limit) หรือ (2) ถ้าเกินมากจริงๆ ก็ฆ่า process ทิ้งไปเลย (hard limit → <code>_exit()</code>) ทั้งสองทางทำให้ไม่มีใครได้ใช้ข้อมูลที่เสีย</li>
+  <li><strong>ระหว่างรอ patch</strong> (ลดความเสี่ยงได้บางส่วน ไม่ใช่ทางแก้): <code>memory_limit=-1</code>, <code>session.upload_progress.enabled=0</code>, ย้ายจาก mod_php ไป FPM, รันด้วยสิทธิ์ต่ำ, เฝ้าดู process <code>sh</code> ที่เป็นลูกของ web worker</li>
+</ul>
+
+<h3 id="s0-6">0.6 โครงเขียนตอบ (5 ย่อหน้า)</h3>
+<ol>
+  <li><strong>คืออะไร</strong>: RCE ไม่ต้องยืนยันตัวตนใน PHP, 2 CVE, ต้นเหตุเดียวกัน (งานจบผิดปกติแล้วเก็บกวาดไม่ครบ)</li>
+  <li><strong>กลไกด้าน process</strong>: worker ถูกใช้ซ้ำ ทำไม mod_php เสี่ยงกว่า FPM (บท 3–4)</li>
+  <li><strong>กลไกด้านหน่วยความจำ</strong>: OOM + longjmp ทิ้งข้อมูลครึ่งทาง (618), dangling pointer → use-after-free ข้าม request (619), ทำไม MMU ช่วยไม่ได้ (บท 6, 9–10)</li>
+  <li><strong>ผลด้าน security</strong>: memory corruption → รันโค้ด → shell ด้วยสิทธิ์ www-data, least privilege จำกัดความเสียหาย (บท 16–17)</li>
+  <li><strong>ป้องกัน/แก้</strong>: patch + restart, หลักการของแพตช์, ทางแก้ชั่วคราวและสิ่งที่ต้องแลก, defense in depth</li>
+</ol>
+<p>โจทย์จริงจะ "มีข้อมูลให้" ให้หยิบข้อมูลในโจทย์มาใส่ในแต่ละย่อหน้า แล้ว<strong>อธิบายด้วยศัพท์ OS</strong> ถ้าอยากได้รายละเอียดหรือประโยคที่ละเอียดขึ้น ดูส่วน <a href="#s3">3</a> (บั๊ก 1), <a href="#s4">4</a> (บั๊ก 2), <a href="#s6">6</a> (security) และ<a href="#s9">ส่วน 9 ประโยคสำคัญ</a></p>
 
 <hr>
 
