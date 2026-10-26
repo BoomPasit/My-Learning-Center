@@ -696,5 +696,18 @@ footer{ margin-top:2px; padding-top:2px; border-top:1px solid var(--line); font-
 <footer><span>OS Cheat Sheet · อิงเนื้อหาจาก lesson-07.html ทั้งหมด</span><span>บทที่ 7/7</span></footer>
 </div>
 
+<script>
+// On screens narrower than an A4 sheet, shrink the pages to fit instead of cutting them off.
+// Print is unaffected: zoom is cleared before printing.
+(function(){
+  var A4 = 210 / 25.4 * 96 + 16;
+  function pages(z){ document.querySelectorAll('.page').forEach(function(p){ p.style.zoom = z; }); }
+  function fit(){ var w = document.documentElement.clientWidth; pages(w < A4 ? String(w / A4) : ''); }
+  addEventListener('resize', fit);
+  addEventListener('beforeprint', function(){ pages(''); });
+  addEventListener('afterprint', fit);
+  fit();
+})();
+</script>
 </body>
 </html>

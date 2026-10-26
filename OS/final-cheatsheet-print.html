@@ -374,5 +374,18 @@ footer{ position:absolute; left:5mm; right:5mm; bottom:3mm; border-top:1px solid
 <footer><span>618 = บท 6 + 10 · 619 = บท 3 + 4 + 9 · ทั้งคู่ = 2 + 3 + 16 + 17</span><span>3/3</span></footer>
 </div>
 
+<script>
+// On screens narrower than an A4 sheet, shrink the pages to fit instead of cutting them off.
+// Print is unaffected: zoom is cleared before printing.
+(function(){
+  var A4 = 210 / 25.4 * 96 + 16;
+  function pages(z){ document.querySelectorAll('.page').forEach(function(p){ p.style.zoom = z; }); }
+  function fit(){ var w = document.documentElement.clientWidth; pages(w < A4 ? String(w / A4) : ''); }
+  addEventListener('resize', fit);
+  addEventListener('beforeprint', function(){ pages(''); });
+  addEventListener('afterprint', fit);
+  fit();
+})();
+</script>
 </body>
 </html>
