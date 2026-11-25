@@ -54,18 +54,9 @@
 
 <h2 id="s1"><span class="num">1.</span> ระบบฝังตัวคืออะไร — นิยามและตัวอย่าง</h2>
 
-<div class="box goals">
-  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
-  <ul>
-    <li>รู้นิยามและจุดประสงค์ของ embedded system ตามสไลด์</li>
-    <li>แยกได้ว่าอะไรทำให้มันต่างจากคอมพิวเตอร์ทั่วไป (general-purpose computer)</li>
-    <li>เห็นตัวอย่างจริงสองแบบ: ระบบในรถยนต์ และ Raspberry Pi</li>
-  </ul>
-</div>
-
 <h3 id="s1-1">1.1 นิยามและจุดประสงค์</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึงไมโครเวฟที่บ้าน ข้างในมี "คอมพิวเตอร์ตัวเล็ก ๆ" คอยนับเวลาและคุมแมกนีตรอน แต่คุณไม่เคยเปิดเว็บด้วยไมโครเวฟ เพราะมันถูกสร้างมาให้ทำงานเดียว นี่แหละคือแก่นของระบบฝังตัว</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ไมโครเวฟที่บ้านมี "คอมพิวเตอร์ตัวเล็ก" คุมเวลาอยู่ข้างใน แต่ทำได้งานเดียว นี่คือแก่นของระบบฝังตัว</p>
 
 <p>สไลด์ให้นิยามไว้สองฝั่ง:</p>
 
@@ -106,14 +97,6 @@
 <figcaption>ภาพเสริม (นอกสไลด์): ระบบฝังตัว (กล่องกลาง) เป็นแค่ "ส่วนหนึ่ง" ของอุปกรณ์ที่ใหญ่กว่า ทำงานร่วมกับชิ้นส่วนกลไกและฮาร์ดแวร์ไฟฟ้ารอบตัว</figcaption>
 </figure>
 
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> ตัวอย่างรอบตัว (นอกสไลด์)</p>
-  <ul>
-    <li>รีโมตแอร์, เครื่องซักผ้า, หม้อหุงข้าวดิจิทัล, นาฬิกาอัจฉริยะ, เครื่องวัดความดัน — ทุกตัวมีระบบฝังตัวอยู่ข้างใน</li>
-    <li>ลองถามตัวเองว่า "อุปกรณ์นี้ทำงานเดียวซ้ำ ๆ และอยู่ในเครื่องที่ใหญ่กว่าไหม?" ถ้าใช่ทั้งสองข้อ มักเป็นระบบฝังตัว</li>
-  </ul>
-</div>
-
 <div class="quiz" data-quiz>
 <script type="application/json">
 {
@@ -146,7 +129,7 @@
 
 <h3 id="s1-2">1.2 ต่างจากคอมพิวเตอร์ทั่วไปอย่างไร</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> โน้ตบุ๊กของคุณเป็น <strong>general-purpose computer (คอมพิวเตอร์อเนกประสงค์)</strong> วันนี้ใช้พิมพ์รายงาน พรุ่งนี้ใช้เล่นเกม ส่วนระบบฝังตัวเหมือน<u>ช่างเฉพาะทาง</u>ที่ถูกจ้างมาทำงานเดียวและทำมันให้ดีที่สุด</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> โน้ตบุ๊กคือ <strong>general-purpose computer (คอมพิวเตอร์อเนกประสงค์)</strong> ที่ทำได้หลายงาน ส่วนระบบฝังตัวเหมือน<u>ช่างเฉพาะทาง</u>ที่ทำงานเดียว</p>
 
 <p>สไลด์สรุปความต่างไว้ 4 ข้อ:</p>
 
@@ -205,8 +188,6 @@
 
 <h3 id="s1-3">1.3 ตัวอย่าง: ระบบฝังตัวในรถยนต์</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> รถยนต์สมัยใหม่เป็นตัวอย่างที่ดีมาก เพราะ<u>รถหนึ่งคันมีระบบฝังตัวหลายระบบ</u>ทำงานพร้อมกัน แต่ละระบบดูแลงานของตัวเอง เหมือนทีมงานที่แบ่งหน้าที่กันชัดเจน</p>
-
 <ul>
   <li>รถหนึ่งคัน<strong>มีระบบฝังตัวได้หลายระบบ</strong> และถูกใช้กับอุปกรณ์ไฟฟ้า/อิเล็กทรอนิกส์เกือบทุกชิ้นในรถ
     <ul>
@@ -256,7 +237,7 @@
     </g>
   </g>
 </svg>
-<figcaption>วาดใหม่จากรูปในสไลด์หน้า 5: ล้อทั้งสี่มีกล่อง <strong>Sensor</strong> และ <strong>Brake</strong> ล้อฝั่งซ้ายต่อสายเข้ากล่อง <strong>ABS</strong> ล้อฝั่งขวาต่อเข้า <strong>Hydraulic pump</strong> และ ABS ต่อกับ Hydraulic pump (เส้นเป็นภาพอย่างง่าย ไม่ได้ตามแบบวิศวกรรมจริง วิธีการทำงานอยู่ในกล่องเสริมด้านล่าง)</figcaption>
+<figcaption>วาดใหม่จากสไลด์หน้า 5: ล้อทั้งสี่มี <strong>Sensor</strong> และ <strong>Brake</strong> ล้อซ้ายต่อเข้า <strong>ABS</strong> ล้อขวาต่อเข้า <strong>Hydraulic pump</strong> และ ABS ต่อกับปั๊ม (เส้นเป็นภาพอย่างง่าย)</figcaption>
 </figure>
 
 <div class="box extra">
@@ -300,8 +281,6 @@
 
 <h3 id="s1-4">1.4 ตัวอย่าง: Raspberry Pi</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> Raspberry Pi น่าสนใจเพราะมัน "ครึ่งทาง" ระหว่างคอมพิวเตอร์กับระบบฝังตัว จะเสียบจอ-คีย์บอร์ดใช้เป็นพีซีเล็ก ๆ ก็ได้ หรือจะฝังไว้ในกล่องให้ทำงานเดียวก็ได้</p>
-
 <ul>
   <li>Raspberry Pi คือคอมพิวเตอร์บอร์ดเดียวขนาดเล็ก หรือ <strong>single-board computer (SBC)</strong> หลายรุ่น ที่ใช้<strong>โปรเซสเซอร์ ARM</strong></li>
   <li>มีขา <strong>GPIO</strong> ไว้ต่ออุปกรณ์ภายนอก (peripherals) หรือเซนเซอร์</li>
@@ -316,14 +295,6 @@
 </ul>
 
 <p>รูปในสไลด์เป็นภาพถ่าย Raspberry Pi หลายรุ่นวางคู่กัน: แบบที่อยู่ในคีย์บอร์ด, บอร์ดขนาดมาตรฐาน และบอร์ดเล็กแบบ Zero/Pico ให้เห็นว่ามีหลายขนาดตามงาน</p>
-
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
-  <ul>
-    <li>Raspberry Pi เหมือน<u>รถกระบะ</u> ใช้ขับไปทำงานทั่วไปก็ได้ หรือดัดแปลงเป็นรถขายของประจำจุดก็ได้</li>
-    <li>เมื่อเราเอามันไปติดหน้าประตูเพื่อสแกนใบหน้าอย่างเดียว มันก็เปลี่ยนบทบาทเป็นระบบฝังตัวทันที เพราะหน้าที่เฉพาะและอยู่ในระบบที่ใหญ่กว่า (ระบบประตู)</li>
-  </ul>
-</div>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -367,49 +338,9 @@
 
 <h2 id="s2"><span class="num">2.</span> คุณลักษณะของระบบฝังตัว</h2>
 
-<div class="box goals">
-  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
-  <ul>
-    <li>จำและอธิบายคุณลักษณะ 8 ข้อของระบบฝังตัวได้</li>
-    <li>เชื่อมแต่ละข้อกับตัวอย่างอุปกรณ์จริง</li>
-  </ul>
-</div>
-
 <h3 id="s2-1">2.1 คุณลักษณะ 8 ข้อ</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ถ้าระบบฝังตัวเป็นคน ก็คือคน<u>ประหยัด ตรงเวลา ทำงานเดียวแต่ไม่เคยพลาด</u> สไลด์หน้า 7 แสดงคุณลักษณะเป็น 8 ช่อง ผมวาดใหม่ด้านล่าง</p>
-
-<figure>
-<svg viewBox="0 0 640 200" role="img" aria-labelledby="fig21t">
-  <title id="fig21t">คุณลักษณะ 8 ข้อของระบบฝังตัว จัดเป็นตาราง 2 แถว 4 คอลัมน์</title>
-  <g font-family="inherit" font-size="14" fill="currentColor" text-anchor="middle">
-    <g fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5">
-      <rect x="10" y="10" width="145" height="80" rx="8"/>
-      <rect x="167" y="10" width="145" height="80" rx="8"/>
-      <rect x="324" y="10" width="145" height="80" rx="8"/>
-      <rect x="481" y="10" width="145" height="80" rx="8"/>
-      <rect x="10" y="105" width="145" height="80" rx="8"/>
-      <rect x="167" y="105" width="145" height="80" rx="8"/>
-      <rect x="324" y="105" width="145" height="80" rx="8"/>
-      <rect x="481" y="105" width="145" height="80" rx="8"/>
-    </g>
-    <text x="82" y="55">Task-Specific</text>
-    <text x="239" y="44">Time-sensitive</text>
-    <text x="239" y="62">Function</text>
-    <text x="239" y="80">Execution</text>
-    <text x="396" y="46">Minimal</text>
-    <text x="396" y="66">User-Interface</text>
-    <text x="553" y="55">Low Cost</text>
-    <text x="82" y="150">Low Power</text>
-    <text x="239" y="150">High Efficiency</text>
-    <text x="396" y="150">Highly Stable</text>
-    <text x="553" y="150">High Reliability</text>
-  </g>
-</svg>
-<figcaption>วาดใหม่จากสไลด์หน้า 7: คุณลักษณะ 8 ข้อ แถวบน Task-Specific, Time-sensitive Function Execution, Minimal User-Interface, Low Cost แถวล่าง Low Power, High Efficiency, Highly Stable, High Reliability</figcaption>
-</figure>
-
-<p>สไลด์มีแค่ชื่อ 8 ข้อ คำอธิบายรายข้อด้านล่างผมขยายเองให้เห็นความหมาย:</p>
+<p>สไลด์หน้า 7 แสดงแค่ชื่อคุณลักษณะ 8 ข้อ คำอธิบายรายข้อด้านล่างผมขยายเองให้เห็นความหมาย:</p>
 
 <ul>
   <li><strong>Task-Specific (ทำงานเฉพาะ)</strong> — ทำงานเดียวที่ถูกออกแบบมา เช่น เครื่องคิดเงินก็คิดเงินอย่างเดียว</li>
@@ -421,14 +352,6 @@
   <li><strong>Highly Stable (เสถียรสูง)</strong> — ทำงานต่อเนื่องได้นาน ไม่ค้าง ไม่ต้องรีสตาร์ต</li>
   <li><strong>High Reliability (เชื่อถือได้สูง)</strong> — ทำงานถูกต้องตามที่ออกแบบ แม้ในสภาพแวดล้อมที่ไม่เป็นใจ</li>
 </ul>
-
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> ลองจับคู่กับอุปกรณ์จริง (นอกสไลด์)</p>
-  <ul>
-    <li><strong>เครื่องกระตุกหัวใจแบบฝัง (pacemaker)</strong>: time-sensitive + low power + high reliability ครบทุกข้อ</li>
-    <li><strong>รีโมตทีวี</strong>: task-specific + minimal UI + low cost + low power</li>
-  </ul>
-</div>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -473,19 +396,9 @@
 
 <h2 id="s3"><span class="num">3.</span> องค์ประกอบของระบบฝังตัว (1): ภาพรวมและ Processor</h2>
 
-<div class="box goals">
-  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
-  <ul>
-    <li>รู้จักองค์ประกอบ 4 ส่วนของระบบฝังตัว</li>
-    <li>เข้าใจว่าทำไม processor ของระบบฝังตัวมักเป็น microcontroller (SoC)</li>
-    <li>เทียบสเปกไมโครคอนโทรลเลอร์จริงและรุ่นใหม่ ๆ ได้</li>
-    <li>รู้ว่า System-on-Module (SoM) คืออะไรและใช้ร่วมกับ carrier board อย่างไร</li>
-  </ul>
-</div>
-
 <h3 id="s3-1">3.1 ภาพรวม 4 องค์ประกอบ</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองเทียบระบบฝังตัวกับร่างกายคน: มีสมองคิด มีความจำ มีประสาทสัมผัสกับกล้ามเนื้อไว้รับรู้และขยับ และมี "ความรู้" ที่บอกว่าต้องทำอะไร สไลด์แบ่งองค์ประกอบไว้ 4 ส่วนตรงกับภาพนี้พอดี</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เทียบกับร่างกายคน: processor คือสมอง memory คือความจำ I/O คือประสาทสัมผัสกับกล้ามเนื้อ และ software คือความรู้ว่าต้องทำอะไร</p>
 
 <ul>
   <li><strong>Processor</strong> — <u>สมองของระบบ (the brain of the system)</u></li>
@@ -554,7 +467,7 @@
 
 <h3 id="s3-2">3.2 Processor และ Microcontroller</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ในคอมพิวเตอร์ทั่วไป CPU, RAM และการ์ดต่าง ๆ แยกกันเป็นชิ้น ๆ บนเมนบอร์ด แต่ระบบฝังตัวมักใช้ชิปเดียวที่ยัดทุกอย่างไว้ข้างใน เหมือน<u>คอนโดสำเร็จรูป</u>ที่มีห้องนอน ครัว ห้องน้ำครบในห้องเดียว</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ระบบฝังตัวมักใช้ชิปเดียวที่รวมทุกอย่างไว้ เหมือน<u>คอนโดสำเร็จรูป</u>ที่มีทุกห้องอยู่ในห้องเดียว</p>
 
 <ul>
   <li>Processor <strong>ทำงานที่ได้รับมอบหมายตามเป้าหมายของระบบ</strong></li>
@@ -643,7 +556,7 @@
 
 <h3 id="s3-3">3.3 ตัวอย่างไมโครคอนโทรลเลอร์: STM32L432KC และ ESP32</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนเลือกมือถือ บางรุ่นเน้นแบตอึด บางรุ่นเน้นกล้องหรือ Wi-Fi สไลด์ยกตัวอย่างไมโครคอนโทรลเลอร์ 2 ตัวที่ถนัดคนละแบบ (<strong>STM32L432KC</strong> คือตัวที่วิชานี้ใช้)</p>
+<p>สไลด์ยกตัวอย่างไมโครคอนโทรลเลอร์ 2 ตัวที่ถนัดคนละแบบ (<strong>STM32L432KC</strong> คือตัวที่วิชานี้ใช้)</p>
 
 <table>
   <caption>สเปกไมโครคอนโทรลเลอร์ตัวอย่างจากสไลด์หน้า 10</caption>
@@ -659,12 +572,10 @@
 </table>
 
 <div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> อ่านตารางนี้ยังไง (นอกสไลด์)</p>
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในตาราง (นอกสไลด์)</p>
   <ul>
     <li><strong>FPU (Floating-Point Unit)</strong> = วงจรคำนวณเลขทศนิยมในฮาร์ดแวร์ ช่วยให้งานคำนวณ float เร็วขึ้น</li>
     <li><strong>ADC</strong> = ตัวแปลงสัญญาณแอนะล็อกเป็นดิจิทัล จะเรียนละเอียดในบทที่ 6</li>
-    <li>ถ้างานต้องส่งข้อมูลขึ้น Wi-Fi ตรง ๆ ESP32 สะดวกกว่าเพราะมี WiFi/Bluetooth ในตัว</li>
-    <li>STM32L432KC อยู่ในตระกูล "L" ของ ST ซึ่งเน้นใช้พลังงานต่ำ เหมาะกับงานที่ใช้ถ่าน (จะเห็นอีกครั้งในตัวอย่าง energy budget หัวข้อ 7.6)</li>
   </ul>
 </div>
 
@@ -700,7 +611,7 @@
 
 <h3 id="s3-4">3.4 ไมโครคอนโทรลเลอร์ตระกูลใหม่ ๆ</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ตลาดไมโครคอนโทรลเลอร์เปลี่ยนเร็วพอ ๆ กับมือถือ สไลด์ยกรุ่นใหม่ 4 ตัวเพื่อให้เห็นทิศทาง ลองสังเกตว่ามีคำว่า <strong>RISC-V</strong>, <strong>Wi-Fi 6</strong>, <strong>TrustZone</strong> และ <strong>NPU</strong> โผล่ซ้ำ ๆ</p>
+<p>สไลด์ยกรุ่นใหม่ 4 ตัวเพื่อให้เห็นทิศทางของตลาด</p>
 
 <table>
   <caption>ไมโครคอนโทรลเลอร์ตระกูลใหม่จากสไลด์หน้า 11</caption>
@@ -764,7 +675,7 @@
 
 <h3 id="s3-5">3.5 System-on-Module (SoM)</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึง<u>การ์ดจอที่เสียบลงเมนบอร์ด</u> ตัวการ์ดมีชิปและวงจรสำคัญครบ แต่ต้องเสียบลงบอร์ดหลักถึงจะใช้งานได้ SoM ก็คล้ายกัน คือโมดูลที่รวมวงจรแกนหลักไว้แล้ว รอเสียบลงบอร์ดที่ทำเฉพาะงาน</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> SoM คล้าย<u>การ์ดจอ</u>: มีวงจรสำคัญครบ แต่ต้องเสียบลงบอร์ดหลักถึงจะใช้งานได้</p>
 
 <ul>
   <li><strong>SoM</strong> คือแผงวงจรบอร์ดเดียวที่<u>รวมองค์ประกอบแกนหลักของระบบประมวลผลฝังตัว</u>ไว้บนโมดูลขนาดกะทัดรัด
@@ -807,7 +718,7 @@
     <text x="520" y="190">แหล่งจ่ายไฟ</text>
   </g>
 </svg>
-<figcaption>ภาพเสริม: SoM รวมองค์ประกอบแกนหลัก 6 อย่างตามสไลด์ แล้วเสียบลง carrier board ซึ่งให้ peripherals/interfaces เฉพาะงาน (อุปกรณ์บน carrier board เป็นตัวอย่างที่ผมสมมติขึ้น)</figcaption>
+<figcaption>ภาพเสริม: SoM เสียบลง carrier board ที่มีพอร์ตเฉพาะงาน (อุปกรณ์บน carrier board เป็นตัวอย่างสมมติ)</figcaption>
 </figure>
 
 <div class="quiz" data-quiz>
@@ -854,15 +765,6 @@
 </div>
 
 <h2 id="s4"><span class="num">4.</span> องค์ประกอบของระบบฝังตัว (2): Memory</h2>
-
-<div class="box goals">
-  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
-  <ul>
-    <li>จัดหมวดหน่วยความจำตามการเข้าถึงของ CPU และตามความคงทนของข้อมูล</li>
-    <li>แยก ROM 5 ชนิดและอ่านตารางสรุป ROM ได้</li>
-    <li>เปรียบเทียบ SRAM, DRAM และเข้าใจหลักการของ SDRAM/DDR</li>
-  </ul>
-</div>
 
 <h3 id="s4-1">4.1 การจัดหมวดหน่วยความจำ</h3>
 
@@ -921,7 +823,7 @@
     <text x="320" y="271">ชื่อเรียกพิเศษ: NVRAM = RAM + แบตเตอรี่ → ข้อมูลยังอยู่ตอนไฟหลักดับ</text>
   </g>
 </svg>
-<figcaption>เรียบเรียงจากผังในสไลด์หน้า 13: หน่วยความจำแบ่งได้ 2 แกนอิสระกัน ชื่อ ROM ใช้กับฝั่ง non-volatile ส่วน RAM ใช้กับฝั่ง volatile และกล่องล่างคือชื่อเรียกแยกอีกข้อในสไลด์: NVRAM คือ RAM ที่มีแบตเตอรี่ จึงทำตัวเป็น non-volatile ได้</figcaption>
+<figcaption>เรียบเรียงจากสไลด์หน้า 13: แบ่งได้ 2 แกนอิสระกัน ชื่อ ROM ใช้กับ non-volatile, RAM ใช้กับ volatile และ NVRAM คือ RAM + แบตเตอรี่</figcaption>
 </figure>
 
 <div class="quiz" data-quiz>
@@ -967,7 +869,7 @@
 
 <h3 id="s4-2">4.2 Read-Only Memory (ROM) และชนิดต่าง ๆ</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ROM เหมือน<u>หนังสือที่พิมพ์ออกมาแล้ว</u> อ่านได้ตลอด ส่วนการแก้ไขบางเล่มแก้ไม่ได้เลย บางเล่มต้องส่งโรงพิมพ์ บางเล่มใช้น้ำยาลบคำผิดได้ ชนิดของ ROM ก็ต่างกันตรง "ความยากในการแก้" แบบนี้</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ROM เหมือน<u>หนังสือที่พิมพ์แล้ว</u> บางเล่มแก้ไม่ได้เลย บางเล่มแก้ได้ ชนิดของ ROM ต่างกันตรงความยากในการแก้</p>
 
 <ul>
   <li>เป็น <strong>non-volatile memory</strong></li>
@@ -1009,7 +911,7 @@
     <text x="320" y="20" font-size="12" fill="var(--fg-soft)">แก้ไม่ได้ → เขียนครั้งเดียว → ลบด้วย UV → ลบ/เขียนด้วยไฟฟ้า (EEPROM, Flash)</text>
   </g>
 </svg>
-<figcaption>ภาพเสริม: ROM 5 ชนิดตามลำดับในสไลด์หน้า 14 ขั้นที่สูงขึ้นหมายถึงแก้ไขซ้ำได้สะดวกขึ้น (เชิงคุณภาพ ไม่ใช่ตัวเลขจริง) EEPROM กับ Flash อยู่ขั้นเดียวกันเพราะลบ/เขียนด้วยไฟฟ้าได้ทั้งคู่ ต่างกันที่หน่วยการลบ: EEPROM ทีละไบต์ ส่วน Flash ทีละ sector</figcaption>
+<figcaption>ภาพเสริม: ROM 5 ชนิดตามลำดับในสไลด์ ขั้นสูงขึ้น = แก้ไขซ้ำได้สะดวกขึ้น EEPROM กับ Flash ลบ/เขียนด้วยไฟฟ้าได้ทั้งคู่ ต่างกันที่หน่วยการลบ (ไบต์ vs sector)</figcaption>
 </figure>
 
 <div class="box extra">
@@ -1055,8 +957,6 @@
 
 <p>สไลด์หน้า 15 เป็นตารางสรุปจากแหล่งภายนอก บอกเทคโนโลยีที่ใช้ผลิต เวลาอ่าน เวลาเขียน และข้อสังเกตของ ROM แต่ละชนิด</p>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> อ่านตารางนี้เหมือนอ่าน<u>สเปกรถ</u>: คอลัมน์ไหนสำคัญขึ้นกับว่าเราจะเอาไปใช้ทำอะไร</p>
-
 <table>
   <caption>ROM Type Summary (สไลด์หน้า 15)</caption>
   <thead><tr><th>Type</th><th>Technology</th><th>Read Cycle</th><th>Write Cycle</th><th>Comments</th></tr></thead>
@@ -1073,14 +973,6 @@
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> วิธีอ่านตารางนี้ (คำอธิบายเสริม นอกสไลด์)</p>
 
-</div>
-
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> ทำไมจำนวนรอบเขียนสำคัญ (นอกสไลด์)</p>
-  <ul>
-    <li>สมมติเขียนค่าลง EEPROM ตำแหน่งเดิมทุก 1 นาที: 10,000 ครั้งจะหมดในประมาณ 10,000 นาที ≈ <strong>7 วัน</strong></li>
-    <li>นักออกแบบจึงเลี่ยงการเขียนตำแหน่งเดิมซ้ำ ๆ หรือกระจายการเขียนไปหลายตำแหน่ง (wear leveling)</li>
-  </ul>
 </div>
 
 <div class="quiz" data-quiz>
@@ -1204,7 +1096,7 @@
 
 <h3 id="s4-5">4.5 Synchronous DRAM (SDRAM) และ DDR</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> DRAM ธรรมดาเหมือนร้านอาหารที่พ่อครัวทำทีละจาน SDRAM เพิ่ม<u>ผู้จัดการครัว</u> (finite state machine) ที่รับออร์เดอร์ตามจังหวะนาฬิกา แบ่งงานให้หลายเตา (bank) ทำพร้อมกัน และคอยจัดเวลาทำความสะอาดเตา (refresh) ให้เอง</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> SDRAM เหมือนครัวที่มี<u>ผู้จัดการ</u> (finite state machine) รับออร์เดอร์ตามจังหวะนาฬิกา แบ่งงานให้หลายเตา (bank) และจัดเวลาทำความสะอาดเตา (refresh)</p>
 
 <ul>
   <li>SDRAM คือการ<strong>รวมเซลล์ DRAM เข้ากับ finite state machine (FSM) ภายใน</strong></li>
@@ -1307,13 +1199,7 @@
     </g>
   </g>
 </svg>
-<figcaption>วาดใหม่แบบย่อจากรูปในสไลด์หน้า 17:
-<strong>Control Logic</strong> (มี <strong>Mode Register</strong> ข้างใน) รับ CLK, CLE และ Command แล้วสั่ง <strong>Refresh Counter</strong> ซึ่งส่งต่อให้ <strong>Row Address Latch</strong>;
-<strong>Address &amp; Bank Decoder</strong> รับ Address/Bank Address แล้วส่งต่อให้ Control Logic, Row Address Latch, <strong>Bank Control Logic</strong> และ <strong>Column Address Latch</strong>;
-Mode Register ส่งค่าให้ Bank Control Logic ซึ่งคุม Row Address Latch และ Column Address Latch;
-latch ทั้งสองมีหลายชุดซ้อนกันตาม bank เพื่อเลือกเซลล์ใน <strong>Bank 0–3</strong>;
-ข้อมูลวิ่งสองทางระหว่าง bank, <strong>Sense Amplifier</strong>, <strong>DQ Masking Logic / Read Latch / Write Buffer</strong> และขา DQ0…DQN
-(รูปต้นฉบับยังมีภาพขยายเซลล์ 1 บิตที่ต่อกับ bit line และ word line)</figcaption>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 17: <strong>Control Logic</strong> (มี Mode Register) รับ CLK/CLE/Command ส่วน <strong>Address &amp; Bank Decoder</strong> เลือกแถว คอลัมน์ และ bank ผ่าน latch ที่ซ้อนกันตาม bank ข้อมูลวิ่งสองทางผ่าน Sense Amplifier และ DQ buffer ออกขา DQ0…DQN (รูปต้นฉบับมีภาพขยายเซลล์ 1 บิตที่ต่อกับ bit line และ word line ด้วย)</figcaption>
 </figure>
 
 <div class="box warn">
@@ -1383,25 +1269,14 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 <div class="box recap">
   <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 4</p>
   <ul>
-    <li>หน่วยความจำแบ่ง 2 แกน: <strong>primary/secondary</strong> (CPU เข้าถึงตรงหรือไม่) และ <strong>non-volatile/volatile</strong> (ไฟดับข้อมูลอยู่หรือไม่)</li>
-    <li>ชื่อ ROM = non-volatile (บางชนิดเขียนได้), RAM = volatile, NVRAM = RAM + แบตเตอรี่</li>
-    <li>ROM 5 ชนิด: Masked (ตายตัว), PROM (เขียนครั้งเดียว), EPROM (ลบด้วย UV), EEPROM (ลบ/เขียนด้วยไฟฟ้าทีละไบต์), Flash (ลบ/เขียนด้วยไฟฟ้าทีละ sector)</li>
-    <li>ตาราง ROM: อ่านเร็วพอกัน; เขียนต่างกันมาก; EEPROM ~10,000 writes/location, Flash ~100,000 erase cycles</li>
-    <li>SRAM = flip-flop เร็วมาก; DRAM = capacitor ต้อง refresh จุมาก ถูก แต่ช้ากว่า</li>
-    <li>SDRAM = DRAM + FSM ตามนาฬิกา, ใช้ interleaved bank + pipeline; SDRAM ใช้ขอบเดียว DDR ใช้สองขอบ</li>
+    <li>แบ่ง 2 แกน: <strong>primary/secondary</strong> และ <strong>non-volatile/volatile</strong>; ROM = non-volatile, RAM = volatile, NVRAM = RAM + แบต</li>
+    <li>ROM: Masked, PROM, EPROM (UV), EEPROM (ทีละไบต์ ~10,000 writes), Flash (ทีละ sector ~100,000 erase cycles)</li>
+    <li>SRAM = flip-flop เร็ว; DRAM = capacitor ต้อง refresh จุมากแต่ช้ากว่า</li>
+    <li>SDRAM = DRAM + FSM ตามนาฬิกา (interleaved bank + pipeline); DDR ใช้ทั้งสองขอบนาฬิกา</li>
   </ul>
 </div>
 
 <h2 id="s5"><span class="num">5.</span> องค์ประกอบของระบบฝังตัว (3): Input/Output</h2>
-
-<div class="box goals">
-  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
-  <ul>
-    <li>แยก input device กับ output device ได้</li>
-    <li>จัดประเภทเซนเซอร์ (passive/active, analog/digital) และแอกชูเอเตอร์ (hydraulic/pneumatic/electrical)</li>
-    <li>รู้จักเทคนิคการเชื่อมต่อ I/O หลัก ๆ ที่จะเรียนในบทต่อ ๆ ไป</li>
-  </ul>
-</div>
 
 <h3 id="s5-1">5.1 Input/Output Devices</h3>
 
@@ -1419,33 +1294,6 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
     </ul>
   </li>
 </ul>
-
-<figure>
-<svg viewBox="0 0 640 170" role="img" aria-labelledby="fig51t">
-  <title id="fig51t">ทิศทางข้อมูล: input devices ส่งเข้าคอมพิวเตอร์ และคอมพิวเตอร์ส่งออกไปยัง output devices</title>
-  <defs><marker id="ar51" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
-  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
-    <rect x="20" y="35" width="170" height="100" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
-    <text x="105" y="62" font-weight="700" fill="var(--pB)">Input devices</text>
-    <text x="105" y="86" font-size="12">เซนเซอร์อุณหภูมิ</text>
-    <text x="105" y="104" font-size="12">ปุ่มกด</text>
-    <text x="105" y="122" font-size="12">ไมโครโฟน</text>
-    <rect x="245" y="45" width="150" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
-    <text x="320" y="82" font-weight="700" fill="var(--accent)">Computer</text>
-    <text x="320" y="102" font-size="12">(processor)</text>
-    <rect x="450" y="35" width="170" height="100" rx="8" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
-    <text x="535" y="62" font-weight="700" fill="var(--pA)">Output devices</text>
-    <text x="535" y="86" font-size="12">มอเตอร์ (actuator)</text>
-    <text x="535" y="104" font-size="12">จอแสดงผล</text>
-    <text x="535" y="122" font-size="12">ลำโพง</text>
-    <line x1="192" y1="85" x2="243" y2="85" stroke="currentColor" stroke-width="2" marker-end="url(#ar51)"/>
-    <line x1="397" y1="85" x2="448" y2="85" stroke="currentColor" stroke-width="2" marker-end="url(#ar51)"/>
-    <text x="218" y="75" font-size="11">ข้อมูลเข้า</text>
-    <text x="423" y="75" font-size="11">ข้อมูลออก</text>
-  </g>
-</svg>
-<figcaption>ภาพเสริม: input devices ให้ข้อมูลแก่คอมพิวเตอร์ ส่วน output devices รับข้อมูลจากคอมพิวเตอร์ไปแสดงผลหรือทำงาน (อุปกรณ์ในกล่องเป็นตัวอย่างที่ผมเลือกจากกลุ่มที่สไลด์ยก)</figcaption>
-</figure>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1629,8 +1477,6 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s5-4">5.4 เทคนิคการเชื่อมต่อ Input/Output</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> มีอุปกรณ์แล้วก็ต้องมี "ปลั๊ก" ให้เสียบ เหมือนบ้านที่มีทั้งเต้ารับไฟ ช่องสาย LAN และช่อง HDMI แต่ละช่องเหมาะกับอุปกรณ์คนละแบบ</p>
-
 <ul>
   <li><strong>I/O interfacing techniques</strong> คือวิธีที่กำหนดว่า<u>อุปกรณ์ I/O ถูกเชื่อมต่อกับระบบฝังตัวอย่างไร</u></li>
   <li>ตัวอย่าง
@@ -1717,19 +1563,9 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h2 id="s6"><span class="num">6.</span> องค์ประกอบของระบบฝังตัว (4): Software และสถาปัตยกรรม</h2>
 
-<div class="box goals">
-  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
-  <ul>
-    <li>แยกหน้าที่ของ OS, device drivers และ application software</li>
-    <li>เปรียบเทียบสถาปัตยกรรม super loop, event-driven และ OS/RTOS</li>
-    <li>รู้ว่าระบบฝังตัวอยู่ตรงไหนใน continuum ของ edge, fog และ cloud</li>
-    <li>เข้าใจขั้นตอนนำโมเดล AI ไปรันบนไมโครคอนโทรลเลอร์ (TinyML)</li>
-  </ul>
-</div>
-
 <h3 id="s6-1">6.1 ชั้นของซอฟต์แวร์: OS, Device Drivers, Application</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึงร้านอาหาร: <u>พนักงานหน้าร้าน</u> (application) รับออร์เดอร์ <u>ผู้จัดการ</u> (OS) แบ่งงานและทรัพยากร ส่วน<u>พ่อครัวประจำเตา</u> (device driver) รู้วิธีใช้เตาแต่ละเครื่อง</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนร้านอาหาร: <u>หน้าร้าน</u> (application) รับออร์เดอร์ <u>ผู้จัดการ</u> (OS) แบ่งงาน และ<u>พ่อครัวประจำเตา</u> (device driver) รู้วิธีใช้เตาแต่ละเครื่อง</p>
 
 <ul>
   <li><strong>Operating system (OS)</strong>
@@ -1797,16 +1633,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s6-2">6.2 ตัวอย่างสถาปัตยกรรมซอฟต์แวร์ฝังตัว</h3>
 
-<p>สไลด์หน้า 25 มีรูป 3 รูปแสดงการจัดโครงซอฟต์แวร์ 3 แบบ (ผมวาดใหม่ด้านล่าง)</p>
-
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> เทียบกับงานบ้าน (นอกสไลด์)</p>
-  <ul>
-  <li><strong>Super loop</strong> = เดินวนเช็คทุกห้องเรื่อย ๆ ทีละห้อง</li>
-  <li><strong>Event-driven</strong> = นั่งรอ แล้วลุกไปทำเมื่อมีคนกดกริ่งหรือโทรศัพท์ดัง</li>
-  <li><strong>OS/RTOS</strong> = จ้างหัวหน้าแม่บ้านมาแบ่งงานให้หลายคนทำพร้อมกัน</li>
-  </ul>
-</div>
+<p>สไลด์หน้า 25 มีรูป 3 รูปแสดงการจัดโครงซอฟต์แวร์ 3 แบบ (ผมวาดใหม่ด้านล่าง):</p>
 
 <figure>
 <svg viewBox="0 0 660 330" role="img" aria-labelledby="fig62t">
@@ -1868,10 +1695,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
     <text x="550" y="262">Processor</text><text x="488" y="292">RAM</text><text x="550" y="292">Flash</text><text x="612" y="292">I/O</text>
   </g>
 </svg>
-<figcaption>วาดใหม่จากสไลด์หน้า 25 (รูปจาก locolabs.com):
-<strong>Fig 2</strong> super loop บน bare metal มี initialization and 'forever' loop เรียก Task1…TaskN วางบน device drivers/libraries;
-<strong>Fig 3</strong> event-driven บน bare metal มี event queue and dispatch ส่งงานให้ state machine 1…N วางบน interrupt-based drivers;
-<strong>Fig 4</strong> ใช้ embedded OS/RTOS มี application (main thread, startup) แตกเป็นหลาย thread วางบน middleware/libraries, optional OS services, device drivers และ base OS (scheduler, memory manager) ทั้งสามแบบรันบนฮาร์ดแวร์ processor, RAM, Flash, I/O (สองแบบแรกระบุว่า No OS)</figcaption>
+<figcaption>วาดใหม่จากสไลด์หน้า 25: <strong>Fig 2</strong> super loop วนเรียก Task1…N, <strong>Fig 3</strong> event-driven ส่งงานจาก event queue ให้ state machine ผ่าน interrupt-based drivers, <strong>Fig 4</strong> OS/RTOS แบ่งเป็น threads บน middleware, drivers และ base OS ทั้งสามรันบน processor, RAM, Flash, I/O</figcaption>
 </figure>
 
 <div class="box warn">
@@ -1886,15 +1710,6 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
   <li><strong>Event-driven</strong> — ยังไม่มี OS แต่เปลี่ยนจาก "วนเช็ค" เป็น<u>รอเหตุการณ์ (event) จากคิว</u>แล้วส่งให้ state machine ที่เกี่ยวข้อง ไดรเวอร์ทำงานด้วย<strong>อินเทอร์รัปต์</strong></li>
   <li><strong>OS/RTOS</strong> — มี base OS (scheduler, memory manager) แบ่งงานเป็นหลาย <strong>thread</strong> ที่ดูเหมือนทำงานพร้อมกัน</li>
 </ul>
-
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> เลือกแบบไหนดี (นอกสไลด์)</p>
-  <ul>
-    <li>งานง่าย ๆ ไม่กี่อย่าง → super loop เขียนง่ายสุด แต่ถ้างานหนึ่งช้า งานอื่นต้องรอทั้งหมด</li>
-    <li>งานที่ต้องตอบสนองเหตุการณ์ไว และอยากให้ CPU พักได้ตอนว่าง → event-driven</li>
-    <li>งานหลายอย่างที่มีลำดับความสำคัญต่างกัน → RTOS (เรื่องอินเทอร์รัปต์อยู่ในบทที่ 4)</li>
-  </ul>
-</div>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -1930,7 +1745,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s6-3">6.3 Edge, Fog และ Cloud Computing Continuum</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึงการดูแลสุขภาพ: <u>ปฏิกิริยาสะท้อน</u>ตอนมือโดนของร้อนเกิดขึ้นทันทีโดยไม่ต้องคิด (edge) <u>หมอประจำคลินิกใกล้บ้าน</u>ตัดสินใจเรื่องทั่วไปได้เร็ว (fog) ส่วน<u>โรงพยาบาลใหญ่</u>มีเครื่องมือครบแต่ต้องเดินทางไกล (cloud)</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนร่างกาย: <u>ปฏิกิริยาสะท้อน</u>เกิดทันที (edge) <u>คลินิกใกล้บ้าน</u>ตัดสินใจเรื่องทั่วไปได้เร็ว (fog) ส่วน<u>โรงพยาบาลใหญ่</u>เครื่องมือครบแต่อยู่ไกล (cloud)</p>
 
 <ul>
   <li><strong>Cloud</strong>
@@ -2019,7 +1834,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s6-4">6.4 Edge AI บนไมโครคอนโทรลเลอร์ (TinyML)</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> TinyML เหมือน<u>สรุปตำราหนา ๆ ให้เหลือโพยแผ่นเดียว</u> เทรนโมเดลบนเครื่องใหญ่ แล้วบีบให้เล็กพอจะใส่ไมโครคอนโทรลเลอร์ที่มีหน่วยความจำแค่หลัก KB</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> TinyML เหมือน<u>ย่อตำราหนาให้เหลือโพยแผ่นเดียว</u>: เทรนบนเครื่องใหญ่ แล้วบีบให้เล็กพอใส่ไมโครคอนโทรลเลอร์</p>
 
 <ul>
   <li><strong>TinyML</strong> = รันโมเดล machine learning ที่เทรนแล้ว<u>บนไมโครคอนโทรลเลอร์โดยตรง</u> ซึ่งมีหน่วยความจำแค่<strong>หลักกิโลไบต์ถึงไม่กี่เมกะไบต์</strong></li>
@@ -2119,20 +1934,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h2 id="s7"><span class="num">7.</span> ความท้าทายในการพัฒนาระบบฝังตัว</h2>
 
-<div class="box goals">
-  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
-  <ul>
-    <li>รู้จักความท้าทาย 5 ด้าน: real-time, resource, power, debugging &amp; testing, security</li>
-    <li>แยก hard real-time กับ soft real-time และรู้กลยุทธ์ที่ช่วยให้ทันเวลา</li>
-    <li>คำนวณ energy budget ของเซนเซอร์ที่ใช้ถ่าน CR2032 ได้</li>
-    <li>รู้แนวทางแก้ปัญหาด้าน debugging และ security รวมถึงกฎหมาย EU CRA</li>
-    <li>เห็นแนวโน้มของระบบฝังตัวในปี 2025–2026</li>
-  </ul>
-</div>
-
 <h3 id="s7-1">7.1 ภาพรวมความท้าทาย 5 ด้าน</h3>
-
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ออกแบบระบบฝังตัวเหมือน<u>จัดกระเป๋าเดินป่า</u>: ต้องไปถึงทันเวลา (real-time) กระเป๋าใบเล็ก (resource) น้ำและอาหารจำกัด (power) ถ้ามีอะไรพังกลางป่าก็ซ่อมยาก (debugging) และต้องระวังขโมย (security)</p>
 
 <table>
   <caption>ความท้าทายในการพัฒนาระบบฝังตัว (สไลด์หน้า 26)</caption>
@@ -2180,7 +1982,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s7-2">7.2 Real-Time Constraints</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองเทียบระหว่าง<u>ถุงลมนิรภัย</u>กับ<u>วิดีโอคอล</u>: ถุงลมที่พองช้าไปเสี้ยววินาทีอาจทำให้คนเสียชีวิต ส่วนวิดีโอคอลที่ภาพกระตุกแค่ทำให้หงุดหงิด ทั้งสองมี "กำหนดเวลา" แต่ผลของการพลาดต่างกันมาก</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ถุงลมนิรภัยที่พองช้าไปเสี้ยววินาทีอาจทำให้คนเสียชีวิต แต่วิดีโอคอลที่ภาพกระตุกแค่ทำให้หงุดหงิด ทั้งสองมีกำหนดเวลา แต่ผลของการพลาดต่างกันมาก</p>
 
 <ul>
   <li><strong>Real-time constraints</strong> คือ<u>กรอบเวลาที่เข้มงวด</u>ที่ระบบต้องตอบสนองต่อสัญญาณจากเซนเซอร์หรือเหตุการณ์</li>
@@ -2250,7 +2052,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s7-3">7.3 กลยุทธ์ให้ระบบทันเวลา</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือน<u>ห้องฉุกเฉินของโรงพยาบาล</u>: คัดผู้ป่วยตามความเร่งด่วน (prioritization) มีระบบคิว (scheduling) มีหัวหน้าเวรคุม (RTOS) มีแผนสำรองถ้าเครื่องมือเสีย (fault tolerance) และมีมาตรฐานขั้นตอนที่ตรวจสอบแล้ว (formal methods)</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือน<u>ห้องฉุกเฉิน</u>: คัดผู้ป่วยตามความเร่งด่วน มีระบบคิว มีหัวหน้าเวร และมีแผนสำรองเมื่อเครื่องมือเสีย</p>
 
 <ul>
   <li><strong>Prioritization of Tasks (จัดลำดับความสำคัญของงาน)</strong> — ในระบบ real-time งานมักถูก<u>จัดลำดับตามความเร่งด่วน</u></li>
@@ -2259,11 +2061,6 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
   <li><strong>Fault Tolerance Techniques (เทคนิคทนต่อความผิดพลาด)</strong> — เช่น <u>redundancy</u> (มีของสำรอง), <u>error detection and correction</u> (ตรวจจับและแก้ข้อผิดพลาด) และ <u>recovery procedures</u> (ขั้นตอนกู้คืน) เพื่อให้ระบบทำงานถูกต้องต่อไปได้แม้มีความผิดพลาด</li>
   <li><strong>Formal Methods and Automated Design Tools</strong> — formal methods ให้กรอบที่เข้มงวดสำหรับ<u>กำหนด ออกแบบ และพิสูจน์ (verify)</u> ระบบ เพื่อเลี่ยงความล้มเหลวที่พบบ่อย</li>
 </ul>
-
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> เชื่อมกับวิชาอื่น (นอกสไลด์)</p>
-  <p>Scheduling algorithm ที่เคยเห็นในวิชา OS เช่น priority scheduling ก็คือแนวคิดเดียวกัน แต่ในระบบ real-time เป้าหมายหลักคือ "ทันเส้นตาย" ไม่ใช่ "เฉลี่ยเร็ว"</p>
-</div>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -2299,8 +2096,6 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s7-4">7.4 Resource Constraints</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือน<u>ทำอาหารในครัวคอนโด</u>: เตามีหัวเดียว (CPU) ตู้เย็นเล็ก (memory) พื้นที่แคบ (size) ต้องปลอดภัย (safety) และงบจำกัด (cost)</p>
-
 <ul>
   <li><strong>Computational power</strong> — ข้อจำกัดเข้มงวดทั้งด้าน<u>ฟังก์ชันการทำงานและการ implement</u></li>
   <li><strong>Memory</strong> — ความจุหน่วยความจำ<u>มีจำกัด</u></li>
@@ -2308,14 +2103,6 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
   <li><strong>Safety and Reliability requirements</strong> — ต้องเชื่อถือได้โดยมี<u>ของสำรองน้อยที่สุด (minimal redundancy)</u> ในสภาพแวดล้อมที่โหดร้าย</li>
   <li><strong>Cost targets</strong> — ต้อง<u>แลกกัน (tradeoff)</u> ระหว่างความทนทานของผลิตภัณฑ์กับการลดต้นทุนอย่างหนัก</li>
 </ul>
-
-<div class="box extra">
-  <p class="box-t"><span class="ico">➕</span> สังเกตความตึงระหว่างข้อ (นอกสไลด์)</p>
-  <ul>
-    <li>หัวข้อ 7.3 บอกว่า redundancy ช่วยให้ทนต่อ fault แต่หัวข้อนี้บอกว่าต้องเชื่อถือได้ด้วย <strong>minimal redundancy</strong> เพราะของสำรองเพิ่มทั้งขนาด น้ำหนัก และต้นทุน</li>
-    <li>นี่คือตัวอย่างที่ดีว่าการออกแบบระบบฝังตัวคือการหาจุดสมดุล ไม่ใช่การทำทุกข้อให้สุด</li>
-  </ul>
-</div>
 
 <div class="quiz" data-quiz>
 <script type="application/json">
@@ -2348,8 +2135,6 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 </div>
 
 <h3 id="s7-5">7.5 Power Constraints และแนวทางแก้</h3>
-
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> มือถือที่แบตหมดเร็วและร้อนจี๋คือตัวอย่างใกล้ตัวของปัญหาด้านพลังงาน ระบบฝังตัวที่ใช้ถ่านกระดุมเจอปัญหาเดียวกันแต่หนักกว่า เพราะบางทีต้องอยู่ได้เป็นปีโดยไม่มีใครมาเปลี่ยนถ่าน</p>
 
 <p><strong>ปัญหา</strong> (สไลด์หน้า 30):</p>
 
@@ -2430,7 +2215,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s7-6">7.6 ตัวอย่างคำนวณ Energy Budget: เซนเซอร์ IoT ใช้ถ่าน CR2032</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือน<u>วางงบค่าใช้จ่ายรายเดือน</u>: ค่าใช้จ่ายก้อนใหญ่ที่เกิดนาน ๆ ครั้งกับค่าใช้จ่ายเล็ก ๆ ที่เกิดทุกวัน อันไหนกินงบมากกว่ากันต้องคำนวณดู สไลด์หน้า 32 ทำแบบนั้นกับกระแสไฟของเซนเซอร์ที่ตื่นมาวัดค่าทุก 60 วินาที</p>
+<p>สไลด์หน้า 32 คำนวณงบพลังงานของเซนเซอร์ที่ตื่นมาวัดค่าทุก 60 วินาที แล้วดูว่าช่วงไหนกินประจุมากที่สุด</p>
 
 <table>
   <caption>Energy budget ต่อรอบ 60 วินาที (สไลด์หน้า 32)</caption>
@@ -2541,7 +2326,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s7-7">7.7 Debugging and Testing: ปัญหาและทางแก้</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ดีบักระบบฝังตัวเหมือน<u>หมอที่ต้องวินิจฉัยคนไข้ที่พูดไม่ได้</u> และบางทีคนไข้ยังอยู่อีกเมือง ไม่มีจอให้ดู ไม่มีหน่วยความจำเหลือให้เก็บ log เยอะ ๆ และพักโปรแกรมกลางทางก็ไม่ได้เพราะจะพลาดเส้นตาย</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ดีบักระบบฝังตัวเหมือน<u>หมอวินิจฉัยคนไข้ที่พูดไม่ได้</u> และบางทีคนไข้ยังอยู่อีกเมือง</p>
 
 <p>สไลด์หน้า 33 ให้<strong>ปัญหา 6 ข้อ</strong> และหน้า 34 ให้<strong>ทางแก้ 6 ข้อ</strong> ผมจับคู่ในตารางเพื่อให้เห็นว่าข้อไหนตอบปัญหาไหน:</p>
 
@@ -2598,7 +2383,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s7-8">7.8 Security: ปัญหาและแนวทางปรับปรุง</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ระบบฝังตัวที่ต่อเน็ตเหมือน<u>บ้านที่ติดกล้องวงจรปิด</u>: ถ้าใช้รหัสผ่านเริ่มต้น "admin/admin" ไม่เคยอัปเดต และให้ใครก็ได้เข้ามาดู คนร้ายก็เข้ามาควบคุมกล้องได้ง่าย ๆ</p>
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ระบบฝังตัวที่ต่อเน็ตเหมือน<u>กล้องวงจรปิด</u>ที่ใช้รหัส admin/admin และไม่เคยอัปเดต คนร้ายก็เข้ามาควบคุมได้ง่าย</p>
 
 <p><strong>ปัญหาด้าน security</strong> (สไลด์หน้า 35):</p>
 
@@ -2666,8 +2451,6 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s7-9">7.9 EU Cyber Resilience Act (CRA)</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> CRA เหมือน<u>มาตรฐานความปลอดภัยของรถยนต์</u> แต่ใช้กับของที่มีซอฟต์แวร์ ใครจะขายสินค้าดิจิทัลในสหภาพยุโรปต้องทำตามข้อกำหนดด้าน cybersecurity ไม่อย่างนั้นถูกปรับหนัก</p>
-
 <ul>
   <li><strong>Regulation (EU) 2024/2847</strong>: กฎ cybersecurity <u>ภาคบังคับ</u> สำหรับฮาร์ดแวร์และซอฟต์แวร์ที่เป็น <strong>"products with digital elements"</strong> ที่ขายในสหภาพยุโรป</li>
   <li><strong>มีผลบังคับใช้ 10 ธันวาคม 2024</strong> แต่<u>ข้อผูกพันส่วนใหญ่เริ่มใช้ 11 ธันวาคม 2027</u></li>
@@ -2732,7 +2515,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
 
 <h3 id="s7-10">7.10 แนวโน้มระบบฝังตัวปี 2025–2026</h3>
 
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนดูเทรนด์มือถือแต่ละปี บางอย่างเป็นแฟชั่น บางอย่างจะเปลี่ยนวงการ สไลด์หน้า 38 สรุปแนวโน้ม 6 ข้อ พร้อมบอกว่าจะเจออีกในบทไหน</p>
+<p>สไลด์หน้า 38 สรุปแนวโน้ม 6 ข้อ พร้อมบอกว่าจะเจออีกในบทไหน</p>
 
 <table>
   <caption>Future Trends in Embedded Systems 2025–2026 (สไลด์หน้า 38)</caption>
@@ -2789,29 +2572,15 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
   <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 7</p>
   <ul>
     <li>5 ความท้าทาย: <strong>real-time, resource, power, debugging &amp; testing, security</strong></li>
-    <li>Hard real-time พลาดไม่ได้ (อาจเสียชีวิต) / soft real-time พลาดได้แต่ไม่ดี (UX แย่); กลยุทธ์: prioritization, scheduling, RTOS, fault tolerance, formal methods</li>
-    <li>Resource: computational power, memory, size &amp; weight, safety &amp; reliability (minimal redundancy), cost targets</li>
-    <li>Power: battery life, heat; แก้ด้วย careful design + power management (power down, DVFS, Sleep/Stop/Standby)</li>
-    <li>CR2032: 135 µAs ต่อ 60 s → 2.25 µA → ≈ 12 ปีตามทฤษฎี, 5–8 ปีจริง; ไม่มี Stop 2 ≈ 24 ชม.</li>
-    <li>Debugging: ปัญหา 6 + ทางแก้ 6 (know your tools, reproduce &amp; isolate, find memory problems early ฯลฯ)</li>
-    <li>Security: ปัญหา 5 + แนวทาง 8 (WolfSSL, กัน buffer overflow, password policy, OTA ฯลฯ); EU CRA: 10 ธ.ค. 2024 / 11 ก.ย. 2026 / 11 ธ.ค. 2027</li>
-    <li>แนวโน้ม: Edge AI, Security First, RISC-V, Modern Wireless, Chiplets, Platform Thinking</li>
+    <li>Hard real-time พลาดไม่ได้ / soft real-time พลาดได้แต่ไม่ดี; แก้ด้วย prioritization, scheduling, RTOS, fault tolerance, formal methods</li>
+    <li>Power: careful design + power management (power down, DVFS, Sleep/Stop/Standby); CR2032 เฉลี่ย 2.25 µA ≈ 12 ปีตามทฤษฎี, 5–8 ปีจริง</li>
+    <li>Security: OTA update, lightweight protocol, กัน buffer overflow; EU CRA รายงานตั้งแต่ 11 ก.ย. 2026, เต็มรูปแบบ 11 ธ.ค. 2027</li>
   </ul>
 </div>
 
 <h2 id="s8"><span class="num">8.</span> บทสรุป</h2>
 
-<div class="box goals">
-  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
-  <ul>
-    <li>ทบทวนแก่นของบทและปัจจัยที่ต้องหาจุดสมดุลในการออกแบบ</li>
-    <li>รู้ว่าวิชานี้จะใช้ระบบตัวอย่างอะไรต่อไป</li>
-  </ul>
-</div>
-
 <h3 id="s8-1">8.1 Conclusion และ Outros</h3>
-
-<p><em>เปรียบเทียบ (นอกสไลด์):</em> ออกแบบระบบฝังตัวเหมือน<u>ปรุงอาหารให้ถูกปากหลายคนพร้อมกัน</u> เค็มไปก็ไม่ได้ จืดไปก็ไม่ได้ ต้องหาจุดที่ลงตัวที่สุดสำหรับงานนั้น</p>
 
 <p><strong>Conclusion</strong> (สไลด์หน้า 39) เรียงเป็นลำดับ 3 ขั้น:</p>
 
@@ -2867,7 +2636,7 @@ latch ทั้งสองมีหลายชุดซ้อนกันต�
     <text x="577.1" y="236">cost</text>
   </g>
 </svg>
-<figcaption>วาดใหม่จากสไลด์หน้า 39: บทสรุปเรียง 3 ขั้นจากบนลงล่าง ขั้นสุดท้ายแตกเป็นปัจจัย 7 ข้อเรียงตามสไลด์ ได้แก่ limited resources, small size, high performance, high efficiency and reliability, low power consumption, high security และ low cost</figcaption>
+<figcaption>วาดใหม่จากสไลด์หน้า 39: บทสรุป 3 ขั้น และปัจจัย 7 ข้อตามลำดับในสไลด์</figcaption>
 </figure>
 
 <div class="box extra">
