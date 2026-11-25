@@ -1,0 +1,3107 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 3: STM32 Microcontroller — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ 03 - STM32 Microcontroller.pdf (40 หน้า)<br>
+    วิชา Embedded Systems<br>
+    โดย Akrapong Patchararungruang — Revision 1.3<br>
+    (สไลด์ระบุว่า created with helps from AI)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 3: รู้จัก STM32 Microcontroller<br>(STM32 Microcontroller)</h1>
+<p class="subtitle">ไมโครคอนโทรลเลอร์ตระกูล STM32 มีอะไรข้างใน มีรุ่นอะไรให้เลือก เขียนโปรแกรมและดีบักด้วยเครื่องมืออะไร และอนาคตไปทางไหน</p>
+<p class="srcline">สร้างจากสไลด์ 03 - STM32 Microcontroller.pdf (40 หน้า) • โดย Akrapong Patchararungruang • Revision 1.3</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ" ด้านบน) — ลำดับตามสไลด์หน้า 2: <strong>Overview of STM32 MCU → ARM Cortex-M processor → Architecture of STM32 MCU → STM32 development ecosystem → Future trends → Conclusion</strong></li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> — กดตอบแล้วเฉลยทันที พร้อมบอกว่าตัวเลือกที่เลือกผิดเพราะอะไร</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = คำอธิบาย/ศัพท์ที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+    <li>ย่อหน้าที่ขึ้นต้นด้วย <em>เปรียบเทียบ (นอกสไลด์)</em> เป็นการเปรียบเทียบที่ผมเติมเองเพื่อให้เห็นภาพ</li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์ขัดกันเอง ไม่ชัด หรือตัวเลขไม่มีที่มา</li>
+    <li>ศัพท์เทคนิคคงเป็นภาษาอังกฤษตามสไลด์ เพราะข้อสอบและ datasheet ใช้คำเหล่านี้</li>
+    <li>บทนี้ใช้ STM32L432KC (Cortex-M4+FPU 80 MHz, flash 256 KB, RAM 64 KB) ที่บทที่ 1 แนะนำไว้แล้วเป็นบอร์ดของวิชา</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่า <strong>STM32</strong> คืออะไร และ ARM กับ ST แบ่งหน้าที่กันอย่างไร</li>
+    <li>เปรียบเทียบ Cortex-M0/M0+/M3/M4/M33/M7 และจัดกลุ่มตระกูล STM32 ทั้ง 4 กลุ่มได้</li>
+    <li>อ่านบล็อกไดอะแกรมของ Cortex-M4, STM32F429 และ STM32L432 ได้</li>
+    <li>บอกหน้าที่ของ peripheral ทั้ง 4 หมวด (system, communication, timing, analog)</li>
+    <li>อธิบายฟีเจอร์ security: Unique ID, Readout Protection 3 ระดับ, MPU</li>
+    <li>รู้จักบอร์ด เครื่องมือ STM32Cube, HAL/LL, CMSIS และเครื่องมือ debug</li>
+    <li>เล่าแนวโน้มอนาคต: STM32U5, C5, H5, N6 (NPU) ได้</li>
+  </ul>
+</div>
+
+<h2 id="s1"><span class="num">1.</span> STM32 และ ARM Cortex-M</h2>
+
+<h3 id="s1-1">1.1 STM32 คืออะไร</h3>
+
+<ul>
+  <li><strong>STM32</strong> คือตระกูล (family) ของ <u>ไมโครคอนโทรลเลอร์ 32 บิต</u></li>
+  <li>ใช้แกนประมวลผล <strong>Arm Cortex-M</strong> เป็นฐาน</li>
+  <li>ออกแบบโดย <strong>STMicroelectronics</strong> เพื่อมอบ "new degrees of freedom" (อิสระรูปแบบใหม่) ให้ผู้ใช้ MCU</li>
+  <li>รวมจุดเด่นไว้ในผลิตภัณฑ์เดียวกัน 5 อย่าง:
+    <ul>
+      <li>ประสิทธิภาพสูงมาก (very high performance)</li>
+      <li>ความสามารถแบบเรียลไทม์ (real-time)</li>
+      <li>การประมวลผลสัญญาณดิจิทัล (digital signal processing)</li>
+      <li>ทำงานด้วยพลังงานต่ำ/แรงดันต่ำ (low-power/low-voltage)</li>
+      <li>การเชื่อมต่อ (connectivity)</li>
+    </ul>
+  </li>
+  <li>การออกแบบแกน ARM มี<u>ตัวเลือกให้ปรับมากมาย</u> ST เป็นผู้<strong>เลือกคอนฟิกของแต่ละชิป</strong>เอง</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ใครทำอะไร (นอกสไลด์)</p>
+  <p><strong>Arm</strong> ออกแบบ "แกน" (core) แล้วให้บริษัทอื่นนำไปใช้ ส่วน <strong>ST</strong> เอาแกนนั้นมาต่อกับ peripheral ของตัวเอง แล้วผลิตเป็นชิป STM32</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: STM32 คืออะไร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ ใครเป็นผู้เลือกคอนฟิกของแกน ARM ที่ใช้ในชิป STM32 แต่ละรุ่น?",
+      "options": [
+        {
+          "t": "ST เป็นผู้เลือกคอนฟิกที่ใช้กับแต่ละดีไซน์ของตัวเอง",
+          "why": "ถูกต้อง — สไลด์ระบุว่าแกน ARM มีตัวเลือกปรับได้มาก และ ST chooses the individual configuration for each design"
+        },
+        {
+          "t": "ผู้ใช้เป็นผู้เลือกตอนเขียนโปรแกรมลงชิปแต่ละตัวหลังซื้อมา",
+          "why": "ผิด — คอนฟิกของแกนถูกกำหนดตั้งแต่ ST ออกแบบชิป ไม่ใช่ตอนที่ผู้ใช้เขียนโปรแกรม"
+        },
+        {
+          "t": "ARM เป็นผู้เลือกคอนฟิกมาตรฐานชุดเดียวให้ใช้ทั้งตระกูล",
+          "why": "ผิด — สไลด์บอกว่า ST เป็นผู้เลือกคอนฟิกต่อดีไซน์ จึงต่างกันได้ตามรุ่น"
+        },
+        {
+          "t": "ผู้ผลิตบอร์ดเป็นผู้เลือกตอนประกอบ Nucleo หรือ Discovery kit",
+          "why": "ผิด — ผู้ผลิตบอร์ดนำชิปสำเร็จรูปมาใช้ ไม่ได้เลือกคอนฟิกของแกนภายในชิป"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "STM32 คือตระกูลไมโครคอนโทรลเลอร์ 8 บิตที่ใช้แกน Arm Cortex-M",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — STM32 เป็นตระกูล 32 บิต ไม่ใช่ 8 บิต"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุว่า STM32 refers to the family of 32-bit microcontrollers"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 ARM Cortex-M Processor</h3>
+
+<ul>
+  <li>Cortex-M ถูก<strong>ออกแบบมาให้เหมาะกับระบบฝังตัว (optimized for embedded systems)</strong></li>
+  <li>รองรับ<u>เฉพาะชุดคำสั่ง Thumb และ Thumb2</u> เท่านั้น</li>
+  <li>ตระกูล Cortex-M ประกอบด้วย 12 รุ่น: <strong>M0, M0+, M1, M3, M4, M7, M23, M33, M35P, M52, M55, M85</strong></li>
+  <li>แต่ละรุ่นรองรับฟีเจอร์ต่างกัน ฟีเจอร์ที่สไลด์ยกมามี 5 อย่าง:
+    <ul>
+      <li>การคูณและหารจำนวนเต็ม (integer multiplication and division)</li>
+      <li>ตัวประมวลผลร่วมสำหรับทศนิยมลอยตัว (floating-point coprocessor)</li>
+      <li>ตัวประมวลผลสัญญาณดิจิทัล (DSP — digital-signal processor)</li>
+      <li>หน่วยป้องกันหน่วยความจำ (MPU — memory protection unit)</li>
+      <li>หน่วยความจำแคช (cache memory)</li>
+    </ul>
+  </li>
+  <li>ผู้ใช้เลือกโปรเซสเซอร์ที่เหมาะกับระบบของตัวเองโดยดูจาก:
+    <ul>
+      <li>ประสิทธิภาพ (performance)</li>
+      <li>ต้นทุน (cost)</li>
+      <li>ข้อจำกัดด้านทรัพยากรและพลังงาน (resource and power constraints)</li>
+    </ul>
+  </li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Thumb / Thumb-2</strong> — ชุดคำสั่งแบบกะทัดรัดของ Arm Thumb-2 ผสมคำสั่งยาว 16 และ 32 บิต ช่วยให้โค้ดเล็กลง ซึ่งเหมาะกับชิปที่มี flash น้อย</li>
+    <li><strong>FPU</strong> — ฮาร์ดแวร์คำนวณเลขทศนิยม ไม่ต้องเอาซอฟต์แวร์มาจำลอง จึงเร็วกว่ามาก</li>
+    <li><strong>DSP extension</strong> — คำสั่งพิเศษสำหรับงานสัญญาณ เช่น คูณแล้วบวกสะสมต่อเนื่อง (ใช้ในงานเสียง ฟิลเตอร์)</li>
+    <li><strong>MPU</strong> — ตัวกำหนดว่าโค้ดส่วนไหนแตะหน่วยความจำช่วงไหนได้ (ดูหัวข้อ 5.3) ส่วน <strong>cache</strong> — หน่วยความจำเล็กแต่เร็ว เก็บข้อมูล/คำสั่งที่เพิ่งใช้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ARM Cortex-M",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นเกณฑ์ที่สไลด์ให้ใช้เลือกโปรเซสเซอร์ Cortex-M ให้เหมาะกับระบบ? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "ประสิทธิภาพที่ระบบต้องการ",
+          "why": "ถูก — performance เป็นเกณฑ์ข้อแรกบนสไลด์"
+        },
+        {
+          "t": "ต้นทุนของโปรเซสเซอร์",
+          "why": "ถูก — cost เป็นเกณฑ์ข้อที่สอง"
+        },
+        {
+          "t": "ความนิยมของแบรนด์บนโซเชียลมีเดีย",
+          "why": "ผิด — สไลด์ไม่ได้ระบุเรื่องนี้ เกณฑ์เป็นด้านเทคนิคและต้นทุน"
+        },
+        {
+          "t": "ข้อจำกัดด้านทรัพยากรและพลังงาน",
+          "why": "ถูก — resource and power constraints เป็นเกณฑ์ข้อที่สาม"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "Cortex-M รองรับเฉพาะชุดคำสั่ง Thumb และ Thumb2",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุว่า The Cortex-M supports only Thumb and Thumb2 instruction sets"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุไว้ชัดว่ารองรับ Thumb และ Thumb2"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 เปรียบเทียบ Cortex-M ที่ต่างกัน</h3>
+
+<p>สไลด์หน้า 5 เทียบ 6 รุ่นใน 14 หัวข้อ ผมถอดเป็นตารางเดียวกันนี้:</p>
+
+<div class="tablewrap">
+<table>
+  <caption>Some differences among ARM Cortex-M (สไลด์หน้า 5)</caption>
+  <thead><tr><th>Feature</th><th>Cortex-M0</th><th>Cortex-M0+</th><th>Cortex-M3</th><th>Cortex-M4</th><th>Cortex-M33</th><th>Cortex-M7</th></tr></thead>
+  <tbody>
+    <tr><td>Instruction Set Architecture</td><td>Armv6-M</td><td>Armv6-M</td><td>Armv7-M</td><td>Armv7E-M</td><td>Armv8-M</td><td>Armv7E-M</td></tr>
+    <tr><td>Thumb-1 instructions</td><td>Most</td><td>Most</td><td>Entire</td><td>Entire</td><td>Entire</td><td>Entire</td></tr>
+    <tr><td>Thumb-2 instructions</td><td>Some</td><td>Some</td><td>Entire</td><td>Entire</td><td>Entire</td><td>Entire</td></tr>
+    <tr><td>Digital Signal Processing (DSP) Extension</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Hardware Divide</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Multiply instructions (32x32 = 32-bit)</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Multiply instructions (32x32 = 64-bit)</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Floating-point instructions (32 bits)</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>Floating-point instructions (64 bits)</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td></tr>
+    <tr><td>Coprocessor Interface</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>No</td></tr>
+    <tr><td>Maximum MPU Regions</td><td>0</td><td>8</td><td>8</td><td>8</td><td>16</td><td>16</td></tr>
+    <tr><td>Instruction Cache</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>0-64kB</td></tr>
+    <tr><td>Data Cache</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>0-64kB</td></tr>
+    <tr><td>Dual Core Lock-Step (DCLS)</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านตารางนี้ยังไง (นอกสไลด์)</p>
+  <ul>
+    <li>M0 กับ M0+ ต่างกันในตารางตรงแถว MPU เท่านั้น (0 กับ 8 regions)</li>
+    <li>M4 เป็นรุ่นแรกในตารางที่มีทั้ง DSP extension และ FPU 32 บิต ส่วน FPU 64 บิตและ cache มีเฉพาะ M7</li>
+    <li>M33 เป็นรุ่นเดียวที่มี coprocessor interface และเป็นรุ่นเดียวที่ใช้ Armv8-M</li>
+    <li><strong>DCLS</strong> = แกนสองชุดรันโค้ดเดียวกันคู่กันแล้วเทียบผล ใช้จับความผิดพลาดของฮาร์ดแวร์ในงานที่ต้องปลอดภัยสูง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตารางเทียบ Cortex-M",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผลิตภัณฑ์ต้องใช้ทศนิยม 64 บิตด้วยฮาร์ดแวร์ และมี data cache 0-64kB ตามตารางควรเลือกแกนรุ่นใด?",
+      "options": [
+        {
+          "t": "Cortex-M4 ที่มี FPU 32 บิตและ DSP extension",
+          "why": "ผิด — M4 มี FPU 32 บิต ไม่มี FPU 64 บิต และไม่มี data cache"
+        },
+        {
+          "t": "Cortex-M7 ที่มี FPU 64 บิต และ cache 0-64kB",
+          "why": "ถูกต้อง — M7 เป็นรุ่นเดียวในตารางที่มีทั้งสองอย่าง"
+        },
+        {
+          "t": "Cortex-M33 ที่มี coprocessor interface และ MPU 16 regions",
+          "why": "ผิด — M33 ไม่มี FPU 64 บิตและไม่มี cache ในตารางนี้"
+        },
+        {
+          "t": "Cortex-M3 ที่มี hardware divide และคูณ 64 บิต",
+          "why": "ผิด — M3 ไม่มีทศนิยมด้วยฮาร์ดแวร์เลย และไม่มี cache"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามตาราง Cortex-M3 มี DSP extension ส่วน Cortex-M4 ไม่มี",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — กลับกัน M3 ไม่มี DSP extension ส่วน M4 มี"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — แถว DSP Extension: M0, M0+, M3 เป็น No ส่วน M4, M33, M7 เป็น Yes"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 1</p>
+  <ul>
+    <li>STM32 = ตระกูล MCU 32 บิตของ <strong>STMicroelectronics</strong> บนแกน <strong>Arm Cortex-M</strong> โดย ST เลือกคอนฟิกของแกนต่อรุ่น</li>
+    <li>Cortex-M รองรับเฉพาะ <strong>Thumb / Thumb2</strong> มี 12 รุ่น และเลือกตาม performance, cost, resource/power</li>
+    <li>ตารางเทียบ: DSP + FPU 32 บิตเริ่มที่ M4, FPU 64 บิตและ cache มีเฉพาะ M7, coprocessor interface เฉพาะ M33</li>
+  </ul>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> ตระกูล STM32 (STM32 Family)</h2>
+
+<h3 id="s2-1">2.1 ภาพรวม: 21 series ใน 4 กลุ่ม</h3>
+
+<ul>
+  <li>ตระกูล STM32 แบ่งเป็นหลาย <strong>กลุ่ม (group)</strong> และแต่ละกลุ่มแบ่งเป็น <strong>series</strong></li>
+  <li>ปัจจุบันมี <u>21 series</u> จัดเป็น <strong>4 กลุ่ม</strong>:
+    <ul>
+      <li><strong>High Performance</strong></li>
+      <li><strong>Mainstream</strong></li>
+      <li><strong>Ultra Low Power</strong></li>
+      <li><strong>Wireless</strong></li>
+    </ul>
+  </li>
+  <li>ตัวเลือกผลิตภัณฑ์จำนวนมากเหมาะกับระบบฝังตัวที่หลากหลาย</li>
+  <li>ST <u>ติด peripheral ของตัวเอง</u>เข้ากับแกน ก่อนแปลงดีไซน์เป็นแผ่นซิลิคอน (silicon die)</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ภาพรวมตระกูล STM32",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ ขั้นตอนใดที่ทำให้ชิป STM32 ต่างจากแกน Cortex-M เปล่า ๆ ที่ ARM ออกแบบ?",
+      "options": [
+        {
+          "t": "ARM ใส่ peripheral ให้ครบแล้วส่งแบบให้ ST ผลิตต่อทันที",
+          "why": "ผิด — ฝั่งที่ติด peripheral ตามสไลด์คือ ST ไม่ใช่ ARM"
+        },
+        {
+          "t": "ผู้ใช้ติดตั้ง peripheral เพิ่มลงชิปด้วยโปรแกรมหลังซื้อไป",
+          "why": "ผิด — peripheral เป็นส่วนของวงจรซิลิคอน ติดตั้งผ่านซอฟต์แวร์ไม่ได้"
+        },
+        {
+          "t": "ST ใส่ peripheral ของตัวเองเข้ากับแกน ก่อนผลิตเป็นซิลิคอน",
+          "why": "ถูกต้อง — สไลด์ระบุว่า ST attaches its own peripherals to the core before converting the design into a silicon die"
+        },
+        {
+          "t": "บริษัทบอร์ดเพิ่ม peripheral ลงบนตัวแกนก่อนขายเป็น Nucleo",
+          "why": "ผิด — บอร์ดเป็นผลิตภัณฑ์แยกจากชิป ไม่ได้แก้วงจรในชิป"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ระบุว่าตระกูล STM32 ปัจจุบันมี 21 series จัดเป็น 4 กลุ่ม",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — The STM32 family currently consists of 21 series grouped in four different groups"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุตัวเลข 21 series และ 4 กลุ่มไว้ตรง ๆ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 STM32 MCU Family Chart</h3>
+
+<p>สไลด์หน้า 7 เป็นแผนภูมิรวมทุก series แบ่งตามกลุ่ม แต่ละกล่องบอก <strong>คะแนน CoreMark</strong> ความถี่ และแกนที่ใช้ ผมถอดเป็นตาราง (แกนที่เป็นสองแกนในชิปเดียวเขียนต่อกัน):</p>
+
+<div class="tablewrap">
+<table>
+  <caption>STM32 MCUs 32-bit Arm Cortex-M (สไลด์หน้า 7)</caption>
+  <thead><tr><th>กลุ่ม</th><th>Series</th><th>CoreMark</th><th>ความถี่ / แกน</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="6">High Performance</td><td>STM32F2</td><td>398</td><td>120 MHz Cortex-M3</td></tr>
+    <tr><td>STM32F4</td><td>608</td><td>180 MHz Cortex-M4</td></tr>
+    <tr><td>STM32F7</td><td>1082</td><td>216 MHz Cortex-M7</td></tr>
+    <tr><td>STM32H5</td><td>up to 1023</td><td>250 MHz Cortex-M33</td></tr>
+    <tr><td>STM32H7</td><td>up to 3347</td><td>up to 600 MHz Cortex-M7 และ 240 MHz Cortex-M4</td></tr>
+    <tr><td>STM32N6</td><td>3360</td><td>800 MHz Cortex-M55</td></tr>
+    <tr><td rowspan="6">Mainstream</td><td>STM32C0</td><td>114</td><td>48 MHz Cortex-M0+</td></tr>
+    <tr><td>STM32G0</td><td>142</td><td>64 MHz Cortex-M0+</td></tr>
+    <tr><td>STM32F0</td><td>106</td><td>48 MHz Cortex-M0</td></tr>
+    <tr><td>STM32F1</td><td>177</td><td>72 MHz Cortex-M3</td></tr>
+    <tr><td>STM32G4 (จุดชมพู)</td><td>569</td><td>170 MHz Cortex-M4</td></tr>
+    <tr><td>STM32F3 (จุดชมพู)</td><td>245</td><td>72 MHz Cortex-M4</td></tr>
+    <tr><td rowspan="7">Ultra-low-power</td><td>STM32L0</td><td>75</td><td>32 MHz Cortex-M0+</td></tr>
+    <tr><td>STM32U0</td><td>140</td><td>56 MHz Cortex-M0+</td></tr>
+    <tr><td>STM32L4</td><td>273</td><td>80 MHz Cortex-M4</td></tr>
+    <tr><td>STM32L4+</td><td>409</td><td>120 MHz Cortex-M4</td></tr>
+    <tr><td>STM32L5</td><td>443</td><td>110 MHz Cortex-M33</td></tr>
+    <tr><td>STM32U5</td><td>651</td><td>160 MHz Cortex-M33</td></tr>
+    <tr><td>STM32U3</td><td>393</td><td>96 MHz Cortex-M33</td></tr>
+    <tr><td rowspan="4">Wireless</td><td>STM32WL</td><td>162</td><td>48 MHz Cortex-M4 และ 48 MHz Cortex-M0+</td></tr>
+    <tr><td>STM32WB0</td><td>156</td><td>64 MHz Cortex-M0+</td></tr>
+    <tr><td>STM32WB (จุดฟ้า)</td><td>219</td><td>64 MHz Cortex-M4 และ 32 MHz Cortex-M0+</td></tr>
+    <tr><td>STM32WBA</td><td>407</td><td>100 MHz Cortex-M33</td></tr>
+  </tbody>
+</table>
+</div>
+
+<ul>
+  <li>จุดสีชมพู = <strong>Optimized for mixed-signal applications</strong></li>
+  <li>จุดสีฟ้าที่ STM32WB = <strong>Cortex-M0+ Radio co-processor</strong></li>
+  <li>มุมบนของแผนภูมิมีตรา <strong>Longevity 10 years commitment</strong></li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> สไลด์บอก 21 series แต่แผนภูมินับได้ 23 กล่อง</p>
+  <ul>
+    <li>ผมนับกล่องในแผนภูมิได้ High Performance 6, Mainstream 6, Ultra-low-power 7 (นับ L4 กับ L4+ แยกกัน), Wireless 4 รวม 23 กล่อง ไม่ตรงกับ "21 series" ในหน้า 6 สไลด์ไม่ได้อธิบายว่านับต่างกันอย่างไร</li>
+    <li>แผนภูมิยังไม่มี C5, V8, H7R/S จากหน้า 8 จึงน่าจะเก่ากว่า ถ้าต้องตอบตัวเลขให้ใช้ 21 series / 4 กลุ่มตามหน้า 6</li>
+  </ul>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในแผนภูมิ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>CoreMark</strong> คือคะแนนของโปรแกรมทดสอบมาตรฐานที่วัดว่า CPU ประมวลผลงานทั่วไปได้เร็วแค่ไหน ตัวเลขมากกว่า = เร็วกว่า ใช้เทียบข้ามรุ่นได้</li>
+    <li><strong>Mixed-signal</strong> = งานที่ผสมแอนะล็อกกับดิจิทัล; <strong>radio co-processor</strong> = แกน M0+ ที่แยกไว้คุมวิทยุ; <strong>longevity commitment</strong> = ST สัญญาว่าจะผลิตต่อ 10 ปี</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Family Chart",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามแผนภูมิ series ใดอยู่กลุ่ม Ultra-low-power และใช้แกน Cortex-M33 ที่ 160 MHz?",
+      "options": [
+        {
+          "t": "STM32L5 ที่ได้ 443 CoreMark ที่ 110 MHz",
+          "why": "ผิด — L5 ใช้ M33 เหมือนกันแต่ที่ 110 MHz"
+        },
+        {
+          "t": "STM32H5 ที่ได้ 1023 CoreMark ที่ 250 MHz",
+          "why": "ผิด — H5 อยู่กลุ่ม High Performance และทำงานที่ 250 MHz"
+        },
+        {
+          "t": "STM32WBA ที่ได้ 407 CoreMark ที่ 100 MHz",
+          "why": "ผิด — WBA อยู่กลุ่ม Wireless และทำงานที่ 100 MHz"
+        },
+        {
+          "t": "STM32U5 ที่ได้ 651 CoreMark ที่ 160 MHz",
+          "why": "ถูกต้อง — U5 อยู่ใต้กลุ่ม Ultra-low-power ด้วย Cortex-M33 160 MHz"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามแผนภูมิ STM32F4 ใช้แกน Cortex-M4 ที่ 180 MHz และได้ 608 CoreMark",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — กล่อง STM32F4 ในกลุ่ม High Performance ระบุตัวเลขนี้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตัวเลขทั้งสามตรงกับกล่อง STM32F4 ในแผนภูมิ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 Recent STM32 Portfolio Additions</h3>
+
+<p>หน้า 8 สรุปสมาชิกใหม่ แบ่งตามกลุ่ม:</p>
+
+<ul>
+  <li><strong>High performance</strong>
+    <ul>
+      <li><strong>STM32H7R/S</strong> — Cortex-M7 ที่ 600 MHz มี bootflash</li>
+      <li><strong>STM32N6</strong> — Cortex-M55 + NPU</li>
+      <li><strong>STM32V8</strong> — Cortex-M85, 800 MHz, กระบวนการผลิต 18 nm FD-SOI</li>
+    </ul>
+  </li>
+  <li><strong>Mainstream</strong>
+    <ul>
+      <li><strong>STM32C0</strong> — Cortex-M0+ ระดับเริ่มต้น (entry-level)</li>
+      <li><strong>STM32C5</strong> ใหม่ — Cortex-M33 สูงสุด 144 MHz (มีนาคม 2026)</li>
+    </ul>
+  </li>
+  <li><strong>Ultra-low-power</strong>
+    <ul>
+      <li><strong>STM32U0</strong> — Cortex-M0+ 56 MHz</li>
+      <li><strong>STM32U3</strong> — Cortex-M33 ดีไซน์แรงดันใกล้ threshold (near-threshold voltage) ปี 2025</li>
+    </ul>
+  </li>
+  <li><strong>Wireless</strong> — <strong>STM32WBA</strong> (Cortex-M33) สำหรับ Bluetooth LE, Zigbee, Thread และ Matter; <strong>STM32WBA6</strong> มี Flash สูงสุด 2 MB</li>
+  <li><strong>Microprocessors</strong> — <strong>STM32MP2</strong> เป็น STM32 MPU 64 บิตตัวแรก (Cortex-A35 สูงสุด 1.5 GHz พร้อมแกน Cortex-M33)</li>
+  <li><strong>พฤศจิกายน 2026</strong> — ST ประกาศแพลตฟอร์ม STM32 MCU แบบรวม (unified platform) และตระกูล <strong>STM32A</strong> สำหรับรถยนต์ (automotive)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในหน้านี้ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>NPU</strong> (Neural Processing Unit) — วงจรเร่งการคำนวณโครงข่ายประสาทเทียมโดยเฉพาะ (หัวข้อ 10.4 ลงรายละเอียด)</li>
+    <li><strong>FD-SOI</strong> — เทคโนโลยีผลิตซิลิคอนแบบหนึ่ง ส่วน "18 nm" บอกขนาดกระบวนการผลิต ตัวเลขน้อยหมายถึงทรานซิสเตอร์เล็กกว่า</li>
+    <li><strong>Zigbee, Thread, Matter</strong> — โปรโตคอลไร้สายกำลังต่ำสำหรับอุปกรณ์ในบ้านอัจฉริยะ ส่วน <strong>MPU</strong> ของ STM32MP คือ microprocessor สำหรับรัน OS ใหญ่ (ไม่ใช่ memory protection unit)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: รุ่นใหม่ใน portfolio",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นไมโครโปรเซสเซอร์ STM32 64 บิตตัวแรก ตามสไลด์หน้า 8?",
+      "options": [
+        {
+          "t": "STM32MP2 ที่มี Cortex-A35 สูงสุด 1.5 GHz",
+          "why": "ถูกต้อง — MP2 เป็น STM32 MPU 64 บิตตัวแรก มี Cortex-A35 ร่วมกับ Cortex-M33"
+        },
+        {
+          "t": "STM32WBA ที่รองรับ Bluetooth LE และ Matter",
+          "why": "ผิด — WBA เป็น MCU ไร้สายที่ใช้ Cortex-M33 ไม่ใช่ 64 บิต"
+        },
+        {
+          "t": "STM32N6 ที่ใช้ Cortex-M55 พร้อม NPU",
+          "why": "ผิด — N6 เป็น MCU ในกลุ่ม high performance ใช้แกน Cortex-M"
+        },
+        {
+          "t": "STM32C5 ที่ใช้ Cortex-M33 สูงสุด 144 MHz",
+          "why": "ผิด — C5 เป็น MCU ระดับเริ่มต้นที่ใช้ Cortex-M33"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "STM32U3 ใช้ Cortex-M0+ ที่ 56 MHz ส่วน STM32U0 ใช้ Cortex-M33",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สลับกัน U0 คือ Cortex-M0+ 56 MHz ส่วน U3 คือ Cortex-M33"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — U0 ใช้ Cortex-M0+ 56 MHz และ U3 ใช้ Cortex-M33 ดีไซน์ near-threshold voltage"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 2</p>
+  <ul>
+    <li>STM32 มี <strong>21 series ใน 4 กลุ่ม</strong>: High Performance, Mainstream, Ultra Low Power, Wireless</li>
+    <li>ST ติด peripheral ของตัวเองเข้ากับแกนก่อนผลิตซิลิคอน แผนภูมิหน้า 7 บอก CoreMark/ความถี่/แกนของแต่ละ series (นับได้ 23 กล่อง ไม่ตรงกับ 21)</li>
+    <li>ของใหม่: H7R/S, N6, V8, C5, U3, U0, WBA, MP2 (64 บิตตัวแรก) และ STM32A สำหรับรถยนต์ (พ.ย. 2026)</li>
+  </ul>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> สถาปัตยกรรมภายในของ STM32</h2>
+
+<h3 id="s3-1">3.1 แกน ARM Cortex-M4</h3>
+
+<p>หน้า 9 เป็นรูปบล็อกไดอะแกรมของ Cortex-M4 (ภาพจากคู่มือ programming manual ของ ST) ผมวาดใหม่ด้านล่าง ชื่อกล่องคงตามรูปทุกกล่อง:</p>
+
+<figure>
+<svg viewBox="0 0 640 440" role="img" aria-labelledby="fig31t">
+  <title id="fig31t">บล็อกไดอะแกรมของ Cortex-M4 processor: core ต่อกับ FPU, NVIC, ETM, MPU และผ่าน bus matrix ไปยัง Code interface กับ SRAM and peripheral interface</title>
+  <defs>
+    <marker id="ar3-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="90" y="8" width="460" height="410" rx="6" fill="none" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="102" y="28" font-weight="700" fill="var(--accent)">Cortex-M4 processor</text>
+    <g fill="var(--card)" stroke="currentColor">
+      <rect x="260" y="40" width="120" height="30" rx="3"/>
+      <rect x="260" y="95" width="120" height="60" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+      <rect x="130" y="108" width="80" height="32" rx="3"/>
+      <rect x="430" y="100" width="100" height="50" rx="3"/>
+      <rect x="115" y="190" width="100" height="50" rx="3"/>
+      <rect x="250" y="195" width="140" height="44" rx="3"/>
+      <rect x="440" y="190" width="100" height="50" rx="3"/>
+      <rect x="250" y="268" width="62" height="36" rx="3"/>
+      <rect x="335" y="268" width="100" height="36" rx="3"/>
+      <rect x="115" y="320" width="425" height="28" rx="3" fill="var(--bg-soft)"/>
+      <rect x="115" y="368" width="130" height="40" rx="3"/>
+      <rect x="360" y="368" width="180" height="40" rx="3"/>
+    </g>
+    <g text-anchor="middle">
+      <text x="320" y="60">FPU</text>
+      <text x="320" y="122" font-weight="700">Processor</text>
+      <text x="320" y="140" font-weight="700">core</text>
+      <text x="170" y="129">NVIC</text>
+      <text x="480" y="122" font-size="12">Embedded Trace</text>
+      <text x="480" y="140" font-size="12">Macrocell</text>
+      <text x="165" y="212" font-size="12">Debug access</text>
+      <text x="165" y="229" font-size="12">port</text>
+      <text x="320" y="214" font-size="12">Memory</text>
+      <text x="320" y="231" font-size="12">protection unit</text>
+      <text x="490" y="212" font-size="12">Serial wire</text>
+      <text x="490" y="229" font-size="12">viewer</text>
+      <text x="281" y="283" font-size="12">Flash</text>
+      <text x="281" y="298" font-size="12">patch</text>
+      <text x="385" y="283" font-size="12">Data</text>
+      <text x="385" y="298" font-size="12">watchpoints</text>
+      <text x="327" y="339">Bus matrix</text>
+      <text x="180" y="393">Code interface</text>
+      <text x="450" y="386" font-size="12">SRAM and</text>
+      <text x="450" y="402" font-size="12">peripheral interface</text>
+    </g>
+    <g stroke="currentColor" stroke-width="1.6" fill="none" marker-start="url(#ar3-1)" marker-end="url(#ar3-1)">
+      <path d="M320 70 V95"/>
+      <path d="M210 124 H260"/>
+      <path d="M380 124 H430"/>
+      <path d="M30 124 H130" marker-start="none"/>
+      <path d="M530 124 H612"/>
+      <path d="M320 155 V195"/>
+      <path d="M30 215 H115"/>
+      <path d="M540 215 H612" marker-start="none"/>
+      <path d="M281 239 V268"/>
+      <path d="M385 239 V268"/>
+      <path d="M281 304 V320"/>
+      <path d="M385 304 V320"/>
+      <path d="M165 240 V320"/>
+      <path d="M490 240 V320"/>
+      <path d="M180 348 V368"/>
+      <path d="M450 348 V368"/>
+      <path d="M180 408 V434"/>
+      <path d="M450 408 V434"/>
+    </g>
+  </g>
+</svg>
+<figcaption>Processor core อยู่กลาง ต่อกับ FPU, NVIC, ETM และ MPU ส่วน debug/trace ต่อลง bus matrix ซึ่งออกไปยัง Code interface และ SRAM/peripheral interface</figcaption>
+</figure>
+
+<p>ส่วนประกอบในรูป (สไลด์ไม่มีคำอธิบาย มีแต่ชื่อกล่อง):</p>
+
+<ul>
+  <li><strong>Processor core</strong> พร้อม <strong>FPU</strong> ที่ด้านบน</li>
+  <li><strong>NVIC</strong> (ซ้าย) และ <strong>Embedded Trace Macrocell</strong> (ขวา) ต่อตรงกับ core — NVIC รับลูกศรเข้าจากนอก processor ส่วน ETM มีลูกศรสองทางออกไปนอก</li>
+  <li>แถวถัดลงมา: <strong>Debug access port</strong>, <strong>Memory protection unit</strong>, <strong>Serial wire viewer</strong> (Debug access port มีลูกศรสองทางออกนอก ส่วน Serial wire viewer มีลูกศรทางเดียวออกนอก)</li>
+  <li>ใต้ MPU: <strong>Flash patch</strong> และ <strong>Data watchpoints</strong></li>
+  <li><strong>Bus matrix</strong> รวมทุกเส้นทาง แล้วออกไปทาง <strong>Code interface</strong> และ <strong>SRAM and peripheral interface</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในรูป (นอกสไลด์)</p>
+  <ul>
+    <li><strong>NVIC</strong> — ตัวจัดการ interrupt: รับสัญญาณขัดจังหวะ เรียงลำดับความสำคัญ แล้วส่งให้ core</li>
+    <li><strong>ETM</strong> — ส่งข้อมูลบันทึกการรันคำสั่ง (trace) ออกไปให้เครื่องมือ debug</li>
+    <li><strong>Debug access port</strong> — ช่องให้ debugger เข้ามาอ่าน/เขียนหน่วยความจำและรีจิสเตอร์ของชิป; <strong>Serial wire viewer</strong> — ส่งข้อมูลติดตามออกทางสายเดียว</li>
+    <li><strong>Flash patch</strong> — ช่วยตั้ง breakpoint/แก้ค่าที่อ่านจาก flash โดยไม่ต้องเขียน flash; <strong>Data watchpoints</strong> — คอยจับเมื่อมีการเข้าถึงข้อมูลที่ตำแหน่งที่ตั้งไว้</li>
+    <li><strong>Bus matrix</strong> — ทางแยกที่ให้หลายฝ่ายเข้าถึงหน่วยความจำและ peripheral ได้พร้อมกันหลายทาง ส่วน <strong>Code interface</strong> เป็นเส้นทางฝั่งโค้ด (flash) และ <strong>SRAM and peripheral interface</strong> เป็นเส้นทางฝั่งข้อมูลกับ peripheral</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Cortex-M4 block diagram",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามรูป Cortex-M4 ส่วนใดเป็นจุดรวมเส้นทางที่ต่อออกไปยัง Code interface และ SRAM and peripheral interface?",
+      "options": [
+        {
+          "t": "FPU ที่อยู่เหนือ Processor core",
+          "why": "ผิด — FPU ต่อกับ core โดยตรง ไม่ได้เป็นทางออกไปยัง interface ด้านล่าง"
+        },
+        {
+          "t": "Bus matrix ที่อยู่เหนือ interface ทั้งสองตัว",
+          "why": "ถูกต้อง — Bus matrix ต่อลงไปยัง Code interface และ SRAM and peripheral interface"
+        },
+        {
+          "t": "NVIC ที่ต่อกับ core ด้านซ้าย",
+          "why": "ผิด — NVIC ต่อกับ core และรับลูกศรเข้าจากด้านนอก ไม่ได้ต่อไปยัง interface ทั้งสอง"
+        },
+        {
+          "t": "Embedded Trace Macrocell ที่ต่อกับ core ด้านขวา",
+          "why": "ผิด — ETM ต่อกับ core และมีลูกศรสองทางออกไปด้านนอก"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ในรูปสไลด์ Memory protection unit อยู่ระหว่าง Processor core กับ Flash patch และ Data watchpoints",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — core ต่อกับ MPU และ MPU ต่อลงไปยัง Flash patch กับ Data watchpoints"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ในรูป MPU อยู่ตรงกลางระหว่างสามกล่องนั้น"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 สถาปัตยกรรม STM32F429</h3>
+
+<p>หน้า 10 เป็นแผนภาพของ STM32F429 (ภาพจากหนังสือ Springer ที่สไลด์อ้าง) ผมวาดใหม่โดยคงชื่อและตัวเลขเดิม:</p>
+
+<figure>
+<svg viewBox="0 0 760 500" role="img" aria-labelledby="fig32t">
+  <title id="fig32t">แผนภาพ STM32F429: Cortex-M4 180 MHz กับบล็อกทางซ้ายต่าง ๆ ต่อเข้า Multi-AHB bus matrix ซึ่งต่อไปยัง flash, SRAM, AHB2, AHB1 และผ่านสะพานไปยัง APB2 กับ APB1</title>
+  <defs>
+    <marker id="ar3-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="11" fill="currentColor" text-anchor="middle">
+    <g fill="var(--card)" stroke="currentColor">
+      <rect x="10" y="10" width="160" height="34" rx="3"/>
+      <rect x="10" y="60" width="160" height="100" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+      <rect x="10" y="175" width="160" height="24"/>
+      <rect x="10" y="199" width="160" height="24"/>
+      <rect x="10" y="223" width="160" height="24"/>
+      <rect x="10" y="247" width="160" height="24"/>
+      <rect x="10" y="271" width="160" height="24"/>
+      <rect x="10" y="295" width="160" height="24"/>
+      <rect x="215" y="10" width="34" height="309" rx="3" fill="var(--bg-soft)"/>
+      <rect x="335" y="10" width="170" height="40" rx="3"/>
+      <rect x="255" y="66" width="50" height="22" rx="3"/>
+      <rect x="335" y="64" width="170" height="26" rx="3"/>
+      <rect x="335" y="100" width="170" height="24" rx="3"/>
+      <rect x="335" y="132" width="170" height="24" rx="3"/>
+      <rect x="335" y="164" width="170" height="24" rx="3"/>
+      <rect x="530" y="100" width="110" height="24"/>
+      <rect x="530" y="128" width="110" height="24"/>
+      <rect x="530" y="156" width="110" height="24"/>
+      <rect x="530" y="250" width="110" height="24"/>
+      <rect x="660" y="10" width="90" height="64" rx="3"/>
+      <rect x="660" y="88" width="90" height="44" rx="3"/>
+      <rect x="660" y="146" width="90" height="44" rx="3"/>
+      <rect x="10" y="330" width="350" height="26" rx="3" fill="var(--bg-soft)"/>
+      <rect x="400" y="330" width="350" height="26" rx="3" fill="var(--bg-soft)"/>
+    </g>
+    <text x="90" y="31">64 KB CCM Data RAM</text>
+    <text x="90" y="78" font-size="10">JTAG&amp;SW | MPU</text>
+    <text x="90" y="95" font-size="10">ETM | NVIC</text>
+    <text x="90" y="116" font-weight="700">ARM Cortex-M4</text>
+    <text x="90" y="132">180 MHz</text>
+    <text x="90" y="149">FPU</text>
+    <text x="90" y="191">Ethernet MAC</text>
+    <text x="90" y="215">USB OTG HS</text>
+    <text x="90" y="239">LCD-TFT</text>
+    <text x="90" y="263">CHROM-ART DMA2D</text>
+    <text x="90" y="287">DMA1</text>
+    <text x="90" y="311">DMA2</text>
+    <text x="0" y="0" transform="translate(237 165) rotate(-90)" font-size="12" font-weight="700">ARM 32-bit Multi-AHB Bus Matrix</text>
+    <text x="420" y="27">External Memory</text>
+    <text x="420" y="43">Controller</text>
+    <text x="280" y="81" font-size="10">ACCEL</text>
+    <text x="420" y="81">Flash Memory 2 MB</text>
+    <text x="420" y="116">SRAM1 112 KB</text>
+    <text x="420" y="148">SRAM2 16 KB</text>
+    <text x="420" y="180">SRAM3 64 KB</text>
+    <text x="585" y="116">RNG</text>
+    <text x="585" y="144">Camera Interface</text>
+    <text x="585" y="172">USB OTG FS</text>
+    <text x="585" y="266">GPIO Ports</text>
+    <text x="705" y="28" font-size="10">Power Supply</text>
+    <text x="705" y="44" font-size="10">1.2 V Regulator</text>
+    <text x="705" y="60" font-size="10">POR/PDR/PVD</text>
+    <text x="705" y="107" font-size="10">RC HS (16 MHz)</text>
+    <text x="705" y="123" font-size="10">RC LS (32 kHz)</text>
+    <text x="705" y="164" font-size="10">Reset &amp;</text>
+    <text x="705" y="180" font-size="10">Clock Control</text>
+    <text x="285" y="26" text-anchor="start" font-size="10" fill="var(--accent)" font-weight="700">AHB3</text>
+    <text x="300" y="217" text-anchor="start" font-size="10" fill="var(--accent)" font-weight="700">AHB2 (180 MHz)</text>
+    <text x="300" y="257" text-anchor="start" font-size="10" fill="var(--accent)" font-weight="700">AHB1 (180 MHz)</text>
+    <text x="185" y="348" font-weight="700" fill="var(--accent)">APB2 (90 MHz)</text>
+    <text x="575" y="348" font-weight="700" fill="var(--accent)">APB1 (45 MHz)</text>
+    <g fill="var(--card)" stroke="currentColor">
+      <rect x="10" y="372" width="170" height="22"/>
+      <rect x="10" y="394" width="170" height="22"/>
+      <rect x="10" y="416" width="170" height="22"/>
+      <rect x="10" y="438" width="170" height="22"/>
+      <rect x="10" y="460" width="170" height="22"/>
+      <rect x="190" y="372" width="170" height="22"/>
+      <rect x="190" y="394" width="170" height="22"/>
+      <rect x="190" y="416" width="170" height="22"/>
+      <rect x="190" y="438" width="170" height="22"/>
+      <rect x="400" y="372" width="170" height="22"/>
+      <rect x="400" y="394" width="170" height="22"/>
+      <rect x="400" y="416" width="170" height="22"/>
+      <rect x="400" y="438" width="170" height="22"/>
+      <rect x="400" y="460" width="170" height="22"/>
+      <rect x="580" y="372" width="170" height="22"/>
+      <rect x="580" y="394" width="170" height="22"/>
+      <rect x="580" y="416" width="170" height="22"/>
+      <rect x="580" y="438" width="170" height="22"/>
+      <rect x="580" y="460" width="170" height="22"/>
+    </g>
+    <text x="95" y="388">Ext Int. WKUP</text>
+    <text x="95" y="410">SDIO/MMC</text>
+    <text x="95" y="432">TIM 1, 8 / PWM</text>
+    <text x="95" y="454">TIM 9, 10, 11</text>
+    <text x="95" y="476">USART 1, 6</text>
+    <text x="275" y="388">SPI 1, 4, 5, 6</text>
+    <text x="275" y="410">SAI 1</text>
+    <text x="275" y="432">ADC 1, 2, 3</text>
+    <text x="275" y="454">Temperature Sensor</text>
+    <text x="485" y="388">IWDG/WWDG</text>
+    <text x="485" y="410">RTC</text>
+    <text x="485" y="432">TIM 2, 3, 4, 5, 6, 7</text>
+    <text x="485" y="454">TIM 12, 13, 14</text>
+    <text x="485" y="476">USART 2, 3</text>
+    <text x="665" y="388">UART 4, 5, 7, 8</text>
+    <text x="665" y="410">SPI 2, 3 / I2S 2, 3</text>
+    <text x="665" y="432">I2C 1, 2, 3</text>
+    <text x="665" y="454">bxCAN 1, 2</text>
+    <text x="665" y="476">DAC1, DAC2</text>
+    <g stroke="currentColor" stroke-width="1.4" fill="none" marker-start="url(#ar3-2)" marker-end="url(#ar3-2)">
+      <path d="M192 110 V27 H170" marker-start="none"/>
+      <path d="M170 110 H215"/>
+      <path d="M170 187 H215"/>
+      <path d="M170 211 H215"/>
+      <path d="M170 235 H215"/>
+      <path d="M170 259 H215"/>
+      <path d="M170 283 H215"/>
+      <path d="M170 307 H215"/>
+      <path d="M249 30 H335"/>
+      <path d="M249 77 H255"/>
+      <path d="M305 77 H335"/>
+      <path d="M249 112 H335"/>
+      <path d="M249 144 H335"/>
+      <path d="M249 176 H335"/>
+      <path d="M249 222 H520 V112 M520 140 H530 M520 168 H530 M520 112 H530"/>
+      <path d="M249 262 H530"/>
+      <path d="M705 132 V146"/>
+    </g>
+    <g stroke="currentColor" stroke-width="1.4" fill="none" marker-end="url(#ar3-2)">
+      <path d="M400 262 V300 H280 V330 M400 300 H575 V330"/>
+      <path d="M95 356 V372"/>
+      <path d="M275 356 V372"/>
+      <path d="M485 356 V372"/>
+      <path d="M665 356 V372"/>
+    </g>
+  </g>
+</svg>
+<figcaption>บล็อกทางซ้ายต่อเข้า bus matrix กลางภาพ ซึ่งต่อไปยัง flash, SRAM, AHB3/AHB2/AHB1 และลงไปยัง APB2 (90 MHz) กับ APB1 (45 MHz)</figcaption>
+</figure>
+
+<p>สิ่งที่รูปบอก:</p>
+
+<ul>
+  <li><strong>แกน</strong>: ARM Cortex-M4 ที่ <u>180 MHz</u> พร้อม FPU, JTAG&amp;SW, ETM, MPU, NVIC และมี <strong>64 KB CCM Data RAM</strong> ต่อกับ core</li>
+  <li><strong>บล็อกทางซ้าย</strong>ที่ต่อเข้า bus matrix: Ethernet MAC, USB OTG HS, LCD-TFT, CHROM-ART DMA2D, DMA1, DMA2</li>
+  <li><strong>Bus matrix</strong>: "ARM 32-bit Multi-AHB Bus Matrix"</li>
+  <li><strong>หน่วยความจำ</strong>: Flash Memory <u>2 MB</u> (ผ่าน ACCEL), SRAM1 <u>112 KB</u>, SRAM2 <u>16 KB</u>, SRAM3 <u>64 KB</u></li>
+  <li><strong>AHB3</strong> ไปยัง External Memory Controller</li>
+  <li><strong>AHB2 (180 MHz)</strong>: RNG, Camera Interface, USB OTG FS</li>
+  <li><strong>AHB1 (180 MHz)</strong>: GPIO Ports และต่อลงไปยัง APB2 กับ APB1</li>
+  <li><strong>APB2 (90 MHz)</strong>: Ext Int./WKUP, SDIO/MMC, TIM 1/8 (PWM), TIM 9/10/11, USART 1/6, SPI 1/4/5/6, SAI 1, ADC 1/2/3, Temperature Sensor</li>
+  <li><strong>APB1 (45 MHz)</strong>: IWDG/WWDG, RTC, TIM 2–7, TIM 12–14, USART 2/3, UART 4/5/7/8, SPI 2/3 (I2S 2/3), I2C 1/2/3, bxCAN 1/2, DAC1, DAC2</li>
+  <li><strong>ด้านขวา</strong>: Power Supply (1.2 V regulator, POR/PDR/PVD), RC HS (16 MHz), RC LS (32 kHz), Reset &amp; Clock Control</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านรูปนี้เพิ่มเติม (นอกสไลด์)</p>
+  <ul>
+    <li><strong>AHB</strong> คือบัสความเร็วสูงของระบบ (core, DMA, memory) ส่วน <strong>APB</strong> คือบัสช้ากว่าสำหรับ peripheral ทั่วไป ในรูป AHB เร็ว 180 MHz ส่วน APB2 = 180 ÷ 2 = 90 MHz และ APB1 = 180 ÷ 4 = 45 MHz</li>
+    <li><strong>CCM</strong> (core-coupled memory) คือ RAM ที่ต่อตรงกับ core สไลด์ไม่ได้ขยายความ ส่วน <strong>ACCEL</strong> สไลด์ไม่ได้อธิบายเช่นกัน ผมคาดว่าเป็นตัวเร่งการอ่าน flash แบบเดียวกับ ART Accelerator ในรูป L432 หน้า 11</li>
+    <li>SRAM1 + SRAM2 + SRAM3 = 112 + 16 + 64 = <strong>192 KB</strong> และถ้ารวม CCM 64 KB จะเป็น 256 KB (เป็นผลบวกที่ผมคำนวณจากตัวเลขในรูป)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: STM32F429",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ตามรูป STM32F429 มี SRAM1, SRAM2 และ SRAM3 (ยังไม่รวม CCM Data RAM) รวมกันกี่ KB?",
+      "answer": 192,
+      "tol": 0.5,
+      "unit": "KB",
+      "explain": "112 + 16 + 64 = 192 KB (ถ้ารวม CCM 64 KB จะเป็น 256 KB)",
+      "wrongHint": "ใช้เฉพาะ SRAM1/2/3 ในรูป ไม่ใช่ Flash 2 MB และอย่าเพิ่งรวม CCM ถ้าโจทย์ไม่ให้รวม"
+    },
+    {
+      "type": "mc",
+      "q": "ตามรูป peripheral กลุ่ม UART 4, 5, 7, 8 กับ I2C 1, 2, 3 ต่ออยู่กับบัสใดและทำงานที่ความถี่เท่าใด?",
+      "options": [
+        {
+          "t": "APB2 ที่ความถี่ 90 MHz",
+          "why": "ผิด — APB2 เป็นของ USART 1/6, SPI 1/4/5/6, ADC ฯลฯ"
+        },
+        {
+          "t": "AHB2 ที่ความถี่ 180 MHz",
+          "why": "ผิด — AHB2 เป็นของ RNG, Camera Interface และ USB OTG FS"
+        },
+        {
+          "t": "APB1 ที่ความถี่ 45 MHz",
+          "why": "ถูกต้อง — คอลัมน์ขวาสุดของรูปอยู่ใต้ APB1 (45 MHz)"
+        },
+        {
+          "t": "AHB1 ที่ความถี่ 180 MHz",
+          "why": "ผิด — AHB1 เป็นของ GPIO Ports และเป็นทางลงไปยัง APB"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 สถาปัตยกรรม STM32L432</h3>
+
+<p>หน้า 11 เป็นแผนภาพ STM32L432 จากหน้าสินค้าของ ST ผมวาดใหม่ตามบล็อกเดิม (บอร์ดของวิชานี้):</p>
+
+<figure>
+<svg viewBox="0 0 640 400" role="img" aria-labelledby="fig33t">
+  <title id="fig33t">แผนภาพ STM32L432: ตรงกลางคือ Cortex-M4 80 MHz พร้อม DMA, ART Accelerator, flash 256 KB และ RAM 64 KB ซ้ายคือ Connectivity, Digital, I/Os ขวาคือ Timers และ Analog</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="10" width="190" height="150" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <rect x="10" y="175" width="190" height="80" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <rect x="10" y="270" width="190" height="120" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="105" y="30" font-weight="700">Connectivity</text>
+    <rect x="22" y="40" width="166" height="108" rx="4" fill="var(--card)" stroke="var(--pB)"/>
+    <text x="105" y="62" font-size="12">USB Device Crystal less</text>
+    <text x="105" y="80" font-size="12">2x SPI, 2x I²C, 1x CAN</text>
+    <text x="105" y="98" font-size="12">1 x Quad SPI</text>
+    <text x="105" y="116" font-size="12">2x USART + 1x ULP UART</text>
+    <text x="105" y="134" font-size="12">1 x SWP</text>
+    <text x="105" y="195" font-weight="700">Digital</text>
+    <rect x="22" y="207" width="166" height="36" rx="4" fill="var(--card)" stroke="var(--pB)"/>
+    <text x="105" y="230" font-size="12">TRNG, 1x SAI</text>
+    <text x="105" y="290" font-weight="700">I/Os</text>
+    <rect x="22" y="302" width="166" height="76" rx="4" fill="var(--card)" stroke="var(--pB)"/>
+    <text x="105" y="328" font-size="12">Up to 26 I/Os</text>
+    <text x="105" y="348" font-size="12">Touch-sensing</text>
+    <text x="105" y="364" font-size="12">controller</text>
+    <rect x="225" y="10" width="190" height="380" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="34" font-weight="700" fill="var(--accent)">ARM® Cortex®-M4 CPU</text>
+    <text x="320" y="56">80 MHz</text>
+    <text x="320" y="76">FPU</text>
+    <text x="320" y="96">MPU</text>
+    <text x="320" y="116">ETM</text>
+    <rect x="240" y="140" width="160" height="30" rx="4" fill="var(--card)" stroke="currentColor"/>
+    <text x="320" y="160">DMA</text>
+    <rect x="240" y="184" width="160" height="30" rx="4" fill="var(--card)" stroke="currentColor"/>
+    <text x="320" y="204">ART Accelerator™</text>
+    <rect x="240" y="228" width="160" height="84" rx="4" fill="var(--card)" stroke="currentColor"/>
+    <text x="320" y="252" font-size="12">Up to</text>
+    <text x="320" y="270" font-size="12">256-Kbyte Flash</text>
+    <text x="320" y="288" font-size="12">with ECC</text>
+    <text x="320" y="304" font-size="12">Single Bank</text>
+    <rect x="240" y="326" width="160" height="50" rx="4" fill="var(--card)" stroke="currentColor"/>
+    <text x="320" y="347" font-size="12">64-Kbyte</text>
+    <text x="320" y="364" font-size="12">RAM</text>
+    <rect x="440" y="10" width="190" height="215" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <rect x="440" y="240" width="190" height="150" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="535" y="30" font-weight="700">Timers</text>
+    <rect x="452" y="40" width="166" height="170" rx="4" fill="var(--card)" stroke="var(--pB)"/>
+    <text x="535" y="62" font-size="12">8 timers including:</text>
+    <text x="535" y="84" font-size="12">1x 16-bit advanced</text>
+    <text x="535" y="100" font-size="12">motor control timers</text>
+    <text x="535" y="124" font-size="12">2x ULP timers</text>
+    <text x="535" y="148" font-size="12">4x 16-bit-timers</text>
+    <text x="535" y="172" font-size="12">1 x 32-bit timers</text>
+    <text x="535" y="260" font-weight="700">Analog</text>
+    <rect x="452" y="270" width="166" height="108" rx="4" fill="var(--card)" stroke="var(--pB)"/>
+    <text x="535" y="294" font-size="12">1x 16-bit ADC, 2x DAC,</text>
+    <text x="535" y="314" font-size="12">2x comparators,</text>
+    <text x="535" y="334" font-size="12">1x op amp</text>
+    <text x="535" y="358" font-size="12">1 x temperature sensor</text>
+  </g>
+</svg>
+<figcaption>ตรงกลางคือแกนกับหน่วยความจำ ฝั่งซ้ายคือการเชื่อมต่อและ I/O ฝั่งขวาคือ timer กับวงจรแอนะล็อก (ตามภาพสไลด์ ADC เขียนว่า 16-bit ดูกล่องเตือนด้านล่าง)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>CPU</strong>: ARM Cortex-M4 ที่ <u>80 MHz</u> มี FPU, MPU, ETM</li>
+  <li><strong>หน่วยความจำ</strong>: DMA, ART Accelerator, Flash สูงสุด <u>256 Kbyte</u> พร้อม ECC แบบ Single Bank, RAM <u>64 Kbyte</u></li>
+  <li><strong>Connectivity</strong>: USB Device (Crystal less), 2x SPI, 2x I²C, 1x CAN, 1x Quad SPI, 2x USART + 1x ULP UART, 1x SWP</li>
+  <li><strong>Digital</strong>: TRNG, 1x SAI</li>
+  <li><strong>I/Os</strong>: สูงสุด 26 I/Os และ Touch-sensing controller</li>
+  <li><strong>Timers</strong>: 8 ตัว คือ 1x 16-bit advanced motor control, 2x ULP, 4x 16-bit, 1x 32-bit (1 + 2 + 4 + 1 = 8)</li>
+  <li><strong>Analog</strong>: ADC 16-bit 1 ตัว, DAC 2 ตัว, comparator 2 ตัว, op amp 1 ตัว, temperature sensor 1 ตัว</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ADC ของ L432: รูปเขียน 16-bit แต่ตารางหน้า 36 เขียน 12-bit</p>
+  <ul>
+    <li>รูปหน้า 11 เขียน "1x 16-bit ADC" แต่ตารางหน้า 36 (อ้าง datasheet L432KC) ระบุ <strong>12-bit, 5.33 Msps</strong> สไลด์ไม่ได้อธิบาย ผมคงตามแต่ละหน้า ถ้าถามตามตารางให้ตอบ 12-bit</li>
+    <li>(นอกสไลด์) ADC ของ L432KC เป็น 12 บิต และให้ผลถึง 16 บิตได้เมื่อใช้ hardware oversampling ซึ่งน่าจะเป็นที่มาของ "16-bit" ในรูป ส่วน "10 ช่อง" ในบทที่ 1 คือจำนวนช่องอินพุต ไม่ขัดกับค่าใด</li>
+  </ul>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในรูป (นอกสไลด์)</p>
+  <ul>
+    <li><strong>ULP</strong> = ultra-low-power ส่วน <strong>TRNG</strong> = ตัวสร้างเลขสุ่มจริงด้วยฮาร์ดแวร์ และ <strong>SAI</strong> = อินเทอร์เฟซเสียงแบบอนุกรม</li>
+    <li><strong>Quad SPI</strong> = SPI ที่ใช้ข้อมูลสี่เส้นพร้อมกัน มักใช้ต่อ flash ภายนอก ส่วน <strong>SWP</strong> = single wire protocol</li>
+    <li><strong>ECC</strong> = การตรวจและแก้บิตผิดของ flash ส่วน <strong>Single Bank</strong> = flash ก้อนเดียว</li>
+    <li><strong>ART Accelerator</strong> = ตัวเร่งการอ่าน flash เพื่อให้ core ที่ 80 MHz ไม่ต้องรอนาน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: STM32L432",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามรูปหน้า 11 L432 มี timer รวม 8 ตัว ข้อใดแจกแจงชนิดได้ถูกต้อง?",
+      "options": [
+        {
+          "t": "2 advanced motor control, 1 ULP, 4 ตัว 16-bit, 1 ตัว 32-bit",
+          "why": "ผิด — advanced motor control มี 1 ตัวและ ULP มี 2 ตัว"
+        },
+        {
+          "t": "1 advanced motor control, 2 ULP, 2 ตัว 16-bit, 3 ตัว 32-bit",
+          "why": "ผิด — ตัว 16-bit มี 4 และตัว 32-bit มี 1"
+        },
+        {
+          "t": "1 advanced motor control, 4 ULP, 2 ตัว 16-bit, 1 ตัว 32-bit",
+          "why": "ผิด — ULP มี 2 ส่วนตัว 16-bit มี 4"
+        },
+        {
+          "t": "1 advanced motor control, 2 ULP, 4 ตัว 16-bit, 1 ตัว 32-bit",
+          "why": "ถูกต้อง — 1 + 2 + 4 + 1 = 8 ตามรูป"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามรูป Flash ของ L432 มีขนาดสูงสุด 2 MB พร้อม ECC แบบ Single Bank",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — รูปเขียน Up to 256-Kbyte Flash ส่วน 2 MB เป็นของ F429"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Flash ของ L432 สูงสุด 256 Kbyte (with ECC, Single Bank) ส่วน 2 MB คือ Flash ของ STM32F429"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 3</p>
+  <ul>
+    <li>Cortex-M4: core + FPU, NVIC, ETM, MPU, debug/trace รวมกันที่ <strong>bus matrix</strong> ออกสู่ Code interface กับ SRAM/peripheral interface</li>
+    <li>STM32F429: Cortex-M4 180 MHz, flash 2 MB, SRAM 112+16+64 KB, CCM 64 KB, AHB 180 MHz, APB2 90 MHz, APB1 45 MHz</li>
+    <li>STM32L432: Cortex-M4 80 MHz, flash 256 KB (ECC), RAM 64 KB, timer 8 ตัว, I/O สูงสุด 26 ขา; ADC ในรูปกับตารางหน้า 36 ขัดกัน</li>
+  </ul>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> Peripherals ของ STM32</h2>
+
+<h3 id="s4-1">4.1 ภาพรวมและ System Peripherals</h3>
+
+
+<p>สไลด์หน้า 12 แบ่ง peripheral เป็น 4 หมวด:</p>
+
+<div class="tablewrap">
+<table>
+  <caption>ทั้ง 4 หมวดและสมาชิก (จากสไลด์หน้า 12–16)</caption>
+  <thead><tr><th>หมวด</th><th>สมาชิกที่สไลด์ยกมา</th></tr></thead>
+  <tbody>
+    <tr><td><strong>System</strong> peripherals</td><td>GPIO, EXTI, POWER, LPBAM, DMA</td></tr>
+    <tr><td><strong>Communication</strong> peripherals</td><td>UART, SPI, I2C, I3C</td></tr>
+    <tr><td><strong>Timing</strong> peripherals</td><td>RTC, WDG, HRTIM</td></tr>
+    <tr><td><strong>Analog</strong> peripherals</td><td>DAC, ADC</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>หมวด System (หน้า 13) มี 5 ตัว:</p>
+
+<ul>
+  <li><strong>GPIO (General Purpose Input Output)</strong> — ใช้เป็นอินพุต/เอาต์พุตพื้นฐาน ตั้งค่าได้หลายโหมด: input, output, analog และ alternate function</li>
+  <li><strong>EXTI (External Interrupt/Event Controller)</strong> — จัดการ interrupt และ event ภายนอก ทำให้ไมโครคอนโทรลเลอร์ตอบสนองต่อการเปลี่ยนแปลงบนขา GPIO</li>
+  <li><strong>POWER</strong> — จัดการแหล่งจ่ายไฟให้ MCU และ peripheral รวมถึงโหมดประหยัดไฟ (สไลด์อ้างถึง Lecture 10)</li>
+  <li><strong>LPBAM (Low-Power Background Autonomous Mode)</strong> — ให้ MCU ทำงานเบื้องหลังได้ขณะอยู่ในโหมดประหยัดไฟ</li>
+  <li><strong>DMA (Direct Memory Access)</strong> — ย้ายข้อมูลระหว่างหน่วยความจำกับ peripheral <u>โดยไม่ต้องใช้ CPU</u></li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: System Peripherals",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ต้องการให้ข้อมูลจาก peripheral ถูกย้ายเข้าหน่วยความจำโดยที่ CPU ไม่ต้องลงมือย้ายเอง ควรใช้ peripheral ใดตามสไลด์?",
+      "options": [
+        {
+          "t": "DMA ที่ย้ายข้อมูลระหว่าง memory กับ peripheral",
+          "why": "ถูกต้อง — Direct Memory Access โอนข้อมูลโดยไม่ต้องใช้ CPU"
+        },
+        {
+          "t": "EXTI ที่คอยรับ interrupt จากขา GPIO",
+          "why": "ผิด — EXTI จัดการ interrupt/event ภายนอก ไม่ได้ย้ายข้อมูล"
+        },
+        {
+          "t": "POWER ที่ดูแลแหล่งจ่ายไฟและโหมดประหยัดไฟ",
+          "why": "ผิด — POWER ดูแลเรื่องไฟเลี้ยง ไม่ได้ย้ายข้อมูล"
+        },
+        {
+          "t": "GPIO ที่ตั้งเป็นโหมด alternate function",
+          "why": "ผิด — alternate function เป็นโหมดของขา ไม่ใช่ตัวย้ายข้อมูลระหว่าง memory"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดจัดอยู่ในหมวด System peripherals ตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "GPIO",
+          "why": "ถูก — อยู่ในหมวด System ตามหน้า 13"
+        },
+        {
+          "t": "UART",
+          "why": "ผิด — UART อยู่ในหมวด Communication"
+        },
+        {
+          "t": "LPBAM",
+          "why": "ถูก — เป็นโหมดให้ MCU ทำงานเบื้องหลังขณะประหยัดไฟ อยู่ในหมวด System"
+        },
+        {
+          "t": "ADC",
+          "why": "ผิด — ADC อยู่ในหมวด Analog"
+        }
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 Communication Peripherals</h3>
+
+<p>หน้า 14 มี 4 ตัว เรียงเป็นขั้นบันไดตามรูปสไลด์:</p>
+
+<ul>
+  <li><strong>UART (Universal Asynchronous Receiver-Transmitter)</strong> — ใช้สื่อสารอนุกรมแบบ <u>asynchronous</u> ให้ MCU คุยกับอุปกรณ์อื่นด้วยโปรโตคอลอนุกรม</li>
+  <li><strong>SPI (Serial Peripheral Interface)</strong> — ใช้สื่อสารอนุกรมแบบ <u>synchronous</u> สื่อสารความเร็วสูงระหว่าง MCU กับอุปกรณ์อื่นได้</li>
+  <li><strong>I²C (Inter-Integrated Circuit)</strong> — ให้อุปกรณ์หลายตัวสื่อสารผ่านบัส <u>สองสาย (two-wire)</u></li>
+  <li><strong>I³C (Improved I²C)</strong> — มาตรฐานใหม่สำหรับการสื่อสารกับเซนเซอร์ <u>มาแทนที่ I²C</u> (superseding) ให้อินเทอร์เฟซความเร็วสูงและพลังงานต่ำสำหรับเซนเซอร์</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> synchronous กับ asynchronous (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Synchronous</strong> = มีสายสัญญาณนาฬิกา (clock) ร่วมกัน ฝั่งรับรู้จังหวะจากสายนั้น ส่วน <strong>asynchronous</strong> = ไม่มีสาย clock ร่วม สองฝั่งต้องตกลงความเร็ว (baud rate) ไว้ก่อน</li>
+    <li>I²C ตามที่สไลด์ว่า "ใช้สองสาย" คือสายข้อมูลกับสาย clock และอุปกรณ์หลายตัวใช้บัสเดียวกัน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Communication peripherals",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมกำลังเลือกอินเทอร์เฟซสำหรับเซนเซอร์รุ่นใหม่ที่ต้องการความเร็วสูงและพลังงานต่ำ สไลด์บอกว่ามาตรฐานใดมาแทนที่ I²C?",
+      "options": [
+        {
+          "t": "SPI ที่เป็น synchronous serial",
+          "why": "ผิด — SPI เป็นอินเทอร์เฟซคนละแบบ ไม่ได้เป็นตัวที่ถูกระบุว่ามาแทน I²C"
+        },
+        {
+          "t": "I³C ที่เป็น improved I²C",
+          "why": "ถูกต้อง — สไลด์ระบุว่า I3C เป็นมาตรฐานใหม่สำหรับเซนเซอร์ superseding I2C"
+        },
+        {
+          "t": "UART ที่เป็น asynchronous serial",
+          "why": "ผิด — UART เป็นแบบ asynchronous และไม่ได้ถูกระบุว่ามาแทน I²C"
+        },
+        {
+          "t": "DMA ที่ย้ายข้อมูลโดยไม่ใช้ CPU",
+          "why": "ผิด — DMA เป็น system peripheral ไม่ใช่มาตรฐานการสื่อสาร"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ SPI ใช้สื่อสารแบบ asynchronous และ UART ใช้สื่อสารแบบ synchronous",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สลับกัน หน้า 14 ระบุ UART เป็น asynchronous และ SPI เป็น synchronous"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — UART เป็นแบบ asynchronous ส่วน SPI เป็นแบบ synchronous"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 Timing และ Analog Peripherals</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> watchdog คล้ายสุนัขเฝ้าบ้านที่ต้องมีคนมาลูบหัวเป็นระยะ ถ้าเงียบไปนานเกินกำหนดมันจะเห่า (รีเซ็ต) เพื่อบอกว่ามีอะไรผิดปกติ</p>
+
+<p>หมวด Timing (หน้า 15):</p>
+
+<ul>
+  <li><strong>RTC (Real Time Clock)</strong> — ทำหน้าที่นาฬิกาเวลาจริง ให้ข้อมูลอ้างอิงเวลาและวันที่</li>
+  <li><strong>WDG (Watch Dog)</strong> — ตัวจับเวลาที่ใช้ตรวจจับคำสั่งที่ timeout หรือค้าง <u>รีเซ็ต MCU</u> ถ้าไม่ตอบสนองภายในเวลาที่กำหนด</li>
+  <li><strong>HRTIM (High-Resolution Timer)</strong> — ตัวจับเวลาความละเอียดสูง ควบคุมเวลาอย่างแม่นยำสำหรับงานอย่าง motor control และ power conversion</li>
+</ul>
+
+<p>หมวด Analog (หน้า 16):</p>
+
+<ul>
+  <li><strong>DAC (Digital to Analogue Converter)</strong> — แปลงสัญญาณดิจิทัลเป็นแอนะล็อก ทำให้ MCU สร้างสัญญาณแอนะล็อกอย่างรูปคลื่น (waveform) ได้</li>
+  <li><strong>ADC (Analogue to Digital Converter)</strong> — แปลงสัญญาณแอนะล็อกเป็นดิจิทัล ทำให้ MCU อ่านสัญญาณแอนะล็อก เช่น เอาต์พุตของเซนเซอร์ได้</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Timing และ Analog",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เฟิร์มแวร์ค้างอยู่ในลูปไม่ตอบสนอง และต้องการให้ MCU รีเซ็ตตัวเองเมื่อเงียบเกินเวลาที่ตั้ง ควรใช้ peripheral ใด?",
+      "options": [
+        {
+          "t": "RTC (Real Time Clock)",
+          "why": "ผิด — RTC ให้ข้อมูลเวลาและวันที่ ไม่ได้รีเซ็ตเมื่อโปรแกรมค้าง"
+        },
+        {
+          "t": "HRTIM (High-Resolution Timer)",
+          "why": "ผิด — HRTIM ใช้จับเวลาละเอียดสำหรับงานอย่าง motor control"
+        },
+        {
+          "t": "WDG (Watch Dog)",
+          "why": "ถูกต้อง — WDG ตรวจจับ timeout/ค้างและรีเซ็ต MCU ถ้าไม่ตอบสนองภายในเวลาที่กำหนด"
+        },
+        {
+          "t": "DAC (Digital to Analogue Converter)",
+          "why": "ผิด — DAC แปลงสัญญาณดิจิทัลเป็นแอนะล็อก ไม่เกี่ยวกับการตรวจโปรแกรมค้าง"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ DAC ใช้อ่านเอาต์พุตของเซนเซอร์เข้ามาเป็นข้อมูลดิจิทัล",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — งานนี้เป็นของ ADC ส่วน DAC แปลงดิจิทัลเป็นแอนะล็อกเพื่อสร้างสัญญาณ เช่น waveform"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — การอ่านเซนเซอร์คือหน้าที่ของ ADC ไม่ใช่ DAC"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 4</p>
+  <ul>
+    <li>Peripheral 4 หมวด: <strong>System, Communication, Timing, Analog</strong></li>
+    <li>System: GPIO, EXTI, POWER, LPBAM, DMA — Communication: UART (async), SPI (sync), I²C (สองสาย), I³C (มาแทน I²C)</li>
+    <li>Timing: RTC, WDG (รีเซ็ตเมื่อไม่ตอบสนอง), HRTIM — Analog: DAC (ดิจิทัลเป็นแอนะล็อก), ADC (แอนะล็อกเป็นดิจิทัล)</li>
+  </ul>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> ความปลอดภัยของ STM32 (Security)</h2>
+
+<h3 id="s5-1">5.1 ภาพรวมความปลอดภัยและ Unique ID</h3>
+
+<p>หน้า 17 บอกว่า security ใน microcontroller ครอบคลุมหลายด้าน:</p>
+
+<ul>
+  <li>ป้องกันทรัพย์สินทางปัญญาของเฟิร์มแวร์ (firmware intellectual property)</li>
+  <li>ป้องกันข้อมูลส่วนตัวที่อยู่ในอุปกรณ์ (private data)</li>
+  <li>รับประกันว่าบริการจะถูกประมวลผลต่อไปได้ (guarantee of a service execution)</li>
+  <li>บริบทของ <strong>IoT</strong> ทำให้ security สำคัญยิ่งขึ้น</li>
+  <li>ฟีเจอร์ที่พบบ่อย 3 อย่าง: <strong>Unique ID</strong>, <strong>Readout protection</strong>, <strong>Memory protection unit (MPU)</strong></li>
+</ul>
+
+<p>ฟีเจอร์แรกคือ <strong>Unique ID</strong> (หน้า 18):</p>
+
+<ul>
+  <li>เป็นตัวระบุที่<u>ไม่ซ้ำกัน</u>สำหรับ STM32 แต่ละตัว</li>
+  <li>ตอนผลิตจะเข้ารหัส ID ขนาด <strong>96 บิต</strong> ลงในชิป</li>
+  <li>ID นี้ประกอบด้วย <strong>3 ส่วน</strong>:
+    <ul>
+      <li>พิกัด X และ Y บนเวเฟอร์ (wafer) ในรูปแบบ <strong>BCD</strong></li>
+      <li>หมายเลขล็อต (Lot number)</li>
+      <li>หมายเลขเวเฟอร์ (Wafer number)</li>
+    </ul>
+  </li>
+  <li>ใช้ในการ<strong>ยืนยันตัวตนอุปกรณ์ (device authentication)</strong> ได้</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Wafer</strong> = แผ่นซิลิคอนวงกลมที่ผลิตชิปหลายตัวพร้อมกันแล้วตัดแยก ส่วน <strong>lot</strong> = กลุ่มเวเฟอร์ที่ผลิตด้วยกัน การระบุ lot + wafer + พิกัด X/Y จึงชี้ได้ว่าชิปตัวนั้นมาจากตำแหน่งไหน</li>
+    <li><strong>BCD</strong> (binary-coded decimal) = เก็บเลขฐานสิบทีละหลัก หลักละ 4 บิต</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ภาพรวม Security และ Unique ID",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผู้ผลิตอยากแยกแยะชิป STM32 ทีละตัวเพื่อยืนยันตัวตนอุปกรณ์ ควรใช้ฟีเจอร์ใดตามสไลด์?",
+      "options": [
+        {
+          "t": "MPU ที่กำหนดสิทธิ์ของแต่ละ region ในหน่วยความจำ",
+          "why": "ผิด — MPU ใช้ป้องกันหน่วยความจำ ไม่ได้ให้หมายเลขประจำชิป"
+        },
+        {
+          "t": "Readout protection ที่กั้นการอ่านหน่วยความจำจากภายนอก",
+          "why": "ผิด — RDP ป้องกันการอ่านเฟิร์มแวร์ ไม่ใช่ตัวระบุชิป"
+        },
+        {
+          "t": "DMA ที่ย้ายข้อมูลโดยไม่ผ่าน CPU",
+          "why": "ผิด — DMA เป็น peripheral ย้ายข้อมูล ไม่เกี่ยวกับตัวระบุชิป"
+        },
+        {
+          "t": "Unique ID ขนาด 96 บิตที่ฝังไว้ตอนผลิต",
+          "why": "ถูกต้อง — สไลด์ระบุว่า Unique ID ใช้ยืนยันตัวตนอุปกรณ์ได้"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Unique ID ของ STM32 มีขนาด 64 บิต และแบ่งเป็น 2 ส่วน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ขนาดเป็น 96 บิต และมี 3 ส่วน (พิกัด X/Y แบบ BCD, lot number, wafer number)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุ 96 บิต และมี 3 ส่วน ไม่ใช่ 64 บิต 2 ส่วน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 Readout Protection (RDP)</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> RDP เหมือนกุญแจตู้เซฟเฟิร์มแวร์ ระดับ 1 คือล็อกธรรมดาที่ไขกลับได้ ระดับ 2 คือเชื่อมตู้ปิดตาย</p>
+
+<p>STM32 มี <strong>3 ระดับ</strong>ของการป้องกันการอ่าน (RDP) ตามหน้า 19:</p>
+
+<ul>
+  <li><strong>Level 0 (ไม่ป้องกัน)</strong> — อ่าน/เขียน flash และ backup SRAM ได้ทุกอย่างในทุก boot configuration</li>
+  <li><strong>Level 1</strong> (ป้องกัน Flash memory, backup SRAM และ backup registers) — เข้าถึงหน่วยความจำที่ป้องกันได้เฉพาะตอน <u>boot จาก User Flash memory</u></li>
+  <li><strong>Level 2</strong> (เหมือน Level 1 แต่ล็อกถาวรโดยล็อก <strong>option bytes</strong>) — ตั้งแล้ว<u>ย้อนกลับไม่ได้</u> MCU จะถูกป้องกันถาวร</li>
+</ul>
+
+<p>รูปในสไลด์เป็นแผนภาพสถานะ (จากเอกสารของ ST) ผมวาดใหม่:</p>
+
+<figure>
+<svg viewBox="0 0 640 460" role="img" aria-labelledby="fig52t">
+  <title id="fig52t">แผนภาพสถานะ RDP: Level 0 (RDP=AAh), Level 1 (default), Level 2 (RDP=CCh) พร้อมเส้นทางเปลี่ยนระดับและสีของเส้นบอกชนิดการเขียน option</title>
+  <defs>
+    <marker id="ar3-4b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--pB)"/></marker>
+    <marker id="ar3-4p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--pD)"/></marker>
+    <marker id="ar3-4g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--ok)"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <rect x="235" y="70" width="170" height="76" rx="30" fill="var(--card)" stroke="currentColor"/>
+    <text x="320" y="92" text-anchor="middle" font-weight="700">Level 1</text>
+    <text x="320" y="108" text-anchor="middle" font-size="11">RDP ≠ AAh</text>
+    <text x="320" y="123" text-anchor="middle" font-size="11">RDP ≠ CCh</text>
+    <text x="320" y="138" text-anchor="middle" font-size="11">default</text>
+    <rect x="40" y="230" width="150" height="56" rx="26" fill="var(--card)" stroke="currentColor"/>
+    <text x="115" y="253" text-anchor="middle" font-weight="700">Level 2</text>
+    <text x="115" y="270" text-anchor="middle" font-size="11">RDP = CCh</text>
+    <rect x="450" y="230" width="150" height="56" rx="26" fill="var(--card)" stroke="currentColor"/>
+    <text x="525" y="253" text-anchor="middle" font-weight="700">Level 0</text>
+    <text x="525" y="270" text-anchor="middle" font-size="11">RDP = AAh</text>
+    <g fill="none" stroke-width="2">
+      <path d="M235 107 H115 V230" stroke="var(--pB)" marker-end="url(#ar3-4b)"/>
+      <path d="M450 258 H190" stroke="var(--pB)" marker-end="url(#ar3-4b)"/>
+      <path d="M490 230 V125 H405" stroke="var(--pB)" marker-end="url(#ar3-4b)"/>
+      <path d="M405 92 H545 V230" stroke="var(--pD)" marker-end="url(#ar3-4p)"/>
+      <path d="M298 70 C285 28 355 28 342 70" stroke="var(--ok)" marker-end="url(#ar3-4g)"/>
+      <path d="M508 286 C495 332 565 332 552 286" stroke="var(--ok)" marker-end="url(#ar3-4g)"/>
+    </g>
+    <g font-size="11">
+      <text x="320" y="14" text-anchor="middle" fill="var(--ok)">RDP ≠ AAh &amp; ≠ CCh</text>
+      <text x="320" y="28" text-anchor="middle" fill="var(--ok)">Others options modified</text>
+      <text x="123" y="150" fill="var(--pB)">Write options</text>
+      <text x="123" y="164" fill="var(--pB)">including</text>
+      <text x="123" y="178" fill="var(--pB)">RDP = CCh</text>
+      <text x="480" y="168" text-anchor="end" fill="var(--pB)">Write options including</text>
+      <text x="480" y="182" text-anchor="end" fill="var(--pB)">RDP ≠ CCh &amp; ≠ AAh</text>
+      <text x="320" y="248" text-anchor="middle" fill="var(--pB)">Write options including</text>
+      <text x="320" y="278" text-anchor="middle" fill="var(--pB)">RDP = CCh</text>
+      <text x="552" y="150" fill="var(--pD)">Write options</text>
+      <text x="552" y="164" fill="var(--pD)">including</text>
+      <text x="552" y="178" fill="var(--pD)">RDP = AAh</text>
+      <text x="525" y="350" text-anchor="middle" fill="var(--ok)">RDP = AAh</text>
+      <text x="525" y="364" text-anchor="middle" fill="var(--ok)">Others option(s) modified</text>
+    </g>
+    <g font-size="11">
+      <line x1="14" y1="398" x2="44" y2="398" stroke="var(--pB)" stroke-width="2.5"/>
+      <text x="52" y="402"><tspan font-weight="700">Options write (RDP level increase)</tspan> includes: options erase, new options program</text>
+      <line x1="14" y1="420" x2="44" y2="420" stroke="var(--pD)" stroke-width="2.5"/>
+      <text x="52" y="424"><tspan font-weight="700">Options write (RDP level decrease)</tspan> includes: mass erase, options erase, new options program</text>
+      <line x1="14" y1="442" x2="44" y2="442" stroke="var(--ok)" stroke-width="2.5"/>
+      <text x="52" y="446"><tspan font-weight="700">Options write (RDP level identical)</tspan> includes: options erase, new options program</text>
+    </g>
+  </g>
+</svg>
+<figcaption>เส้นน้ำเงินคือการเพิ่มระดับ เส้นม่วงคือการลดระดับ (Level 1 ไป Level 0) เส้นเขียวคือการเขียน option โดยระดับไม่เปลี่ยน สังเกตว่า Level 2 ไม่มีลูกศรออกเลย</figcaption>
+</figure>
+
+<p>สิ่งที่ควรสังเกตจากรูป:</p>
+
+<ul>
+  <li><strong>Level 1</strong> เป็นค่า default (RDP ไม่เท่ากับ AAh และไม่เท่ากับ CCh)</li>
+  <li>เขียน option ที่มี RDP = CCh จาก Level 1 หรือ Level 0 จะเข้าสู่ <strong>Level 2</strong></li>
+  <li>จาก Level 2 <u>ไม่มีเส้นทางออก</u> — ตรงกับที่สไลด์บอกว่าย้อนกลับไม่ได้</li>
+  <li>การลดระดับ (Level 1 → Level 0 ด้วย RDP = AAh) ต้องมี <strong>mass erase</strong> เพิ่มจากการเพิ่มระดับ</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>AAh / CCh</strong> — ตัวอักษร h ท้ายเลขคือฐานสิบหก (0xAA, 0xCC) ซึ่งเป็นค่าที่เขียนลงรีจิสเตอร์ RDP</li>
+    <li><strong>Option bytes</strong> — ไบต์ในพื้นที่พิเศษของชิปที่เก็บค่าตั้งต้น เช่น ระดับ RDP การล็อก option bytes จึงแปลว่าแก้ระดับป้องกันไม่ได้อีก</li>
+    <li><strong>Mass erase</strong> — ลบ flash ทั้งก้อน ดังนั้นลดระดับแล้วจะไม่เหลือเฟิร์มแวร์เดิมให้อ่าน (เป็นการตีความของผมจากกล่อง legend)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Readout Protection",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ ที่ RDP Level 1 จะเข้าถึงหน่วยความจำที่ป้องกันไว้ได้ในกรณีใด?",
+      "options": [
+        {
+          "t": "เมื่อ boot จาก User Flash memory เท่านั้น",
+          "why": "ถูกต้อง — Level 1 อนุญาตการเข้าถึงเมื่อ booting from User Flash memory"
+        },
+        {
+          "t": "เมื่อ boot ด้วยวิธีใดก็ได้ เหมือน Level 0",
+          "why": "ผิด — นั่นคือ Level 0 ซึ่งอ่านเขียนได้ในทุก boot configuration"
+        },
+        {
+          "t": "ถูกปิดกั้นแม้ boot จาก User Flash จนกว่าจะลดเป็น Level 0",
+          "why": "ผิด — Level 1 ยังเข้าถึงได้เมื่อ boot จาก User Flash และ Level 2 ก็ same as level 1 ต่างแค่ล็อกถาวร"
+        },
+        {
+          "t": "เมื่อล็อก option bytes ไว้อย่างถาวรแล้ว",
+          "why": "ผิด — การล็อก option bytes ถาวรเป็นสิ่งที่ทำให้ Level 2 ต่างจาก Level 1"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "เมื่อตั้ง RDP Level 2 แล้ว สามารถกลับไปใช้ Level 0 ได้ด้วยการลบ flash ทั้งก้อน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่า Level 2 ย้อนกลับไม่ได้ และในแผนภาพไม่มีลูกศรออกจาก Level 2"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Level 2 ล็อก option bytes ถาวร MCU จะถูกป้องกันถาวร"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 Memory Protection Unit (MPU)</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> MPU เหมือนยามอาคารที่ถือรายชื่อว่าใครเข้าห้องไหนได้ ห้องไหนดูได้อย่างเดียว ห้องไหนห้ามเข้า</p>
+
+<ul>
+  <li>MPU เป็นฟีเจอร์ที่ให้<strong>การป้องกันหน่วยความจำ</strong></li>
+  <li>ให้ <strong>region</strong> ของหน่วยความจำต่างกันมี<u>สิทธิ์เข้าถึงต่างกัน</u> ได้แก่ <strong>No access</strong>, <strong>Read only</strong>, <strong>Read/Write enabled</strong></li>
+  <li>ช่วยให้ระบบฝังตัว<strong>แข็งแรง (robust) และปลอดภัย</strong>ขึ้น</li>
+  <li>ห้ามแอปพลิเคชันของผู้ใช้ไป<u>ทำให้ข้อมูลของงานสำคัญเสียหาย</u> เช่น kernel ของระบบปฏิบัติการ</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 600 340" role="img" aria-labelledby="fig53t">
+  <title id="fig53t">พื้นที่หน่วยความจำ 4 Gbytes แบ่งเป็น Region 0 ถึง Region 5 โดย Region 4 และ Region 5 วาดซ้อนอยู่ในบล็อกอื่น</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <text x="60" y="20" text-anchor="start" font-weight="700">4 Gbytes</text>
+    <text x="48" y="328" text-anchor="end" font-weight="700">0</text>
+    <rect x="60" y="28" width="170" height="296" fill="none" stroke="currentColor" stroke-width="2"/>
+    <rect x="75" y="42" width="140" height="44" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <rect x="75" y="104" width="140" height="42" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="145" y="60" fill="var(--accent)" font-weight="700">Region 0</text>
+    <rect x="90" y="68" width="110" height="46" rx="3" fill="var(--warn)" fill-opacity=".4" stroke="var(--warn)"/>
+    <text x="145" y="96">Region 4</text>
+    <text x="145" y="134" fill="var(--accent)" font-weight="700">Region 1</text>
+    <rect x="75" y="170" width="140" height="42" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="145" y="196" fill="var(--accent)" font-weight="700">Region 2</text>
+    <rect x="75" y="232" width="140" height="82" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="145" y="250" fill="var(--accent)" font-weight="700">Region 3</text>
+    <rect x="90" y="262" width="110" height="40" rx="3" fill="var(--warn)" fill-opacity=".4" stroke="var(--warn)"/>
+    <text x="145" y="287">Region 5</text>
+    <text x="300" y="80" text-anchor="start" font-weight="700">สิทธิ์ที่กำหนดต่อ region ได้</text>
+    <circle cx="308" cy="108" r="4"/>
+    <text x="322" y="113" text-anchor="start">No access</text>
+    <circle cx="308" cy="136" r="4"/>
+    <text x="322" y="141" text-anchor="start">Read only</text>
+    <circle cx="308" cy="164" r="4"/>
+    <text x="322" y="169" text-anchor="start">Read/Write enabled</text>
+  </g>
+</svg>
+<figcaption>แถบสีเหลืองคือ Region 4 และ Region 5 ที่สไลด์วาดซ้อนอยู่ในบล็อกของ Region อื่น (ตามภาพสไลด์) ด้านขวาคือสามระดับสิทธิ์ที่ MPU กำหนดได้</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านรูปนี้ (นอกสไลด์)</p>
+  <ul>
+    <li>"4 Gbytes" คือขนาดพื้นที่แอดเดรสทั้งหมดของแกน 32 บิต (2³² ไบต์) และ region ต่าง ๆ คือช่วงที่ตัดมาจากพื้นที่นั้น</li>
+    <li>รูปมี Region 0–5 รวม 6 region ซึ่งอยู่ในขีด 8 regions ของ Cortex-M4 ตามตารางหัวข้อ 1.3</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: MPU",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แอปของผู้ใช้เขียนทับหน่วยความจำที่ kernel ของ RTOS ใช้ ทำให้ระบบล่ม ฟีเจอร์ใดช่วยป้องกันได้ตามสไลด์?",
+      "options": [
+        {
+          "t": "Unique ID ที่ระบุตัวชิปตอนผลิต",
+          "why": "ผิด — Unique ID ใช้ยืนยันตัวตนอุปกรณ์ ไม่ได้กันการเขียนทับหน่วยความจำ"
+        },
+        {
+          "t": "MPU ที่กำหนดสิทธิ์ต่อ region",
+          "why": "ถูกต้อง — MPU กันไม่ให้แอปผู้ใช้ทำลายข้อมูลของงานสำคัญอย่าง kernel"
+        },
+        {
+          "t": "DAC ที่แปลงดิจิทัลเป็นแอนะล็อก",
+          "why": "ผิด — DAC เป็น peripheral แอนะล็อก ไม่เกี่ยวกับการป้องกันหน่วยความจำ"
+        },
+        {
+          "t": "HRTIM ที่จับเวลาความละเอียดสูง",
+          "why": "ผิด — HRTIM ใช้จับเวลาสำหรับ motor control ไม่เกี่ยวกับสิทธิ์หน่วยความจำ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "MPU กำหนดสิทธิ์ต่อ region ได้สามแบบ คือ No access, Read only และ Read/Write enabled",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — หน้า 20 ระบุสามระดับนี้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุสามระดับตามนี้"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 5</p>
+  <ul>
+    <li>Security ครอบคลุม: ปกป้อง firmware IP, ข้อมูลส่วนตัว, การรันบริการ — ฟีเจอร์: <strong>Unique ID, RDP, MPU</strong></li>
+    <li>Unique ID = 96 บิต (พิกัด X/Y แบบ BCD + lot + wafer) ใช้ยืนยันตัวตนอุปกรณ์</li>
+    <li>RDP: Level 0 ไม่ป้องกัน, Level 1 เข้าถึงได้เฉพาะ boot จาก User Flash, Level 2 ล็อกถาวรย้อนกลับไม่ได้</li>
+    <li>MPU: region ละสิทธิ์ (No access / Read only / Read/Write) กันแอปผู้ใช้ทำลายข้อมูลของงานสำคัญ</li>
+  </ul>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> ระบบนิเวศการพัฒนา: บอร์ดและ STM32Cube</h2>
+
+<h3 id="s6-1">6.1 บอร์ดพัฒนา (Development Boards)</h3>
+
+<ul>
+  <li>Development board มีส่วนประกอบหลายอย่าง เช่น <strong>ไมโครคอนโทรลเลอร์ เซนเซอร์ อินเทอร์เฟซ</strong> และอุปกรณ์อิเล็กทรอนิกส์อื่น</li>
+  <li>ให้สภาพแวดล้อมที่ง่ายสำหรับ<strong>เขียนโปรแกรมและทดสอบ</strong> เพื่อทำ prototype และโปรเจกต์พัฒนา</li>
+  <li>ช่วยให้ลองไอเดียได้ง่าย เพราะมี<u>ไลบรารี สภาพแวดล้อมพัฒนา และชุมชนที่คอยช่วย</u></li>
+  <li>บอร์ดยอดนิยมจาก STMicroelectronics มี 3 แบบ:
+    <ul>
+      <li><strong>STM32 Nucleo boards</strong></li>
+      <li><strong>STM32 Discovery kits</strong></li>
+      <li><strong>STM32 Evaluation boards</strong></li>
+    </ul>
+  </li>
+</ul>
+
+<p>รูปในสไลด์เป็นภาพถ่ายบอร์ด Nucleo หลายขนาดเรียงกัน (ที่มาในสไลด์คือ NUCLEO-F070RB) ส่วนบอร์ดที่ใช้ในวิชานี้ สไลด์หน้า 36 เรียก STM32L432KC ว่า <strong>course board</strong></p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Development boards",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดไม่ใช่บอร์ดพัฒนา STM32 ตามที่สไลด์ยกมา?",
+      "options": [
+        {
+          "t": "STM32 Nucleo boards",
+          "why": "ผิดที่จะเลือก — Nucleo เป็นหนึ่งในบอร์ดยอดนิยมที่สไลด์ระบุ"
+        },
+        {
+          "t": "STM32 Discovery kits",
+          "why": "ผิดที่จะเลือก — Discovery kits เป็นบอร์ดที่สไลด์ระบุ"
+        },
+        {
+          "t": "STM32 Hardening boards",
+          "why": "ถูกต้อง — ไม่มีบอร์ดชื่อนี้ในสไลด์ สไลด์ระบุเพียง Nucleo, Discovery และ Evaluation"
+        },
+        {
+          "t": "STM32 Evaluation boards",
+          "why": "ผิดที่จะเลือก — Evaluation boards เป็นบอร์ดที่สไลด์ระบุ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ development board ช่วยให้ลองไอเดียได้ง่ายเพราะมีไลบรารี สภาพแวดล้อมพัฒนา และชุมชนที่คอยช่วย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — accessible libraries, development environments, and a supportive community"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความนี้ตรงกับสไลด์หน้า 21"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 STM32Cube และ STM32CubeIDE</h3>
+
+<p>หน้า 22 แนะนำ <strong>STM32Cube</strong>:</p>
+
+<ul>
+  <li>เป็นชุด<u>เครื่องมือซอฟต์แวร์ฟรี</u>และไลบรารีซอฟต์แวร์ฝังตัวสำหรับ STM32 microcontrollers</li>
+  <li>ใช้ร่วมกับ IDE ยอดนิยมอย่าง <strong>Keil</strong> และ <strong>IAR</strong> ได้</li>
+  <li>เครื่องมือสำคัญ 4 ตัว:
+    <ul>
+      <li><strong>STM32CubeMX</strong> — เครื่องมือตั้งค่า (configuration tool) สำหรับ STM32 ทุกรุ่น</li>
+      <li><strong>STM32CubeProgrammer</strong> — เครื่องมือรวมสำหรับโปรแกรม STM32 ใช้ได้หลาย OS</li>
+      <li><strong>STM32CubeMonitor</strong> — ช่วยปรับจูนและวินิจฉัยแอปขณะรัน โดยอ่านและแสดงตัวแปรแบบเรียลไทม์</li>
+      <li><strong>STM32CubeIDE</strong> — Integrated Development Environment (IDE)</li>
+    </ul>
+  </li>
+</ul>
+
+<p>หน้า 23 ขยายความ <strong>STM32CubeIDE</strong> (มีภาพหน้าจอ IDE ประกอบ):</p>
+
+<ul>
+  <li>เป็นแพลตฟอร์มพัฒนา <strong>C/C++ ขั้นสูง</strong></li>
+  <li>มีชุดเครื่องมือที่ช่วยนักพัฒนาในทุกขั้นตอน:
+    <ul>
+      <li><strong>นำเข้าโปรเจกต์จาก STM32CubeMX</strong> (ติดตั้งแยกตั้งแต่ CubeIDE 2.0)</li>
+      <li><strong>โปรแกรมไมโครคอนโทรลเลอร์</strong>ด้วยความสามารถจาก STM32CubeProgrammer</li>
+      <li><strong>debug แบบเรียลไทม์</strong>ด้วยความสามารถจาก STM32CubeMonitor</li>
+    </ul>
+  </li>
+  <li>รองรับการรวม <strong>STM32Cube Expansion Packages</strong> ซึ่งเพิ่มฮาร์ดแวร์และไลบรารีมาเสริมระบบ STM32</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: STM32Cube และ CubeIDE",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ต้องการเครื่องมือที่ใช้โปรแกรมเฟิร์มแวร์ลงชิป STM32 ได้หลายระบบปฏิบัติการ ควรเลือกตัวใดตามสไลด์?",
+      "options": [
+        {
+          "t": "STM32CubeMX",
+          "why": "ผิด — CubeMX เป็นเครื่องมือตั้งค่า (configuration) ไม่ใช่ตัวโปรแกรมชิป"
+        },
+        {
+          "t": "STM32CubeMonitor",
+          "why": "ผิด — CubeMonitor อ่านและแสดงตัวแปรขณะรัน"
+        },
+        {
+          "t": "STM32CubeIDE",
+          "why": "ผิด — CubeIDE เป็น IDE ที่เรียกใช้ความสามารถการโปรแกรมของ CubeProgrammer อีกทีหนึ่ง"
+        },
+        {
+          "t": "STM32CubeProgrammer",
+          "why": "ถูกต้อง — เป็น all-in-one multi-OS software tool for programming STM32"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ตามสไลด์หน้า 23 STM32CubeIDE มีความสามารถที่มาจากเครื่องมือใดบ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "นำเข้าโปรเจกต์จาก STM32CubeMX",
+          "why": "ถูก — ตัวเลือกนี้ตรงกับสไลด์ (ต้องติดตั้ง CubeMX แยกตั้งแต่ CubeIDE 2.0)"
+        },
+        {
+          "t": "โปรแกรมชิปด้วยความสามารถจาก STM32CubeProgrammer",
+          "why": "ถูก — ตรงกับสไลด์"
+        },
+        {
+          "t": "debug แบบเรียลไทม์ด้วยความสามารถจาก STM32CubeMonitor",
+          "why": "ถูก — ตรงกับสไลด์"
+        },
+        {
+          "t": "ตั้งค่า MCU ที่ใช้ HAL2 ด้วย STM32CubeMX2",
+          "why": "ผิด — CubeMX2 อยู่ในหน้า 24 เป็นเครื่องมือแยก ไม่ได้อยู่ในรายการของ CubeIDE หน้า 23"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 STM32Cube Tools in 2026</h3>
+
+<p>หน้า 24 อัปเดตสถานะเครื่องมือปี 2026:</p>
+
+<ul>
+  <li><strong>STM32CubeIDE 2.0</strong> (พ.ย. 2025) <u>ไม่ฝัง STM32CubeMX ไว้ในตัวแล้ว</u> ต้องติดตั้ง CubeMX แยกและนำเข้าโปรเจกต์</li>
+  <li>ดับเบิลคลิกไฟล์ <strong>.ioc</strong> ใน CubeIDE จะเปิด CubeMX แบบ standalone และ<u>ยกเลิกข้อกำหนดล็อกอิน myST</u> แล้ว</li>
+  <li>เวอร์ชัน ณ พ.ย. 2026: <strong>STM32CubeIDE 2.2.0</strong> และ <strong>STM32CubeMX 6.18.1</strong> (ทั้งคู่ออกกลางปี 2026) อาจมีรุ่นใหม่ตามมา</li>
+  <li><strong>STM32CubeMX2</strong> — เครื่องมือตั้งค่าใหม่สำหรับ MCU ที่ใช้ HAL2 โดย STM32C5 และ series รุ่นหลังจากนั้นใช้ได้กับ CubeMX2 เท่านั้น</li>
+  <li><strong>STM32CubeIDE for Visual Studio Code</strong> (3.11.0, ก.ย. 2026) — รองรับโปรเจกต์ CMake และรองรับอุปกรณ์ผ่าน CMSIS-Packs</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>.ioc</strong> — ไฟล์โปรเจกต์ที่เก็บค่าตั้งของ CubeMX (ขา, clock, peripheral) ส่วน <strong>myST</strong> คือบัญชีผู้ใช้ของ ST</li>
+    <li><strong>CMake</strong> — ระบบสร้างโปรเจกต์ที่ใช้กันทั่วไป ส่วน <strong>CMSIS-Pack</strong> คือแพ็กเกจข้อมูลของอุปกรณ์/ไลบรารี (เกี่ยวกับ CMSIS ในหัวข้อ 7.4)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Cube tools ปี 2026",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เริ่มโปรเจกต์ใหม่บนซีรีส์ STM32C5 ซึ่งใช้ HAL2 ต้องใช้เครื่องมือตั้งค่าตัวใดตามสไลด์?",
+      "options": [
+        {
+          "t": "STM32CubeMX2",
+          "why": "ถูกต้อง — เป็นเครื่องมือตั้งค่าใหม่สำหรับ MCU ที่ใช้ HAL2"
+        },
+        {
+          "t": "STM32CubeMX รุ่น 6.18.1 ตัวเดิม",
+          "why": "ผิด — สไลด์ระบุว่า STM32C5 และรุ่นหลังจากนั้นทำงานกับ CubeMX2 เท่านั้น"
+        },
+        {
+          "t": "STM32CubeMonitor ที่ใช้ดูตัวแปรตอนรัน",
+          "why": "ผิด — CubeMonitor ไม่ใช่เครื่องมือตั้งค่า"
+        },
+        {
+          "t": "STM32CubeProgrammer ที่ใช้โปรแกรมชิป",
+          "why": "ผิด — CubeProgrammer ใช้โปรแกรมชิป ไม่ใช่เครื่องมือตั้งค่าของ HAL2"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "STM32CubeIDE 2.0 ยังฝัง STM32CubeMX ไว้ในตัว จึงไม่ต้องติดตั้งแยก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ตั้งแต่ CubeIDE 2.0 (พ.ย. 2025) ไม่ฝัง CubeMX แล้ว ต้องติดตั้งแยก"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — CubeMX ติดตั้งแยกและโปรเจกต์ถูกนำเข้ามา"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 6</p>
+  <ul>
+    <li>บอร์ดพัฒนา 3 แบบ: <strong>Nucleo, Discovery kits, Evaluation boards</strong></li>
+    <li>STM32Cube = เครื่องมือฟรี + ไลบรารี: <strong>CubeMX</strong> (ตั้งค่า), <strong>CubeProgrammer</strong> (โปรแกรมชิป), <strong>CubeMonitor</strong> (ดูตัวแปรเรียลไทม์), <strong>CubeIDE</strong> (IDE)</li>
+    <li>ปี 2026: CubeIDE 2.0 ไม่ฝัง CubeMX, มี CubeMX2 สำหรับ HAL2 (C5 เป็นต้นไป), มี CubeIDE for VS Code</li>
+  </ul>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> ไลบรารีซอฟต์แวร์: HAL, LL และ CMSIS</h2>
+
+<h3 id="s7-1">7.1 STM32 HAL Library</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> HAL คล้ายรีโมตกลางที่ใช้กับทีวีหลายยี่ห้อ กดปุ่มเดิมแล้วรีโมตแปลงเป็นสัญญาณที่ทีวีแต่ละรุ่นเข้าใจเอง</p>
+
+<ul>
+  <li>STM32 <strong>HAL (Hardware Abstraction Layer)</strong> library คือชุดของ API มาตรฐาน (ประโยคบนสไลด์ค้างไว้เท่านี้ ดูกล่องเตือน)</li>
+  <li><u>กันนักพัฒนาออกจากความซับซ้อน</u>ของ STM32 microcontroller</li>
+  <li>ทำให้โค้ด<strong>พอร์ตข้ามอุปกรณ์ STM32 ได้</strong></li>
+  <li>ไลบรารีมากับ <strong>STM32Cube MCU package ของแต่ละ series</strong> (เช่น STM32CubeL4)</li>
+  <li>ไลบรารีมีโครงสร้าง <strong>2 ชั้น</strong>:
+    <ul>
+      <li><strong>STM32 HAL Library Drivers (HAL)</strong> — ชุด API ที่ง่าย เป็นแบบ generic, multi-instance และพอร์ตได้สูง</li>
+      <li><strong>Low-Level APIs (LL)</strong> — เร็วและเบา แต่พอร์ตได้น้อยกว่า และมีให้เฉพาะ<u>บางชุด peripheral</u></li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 560 300" role="img" aria-labelledby="fig71t">
+  <title id="fig71t">ชั้นของ HAL+LL: Application เรียก HAL ซึ่งเรียก Core Drivers และ LL Drivers หรือ Application เรียก LL Drivers ตรง ๆ</title>
+  <defs>
+    <marker id="ar3-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="40" width="140" height="50" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="80" y="62" font-size="12">STM32 Register</text>
+    <text x="80" y="78" font-size="12">level access</text>
+    <rect x="10" y="115" width="140" height="44" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="80" y="134" font-size="12">Backward</text>
+    <text x="80" y="150" font-size="12">compatibility</text>
+    <rect x="10" y="212" width="140" height="62" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="80" y="232" font-size="12">Standalone LL</text>
+    <text x="80" y="248" font-size="12">layer in separate</text>
+    <text x="80" y="264" font-size="12">files</text>
+    <text x="360" y="26" font-weight="700" fill="var(--accent)">HAL+LL</text>
+    <rect x="180" y="40" width="360" height="36" rx="4" fill="var(--card)" stroke="currentColor" stroke-width="1.6"/>
+    <text x="360" y="63">Application</text>
+    <rect x="180" y="115" width="160" height="40" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="260" y="140" font-weight="700" fill="var(--accent)">HAL</text>
+    <rect x="180" y="215" width="120" height="50" rx="4" fill="var(--card)" stroke="currentColor"/>
+    <text x="240" y="236" font-size="12">Core Drivers</text>
+    <text x="240" y="253" font-size="12">(Internal)</text>
+    <rect x="420" y="215" width="120" height="50" rx="4" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="480" y="245" font-weight="700">LL Drivers</text>
+    <g fill="none" stroke="currentColor" stroke-width="2" marker-end="url(#ar3-7)">
+      <path d="M200 76 V115"/>
+      <path d="M200 155 V215" stroke-width="3"/>
+      <path d="M520 76 V215"/>
+      <path d="M320 155 V190 H460 V215" stroke-dasharray="5 4"/>
+    </g>
+  </g>
+</svg>
+<figcaption>Application เรียก HAL (ซึ่งต่อไปยัง Core Drivers และใช้ LL ผ่านเส้นประ) หรือเรียก LL Drivers ตรง ๆ ได้ คอลัมน์ซ้ายคือป้ายข้างรูปในสไลด์</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ประโยคแรกของสไลด์หน้า 25 ค้างอยู่</p>
+  <p>สไลด์เขียนว่า "HAL library is a set of standardized." โดยไม่มีคำนามต่อท้าย ผมตีความว่าหมายถึง "ชุด API มาตรฐาน" ตามที่บรรทัดถัดไป (generic, portable APIs) บอกไว้</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>API</strong> = ชุดฟังก์ชันที่เราเรียกใช้ โดยไม่ต้องรู้ว่าข้างในแตะรีจิสเตอร์อย่างไร</li>
+    <li><strong>Multi-instance</strong> = ฟังก์ชันชุดเดียวใช้ได้กับ peripheral หลายตัวชนิดเดียวกัน เช่น UART1 และ UART2</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: HAL และ LL",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ Low-Level APIs (LL) ต่างจาก HAL drivers อย่างไร?",
+      "options": [
+        {
+          "t": "LL พอร์ตข้ามรุ่นได้ดีกว่า HAL และมีให้ใช้กับ peripheral ครบชุดของชิป",
+          "why": "ผิด — กลับด้าน HAL คือตัวที่พอร์ตได้สูง ส่วน LL มีเฉพาะบางชุด peripheral"
+        },
+        {
+          "t": "LL เร็วและเบากว่า แต่พอร์ตได้น้อยกว่าและมีเฉพาะบางชุด",
+          "why": "ถูกต้อง — ตรงกับสไลด์หน้า 25"
+        },
+        {
+          "t": "LL เป็นเครื่องมือตั้งค่าที่ใช้แทน STM32CubeMX",
+          "why": "ผิด — LL เป็นชั้นไลบรารี ไม่ใช่เครื่องมือตั้งค่า"
+        },
+        {
+          "t": "LL เป็นฮาร์ดแวร์ดีบักเกอร์ที่ต่อกับบอร์ด",
+          "why": "ผิด — ฮาร์ดแวร์ดีบักเกอร์ตามสไลด์คือ ST-LINK ไม่ใช่ LL"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ไลบรารี HAL มากับ STM32Cube MCU package ของแต่ละ series เช่น STM32CubeL4",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุว่าไลบรารีมากับ package ของแต่ละ series"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุไว้ตรง ๆ พร้อมตัวอย่าง STM32CubeL4"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-2">7.2 STM32Cube HAL2: HAL และ LL รุ่นใหม่</h3>
+
+<ul>
+  <li><strong>HAL2</strong> คือการอัปเดตใหญ่ครั้งแรกของไดรเวอร์ STM32Cube HAL/LL โดย API <u>ไม่เข้ากันย้อนหลังกับ HAL v1</u></li>
+  <li><strong>Preview</strong>: "STM32CubeU5 V2 Preview" ถูกเผยแพร่บน GitHub ในปี 2025 เพื่อรวบรวมความเห็นจากชุมชน</li>
+  <li><strong>การปล่อยทางการครั้งแรก</strong>: แพ็กเกจ STM32CubeC5 (มี.ค. 2026) ตั้งค่าด้วย STM32CubeMX2</li>
+  <li>ไดรเวอร์ HAL <strong>สร้างบนไดรเวอร์ LL</strong> และมี API ใหม่ที่คุม<u>การจัดการ clock และการจัดการ IRQ</u>ได้ละเอียดขึ้น</li>
+  <li>HAL2 ออกกับ series ใหม่ก่อน และ ST มีแนวทางย้ายจาก HAL v1 ไป HAL2 ให้</li>
+  <li><strong>แล็บ STM32L432KC ของวิชานี้ใช้ HAL v1</strong></li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: HAL2",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "นักศึกษาทำแล็บบนบอร์ด STM32L432KC ของวิชานี้ ควรใช้ไดรเวอร์รุ่นใดตามสไลด์?",
+      "options": [
+        {
+          "t": "HAL2 เพราะเป็นรุ่นล่าสุดของ STM32Cube",
+          "why": "ผิด — HAL2 ออกกับ series ใหม่ก่อน ส่วนแล็บของวิชานี้ระบุว่าใช้ HAL v1"
+        },
+        {
+          "t": "LL โดยตรง เพราะ HAL2 สร้างบนไดรเวอร์ LL",
+          "why": "ผิด — ความจริงที่ว่า HAL2 สร้างบน LL ไม่ได้ทำให้แล็บใช้ LL โดยตรง"
+        },
+        {
+          "t": "HAL v1 ตามที่แล็บของวิชากำหนด",
+          "why": "ถูกต้อง — สไลด์ระบุว่า Our STM32L432KC labs use HAL v1"
+        },
+        {
+          "t": "STM32CubeU5 V2 Preview เพราะเปิดให้ใช้บน GitHub",
+          "why": "ผิด — preview ไว้รวบรวมความเห็นชุมชน ไม่ใช่รุ่นที่แล็บใช้"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "API ของ HAL2 ใช้แทน HAL v1 ได้ทันทีโดยไม่ต้องแก้โค้ด เพราะเข้ากันย้อนหลัง",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่า HAL2 API ไม่ backward compatible กับ HAL v1 จึงมีคู่มือย้ายให้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — HAL2 ไม่เข้ากันย้อนหลัง ST จึงเตรียมแนวทางย้าย HAL v1 ไป HAL2"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-3">7.3 ควรใช้ HAL ไหม (Should I use HAL?)</h3>
+
+<div class="tablewrap">
+<table>
+  <caption>ข้อดี-ข้อเสียของ HAL (สไลด์หน้า 27)</caption>
+  <thead><tr><th>Advantages (ข้อดี)</th><th>Disadvantages (ข้อเสีย)</th></tr></thead>
+  <tbody>
+    <tr><td>HAL ทำให้พัฒนาได้<strong>เร็วขึ้น</strong></td><td>นักพัฒนา<strong>ปรับโค้ดให้ใช้เทคนิคเฉพาะทางและฟีเจอร์ฮาร์ดแวร์เฉพาะ</strong>ไม่ได้</td></tr>
+    <tr><td>โค้ด<strong>พอร์ตได้ง่าย</strong>ภายในแบรนด์/ผู้ผลิตเดียวกัน</td><td>HAL จะทำให้โค้ด<strong>ช้าลง</strong></td></tr>
+    <tr><td>HAL <strong>ปลอดภัยกว่า</strong>การเข้าถึงรีจิสเตอร์ตรง ๆ</td><td>HAL จะทำให้โค้ด<strong>บวม (bloat)</strong></td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ควรใช้ HAL ไหม",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องรีดประสิทธิภาพโดยใช้เทคนิคและฟีเจอร์เฉพาะของฮาร์ดแวร์ให้ถึงขีดสุด สไลด์ชี้ว่า HAL มีข้อเสียข้อใดที่เกี่ยวข้อง?",
+      "options": [
+        {
+          "t": "HAL ทำให้พัฒนาช้าลงมากเมื่อเทียบกับการเขียนรีจิสเตอร์เอง",
+          "why": "ผิด — สไลด์ระบุว่า HAL ทำให้พัฒนาเร็วขึ้น นี่เป็นข้อดี"
+        },
+        {
+          "t": "HAL พอร์ตข้ามรุ่น STM32 ได้ยาก",
+          "why": "ผิด — สไลด์ระบุว่า HAL ทำให้โค้ดพอร์ตข้ามอุปกรณ์ STM32 ได้ นี่ไม่ใช่ข้อเสีย"
+        },
+        {
+          "t": "HAL ไม่ปลอดภัยเท่าการเข้าถึงรีจิสเตอร์ตรง ๆ",
+          "why": "ผิด — กลับด้าน สไลด์ระบุว่า HAL ปลอดภัยกว่าการเข้าถึงรีจิสเตอร์ตรง ๆ"
+        },
+        {
+          "t": "นักพัฒนาปรับโค้ดให้ใช้เทคนิคและฟีเจอร์ฮาร์ดแวร์เฉพาะไม่ได้",
+          "why": "ถูกต้อง — เป็นข้อเสียแรกของ HAL บนสไลด์"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ระบุว่า HAL ทำให้โค้ดเล็กลงและทำงานเร็วขึ้น",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุกลับกัน HAL ทำให้โค้ดช้าลงและบวม (bloat)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ข้อเสียของ HAL คือช้าและบวม และข้อดีคือพอร์ตง่ายภายในแบรนด์เดียวกัน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-4">7.4 ARM CMSIS</h3>
+
+
+<ul>
+  <li><strong>CMSIS (Common Microcontroller Software Interface Standard)</strong> คือ hardware abstraction layer ที่<u>ไม่ผูกกับผู้ผลิตชิป</u> สำหรับโปรเซสเซอร์ Arm Cortex-M และ Cortex-A</li>
+  <li>ให้ชุดเครื่องมือ, API, framework และ workflow</li>
+  <li><strong>ประโยชน์</strong> 6 ข้อ:
+    <ul>
+      <li>ลดเส้นโค้งการเรียนรู้ของนักพัฒนา MCU</li>
+      <li>ลดต้นทุนการพัฒนา</li>
+      <li>เร่ง time to market ของแอปใหม่</li>
+      <li>ทำให้ใช้ซอฟต์แวร์ซ้ำง่ายขึ้น</li>
+      <li>ให้อินเทอร์เฟซซอฟต์แวร์ที่สม่ำเสมอ ช่วยให้พอร์ตและใช้ซ้ำได้</li>
+      <li>ช่วยอุตสาหกรรมสร้างมาตรฐาน ด้วยชั้นซอฟต์แวร์และการรองรับอุปกรณ์ที่สม่ำเสมอ ครอบคลุมเครื่องมือพัฒนาและ MCU หลากหลาย</li>
+    </ul>
+  </li>
+</ul>
+
+<p>องค์ประกอบ 11 ตัวของ CMSIS (หน้า 29):</p>
+
+<ul>
+  <li><strong>CMSIS-Core</strong> — ให้การเข้าถึงแกน Arm Cortex แบบมาตรฐาน</li>
+  <li><strong>CMSIS-Driver</strong> — อินเทอร์เฟซไดรเวอร์ peripheral ทั่วไปสำหรับ middleware</li>
+  <li><strong>CMSIS-RTOS2</strong> — กำหนด API กลางสำหรับระบบปฏิบัติการเรียลไทม์</li>
+  <li><strong>CMSIS-DSP</strong> — ฟังก์ชันคำนวณที่ปรับให้เหมาะสำหรับระบบฝังตัว</li>
+  <li><strong>CMSIS-NN</strong> — kernel ของโครงข่ายประสาทเทียมที่มีประสิทธิภาพ</li>
+  <li><strong>CMSIS-View</strong> — เทคโนโลยี Event Recorder และ Component Viewer</li>
+  <li><strong>CMSIS-Compiler</strong> — retarget ฟังก์ชัน I/O ของ C run-time library มาตรฐาน</li>
+  <li><strong>CMSIS-Toolbox</strong> — ชุดเครื่องมือ command-line สำหรับทำงานกับ software pack</li>
+  <li><strong>CMSIS-Stream</strong> — เครื่องมือและวิธีปรับแต่ง block data stream ของ DSP/ML</li>
+  <li><strong>CMSIS-DAP</strong> — เฟิร์มแวร์ของ debug unit ที่เชื่อมกับ CoreSight Debug Access Port</li>
+  <li><strong>CMSIS-Zone</strong> — กำหนดวิธีอธิบายทรัพยากรระบบและแบ่งพาร์ทิชันทรัพยากรเหล่านั้น</li>
+</ul>
+
+<p>หน้า 30 คือ "CMSIS Architecture in STM32 System" ผมวาดใหม่:</p>
+
+<figure>
+<svg viewBox="0 0 800 400" role="img" aria-labelledby="fig74t">
+  <title id="fig74t">สถาปัตยกรรม CMSIS: Application code ใช้ CMSIS-Pack (RTOS, NN, DSP, Driver, Peripheral HAL) บน CMSIS-CORE ที่ต่อกับ Arm Cortex และ peripheral ใน system-on-chip ส่วน debugger ใช้ SVD, DAP, Zone</title>
+  <defs>
+    <marker id="ar3-74" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--warn)"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="10" width="570" height="228" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="18" y="30" text-anchor="start" font-weight="700">CMSIS-Build</text>
+    <g font-size="10" text-anchor="start">
+      <text x="18" y="48">• Generic project</text>
+      <text x="18" y="61">  format</text>
+      <text x="18" y="79">• CI workflow</text>
+      <text x="18" y="97">• Software template</text>
+      <text x="18" y="110">  projects</text>
+    </g>
+    <rect x="140" y="20" width="430" height="30" rx="3" fill="var(--accent)" fill-opacity=".25" stroke="var(--accent)"/>
+    <text x="355" y="40">Application code</text>
+    <rect x="140" y="60" width="430" height="170" rx="4" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="148" y="76" text-anchor="start" font-weight="700">CMSIS-Pack</text>
+    <g fill="var(--card)" stroke="var(--pB)" stroke-width="1.6">
+      <rect x="148" y="86" width="74" height="62" rx="3"/>
+      <rect x="234" y="86" width="74" height="62" rx="3"/>
+      <rect x="320" y="86" width="74" height="62" rx="3"/>
+      <rect x="406" y="86" width="74" height="62" rx="3"/>
+      <rect x="492" y="86" width="74" height="62" rx="3" stroke="var(--ok)" stroke-width="2.5"/>
+    </g>
+    <g font-size="11" font-weight="700">
+      <text x="185" y="106">CMSIS-</text>
+      <text x="185" y="120">RTOS</text>
+      <text x="271" y="106">CMSIS-</text>
+      <text x="271" y="120">NN</text>
+      <text x="357" y="106">CMSIS-</text>
+      <text x="357" y="120">DSP</text>
+      <text x="443" y="106">CMSIS-</text>
+      <text x="443" y="120">Driver</text>
+      <text x="529" y="106">Peripheral</text>
+      <text x="529" y="120">HAL</text>
+    </g>
+    <g font-size="9">
+      <text x="185" y="132">Real-time</text>
+      <text x="185" y="143">execution</text>
+      <text x="271" y="132">Machine</text>
+      <text x="271" y="143">learning</text>
+      <text x="357" y="132">Signal</text>
+      <text x="357" y="143">processing</text>
+      <text x="443" y="132">Middleware</text>
+      <text x="443" y="143">interface</text>
+      <text x="529" y="132">Device</text>
+      <text x="529" y="143">specific</text>
+    </g>
+    <rect x="148" y="170" width="418" height="50" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="357" y="192" font-weight="700" fill="var(--accent)">CMSIS-CORE</text>
+    <text x="357" y="208" font-size="10">Processor core and peripheral access</text>
+    <rect x="600" y="20" width="190" height="28" rx="3" fill="var(--idle)" stroke="currentColor"/>
+    <text x="695" y="39">Debugger</text>
+    <rect x="600" y="64" width="190" height="50" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.6"/>
+    <text x="695" y="86" font-weight="700">CMSIS-SVD</text>
+    <text x="695" y="102" font-size="10">Peripheral description</text>
+    <rect x="600" y="150" width="90" height="50" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.6"/>
+    <text x="645" y="172" font-weight="700" font-size="11">CMSIS-DAP</text>
+    <text x="645" y="188" font-size="10">Debug access</text>
+    <rect x="700" y="150" width="90" height="50" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.6"/>
+    <text x="745" y="172" font-weight="700" font-size="11">CMSIS-Zone</text>
+    <text x="745" y="188" font-size="10">System Partitioning</text>
+    <rect x="130" y="298" width="668" height="94" rx="6" fill="var(--idle)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="140" y="384" text-anchor="start" font-size="11">System-on-chip</text>
+    <g fill="var(--card)" stroke="currentColor">
+      <rect x="140" y="310" width="260" height="50" rx="3"/>
+      <rect x="408" y="310" width="86" height="50" rx="3"/>
+      <rect x="502" y="310" width="78" height="50" rx="3"/>
+      <rect x="600" y="310" width="90" height="50" rx="3"/>
+      <rect x="700" y="310" width="90" height="50" rx="3"/>
+    </g>
+    <text x="270" y="340" font-size="13">Arm® Cortex® processor</text>
+    <text x="451" y="332" font-size="10">Communication</text>
+    <text x="451" y="346" font-size="10">peripherals</text>
+    <text x="541" y="332" font-size="10">Specialized</text>
+    <text x="541" y="346" font-size="10">peripherals</text>
+    <text x="645" y="332" font-size="10">CoreSight™</text>
+    <text x="645" y="346" font-size="10">debug logic</text>
+    <text x="745" y="332" font-size="10">Access Filter</text>
+    <text x="745" y="346" font-size="10">(MPU, SAU)</text>
+    <g fill="none" stroke="var(--warn)" stroke-width="3" marker-end="url(#ar3-74)">
+      <path d="M185 232 V306"/>
+      <path d="M271 232 V306"/>
+      <path d="M357 232 V306"/>
+      <path d="M443 232 V306"/>
+      <path d="M529 232 V306"/>
+      <path d="M695 48 V62" stroke-width="2"/>
+      <path d="M645 114 V148" stroke-width="2"/>
+      <path d="M745 114 V148" stroke-width="2"/>
+      <path d="M645 200 V306"/>
+      <path d="M745 200 V306"/>
+    </g>
+  </g>
+</svg>
+<figcaption>ซ้าย: Application code ใช้ส่วนประกอบใน CMSIS-Pack บน CMSIS-CORE ลงสู่ system-on-chip ขวา: Debugger → CMSIS-SVD → CMSIS-DAP / CMSIS-Zone → CoreSight debug logic / Access Filter</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ชื่อในรูปไม่ตรงกับรายการ 11 ตัว</p>
+  <ul>
+    <li>รูปหน้า 30 มี <strong>CMSIS-Build, CMSIS-Pack, CMSIS-SVD</strong> และ "Peripheral HAL" ซึ่งไม่อยู่ในรายการ 11 ตัวของหน้า 29 (หน้า 29 มี Toolbox, Compiler, Stream, View ที่ไม่ปรากฏในรูป) และในรูปเขียน CMSIS-RTOS ขณะที่รายการเขียน CMSIS-RTOS2</li>
+    <li>รูปมาจากเอกสาร Keil ส่วนรายการมาจาก CMSIS_6 สไลด์ไม่ได้อธิบายความสัมพันธ์ ผมคงชื่อตามแต่ละหน้า และคาดว่ารูปเป็นเวอร์ชันเก่ากว่ารายการ (ข้อนี้เป็นการเดา)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: CMSIS",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมต้องการ API กลางสำหรับ RTOS ให้โค้ดใช้ข้าม RTOS หลายยี่ห้อได้ ควรใช้ส่วนประกอบ CMSIS ใด?",
+      "options": [
+        {
+          "t": "CMSIS-RTOS2 ที่กำหนด API กลาง",
+          "why": "ถูกต้อง — Defines a common API for real-time operating systems"
+        },
+        {
+          "t": "CMSIS-DSP ที่รวมฟังก์ชันคำนวณสัญญาณ",
+          "why": "ผิด — CMSIS-DSP คือฟังก์ชันคำนวณที่ปรับแต่งแล้ว ไม่ใช่ API ของ RTOS"
+        },
+        {
+          "t": "CMSIS-Zone ที่แบ่งพาร์ทิชันทรัพยากรระบบ",
+          "why": "ผิด — CMSIS-Zone อธิบายและแบ่งทรัพยากรระบบ ไม่ใช่ API ของ RTOS"
+        },
+        {
+          "t": "CMSIS-DAP ที่เป็นเฟิร์มแวร์ของ debug unit",
+          "why": "ผิด — CMSIS-DAP เกี่ยวกับ debug unit"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "CMSIS เป็น hardware abstraction layer ที่ ST พัฒนาขึ้นสำหรับชิป STM32",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่า CMSIS เป็น vendor-independent HAL สำหรับ Arm Cortex-M และ Cortex-A ไม่ใช่ของ ST โดยเฉพาะ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — CMSIS เป็น vendor-independent hardware abstraction layer ของ Arm ไม่ได้พัฒนาโดย ST"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 7</p>
+  <ul>
+    <li><strong>HAL</strong> = API มาตรฐาน พอร์ตได้ มากับ Cube package ของแต่ละ series; <strong>LL</strong> เร็ว/เบาแต่พอร์ตน้อยกว่าและมีเฉพาะบาง peripheral</li>
+    <li><strong>HAL2</strong> ไม่เข้ากันย้อนหลังกับ HAL v1 (ออกกับ STM32CubeC5 มี.ค. 2026) แต่แล็บของวิชานี้ใช้ HAL v1</li>
+    <li>HAL: เร็วขึ้นในการพัฒนา พอร์ตง่าย ปลอดภัยกว่ารีจิสเตอร์ตรง ๆ — แต่ปรับเฉพาะทางไม่ได้ ช้า และบวม</li>
+    <li><strong>CMSIS</strong> = HAL ไม่ผูกกับผู้ผลิต มี 11 ส่วนประกอบ (Core, Driver, RTOS2, DSP, NN, View, Compiler, Toolbox, Stream, DAP, Zone)</li>
+  </ul>
+</div>
+
+<h2 id="s8"><span class="num">8.</span> การดีบัก STM32 (Debugging)</h2>
+
+<h3 id="s8-1">8.1 เครื่องมือ debug</h3>
+
+<p>หน้า 31 บอกว่ามีเครื่องมือหลายตัว<u>ทำงานร่วมกัน</u>เพื่อให้ได้ฟีเจอร์ <strong>breakpoint, watch window, ติดตามตัวแปรแบบเรียลไทม์ และ trace</strong> เครื่องมือหลักมี 3 ตัว:</p>
+
+<ul>
+  <li><strong>STM32CubeMonitor</strong> — ช่วยปรับจูนและวินิจฉัยแอป STM32 ขณะรัน โดยอ่านและแสดงตัวแปรแบบเรียลไทม์</li>
+  <li><strong>STM32CubeIDE</strong> — IDE จาก ST ที่มีฟังก์ชัน debug ครบ ให้นักพัฒนาเฝ้าดูพฤติกรรมของโค้ดขณะรันได้อย่างมีประสิทธิภาพ และ<u>รวมความสามารถของ STM32CubeMonitor ไว้แล้ว</u> จึงเหมาะกับนักพัฒนา</li>
+  <li><strong>ST-LINK Debugger</strong> — <u>ฮาร์ดแวร์</u> in-circuit debugger และ programmer ที่ต่อกับ STM32 ให้ทำ real-time tracing, debug ทีละคำสั่ง (step-by-step) และตรวจดูหน่วยความจำ (memory inspection) ได้</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Breakpoint</strong> = จุดที่สั่งให้โปรแกรมหยุด เพื่อให้ผู้พัฒนาดูสถานะ ส่วน <strong>watch window</strong> = หน้าต่างดูค่าตัวแปรที่เลือก</li>
+    <li><strong>In-circuit</strong> = ต่อตรวจสอบชิปที่อยู่บนบอร์ดจริง ไม่ต้องถอดชิปออก</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เครื่องมือ debug",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในรายการเครื่องมือ debug ของสไลด์หน้า 31 เครื่องมือใดเป็นฮาร์ดแวร์ที่ต่อกับ STM32 เพื่อ step-by-step debugging และตรวจหน่วยความจำ?",
+      "options": [
+        {
+          "t": "STM32CubeIDE ซึ่งเป็นซอฟต์แวร์ IDE",
+          "why": "ผิด — CubeIDE เป็น IDE ซอฟต์แวร์ ใช้ร่วมกับตัวต่อฮาร์ดแวร์"
+        },
+        {
+          "t": "ST-LINK Debugger",
+          "why": "ถูกต้อง — เป็น in-circuit debugger และ programmer ที่ต่อกับ STM32"
+        },
+        {
+          "t": "STM32CubeMonitor ซึ่งเป็นเครื่องมือซอฟต์แวร์",
+          "why": "ผิด — CubeMonitor เป็นซอฟต์แวร์ที่อ่านและแสดงตัวแปรขณะรัน"
+        },
+        {
+          "t": "STM32CubeMX ซึ่งเป็นเครื่องมือตั้งค่า",
+          "why": "ผิด — CubeMX เป็นเครื่องมือตั้งค่า และไม่ได้อยู่ในรายการเครื่องมือ debug ของหน้านี้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "STM32CubeIDE รวมความสามารถของ STM32CubeMonitor ไว้แล้ว จึงเหมาะกับนักพัฒนา",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์ระบุว่า STM32CubeIDE already integrates the ability of STM32CubeMonitor"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความนี้ตรงกับสไลด์หน้า 31"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s8-2">8.2 ความท้าทายในการ debug</h3>
+
+<ul>
+  <li><strong>ต้องเข้าใจพฤติกรรมของระบบอย่างลึกซึ้ง (Deep Understanding of System's Behavior)</strong> — เมื่อ debug ระบบฝังตัว ต้องรู้ว่าระบบทำงานอย่างไรและผลที่คาดหวังคืออะไร จะช่วยให้เห็นส่วนที่เบี่ยงเบนและ<u>ไล่หาสาเหตุหลักได้เร็วขึ้น</u></li>
+  <li><strong>ปัญหาที่พบบ่อยในโปรเจกต์ STM32</strong> 5 ด้าน:
+    <ul>
+      <li><strong>Code Execution</strong> — ดูว่าโค้ดรันตามที่คาด ใช้ <u>breakpoint</u> หยุดการรันได้ทุกเมื่อ</li>
+      <li><strong>Memory Management</strong> — เฝ้าดูการใช้ RAM และ flash</li>
+      <li><strong>Peripherals</strong> — ตรวจว่า peripheral เช่น เซนเซอร์ แอคชูเอเตอร์ โมดูลสื่อสาร ทำงานถูกต้อง</li>
+      <li><strong>Interrupts</strong> — ดูว่า interrupt service routine ถูกเรียกและรันถูกต้อง</li>
+      <li><strong>Timing and Synchronization</strong> — จัดการเวลาของงานและ synchronize หลายงาน</li>
+    </ul>
+  </li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ความท้าทายในการ debug",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ปุ่มกดถูกเชื่อมกับ interrupt แต่โค้ด interrupt service routine ไม่เคยรัน ปัญหานี้ตรงกับหมวดใดในสไลด์หน้า 32?",
+      "options": [
+        {
+          "t": "Memory Management ที่เฝ้าดู RAM และ flash",
+          "why": "ผิด — หมวดนี้เกี่ยวกับการใช้ RAM/flash ไม่ใช่การที่ ISR ไม่ถูกเรียก"
+        },
+        {
+          "t": "Code Execution ที่ใช้ breakpoint หยุดโค้ด",
+          "why": "ผิด — หมวดนี้ดูว่าโค้ดรันตามคาดหรือไม่ แต่อาการ ISR ไม่ถูกเรียกตรงกับหมวดที่เจาะจงกว่า"
+        },
+        {
+          "t": "Interrupts ที่ดูว่า ISR ถูกเรียกและรันถูกต้อง",
+          "why": "ถูกต้อง — Ensuring that interrupt service routines are correctly triggered and executed"
+        },
+        {
+          "t": "Peripherals ที่ตรวจเซนเซอร์และโมดูลสื่อสาร",
+          "why": "ผิด — หมวดนี้ตรวจการทำงานของ peripheral ทั่วไป ไม่เจาะจงเรื่อง ISR"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ระบุว่าใช้ breakpoint หยุดการรันโค้ดได้ทุกเมื่อ ภายใต้หัวข้อ Code Execution",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — Breakpoints can be used to halt the execution of the code at any moment"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความนี้ตรงกับสไลด์หน้า 32"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 8</p>
+  <ul>
+    <li>เครื่องมือ debug 3 ตัว: <strong>CubeMonitor</strong> (ดูตัวแปรเรียลไทม์), <strong>CubeIDE</strong> (debug ครบ รวม CubeMonitor), <strong>ST-LINK</strong> (ฮาร์ดแวร์ debugger/programmer)</li>
+    <li>ปัญหาที่พบบ่อย 5 ด้าน: Code Execution, Memory Management, Peripherals, Interrupts, Timing and Synchronization</li>
+  </ul>
+</div>
+
+<h2 id="s9"><span class="num">9.</span> ตัวอย่างการใช้งานจริง</h2>
+
+<h3 id="s9-1">9.1 Fitbit One และ Xiaomi Q Cycle</h3>
+
+<p><strong>Fitbit One</strong> (หน้า 33):</p>
+
+<ul>
+  <li>ติดตาม <strong>จำนวนก้าว ระยะทาง แคลอรีที่เผาผลาญ และชั่วโมงที่นอน</strong></li>
+  <li>บันทึก<strong>คุณภาพการนอน</strong>ได้ ทั้งเวลาที่หลับจริงและจำนวนครั้งที่ตื่นกลางคัน</li>
+  <li>รวม <strong>MEMS accelerometer 3 แกน, altimeter, มอเตอร์สั่น, จอ OLED</strong> และ<u>ปุ่มเดียว</u>ไว้ในแคปซูลยาว 1.89 นิ้ว</li>
+  <li>ใช้ <strong>STM32L151</strong> เป็นตัวควบคุมหลัก</li>
+</ul>
+
+<p><strong>Xiaomi Q Cycle</strong> (หน้า 34):</p>
+
+<ul>
+  <li>เป็นจักรยาน<strong>ช่วยแรงปั่นด้วยไฟฟ้า (electrically assisted pedal bike)</strong></li>
+  <li>เกียร์ฮับในตัว <strong>Shimano 3 สปีด</strong> ขับด้วยมอเตอร์ความเร็วสูง <strong>250 วัตต์ 36 โวลต์</strong></li>
+  <li>มี MCU หลายตัว:</li>
+</ul>
+
+<div class="tablewrap">
+<table>
+  <caption>MCU ในจักรยาน Xiaomi Q Cycle (สไลด์หน้า 34)</caption>
+  <thead><tr><th>MCU</th><th>หน้าที่</th></tr></thead>
+  <tbody>
+    <tr><td>MediaTek MT6261A (ARM processor) และ Microchip PIC16LF1518-I/MV (PIC controller)</td><td>ประมวลผลเซนเซอร์และจอแสดงผล</td></tr>
+    <tr><td>ATMEL Mega 328P</td><td>จัดการแบตเตอรี่ (battery management)</td></tr>
+    <tr><td><strong>STM32F100</strong></td><td>คอมพิวเตอร์หลัก (main computer)</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>รูปประกอบในสไลด์เป็นภาพถ่าย Fitbit One (ตัวเครื่องกับคลิป) และภาพจักรยานเป็นพื้นหลัง</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <p><strong>MEMS</strong> (micro-electro-mechanical systems) = โครงสร้างกลไกขนาดจิ๋วบนชิป เช่น accelerometer ที่วัดความเร่ง ส่วน <strong>altimeter</strong> = ตัววัดความสูง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตัวอย่างการใช้งาน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ใน Xiaomi Q Cycle MCU ตัวใดทำหน้าที่เป็นคอมพิวเตอร์หลักของจักรยาน?",
+      "options": [
+        {
+          "t": "ATMEL Mega 328P ที่จัดการแบตเตอรี่",
+          "why": "ผิด — ตัวนี้ทำหน้าที่ battery management"
+        },
+        {
+          "t": "MediaTek MT6261A ที่ประมวลผลเซนเซอร์",
+          "why": "ผิด — ตัวนี้ทำงานร่วมกับ PIC controller เพื่อประมวลผลเซนเซอร์และจอแสดงผล"
+        },
+        {
+          "t": "Microchip PIC16LF1518 ที่คุมจอแสดงผล",
+          "why": "ผิด — ตัวนี้ประมวลผลเซนเซอร์และจอร่วมกับ MediaTek MT6261A"
+        },
+        {
+          "t": "STM32F100",
+          "why": "ถูกต้อง — สไลด์ระบุว่า STM32F100 for the main computer"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Fitbit One ใช้ STM32L151 เป็นตัวควบคุมหลัก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — It uses STM32L151 as the main controller"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์หน้า 33 ระบุ STM32L151 เป็นตัวควบคุมหลัก"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Fitbit One ใช้ปุ่มหลายปุ่มและจอสัมผัสขนาดใหญ่เป็นหน้าจอหลัก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่ามีจอ OLED และ ปุ่มเดียว ในแคปซูลยาว 1.89 นิ้ว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — Fitbit One มีปุ่มเดียวกับจอ OLED ไม่ใช่จอสัมผัสขนาดใหญ่"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 9</p>
+  <ul>
+    <li>Fitbit One: เซนเซอร์ + OLED + ปุ่มเดียวในแคปซูล 1.89 นิ้ว ใช้ <strong>STM32L151</strong> เป็นตัวหลัก</li>
+    <li>Xiaomi Q Cycle: จักรยานไฟฟ้ามี MCU หลายตัว โดย <strong>STM32F100</strong> เป็น main computer</li>
+  </ul>
+</div>
+
+<h2 id="s10"><span class="num">10.</span> แนวโน้มอนาคตและรุ่นใหม่ ๆ ของ STM32</h2>
+
+<h3 id="s10-1">10.1 Future Trends</h3>
+
+<p>หน้า 35 ระบุทิศทางของ STM32:</p>
+
+<ul>
+  <li>ปรับแต่งเฉพาะงานใหม่ ๆ เช่น <strong>อัลกอริทึม motor control</strong> และการปรับแต่ง <strong>UI framework</strong></li>
+  <li>รองรับ<strong>โปรโตคอลไร้สายได้หลายแบบ</strong></li>
+  <li>ปกป้องการลงทุนในอนาคตด้วย<strong>มาตรการ security ที่ดีขึ้น</strong></li>
+  <li><strong>STM32N6</strong> (เปิดตัว ธ.ค. 2024) เป็น MCU เอนกประสงค์ที่มี <strong>Neural Processing Unit</strong></li>
+  <li>มี IP และ peripheral ใหม่เพิ่มเข้ามา:
+    <ul>
+      <li><strong>MIPI CSI</strong> camera (Camera Serial Interface)</li>
+      <li><strong>Machine-vision image signal processor (ISP)</strong></li>
+      <li><strong>H.264 video encoder</strong></li>
+      <li><strong>Gigabit Ethernet</strong> controller พร้อมรองรับ endpoint ของ <strong>Time-Sensitive Networking (TSN)</strong></li>
+    </ul>
+  </li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>ISP</strong> = วงจรปรับแต่งภาพดิบจากกล้อง ส่วน <strong>H.264</strong> = มาตรฐานบีบอัดวิดีโอ ตัว encoder จึงบีบวิดีโอก่อนส่งหรือบันทึก</li>
+    <li><strong>TSN</strong> = ส่วนขยายของ Ethernet ที่ทำให้ข้อมูลถึงปลายทางตรงเวลาได้ (ใช้ในงานอุตสาหกรรม)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Future trends",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็น peripheral หรือ IP ใหม่ที่หน้า 35 ระบุว่าเพิ่มเข้ามาพร้อม STM32N6?",
+      "options": [
+        {
+          "t": "H.264 video encoder",
+          "why": "ถูกต้อง — อยู่ในรายการ IP/peripheral ใหม่บนสไลด์"
+        },
+        {
+          "t": "จอ OLED แบบสัมผัสในตัวชิป",
+          "why": "ผิด — สไลด์ไม่ได้ระบุหน้าจอในชิป"
+        },
+        {
+          "t": "โมเด็มเซลลูลาร์ 5G",
+          "why": "ผิด — สไลด์ไม่ได้ระบุเรื่องโมเด็มเซลลูลาร์"
+        },
+        {
+          "t": "ตัวควบคุมจอ e-paper แบบหลายสี",
+          "why": "ผิด — สไลด์ไม่ได้ระบุตัวควบคุมจอ e-paper"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "STM32N6 เปิดตัวเมื่อธันวาคม 2024 และเป็น MCU เอนกประสงค์ที่มี Neural Processing Unit",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 35 ระบุเช่นนี้ (หน้า 39 ก็ระบุ Dec 2024)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ทั้งหน้า 35 และ 39 ระบุว่าเปิดตัว ธ.ค. 2024"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s10-2">10.2 STM32U5: ทางอัปเกรดจาก L4</h3>
+
+<p>หน้า 36 เทียบบอร์ดของวิชา <strong>STM32L432KC</strong> กับ <strong>STM32U5</strong> (เช่น STM32U575):</p>
+
+<div class="tablewrap">
+<table>
+  <caption>STM32U5: Natural Upgrade Path from L4 (สไลด์หน้า 36)</caption>
+  <thead><tr><th>Feature</th><th>STM32L432KC (course board)</th><th>STM32U5 (e.g. STM32U575)</th></tr></thead>
+  <tbody>
+    <tr><td>Core</td><td>Cortex-M4F, ARMv7E-M</td><td>Cortex-M33, ARMv8-M+TrustZone</td></tr>
+    <tr><td>Max frequency</td><td>80 MHz</td><td>160 MHz</td></tr>
+    <tr><td>Flash</td><td>256 kB</td><td>2 MB</td></tr>
+    <tr><td>SRAM</td><td>64 kB</td><td>786 kB</td></tr>
+    <tr><td>Stop 2 current</td><td>~1 µA</td><td>~4 µA (16 kB SRAM kept)</td></tr>
+    <tr><td>USB</td><td>FS Device only</td><td>FS OTG + USB-C PD</td></tr>
+    <tr><td>Security</td><td>RDP, PCROP, Firewall, RNG</td><td>TrustZone, HDP, RNG</td></tr>
+    <tr><td>DMA</td><td>2 × 7-ch DMA (no DMAMUX)</td><td>16-ch GPDMA w/ linked-list</td></tr>
+    <tr><td>ADC</td><td>12-bit, 5.33 Msps</td><td>14-bit, 2.5 Msps</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อัตราส่วนที่ผมคำนวณ และศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li>ความถี่ 160 ÷ 80 = <strong>2 เท่า</strong>; flash 2 MB = 2048 kB ÷ 256 kB = <strong>8 เท่า</strong>; SRAM 786 ÷ 64 ≈ <strong>12.3 เท่า</strong></li>
+    <li><strong>Msps</strong> = ล้านตัวอย่างต่อวินาที; <strong>TrustZone</strong> = แยกโลกปลอดภัยกับโลกปกติในชิป (แกน Armv8-M); <strong>OTG</strong> = พอร์ต USB ที่เป็นได้ทั้งโฮสต์และอุปกรณ์; <strong>USB-C PD</strong> = การเจรจาไฟและกำลังผ่าน USB-C</li>
+    <li><strong>GPDMA</strong> = DMA ใช้งานทั่วไป; <strong>linked-list</strong> = ต่อชุดคำสั่งโอนข้อมูลเป็นลูกโซ่ได้; <strong>DMAMUX</strong> = ตัวเลือกเส้นทางคำขอ DMA ส่วน <strong>PCROP / Firewall / HDP</strong> เป็นกลไกป้องกันโค้ดและข้อมูลเฉพาะของ ST</li>
+  </ul>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> Stop 2 current ของสองชิปเทียบกันตรง ๆ ไม่ได้</p>
+  <p>สไลด์ระบุเงื่อนไข "(16 kB SRAM kept)" เฉพาะฝั่ง U5 และไม่บอกเงื่อนไขของ L432KC (~1 µA) จึงเทียบ ~1 µA กับ ~4 µA ว่าตรงกัน 1 ต่อ 1 ไม่ได้ และสไลด์ไม่ได้ยืนยันว่าเป็นกี่เท่าอย่างเป็นทางการ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: U5 เทียบ L432KC",
+  "questions": [
+    {
+      "type": "num",
+      "q": "จากตารางหน้า 36 Flash ของ STM32U5 (2 MB) มากกว่า Flash ของ STM32L432KC (256 kB) กี่เท่า? (ใช้ 1 MB = 1024 kB)",
+      "answer": 8,
+      "tol": 0.05,
+      "unit": "เท่า",
+      "explain": "2 MB = 2 × 1024 = 2048 kB; 2048 ÷ 256 = 8 เท่า",
+      "wrongHint": "ต้องแปลงหน่วย MB เป็น kB ก่อนหาร ถ้าหาร 2 ด้วย 256 ตรง ๆ จะผิดหน่วย"
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดตรงกับ STM32L432KC (ไม่ใช่ STM32U5) ตามตารางหน้า 36?",
+      "options": [
+        {
+          "t": "ADC 14-bit, 2.5 Msps",
+          "why": "ผิด — ค่านี้เป็นของ STM32U5"
+        },
+        {
+          "t": "2 × 7-ch DMA แบบไม่มี DMAMUX",
+          "why": "ถูกต้อง — ตารางระบุเป็น DMA ของ L432KC ส่วน U5 เป็น 16-ch GPDMA"
+        },
+        {
+          "t": "Security แบบ TrustZone, HDP, RNG",
+          "why": "ผิด — TrustZone, HDP เป็นของ STM32U5"
+        },
+        {
+          "t": "USB แบบ FS OTG + USB-C PD",
+          "why": "ผิด — ค่านี้เป็นของ STM32U5 ส่วน L432KC เป็น FS Device only"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s10-3">10.3 STM32C5 และ STM32H5</h3>
+
+<p><strong>STM32C5 Series (2026)</strong> — หน้า 37:</p>
+
+<ul>
+  <li>แกน <strong>Arm Cortex-M33</strong> ผลิตด้วยกระบวนการ <u>40 nm</u> ของ ST เอง</li>
+  <li>Flash ตั้งแต่ <strong>128 kB ถึง 1 MB</strong>; แพ็กเกจตั้งแต่ <strong>UFQFPN20 ขนาด 3×3 mm</strong> ถึง <strong>LQFP144</strong></li>
+  <li>มีการป้องกันการ tamper และความเสี่ยงไซเบอร์ในตัว และมีรุ่น <strong>crypto-enabled</strong></li>
+  <li>ราคาเริ่มต้น <strong>US$0.64</strong> (ซื้อปริมาณมาก) — Cortex-M33 ระดับเริ่มต้นที่ความถี่สูงสุด 144 MHz</li>
+  <li>งานเป้าหมาย: <strong>smart thermostat, ล็อกประตูอิเล็กทรอนิกส์, เซนเซอร์อุตสาหกรรม, wearable</strong></li>
+  <li>ประกาศ<strong>มีนาคม 2026</strong> ถมช่องว่างระหว่างตระกูล <strong>C0 (Cortex-M0+)</strong> กับ <strong>L4/G4</strong></li>
+</ul>
+
+<p><strong>STM32H5 Series Updates</strong> — หน้า 38:</p>
+
+<ul>
+  <li>Cortex-M33 สูงสุด <strong>250 MHz</strong> (375 DMIPS, 1023 CoreMark) — <u>3.7 เท่า</u>ของ 100 DMIPS ของ L432KC</li>
+  <li>สายใหม่ <strong>H5E5/H5F5</strong>: Flash สูงสุด <strong>4 MB</strong> และ SRAM <strong>1.5 MB</strong> (H563: 2 MB / 640 kB)</li>
+  <li><strong>Chrom-ART2</strong> graphics accelerator (MCU ตัวแรกที่มี) ให้ UI ลื่นโดยไม่ต้องมี GPU</li>
+  <li>Peripheral: <strong>Ethernet MAC, FDCAN, MIPI-I3C</strong>; H5E5/H5F5 เพิ่ม <strong>USB High-Speed พร้อม PHY</strong></li>
+  <li>Security: เป้า <strong>PSA Certified Level 3</strong> และ <strong>SESIP3</strong>; <strong>TrustZone + STM32TrustTEE</strong></li>
+  <li>H5E5/H5F5: วางจำหน่ายตั้งแต่ <strong>เมษายน 2026</strong> อุณหภูมิใช้งานสูงสุด <strong>105°C</strong></li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> "3.7×" ของ H5 ปัดเศษแบบตัดทิ้ง</p>
+  <p>375 DMIPS ÷ 100 DMIPS = <strong>3.75</strong> ถ้าปัดเศษปกติจะเป็น 3.8 แต่สไลด์เขียน 3.7× (น่าจะตัดทศนิยม) ผมคงตามสไลด์ และตัวเลข 100 DMIPS ของ L432KC สไลด์ไม่ได้บอกที่มา</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>DMIPS</strong> = คะแนนประสิทธิภาพ CPU จากโปรแกรมทดสอบ Dhrystone (ต่างจาก CoreMark ในหัวข้อ 2.2 แต่ใช้เทียบความเร็วเช่นกัน)</li>
+    <li><strong>UFQFPN20 / LQFP144</strong> = ชื่อแพ็กเกจชิป ตัวเลขท้ายคือจำนวนขา (20 และ 144 ขา)</li>
+    <li><strong>Chrom-ART</strong> = ตัวเร่งงานกราฟิก 2D เพื่อให้ core ไม่ต้องวาดภาพเอง ส่วน <strong>FDCAN</strong> = บัส CAN รุ่นข้อมูลเร็ว และ <strong>PSA / SESIP</strong> = เกณฑ์รับรองความปลอดภัยของอุปกรณ์</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: STM32C5 และ STM32H5",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นคุณสมบัติของ STM32H5 ตามสไลด์หน้า 38? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Chrom-ART2 graphics accelerator สำหรับ UI ที่ลื่นโดยไม่ต้องมี GPU",
+          "why": "ถูก — ตรงกับสไลด์"
+        },
+        {
+          "t": "Peripheral อย่าง Ethernet MAC, FDCAN และ MIPI-I3C",
+          "why": "ถูก — ตรงกับสไลด์"
+        },
+        {
+          "t": "NPU สูงสุด 600 GOPS ที่ 1 GHz",
+          "why": "ผิด — NPU เป็นของ STM32N6 ไม่ใช่ H5"
+        },
+        {
+          "t": "Cortex-M33 สูงสุด 250 MHz",
+          "why": "ถูก — ตรงกับสไลด์ (375 DMIPS, 1023 CoreMark)"
+        },
+        {
+          "t": "Security แบบ TrustZone พร้อม STM32TrustTEE",
+          "why": "ถูก — ตรงกับสไลด์"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3,
+        4
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ STM32C5 ถูกวางตำแหน่งไว้ที่ใดในตระกูล STM32?",
+      "options": [
+        {
+          "t": "แทนที่ตระกูล N6 ในกลุ่ม High Performance ที่มี NPU",
+          "why": "ผิด — C5 เป็นระดับเริ่มต้น ไม่ใช่กลุ่ม High Performance และไม่มี NPU ในสไลด์"
+        },
+        {
+          "t": "เป็นรุ่นต่อจาก WBA สำหรับงานไร้สาย Bluetooth LE",
+          "why": "ผิด — สไลด์ไม่ได้ระบุว่า C5 เป็นรุ่นต่อของ WBA"
+        },
+        {
+          "t": "ถมช่องว่างระหว่างตระกูล C0 (Cortex-M0+) กับตระกูล L4/G4",
+          "why": "ถูกต้อง — bridges gap between C0 (Cortex-M0+) and L4/G4 families"
+        },
+        {
+          "t": "เป็นรุ่นล่างสุดแทน C0 ที่ใช้ Cortex-M0+ เดิม",
+          "why": "ผิด — C5 ใช้ Cortex-M33 และอยู่เหนือ C0 ไม่ได้แทนที่"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s10-4">10.4 STM32N6 — Neural Processing Unit</h3>
+
+<ul>
+  <li>แกน <strong>Cortex-M55</strong> สูงสุด <strong>800 MHz</strong> พร้อม <strong>ST Neural-ART NPU</strong> (NPU มีเฉพาะ <u>STM32N6x7</u> ส่วน N6x5 ไม่มี)</li>
+  <li><strong>NPU</strong>: สูงสุด <strong>600 GOPS ที่ 1 GHz</strong> ประมาณ <strong>3 TOPS/W</strong> และมี RAM ฝังในชิป <strong>4.2 MB</strong></li>
+  <li><strong>กล้องแบบใหม่</strong>: อินพุต MIPI CSI-2, machine-vision ISP, H.264 video encoder</li>
+  <li><strong>Gigabit Ethernet</strong> พร้อม Time-Sensitive Networking (TSN) เพื่อการสื่อสารอุตสาหกรรมแบบ deterministic</li>
+  <li><strong>NeoChrom GPU</strong> สำหรับกราฟิก; กระบวนการผลิต <strong>16 nm</strong> ทำให้ Cortex-M55 วิ่ง 800 MHz ได้</li>
+  <li>เปิดตัว <strong>ธ.ค. 2024</strong> และอยู่ในการผลิต; รองรับ <strong>Edge Impulse</strong> ตั้งแต่เปิดตัว</li>
+  <li><strong>Security</strong>: TrustZone, secure boot จาก ROM พร้อม root of trust; เป้าหมาย SESIP3 / PSA Level 3</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>GOPS</strong> = พันล้านปฏิบัติการต่อวินาที และ <strong>TOPS/W</strong> = ล้านล้านปฏิบัติการต่อวินาทีต่อวัตต์ (วัดความคุ้มพลังงาน) 600 GOPS = 0.6 TOPS</li>
+    <li><strong>Edge Impulse</strong> = แพลตฟอร์มสร้างโมเดลแมชชีนเลิร์นนิงสำหรับอุปกรณ์ขอบเครือข่าย (สไลด์ไม่ได้อธิบาย) ส่วน <strong>root of trust</strong> = จุดเริ่มต้นความน่าเชื่อถือที่ใช้ตรวจเฟิร์มแวร์ตอนบูต</li>
+  </ul>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> NPU "ที่ 1 GHz" แต่แกนสูงสุด 800 MHz</p>
+  <p>สไลด์ไม่ได้อธิบาย น่าจะเป็น clock ของ NPU แยกจากแกน ผมคงตัวเลขตามสไลด์</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: STM32N6",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมเลือกชิป STM32N6x5 มาทำงานที่ต้องใช้ NPU ของ ST ตามสไลด์หน้า 39 มีปัญหาอะไร?",
+      "options": [
+        {
+          "t": "N6x5 มี NPU แต่ไม่รองรับกล้อง MIPI CSI-2",
+          "why": "ผิด — สไลด์ระบุว่า N6x5 ไม่มี NPU (มีเฉพาะ N6x7) และกล้องไม่ได้ผูกกับ NPU"
+        },
+        {
+          "t": "N6x5 มี NPU แต่ความถี่ต่ำกว่า N6x7",
+          "why": "ผิด — สไลด์ระบุว่า N6x5 ไม่มี NPU"
+        },
+        {
+          "t": "N6x5 ยังไม่เปิดตัวจึงสั่งซื้อไม่ได้",
+          "why": "ผิด — สไลด์ระบุว่าตระกูล N6 เปิดตัว ธ.ค. 2024 และอยู่ในการผลิตแล้ว"
+        },
+        {
+          "t": "N6x5 ไม่มี NPU เพราะ NPU มีเฉพาะ STM32N6x7",
+          "why": "ถูกต้อง — สไลด์ระบุว่า NPU only in STM32N6x7; N6x5 has none"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ NPU ของ STM32N6 ให้ประสิทธิภาพสูงสุด 600 GOPS ที่ 1 GHz และประมาณ 3 TOPS/W",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — NPU: up to 600 GOPS at 1 GHz, about 3 TOPS/W"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตัวเลขทั้งสองตรงกับสไลด์หน้า 39"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 10</p>
+  <ul>
+    <li>ทิศทาง: optimization เฉพาะงาน (motor control, UI), ไร้สายหลายโปรโตคอล, security ที่ดีขึ้น, NPU + IP ใหม่ (MIPI CSI, ISP, H.264, Gigabit Ethernet/TSN)</li>
+    <li><strong>U5 vs L432KC</strong>: 160 vs 80 MHz, flash 2 MB vs 256 kB (8 เท่า), SRAM 786 vs 64 kB, TrustZone, ADC 14-bit</li>
+    <li><strong>C5</strong>: M33 144 MHz เริ่ม US$0.64 (มี.ค. 2026); <strong>H5</strong>: M33 250 MHz, Chrom-ART2, PSA L3; <strong>N6</strong>: M55 800 MHz + NPU (เฉพาะ N6x7) 600 GOPS</li>
+  </ul>
+</div>
+
+<h2 id="s11"><span class="num">11.</span> บทสรุป (Conclusion)</h2>
+
+<h3 id="s11-1">11.1 สรุป 4 ข้อของสไลด์</h3>
+
+<ul>
+  <li><strong>STM32</strong> คือตระกูลไมโครคอนโทรลเลอร์ที่อิงแกน <strong>ARM Cortex-M</strong></li>
+  <li>STMicroelectronics มี<strong>ระบบนิเวศการพัฒนาที่ทรงพลังให้ STM32 MCU โดยไม่มีค่าใช้จ่าย</strong></li>
+  <li><strong>STM32 Nucleo boards</strong> เป็นบอร์ดพัฒนาราคาถูก ทำให้ prototype และพัฒนาระบบฝังตัวง่ายขึ้น</li>
+  <li>STMicroelectronics <strong>กำลังก้าวไปข้างหน้า</strong>เพื่อมอบนวัตกรรมที่ยิ่งใหญ่และดีขึ้นให้ตระกูล STM32</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: บทสรุป",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามบทสรุปของสไลด์ ข้อใดอธิบายบอร์ด STM32 Nucleo ได้ถูกต้อง?",
+      "options": [
+        {
+          "t": "บอร์ดพัฒนาราคาถูกที่ช่วยให้ prototype ได้ง่าย",
+          "why": "ถูกต้อง — inexpensive development boards that simplified the prototyping and development of embedded systems"
+        },
+        {
+          "t": "บอร์ดราคาสูงที่ใช้ทดสอบชิปเฉพาะในโรงงานผลิต",
+          "why": "ผิด — สไลด์ระบุว่าเป็นบอร์ดราคาถูก (inexpensive) สำหรับ prototype"
+        },
+        {
+          "t": "ซอฟต์แวร์ IDE ที่ใช้เขียนและ debug โปรแกรมให้ STM32",
+          "why": "ผิด — Nucleo เป็นฮาร์ดแวร์บอร์ด ส่วน IDE คือ STM32CubeIDE"
+        },
+        {
+          "t": "ไลบรารีมาตรฐานของ Arm ที่ใช้กับแกน Cortex-M",
+          "why": "ผิด — ไลบรารีมาตรฐานของ Arm คือ CMSIS ไม่ใช่ Nucleo"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์สรุปว่า ST มีระบบนิเวศการพัฒนาที่ทรงพลังให้ STM32 MCU โดยไม่มีค่าใช้จ่าย",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — a powerful development ecosystem for no cost"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ข้อความนี้ตรงกับสไลด์หน้า 40"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s12"><span class="num">12.</span> แบบฝึกหัดท้ายบท</h2>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 3: STM32 Microcontroller",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ผลิตภัณฑ์ต้องการแกนที่มีทั้ง DSP extension และ FPU 32 บิต แต่ไม่ต้องการ FPU 64 บิตหรือ cache ตามตารางหัวข้อ 1.3 ควรเลือกแกนใดที่เล็กที่สุดที่ตรงเงื่อนไข?",
+      "options": [
+        {
+          "t": "Cortex-M0+ ที่มี MPU 8 regions",
+          "why": "ผิด — M0+ ไม่มี DSP extension และไม่มี FPU"
+        },
+        {
+          "t": "Cortex-M4 ที่มี DSP extension และ FPU 32 บิต",
+          "why": "ถูกต้อง — M4 เป็นรุ่นแรกในตารางที่มีทั้งสองอย่าง โดยไม่มี FPU 64 บิตและ cache"
+        },
+        {
+          "t": "Cortex-M3 ที่มี hardware divide และคูณ 64 บิต",
+          "why": "ผิด — M3 ไม่มี DSP extension และไม่มี FPU 32 บิต"
+        },
+        {
+          "t": "Cortex-M7 ที่มี FPU 64 บิตและ cache 0-64kB",
+          "why": "ผิด — M7 มีทั้งสองอย่างเช่นกัน แต่มี FPU 64 บิตและ cache เกินที่ต้องการ"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าตั้ง RDP Level 1 แล้ว บูตจากหน่วยความจำอื่นที่ไม่ใช่ User Flash จะยังเข้าถึง flash ที่ป้องกันไว้ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — Level 1 อนุญาตเข้าถึงหน่วยความจำที่ป้องกันเฉพาะตอนบูตจาก User Flash เท่านั้น"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ที่ Level 1 การเข้าถึงหน่วยความจำที่ป้องกันทำได้เมื่อบูตจาก User Flash เท่านั้น"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "STM32H5 ได้ 375 DMIPS ส่วน STM32L432KC ได้ 100 DMIPS ตามสไลด์ H5 เร็วกว่า L432KC กี่เท่า (ตอบทศนิยม 2 ตำแหน่ง)",
+      "answer": 3.75,
+      "tol": 0.06,
+      "unit": "เท่า",
+      "explain": "375 ÷ 100 = 3.75 เท่า (สไลด์ปัดเป็น 3.7×)",
+      "wrongHint": "หาร DMIPS ของ H5 ด้วย DMIPS ของ L432KC ไม่ใช่เอาความถี่ 250 MHz มาหารกัน"
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นค่าของ STM32U5 (ไม่ใช่ L432KC) ตามตารางหน้า 36? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "SRAM 786 kB",
+          "why": "ถูก — U5 มี SRAM 786 kB ส่วน L432KC มี 64 kB"
+        },
+        {
+          "t": "ADC 12-bit, 5.33 Msps",
+          "why": "ผิด — ค่านี้เป็นของ L432KC ส่วน U5 เป็น 14-bit, 2.5 Msps"
+        },
+        {
+          "t": "ความถี่สูงสุด 160 MHz",
+          "why": "ถูก — U5 ทำงานได้ 160 MHz ส่วน L432KC ได้ 80 MHz"
+        },
+        {
+          "t": "USB แบบ FS Device only",
+          "why": "ผิด — ค่านี้เป็นของ L432KC ส่วน U5 เป็น FS OTG + USB-C PD"
+        }
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "ระบบต้องตอบสนองทันทีเมื่อสถานะบนขา GPIO เปลี่ยน (เช่นปุ่มถูกกด) โดยไม่ต้องให้ CPU วนอ่านขาซ้ำ ๆ ตามสไลด์ควรใช้ peripheral ใด?",
+      "options": [
+        {
+          "t": "RTC ที่ให้ข้อมูลเวลาและวันที่",
+          "why": "ผิด — RTC เป็นนาฬิกาเวลาจริง ไม่ได้จับการเปลี่ยนแปลงบนขา"
+        },
+        {
+          "t": "DAC ที่แปลงดิจิทัลเป็นแอนะล็อก",
+          "why": "ผิด — DAC ส่งสัญญาณแอนะล็อกออก ไม่ได้ตรวจขา GPIO"
+        },
+        {
+          "t": "EXTI ที่จัดการ interrupt ภายนอก",
+          "why": "ถูกต้อง — ให้ MCU ตอบสนองต่อการเปลี่ยนแปลงบนขา GPIO"
+        },
+        {
+          "t": "I3C ที่เป็นอินเทอร์เฟซเซนเซอร์",
+          "why": "ผิด — I3C เป็นอินเทอร์เฟซสื่อสารกับเซนเซอร์ ไม่ใช่ตัวจับการเปลี่ยนแปลงของขา"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ตามสไลด์หน้า 39 ข้อใดอธิบาย NPU ของ STM32N6 ได้ถูกต้อง?",
+      "options": [
+        {
+          "t": "ฝังอยู่ในแกน Cortex-M55 จึงมีใน N6x5 ด้วย",
+          "why": "ผิด — NPU เป็นส่วนเสริมที่มีเฉพาะ STM32N6x7 และ N6x5 ไม่มี"
+        },
+        {
+          "t": "ใช้แทนตัวเข้ารหัสวิดีโอ H.264 ในกล้อง",
+          "why": "ผิด — H.264 encoder เป็นส่วนของ camera pipeline แยกจาก NPU"
+        },
+        {
+          "t": "เป็นตัวขับ Ethernet ที่ทำงานแบบ TSN",
+          "why": "ผิด — TSN เป็นฟีเจอร์ของ Gigabit Ethernet ไม่ใช่หน้าที่ของ NPU"
+        },
+        {
+          "t": "ให้สูงสุด 600 GOPS ที่ 1 GHz และมีเฉพาะ STM32N6x7",
+          "why": "ถูกต้อง — ตรงกับสไลด์ (NPU only in STM32N6x7; N6x5 has none)"
+        }
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>

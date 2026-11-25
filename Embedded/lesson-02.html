@@ -1,0 +1,2019 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 2: Introduction to ARM Architecture — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ 02 - Introduction to ARM Architecture.pdf (38 หน้า)<br>
+    วิชา Embedded Systems<br>
+    โดย Akrapong Patchararungruang — Revision 1.2<br>
+    (สไลด์ระบุว่า created with helps from AI)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 2: รู้จักสถาปัตยกรรม ARM<br>(Introduction to ARM Architecture)</h1>
+<p class="subtitle">ARM คือใคร ทำธุรกิจอย่างไร สถาปัตยกรรมวิวัฒนาการมาแบบไหน ชุดคำสั่งหน้าตาเป็นอย่างไร และตระกูล Cortex-A/R/M ต่างกันตรงไหน</p>
+<p class="srcline">สร้างจากสไลด์ 02 - Introduction to ARM Architecture.pdf (38 หน้า) • โดย Akrapong Patchararungruang • Revision 1.2</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ" ด้านบน) — สไลด์หน้า 2 วางหัวข้อไว้ 7 ข้อ: ภาพรวม ARM, ตระกูลโปรเซสเซอร์ (Cortex-A/R/M), ชุดคำสั่ง, เครื่องมือพัฒนา, ARM ในระบบฝังตัว, ความท้าทายและแนวโน้ม, บทสรุป บทเรียนนี้จัดเรียงใหม่เป็น 7 หัวข้อใหญ่ตามลำดับเนื้อหาจริงในสไลด์</li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> — กดตอบแล้วเฉลยทันที พร้อมบอกว่าตัวเลือกที่เลือกผิดเพราะอะไร</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = คำอธิบาย/ศัพท์ที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+    <li>ย่อหน้าที่ขึ้นต้นด้วย <em>เปรียบเทียบ (นอกสไลด์)</em> เป็นการเปรียบเทียบที่ผมเติมเองเพื่อให้เห็นภาพ</li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์คลุมเครือ ขัดกันเอง หรือไม่ได้บอกที่มาของข้อมูล ต้องอ่านอย่างระวัง</li>
+    <li>ศัพท์เทคนิคคงเป็นภาษาอังกฤษตามสไลด์ เพราะข้อสอบและ datasheet ใช้คำเหล่านี้</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>เล่าที่มา ประวัติ และ<strong>โมเดลธุรกิจแบบขายลิขสิทธิ์ (licensing)</strong> ของ ARM Holdings ได้</li>
+    <li>ไล่ลำดับสถาปัตยกรรม <strong>ARMv1 → ARMv9</strong> พร้อมสิ่งที่แต่ละรุ่นเพิ่มเข้ามา และแยก 3 profile (A/R/M) ของ ARMv7 ได้</li>
+    <li>อธิบายลักษณะเด่นของชุดคำสั่ง <strong>ARM32, Thumb, Thumb-2</strong> รีจิสเตอร์ของ Cortex-M และ coprocessor</li>
+    <li>รู้จักเครื่องมือพัฒนา: compiler, IDE, debugger (<strong>JTAG, SWD, OpenOCD</strong>)</li>
+    <li>เปรียบเทียบ <strong>Cortex-A กับ Cortex-M</strong> ทั้งข้อดีและความท้าทาย และอ่านตารางเทียบ Cortex-M ได้</li>
+    <li>เทียบแนวทางของ <strong>ARM กับ RISC-V</strong> ตามสไลด์ท้ายบท</li>
+  </ul>
+</div>
+
+<h2 id="s1"><span class="num">1.</span> ภาพรวมของ ARM: ที่มา ธุรกิจ และข้อดี</h2>
+
+<h3 id="s1-1">1.1 โปรเซสเซอร์ ARM คืออะไร</h3>
+
+<p>สไลด์หน้า 3 อธิบาย ARM ไว้ 4 ประเด็น:</p>
+
+<ul>
+  <li>ชื่อ <strong>ARM</strong> เดิมย่อมาจาก <strong>Acorn RISC Machine</strong> ต่อมาเปลี่ยนเป็น <strong>Advanced RISC Machines</strong></li>
+  <li>โปรเซสเซอร์ ARM เป็น<strong>ตระกูล (family) ของ CPU แบบ RISC</strong></li>
+  <li>ถูกใช้อย่างกว้างขวางใน<strong>ระบบฝังตัว</strong> เช่น
+    <ul>
+      <li>สมาร์ตโฟนและแท็บเล็ต</li>
+      <li>อุปกรณ์สวมใส่ (wearable devices)</li>
+      <li>เครื่องใช้ไฟฟ้า (electronic appliances)</li>
+      <li>อุปกรณ์ที่รองรับ AI และ edge computing</li>
+    </ul>
+  </li>
+  <li>มี<strong>การนำไปทำเป็นชิปหลากหลายแบบจากหลายบริษัท</strong> (huge varieties of implementations)</li>
+</ul>
+
+<p>หน้านี้มีรูปชิปที่พิมพ์ว่า "arm Cortex CPU" ประกอบ (รูปประกอบ ไม่มีข้อมูลเพิ่ม)</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ARM คืออะไร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ ตัวย่อ ARM เดิมย่อมาจากข้อใด?",
+      "options": [
+        {"t": "Advanced RISC Machines", "why": "ผิด — นี่คือชื่อที่ใช้ภายหลัง ไม่ใช่ความหมายดั้งเดิม"},
+        {"t": "Acorn RISC Machine", "why": "ถูกต้อง — originally stood for Acorn RISC Machine, later Advanced RISC Machines"},
+        {"t": "Arithmetic Register Memory", "why": "ผิด — สไลด์ไม่ได้ใช้ความหมายนี้"},
+        {"t": "Automated RISC Module", "why": "ผิด — สไลด์ไม่ได้ใช้ความหมายนี้"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นตัวอย่างการใช้งาน ARM ในระบบฝังตัวที่สไลด์หน้า 3 ระบุไว้? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "สมาร์ตโฟนและแท็บเล็ต", "why": "ถูก — เป็นข้อแรกในรายการของสไลด์"},
+        {"t": "อุปกรณ์สวมใส่ (wearable devices)", "why": "ถูก — อยู่ในรายการของสไลด์"},
+        {"t": "เครื่องใช้ไฟฟ้า (electronic appliances)", "why": "ถูก — อยู่ในรายการของสไลด์"},
+        {"t": "อุปกรณ์ที่รองรับ AI และ edge computing", "why": "ถูก — AI-Enabled devices and Edge computing"},
+        {"t": "เครื่องเมนเฟรมรุ่นเก่า (mainframe)", "why": "ผิด — ไม่อยู่ในรายการของสไลด์หน้า 3"}
+      ],
+      "correct": [0, 1, 2, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 ประวัติโดยย่อของ ARM</h3>
+
+<p>สไลด์หน้า 4 เรียงเหตุการณ์ตามเวลาดังนี้:</p>
+
+<table>
+  <caption>ไทม์ไลน์ประวัติ ARM (สไลด์หน้า 4)</caption>
+  <thead><tr><th>ปี</th><th>เหตุการณ์</th></tr></thead>
+  <tbody>
+    <tr><td>1983</td><td>Acorn Computers Ltd. บริษัทในอังกฤษ เปิดโครงการ <strong>Acorn RISC Machine</strong></td></tr>
+    <tr><td>(สไลด์ไม่ระบุปี)</td><td>ได้แรงบันดาลใจจาก<strong>CPU Berkeley RISC I</strong> Acorn จึงออกแบบโปรเซสเซอร์ RISC ของตัวเองชื่อ Acorn RISC Machine (หรือ ARM)</td></tr>
+    <tr><td>1990</td><td>Acorn แยกทีมออกแบบโปรเซสเซอร์ออกเป็นบริษัท <strong>Advanced RISC Machines</strong> (ตีความตัวย่อ ARM ใหม่) ต่อมาเปลี่ยนชื่อสั้น ๆ เป็น <strong>Arm Holdings</strong></td></tr>
+    <tr><td>ต้นปี 1998</td><td>ARM Holdings เข้าจดทะเบียนในตลาดหุ้นอังกฤษ</td></tr>
+    <tr><td>5 กันยายน 2016</td><td><strong>SoftBank</strong> บริษัทโฮลดิงของญี่ปุ่น เข้าซื้อ ARM Holdings</td></tr>
+    <tr><td>2024</td><td>Arm คาดการณ์ว่า <strong>1 แสนล้านเครื่อง</strong> (100 billion) ที่ใช้ Arm จะ "พร้อมรัน AI" (AI-ready) ภายในสิ้นปี 2025</td></tr>
+  </tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ประวัติ ARM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุการณ์ใดเกิดขึ้นในปี 1990 ตามสไลด์?",
+      "options": [
+        {"t": "ARM Holdings เข้าจดทะเบียนในตลาดหุ้นอังกฤษครั้งแรก", "why": "ผิด — การจดทะเบียนเกิดต้นปี 1998"},
+        {"t": "SoftBank เข้าซื้อ ARM Holdings", "why": "ผิด — SoftBank ซื้อเมื่อ 5 กันยายน 2016"},
+        {"t": "Acorn เปิดโครงการ Acorn RISC Machine", "why": "ผิด — โครงการเปิดตัวในปี 1983"},
+        {"t": "Acorn แยกทีมออกแบบเป็นบริษัท Advanced RISC Machines", "why": "ถูกต้อง — spun off its processor design team as Advanced RISC Machines"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ SoftBank ซึ่งเป็นบริษัทของญี่ปุ่น เข้าซื้อ ARM Holdings เมื่อ 5 กันยายน 2016",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — SoftBank, a Japanese holding company, acquired ARM Holdings on September 5, 2016"},
+        {"t": "ผิด", "why": "ผิด — วันที่และบริษัทตรงกับสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 ARM Holdings และโมเดลธุรกิจ</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ARM เหมือนบริษัทที่ขาย "แบบแปลนบ้าน" ให้ผู้รับเหมาไปสร้างเอง ไม่ได้สร้างบ้านขายเอง</p>
+
+<p>สไลด์หน้า 5 วาดเป็นลำดับขั้นลงมา 4 ขั้น ผมวาดใหม่ด้านล่าง:</p>
+
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-labelledby="fig13t">
+  <title id="fig13t">โมเดลธุรกิจของ ARM Holdings 4 ขั้น: พัฒนา IP ให้สิทธิ์ใช้ รับรายได้ และขยายธุรกิจโดยไม่มีต้นทุนการผลิต</title>
+  <defs>
+    <marker id="ar2-13" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="20" y="10" width="600" height="52" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="40" y="41" text-anchor="start">1. พัฒนา IP (ทรัพย์สินทางปัญญา) ที่ใช้ในชิปซิลิคอน</text>
+    <line x1="320" y1="62" x2="320" y2="80" stroke="currentColor" stroke-width="2" marker-end="url(#ar2-13)"/>
+    <rect x="20" y="82" width="600" height="52" rx="8" fill="var(--card)" stroke="var(--pF)" stroke-width="2"/>
+    <text x="40" y="113" text-anchor="start">2. ให้สิทธิ์ (license) สถาปัตยกรรมแก่บริษัทอื่น ไปทำโปรเซสเซอร์ของตัวเอง</text>
+    <line x1="320" y1="134" x2="320" y2="152" stroke="currentColor" stroke-width="2" marker-end="url(#ar2-13)"/>
+    <rect x="20" y="154" width="600" height="68" rx="8" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="40" y="181" text-anchor="start">3. ARM ได้รายได้ 2 ทาง</text>
+    <text x="60" y="202" text-anchor="start" font-size="12" fill="var(--fg-soft)">ค่าลิขสิทธิ์ตายตัวตอนส่งมอบ IP  •  ค่าโรยัลตี้ต่อชิปที่ขายออกไป</text>
+    <line x1="320" y1="222" x2="320" y2="238" stroke="currentColor" stroke-width="2" marker-end="url(#ar2-13)"/>
+    <rect x="20" y="240" width="600" height="48" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+    <text x="40" y="269" text-anchor="start">4. ขยายธุรกิจได้อย่างมีประสิทธิภาพ โดยไม่ต้องแบกต้นทุนการผลิต</text>
+  </g>
+</svg>
+<figcaption>ภาพจากสไลด์หน้า 5 วาดใหม่: ลำดับการทำธุรกิจของ ARM Holdings</figcaption>
+</figure>
+
+<ul>
+  <li>ARM Holdings <strong>พัฒนา IP (intellectual property)</strong> ที่ใช้ในชิปซิลิคอน</li>
+  <li>ARM <strong>ให้สิทธิ์ใช้สถาปัตยกรรม</strong>แก่บริษัทอื่น เพื่อให้พัฒนาโปรเซสเซอร์แบบกำหนดเองได้ ARM Holdings <strong>ไม่ได้ผลิตชิปเอง</strong> แต่ชิปตัวแรกของตัวเอง (Arm AGI CPU) เปิดตัวในปี 2026</li>
+  <li>รายได้ของ ARM มาจาก
+    <ul>
+      <li><strong>ค่าลิขสิทธิ์แบบคงที่ (fixed upfront license fee)</strong> เมื่อส่งมอบ IP ให้พันธมิตร</li>
+      <li><strong>ค่าโรยัลตี้แบบผันแปร (variable royalties)</strong> จากพันธมิตรสำหรับชิปทุกตัวที่ขายและมี ARM IP อยู่ข้างใน</li>
+    </ul>
+  </li>
+  <li>โมเดลนี้ทำให้ ARM <strong>ขยายธุรกิจได้โดยไม่มีต้นทุนการผลิต</strong></li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> "ไม่ผลิตชิป" แต่ "มีชิปตัวแรกของตัวเอง"</p>
+  <p>ในหัวข้อย่อยเดียวกัน สไลด์เขียนว่า ARM ไม่ผลิตชิป แต่ในประโยคเดียวกันก็บอกว่าชิปตัวแรกของ ARM เองเปิดตัวปี 2026 สไลด์ไม่ได้อธิบายว่าใครผลิต ผมจึงอ่านว่า<strong>โมเดลหลักยังเป็นการขาย IP</strong> และชิปปี 2026 เป็นกรณีใหม่ที่สไลด์ไม่ได้ขยายความ</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>IP (intellectual property)</strong> ในแวดวงชิป = แบบวงจรสำเร็จรูป (เช่น แบบของแกน CPU) ที่ซื้อสิทธิ์ไปใช้ ไม่ใช่ตัวชิปที่จับต้องได้</li>
+    <li><strong>RISC</strong> = Reduced Instruction Set Computer (ศัพท์ที่สไลด์หน้า 3 ใช้โดยไม่ขยายความ)</li>
+    <li><strong>Royalty (ค่าโรยัลตี้)</strong> = ค่าตอบแทนที่จ่ายตามจำนวนที่ขายจริง ต่างจากค่า license ที่จ่ายครั้งเดียว</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โมเดลธุรกิจของ ARM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "รายได้แบบ royalty (ค่าโรยัลตี้) ของ ARM มาจากอะไรตามสไลด์?",
+      "options": [
+        {"t": "ค่าส่งมอบ IP ที่จ่ายครั้งเดียวแบบตายตัว", "why": "ผิด — นั่นคือ upfront license fee ซึ่งเป็นรายได้อีกทาง"},
+        {"t": "ค่าผลิตชิปที่โรงงานของ ARM", "why": "ผิด — สไลด์ระบุว่า ARM ไม่ได้ผลิตชิป"},
+        {"t": "ชิปแต่ละตัวที่พันธมิตรขายโดยมี ARM IP ข้างใน", "why": "ถูกต้อง — a variable royalty for each chip containing ARM IP that they ship"},
+        {"t": "ค่าสมัครใช้เครื่องมือพัฒนาแบบรายเดือนและรายปี", "why": "ผิด — สไลด์ไม่ได้ระบุรายได้ทางนี้ในหัวข้อโมเดลธุรกิจ"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ARM Holdings ผลิตชิปส่งให้ลูกค้าเองเป็นรายได้หลัก",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่า ARM ไม่ได้ผลิตชิป รายได้หลักคือค่า license และ royalty"},
+        {"t": "ผิด", "why": "ถูกต้อง — ARM develops and licenses IP; ARM Holdings does not manufacture chips"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นรายได้ของ ARM Holdings ตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ค่า license แบบคงที่เมื่อส่งมอบ IP", "why": "ถูก — fixed upfront license fees when they deliver IP to partners"},
+        {"t": "ค่าโรยัลตี้ต่อชิปที่พันธมิตรส่งออก", "why": "ถูก — variable royalties for each chip containing ARM IP"},
+        {"t": "ค่าผลิตเวเฟอร์ให้พันธมิตร", "why": "ผิด — ARM ไม่ได้ผลิตชิปตามสไลด์"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-4">1.4 ชิป ARM ที่มีชื่อเสียง และข้อดีของ ARM</h3>
+
+<p>สไลด์หน้า 6 ยกตัวอย่างโปรเซสเซอร์ ARM ที่รู้จักกันดี 6 รายการ:</p>
+
+<ul>
+  <li><strong>Nvidia Tegra</strong> — ชิปในเครื่อง Nintendo Switch</li>
+  <li><strong>Apple Silicon</strong> — ซีรีส์ M1, M2, M3, M4, M5</li>
+  <li><strong>Fujitsu A64FX</strong> — ใช้ใน Fugaku supercomputer ซึ่งเป็นซูเปอร์คอมพิวเตอร์ที่เร็วที่สุดในโลกเมื่อปี 2020</li>
+  <li><strong>Nvidia Grace Blackwell superchip</strong> — ARM รวมกับ Blackwell GPU</li>
+  <li><strong>Qualcomm Snapdragon</strong></li>
+  <li><strong>STM32</strong> microcontrollers</li>
+</ul>
+
+<p>สไลด์หน้า 7 สรุปข้อดีของโปรเซสเซอร์ ARM เป็น 3 ข้อ (แต่ละข้อมีไอคอนประกอบ):</p>
+
+<ul>
+  <li><strong>ประสิทธิภาพสูงและประหยัดพลังงาน</strong> (high performance and energy efficiency)</li>
+  <li><strong>ต้นทุนการผลิตต่ำกว่า</strong> (lower manufacturing costs)</li>
+  <li><strong>ต้นทุนรวมตลอดอายุการใช้งานดีกว่า</strong> (better total cost of ownership, TCO)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <p><strong>TCO (total cost of ownership)</strong> = ต้นทุนรวมทั้งหมดของการเป็นเจ้าของและใช้งาน ไม่ใช่แค่ราคาตอนซื้อ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ชิป ARM และข้อดี",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ชิป Fujitsu A64FX ถูกใช้ในเครื่องใดตามสไลด์?",
+      "options": [
+        {"t": "Nintendo Switch", "why": "ผิด — Switch ใช้ชิป Tegra ของ Nvidia"},
+        {"t": "สมาร์ตโฟน Snapdragon", "why": "ผิด — Snapdragon เป็นของ Qualcomm คนละรายการกัน"},
+        {"t": "Fugaku supercomputer", "why": "ถูกต้อง — Fugaku เป็นซูเปอร์คอมพิวเตอร์ที่เร็วที่สุดในโลกเมื่อปี 2020"},
+        {"t": "คอมพิวเตอร์ Apple Silicon", "why": "ผิด — Apple Silicon คือซีรีส์ M1 ถึง M5 คนละรายการกัน"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นข้อดีของโปรเซสเซอร์ ARM ตามสไลด์หน้า 7? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ประสิทธิภาพสูงและประหยัดพลังงาน", "why": "ถูก — high performance and energy efficiency"},
+        {"t": "ใช้ชุดคำสั่งแบบ CISC ที่ซับซ้อนกว่า", "why": "ผิด — สไลด์หน้า 3 ระบุว่า ARM เป็น RISC และข้อนี้ไม่อยู่ในข้อดี"},
+        {"t": "ต้นทุนรวมตลอดอายุการใช้งาน (TCO) ดีกว่า", "why": "ถูก — better total cost of ownership"},
+        {"t": "ใช้ระบบปฏิบัติการของ ARM เองเป็นหลัก", "why": "ผิด — สไลด์ไม่ได้ระบุข้อดีนี้"}
+      ],
+      "correct": [0, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 1</p>
+  <ul>
+    <li>ARM = Acorn RISC Machine → Advanced RISC Machines ตระกูล CPU แบบ RISC ใช้ในมือถือ อุปกรณ์สวมใส่ เครื่องใช้ไฟฟ้า และอุปกรณ์ AI/edge</li>
+    <li>ไทม์ไลน์: 1983 เริ่มโครงการ, 1990 แยกบริษัท, 1998 เข้าตลาดหุ้น, 2016 SoftBank ซื้อ</li>
+    <li>ธุรกิจ: ขาย IP และ license ไม่ผลิตชิป รายได้ = ค่า license คงที่ + royalty ต่อชิป</li>
+    <li>ข้อดี 3 ข้อ: ประสิทธิภาพ/พลังงาน, ต้นทุนผลิตต่ำ, TCO ดีกว่า</li>
+  </ul>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> วิวัฒนาการของสถาปัตยกรรม ARM (ARMv1 → ARMv9)</h2>
+
+<h3 id="s2-1">2.1 รุ่นเก่า ARMv1 ถึง ARMv6</h3>
+
+<p>สไลด์หน้า 8–9 เรียงรุ่นเก่าบนเส้นเวลา ผมรวมเป็นภาพเดียว แล้วลงรายละเอียดเป็นตาราง</p>
+
+<figure>
+<svg viewBox="0 0 660 130" role="img" aria-labelledby="fig21t">
+  <title id="fig21t">เส้นเวลาของ ARM รุ่นเก่า: ARMv1 1985, ARMv2 1986, ARMv3 1992, ARMv4 1994, ARMv5 1997, ARMv6 2002</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <line x1="30" y1="55" x2="630" y2="55" stroke="var(--accent)" stroke-width="4"/>
+    <circle cx="60" cy="55" r="7" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <circle cx="150" cy="55" r="7" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <circle cx="260" cy="55" r="7" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <circle cx="370" cy="55" r="7" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <circle cx="480" cy="55" r="7" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <circle cx="590" cy="55" r="7" fill="var(--card)" stroke="var(--accent)" stroke-width="3"/>
+    <text x="60" y="30" font-weight="700">ARMv1</text><text x="60" y="85">1985</text>
+    <text x="150" y="30" font-weight="700">ARMv2</text><text x="150" y="85">1986</text>
+    <text x="260" y="30" font-weight="700">ARMv3</text><text x="260" y="85">1992</text>
+    <text x="370" y="30" font-weight="700">ARMv4</text><text x="370" y="85">1994</text>
+    <text x="480" y="30" font-weight="700">ARMv5</text><text x="480" y="85">1997</text>
+    <text x="590" y="30" font-weight="700">ARMv6</text><text x="590" y="85">2002</text>
+    <text x="330" y="115" font-size="12" fill="var(--fg-soft)">ระยะห่างบนเส้นไม่ได้เป็นสัดส่วนกับจำนวนปี</text>
+  </g>
+</svg>
+<figcaption>ภาพจากสไลด์หน้า 8–9 วาดใหม่: ปีที่เริ่มแต่ละรุ่น</figcaption>
+</figure>
+
+<table>
+  <caption>ARM รุ่นเก่า (สไลด์หน้า 8–9)</caption>
+  <thead><tr><th>ปี</th><th>รุ่น</th><th>สิ่งที่เพิ่ม/ลักษณะ</th></tr></thead>
+  <tbody>
+    <tr><td>1985</td><td>ARMv1</td><td>ISA 32 บิต แต่ใช้พื้นที่แอดเดรส <strong>26 บิต</strong></td></tr>
+    <tr><td>1986</td><td>ARMv2</td><td>เพิ่มคำสั่ง <strong>MUL</strong> (คูณ) และ <strong>SWP, SWPB</strong> (swap)</td></tr>
+    <tr><td>1992</td><td>ARMv3</td><td>รองรับพื้นที่แอดเดรสหน่วยความจำ <strong>32 บิต</strong>; เพิ่มคำสั่ง long multiply (32×32 = 64); โปรเซสเซอร์ที่ใช้ ARMv3 เรียกว่า <strong>ARM6</strong></td></tr>
+    <tr><td>1994</td><td>ARMv4</td><td>เริ่มมีชุดคำสั่ง <strong>Thumb</strong>; รองรับ pipeline หลายสเตจ (multi-stage) และ branch prediction</td></tr>
+    <tr><td>1997</td><td>ARMv5</td><td>เริ่มมีคำสั่ง <strong>DSP</strong>; เริ่มมี cache และ tightly coupled memories</td></tr>
+    <tr><td>2002</td><td>ARMv6</td><td>เพิ่มคำสั่ง <strong>SIMD</strong> สำหรับมีเดีย (NEON มาทีหลังใน ARMv7); ใช้ในโปรเซสเซอร์ <strong>ARM11</strong></td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Pipeline</strong> = เทคนิคเริ่มทำคำสั่งถัดไปก่อนคำสั่งก่อนหน้าจะเสร็จ ส่วน <strong>branch prediction</strong> = เดาทิศทางการกระโดดล่วงหน้าเพื่อไม่ให้ pipeline สะดุด</li>
+    <li><strong>SIMD</strong> = คำสั่งเดียวประมวลผลข้อมูลหลายชิ้นพร้อมกัน, <strong>DSP</strong> = ชุดคำสั่งช่วยงานประมวลผลสัญญาณ</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ARMv1 ถึง ARMv6",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ชุดคำสั่ง Thumb เริ่มปรากฏในสถาปัตยกรรมรุ่นใดตามสไลด์?",
+      "options": [
+        {"t": "ARMv2 ปี 1986", "why": "ผิด — ARMv2 เพิ่ม MUL, SWP และ SWPB"},
+        {"t": "ARMv3 ปี 1992", "why": "ผิด — ARMv3 รองรับแอดเดรส 32 บิตและ long multiply"},
+        {"t": "ARMv5 ปี 1997", "why": "ผิด — ARMv5 เริ่มมีคำสั่ง DSP และ cache"},
+        {"t": "ARMv4 ปี 1994", "why": "ถูกต้อง — ARMv4 introduced Thumb instruction set"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ARMv1 ปี 1985 ต่างจาก ARMv3 ในเรื่องใดตามสไลด์?",
+      "options": [
+        {"t": "ARMv1 ใช้แอดเดรส 26 บิต แต่ ARMv3 รองรับแอดเดรส 32 บิต", "why": "ถูกต้อง — ARMv1 มี ISA 32 บิตแต่แอดเดรส 26 บิต, ARMv3 รองรับ 32-bit address space"},
+        {"t": "ARMv1 มีคำสั่ง Thumb 16 บิต แต่ ARMv3 ไม่มีคำสั่งนี้", "why": "ผิด — Thumb เริ่มใน ARMv4"},
+        {"t": "ARMv1 มี cache และ pipeline แต่ ARMv3 ไม่มีทั้งสอง", "why": "ผิด — cache เริ่มใน ARMv5 และ multi-stage pipeline เริ่มใน ARMv4"},
+        {"t": "ARMv1 เป็น ISA 16 บิต ส่วน ARMv3 ขยายเป็น 32 บิต", "why": "ผิด — ARMv1 เป็น ISA 32 บิตเช่นกัน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ NEON ถูกเพิ่มเข้ามาใน ARMv6 ปี 2002",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ARMv6 เพิ่ม SIMD media instructions ส่วน NEON มาทีหลังใน ARMv7"},
+        {"t": "ผิด", "why": "ถูกต้อง — NEON came later, in ARMv7"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 ARMv7 และสามโปรไฟล์ A/R/M</h3>
+
+<p>สไลด์หน้า 10 บอกว่า ARMv7 <strong>เปิดตัวปี 2004</strong> และใช้ชุดคำสั่ง <strong>Thumb-2</strong> (ที่เริ่มต้นจริงใน ARMv6T2 ปี 2003) จุดเด่นคือแบ่งเป็น <strong>3 profile</strong> ตามงานที่ใช้:</p>
+
+<figure>
+<svg viewBox="0 0 660 270" role="img" aria-labelledby="fig22t">
+  <title id="fig22t">ARMv7 แบ่งเป็น 3 profile: A (Cortex-A) ประสิทธิภาพสูง, R (Cortex-R) เรียลไทม์, M (Cortex-M) ไมโครคอนโทรลเลอร์ พร้อม ARMv6-M ที่รับฟีเจอร์ย้อนกลับ</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="240" y="8" width="180" height="40" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+    <text x="330" y="33" font-weight="700" fill="var(--accent)">ARMv7 (ปี 2004)</text>
+    <path d="M300 48 L110 80 M330 48 L330 80 M360 48 L550 80" stroke="currentColor" stroke-width="1.5" fill="none"/>
+    <rect x="10" y="80" width="200" height="130" rx="8" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="110" y="102" font-weight="700">ARMv7-A (Cortex-A)</text>
+    <text x="110" y="122" font-size="12">แกนประสิทธิภาพสูง</text>
+    <text x="110" y="148" font-size="11" fill="var(--fg-soft)">A5, A7, A8, A9,</text>
+    <text x="110" y="164" font-size="11" fill="var(--fg-soft)">A12, A15, A17</text>
+    <rect x="230" y="80" width="200" height="130" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="330" y="102" font-weight="700">ARMv7-R (Cortex-R)</text>
+    <text x="330" y="122" font-size="12">เรียลไทม์ เวลาแน่นอน</text>
+    <text x="330" y="148" font-size="11" fill="var(--fg-soft)">R4, R5, R7, R8</text>
+    <rect x="450" y="80" width="200" height="130" rx="8" fill="var(--card)" stroke="var(--pC)" stroke-width="2"/>
+    <text x="550" y="102" font-weight="700">ARMv7-M (Cortex-M)</text>
+    <text x="550" y="122" font-size="12">ไมโครคอนโทรลเลอร์</text>
+    <text x="550" y="148" font-size="11" fill="var(--fg-soft)">M3 (ARMv7-M)</text>
+    <text x="550" y="164" font-size="11" fill="var(--fg-soft)">M4, M7 (ARMv7E-M)</text>
+    <rect x="450" y="226" width="200" height="34" rx="8" fill="var(--bg-soft)" stroke="var(--pC)" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="550" y="248" font-size="12">ARMv6-M: M0, M0+, M1</text>
+    <line x1="550" y1="210" x2="550" y2="226" stroke="var(--pC)" stroke-width="1.5"/>
+  </g>
+</svg>
+<figcaption>ภาพเสริม (ผมวาดจากข้อความสไลด์หน้า 10): โครงของ ARMv7 กับ 3 profile เส้นประล่างขวาคือ ARMv6-M ที่รับฟีเจอร์ ARMv7-M ย้อนกลับไป</figcaption>
+</figure>
+
+<table>
+  <caption>ARMv7 แยกตาม profile (สไลด์หน้า 10)</caption>
+  <thead><tr><th>Profile</th><th>จุดเด่น</th><th>แกนตัวอย่าง</th></tr></thead>
+  <tbody>
+    <tr><td><strong>ARMv7-A</strong> (Cortex-A)</td><td>แกนประสิทธิภาพสูง (high performance)</td><td>Cortex-A5, A7, A8, A9, A12, A15, A17</td></tr>
+    <tr><td><strong>ARMv7-R</strong> (Cortex-R)</td><td>แกนเรียลไทม์ ที่ต้องการ<strong>เวลาตอบสนองแน่นอน (deterministic timing)</strong></td><td>Cortex-R4, R5, R7, R8</td></tr>
+    <tr><td><strong>ARMv7-M</strong> (Cortex-M)</td><td>ปรับแต่งสำหรับไมโครคอนโทรลเลอร์</td><td>Cortex-M3; ส่วน M4 และ M7 เป็น <strong>ARMv7E-M</strong></td></tr>
+  </tbody>
+</table>
+
+<p>สไลด์เสริมอีกข้อว่า บางฟีเจอร์ของ ARMv7-M ถูก<strong>back-port</strong> (ย้อนนำไปใส่) ใน ARMv6 กลายเป็น <strong>ARMv6-M</strong> ซึ่งใช้ใน Cortex-M0, Cortex-M0+ และ Cortex-M1</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <p><strong>Deterministic timing</strong> = เวลาที่งานใช้คาดการณ์ได้แน่นอน ซึ่งงาน hard real-time ต้องการ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ARMv7 และ profile",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ARMv7-R (Cortex-R) ถูกออกแบบมาเพื่อจุดประสงค์ใดตามสไลด์?",
+      "options": [
+        {"t": "แกนเรียลไทม์ที่ต้องการเวลาตอบสนองแน่นอน", "why": "ถูกต้อง — Real-time cores for deterministic timing"},
+        {"t": "แกนประสิทธิภาพสูงสำหรับแอปพลิเคชัน", "why": "ผิด — นั่นคือ ARMv7-A (Cortex-A)"},
+        {"t": "แกนประหยัดสำหรับไมโครคอนโทรลเลอร์", "why": "ผิด — นั่นคือ ARMv7-M (Cortex-M)"},
+        {"t": "แกนสำหรับงานประมวลผลสัญญาณ", "why": "ผิด — สไลด์ไม่ได้จำกัด Cortex-R แบบนี้"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "แกน Cortex-M0, M0+ และ M1 อยู่ในสถาปัตยกรรมใดตามสไลด์?",
+      "options": [
+        {"t": "ARMv7E-M ที่เพิ่มส่วนขยายด้าน DSP", "why": "ผิด — ARMv7E-M คือ Cortex-M4 และ M7"},
+        {"t": "ARMv6-M ที่รับฟีเจอร์ ARMv7-M ย้อนกลับ", "why": "ถูกต้อง — features of ARMv7-M are back-ported to ARMv6 as ARMv6-M"},
+        {"t": "ARMv7-A ที่ใช้กับแกนประสิทธิภาพสูง", "why": "ผิด — ARMv7-A คือตระกูล Cortex-A"},
+        {"t": "ARMv8-M ที่มี TrustZone", "why": "ผิด — ARMv8-M คือ Cortex-M23, M33, M35P"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ Cortex-M4 และ Cortex-M7 เป็น ARMv7E-M",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Cortex-M3 เป็น ARMv7-M ส่วน M4 และ M7 เป็น ARMv7E-M"},
+        {"t": "ผิด", "why": "ผิด — ตรงกับสไลด์หน้า 10"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 ARMv8: 64 บิตและ TrustZone</h3>
+
+<p>สไลด์หน้า 11 เล่า ARMv8 ไว้ 7 ประเด็น (ผมรวมบางข้อ):</p>
+
+<ul>
+  <li><strong>เปิดตัวปี 2011</strong> รองรับการประมวลผล <strong>64 บิต</strong> และยังเข้ากันได้กับซอฟต์แวร์ 32 บิตเดิม</li>
+  <li><strong>ARMv8-M</strong> นำ <strong>TrustZone</strong> (ที่อยู่ใน A-profile มาตั้งแต่ ARMv6KZ) มาสู่ไมโครคอนโทรลเลอร์ พร้อม <strong>stack limit registers</strong></li>
+  <li><strong>ARMv8-A</strong> เป็น profile ที่ได้รับความนิยมที่สุด แกนในกลุ่มนี้ได้แก่ Cortex-A53, A57, A72</li>
+  <li>ARMv8-A มีการอัปเกรดต่อเนื่องเป็น <strong>ARMv8.1-A ถึง ARMv8.9-A</strong> (Cortex-X1 เป็น ARMv8.2-A)</li>
+  <li><strong>Cortex-M33</strong> (ใช้ใน Raspberry Pi Pico 2) เป็นแกนในตระกูล ARMv8-M</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>TrustZone</strong> = กลไกฮาร์ดแวร์ที่แบ่งโลก "ปลอดภัย" กับ "ทั่วไป" ออกจากกัน</li>
+    <li><strong>Stack limit register</strong> = รีจิสเตอร์ที่กำหนดขอบเขตของ stack เพื่อจับกรณี stack ล้นทับข้อมูลอื่น</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ARMv8",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดตรงกับสไลด์เรื่อง ARMv8-M?",
+      "options": [
+        {"t": "นำ TrustZone มาสู่ไมโครคอนโทรลเลอร์ พร้อม stack limit registers", "why": "ถูกต้อง — ARMv8-M brings TrustZone to microcontrollers, plus stack limit registers"},
+        {"t": "เป็นรุ่นแรกที่รองรับการประมวลผล 64 บิตบนไมโครคอนโทรลเลอร์", "why": "ผิด — สไลด์ไม่ได้ระบุเรื่องนี้ การรองรับ 64 บิตเป็นของ ARMv8 โดยรวม"},
+        {"t": "คือ Cortex-A53, A57 และ A72", "why": "ผิด — สามแกนนี้เป็น ARMv8-A ไม่ใช่ ARMv8-M"},
+        {"t": "เปิดตัวในปี 2021 พร้อม SVE2", "why": "ผิด — ARMv8 เปิดตัวปี 2011 ส่วน SVE2 เป็นของ ARMv9"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ARMv8 เปิดตัวปี 2011 ส่วน ARMv7 เปิดตัวปี 2004 ห่างกันกี่ปี?",
+      "answer": 7,
+      "tol": 0.01,
+      "unit": "ปี",
+      "explain": "2011 − 2004 = 7 ปี",
+      "wrongHint": "ใช้ปีเปิดตัวของ ARMv8 (2011) ลบปีเปิดตัวของ ARMv7 (2004)"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-4">2.4 ARMv9 และความเคลื่อนไหวปี 2024–2026</h3>
+
+<p>สไลด์หน้า 12 พูดถึง <strong>ARMv9</strong> (ประกาศเดือนมีนาคม 2021) ว่าเป็นวิวัฒนาการล่าสุดของสถาปัตยกรรม ARM:</p>
+
+<ul>
+  <li>เพิ่มฟีเจอร์ใหม่ด้าน<strong>ประสิทธิภาพ ความปลอดภัย และ machine learning</strong></li>
+  <li>มี <strong>Scalable Vector Extension 2 (SVE2)</strong> เพื่อ ML และ digital signal processing (DSP) ที่ดีขึ้น</li>
+  <li>เพิ่ม <strong>Realm Management Extension</strong> เพื่อความปลอดภัยที่ดีขึ้น</li>
+  <li>อัปเดตทุกปี (ถึง ARMv9.8-A ในปี 2026) โดยเพิ่มฟีเจอร์ AI เช่น <strong>SME</strong> (ตั้งแต่ ARMv9.2-A) และ <strong>SME2</strong></li>
+</ul>
+
+<p>สไลด์หน้า 13 ขยายความช่วง 2024–2026:</p>
+
+<table>
+  <caption>ความเคลื่อนไหวล่าสุดของ Arm (สไลด์หน้า 13)</caption>
+  <thead><tr><th>หัวข้อ</th><th>รายละเอียด</th></tr></thead>
+  <tbody>
+    <tr><td>อัปเดต A-profile</td><td>ปีละ 1 ครั้ง: ARMv9.6-A (2024), ARMv9.7-A (2025), ARMv9.8-A (2026)</td></tr>
+    <tr><td>ฟีเจอร์ใหม่</td><td>ARMv9.7-A เพิ่มคำสั่ง SVE/SME สำหรับข้อมูล AI ขนาด 6 บิต; ARMv9.8-A เพิ่มคำสั่ง Conditional Fault</td></tr>
+    <tr><td>Cortex-A320 (ก.พ. 2025)</td><td>แกน Armv9 ที่เล็กที่สุด ประหยัดกว่า Cortex-A520 เกิน 50% เป้าหมายคืองาน IoT</td></tr>
+    <tr><td>แพลตฟอร์ม edge-AI</td><td>Cortex-A320 + <strong>Ethos-U85 NPU</strong> เป็นแพลตฟอร์ม edge-AI แบบ Armv9 ตัวแรกของ Arm สำหรับ IoT</td></tr>
+    <tr><td>ไมโครคอนโทรลเลอร์</td><td>รายการ M-profile ยังจบที่ <strong>ARMv8.1-M (Helium)</strong>; Armv9 เป็นสถาปัตยกรรมของ A-profile เท่านั้น</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>SVE2 / SME</strong> = ส่วนขยายคำสั่งแบบเวกเตอร์/เมทริกซ์ สำหรับงาน ML และประมวลผลสัญญาณ</li>
+    <li><strong>Realm Management Extension</strong> = ส่วนขยายด้านความปลอดภัย ที่ช่วยแยกพื้นที่การรันอย่างโดดเดี่ยว สไลด์ระบุแค่ว่า "เพื่อความปลอดภัยที่ดีขึ้น"</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ARMv9",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์หน้า 13 ARMv9.8-A ซึ่งออกในปี 2026 เพิ่มสิ่งใด?",
+      "options": [
+        {"t": "คำสั่ง SVE/SME สำหรับข้อมูล AI ขนาด 6 บิต", "why": "ผิด — ข้อนี้เป็นของ ARMv9.7-A (2025)"},
+        {"t": "คำสั่ง Helium สำหรับ Cortex-M", "why": "ผิด — Helium เป็นของ ARMv8.1-M ไม่ใช่ ARMv9"},
+        {"t": "Realm Management Extension เป็นครั้งแรก", "why": "ผิด — RME มากับ ARMv9 ตั้งแต่เปิดตัวปี 2021"},
+        {"t": "คำสั่ง Conditional Fault", "why": "ถูกต้อง — ARMv9.8-A adds Conditional Fault instructions"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นฟีเจอร์ใหม่ของ ARMv9 ตามสไลด์หน้า 12? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Scalable Vector Extension 2 (SVE2)", "why": "ถูก — เพื่อ ML และ DSP ที่ดีขึ้น"},
+        {"t": "Realm Management Extension", "why": "ถูก — เพื่อความปลอดภัยที่ดีขึ้น"},
+        {"t": "SME ตั้งแต่ ARMv9.2-A และ SME2", "why": "ถูก — ฟีเจอร์ AI ที่เพิ่มผ่านการอัปเดตรายปี"},
+        {"t": "Thumb instruction set", "why": "ผิด — Thumb เริ่มตั้งแต่ ARMv4 ปี 1994"}
+      ],
+      "correct": [0, 1, 2]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 13 ยังไม่มีสถาปัตยกรรม ARMv9 สำหรับ M-profile (ไมโครคอนโทรลเลอร์) โดยรายการ M-profile ยังจบที่ ARMv8.1-M",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Arm's M-profile list still ends at ARMv8.1-M (Helium); Armv9 is an A-profile architecture"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ยืนยันว่า Armv9 เป็นสถาปัตยกรรมของ A-profile"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 2</p>
+  <ul>
+    <li>ARMv1 (1985, แอดเดรส 26 บิต) → v2 (MUL/SWP) → v3 (แอดเดรส 32 บิต, ARM6) → v4 (Thumb, pipeline) → v5 (DSP, cache) → v6 (SIMD, ARM11)</li>
+    <li>ARMv7 (2004): Thumb-2 + 3 profile A/R/M; ARMv6-M รับฟีเจอร์ v7-M ย้อนกลับ (M0, M0+, M1)</li>
+    <li>ARMv8 (2011): 64 บิต เข้ากันได้กับ 32 บิต; ARMv8-M ได้ TrustZone; ARMv8-A ได้รับความนิยมที่สุด</li>
+    <li>ARMv9 (มี.ค. 2021): SVE2, RME, อัปเดตรายปีถึง v9.8-A (2026); M-profile ยังจบที่ ARMv8.1-M</li>
+  </ul>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> ชุดคำสั่งของ ARM (Instruction-Set Architecture)</h2>
+
+<h3 id="s3-1">3.1 ลักษณะเด่นของ ARM32 ISA</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ISA คือ "ภาษากลาง" ที่ซอฟต์แวร์ใช้สั่งโปรเซสเซอร์ ใครออกแบบชิปตามภาษาเดียวกัน โปรแกรมเดียวกันก็รันได้</p>
+
+<p>สไลด์หน้า 14 ลิสต์ลักษณะเด่นของชุดคำสั่ง <strong>ARM32</strong> ไว้ 7 ข้อ (แต่ละข้อมีไอคอน):</p>
+
+<ul>
+  <li><strong>Load-store architecture</strong></li>
+  <li>รีจิสเตอร์ <strong>16 ตัว ตัวละ 32 บิต</strong> (รวม PC, SP และ link register)</li>
+  <li>ความกว้างคำสั่ง<strong>คงที่ 32 บิต</strong> (fixed instruction width)</li>
+  <li><strong>32-bit barrel shifter</strong> ใช้ได้กับคำสั่ง ALU ส่วนใหญ่</li>
+  <li><strong>โหมดแอดเดรสขั้นสูง</strong> ที่มี offset และการอัปเดต pointer (advanced addressing mode with offset and pointer updating)</li>
+  <li><strong>Load/store หลายรีจิสเตอร์ได้ด้วยคำสั่งเดียว</strong> (load/store multiple)</li>
+  <li><strong>Conditional instruction execution</strong> — การรันคำสั่งแบบมีเงื่อนไข</li>
+</ul>
+
+<p>หน้านี้มีรูปตัวอย่างเดียวของ barrel shifter: คำสั่ง <code>add r3, r4, r2, lsl #2</code> หมายถึง <code>r3 = r4 + (r2 &lt;&lt; 2)</code> ผมวาดใหม่ตามสไลด์:</p>
+
+<figure>
+<svg viewBox="0 0 560 250" role="img" aria-labelledby="fig31t">
+  <title id="fig31t">ตัวอย่าง add r3, r4, r2, lsl #2: ค่า r2 ถูกเลื่อนซ้าย 2 บิตผ่าน barrel shifter แล้วบวกกับ r4 ใน ALU ได้ผลลัพธ์เป็น r3</title>
+  <defs>
+    <marker id="ar2-31" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="30" y="8" width="500" height="28" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="280" y="27" font-family="monospace">add r3, r4, r2, lsl #2;  r3 = r4 + (r2 &lt;&lt; 2)</text>
+    <text x="120" y="75">Operand #1: r4</text>
+    <text x="400" y="75">Operand #2: r2</text>
+    <rect x="340" y="110" width="120" height="30" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="400" y="130" font-weight="700">Barrel Shifter</text>
+    <text x="412" y="98" text-anchor="start" font-size="12" fill="var(--fg-soft)">lsl #2</text>
+    <line x1="400" y1="82" x2="400" y2="108" stroke="currentColor" stroke-width="2" marker-end="url(#ar2-31)"/>
+    <line x1="120" y1="82" x2="120" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#ar2-31)"/>
+    <line x1="400" y1="140" x2="400" y2="176" stroke="currentColor" stroke-width="2" marker-end="url(#ar2-31)"/>
+    <rect x="60" y="178" width="400" height="32" rx="6" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="260" y="199" font-weight="700">ALU (คำสั่ง add)</text>
+    <line x1="260" y1="210" x2="260" y2="232" stroke="currentColor" stroke-width="2" marker-end="url(#ar2-31)"/>
+    <text x="260" y="246">Result: r3</text>
+  </g>
+</svg>
+<figcaption>ภาพจากสไลด์หน้า 14 วาดใหม่: ตัวถูกดำเนินการที่สองผ่าน barrel shifter ก่อนเข้า ALU ในคำสั่งเดียว</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อธิบายแต่ละข้อ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Load-store architecture</strong> = คำนวณกับรีจิสเตอร์เท่านั้น ส่วนการอ่าน/เขียนหน่วยความจำใช้คำสั่ง load/store โดยเฉพาะ</li>
+    <li><strong>Barrel shifter</strong> = วงจรเลื่อนบิตหลายตำแหน่งในหนึ่งจังหวะ ในตัวอย่างข้างบน การเลื่อนซ้าย 2 บิต (<code>lsl #2</code>) เท่ากับคูณ 4</li>
+    <li><strong>Conditional execution</strong> = คำสั่งแนบเงื่อนไขได้ และถ้าเงื่อนไขไม่จริงคำสั่งนั้นจะไม่ทำงาน (ในตาราง encoding หัวข้อ 3.3 ทุกแถวมีช่อง Cond)</li>
+    <li><strong>Cortex-M</strong> รันเฉพาะชุดคำสั่ง Thumb/Thumb-2 (ไม่รัน ARM32) ลักษณะ ARM32 ในหัวข้อ 3.1 และ 3.3 จึงเป็นภาพรวมของตระกูลคำสั่ง ไม่ใช่สิ่งที่ Cortex-M รันตรง ๆ</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ลักษณะของ ARM32",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นลักษณะเด่นของชุดคำสั่ง ARM32 ตามสไลด์?",
+      "options": [
+        {"t": "ความกว้างคำสั่งแปรผันตามชนิดคำสั่ง", "why": "ผิด — สไลด์ระบุว่า ARM32 มีความกว้างคงที่ 32 บิต"},
+        {"t": "มีรีจิสเตอร์ 8 ตัว ตัวละ 16 บิต ไม่รวม PC", "why": "ผิด — ARM32 มีรีจิสเตอร์ 16 ตัว ตัวละ 32 บิต"},
+        {"t": "คำสั่งกว้างคงที่ 32 บิต และเป็น load-store", "why": "ถูกต้อง — fixed instruction width of 32 bits และ load-store architecture"},
+        {"t": "คำสั่งคำนวณต้องส่งไปรันบน coprocessor ก่อน", "why": "ผิด — coprocessor เป็นส่วนเสริมสำหรับคำสั่งเฉพาะกลุ่ม"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดอยู่ในลิสต์ลักษณะเด่นของ ARM32 บนสไลด์หน้า 14? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Barrel shifter 32 บิตที่ใช้กับคำสั่ง ALU ส่วนใหญ่", "why": "ถูก — 32-bit barrel shifter can be used in most ALU instructions"},
+        {"t": "Load/store หลายรีจิสเตอร์ด้วยคำสั่งเดียว", "why": "ถูก — load/store multiple registers with one instruction"},
+        {"t": "Conditional instruction execution", "why": "ถูก — อยู่ในลิสต์ของสไลด์"},
+        {"t": "รีจิสเตอร์ 16 ตัว ตัวละ 32 บิต (รวม PC, SP, LR)", "why": "ถูก — 16 x 32-bit registers including PC, SP, and link registers"},
+        {"t": "คำสั่งยาว 16 บิตเพื่อลดขนาดโค้ด", "why": "ผิด — นั่นคือ Thumb ไม่ใช่ลักษณะของ ARM32"}
+      ],
+      "correct": [0, 1, 2, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 รีจิสเตอร์ของ ARM Cortex-M</h3>
+
+<p>สไลด์หน้า 15 เป็นรูปล้วน (ไม่มีข้อความบรรยาย) แสดงรีจิสเตอร์ของ Cortex-M ผมวาดใหม่:</p>
+
+<figure>
+<svg viewBox="0 0 640 478" role="img" aria-labelledby="fig32t">
+  <title id="fig32t">รีจิสเตอร์ของ Cortex-M: R0 ถึง R12 ใช้งานทั่วไป R13 stack pointer R14 link register R15 program counter และรีจิสเตอร์พิเศษ xPSR PRIMASK FAULTMASK BASEPRI CONTROL</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <rect x="30" y="24" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.5"/>
+    <text x="75.0" y="37" text-anchor="middle" font-weight="700">R0</text>
+    <rect x="30" y="44" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.5"/>
+    <text x="75.0" y="57" text-anchor="middle" font-weight="700">R1</text>
+    <rect x="30" y="64" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.5"/>
+    <text x="75.0" y="77" text-anchor="middle" font-weight="700">R2</text>
+    <rect x="30" y="84" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.5"/>
+    <text x="75.0" y="97" text-anchor="middle" font-weight="700">R3</text>
+    <rect x="30" y="104" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.5"/>
+    <text x="75.0" y="117" text-anchor="middle" font-weight="700">R4</text>
+    <rect x="30" y="124" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.5"/>
+    <text x="75.0" y="137" text-anchor="middle" font-weight="700">R5</text>
+    <rect x="30" y="144" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.5"/>
+    <text x="75.0" y="157" text-anchor="middle" font-weight="700">R6</text>
+    <rect x="30" y="164" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pB)" stroke-width="1.5"/>
+    <text x="75.0" y="177" text-anchor="middle" font-weight="700">R7</text>
+    <rect x="30" y="184" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pF)" stroke-width="1.5"/>
+    <text x="75.0" y="197" text-anchor="middle" font-weight="700">R8</text>
+    <rect x="30" y="204" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pF)" stroke-width="1.5"/>
+    <text x="75.0" y="217" text-anchor="middle" font-weight="700">R9</text>
+    <rect x="30" y="224" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pF)" stroke-width="1.5"/>
+    <text x="75.0" y="237" text-anchor="middle" font-weight="700">R10</text>
+    <rect x="30" y="244" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pF)" stroke-width="1.5"/>
+    <text x="75.0" y="257" text-anchor="middle" font-weight="700">R11</text>
+    <rect x="30" y="264" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pF)" stroke-width="1.5"/>
+    <text x="75.0" y="277" text-anchor="middle" font-weight="700">R12</text>
+    <text x="135" y="157" text-anchor="start" fill="var(--fg-soft)">General purpose registers</text>
+    <path d="M330 24 L338 24 L338 182 L330 182 M338 103.0 L346 103.0" fill="none" stroke="var(--pB)" stroke-width="1.5"/>
+    <text x="352" y="107.0" text-anchor="start" font-weight="700">Low registers (R0–R7)</text>
+    <path d="M330 184 L338 184 L338 282 L330 282 M338 233.0 L346 233.0" fill="none" stroke="var(--pF)" stroke-width="1.5"/>
+    <text x="352" y="237.0" text-anchor="start" font-weight="700">High registers (R8–R12)</text>
+    <rect x="30" y="284" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pA)" stroke-width="1.5"/>
+    <text x="75.0" y="297" text-anchor="middle" font-weight="700">R13 (MSP)</text>
+    <rect x="125" y="284" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pA)" stroke-width="1.5"/>
+    <text x="170.0" y="297" text-anchor="middle" font-weight="700">R13 (PSP)</text>
+    <text x="225" y="297" text-anchor="start" >Main / Process Stack Pointer</text>
+    <rect x="30" y="304" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pA)" stroke-width="1.5"/>
+    <text x="75.0" y="317" text-anchor="middle" font-weight="700">R14 (LR)</text>
+    <text x="135" y="317" text-anchor="start" >Link Register (LR)</text>
+    <rect x="30" y="324" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pA)" stroke-width="1.5"/>
+    <text x="75.0" y="337" text-anchor="middle" font-weight="700">R15 (PC)</text>
+    <text x="135" y="337" text-anchor="start" >Program Counter (PC)</text>
+    <rect x="30" y="364" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pD)" stroke-width="1.5"/>
+    <text x="75.0" y="377" text-anchor="middle" font-weight="700">xPSR</text>
+    <rect x="30" y="384" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pD)" stroke-width="1.5"/>
+    <text x="75.0" y="397" text-anchor="middle" font-weight="700">PRIMASK</text>
+    <rect x="30" y="404" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pD)" stroke-width="1.5"/>
+    <text x="75.0" y="417" text-anchor="middle" font-weight="700">FAULTMASK</text>
+    <rect x="30" y="424" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pD)" stroke-width="1.5"/>
+    <text x="75.0" y="437" text-anchor="middle" font-weight="700">BASEPRI</text>
+    <rect x="30" y="444" width="90" height="18" rx="3" fill="var(--card)" stroke="var(--pD)" stroke-width="1.5"/>
+    <text x="75.0" y="457" text-anchor="middle" font-weight="700">CONTROL</text>
+    <text x="135" y="377" text-anchor="start" >Program status registers</text>
+    <text x="135" y="417" text-anchor="start" >Interrupt mask registers</text>
+    <text x="135" y="457" text-anchor="start" >Control register</text>
+    <path d="M123 384 L129 384 L129 442 L123 442 M129 413 L133 413" fill="none" stroke="var(--pD)" stroke-width="1.5"/>
+    <path d="M330 364 L338 364 L338 462 L330 462 M338 413 L346 413" fill="none" stroke="var(--pD)" stroke-width="1.5"/>
+    <text x="352" y="417" text-anchor="start" font-weight="700">Special registers</text>
+  </g>
+</svg>
+<figcaption>ภาพจากสไลด์หน้า 15 วาดใหม่: รีจิสเตอร์ R0–R15 และรีจิสเตอร์พิเศษของ Cortex-M</figcaption>
+</figure>
+
+<ul>
+  <li><strong>R0–R12</strong> เป็นรีจิสเตอร์ใช้งานทั่วไป (general purpose) แบ่งเป็น <strong>low registers (R0–R7)</strong> และ <strong>high registers (R8–R12)</strong></li>
+  <li><strong>R13</strong> มีสองตัวคือ <strong>MSP</strong> (Main Stack Pointer) และ <strong>PSP</strong> (Process Stack Pointer) (หัวคอลัมน์ในรูปเรียกว่า banked registers)</li>
+  <li><strong>R14</strong> = Link Register (LR) และ <strong>R15</strong> = Program Counter (PC)</li>
+  <li>รีจิสเตอร์พิเศษ (special registers) 5 ตัว: <strong>xPSR</strong> (program status), <strong>PRIMASK, FAULTMASK, BASEPRI</strong> (interrupt mask) และ <strong>CONTROL</strong> (control register)</li>
+</ul>
+
+<p>สไลด์หน้า 14 บอกว่ามีรีจิสเตอร์ 16 ตัว (รวม PC, SP, link register) ซึ่งตรงกับ R0–R15 ในรูป ส่วนรีจิสเตอร์พิเศษ 5 ตัวอยู่นอกกลุ่ม 16 ตัวนี้ และ SP ในรูปคือ R13 ที่แยกเป็น MSP กับ PSP</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <p><strong>Stack pointer (SP)</strong> = ตัวชี้ตำแหน่งบนสุดของ stack; Cortex-M ให้มีสอง stack ได้ โดย MSP มักใช้กับการจัดการ exception/ระบบ และ PSP ใช้กับงานของแอปพลิเคชัน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: รีจิสเตอร์ของ Cortex-M",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในรูปรีจิสเตอร์ของ Cortex-M รีจิสเตอร์ R15 ทำหน้าที่ใด?",
+      "options": [
+        {"t": "Link Register (LR)", "why": "ผิด — LR คือ R14"},
+        {"t": "Program Counter (PC)", "why": "ถูกต้อง — R15 คือ Program Counter"},
+        {"t": "Main Stack Pointer (MSP)", "why": "ผิด — MSP คือ R13 ตัวหนึ่งในสองตัว"},
+        {"t": "Control register", "why": "ผิด — CONTROL เป็นรีจิสเตอร์พิเศษแยกต่างหาก ไม่ใช่ R15"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "จากรูป low registers คือ R0–R7 และ high registers คือ R8–R12 รวมรีจิสเตอร์ใช้งานทั่วไปทั้งสองกลุ่มกี่ตัว?",
+      "answer": 13,
+      "tol": 0.01,
+      "unit": "ตัว",
+      "explain": "R0–R7 มี 8 ตัว + R8–R12 มี 5 ตัว = 13 ตัว",
+      "wrongHint": "R0 ถึง R7 นับได้ 8 ตัว และ R8 ถึง R12 นับได้ 5 ตัว"
+    },
+    {
+      "type": "tf",
+      "q": "ตามรูปในสไลด์ รีจิสเตอร์ PRIMASK, FAULTMASK และ BASEPRI จัดเป็นกลุ่ม interrupt mask registers",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — รูปรวมสามตัวนี้เป็น Interrupt mask registers"},
+        {"t": "ผิด", "why": "ผิด — ตรงกับรูปในสไลด์หน้า 15"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 การเข้ารหัสคำสั่ง ARM32 (Instruction Encoding)</h3>
+
+<p>สไลด์หน้า 16 แสดงตารางบิตของคำสั่ง ARM32 <strong>32 บิต (บิต 31 ถึง 0)</strong> โดย<strong>ทุกแถวขึ้นต้นด้วยฟิลด์ Cond</strong> (บิต 31–28) หน้านี้มีแค่ตารางกับลิงก์อ้างอิง ไม่มีคำบรรยาย ผมสรุปเป็นตาราง 15 กลุ่มคำสั่ง ดังนี้ (ค่าบิตอ่านจากรูป ตัวเลขในวงเล็บคือตำแหน่งบิต):</p>
+
+<table>
+  <caption>กลุ่มคำสั่ง ARM32 ในสไลด์หน้า 16</caption>
+  <thead><tr><th>กลุ่มคำสั่ง</th><th>บิต 27–25</th><th>บิต 24–0 (ตามรูป)</th></tr></thead>
+  <tbody>
+    <tr><td>Data Processing / PSR Transfer</td><td>0 0 I</td><td>Opcode(24–21) · S · Rn · Rd · Operand 2(11–0)</td></tr>
+    <tr><td>Multiply</td><td>0 0 0</td><td>24–22=000 · A · S · Rd · Rn · Rs · 7–4=1001 · Rm</td></tr>
+    <tr><td>Multiply Long</td><td>0 0 0</td><td>24–23=01 · U · A · S · RdHi · RdLo · Rn · 7–4=1001 · Rm</td></tr>
+    <tr><td>Single Data Swap</td><td>0 0 0</td><td>24–23=10 · B · 21–20=00 · Rn · Rd · 11–4=0000 1001 · Rm</td></tr>
+    <tr><td>Branch and Exchange</td><td>0 0 0</td><td>24–4 = 1 0010 1111 1111 1111 0001 · Rn</td></tr>
+    <tr><td>Halfword Data Transfer: register offset</td><td>0 0 0</td><td>P · U · 22=0 · W · L · Rn · Rd · 11–7=0000 1 · S · H · 4=1 · Rm</td></tr>
+    <tr><td>Halfword Data Transfer: immediate offset</td><td>0 0 0</td><td>P · U · 22=1 · W · L · Rn · Rd · Offset(11–8) · 7=1 · S · H · 4=1 · Offset(3–0)</td></tr>
+    <tr><td>Single Data Transfer</td><td>0 1 I</td><td>P · U · B · W · L · Rn · Rd · Offset(11–0)</td></tr>
+    <tr><td>Undefined</td><td>0 1 1</td><td>24–5 ไม่นิยาม · 4=1 · 3–0 ไม่นิยาม</td></tr>
+    <tr><td>Block Data Transfer</td><td>1 0 0</td><td>P · U · S · W · L · Rn · Register List(15–0)</td></tr>
+    <tr><td>Branch</td><td>1 0 1</td><td>L(24) · Offset(23–0)</td></tr>
+    <tr><td>Coprocessor Data Transfer</td><td>1 1 0</td><td>P · U · N · W · L · Rn · CRd · CP# · Offset(7–0)</td></tr>
+    <tr><td>Coprocessor Data Operation</td><td>1 1 1</td><td>24=0 · CP Opc(23–20) · CRn · CRd · CP# · CP(7–5) · 4=0 · CRm</td></tr>
+    <tr><td>Coprocessor Register Transfer</td><td>1 1 1</td><td>24=0 · CP Opc(23–21) · L · CRn · Rd · CP# · CP(7–5) · 4=1 · CRm</td></tr>
+    <tr><td>Software Interrupt</td><td>1 1 1</td><td>24=1 · 23–0 ignored by processor</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านชื่อฟิลด์ในตาราง (นอกสไลด์)</p>
+  <p><strong>Cond</strong> = เงื่อนไขที่ต้องเป็นจริงคำสั่งจึงทำงาน; <strong>Rd</strong> = รีจิสเตอร์ปลายทาง; <strong>Rn, Rm, Rs</strong> = รีจิสเตอร์ต้นทาง/ฐาน</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การเข้ารหัสคำสั่ง ARM32",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "สิ่งที่แถวทั้งหมดในตาราง encoding ของ ARM32 (สไลด์หน้า 16) มีเหมือนกันคืออะไร?",
+      "options": [
+        {"t": "ขึ้นต้นด้วยฟิลด์ Cond และกว้าง 32 บิต", "why": "ถูกต้อง — ทุกแถวมี Cond ที่บิต 31–28 และตารางครอบคลุมบิต 31 ถึง 0"},
+        {"t": "มีฟิลด์ Register List เหมือนกัน", "why": "ผิด — Register List อยู่เฉพาะ Block Data Transfer"},
+        {"t": "ใช้บิต 27–25 เป็น 0 0 0 เหมือนกัน", "why": "ผิด — กลุ่มอื่นใช้ 0 1 I, 1 0 0, 1 0 1, 1 1 0 และ 1 1 1"},
+        {"t": "ลงท้ายด้วย Rm เหมือนกัน", "why": "ผิด — หลายกลุ่มลงท้ายด้วย Offset หรือฟิลด์อื่น"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "กลุ่ม Branch ในตาราง encoding ARM32 มีฟิลด์ L และ Offset",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — แถว Branch เป็น Cond, 1 0 1, L, Offset"},
+        {"t": "ผิด", "why": "ผิด — ตรงกับแถว Branch ในรูป"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 ชุดคำสั่ง Thumb และ Thumb-2</h3>
+
+<p>สไลด์หน้า 17 อธิบาย <strong>Thumb</strong> ไว้ 6 ข้อ:</p>
+
+<ul>
+  <li>เป็นการเข้ารหัส <strong>16 บิต</strong> สำหรับชุดย่อยของชุดคำสั่ง ARM</li>
+  <li>ลดขนาดโค้ดได้<strong>ประมาณ 30% โดยเฉลี่ย</strong></li>
+  <li>เกิด <strong>I-cache miss และ I-cache fetch น้อยลง</strong></li>
+  <li><strong>เฉพาะคำสั่ง branch</strong> เท่านั้นที่ทำแบบมีเงื่อนไขได้</li>
+  <li>หลาย opcode ถูกจำกัดให้เข้าถึงรีจิสเตอร์ของ CPU ได้<strong>เพียงครึ่งเดียว</strong></li>
+  <li>คำสั่ง <strong>BX</strong> (branch and exchange) ใช้สลับระหว่างโหมด Thumb กับ ARM32</li>
+</ul>
+
+<p>รูปในหน้านี้คือตาราง Thumb 16 บิต (บิต 15 ถึง 0) มี 19 รูปแบบ ผมสรุปชื่อรูปแบบไว้ดังนี้:</p>
+
+<table>
+  <caption>รูปแบบคำสั่ง Thumb 19 แบบ (สไลด์หน้า 17)</caption>
+  <thead><tr><th>#</th><th>รูปแบบ</th><th>บิต 15–13</th><th>บิต 12–0 (ตามรูป)</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>Move shifted register</td><td>000</td><td>Op(12–11) · Offset5(10–6) · Rs · Rd</td></tr>
+    <tr><td>2</td><td>Add/subtract</td><td>000</td><td>12–11=11 · I · Op · Rn/offset3 · Rs · Rd</td></tr>
+    <tr><td>3</td><td>Move/compare/add/subtract immediate</td><td>001</td><td>Op(12–11) · Rd(10–8) · Offset8</td></tr>
+    <tr><td>4</td><td>ALU operations</td><td>010</td><td>12–10=000 · Op(9–6) · Rs · Rd</td></tr>
+    <tr><td>5</td><td>Hi register operations / branch exchange</td><td>010</td><td>12–10=001 · Op(9–8) · H1 · H2 · Rs/Hs · Rd/Hd</td></tr>
+    <tr><td>6</td><td>PC-relative load</td><td>010</td><td>12–11=01 · Rd · Word8</td></tr>
+    <tr><td>7</td><td>Load/store with register offset</td><td>010</td><td>12=1 · L · B · 9=0 · Ro · Rb · Rd</td></tr>
+    <tr><td>8</td><td>Load/store sign-extended byte/halfword</td><td>010</td><td>12=1 · H · S · 9=1 · Ro · Rb · Rd</td></tr>
+    <tr><td>9</td><td>Load/store with immediate offset</td><td>011</td><td>B · L · Offset5 · Rb · Rd</td></tr>
+    <tr><td>10</td><td>Load/store halfword</td><td>100</td><td>12=0 · L · Offset5 · Rb · Rd</td></tr>
+    <tr><td>11</td><td>SP-relative load/store</td><td>100</td><td>12=1 · L · Rd · Word8</td></tr>
+    <tr><td>12</td><td>Load address</td><td>101</td><td>12=0 · SP · Rd · Word8</td></tr>
+    <tr><td>13</td><td>Add offset to stack pointer</td><td>101</td><td>12–8=1 0000 · S · SWord7</td></tr>
+    <tr><td>14</td><td>Push/pop registers</td><td>101</td><td>12=1 · L · 10–9=10 · R · Rlist</td></tr>
+    <tr><td>15</td><td>Multiple load/store</td><td>110</td><td>12=0 · L · Rb · Rlist</td></tr>
+    <tr><td>16</td><td>Conditional branch</td><td>110</td><td>12=1 · Cond(11–8) · Soffset8</td></tr>
+    <tr><td>17</td><td>Software interrupt</td><td>110</td><td>12–8=11111 · Value8</td></tr>
+    <tr><td>18</td><td>Unconditional branch</td><td>111</td><td>12–11=00 · Offset11</td></tr>
+    <tr><td>19</td><td>Long branch with link</td><td>111</td><td>12=1 · H · Offset</td></tr>
+  </tbody>
+</table>
+
+<p>ต่อมาสไลด์หน้า 18 แนะนำ <strong>Thumb-2</strong> ว่าเป็นชุดคำสั่งที่<strong>รวมคำสั่ง 32 บิตกับ 16 บิต</strong>ไว้ด้วยกัน:</p>
+
+<ul>
+  <li>เข้ากันได้อย่างสมบูรณ์กับไบนารีของ Thumb (complete compatibility with Thumb binaries)</li>
+  <li>มีคำสั่ง 16 บิตใหม่บางคำสั่ง (some new 16-bit instructions)</li>
+  <li>คำสั่ง ARM32 <strong>แทบทั้งหมด</strong>ใช้ได้ใน Thumb-2 (virtually all ARM32 instructions are available)</li>
+  <li>ปรับปรุงเล็กน้อยกับคำสั่ง system management</li>
+  <li>Thumb-2 <strong>ใช้เดี่ยว ๆ เป็น ISA สมบูรณ์</strong>ได้ (can be stand-alone as a complete ISA)</li>
+</ul>
+
+<p>รูปประกอบหน้านี้แสดงการเข้ารหัสคำสั่ง 32 บิตของ Thumb-2 แบ่งเป็นสองครึ่งคำ (<strong>hw1</strong> และ <strong>hw2</strong> ครึ่งละ 16 บิต) 7 กลุ่ม:</p>
+
+<table>
+  <caption>กลุ่มคำสั่ง 32 บิตของ Thumb-2 (สไลด์หน้า 18)</caption>
+  <thead><tr><th>กลุ่มคำสั่ง</th><th>บิตนำของ hw1 (จากรูป)</th></tr></thead>
+  <tbody>
+    <tr><td>Data processing, immediate, including bitfield and saturate</td><td>11110 (และบิต 15 ของ hw2 เป็น 0)</td></tr>
+    <tr><td>Data processing, no immediate operand</td><td>111x 101</td></tr>
+    <tr><td>Load and store single data item, memory hints</td><td>11111 00</td></tr>
+    <tr><td>Load and Store, Double and Exclusive, and Table Branch</td><td>11101 00 (บิต 6 เป็น 1)</td></tr>
+    <tr><td>Load and Store Multiple, RFE and SRS</td><td>11101 00 (บิต 6 เป็น 0)</td></tr>
+    <tr><td>Branches, miscellaneous control</td><td>11110 (และบิต 15 ของ hw2 เป็น 1)</td></tr>
+    <tr><td>Coprocessor</td><td>111x 1111</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <p><strong>I-cache (instruction cache)</strong> = แคชเก็บคำสั่ง โค้ดสั้นลงจึงไปดึงจากหน่วยความจำหลักน้อยลง สไลด์ใช้เหตุผลนี้อธิบายข้อดี</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Thumb และ Thumb-2",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นข้อจำกัดของชุดคำสั่ง Thumb ตามสไลด์หน้า 17?",
+      "options": [
+        {"t": "คำสั่งถูกเข้ารหัสเป็น 32 บิตเพื่อถอดรหัสง่าย", "why": "ผิด — Thumb ใช้การเข้ารหัส 16 บิต"},
+        {"t": "ทำงานได้กับโปรเซสเซอร์ 64 บิตตัวเดียวในตระกูล", "why": "ผิด — สไลด์ไม่ได้ระบุข้อจำกัดนี้"},
+        {"t": "ขนาดโค้ดใหญ่กว่า ARM32 ตามสไลด์", "why": "ผิด — สไลด์ระบุว่าลดขนาดโค้ดได้ราว 30% โดยเฉลี่ย"},
+        {"t": "มีแต่คำสั่ง branch ที่ใส่เงื่อนไขได้", "why": "ถูกต้อง — Only branches can be conditional; many opcodes access only half of CPU registers"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดตรงกับสไลด์เรื่อง Thumb-2? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "รวมคำสั่ง 32 บิตและ 16 บิตไว้ในชุดคำสั่งเดียว", "why": "ถูก — Combined 32 and 16-bit instruction set"},
+        {"t": "เข้ากันได้อย่างสมบูรณ์กับไบนารีของ Thumb", "why": "ถูก — Complete compatibility with Thumb binaries"},
+        {"t": "คำสั่ง ARM32 แทบทั้งหมดมีใน Thumb-2", "why": "ถูก — Virtually all ARM32 instructions are available in Thumb-2"},
+        {"t": "ใช้เดี่ยว ๆ เป็น ISA สมบูรณ์ได้", "why": "ถูก — Thumb-2 can be stand-alone as a complete ISA"}
+      ],
+      "correct": [0, 1, 2, 3]
+    },
+    {
+      "type": "num",
+      "q": "โค้ด ARM32 ขนาด 200 KB ถ้าแปลงเป็น Thumb แล้วขนาดลดลงเฉลี่ยประมาณ 30% จะเหลือประมาณกี่ KB?",
+      "answer": 140,
+      "tol": 0.01,
+      "unit": "KB",
+      "explain": "ลดลง 30% ของ 200 KB = 60 KB จึงเหลือ 200 − 60 = 140 KB (ค่าประมาณเฉลี่ย ไม่ใช่ค่าตายตัวของทุกโปรแกรม)",
+      "wrongHint": "ลด 30% หมายถึงยังเหลือ 70% ของขนาดเดิม"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 Coprocessor ของ ARM</h3>
+
+<p>สไลด์หน้า 19 อธิบายกลไก coprocessor ไว้ 4 ข้อ (แต่ละข้อมีไอคอน):</p>
+
+<ul>
+  <li>ARM กำหนด<strong>อินเทอร์เฟซ coprocessor</strong> เพื่อเชื่อมต่อกับ coprocessor ได้ (16 หมายเลข: <strong>CP0–CP15</strong> โดย <strong>CP15 คือ system control</strong>)</li>
+  <li>คำสั่ง coprocessor ถูกส่งต่อไปยัง coprocessor ที่เหมาะสม</li>
+  <li>ถ้าคำสั่งนั้นรันไม่ได้ ARM จะโยน <strong>undefined instruction exception</strong></li>
+  <li>ตัวอย่าง: <strong>vector floating-point coprocessor (VFP)</strong> และ <strong>debug coprocessor</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Coprocessor</strong> = ตัวประมวลผลเสริมที่รับคำสั่งบางกลุ่มไปทำแทน CPU หลัก (ในสไลด์หน้า 16 กลุ่ม Coprocessor ทั้ง 3 แถวคือคำสั่งที่ใช้คุยกับมัน)</li>
+    <li><strong>Exception</strong> = เหตุการณ์ผิดปกติที่ทำให้ CPU หยุดงานปกติไปทำตัวจัดการเหตุการณ์นั้น</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Coprocessor",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้ามีคำสั่ง coprocessor ที่ coprocessor ไม่สามารถรันได้ ตามสไลด์เกิดอะไรขึ้น?",
+      "options": [
+        {"t": "ARM ข้ามคำสั่งนั้นไปเฉย ๆ", "why": "ผิด — สไลด์ระบุว่ามี exception เกิดขึ้น"},
+        {"t": "ARM รีเซ็ตโปรเซสเซอร์แล้วเริ่มโปรแกรมใหม่", "why": "ผิด — สไลด์ไม่ได้ระบุการรีเซ็ต"},
+        {"t": "ARM แปลงคำสั่งเป็น Thumb แล้วรันเอง", "why": "ผิด — สไลด์ไม่ได้ระบุกลไกนี้"},
+        {"t": "ARM โยน undefined instruction exception", "why": "ถูกต้อง — an undefined instruction exception is thrown by ARM"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ CP15 คือ coprocessor สำหรับ system control",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — CP0–CP15 โดย CP15 is system control"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุว่า CP15 คือ system control"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 3</p>
+  <ul>
+    <li>ARM32: load-store, รีจิสเตอร์ 16×32 บิต, คำสั่งกว้างคงที่ 32 บิต, barrel shifter, addressing mode แบบ offset/อัปเดต pointer, load/store multiple, conditional execution</li>
+    <li>Cortex-M: R0–R12 (low/high), R13 = MSP/PSP, R14 = LR, R15 = PC + รีจิสเตอร์พิเศษ xPSR, PRIMASK, FAULTMASK, BASEPRI, CONTROL</li>
+    <li>Thumb 16 บิต ลดโค้ด ~30% (เฉพาะ branch มีเงื่อนไข, BX สลับโหมด); Thumb-2 รวม 16/32 บิต ใช้เดี่ยวได้</li>
+    <li>Coprocessor CP0–CP15 (CP15 = system control) รันไม่ได้จะเกิด undefined instruction exception</li>
+  </ul>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> เครื่องมือพัฒนาสำหรับ ARM (Development Tools)</h2>
+
+<h3 id="s4-1">4.1 ภาพรวมเครื่องมือและ Compiler Tools</h3>
+
+<p>สไลด์หน้า 20 แบ่งเครื่องมือพัฒนา ARM เป็น 4 กลุ่ม:</p>
+
+<ul>
+  <li><strong>Compiler tools</strong> (เครื่องมือคอมไพเลอร์)</li>
+  <li><strong>Integrated Development Environments (IDEs)</strong></li>
+  <li><strong>Debugging tools</strong> (เครื่องมือดีบัก)</li>
+  <li><strong>Miscellaneous tools</strong> (เครื่องมืออื่น ๆ) ได้แก่ simulation and emulation tools, performance analysis tools, version-control tools, collaboration tools, middleware และ RTOS</li>
+</ul>
+
+<p>สไลด์หน้า 21 เริ่มที่ <strong>ARM Compiler Tools</strong> ซึ่งมีลักษณะดังนี้:</p>
+
+<ul>
+  <li>ช่วยพัฒนาผ่านการ<strong>เพิ่มประสิทธิภาพโค้ด C++</strong> ให้เร็ว กระชับ และประหยัดพลังงาน (fast, compact, and energy-efficient)</li>
+  <li>พัฒนาร่วมกับโครงการโปรเซสเซอร์และสถาปัตยกรรมของ ARM</li>
+  <li>รองรับแกน ARM ล่าสุดและส่วนขยายสถาปัตยกรรม</li>
+  <li>ประกอบด้วย 3 ชุด: <strong>ARM Compiler for Embedded</strong>, <strong>ARM Compiler for Linux</strong> (ปัจจุบันคือ Arm Toolchain for Linux) และ <strong>Arm GNU Toolchain</strong></li>
+</ul>
+
+<p>จากนั้นสไลด์หน้า 22–24 ลงรายละเอียดทีละชุด ผมรวมเป็นตารางเทียบด้านล่าง:</p>
+
+<table>
+  <caption>เทียบ Compiler Tools 3 ชุด (สไลด์หน้า 22–24)</caption>
+  <thead><tr><th>หัวข้อ</th><th>ARM Compiler for Embedded</th><th>ARM Compiler for Linux</th><th>Arm GNU Toolchain</th></tr></thead>
+  <tbody>
+    <tr><td>เป้าหมายการใช้งาน</td><td>ซอฟต์แวร์ <strong>bare-metal</strong>, firmware และแอปพลิเคชัน RTOS สำหรับ ARM</td><td>แอปพลิเคชัน <strong>High-Performance Computing (HPC)</strong></td><td>เป้าหมาย <strong>bare-metal และ Linux</strong></td></tr>
+    <tr><td>ส่วนประกอบ</td><td>มีรุ่น safety-qualified ชื่อ <strong>ARM Compiler for Embedded FuSa</strong> สำหรับงาน safety-critical</td><td><strong>armclang</strong> (C/C++), <strong>armflang</strong> (Fortran) และ <strong>ArmPL</strong> (ARM Performance Libraries)</td><td>ชุดคอมไพเลอร์ GNU สำเร็จรูป เช่น <strong>GCC, GDB, Binutils</strong></td></tr>
+    <tr><td>จุดเด่น</td><td>รองรับแกนและส่วนขยายสถาปัตยกรรมใหม่ล่าสุดก่อน สมบูรณ์ และแม่นยำที่สุด (earliest, most complete, most accurate)</td><td>รันบนเครื่อง ARM 64 บิต และ<strong>ไม่ใช่ cross-compiler</strong></td><td>ชุมชนสนับสนุน (community supported); รองรับ ARM ทั้ง 32 และ 64 บิต (<code>arm-none-eabi</code>, <code>aarch64-none-elf</code>)</td></tr>
+    <tr><td>ค่าใช้จ่าย</td><td><strong>ต้องมี ARM license</strong></td><td><strong>ฟรี</strong>; ปี 2025 ถูกแทนที่ด้วย <strong>Arm Toolchain for Linux (ATfL)</strong> ที่ใช้ LLVM</td><td>(สไลด์ไม่ระบุตรง ๆ ว่าฟรีหรือไม่ แต่เรียกว่า community supported)</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Cross-compiler</strong> = คอมไพเลอร์ที่รันบนเครื่องหนึ่ง (เช่น PC) แต่สร้างโปรแกรมสำหรับอีกสถาปัตยกรรม (เช่นชิป ARM) ตรงข้ามกับ ARM Compiler for Linux ที่รันบนเครื่อง ARM 64 บิตเพื่อสร้างโปรแกรมให้ ARM เอง</li>
+    <li><strong>Bare-metal</strong> = รันโปรแกรมบนฮาร์ดแวร์โดยตรง ไม่มี OS คั่น</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Compiler Tools",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "นักพัฒนาต้องเขียนเฟิร์มแวร์ bare-metal และต้องการแกนล่าสุดแบบมีรุ่น safety-qualified ควรดูชุดเครื่องมือใดตามสไลด์?",
+      "options": [
+        {"t": "ARM Compiler for Linux", "why": "ผิด — ชุดนี้ออกแบบเพื่องาน HPC และรันบนเครื่อง ARM 64 บิต"},
+        {"t": "ARM Compiler for Embedded", "why": "ถูกต้อง — tailored to bare-metal software, firmware, RTOS และมีรุ่น FuSa สำหรับ safety-critical"},
+        {"t": "armflang ใน ArmPL", "why": "ผิด — armflang เป็นคอมไพเลอร์ Fortran ในชุด Compiler for Linux"},
+        {"t": "OpenOCD", "why": "ผิด — OpenOCD เป็นเครื่องมือดีบัก ไม่ใช่คอมไพเลอร์"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ARM Compiler for Linux เป็น cross-compiler ที่รันบน PC เพื่อสร้างโปรแกรมให้ ARM",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่ามันรันบนเครื่อง ARM 64 บิต และไม่ใช่ cross-compiler"},
+        {"t": "ผิด", "why": "ถูกต้อง — It runs on 64-bit ARM machines, it is not a cross-compiler"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นส่วนประกอบของ ARM Compiler for Linux ตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "armclang (ARM C/C++ Compiler)", "why": "ถูก — เป็นส่วนหนึ่งของชุด"},
+        {"t": "armflang (ARM Fortran Compiler)", "why": "ถูก — เป็นส่วนหนึ่งของชุด"},
+        {"t": "GDB และ Binutils", "why": "ผิด — สองรายการนี้อยู่ใน Arm GNU Toolchain"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 Integrated Development Environments (IDE)</h3>
+
+<p>สไลด์หน้า 25 บอกว่า:</p>
+
+<ul>
+  <li><strong>IDE</strong> ให้เครื่องมือพัฒนาซอฟต์แวร์ครบชุดในที่เดียว</li>
+  <li>ประกอบด้วย <strong>source code editor, build automation tools และ debugger</strong></li>
+  <li>IDE ยอดนิยมสำหรับ ARM มี 3 ตัว:
+    <ul>
+      <li><strong>ARM Development Studio</strong> — IDE บนพื้นฐาน Eclipse สำหรับโปรเซสเซอร์ ARM ทุกตระกูล</li>
+      <li><strong>ARM Keil MDK</strong> — ชุดเครื่องมือสำหรับไมโครคอนโทรลเลอร์ที่ใช้ ARM</li>
+      <li><strong>Eclipse Embedded CDT</strong> — IDE โอเพนซอร์สบนพื้นฐาน Eclipse ที่ใช้คู่กับ GNU toolchain</li>
+    </ul>
+  </li>
+</ul>
+
+<p>รูปประกอบหน้านี้เป็นวงกลมรอบคำว่า IDE มี 5 กิจกรรมเรียงรอบวงตามเข็มนาฬิกาจากบนสุด: <strong>Write, Debug, Translate, Run, Document</strong> (ไม่มีลูกศรบอกลำดับ)</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: IDE",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "IDE ตัวใดเป็นโอเพนซอร์สบนพื้นฐาน Eclipse ที่ใช้กับ GNU toolchain ตามสไลด์?",
+      "options": [
+        {"t": "Eclipse Embedded CDT", "why": "ถูกต้อง — Open-source Eclipse-based with GNU toolchain"},
+        {"t": "ARM Keil MDK", "why": "ผิด — Keil MDK เป็นชุดเครื่องมือสำหรับไมโครคอนโทรลเลอร์ที่ใช้ ARM"},
+        {"t": "ARM Development Studio", "why": "ผิด — ตัวนี้ใช้ Eclipse เช่นกันแต่สไลด์อธิบายว่าสำหรับโปรเซสเซอร์ ARM ทุกตระกูล"},
+        {"t": "armclang", "why": "ผิด — armclang คือคอมไพเลอร์ ไม่ใช่ IDE"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "IDE ประกอบด้วยส่วนใดตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Source code editor", "why": "ถูก — อยู่ในสไลด์"},
+        {"t": "Build automation tools", "why": "ถูก — อยู่ในสไลด์"},
+        {"t": "Debugger", "why": "ถูก — อยู่ในสไลด์"},
+        {"t": "โรงงานผลิตชิป", "why": "ผิด — ไม่เกี่ยวกับ IDE"}
+      ],
+      "correct": [0, 1, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 การดีบักซอฟต์แวร์บนระบบ ARM: JTAG และ SWD</h3>
+
+<p>สไลด์หน้า 26 อธิบายการดีบักซอฟต์แวร์ bare-metal ว่า:</p>
+
+<ul>
+  <li>ต้องใช้<strong>คอมพิวเตอร์ที่มี debugger platform</strong></li>
+  <li>คอมพิวเตอร์เชื่อมกับระบบเป้าหมาย (target) ผ่าน <strong>debugging probe</strong> ซึ่งทำหน้าที่รัน debugging protocol ของเป้าหมายตามคำสั่งจาก host</li>
+  <li>อินเทอร์เฟซ/โปรโตคอลดีบักยอดนิยมคือ <strong>JTAG (Joint Test Action Group)</strong> และ <strong>SWD (Serial Wire Debug)</strong></li>
+  <li>ซอฟต์แวร์ฝั่งคอมพิวเตอร์ที่ใช้กันทั่วไปคือ <strong>OpenOCD</strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 250" role="img" aria-labelledby="fig43t">
+  <title id="fig43t">ห่วงโซ่การดีบัก: Host PC ต่อ USB ไปยัง Debugging Probe (CMSIS-DAP) แล้วต่อ SWD JTAG UART ไปยัง Microcontroller (CoreSight และ ARM Cortex CPU)</title>
+  <defs>
+    <marker id="ar2-43" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <text x="100" y="26" font-weight="700">Host PC</text>
+    <rect x="10" y="38" width="180" height="150" rx="10" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="85" y="106">Debugger Software</text>
+    <text x="85" y="126" font-size="12">(เช่น OpenOCD)</text>
+    <rect x="146" y="98" width="42" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="167" y="115" font-size="12">USB</text>
+    <text x="365" y="26" font-weight="700">Debugging Probe</text>
+    <rect x="250" y="38" width="230" height="150" rx="10" fill="var(--card)" stroke="var(--pF)" stroke-width="2"/>
+    <rect x="252" y="98" width="62" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="283" y="115" font-size="12">USB-HID</text>
+    <text x="372" y="104">CMSIS-DAP</text>
+    <text x="372" y="122" font-size="12">Interface Firmware</text>
+    <rect x="428" y="52" width="50" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="453" y="69" font-size="12">SWD</text>
+    <rect x="428" y="98" width="50" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="453" y="115" font-size="12">JTAG</text>
+    <rect x="428" y="144" width="50" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="453" y="161" font-size="12">VCP</text>
+    <text x="620" y="26" font-weight="700">Microcontroller</text>
+    <rect x="550" y="38" width="140" height="150" rx="10" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
+    <rect x="552" y="50" width="80" height="74" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="592" y="91" font-size="12">CoreSight</text>
+    <rect x="552" y="144" width="80" height="24" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="592" y="161" font-size="12">UART</text>
+    <text x="661" y="96">ARM</text>
+    <text x="661" y="112">Cortex</text>
+    <text x="661" y="128">CPU</text>
+    <line x1="190" y1="110" x2="250" y2="110" stroke="currentColor" stroke-width="2" marker-start="url(#ar2-43)" marker-end="url(#ar2-43)"/>
+    <text x="220" y="100" font-size="12">USB</text>
+    <line x1="480" y1="64" x2="550" y2="64" stroke="currentColor" stroke-width="2" marker-start="url(#ar2-43)" marker-end="url(#ar2-43)"/>
+    <text x="515" y="56" font-size="12">SWD</text>
+    <line x1="480" y1="110" x2="550" y2="110" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3" marker-start="url(#ar2-43)" marker-end="url(#ar2-43)"/>
+    <text x="515" y="102" font-size="12">JTAG*</text>
+    <line x1="480" y1="156" x2="550" y2="156" stroke="currentColor" stroke-width="2" stroke-dasharray="5 3" marker-start="url(#ar2-43)" marker-end="url(#ar2-43)"/>
+    <text x="515" y="148" font-size="12">UART*</text>
+    <rect x="242" y="34" width="452" height="206" rx="10" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="6 4"/>
+    <text x="468" y="226" font-size="12" fill="var(--fg-soft)">อาจรวมอยู่บนบอร์ดพัฒนาตัวเดียวกัน</text>
+  </g>
+</svg>
+<figcaption>ภาพจากสไลด์หน้า 26 วาดใหม่: Host PC ต่อผ่าน debugging probe ไปยังไมโครคอนโทรลเลอร์ (เส้นประคือสายที่สไลด์ติดเครื่องหมาย * ไว้)</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> เครื่องหมาย * ในรูป</p>
+  <p>รูปในสไลด์เขียน "JTAG*" และ "UART*" แต่ไม่มีหมายเหตุอธิบายเครื่องหมาย * ผมวาดเส้นเป็นเส้นประและไม่เดาความหมาย (ส่วน SWD ไม่มีเครื่องหมาย) และรูปมีกรอบเส้นประเขียนว่า "May be integrated on a single development board" ครอบ probe กับไมโครคอนโทรลเลอร์</p>
+</div>
+
+<p>สไลด์หน้า 27 เปรียบเทียบสองโปรโตคอลดีบัก:</p>
+
+<table>
+  <caption>JTAG เทียบกับ SWD (สไลด์หน้า 27)</caption>
+  <thead><tr><th>หัวข้อ</th><th>JTAG (Joint Test Action Group)</th><th>SWD (Serial Wire Debug)</th></tr></thead>
+  <tbody>
+    <tr><td>แนวคิด</td><td>ใช้<strong>พอร์ตดีบักเฉพาะ</strong> ที่เป็นการสื่อสารแบบอนุกรม โดยไม่ต้องเข้าถึง address bus และ data bus ของระบบจากภายนอกโดยตรง</td><td>ทางเลือกทางไฟฟ้าแบบ <strong>2 ขา</strong> (SWDIO/SWCLK) ของ JTAG ที่ใช้<strong>โปรโตคอล JTAG เดียวกัน</strong>ซ้อนอยู่ด้านบน</td></tr>
+    <tr><td>จำนวนสาย</td><td><strong>สัญญาณ 4 เส้น + 1 เส้นเสริม</strong> (4 signal wires plus 1 optional)</td><td><strong>2 ขา</strong></td></tr>
+    <tr><td>ความสามารถ</td><td>มาตรฐาน JTAG ถูกต่อยอดโดยผู้ผลิตชิปหลายราย เป็นรุ่นเฉพาะทาง (vendor-specific features)</td><td>ให้ความสามารถดีบัก<strong>เท่ากับ JTAG แต่ใช้ขาน้อยกว่า</strong></td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในรูปและตาราง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Debugging probe</strong> = อุปกรณ์เล็ก ๆ ที่คั่นระหว่างคอมพิวเตอร์กับบอร์ด คอยแปลงคำสั่งจาก USB เป็นสัญญาณ JTAG/SWD</li>
+    <li><strong>CMSIS-DAP</strong> = มาตรฐาน firmware ของ debug probe จาก Arm; <strong>USB-HID</strong> = ชนิดอุปกรณ์ USB ที่ใช้คุยกับโปรแกรมดีบัก; <strong>VCP</strong> = virtual COM port ใช้ส่งข้อมูลอนุกรมผ่าน USB</li>
+    <li><strong>CoreSight</strong> = ชุดวงจรดีบัก/ติดตามที่ Arm ใส่ไว้ในชิป ให้ probe เข้ามาควบคุมและอ่านสถานะ CPU ได้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: JTAG และ SWD",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บอร์ดมีขาเหลือน้อยมากและต้องการดีบักด้วยความสามารถเท่า JTAG ควรเลือกอินเทอร์เฟซใดตามสไลด์?",
+      "options": [
+        {"t": "JTAG 4 เส้นพร้อมเส้นเสริม", "why": "ผิด — ใช้ขามากกว่า SWD"},
+        {"t": "UART (สายที่มีเครื่องหมาย * ในรูป)", "why": "ผิด — สไลด์ไม่ได้บอกว่า UART ให้ความสามารถดีบักเท่า JTAG"},
+        {"t": "SWD (SWDIO/SWCLK)", "why": "ถูกต้อง — SWD provides the same debug capabilities as JTAG but with fewer pins"},
+        {"t": "คัดลอกโปรแกรมผ่าน address bus ภายนอก", "why": "ผิด — JTAG ถูกออกแบบมาไม่ให้ต้องเข้าถึง address/data bus จากภายนอก"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ SWD ใช้โปรโตคอลคนละชนิดกับ JTAG",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่า SWD เป็นทางเลือกทางไฟฟ้าที่ใช้โปรโตคอล JTAG เดียวกันอยู่ด้านบน"},
+        {"t": "ผิด", "why": "ถูกต้อง — SWD is a 2-pin electrical alternative JTAG interface that has the same JTAG protocol on top"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดตรงกับสไลด์เรื่องการดีบักบนระบบ ARM? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "คอมพิวเตอร์เชื่อมกับเป้าหมายผ่าน debugging probe", "why": "ถูก — connects to the target system via a debugging probe"},
+        {"t": "JTAG ประกอบด้วยสัญญาณ 4 เส้น บวกเส้นเสริม 1 เส้น", "why": "ถูก — 4 signal wires plus 1 optional wire"},
+        {"t": "SWD ใช้ 2 ขา คือ SWDIO และ SWCLK", "why": "ถูก — SWD is a 2-pin (SWDIO/SWCLK)"},
+        {"t": "ซอฟต์แวร์ฝั่งคอมพิวเตอร์ที่ใช้กันทั่วไปคือ Keil MDK", "why": "ผิด — สไลด์ระบุ OpenOCD ส่วน Keil MDK เป็น IDE"}
+      ],
+      "correct": [0, 1, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 Open On-Chip Debugger (OpenOCD)</h3>
+
+<p>สไลด์หน้า 28 อธิบาย <strong>OpenOCD</strong> เป็น 6 ข้อ:</p>
+
+<ul>
+  <li>เป็นซอฟต์แวร์<strong>โอเพนซอร์ส</strong> ที่ทำหน้าที่เชื่อมต่อกับโปรโตคอล JTAG ของ hardware debugger</li>
+  <li>ให้บริการ<strong>การดีบัก, in-system programming และ boundary-scan testing</strong> สำหรับอุปกรณ์เป้าหมายแบบฝังตัว</li>
+  <li>ต้องมี<strong>debug adapter</strong> ต่อเข้ากับคอมพิวเตอร์ host ผ่าน USB หรือ parallel port</li>
+  <li>ทำงานตามโปรโตคอล <strong>remote gdbserver</strong>
+    <ul>
+      <li>ผู้ใช้ใช้ <strong>GDB</strong> ควบคู่กับ OpenOCD เพื่อดีบักอุปกรณ์ฝังตัวได้</li>
+      <li>GDB ต้องรู้ว่า <strong>CPU เป้าหมาย</strong>คืออะไร</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 660 130" role="img" aria-labelledby="fig44t">
+  <title id="fig44t">GDB คุยกับ OpenOCD ผ่าน remote gdbserver protocol OpenOCD คุยกับ debug adapter ผ่าน USB หรือ parallel port แล้วต่อไปยังอุปกรณ์เป้าหมาย</title>
+  <defs>
+    <marker id="ar2-44" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="30" width="110" height="60" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="65" y="55" font-weight="700">GDB</text>
+    <text x="65" y="75" font-size="11">ต้องรู้ CPU เป้าหมาย</text>
+    <rect x="200" y="30" width="110" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="255" y="65" font-weight="700">OpenOCD</text>
+    <rect x="390" y="30" width="110" height="60" rx="8" fill="var(--card)" stroke="var(--pF)" stroke-width="2"/>
+    <text x="445" y="65" font-weight="700">Debug adapter</text>
+    <rect x="560" y="30" width="90" height="60" rx="8" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="605" y="55" font-weight="700">Target</text>
+    <text x="605" y="75" font-size="11">อุปกรณ์ฝังตัว</text>
+    <line x1="120" y1="60" x2="200" y2="60" stroke="currentColor" stroke-width="2" marker-start="url(#ar2-44)" marker-end="url(#ar2-44)"/>
+    <text x="160" y="22" font-size="11">remote</text>
+    <text x="160" y="36" font-size="11" dy="-1">gdbserver</text>
+    <line x1="310" y1="60" x2="390" y2="60" stroke="currentColor" stroke-width="2" marker-start="url(#ar2-44)" marker-end="url(#ar2-44)"/>
+    <text x="350" y="115" font-size="11">USB / parallel port</text>
+    <line x1="500" y1="60" x2="560" y2="60" stroke="currentColor" stroke-width="2" marker-start="url(#ar2-44)" marker-end="url(#ar2-44)"/>
+    <text x="530" y="52" font-size="11">JTAG</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม (วาดจากข้อความสไลด์หน้า 28): OpenOCD เป็นตัวกลางระหว่าง GDB กับ debug adapter</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <p><strong>GDB</strong> = ดีบักเกอร์ของ GNU (หนึ่งในส่วนของ Arm GNU Toolchain ที่หัวข้อ 4.1 เจอ) ส่วน <strong>gdbserver protocol</strong> คือภาษาที่ GDB ใช้คุยกับตัวกลางที่ควบคุมเป้าหมาย</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: OpenOCD",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "OpenOCD ทำให้ใช้ GDB ดีบักอุปกรณ์ฝังตัวได้เพราะเหตุใดตามสไลด์?",
+      "options": [
+        {"t": "OpenOCD เป็นคอมไพเลอร์ที่แปลงโค้ดให้ GDB", "why": "ผิด — OpenOCD ไม่ใช่คอมไพเลอร์"},
+        {"t": "OpenOCD ทำงานตามโปรโตคอล remote gdbserver", "why": "ถูกต้อง — OpenOCD complies with the remote gdbserver protocol"},
+        {"t": "OpenOCD แทนที่ debug adapter จึงไม่ต้องต่อสาย", "why": "ผิด — สไลด์ระบุว่าต้องมี debug adapter ต่อกับ host ผ่าน USB หรือ parallel port"},
+        {"t": "GDB ไม่ต้องรู้ว่า CPU เป้าหมายคืออะไร", "why": "ผิด — สไลด์ระบุว่า GDB needs to know about the target CPU"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "OpenOCD ให้บริการอะไรกับอุปกรณ์เป้าหมายตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "การดีบัก (debugging)", "why": "ถูก — provides debugging"},
+        {"t": "In-system programming", "why": "ถูก — provides in-system programming"},
+        {"t": "คอมไพล์โค้ด C เป็นไบนารีของ ARM", "why": "ผิด — OpenOCD เป็นซอฟต์แวร์ดีบัก การคอมไพล์เป็นงานของ compiler tools"},
+        {"t": "การออกแบบลิขสิทธิ์ IP ของแกน CPU", "why": "ผิด — เป็นธุรกิจของ ARM Holdings ไม่ใช่ OpenOCD"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 4</p>
+  <ul>
+    <li>เครื่องมือ 4 กลุ่ม: compiler, IDE, debugging, misc (simulation, performance, version-control, collaboration, middleware, RTOS)</li>
+    <li>Compiler 3 ชุด: Compiler for Embedded (ต้องมี license, มีรุ่น FuSa), Compiler for Linux (ฟรี, HPC, ไม่ใช่ cross-compiler, ถูกแทนด้วย ATfL ปี 2025), Arm GNU Toolchain (GCC/GDB/Binutils, bare-metal และ Linux)</li>
+    <li>IDE: ARM Development Studio, Keil MDK, Eclipse Embedded CDT</li>
+    <li>ดีบัก: host + debugging probe + JTAG (4+1 สาย) หรือ SWD (2 ขา, ความสามารถเท่ากัน) และ OpenOCD + GDB ผ่าน remote gdbserver</li>
+  </ul>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> ARM ในระบบฝังตัว: เหตุผล Cortex-A และ Cortex-M</h2>
+
+<h3 id="s5-1">5.1 ทำไมต้องใช้ ARM ในระบบฝังตัว</h3>
+
+<p>สไลด์หน้า 29 สรุปเหตุผล 5 ข้อ (ตัวหนาคือหัวข้อที่สไลด์ใช้):</p>
+
+<ul>
+  <li><strong>Performance and efficiency</strong> — โปรเซสเซอร์ ARM ให้ความสมดุลระหว่างประสิทธิภาพกับประสิทธิภาพเชิงพลังงาน</li>
+  <li><strong>Low power consumption</strong> — กินไฟน้อย จึงเหมาะกับอุปกรณ์เบา พกพา และใช้แบตเตอรี่</li>
+  <li><strong>Cost-effectiveness</strong> — คุ้มค่าด้านต้นทุน</li>
+  <li><strong>Broad support</strong> — รองรับระบบปฏิบัติการหลากหลาย รวมถึง <strong>Linux</strong> ที่ใช้บ่อยในระบบฝังตัว</li>
+  <li><strong>Flexibility</strong> — โมเดลธุรกิจของ ARM เปิดให้ยืดหยุ่นและควบคุมการออกแบบฮาร์ดแวร์ได้ ซึ่งนำไปสู่ระบบฝังตัวที่สร้างสรรค์และมีประสิทธิภาพมากขึ้น</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ทำไมต้อง ARM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เหตุผลข้อใดที่สไลด์ผูกกับโมเดลธุรกิจของ ARM โดยตรง?",
+      "options": [
+        {"t": "Flexibility — คุมการออกแบบฮาร์ดแวร์ได้", "why": "ถูกต้อง — The ARM business model allows for flexibility and control in hardware design"},
+        {"t": "Low power consumption — กินไฟน้อย", "why": "ผิด — ข้อนี้พูดถึงคุณสมบัติของโปรเซสเซอร์ ไม่ได้ผูกกับโมเดลธุรกิจ"},
+        {"t": "Broad support — รองรับ Linux", "why": "ผิด — ข้อนี้พูดถึงการรองรับระบบปฏิบัติการ"},
+        {"t": "Cost-effectiveness — คุ้มค่าด้านต้นทุน", "why": "ผิด — สไลด์ไม่ได้เชื่อมข้อนี้กับโมเดลธุรกิจโดยตรง"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นเหตุผลที่สไลด์หน้า 29 ให้ไว้สำหรับการใช้ ARM ในระบบฝังตัว? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "กินไฟน้อย เหมาะกับอุปกรณ์พกพาที่ใช้แบตเตอรี่", "why": "ถูก — Low power consumption"},
+        {"t": "รองรับระบบปฏิบัติการหลากหลายรวมถึง Linux", "why": "ถูก — Broad support"},
+        {"t": "รันซอฟต์แวร์ที่ ARM เขียนเองเป็นหลัก", "why": "ผิด — ตรงข้ามกับ broad support"},
+        {"t": "ต้องจ่ายค่า royalty ให้ผู้ผลิตอุปกรณ์ปลายทาง", "why": "ผิด — royalty เป็นค่าที่พันธมิตรจ่ายให้ ARM ไม่ใช่เหตุผลที่ใช้ ARM"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 Cortex-A ในระบบฝังตัว และความท้าทาย</h3>
+
+<p>สไลด์หน้า 30 อธิบาย <strong>ARM Cortex-A</strong> ไว้ 6 ข้อ:</p>
+
+<ul>
+  <li>ให้ความสมดุลระหว่างประสิทธิภาพกับประสิทธิภาพเชิงพลังงาน</li>
+  <li>แกนกลุ่มนี้<strong>ออกแบบมาเพื่อใช้กับแอปพลิเคชัน</strong> (application use)</li>
+  <li>นักพัฒนาเลือกได้ระหว่างรุ่น <strong>32 บิต</strong> และ <strong>64 บิต</strong></li>
+  <li>โปรไฟล์ Cortex-A มี <strong>memory management unit (MMU)</strong> ซึ่งระบบปฏิบัติการขั้นสูงต้องใช้</li>
+  <li>รองรับ <strong>Linux</strong> อย่างกว้างขวาง</li>
+  <li>ใช้มากโดยเฉพาะในอุปกรณ์พกพา เช่น กล้องดิจิทัล โทรศัพท์มือถือ โมดูลเครือข่ายภายในบ้าน (home networking modules) และเทคโนโลยีสื่อสารไร้สาย</li>
+</ul>
+
+<p>สไลด์หน้า 31 แจกแจง<strong>ความท้าทาย</strong>ของ Cortex-A ในระบบฝังตัว 5 ข้อ:</p>
+
+<ul>
+  <li>ต้องใช้<strong>อุปกรณ์ต่อพ่วง (peripheral) สมรรถนะสูง</strong></li>
+  <li>กระบวนการ<strong>ประเมินชิปยาวกว่าและไม่ง่าย</strong> เพราะชิปซับซ้อน</li>
+  <li>ฟีเจอร์ของ peripheral ส่วนใหญ่<strong>ถูกปรับแต่งเฉพาะผู้ผลิต</strong> (vendor-customized)</li>
+  <li><strong>ยืดหยุ่นน้อยกว่า</strong>ตระกูล Cortex-M (not as versatile)</li>
+  <li>ต้องใช้<strong>ระบบปฏิบัติการที่ซับซ้อนกว่าและโปรแกรมเมอร์ที่ชำนาญ</strong></li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> Cortex-R มีในสารบัญ แต่ไม่มีหน้าอธิบายเฉพาะ</p>
+  <p>สไลด์หน้า 2 วาง Cortex-A, Cortex-R, Cortex-M เป็น 3 หัวข้อย่อยของ "ARM Processor Family" แต่ในเนื้อหามีหน้าเฉพาะของ Cortex-A (หน้า 30–31) และ Cortex-M (หน้า 32–34) เท่านั้น</p>
+  <p>ข้อมูลเกี่ยวกับ Cortex-R มีแค่ 2 จุด: <strong>หน้า 10</strong> (ARMv7-R เป็นแกนเรียลไทม์ที่ต้องการเวลาแน่นอน แกน R4, R5, R7, R8) และ<strong>หน้า 38</strong> (สรุปว่าใช้กับงาน real-time constrained) ผมจึงไม่เติมรายละเอียดอื่นของ Cortex-R</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <p><strong>MMU (memory management unit)</strong> = วงจรที่แปลแอดเดรสเสมือนของแต่ละโปรเซสเป็นแอดเดรสจริง ทำให้ OS แยกพื้นที่หน่วยความจำของแต่ละโปรแกรมได้ (Linux ต้องการสิ่งนี้)</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Cortex-A",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์หน้า 30 Cortex-A มีส่วนใดที่ระบบปฏิบัติการขั้นสูงต้องใช้?",
+      "options": [
+        {"t": "coprocessor CP15 สำหรับ Linux", "why": "ผิด — CP15 คือ system control ตามสไลด์หน้า 19 ไม่ได้ผูกกับข้อกำหนดของ OS ในหน้า 30"},
+        {"t": "แกน 32 บิตราคาประหยัด", "why": "ผิด — Cortex-A มีทั้งรุ่น 32 และ 64 บิต"},
+        {"t": "Memory management unit (MMU)", "why": "ถูกต้อง — The Cortex-A profile includes MMU, required by advanced OS"},
+        {"t": "peripheral แบบเรียบง่าย", "why": "ผิด — Cortex-A ต้องใช้ peripheral สมรรถนะสูง"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ Cortex-A ยืดหยุ่นกว่า Cortex-M และประเมินชิปได้เร็วกว่า",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุตรงข้ามว่า Cortex-A ไม่ versatile เท่า Cortex-M และการประเมินยาวกว่า"},
+        {"t": "ผิด", "why": "ถูกต้อง — Not as versatile as Cortex-M family; evaluation process is longer"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นความท้าทายของ Cortex-A ในระบบฝังตัวตามสไลด์หน้า 31? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ต้องใช้ peripheral สมรรถนะสูง", "why": "ถูก — require high-performance peripherals"},
+        {"t": "ฟีเจอร์ peripheral ส่วนใหญ่ถูกปรับแต่งเฉพาะผู้ผลิต", "why": "ถูก — Most peripheral features are vendor-customized"},
+        {"t": "ต้องใช้ OS ที่ซับซ้อนกว่าและโปรแกรมเมอร์ที่ชำนาญ", "why": "ถูก — require more advanced OS and skilled programmers"},
+        {"t": "รองรับระบบปฏิบัติการน้อยกว่า Cortex-M", "why": "ผิด — ตรงข้ามกับสไลด์ ซึ่งบอกว่ารองรับ Linux อย่างกว้างขวาง"}
+      ],
+      "correct": [0, 1, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 Cortex-M ในระบบฝังตัว และความท้าทาย</h3>
+
+<p>สไลด์หน้า 32 อธิบาย <strong>ARM Cortex-M</strong> ว่าเป็นกลุ่มแกนโปรเซสเซอร์ ARM แบบ <strong>RISC 32 บิต</strong> ที่ปรับแต่งให้เหมาะกับไมโครคอนโทรลเลอร์ราคาถูกและประหยัดพลังงาน ตระกูลนี้ประกอบด้วยหลายแกนจากหลายสถาปัตยกรรม และ Cortex-M มักเป็น<strong>องค์ประกอบหลักของชิปไมโครคอนโทรลเลอร์</strong> ตารางต่อไปนี้จัดกลุ่มแกนตามสถาปัตยกรรม:</p>
+
+<table>
+  <caption>แกน Cortex-M แยกตามสถาปัตยกรรม (สไลด์หน้า 32)</caption>
+  <thead><tr><th>สถาปัตยกรรม</th><th>แกน Cortex-M</th></tr></thead>
+  <tbody>
+    <tr><td>ARMv6-M</td><td>Cortex-M0, Cortex-M0+, Cortex-M1</td></tr>
+    <tr><td>ARMv7-M</td><td>Cortex-M3</td></tr>
+    <tr><td>ARMv7E-M</td><td>Cortex-M4, Cortex-M7</td></tr>
+    <tr><td>ARMv8-M</td><td>Cortex-M23, Cortex-M33, Cortex-M35P</td></tr>
+    <tr><td>ARMv8.1-M</td><td>Cortex-M52, Cortex-M55, Cortex-M85</td></tr>
+  </tbody>
+</table>
+
+<p>สไลด์หน้า 34 แจกแจง<strong>ความท้าทาย</strong>ของ Cortex-M แบ่งเป็น 2 กลุ่ม:</p>
+
+<table>
+  <caption>ความท้าทายของ Cortex-M (สไลด์หน้า 34)</caption>
+  <thead><tr><th>หัวข้อ</th><th>รายละเอียด</th></tr></thead>
+  <tbody>
+    <tr><td>Cortex-M ส่วนใหญ่ถูกออกแบบให้เป็น <strong>system-on-chip (SoC)</strong></td><td>ขยายต่อได้จำกัด (limited expansion capability) และหน่วยความจำจำกัด (limited memory)</td></tr>
+    <tr><td><strong>กำลังประมวลผลจำกัด</strong> (limited processing power)</td><td>ข้อจำกัดด้านเรียลไทม์ยืดหยุ่นน้อยกว่า (less flexible real-time constraints) และ pipeline แบบง่าย (simple pipeline execution)</td></tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> "Less flexible real-time constraints" ไม่ชัดเจน</p>
+  <p>สไลด์ไม่ได้อธิบายว่า "ยืดหยุ่นน้อยกว่า" เมื่อเทียบกับอะไร และไม่ได้ขยายความเรื่องนี้ ผมจึงคงข้อความตามสไลด์ ไม่ตีความเพิ่ม (หน้า 10 บอกว่า Cortex-R เป็นแกนเรียลไทม์โดยเฉพาะ แต่สไลด์ไม่ได้เชื่อมสองจุดนี้เข้าด้วยกัน)</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <p><strong>SoC (system-on-chip)</strong> = ชิปที่รวม CPU, หน่วยความจำ และ peripheral ไว้ในก้อนเดียว</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Cortex-M",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แกนใดเป็น ARMv7E-M ตามสไลด์หน้า 32?",
+      "options": [
+        {"t": "Cortex-M3 และ Cortex-M1", "why": "ผิด — M3 เป็น ARMv7-M และ M1 เป็น ARMv6-M"},
+        {"t": "Cortex-M4 และ Cortex-M7", "why": "ถูกต้อง — Cortex-M4, Cortex-M7 are ARMv7E-M"},
+        {"t": "Cortex-M33 และ Cortex-M35P", "why": "ผิด — ทั้งสองเป็น ARMv8-M"},
+        {"t": "Cortex-M55 และ Cortex-M85", "why": "ผิด — ทั้งสองเป็น ARMv8.1-M"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ Cortex-M ถูกปรับแต่งสำหรับไมโครคอนโทรลเลอร์ที่ราคาถูกและประหยัดพลังงาน",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — optimized for low-cost and energy-efficient microcontrollers"},
+        {"t": "ผิด", "why": "ผิด — ตรงกับสไลด์หน้า 32"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นความท้าทายของ Cortex-M ตามสไลด์หน้า 34? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ความสามารถในการขยายต่อจำกัด", "why": "ถูก — limited expansion capability"},
+        {"t": "หน่วยความจำจำกัด", "why": "ถูก — limited memory"},
+        {"t": "ต้องใช้ MMU และระบบปฏิบัติการขั้นสูง", "why": "ผิด — เป็นลักษณะของ Cortex-A ไม่ใช่ความท้าทายของ Cortex-M"},
+        {"t": "pipeline แบบง่าย", "why": "ถูก — simple pipeline execution"},
+        {"t": "ข้อจำกัดด้านเรียลไทม์ยืดหยุ่นน้อยกว่า", "why": "ถูก — less flexible real-time constraints"}
+      ],
+      "correct": [0, 1, 3, 4]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 Helium และ Ethos-U: AI บน Cortex-M</h3>
+
+<p>สไลด์หน้า 33 ติดตาม AI บนไมโครคอนโทรลเลอร์ ใน 4 ประเด็น:</p>
+
+<ul>
+  <li><strong>Armv8.1-M</strong> (ประกาศกุมภาพันธ์ 2019) เพิ่ม <strong>Helium</strong> หรือ <strong>M-Profile Vector Extension (MVE)</strong> สำหรับงาน ML และ DSP บน Cortex-M</li>
+  <li>แกนที่มี Helium: <strong>Cortex-M55, Cortex-M85</strong> และ <strong>Cortex-M52</strong> (พฤศจิกายน 2023 เป็นแกน Helium ที่เล็กที่สุดของ Arm แบบ single-beat)</li>
+  <li><strong>Ethos-U microNPU</strong> ทำงานเคียงข้างโฮสต์ Cortex-M ได้แก่ <strong>Ethos-U55, U65</strong> และรุ่นใหม่ <strong>Ethos-U85</strong> (ปี 2024 สูงสุด <strong>4 TOPS</strong>)</li>
+  <li>Ethos-U85 รองรับ <strong>transformer</strong> แบบ native และประหยัดพลังงานกว่า Ethos-U55/U65 ราว <strong>20%</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <p><strong>NPU / microNPU</strong> = ชิปเร่งงานโครงข่ายประสาทเทียมที่มีขนาดเล็กจนใช้คู่กับ MCU ได้; <strong>TOPS</strong> = ล้านล้านการดำเนินการต่อวินาที (tera operations per second)</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Helium และ Ethos-U",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Helium (MVE) เพิ่มเข้ามากับสถาปัตยกรรมใดและมีไว้ทำอะไรตามสไลด์?",
+      "options": [
+        {"t": "ARMv7E-M เพื่อลดขนาดโค้ด", "why": "ผิด — Helium ไม่ได้อยู่ใน ARMv7E-M และไม่ได้มีไว้ลดขนาดโค้ด"},
+        {"t": "ARMv9-A เพื่อความปลอดภัย", "why": "ผิด — ความปลอดภัยของ ARMv9 คือ Realm Management Extension"},
+        {"t": "ARMv6-M เพื่อลดต้นทุนการผลิต", "why": "ผิด — Helium ไม่เกี่ยวกับ ARMv6-M"},
+        {"t": "ARMv8.1-M เพื่องาน ML และ DSP", "why": "ถูกต้อง — Armv8.1-M adds Helium (MVE) for ML and DSP on Cortex-M"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นแกนที่มี Helium ตามสไลด์หน้า 33? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Cortex-M55", "why": "ถูก — เป็นแกน Helium"},
+        {"t": "Cortex-M85", "why": "ถูก — เป็นแกน Helium"},
+        {"t": "Cortex-M4", "why": "ผิด — Cortex-M4 เป็น ARMv7E-M ไม่มี Helium"},
+        {"t": "Cortex-M52", "why": "ถูก — แกน Helium ที่เล็กที่สุด (พ.ย. 2023)"}
+      ],
+      "correct": [0, 1, 3]
+    },
+    {
+      "type": "num",
+      "q": "Armv8.1-M ประกาศปี 2019 และ Ethos-U85 เปิดตัวปี 2024 ห่างกันกี่ปี?",
+      "answer": 5,
+      "tol": 0.01,
+      "unit": "ปี",
+      "explain": "2024 − 2019 = 5 ปี",
+      "wrongHint": "ใช้ปีประกาศ Armv8.1-M (2019) และปีเปิดตัว Ethos-U85 (2024)"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 5</p>
+  <ul>
+    <li>เหตุผลใช้ ARM 5 ข้อ: ประสิทธิภาพ, กินไฟน้อย, คุ้มต้นทุน, รองรับ OS/Linux, ยืดหยุ่นจากโมเดลธุรกิจ</li>
+    <li>Cortex-A: สำหรับแอปพลิเคชัน, 32/64 บิต, มี MMU, รองรับ Linux แต่ต้องใช้ peripheral แรง ประเมินยาก ปรับแต่งตามผู้ผลิต ต้องใช้ OS และโปรแกรมเมอร์ที่ชำนาญ</li>
+    <li>Cortex-M: RISC 32 บิต สำหรับ MCU ราคาถูก/ประหยัดไฟ แกนอยู่ใน ARMv6-M, v7-M, v7E-M, v8-M, v8.1-M; จำกัดเรื่องการขยาย หน่วยความจำ กำลังประมวลผล</li>
+    <li>Helium (MVE) ใน Armv8.1-M: M55/M85/M52; Ethos-U55/U65/U85 (U85 สูงสุด 4 TOPS) ทำงานเคียง Cortex-M</li>
+  </ul>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> แนวโน้มอนาคต ตารางเทียบ Cortex-M และ ARM กับ RISC-V</h2>
+
+<h3 id="s6-1">6.1 บทบาทของ ARM ในอนาคตของระบบฝังตัว</h3>
+
+<p>สไลด์หน้า 35 แบ่งเป็นสองฝั่ง:</p>
+
+<table>
+  <caption>ARM กับอนาคตของระบบฝังตัว (สไลด์หน้า 35)</caption>
+  <thead><tr><th>ฝั่ง</th><th>เนื้อหา</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Emerging trends</strong> (แนวโน้มที่กำลังมา)</td><td>Internet of Things (IoT), Artificial Intelligence (AI), Edge computing</td></tr>
+    <tr><td><strong>ARM's role</strong> (บทบาทของ ARM)</td><td>ออกแบบเพื่อประสิทธิภาพพลังงาน มีซอฟต์แวร์รองรับ machine learning ขั้นสูงที่ผ่านการใช้งานจริง (mature) และมีความสามารถด้าน edge computing ราคาถูกแต่สมรรถนะสูง</td></tr>
+    <tr><td></td><td>ARM มีเครื่องมือหลากหลายสำหรับพัฒนาซอฟต์แวร์ฝังตัว</td></tr>
+    <tr><td></td><td>ARM มี framework และเครื่องมือสำหรับนักพัฒนาด้วย</td></tr>
+  </tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ARM กับอนาคต",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นแนวโน้มที่กำลังมา (emerging trends) ตามสไลด์หน้า 35?",
+      "options": [
+        {"t": "Internet of Things, AI และ Edge computing", "why": "ถูกต้อง — Emerging trends: IoT, AI, Edge computing"},
+        {"t": "Blockchain, VR และ Quantum computing", "why": "ผิด — ไม่อยู่ในสไลด์"},
+        {"t": "Mainframe, Desktop PC และ Workstation", "why": "ผิด — ไม่อยู่ในสไลด์"},
+        {"t": "5G, 6G และดาวเทียม", "why": "ผิด — ไม่อยู่ในสไลด์"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ตามสไลด์หน้า 35 บทบาทของ ARM เน้นการผลิตชิปเอง มากกว่าการให้เครื่องมือแก่นักพัฒนา",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่า ARM มีเครื่องมือพัฒนาซอฟต์แวร์ฝังตัวและ framework สำหรับนักพัฒนา"},
+        {"t": "ผิด", "why": "ถูกต้อง — ARM offers various tools and also provides frameworks and tools for developers"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 ตารางเปรียบเทียบตระกูล Cortex-M</h3>
+
+<p>สไลด์หน้า 36 เทียบ 6 แกนของ Cortex-M ใน 8 ด้าน:</p>
+
+<table>
+  <caption>Cortex-M Family Comparison (สไลด์หน้า 36)</caption>
+  <thead><tr><th>Feature</th><th>M0+</th><th>M3</th><th>M4F</th><th>M33</th><th>M55</th><th>M85</th></tr></thead>
+  <tbody>
+    <tr><td>Architecture</td><td>ARMv6-M</td><td>ARMv7-M</td><td>ARMv7E-M</td><td>ARMv8-M ML</td><td>ARMv8.1-M</td><td>ARMv8.1-M</td></tr>
+    <tr><td>TrustZone-M</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>FPU</td><td>No</td><td>No</td><td>Yes (SP)</td><td>Optional</td><td>SP+DP</td><td>SP+DP</td></tr>
+    <tr><td>DSP/SIMD</td><td>No</td><td>No</td><td>Yes 16/8-bit</td><td>Optional</td><td>+Helium</td><td>+Helium</td></tr>
+    <tr><td>Helium (MVE)</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes</td><td>Yes</td></tr>
+    <tr><td>MPU regions</td><td>8</td><td>8</td><td>8</td><td>16</td><td>16</td><td>16</td></tr>
+    <tr><td>Max frequency</td><td>48 MHz</td><td>120 MHz</td><td>200 MHz</td><td>160 MHz</td><td>800 MHz</td><td>1 GHz</td></tr>
+    <tr><td>Example chip</td><td>STM32G0</td><td>STM32F103</td><td>STM32L432KC</td><td>STM32L5/U5</td><td>STM32N6</td><td>Renesas RA8</td></tr>
+  </tbody>
+</table>
+
+<p>อ่านจากตารางจะเห็นแนวโน้มสองอย่าง: แกนใหม่ (M33 ขึ้นไป) มี <strong>TrustZone-M</strong> และ MPU 16 regions ส่วน <strong>Helium</strong> มีเฉพาะ M55 และ M85</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> "Max frequency" ไม่บอกว่าเป็นค่าของแกนหรือของชิป</p>
+  <p>ตารางไม่ได้บอกว่า Max frequency เป็นค่าของแกนหรือของชิปตัวอย่าง และไม่มีแหล่งอ้างอิง (บทที่ 1 ระบุ STM32L432KC ทำงาน 80 MHz ไม่ตรงกับ 200 MHz ในตาราง) จึงอ่านเป็นค่าตามสไลด์ อย่าใช้เป็นสเปกของชิปตัวอย่าง</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในตาราง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>FPU</strong> = หน่วยคำนวณเลขทศนิยม; <strong>SP/DP</strong> = single / double precision (ความละเอียดเดี่ยว/คู่)</li>
+    <li><strong>MPU (memory protection unit)</strong> = หน่วยป้องกันหน่วยความจำ แบ่งพื้นที่เป็น "region" ละสิทธิ์การเข้าถึง; <strong>TrustZone-M</strong> = TrustZone เวอร์ชันสำหรับ M-profile</li>
+    <li><strong>"ARMv8-M ML"</strong> ในสไลด์ไม่ได้ขยายความ (ML ในที่นี้ไม่ได้หมายถึง machine learning) โดยทั่วไปหมายถึงแบบ Mainline ของ ARMv8-M</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตาราง Cortex-M",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แกนใดในตารางที่มี Helium (MVE) พร้อม FPU แบบ SP+DP?",
+      "options": [
+        {"t": "Cortex-M4F และ Cortex-M33", "why": "ผิด — ทั้งสองแกนไม่มี Helium"},
+        {"t": "Cortex-M0+ และ Cortex-M3", "why": "ผิด — ทั้งสองไม่มี FPU และไม่มี Helium"},
+        {"t": "Cortex-M33 และ Cortex-M0+", "why": "ผิด — ทั้งสองไม่มี Helium"},
+        {"t": "Cortex-M55 และ Cortex-M85", "why": "ถูกต้อง — ทั้งคู่ Helium = Yes และ FPU = SP+DP"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "num",
+      "q": "จากตาราง ความถี่สูงสุดของ Cortex-M55 (800 MHz) เป็นกี่เท่าของ Cortex-M0+ (48 MHz)? (ตอบทศนิยม 2 ตำแหน่ง)",
+      "answer": 16.67,
+      "tol": 0.02,
+      "unit": "เท่า",
+      "explain": "800 ÷ 48 = 16.666... ≈ 16.67 เท่า",
+      "wrongHint": "นำ 800 หารด้วย 48 (หน่วยเป็น MHz ทั้งคู่)"
+    },
+    {
+      "type": "msq",
+      "q": "แกนใดในตารางที่มี TrustZone-M? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Cortex-M33", "why": "ถูก — TrustZone-M = Yes"},
+        {"t": "Cortex-M4F", "why": "ผิด — TrustZone-M = No"},
+        {"t": "Cortex-M3", "why": "ผิด — TrustZone-M = No"},
+        {"t": "Cortex-M85", "why": "ถูก — TrustZone-M = Yes"}
+      ],
+      "correct": [0, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 ARM และ RISC-V: สถาปัตยกรรมและแนวโน้ม</h3>
+
+<p>สไลด์หน้า 37 (หน้าสุดท้ายก่อนสรุป) วางสถานะของ ARM เทียบกับ <strong>RISC-V</strong> ผมแยกตามหัวข้อของสไลด์:</p>
+
+<table>
+  <caption>ARM และ RISC-V: Architecture and Trends (สไลด์หน้า 37)</caption>
+  <thead><tr><th>หัวข้อ</th><th>เนื้อหาในสไลด์</th></tr></thead>
+  <tbody>
+    <tr><td>ARMv9 (A-profile เท่านั้น)</td><td>Cortex-A320 (2025) ประหยัดกว่า A520 เกิน 50%; Ethos-U85 NPU สำหรับ edge AI</td></tr>
+    <tr><td>M-profile</td><td>M55/M85 ใช้ ARMv8.1-M พร้อม Helium; ยังไม่มีการประกาศ ARMv9-M</td></tr>
+    <tr><td>RISC-V</td><td>ISA แบบเปิดและ<strong>ไม่มีค่าลิขสิทธิ์</strong> (open royalty-free) ตั้งแต่ <strong>RV32IMC</strong> (ขนาดเล็กสุด) ถึง <strong>RV64GC</strong> (รัน Linux ได้)</td></tr>
+    <tr><td>ชิป RISC-V ที่น่าสนใจ</td><td>ESP32-C3/C6 (Espressif), CH32V003 (ราว 0.10 ดอลลาร์ ของ WCH), GD32VF103 (เข้ากันได้กับ STM32F103)</td></tr>
+    <tr><td>RISC-V แบบรัน Linux ได้ (64 บิต)</td><td>SiFive U74 (BeagleV), StarFive JH7100</td></tr>
+    <tr><td>Sovereignty (อธิปไตยด้านเทคโนโลยี)</td><td>จีน (Alibaba T-Head, SpacemiT, WCH), สหภาพยุโรป (European Processor Initiative)</td></tr>
+    <tr><td>ตลาดปี 2026</td><td>ARM ส่วนแบ่งราว <strong>80% ของปริมาณ</strong> (volume share); RISC-V เติบโตใน AIoT, ยานยนต์ และตลาดจีนในประเทศ</td></tr>
+    <tr><td>บทสรุป</td><td>ทั้งสอง ISA อยู่ร่วมกัน: ARM แข็งแรงด้านระบบนิเวศ vs RISC-V น่าสนใจด้านต้นทุนและความเปิด</td></tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ตัวเลขในหน้านี้ไม่มีที่มา</p>
+  <p>ตัวเลข "ARM ~80% volume share" และราคา CH32V003 "~$0.10" ไม่มีลิงก์อ้างอิงบนสไลด์หน้านี้ (หน้าอื่นมีแหล่งอ้างอิงท้ายหน้า) และไม่ได้บอกว่านับ "ปริมาณ" ของอะไร (ชิป/แกน/อุปกรณ์) ควรอ่านเป็นค่าประมาณตามที่สไลด์ระบุ ไม่ใช่ตัวเลขที่ตรวจสอบแล้ว</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์และการเชื่อมกับบทที่ 1 (นอกสไลด์)</p>
+  <ul>
+    <li><strong>เชื่อมกับบทที่ 1:</strong> Pico 2 (Cortex-M33 หรือ Hazard3 RISC-V) และ ESP32-C6/C5 คือชิป RISC-V ที่บทที่ 1 พูดถึง และตาราง "RISC-V Expansion" ของบทที่ 1 ชี้มาที่หัวข้อนี้</li>
+    <li><strong>อ่านชื่อ RV32IMC / RV64GC:</strong> RV32/RV64 = ความกว้างข้อมูล 32/64 บิต ส่วนตัวอักษรบอกส่วนขยายของชุดคำสั่ง (I = จำนวนเต็มพื้นฐาน, M = คูณ/หาร, C = คำสั่งแบบบีบอัด, G = ชุดอเนกประสงค์ที่รวมส่วนขยายมาตรฐานหลัก) สไลด์บอกแค่ว่าเล็กสุดถึงรัน Linux ได้</li>
+    <li><strong>Sovereignty</strong> = การไม่พึ่งพาเทคโนโลยีของต่างชาติฝ่ายเดียว ISA แบบเปิดจึงน่าสนใจเพราะไม่ต้องขอสิทธิ์จากบริษัทใดบริษัทหนึ่ง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ARM และ RISC-V",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "สไลด์หน้า 37 สรุปความสัมพันธ์ระหว่าง ARM กับ RISC-V ว่าอย่างไร?",
+      "options": [
+        {"t": "RISC-V จะแทนที่ ARM ภายในปี 2026 เพราะต้นทุนต่ำกว่าและเปิดให้ใช้ฟรี", "why": "ผิด — สไลด์ระบุว่าทั้งสองอยู่ร่วมกัน และ ARM มีส่วนแบ่งปริมาณราว 80%"},
+        {"t": "อยู่ร่วมกัน: ARM เด่นเรื่องระบบนิเวศ RISC-V เด่นเรื่องต้นทุนและความเปิด", "why": "ถูกต้อง — Both ISAs coexist — ARM ecosystem depth vs RISC-V cost/openness appeal"},
+        {"t": "ARM เลิกขายลิขสิทธิ์ให้ผู้ผลิตชิปแล้วหันมาผลิตชิปขายเองเป็นหลัก", "why": "ผิด — สไลด์ไม่ได้ระบุเรื่องนี้ และหน้า 38 ยังบอกว่า licensing ช่วยให้ผู้ผลิตปรับแต่งชิปได้"},
+        {"t": "RISC-V มีค่าลิขสิทธิ์สูงกว่า ARM มากจนไม่ถูกเลือกใช้ในชิปใหม่", "why": "ผิด — สไลด์ระบุว่า RISC-V เป็น open royalty-free ISA"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ M-profile ยังไม่มีสถาปัตยกรรม ARMv9-M ที่ประกาศออกมา",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — no ARMv9-M announced"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุว่าไม่มี ARMv9-M และ Armv9 เป็นของ A-profile"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดตรงกับสไลด์หน้า 37 เรื่อง RISC-V? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "เป็น ISA แบบเปิดที่ไม่มีค่าลิขสิทธิ์", "why": "ถูก — open royalty-free ISA"},
+        {"t": "มีตั้งแต่ RV32IMC ขนาดเล็กสุดถึง RV64GC ที่รัน Linux ได้", "why": "ถูก — RV32IMC (minimal) to RV64GC (Linux-capable)"},
+        {"t": "ESP32-C3/C6 ของ Espressif เป็นชิป RISC-V ที่สไลด์ยกตัวอย่าง", "why": "ถูก — อยู่ในรายการ notable chips"},
+        {"t": "SiFive U74 ใช้กับงานไมโครคอนโทรลเลอร์ระดับ 0.10 ดอลลาร์", "why": "ผิด — SiFive U74 อยู่ในกลุ่ม Linux-capable 64-bit ส่วนชิป ~$0.10 คือ CH32V003"}
+      ],
+      "correct": [0, 1, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 6</p>
+  <ul>
+    <li>แนวโน้ม: IoT, AI, edge computing; บทบาท ARM: ประหยัดพลังงาน, ซอฟต์แวร์ ML ที่สุกงอม, edge ราคาถูกสมรรถนะสูง, มีเครื่องมือและ framework</li>
+    <li>ตาราง Cortex-M: M33+ มี TrustZone-M และ MPU 16 regions; Helium เฉพาะ M55/M85; ความถี่ 48 MHz (M0+) ถึง 1 GHz (M85)</li>
+    <li>ARMv9 เป็นของ A-profile; M-profile จบที่ ARMv8.1-M</li>
+    <li>RISC-V = ISA เปิดไม่มีค่าลิขสิทธิ์ (RV32IMC–RV64GC); ARM ~80% ปริมาณตลาด; ทั้งสองอยู่ร่วมกัน</li>
+  </ul>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> สรุปบท</h2>
+
+<p>สไลด์หน้า 38 สรุปไว้ 5 ข้อ:</p>
+
+<ul>
+  <li>โปรเซสเซอร์ที่ใช้ ARM คือโปรเซสเซอร์ที่<strong>ได้รับความนิยมที่สุด</strong></li>
+  <li>ARM แบ่งเป็น <strong>3 ตระกูล</strong> ที่ปรับแต่งสำหรับงานต่างกัน</li>
+  <li>ARM มีเครื่องมือพัฒนาซอฟต์แวร์หลากหลาย <strong>ทั้งแบบเสียเงินและฟรี</strong></li>
+  <li>การให้ license ของ ARM ทำให้ผู้ผลิต<strong>ปรับแต่งการสร้างชิปได้</strong></li>
+  <li><strong>Cortex-M เหมาะกับผู้เริ่มต้น</strong>ที่จะเรียนรู้การพัฒนาระบบฝังตัว</li>
+</ul>
+
+<table>
+  <caption>3 ตระกูลของ ARM (สไลด์หน้า 38 ประกอบกับหน้าก่อนหน้า)</caption>
+  <thead><tr><th>ตระกูล</th><th>เหมาะกับ (หน้า 38)</th><th>ข้อมูลเพิ่มจากหน้าอื่น</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Cortex-A</strong></td><td>แอปพลิเคชันสมรรถนะสูง (high performance)</td><td>มี MMU, 32/64 บิต, รองรับ Linux (หน้า 30)</td></tr>
+    <tr><td><strong>Cortex-R</strong></td><td>งานที่ถูกจำกัดด้านเรียลไทม์ (real-time constrained)</td><td>เวลาตอบสนองแน่นอน; R4, R5, R7, R8 (หน้า 10)</td></tr>
+    <tr><td><strong>Cortex-M</strong></td><td>งานต้นทุนต่ำและประหยัดพลังงาน (low-cost power-efficient)</td><td>RISC 32 บิต สำหรับ MCU (หน้า 32)</td></tr>
+  </tbody>
+</table>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> ต่อไป</p>
+  <p>บทที่ 1 วางพื้นฐานของระบบฝังตัว บทนี้แนะนำสถาปัตยกรรม ARM ซึ่งเป็นพื้นฐานของ STM32 ซึ่งเป็นตัวอย่างหลักของวิชานี้ตามที่บทที่ 1 บอกไว้ ลองทำแบบฝึกหัดท้ายบทด้านล่างเพื่อทบทวนก่อนไปบทถัดไป</p>
+</div>
+
+<h2 id="s8"><span class="num">8.</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ชุดนี้ผสมทุกหัวข้อของบท ลองตอบก่อนเปิดดูเฉลยของแต่ละข้อ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 2: ARM Architecture",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทแห่งหนึ่งซื้อ IP ของ ARM ไปสร้างโปรเซสเซอร์ของตัวเอง ARM จะได้รายได้ใดจากบริษัทนี้ตามสไลด์?",
+      "options": [
+        {"t": "license คงที่ตอนส่งมอบ IP กับ royalty ต่อชิป", "why": "ถูกต้อง — fixed upfront license fee และ variable royalty per chip"},
+        {"t": "ส่วนแบ่งจากยอดขายอุปกรณ์ปลายทางของพันธมิตร", "why": "ผิด — สไลด์ระบุ royalty ต่อชิปที่มี ARM IP ไม่ใช่ส่วนแบ่งอุปกรณ์"},
+        {"t": "ค่าผลิตเวเฟอร์ให้พันธมิตรตามจำนวนชิป", "why": "ผิด — ARM ไม่ได้ผลิตชิปตามโมเดลหลักในสไลด์"},
+        {"t": "ค่าเช่าเครื่องมือพัฒนาแบบรายปีรายคน", "why": "ผิด — สไลด์ไม่ได้ระบุรายได้ทางนี้ในหัวข้อโมเดลธุรกิจ"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ชุดคำสั่งที่ผสมคำสั่ง 16 บิตกับ 32 บิต เข้ากับไบนารี Thumb ได้ และใช้เดี่ยว ๆ เป็น ISA สมบูรณ์ได้ คือข้อใด?",
+      "options": [
+        {"t": "ARM32 ที่คำสั่งกว้างคงที่ 32 บิต", "why": "ผิด — ARM32 ใช้ความกว้างคงที่ 32 บิต ไม่ผสม"},
+        {"t": "Thumb (16 บิตล้วน)", "why": "ผิด — Thumb เป็น 16 บิตล้วน และเฉพาะ branch ที่มีเงื่อนไข"},
+        {"t": "Thumb-2", "why": "ถูกต้อง — Combined 32 and 16-bit instruction set; complete compatibility with Thumb binaries; can be stand-alone"},
+        {"t": "Coprocessor interface CP0–CP15", "why": "ผิด — CP0–CP15 เป็นอินเทอร์เฟซ coprocessor ไม่ใช่ชุดคำสั่ง"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการต่อกับบอร์ดโดยใช้ขาน้อยที่สุดเพื่อดีบัก และใช้ GDB ผ่านซอฟต์แวร์ฝั่งคอมพิวเตอร์ ชุดใดสอดคล้องกับสไลด์?",
+      "options": [
+        {"t": "SWD กับ OpenOCD ผ่าน remote gdbserver", "why": "ถูกต้อง — SWD ใช้ SWDIO/SWCLK, OpenOCD ทำงานตามโปรโตคอล remote gdbserver"},
+        {"t": "JTAG แบบ 4+1 สาย ร่วมกับ Keil MDK", "why": "ผิด — JTAG ใช้สายมากกว่า SWD และ Keil MDK เป็น IDE"},
+        {"t": "UART ร่วมกับ ARM Compiler for Linux", "why": "ผิด — Compiler for Linux เป็นคอมไพเลอร์ ไม่เกี่ยวกับการต่อดีบักบอร์ด"},
+        {"t": "USB-HID ร่วมกับ armflang ของ ARM", "why": "ผิด — armflang เป็นคอมไพเลอร์ Fortran"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ Cortex-M ต้องมี MMU และระบบปฏิบัติการขั้นสูงเพื่อทำงาน",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ข้อกำหนดนี้เป็นของ Cortex-A ส่วน Cortex-M ปรับแต่งสำหรับไมโครคอนโทรลเลอร์"},
+        {"t": "ผิด", "why": "ถูกต้อง — MMU และ advanced OS เป็นลักษณะของ Cortex-A ตามสไลด์หน้า 30–31"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นสิ่งที่เพิ่มเข้ามากับ ARMv8 ตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "รองรับการประมวลผล 64 บิตโดยยังเข้ากับซอฟต์แวร์ 32 บิต", "why": "ถูก — supports 64-bit processing and maintains compatibility with 32-bit software"},
+        {"t": "TrustZone และ stack limit registers สำหรับไมโครคอนโทรลเลอร์ (ARMv8-M)", "why": "ถูก — ARMv8-M brings TrustZone to microcontrollers, plus stack limit registers"},
+        {"t": "Scalable Vector Extension 2 (SVE2)", "why": "ผิด — SVE2 เป็นของ ARMv9"},
+        {"t": "Realm Management Extension", "why": "ผิด — เป็นของ ARMv9 เช่นกัน"}
+      ],
+      "correct": [0, 1]
+    },
+    {
+      "type": "num",
+      "q": "ARM Holdings ถูก SoftBank ซื้อเมื่อปี 2016 และเข้าจดทะเบียนตลาดหุ้นต้นปี 1998 ห่างกันกี่ปี?",
+      "answer": 18,
+      "tol": 0.01,
+      "unit": "ปี",
+      "explain": "2016 − 1998 = 18 ปี",
+      "wrongHint": "ใช้ 2016 ลบ 1998"
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
