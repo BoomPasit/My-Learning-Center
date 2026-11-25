@@ -1,0 +1,2373 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 4: Interrupt and DMA — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ 04 - Interrupt and DMA.pdf (39 หน้า)<br>
+    วิชา Embedded Systems<br>
+    โดย Akrapong Patchararungruang — Revision 1.1<br>
+    (สไลด์ระบุว่า created with helps from AI)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 4: ขัดจังหวะและการเข้าถึงหน่วยความจำโดยตรง<br>(Interrupt and DMA)</h1>
+<p class="subtitle">ทำให้ CPU ตอบสนองเหตุการณ์ได้ทันที และให้ฮาร์ดแวร์ช่วยขนข้อมูลแทน CPU</p>
+<p class="srcline">สร้างจากสไลด์ 04 - Interrupt and DMA.pdf (39 หน้า) • โดย Akrapong Patchararungruang • Revision 1.1</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ" ด้านบน) — ลำดับตามสไลด์: <strong>พื้นฐาน interrupt → interrupt ใน STM32 → ISR → DMA → DMA ใน STM32 → ข้อควรระวังและสรุป</strong></li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> — กดตอบแล้วเฉลยทันที พร้อมบอกว่าตัวเลือกที่เลือกผิดเพราะอะไร</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = คำอธิบาย/ภาพที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+    <li>ย่อหน้าที่ขึ้นต้นด้วย <em>เปรียบเทียบ (นอกสไลด์)</em> เป็นการเปรียบเทียบที่ผมเติมเองเพื่อให้เห็นภาพ</li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์คลุมเครือ ขัดกันเอง หรืออาจพิมพ์ผิด ต้องอ่านอย่างระวัง</li>
+    <li>ศัพท์เทคนิคคงเป็นภาษาอังกฤษตามสไลด์ เพราะข้อสอบและ datasheet ใช้คำเหล่านี้</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่า <strong>interrupt</strong> คืออะไร มีกี่ชนิด และต่างจาก <strong>exception</strong> อย่างไร</li>
+    <li>เล่า 8 ขั้นตอนที่ CPU ทำเมื่อเกิด interrupt และอ่าน <strong>interrupt vector table</strong> ของ STM32 ได้</li>
+    <li>อธิบาย <strong>NVIC</strong>, priority, preemption และ tail-chaining ของ Cortex-M</li>
+    <li>เขียน <strong>ISR</strong> ให้ดี: สั้น, ใช้ <code>volatile</code>, ดูแล atomicity และ resource sharing</li>
+    <li>อธิบายการทำงานของ <strong>DMA</strong>, โหมดการถ่ายโอน 3 แบบ และ DMA ในตระกูล STM32</li>
+    <li>บอกปัญหาที่ต้องระวังเมื่อใช้ DMA เช่น cache coherence และความซับซ้อนของระบบ</li>
+  </ul>
+</div>
+
+<h2 id="s1"><span class="num">1.</span> พื้นฐานของ interrupt</h2>
+
+<h3 id="s1-1">1.1 interrupt คืออะไร และสำคัญอย่างไร</h3>
+
+<p>สไลด์หน้า 3 นิยามไว้ดังนี้:</p>
+
+<ul>
+  <li><strong>Interrupt</strong> คือ<u>สัญญาณถึงโปรเซสเซอร์</u> ที่ส่งมาจากฮาร์ดแวร์หรือซอฟต์แวร์ เพื่อบอกว่ามี<strong>เหตุการณ์ที่ต้องได้รับความสนใจทันที</strong> (immediate attention)</li>
+  <li>มันเตือนโปรเซสเซอร์ว่ามีงานที่มี<u>ความสำคัญสูง</u> ซึ่งต้อง<strong>ขัดจังหวะ (interrupt)</strong> งานที่กำลังทำอยู่</li>
+  <li>สไลด์เทียบกับชีวิตจริง: คุณกำลังอ่านหนังสือจนจดจ่อ แล้วโทรศัพท์ดัง คุณจำประโยคสุดท้ายที่อ่านได้ → รับสาย → พอคุยจบก็กลับไปอ่านต่อ <u>เหมือนไม่มีอะไรเกิดขึ้น</u></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 680 190" role="img" aria-labelledby="f41t">
+  <title id="f41t">เส้นเวลา: โปรแกรมหลักถูกขัดจังหวะโดย ISR แล้วกลับมาทำต่อ</title>
+  <defs><marker id="ar4-1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="30" y="70" width="200" height="40" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="130" y="95" text-anchor="middle">โปรแกรมหลัก: อ่านหนังสือ</text>
+    <rect x="230" y="70" width="150" height="40" rx="6" fill="var(--pA)" fill-opacity=".35" stroke="var(--pA)" stroke-width="2"/>
+    <text x="305" y="95" text-anchor="middle">ISR: รับสายโทรศัพท์</text>
+    <rect x="380" y="70" width="230" height="40" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="495" y="95" text-anchor="middle">กลับมาอ่านต่อจากประโยคเดิม</text>
+    <line x1="230" y1="25" x2="230" y2="66" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-1)"/>
+    <text x="230" y="18" text-anchor="middle" font-size="12">เหตุการณ์: โทรศัพท์ดัง</text>
+    <line x1="380" y1="135" x2="380" y2="114" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-1)"/>
+    <text x="380" y="152" text-anchor="middle" font-size="12">สายจบ: คืนสภาพกลับไปทำต่อ</text>
+    <line x1="30" y1="175" x2="620" y2="175" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-1)"/>
+    <text x="625" y="179" font-size="12">เวลา</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม (นอกสไลด์): โปรแกรมหลักคือคนอ่านหนังสือ ISR คือช่วงรับสาย พอจบก็กลับมาทำต่อจากจุดเดิม</figcaption>
+</figure>
+
+<p>ทำไมต้องเข้าใจ interrupt? สไลด์หน้า 4–5 ให้เหตุผลว่า:</p>
+
+<ul>
+  <li>interrupt มี<strong>บทบาทสำคัญ</strong>ต่อการทำงานของ microcontroller — ช่วยให้โปรเซสเซอร์<u>ตอบสนองเหตุการณ์หรือคำขอ</u>จากอุปกรณ์ภายนอกหรือซอฟต์แวร์ได้เร็ว</li>
+  <li>การเข้าใจ interrupt คือกุญแจของการ<strong>เขียนโปรแกรมและจัดการ microcontroller</strong> ให้มีประสิทธิภาพ</li>
+  <li>interrupt ทำให้เกิด <strong>real-time computing</strong> และรองรับ <strong>multitasking</strong></li>
+  <li>microcontroller ส่วนใหญ่เป็น <strong>interrupt-driven device</strong></li>
+  <li>ตัวอย่างจริง: <strong>timer-generated interrupt</strong> คือเหตุการณ์ใน microcontroller ที่ให้คุณรันโค้ดสั้น ๆ <u>เป็นระยะสม่ำเสมอ</u> เช่น 1,000 ครั้งต่อวินาที</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: interrupt คืออะไร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ interrupt คืออะไร?",
+      "options": [
+        {"t": "สัญญาณถึงโปรเซสเซอร์ที่บอกว่ามีเหตุการณ์ซึ่งต้องได้รับความสนใจทันที", "why": "ถูกต้อง — ตรงกับนิยามหน้า 3: ส่งจากฮาร์ดแวร์หรือซอฟต์แวร์ เพื่อให้ขัดจังหวะงานที่ทำอยู่"},
+        {"t": "คำสั่งที่โปรเซสเซอร์ใช้วนตรวจอุปกรณ์เป็นระยะว่ามีข้อมูลมาหรือยัง", "why": "ผิด — นั่นคือการ polling ซึ่งเป็นฝั่งตรงข้าม ส่วน interrupt คือฮาร์ดแวร์เป็นฝ่ายส่งสัญญาณมาหา CPU"},
+        {"t": "ส่วนของหน่วยความจำที่ใช้เก็บค่าตัวแปรของโปรแกรมหลัก", "why": "ผิด — interrupt เป็นสัญญาณ ไม่ใช่หน่วยความจำ"},
+        {"t": "โหมดประหยัดพลังงานที่หยุดโปรเซสเซอร์ไว้จนกว่าผู้ใช้จะรีเซ็ต", "why": "ผิด — interrupt ไม่ได้หยุด CPU ถาวร พอจบเหตุการณ์ก็กลับไปทำงานเดิม"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ในตัวอย่างอ่านหนังสือแล้วโทรศัพท์ดัง การรับสายเทียบได้กับ ISR และการอ่านหนังสือต่อหลังวางสายเทียบได้กับการกลับไปทำโปรแกรมหลักต่อจากจุดเดิม",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์บอกว่าจำประโยคสุดท้ายที่อ่านได้ แล้วกลับไปอ่านต่อเหมือนไม่มีอะไรเกิดขึ้น"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับตัวอย่างในสไลด์"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นเหตุผลที่สไลด์ให้ไว้ว่าทำไม interrupt สำคัญต่อ microcontroller (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ช่วยให้ตอบสนองต่อเหตุการณ์จากอุปกรณ์ภายนอกได้เร็ว", "why": "ถูกต้อง — เป็นเหตุผลข้อแรกของหน้า 5"},
+        {"t": "ทำให้เกิด real-time computing และรองรับ multitasking", "why": "ถูกต้อง — สไลด์ระบุไว้ตรง ๆ"},
+        {"t": "ทำให้ microcontroller ไม่ต้องมีโปรแกรมหลักอีกต่อไป", "why": "ผิด — โปรแกรมหลักยังทำงานตามปกติ interrupt แค่แทรกเข้ามาเมื่อมีเหตุการณ์"},
+        {"t": "ช่วยรันโค้ดสั้น ๆ เป็นระยะสม่ำเสมอ เช่น timer interrupt 1,000 ครั้งต่อวินาที", "why": "ถูกต้อง — เป็นตัวอย่าง timer-generated interrupt ในสไลด์"}
+      ],
+      "correct": [0, 1, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 ชนิดของ interrupt และความต่างจาก exception</h3>
+
+<p>สไลด์หน้า 6 แบ่ง interrupt เป็นสองชนิดตามต้นกำเนิด:</p>
+
+<table>
+  <caption>Hardware interrupt เทียบกับ software interrupt (สไลด์หน้า 6)</caption>
+  <thead><tr><th></th><th>Hardware Interrupt</th><th>Software Interrupt</th></tr></thead>
+  <tbody>
+    <tr><td><strong>ต้นกำเนิด</strong></td><td>สัญญาณจากฮาร์ดแวร์ เช่น timer, อุปกรณ์ I/O หรือ peripheral อื่น ๆ เพื่อขอความสนใจจาก CPU</td><td>ถูกสร้าง<u>โดยตั้งใจ</u>จากคำสั่งซอฟต์แวร์ เพื่อขอบริการ</td></tr>
+    <tr><td><strong>ลักษณะ</strong></td><td>—</td><td>ผลคล้ายการเรียก subroutine แต่ routine ที่ถูกเรียกต้องใช้ <strong>interrupt-return instruction</strong> แทนการ return ปกติ</td></tr>
+    <tr><td><strong>ตัวอย่าง</strong></td><td>เมาส์ส่ง interrupt เมื่อคลิกปุ่ม<br>network card ส่งเมื่อได้รับข้อมูล<br>disk drive ส่งเมื่ออ่านหรือเขียนเสร็จ</td><td>system call เพื่ออ่านหรือเขียนไฟล์</td></tr>
+  </tbody>
+</table>
+
+<p>หน้า 7 เทียบ <strong>interrupt กับ exception</strong> สไลด์เริ่มว่าสองคำนี้มักใช้แทนกันได้ แต่<u>ความหมายต่างกัน</u>:</p>
+
+<ul>
+  <li><strong>Exception</strong> เกิดเพื่อตอบสนอง<u>เงื่อนไขเฉพาะระหว่างโปรแกรมทำงาน</u> เช่น <strong>divide by zero</strong>, <strong>page fault</strong>, <strong>invalid opcode</strong></li>
+  <li>ในบางบริบท <strong>software interrupt</strong> ถูกจัดเป็น exception เพราะมาจากการรันซอฟต์แวร์เหมือนกัน</li>
+  <li>ในบางบริบท <strong>ทั้ง software และ hardware interrupt</strong> ถูกจัดเป็น exception เพราะทั้งหมด<u>เปลี่ยนลำดับการรันปกติของโปรแกรม (program flow)</u></li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> สไลด์ให้นิยามหลายแบบตามบริบท</p>
+  <p>ประโยคแรกของหน้า 7 บอกว่า interrupt กับ exception "ต่างกัน" แต่สองประโยคถัดมาบอกว่าบางบริบทรวมกัน จึงไม่มีเส้นแบ่งเดียวที่ตายตัว ในส่วนของ Cortex-M ที่ผู้สอนใช้ต่อไป ตารางหน้า 14 จัดกลุ่ม peripheral interrupt และ software exception อยู่ใต้ "Other exceptions" แสดงว่าที่นั่น <strong>exception เป็นคำที่กว้างกว่า</strong> และครอบ interrupt ไว้ด้วย</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ชนิดของ interrupt",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "network card ส่งสัญญาณถึง CPU เมื่อได้รับข้อมูลเข้ามา สัญญาณนี้ตรงกับชนิดใดและเพราะอะไร?",
+      "options": [
+        {"t": "Software interrupt เพราะมันถูกสร้างจากคำสั่งที่ตั้งใจขอบริการ", "why": "ผิด — software interrupt มาจากคำสั่งซอฟต์แวร์ เช่น system call ส่วนกรณีนี้มาจากอุปกรณ์"},
+        {"t": "Exception ล้วน ๆ เพราะเกิดจากเงื่อนไขผิดปกติระหว่างรันโปรแกรม", "why": "ผิด — ข้อมูลเข้าไม่ใช่เงื่อนไขผิดปกติอย่างหาร 0 หรือ opcode ผิด"},
+        {"t": "Hardware interrupt เพราะสัญญาณมาจากอุปกรณ์เพื่อขอความสนใจจาก CPU", "why": "ถูกต้อง — สไลด์ยกตัวอย่างนี้ไว้ในหมวด hardware interrupt"},
+        {"t": "Software interrupt เพราะ network card ทำงานตามโปรแกรมที่เขียนไว้", "why": "ผิด — ถึงอุปกรณ์จะถูกโปรแกรม แต่ต้นกำเนิดสัญญาณคือฮาร์ดแวร์"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "routine ที่ถูกเรียกโดย software interrupt จบด้วยการ return ปกติของ subroutine ได้เหมือนกับฟังก์ชันทั่วไป",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — หน้า 6 ระบุว่าคล้ายการเรียก subroutine แต่ต้องใช้ interrupt-return instruction แทนการ return ปกติ"},
+        {"t": "ผิด", "why": "ถูกต้อง — สไลด์ระบุความต่างข้อนี้ไว้ชัดเจน routine ต้องจบด้วย interrupt-return instruction"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 1</p>
+  <ul>
+    <li>Interrupt = สัญญาณจากฮาร์ดแวร์/ซอฟต์แวร์ ขัดจังหวะงานปัจจุบันเพื่อจัดการเหตุการณ์ที่ต้องดูทันที แล้วกลับมาทำต่อ</li>
+    <li>ช่วยให้ตอบสนองเร็ว เกิด real-time และ multitasking; microcontroller ส่วนใหญ่เป็น interrupt-driven</li>
+    <li>Hardware interrupt มาจากอุปกรณ์; software interrupt มาจากคำสั่งโดยตั้งใจ (เช่น system call) และต้องใช้ interrupt-return</li>
+    <li>Exception เกิดจากเงื่อนไขเฉพาะขณะรัน (หาร 0, page fault, invalid opcode); ขอบเขตของคำสองคำขึ้นกับบริบท</li>
+  </ul>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> ขั้นตอนการประมวลผล interrupt</h2>
+
+<h3 id="s2-1">2.1 8 ขั้นตอนตั้งแต่ IRQ จนกลับโค้ดเดิม</h3>
+
+<p>หน้า 8 ไล่ลำดับสิ่งที่เกิดขึ้นเมื่อมี interrupt ไว้ 8 ขั้น ภาพนี้วาดใหม่ตามลำดับในสไลด์:</p>
+
+<figure>
+<svg viewBox="0 0 660 285" role="img" aria-labelledby="f42t">
+  <title id="f42t">ลำดับ 8 ขั้นตอนของการประมวลผล interrupt</title>
+  <defs><marker id="ar4-2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="15" y="18" width="140" height="104" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="31" cy="34" r="11" fill="var(--accent)"/>
+    <text x="31" y="38.5" text-anchor="middle" font-size="13" font-weight="700" fill="var(--card)">1</text>
+    <text x="85.0" y="58" text-anchor="middle" font-size="12.5" font-weight="700">Interrupt Request</text>
+    <text x="85.0" y="74" text-anchor="middle" font-size="12.5" font-weight="700">(IRQ)</text>
+    <text x="85.0" y="96" text-anchor="middle" font-size="11.5">อุปกรณ์ส่งคำขอไปที่</text>
+    <text x="85.0" y="112" text-anchor="middle" font-size="11.5">CPU</text>
+    <rect x="181" y="18" width="140" height="104" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="197" cy="34" r="11" fill="var(--accent)"/>
+    <text x="197" y="38.5" text-anchor="middle" font-size="13" font-weight="700" fill="var(--card)">2</text>
+    <text x="251.0" y="58" text-anchor="middle" font-size="12.5" font-weight="700">Instruction</text>
+    <text x="251.0" y="74" text-anchor="middle" font-size="12.5" font-weight="700">Completion</text>
+    <text x="251.0" y="96" text-anchor="middle" font-size="11.5">CPU</text>
+    <text x="251.0" y="112" text-anchor="middle" font-size="11.5">ทำคำสั่งปัจจุบันให้จบ</text>
+    <rect x="347" y="18" width="140" height="104" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="363" cy="34" r="11" fill="var(--accent)"/>
+    <text x="363" y="38.5" text-anchor="middle" font-size="13" font-weight="700" fill="var(--card)">3</text>
+    <text x="417.0" y="58" text-anchor="middle" font-size="12.5" font-weight="700">Interrupt</text>
+    <text x="417.0" y="74" text-anchor="middle" font-size="12.5" font-weight="700">Acknowledgment</text>
+    <text x="417.0" y="96" text-anchor="middle" font-size="11.5">CPU รับทราบคำขอ</text>
+    <rect x="513" y="18" width="140" height="104" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="529" cy="34" r="11" fill="var(--accent)"/>
+    <text x="529" y="38.5" text-anchor="middle" font-size="13" font-weight="700" fill="var(--card)">4</text>
+    <text x="583.0" y="66" text-anchor="middle" font-size="12.5" font-weight="700">Saving Context</text>
+    <text x="583.0" y="96" text-anchor="middle" font-size="11.5">เก็บ PSW +</text>
+    <text x="583.0" y="112" text-anchor="middle" font-size="11.5">รีจิสเตอร์ลง stack</text>
+    <rect x="513" y="160" width="140" height="104" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="529" cy="176" r="11" fill="var(--accent)"/>
+    <text x="529" y="180.5" text-anchor="middle" font-size="13" font-weight="700" fill="var(--card)">5</text>
+    <text x="583.0" y="208" text-anchor="middle" font-size="12.5" font-weight="700">IVT Access</text>
+    <text x="583.0" y="238" text-anchor="middle" font-size="11.5">อ่านที่อยู่ ISR จาก</text>
+    <text x="583.0" y="254" text-anchor="middle" font-size="11.5">vector table</text>
+    <rect x="347" y="160" width="140" height="104" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="363" cy="176" r="11" fill="var(--accent)"/>
+    <text x="363" y="180.5" text-anchor="middle" font-size="13" font-weight="700" fill="var(--card)">6</text>
+    <text x="417.0" y="208" text-anchor="middle" font-size="12.5" font-weight="700">Jump to ISR</text>
+    <text x="417.0" y="238" text-anchor="middle" font-size="11.5">กระโดดไปที่อยู่ของ</text>
+    <text x="417.0" y="254" text-anchor="middle" font-size="11.5">ISR</text>
+    <rect x="181" y="160" width="140" height="104" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="197" cy="176" r="11" fill="var(--accent)"/>
+    <text x="197" y="180.5" text-anchor="middle" font-size="13" font-weight="700" fill="var(--card)">7</text>
+    <text x="251.0" y="208" text-anchor="middle" font-size="12.5" font-weight="700">ISR Execution</text>
+    <text x="251.0" y="238" text-anchor="middle" font-size="11.5">เริ่มรันโค้ดของ ISR</text>
+    <rect x="15" y="160" width="140" height="104" rx="6" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <circle cx="31" cy="176" r="11" fill="var(--accent)"/>
+    <text x="31" y="180.5" text-anchor="middle" font-size="13" font-weight="700" fill="var(--card)">8</text>
+    <text x="85.0" y="200" text-anchor="middle" font-size="12.5" font-weight="700">Return from</text>
+    <text x="85.0" y="216" text-anchor="middle" font-size="12.5" font-weight="700">Interrupt</text>
+    <text x="85.0" y="238" text-anchor="middle" font-size="11.5">คืน context</text>
+    <text x="85.0" y="254" text-anchor="middle" font-size="11.5">แล้วทำโค้ดเดิมต่อ</text>
+    <line x1="155" y1="70" x2="181" y2="70" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-2)"/>
+    <line x1="321" y1="70" x2="347" y2="70" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-2)"/>
+    <line x1="487" y1="70" x2="513" y2="70" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-2)"/>
+    <line x1="583.0" y1="122" x2="583.0" y2="160" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-2)"/>
+    <line x1="513" y1="212" x2="487" y2="212" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-2)"/>
+    <line x1="347" y1="212" x2="321" y2="212" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-2)"/>
+    <line x1="181" y1="212" x2="155" y2="212" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-2)"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 8: อ่านแถวบนจากซ้ายไปขวา (ขั้น 1–4) แล้วลงมาแถวล่างและอ่านจากขวาไปซ้าย (ขั้น 5–8)</figcaption>
+</figure>
+
+<ol>
+  <li><strong>Interrupt Request (IRQ)</strong> — อุปกรณ์ส่ง interrupt ไปที่ CPU</li>
+  <li><strong>Instruction Completion</strong> — CPU ทำคำสั่งที่รันอยู่ให้เสร็จก่อน</li>
+  <li><strong>Interrupt Acknowledgment</strong> — CPU รับทราบคำขอ (บน STM32 <u>ISR ต้องเคลียร์ interrupt flag ของ peripheral</u>)</li>
+  <li><strong>Saving Processor State (Context)</strong> — CPU เก็บ <strong>program status word</strong> และรีจิสเตอร์เฉพาะบางตัวลง <strong>stack</strong></li>
+  <li><strong>Interrupt Vector Table (IVT) Access</strong> — CPU อ่านที่อยู่ของ ISR จาก interrupt vector table</li>
+  <li><strong>Jump to ISR</strong> — CPU กระโดดไปยังตำแหน่งในหน่วยความจำของ ISR</li>
+  <li><strong>ISR Execution</strong> — CPU เริ่มรัน interrupt service routine</li>
+  <li><strong>Return from Interrupt</strong> — CPU คืน context ที่เก็บไว้ แล้วกลับไปรันโค้ดที่ถูกขัดจังหวะ (บน Cortex-M เกิดจากการโหลดค่า <strong>EXC_RETURN</strong> เข้า PC เช่นคำสั่ง <code>BX LR</code>)</li>
+</ol>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ขั้นที่ 3 ในสไลด์ลำดับดูสลับกับความจริง</p>
+  <p>สไลด์ใส่ "ISR ต้องเคลียร์ flag" ไว้ในขั้น Acknowledgment (ขั้น 3) แต่ ISR เพิ่งเริ่มรันในขั้น 7 สรุปว่า CPU รับทราบคำขอก่อน ส่วนการ<strong>เคลียร์ flag ของ peripheral เป็นงานที่เขียนไว้ในโค้ด ISR</strong> ตัวอย่างโค้ดหน้า 25 ก็เคลียร์ flag ภายใน ISR (<code>EXTI_ClearITPendingBit</code>)</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Context</strong> — ค่าในรีจิสเตอร์ที่โปรแกรมเดิมต้องใช้ต่อ ต้องเก็บไว้ก่อนแล้วคืนให้ครบตอนจบ</li>
+    <li><strong>Stack</strong> — พื้นที่ใน RAM ที่ใช้เก็บค่าชั่วคราวแบบเข้าหลังออกก่อน</li>
+    <li><strong>Interrupt flag</strong> — บิตใน peripheral ที่ถูกตั้งเมื่อเหตุการณ์เกิด ถ้าไม่เคลียร์ จะเข้า ISR ซ้ำ</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 8 ขั้นตอนของ interrupt",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามลำดับในสไลด์ ขั้นตอนใดเกิดทันทีหลังจาก CPU เก็บ context ลง stack?",
+      "options": [
+        {"t": "CPU ทำคำสั่งที่รันอยู่ให้เสร็จก่อน", "why": "ผิด — ขั้นนี้เป็นขั้นที่ 2 เกิดก่อนการเก็บ context"},
+        {"t": "CPU กระโดดไปที่ ISR ทันทีโดยตรง", "why": "ผิด — ยังต้องรู้ที่อยู่ของ ISR ก่อน ซึ่งมาจากตาราง"},
+        {"t": "CPU คืน context แล้วกลับโค้ดเดิม", "why": "ผิด — เป็นขั้นสุดท้าย (ขั้น 8) หลังจาก ISR รันเสร็จ"},
+        {"t": "CPU อ่านที่อยู่ ISR จาก vector table", "why": "ถูกต้อง — ขั้น 4 เก็บ context แล้วขั้น 5 คือเข้า IVT เพื่อหาที่อยู่ ISR"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดถูกต้องเกี่ยวกับ 8 ขั้นตอนนี้ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "CPU ทำคำสั่งปัจจุบันให้เสร็จก่อนจึงรับ interrupt", "why": "ถูกต้อง — ขั้น 2 Instruction Completion"},
+        {"t": "บน Cortex-M การคืนจาก interrupt เกิดจากการโหลด EXC_RETURN เข้า PC", "why": "ถูกต้อง — เช่นคำสั่ง BX LR ตามสไลด์ขั้น 8"},
+        {"t": "CPU กระโดดเข้า ISR ก่อนแล้วจึงไปอ่าน vector table", "why": "ผิด — ต้องอ่านที่อยู่จาก IVT (ขั้น 5) ก่อนจึงกระโดด (ขั้น 6)"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 Interrupt Vector Table (IVT) ใน STM32</h3>
+
+<p>หน้า 9 เป็นภาพ IVT ใน STM32 ซึ่งวางอยู่ใน <strong>Flash</strong> เริ่มที่ <code>0x08000000</code> (alias เป็น <code>0x00000000</code>):</p>
+
+<figure>
+<svg viewBox="0 0 680 450" role="img" aria-labelledby="f43t">
+  <title id="f43t">Interrupt Vector Table ของ STM32 ใน Flash ชี้ไปที่ stack และ Reset_Handler</title>
+  <defs><marker id="ar4-3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="150" y="12" width="190" height="22" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.4"/>
+    <text x="245.0" y="28" text-anchor="middle" font-size="12" font-family="Consolas,monospace">Reset_Handler()</text>
+    <text x="142" y="28" text-anchor="end" font-size="11.5" fill="var(--fg-soft)">0x080002a9</text>
+    <text x="245.0" y="56" text-anchor="middle" font-size="14">...</text>
+    <text x="245.0" y="82" text-anchor="middle" font-size="14">...</text>
+    <rect x="150" y="92" width="190" height="17" rx="0" fill="var(--info-bg)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="104.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">RTC_IRQHandler</text>
+    <rect x="150" y="109" width="190" height="17" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="121.5" text-anchor="middle" font-size="11">0</text>
+    <rect x="150" y="126" width="190" height="17" rx="0" fill="var(--info-bg)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="138.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">WWDG_IRQHandler</text>
+    <rect x="150" y="143" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="155.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">SysTick_Handler</text>
+    <rect x="150" y="160" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="172.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">PendSV_Handler</text>
+    <rect x="150" y="177" width="190" height="17" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="189.5" text-anchor="middle" font-size="11">0</text>
+    <rect x="150" y="194" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="206.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">DebugMon_Handler</text>
+    <rect x="150" y="211" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="223.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">SVC_Handler</text>
+    <rect x="150" y="228" width="190" height="17" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="240.5" text-anchor="middle" font-size="11">0</text>
+    <rect x="150" y="245" width="190" height="17" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="257.5" text-anchor="middle" font-size="11">0</text>
+    <rect x="150" y="262" width="190" height="17" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="274.5" text-anchor="middle" font-size="11">0</text>
+    <rect x="150" y="279" width="190" height="17" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="291.5" text-anchor="middle" font-size="11">0</text>
+    <rect x="150" y="296" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="308.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">UsageFault_Handler</text>
+    <rect x="150" y="313" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="325.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">BusFault_Handler</text>
+    <rect x="150" y="330" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="342.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">MemManage_Handler</text>
+    <rect x="150" y="347" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="359.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">HardFault_Handler</text>
+    <rect x="150" y="364" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="376.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">NMI_Handler</text>
+    <rect x="150" y="381" width="190" height="17" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="393.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">Reset_Handler</text>
+    <rect x="150" y="398" width="190" height="17" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1"/>
+    <text x="245.0" y="410.5" text-anchor="middle" font-size="11" font-family="Consolas,monospace">MSP (_estack)</text>
+    <text x="142" y="412" text-anchor="end" font-size="11.5" fill="var(--fg-soft)">0x08000000</text>
+    <text x="142" y="425" text-anchor="end" font-size="10.5" fill="var(--fg-soft)">(alias 0x00000000)</text>
+    <text x="245.0" y="443" text-anchor="middle" font-weight="700">FLASH</text>
+    <rect x="460" y="150" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="520.0" y="164" text-anchor="middle" font-size="12">Main Stack</text>
+    <rect x="460" y="170" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <rect x="460" y="190" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <rect x="460" y="210" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <rect x="460" y="230" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="520.0" y="275" text-anchor="middle" font-size="14">...</text>
+    <rect x="460" y="290" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <rect x="460" y="310" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <rect x="460" y="330" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <rect x="460" y="350" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <rect x="460" y="370" width="120" height="20" rx="0" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="520.0" y="443" text-anchor="middle" font-weight="700">SRAM</text>
+    <path d="M340 406.5 H430 V160 H458" stroke="currentColor" stroke-width="2" fill="none" marker-end="url(#ar4-3)"/>
+    <path d="M340 389.5 H365 V23 H343" stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="3 4" marker-end="url(#ar4-3)"/>
+    <rect x="400" y="20" width="14" height="12" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="420" y="30" font-size="12">ARM Exceptions</text>
+    <rect x="400" y="40" width="14" height="12" rx="0" fill="var(--info-bg)" stroke="currentColor" stroke-width="1"/>
+    <text x="420" y="50" font-size="12">STM IRQ</text>
+    <rect x="400" y="60" width="14" height="12" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="420" y="70" font-size="12">0 = ช่องที่เป็นค่า 0</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 9: ช่องล่างสุดเก็บค่า MSP ชี้ไป Main Stack ใน SRAM ช่องถัดมาคือ Reset_Handler ชี้ไปที่โค้ด Reset_Handler()</figcaption>
+</figure>
+
+<ul>
+  <li>ช่องแรก (ล่างสุด) คือ <strong>MSP (_estack)</strong> ชี้ไป <strong>Main Stack</strong> ใน <strong>SRAM</strong></li>
+  <li>ถัดขึ้นไปคือ handler ของ <strong>ARM exceptions</strong> ตามลำดับ: Reset, NMI, HardFault, MemManage, BusFault, UsageFault, (ช่องว่าง 4 ช่อง), SVC, DebugMon, (ช่องว่าง), PendSV, SysTick</li>
+  <li>หลังจากนั้นเป็น handler ของ <strong>STM IRQ</strong> เช่น WWDG_IRQHandler และ RTC_IRQHandler (สไลด์ตัดช่วงกลางด้วย "...")</li>
+  <li><strong>Reset_Handler</strong> ชี้ไปที่ฟังก์ชัน <code>Reset_Handler()</code> ที่ <code>0x080002a9</code></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ข้อสังเกต (นอกสไลด์)</p>
+  <p>ที่อยู่ <code>0x080002a9</code> เป็นเลขคี่เพราะบิตล่างสุดบอกว่าเป็นโค้ดโหมด Thumb ของ Cortex-M ไม่ได้แปลว่าโค้ดเริ่มที่ไบต์คี่</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Interrupt Vector Table",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ช่องแรกสุดของ vector table ใน STM32 (ที่ 0x08000000) เก็บอะไร?",
+      "options": [
+        {"t": "ที่อยู่ของ Reset_Handler() ใน Flash", "why": "ผิด — Reset_Handler อยู่ช่องที่สอง"},
+        {"t": "ที่อยู่ของ NMI_Handler ที่จัดการ NMI", "why": "ผิด — NMI_Handler อยู่ถัดจาก Reset_Handler"},
+        {"t": "ค่า MSP (_estack) ชี้ไป Main Stack ใน SRAM", "why": "ถูกต้อง — ช่องล่างสุดในภาพคือค่าเริ่มต้นของ main stack pointer"},
+        {"t": "ที่อยู่ของ SysTick_Handler ของตัวจับเวลา", "why": "ผิด — SysTick_Handler อยู่ลำดับท้าย ๆ ของกลุ่ม ARM exceptions"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามภาพหน้า 9 vector table อยู่ใน Flash ที่ 0x08000000 ซึ่ง alias เป็น 0x00000000",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ภาพกำกับว่า 0x08000000 aliased to 0x00000000"},
+        {"t": "ผิด", "why": "ผิด — ภาพระบุตำแหน่งและ alias ไว้ตามนี้"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 2</p>
+  <ul>
+    <li>8 ขั้น: IRQ → ทำคำสั่งให้จบ → acknowledge → เก็บ context → เข้า IVT → กระโดด → รัน ISR → คืน context</li>
+    <li>บน STM32 ต้องเคลียร์ interrupt flag ของ peripheral (ทำในโค้ด ISR); บน Cortex-M คืนจาก interrupt ด้วย EXC_RETURN เข้า PC</li>
+    <li>IVT ใน Flash: ช่องแรกคือ MSP ช่องถัดมา Reset_Handler ตามด้วย ARM exceptions แล้วค่อย IRQ ของ STM32</li>
+  </ul>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> Interrupt ใน STM32 และ NVIC</h2>
+
+<h3 id="s3-1">3.1 โหมดการทำงานของโปรเซสเซอร์ และ tail-chaining</h3>
+
+<p>หน้า 10 เริ่มจากบอกว่า STM32 มีตัวควบคุมชื่อ <strong>Nested Vectored Interrupt Controller (NVIC)</strong> ที่ต่อแน่นกับแกนโปรเซสเซอร์ (close coupling) จากนั้นแยกสองเรื่อง:</p>
+
+<ul>
+  <li><strong>โปรเซสเซอร์มีสองโหมดการทำงาน</strong>
+    <ul>
+      <li><strong>Thread Mode</strong> — โหมดเริ่มต้น ใช้รันซอฟต์แวร์แอปพลิเคชัน</li>
+      <li><strong>Handler Mode</strong> — ใช้จัดการ interrupt และ exception</li>
+      <li>Handler mode <u>ใช้ Main Stack Pointer (MSP) เท่านั้น</u> ส่วน Thread mode ใช้ได้ทั้ง <strong>MSP</strong> หรือ <strong>Process Stack Pointer (PSP)</strong></li>
+    </ul>
+  </li>
+  <li><strong>การเข้า/ออก interrupt ทำด้วยฮาร์ดแวร์</strong> เรียกว่า <strong>Micro-Coded Interrupt</strong> เพื่อลด latency และตอบสนองเร็วขึ้น โดยรองรับ:
+    <ul>
+      <li><strong>Automatic saving and restoring</strong> ของ processor context</li>
+      <li><strong>Tail-Chaining</strong> — ให้ <strong>pending interrupt</strong> ตัวถัดไปถูกให้บริการได้โดย<u>ไม่ต้องคืนแล้วเก็บ context ใหม่เต็มรอบ</u></li>
+    </ul>
+  </li>
+</ul>
+
+<p>หน้า 11 แสดงเส้นเวลาของ tail-chaining ลองอ่านตามลำดับ:</p>
+
+<figure>
+<svg viewBox="0 0 690 322" role="img" aria-labelledby="f44t">
+  <title id="f44t">Tail-chaining: IRQ2 มาระหว่าง ISR1 แล้ว CPU ข้ามขั้น Pop/Push ไปรัน ISR2 ต่อทันที</title>
+  <defs><marker id="ar4-4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <text x="30" y="22" font-size="12" font-weight="700">Higher Priority</text>
+    <line x1="110" y1="175" x2="110" y2="32" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-4)"/>
+    <line x1="110" y1="175" x2="640" y2="175" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-4)"/>
+    <text x="645" y="179" font-size="12" font-weight="700">Time</text>
+    <text x="100" y="74" text-anchor="end" font-size="12.5" font-weight="700">IRQ1</text>
+    <text x="100" y="116" text-anchor="end" font-size="12.5" font-weight="700">IRQ2</text>
+    <text x="100" y="150" text-anchor="end" font-size="12.5" font-weight="700">Base CPU</text>
+    <path d="M110 70 H265 V52 H300 V70 H620" stroke="currentColor" stroke-width="1.8" fill="none"/>
+    <path d="M110 112 H375 V94 H410 V112 H620" stroke="currentColor" stroke-width="1.8" fill="none"/>
+    <line x1="110" y1="146" x2="620" y2="146" stroke="var(--bad)" stroke-width="2" stroke-dasharray="8 6"/>
+    <line x1="265" y1="52" x2="265" y2="215" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"/>
+    <line x1="375" y1="94" x2="375" y2="215" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"/>
+    <text x="100" y="233" text-anchor="end" font-size="12" fill="var(--fg-soft)">Core Execution</text>
+    <rect x="110" y="215" width="155" height="30" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="187.5" y="235" text-anchor="middle" font-size="12.5">Foreground</text>
+    <rect x="265" y="215" width="35" height="30" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="282.5" y="235" text-anchor="middle" font-size="11">Push</text>
+    <rect x="300" y="215" width="80" height="30" rx="0" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1.2"/>
+    <text x="340.0" y="235" text-anchor="middle" font-size="12.5">ISR1</text>
+    <rect x="380" y="215" width="28" height="30" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="394.0" y="235" text-anchor="middle" font-size="11">TC</text>
+    <rect x="408" y="215" width="112" height="30" rx="0" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1.2"/>
+    <text x="464.0" y="235" text-anchor="middle" font-size="12.5">ISR2</text>
+    <rect x="520" y="215" width="35" height="30" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="537.5" y="235" text-anchor="middle" font-size="11">Pop</text>
+    <rect x="555" y="215" width="65" height="30" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="587.5" y="235" text-anchor="middle" font-size="12.5">Foreground</text>
+    <line x1="265" y1="265" x2="380" y2="265" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-4)" marker-start="url(#ar4-4)"/>
+    <text x="322" y="282" text-anchor="middle" font-size="12">IRQ1 Active</text>
+    <line x1="384" y1="265" x2="555" y2="265" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-4)" marker-start="url(#ar4-4)"/>
+    <text x="470" y="282" text-anchor="middle" font-size="12">IRQ2 Active</text>
+    <rect x="215" y="295" width="22" height="18" rx="0" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1"/>
+    <text x="226" y="308" text-anchor="middle" font-size="10.5">TC</text>
+    <text x="246" y="309" font-size="13">Tail Chaining requires 6 cycles</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 11</figcaption>
+</figure>
+
+<ol>
+  <li>แกน CPU รัน <strong>Foreground</strong> (โปรแกรมหลัก) อยู่ แล้ว <strong>IRQ1</strong> เกิดขึ้น → <strong>Push</strong> (เก็บ context) → รัน <strong>ISR1</strong></li>
+  <li>ระหว่าง ISR1 รันอยู่ <strong>IRQ2</strong> เกิดขึ้นและรอ (pending)</li>
+  <li>ISR1 จบ → ช่อง <strong>TC (Tail Chaining)</strong> → รัน <strong>ISR2</strong> ต่อทันที</li>
+  <li>ISR2 จบ → <strong>Pop</strong> (คืน context) → กลับ Foreground</li>
+  <li>สไลด์ระบุว่า <strong>Tail Chaining ใช้ 6 cycles</strong></li>
+</ol>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โหมดและ tail-chaining",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โปรเซสเซอร์ Cortex-M กำลังรัน ISR อยู่ มันอยู่ในโหมดใดและใช้ stack pointer ตัวไหน?",
+      "options": [
+        {"t": "Thread mode และใช้ PSP", "why": "ผิด — Thread mode ใช้รันแอปพลิเคชัน ไม่ใช่ตอนจัดการ interrupt"},
+        {"t": "Handler mode และใช้ MSP", "why": "ถูกต้อง — Handler mode ใช้จัดการ interrupt และ exception และใช้ MSP"},
+        {"t": "Handler mode และเลือกใช้ MSP หรือ PSP ก็ได้", "why": "ผิด — ตัวที่เลือกได้คือ Thread mode ส่วน Handler mode ใช้ MSP"},
+        {"t": "Thread mode และใช้ MSP หรือ PSP ก็ได้", "why": "ผิด — ถ้าอยู่ในโหมดนี้แปลว่ากำลังรันโค้ดแอปพลิเคชัน ไม่ใช่ ISR"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Tail-chaining ช่วยให้ pending interrupt ตัวถัดไปได้รับบริการโดยไม่ต้องคืนและเก็บ context ใหม่เต็มรอบ",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ตรงกับคำอธิบายของ tail-chaining ในหน้า 10"},
+        {"t": "ผิด", "why": "ผิด — จุดประสงค์ของ tail-chaining คือไม่ต้องทำ restore/save เต็มรอบระหว่าง ISR ที่ต่อกัน"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 NVIC: ตัวควบคุม interrupt ของ Cortex-M</h3>
+
+<p>หน้า 12 สรุป NVIC ไว้ดังนี้:</p>
+
+<ul>
+  <li>NVIC เป็นตัวควบคุมแบบ <strong>on-chip</strong> ใน MCU ตระกูล <strong>ARM Cortex-M</strong></li>
+  <li>ให้การตอบสนองต่อเหตุการณ์ที่ขับด้วย interrupt แบบ<u>เร็วและ latency ต่ำ</u></li>
+  <li>NVIC กับ core ต่อกันแน่น (closely coupled)</li>
+  <li><strong>คุณสมบัติ (NVIC Features)</strong>
+    <ul>
+      <li>รองรับ interrupt ได้ถึง <strong>240</strong> ตัว (Armv7-M) หรือถึง <strong>480</strong> ตัว (Armv8-M เช่น Cortex-M33)</li>
+      <li>แต่ละ interrupt มี priority ได้ถึง <strong>256 ระดับ</strong></li>
+      <li>เปลี่ยน priority ของ interrupt ได้<strong>แบบ dynamic</strong> (ระหว่างรัน)</li>
+      <li>มีขา input สำหรับ <strong>Non-maskable Interrupt (NMI)</strong></li>
+    </ul>
+  </li>
+</ul>
+
+<p>หน้า 13 แสดงว่าใน STM32 สัญญาณเข้า NVIC มาจากไหน:</p>
+
+<figure>
+<svg viewBox="0 0 680 305" role="img" aria-labelledby="f45t">
+  <title id="f45t">NVIC ใน STM32: แหล่งขัดจังหวะต่าง ๆ เข้า NVIC แล้วต่อกับ Processor Core</title>
+  <defs><marker id="ar4-5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="8" y="8" width="664" height="290" rx="4" fill="none" stroke="currentColor" stroke-width="1.5"/>
+    <text x="660" y="290" text-anchor="end" font-size="12.5" font-weight="700">STM32 Microcontroller</text>
+    <rect x="250" y="20" width="410" height="240" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="650" y="252" text-anchor="end" font-size="12.5" font-weight="700">Cortex-M core</text>
+    <rect x="270" y="40" width="170" height="150" rx="2" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <text x="285" y="62" font-size="12" font-weight="700">NMI</text>
+    <text x="355" y="118" text-anchor="middle" font-size="16">NVIC</text>
+    <text x="285" y="150" font-size="12" font-weight="700">IRQ</text>
+    <text x="425" y="176" text-anchor="end" font-size="12" font-weight="700">IRQ</text>
+    <rect x="500" y="40" width="140" height="150" rx="2" fill="var(--card)" stroke="currentColor" stroke-width="1.8"/>
+    <text x="570" y="82" text-anchor="middle" font-size="13">Processor Core</text>
+    <text x="510" y="150" font-size="11.5">System</text>
+    <text x="510" y="166" font-size="11.5">Exceptions</text>
+    <line x1="442" y1="100" x2="498" y2="100" stroke="var(--accent)" stroke-width="3" marker-end="url(#ar4-5)" marker-start="url(#ar4-5)"/>
+    <line x1="498" y1="136" x2="442" y2="136" stroke="var(--bad)" stroke-width="1.5" marker-end="url(#ar4-5)"/>
+    <line x1="498" y1="148" x2="442" y2="148" stroke="var(--bad)" stroke-width="1.5" marker-end="url(#ar4-5)"/>
+    <line x1="498" y1="160" x2="442" y2="160" stroke="var(--bad)" stroke-width="1.5" marker-end="url(#ar4-5)"/>
+    <rect x="30" y="30" width="110" height="46" rx="2" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="85" y="58" text-anchor="middle">CSS</text>
+    <line x1="140" y1="54" x2="268" y2="54" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-5)"/>
+    <rect x="44" y="84" width="105" height="40" rx="2" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <rect x="37" y="91" width="105" height="40" rx="2" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <rect x="30" y="98" width="105" height="40" rx="2" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="82" y="124" text-anchor="middle">Peripherals</text>
+    <line x1="150" y1="110" x2="268" y2="110" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-5)"/>
+    <line x1="150" y1="124" x2="268" y2="124" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-5)"/>
+    <line x1="150" y1="138" x2="268" y2="138" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-5)"/>
+    <line x1="150" y1="152" x2="268" y2="152" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-5)"/>
+    <rect x="30" y="205" width="50" height="28" rx="2" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.5"/>
+    <text x="55" y="224" text-anchor="middle" font-size="12">I/O</text>
+    <rect x="30" y="245" width="50" height="28" rx="2" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.5"/>
+    <text x="55" y="264" text-anchor="middle" font-size="12">I/O</text>
+    <line x1="80" y1="219" x2="118" y2="230" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-5)"/>
+    <line x1="80" y1="259" x2="118" y2="248" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-5)"/>
+    <rect x="120" y="215" width="100" height="46" rx="2" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="170" y="235" text-anchor="middle" font-size="12.5">EXTI</text>
+    <text x="170" y="251" text-anchor="middle" font-size="12.5">Controller</text>
+    <path d="M220 232 H290 V192" stroke="currentColor" stroke-width="1.6" fill="none" marker-end="url(#ar4-5)"/>
+    <rect x="320" y="215" width="130" height="36" rx="2" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="385" y="238" text-anchor="middle" font-size="12.5">SysTick Timer</text>
+    <line x1="400" y1="213" x2="400" y2="192" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-5)"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 13</figcaption>
+</figure>
+
+<ul>
+  <li><strong>CSS</strong> (Clock Security System) → ขา <strong>NMI</strong> ของ NVIC</li>
+  <li><strong>Peripherals</strong> → ขา <strong>IRQ</strong> ของ NVIC</li>
+  <li><strong>I/O</strong> ภายนอก → <strong>EXTI Controller</strong> → NVIC และ <strong>SysTick Timer</strong> → NVIC</li>
+  <li>NVIC เชื่อมกับ <strong>Processor Core</strong> สองทาง และ <strong>System Exceptions</strong> ของ core ส่งเข้า NVIC; ทั้งหมดอยู่ใน <strong>Cortex-M core</strong> ภายใน <strong>STM32 Microcontroller</strong></li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> "256 ระดับ" กับ "16 ระดับ" ไม่ขัดกัน</p>
+  <p>หน้า 12 บอก 256 ระดับ แต่หน้า 14 บอกว่า STM32G4/L4 ใช้แค่ 16 ระดับ ตัวเลข 256 คือ<strong>เพดานของสถาปัตยกรรม</strong> (ช่อง priority กว้าง 8 บิต) ส่วน 16 คือสิ่งที่ชิป<strong>ใช้จริง</strong> (4 บิต) ดูต่อในหัวข้อ 3.3 ทำนองเดียวกัน 240 คือเพดานของ Cortex-M3/M4 ส่วนสถาปัตยกรรม Armv7-M เผื่อไว้ถึง 496</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: NVIC",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามภาพหน้า 13 สัญญาณจากขา I/O ภายนอกถึง NVIC ด้วยเส้นทางใด?",
+      "options": [
+        {"t": "ผ่าน Clock Security System ไปเข้าขา NMI", "why": "ผิด — CSS มีเส้นของมันเองเข้า NMI และไม่ได้รับสัญญาณจากขา I/O"},
+        {"t": "ผ่าน EXTI Controller แล้วเข้าขา IRQ ของ NVIC", "why": "ถูกต้อง — ในภาพ I/O ต่อเข้า EXTI Controller ก่อนเข้า NVIC"},
+        {"t": "เข้า Processor Core ตรง ๆ โดยไม่ผ่าน NVIC", "why": "ผิด — ในภาพสัญญาณเหล่านี้ผ่าน NVIC ก่อนถึง core"},
+        {"t": "ผ่าน SysTick Timer แล้วเข้าขา NMI", "why": "ผิด — SysTick Timer เป็นอีกแหล่งหนึ่งที่เข้า NVIC และไม่ใช่ทางผ่านของ I/O"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ NVIC ของ Armv7-M รองรับ interrupt ได้ถึง 480 ตัว ส่วน Armv8-M รองรับถึง 240 ตัว",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ตัวเลขสลับกัน Armv7-M ถึง 240 ตัว และ Armv8-M ถึง 480 ตัว"},
+        {"t": "ผิด", "why": "ถูกต้อง — สไลด์ระบุ 240 สำหรับ Armv7-M และ 480 สำหรับ Armv8-M (เช่น Cortex-M33)"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 Priority และ Priority Grouping</h3>
+
+<p>หน้า 14 อธิบายเรื่อง priority ใน STM32:</p>
+
+<ul>
+  <li>รีจิสเตอร์ของ NVIC มี<strong>ช่อง priority ขนาด 8 บิต</strong>ให้โปรแกรมเมอร์ตั้งค่าได้ต่อ interrupt แต่ละตัว</li>
+  <li>จำนวนบิตที่ใช้จริง<u>ขึ้นกับการ implement ของ MCU</u> เช่น <strong>STM32G4 และ STM32L4</strong> (รวม STM32L432KC) ใช้ <strong>4 บิต = 16 ระดับ</strong></li>
+  <li><strong>ค่ายิ่งน้อย priority ยิ่งสูง</strong> (the lower the value, the higher the priority)</li>
+</ul>
+
+<table>
+  <caption>ระดับ priority ตามประเภท exception (สไลด์หน้า 14)</caption>
+  <thead><tr><th>Exception source</th><th>Priority level</th><th>หมายเหตุ</th></tr></thead>
+  <tbody>
+    <tr><td>Reset</td><td class="num">−3</td><td rowspan="3">ค่า priority คงที่ (fixed hardcoded)</td></tr>
+    <tr><td>Non-Maskable Interrupt (NMI)</td><td class="num">−2</td></tr>
+    <tr><td>Hard Fault</td><td class="num">−1</td></tr>
+    <tr><td>Other exceptions เช่น Peripheral interrupts และ Software exceptions</td><td class="num">0 ถึง 15</td><td>ตั้งค่าได้ (programmable)</td></tr>
+  </tbody>
+</table>
+
+<p>หน้า 15 เรื่อง <strong>Priority Grouping</strong> เริ่มจากความสามารถของ Cortex-M:</p>
+
+<ul>
+  <li>รองรับ <strong>interrupt preemption</strong> — ISR หนึ่งถูก<u>ขัดจังหวะโดย interrupt ที่ priority สูงกว่า</u>ได้</li>
+  <li>พอ interrupt ที่สูงกว่าจบ ISR ที่ priority ต่ำกว่าจะ<strong>ทำต่อจากจุดที่ค้างไว้</strong></li>
+  <li>มี<strong>การตั้งค่าส่วนกลาง (global setting)</strong> ที่กำหนดว่าจะใช้กี่บิตของค่า priority ไปเป็น <strong>preemption priority</strong> และกี่บิตเป็น <strong>sub-priority</strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 650 260" role="img" aria-labelledby="f46t">
+  <title id="f46t">ตารางแบ่งบิตของ priority register เป็น preemption priority และ sub-priority (4 บิตบนใช้งาน)</title>
+  <defs><marker id="ar4-6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <text x="45" y="24" text-anchor="middle" font-size="12.5" font-weight="700">n</text>
+    <text x="130" y="18" text-anchor="middle" font-size="12" font-weight="700">จำนวนบิตของ</text>
+    <text x="130" y="34" text-anchor="middle" font-size="12" font-weight="700">preemption priority</text>
+    <text x="235" y="18" text-anchor="middle" font-size="12" font-weight="700">จำนวนบิตของ</text>
+    <text x="235" y="34" text-anchor="middle" font-size="12" font-weight="700">sub-priority</text>
+    <text x="330.0" y="32" text-anchor="middle" font-size="12.5" font-weight="700">7</text>
+    <text x="370.0" y="32" text-anchor="middle" font-size="12.5" font-weight="700">6</text>
+    <text x="410.0" y="32" text-anchor="middle" font-size="12.5" font-weight="700">5</text>
+    <text x="450.0" y="32" text-anchor="middle" font-size="12.5" font-weight="700">4</text>
+    <text x="490.0" y="32" text-anchor="middle" font-size="12.5" font-weight="700">3</text>
+    <text x="530.0" y="32" text-anchor="middle" font-size="12.5" font-weight="700">2</text>
+    <text x="570.0" y="32" text-anchor="middle" font-size="12.5" font-weight="700">1</text>
+    <text x="610.0" y="32" text-anchor="middle" font-size="12.5" font-weight="700">0</text>
+    <text x="470" y="14" text-anchor="middle" font-size="11.5" fill="var(--fg-soft)">Priority Register (bit 7 ... bit 0)</text>
+    <text x="45" y="66" text-anchor="middle" font-size="13">0</text>
+    <text x="130" y="66" text-anchor="middle" font-size="13">0</text>
+    <text x="235" y="66" text-anchor="middle" font-size="13">4</text>
+    <rect x="312" y="46" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="330.0" y="66" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="352" y="46" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="370.0" y="66" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="392" y="46" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="410.0" y="66" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="432" y="46" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="450.0" y="66" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="472" y="46" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="490.0" y="66" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="512" y="46" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="530.0" y="66" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="552" y="46" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="570.0" y="66" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="592" y="46" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="610.0" y="66" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <text x="45" y="102" text-anchor="middle" font-size="13">1</text>
+    <text x="130" y="102" text-anchor="middle" font-size="13">1</text>
+    <text x="235" y="102" text-anchor="middle" font-size="13">3</text>
+    <rect x="312" y="82" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="330.0" y="102" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="352" y="82" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="370.0" y="102" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="392" y="82" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="410.0" y="102" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="432" y="82" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="450.0" y="102" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="472" y="82" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="490.0" y="102" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="512" y="82" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="530.0" y="102" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="552" y="82" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="570.0" y="102" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="592" y="82" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="610.0" y="102" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="8" y="114" width="626" height="36" rx="4" fill="none" stroke="var(--accent)" stroke-width="2"/>
+    <text x="45" y="138" text-anchor="middle" font-size="13">2</text>
+    <text x="130" y="138" text-anchor="middle" font-size="13">2 (default)</text>
+    <text x="235" y="138" text-anchor="middle" font-size="13">2 (default)</text>
+    <rect x="312" y="118" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="330.0" y="138" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="352" y="118" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="370.0" y="138" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="392" y="118" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="410.0" y="138" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="432" y="118" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="450.0" y="138" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="472" y="118" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="490.0" y="138" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="512" y="118" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="530.0" y="138" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="552" y="118" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="570.0" y="138" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="592" y="118" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="610.0" y="138" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <text x="45" y="174" text-anchor="middle" font-size="13">3</text>
+    <text x="130" y="174" text-anchor="middle" font-size="13">3</text>
+    <text x="235" y="174" text-anchor="middle" font-size="13">1</text>
+    <rect x="312" y="154" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="330.0" y="174" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="352" y="154" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="370.0" y="174" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="392" y="154" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="410.0" y="174" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="432" y="154" width="36" height="28" rx="3" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="450.0" y="174" text-anchor="middle" font-size="12.5" font-weight="700">S</text>
+    <rect x="472" y="154" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="490.0" y="174" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="512" y="154" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="530.0" y="174" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="552" y="154" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="570.0" y="174" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="592" y="154" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="610.0" y="174" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <text x="45" y="210" text-anchor="middle" font-size="13">4</text>
+    <text x="130" y="210" text-anchor="middle" font-size="13">4</text>
+    <text x="235" y="210" text-anchor="middle" font-size="13">0</text>
+    <rect x="312" y="190" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="330.0" y="210" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="352" y="190" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="370.0" y="210" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="392" y="190" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="410.0" y="210" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="432" y="190" width="36" height="28" rx="3" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="450.0" y="210" text-anchor="middle" font-size="12.5" font-weight="700">P</text>
+    <rect x="472" y="190" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="490.0" y="210" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="512" y="190" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="530.0" y="210" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="552" y="190" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="570.0" y="210" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="592" y="190" width="36" height="28" rx="3" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="610.0" y="210" text-anchor="middle" font-size="12.5" font-weight="700">-</text>
+    <rect x="40" y="236" width="18" height="14" rx="2" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="64" y="248" font-size="12">P = preemption priority bits</text>
+    <rect x="250" y="236" width="18" height="14" rx="2" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="274" y="248" font-size="12">S = sub-priority bits</text>
+    <rect x="440" y="236" width="18" height="14" rx="2" fill="var(--idle)" fill-opacity=".45" stroke="currentColor" stroke-width="1"/>
+    <text x="464" y="248" font-size="12">- = unused bits</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากตารางสไลด์หน้า 15: 4 บิตบนของรีจิสเตอร์ถูกแบ่งให้ preemption (P) และ sub-priority (S) ส่วน 4 บิตล่างไม่ถูกใช้ แถว n = 2 เป็นค่า default</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> คำว่า "default" ในตาราง</p>
+  <p>ตารางหน้า 15 ระบุ n = 2 เป็นค่า default แต่ค่า reset ของฮาร์ดแวร์ (PRIGROUP = 0) บนชิป 4 บิตให้ preemption ครบ 4 บิต และ <code>HAL_Init()</code> ของ STM32Cube ก็ตั้ง <code>NVIC_PRIORITYGROUP_4</code> (4 บิต preemption ไม่มี sub-priority) ค่า default จึงขึ้นกับเครื่องมือ/ไลบรารี ส่วน n ในตารางคือจำนวนบิต preemption (ตรงกับ <code>NVIC_PriorityGroup_n</code>) ไม่ใช่ค่าในรีจิสเตอร์ PRIGROUP</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านตารางกับนับจำนวนระดับ (นอกสไลด์)</p>
+  <p>จำนวนระดับ = 2 ยกกำลังจำนวนบิต เช่น n = 3 มี preemption 3 บิต = 8 ระดับ และ sub-priority 1 บิต = 2 ระดับ ส่วน n = 4 ทั้ง 4 บิตเป็น preemption (16 ระดับ) ไม่มี sub-priority เลย</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: priority และ grouping",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "interrupt A ตั้ง priority = 2 และ interrupt B ตั้ง priority = 5 ตัวไหนสำคัญกว่า?",
+      "options": [
+        {"t": "B เพราะค่าที่มากกว่าหมายถึงสำคัญกว่า", "why": "ผิด — กฎของ Cortex-M คือค่ายิ่งน้อยยิ่งสูง"},
+        {"t": "เท่ากัน เพราะทั้งสองอยู่ในช่วง 0 ถึง 15", "why": "ผิด — ค่าต่างกันจึงมี priority ต่างกัน"},
+        {"t": "A เพราะค่าที่น้อยกว่าหมายถึงสำคัญกว่า", "why": "ถูกต้อง — the lower the value, the higher the priority"},
+        {"t": "ตัดสินไม่ได้ ต้องดูหมายเลข IRQ เป็นอันดับแรก", "why": "ผิด — หมายเลข IRQ ใช้ตัดสินเมื่อ priority ทั้งสองส่วนเท่ากันเท่านั้น"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "MCU ใช้ priority 4 บิต และตั้ง grouping ให้ preemption priority ใช้ 3 บิต (n = 3) จะมี preemption priority กี่ระดับ?",
+      "answer": 8,
+      "tol": 0,
+      "unit": "ระดับ",
+      "explain": "preemption 3 บิต → 2^3 = 8 ระดับ ส่วนอีก 1 บิตเป็น sub-priority (2 ระดับ) ตรงกับแถว n = 3 ของตาราง",
+      "wrongHint": "ที่มักพลาดคือเอา 4 − 3 = 1 มาตอบ นั่นคือจำนวนบิตของ sub-priority ไม่ใช่จำนวนระดับของ preemption"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 Preemption ใน STM32</h3>
+
+<p>หน้า 16 บอกว่าตอนที่โปรเซสเซอร์<strong>กำลังรัน interrupt handler</strong> อยู่:</p>
+
+<ul>
+  <li>interrupt ที่มี <strong>preemption level สูงกว่า</strong> จะ preempt (แทรก) handler ปัจจุบัน</li>
+  <li>interrupt ที่ preemption priority <strong>เท่ากันหรือต่ำกว่า</strong> จะถูกเก็บเป็น <strong>pending</strong> และ<u>ไม่ preempt</u> handler</li>
+</ul>
+
+<p>ตอนที่โปรเซสเซอร์<strong>ทำ handler เสร็จ</strong>และมี pending interrupt หลายตัว จะเลือกตัวต่อไปตามลำดับนี้:</p>
+
+<ol>
+  <li>เลือกตัวที่มี <strong>preemption level สูงสุด</strong></li>
+  <li>ถ้า preemption level เท่ากัน ให้ <strong>sub-priority</strong> ตัดสินลำดับ</li>
+  <li>ถ้า preemption priority และ sub-priority เท่ากันหมด ให้ตัวที่มี <strong>หมายเลข IRQ ต่ำสุด</strong> ถูกประมวลผลก่อน</li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 690 290" role="img" aria-labelledby="f47t">
+  <title id="f47t">Preemption: IRQ1 ที่สำคัญกว่า แทรก ISR2 ได้ ส่วน IRQ3 ต้องรอจน ISR2 จบก่อน</title>
+  <defs><marker id="ar4-7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <text x="30" y="20" font-size="12" font-weight="700">Higher Priority</text>
+    <line x1="110" y1="185" x2="110" y2="28" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-7)"/>
+    <line x1="110" y1="185" x2="620" y2="185" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-7)"/>
+    <text x="625" y="189" font-size="12" font-weight="700">Time</text>
+    <text x="100" y="56" text-anchor="end" font-size="12.5" font-weight="700">IRQ1</text>
+    <text x="100" y="96" text-anchor="end" font-size="12.5" font-weight="700">IRQ2</text>
+    <text x="100" y="136" text-anchor="end" font-size="12.5" font-weight="700">IRQ3</text>
+    <text x="100" y="163" text-anchor="end" font-size="12.5" font-weight="700">Base CPU</text>
+    <path d="M110 52 H300 V34 H340 V52 H600" stroke="currentColor" stroke-width="1.8" fill="none"/>
+    <path d="M110 92 H210 V74 H250 V92 H600" stroke="currentColor" stroke-width="1.8" fill="none"/>
+    <path d="M110 132 H300 V114 H340 V132 H600" stroke="currentColor" stroke-width="1.8" fill="none"/>
+    <line x1="110" y1="158" x2="600" y2="158" stroke="var(--bad)" stroke-width="2" stroke-dasharray="8 6"/>
+    <line x1="210" y1="74" x2="210" y2="215" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"/>
+    <line x1="300" y1="34" x2="300" y2="215" stroke="currentColor" stroke-width="1" stroke-dasharray="2 3"/>
+    <text x="100" y="233" text-anchor="end" font-size="12" fill="var(--fg-soft)">Core Execution</text>
+    <rect x="110" y="215" width="100" height="30" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="160.0" y="235" text-anchor="middle" font-size="12.5">Foreground</text>
+    <rect x="210" y="215" width="90" height="30" rx="0" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1.2"/>
+    <text x="255.0" y="235" text-anchor="middle" font-size="12.5">ISR2</text>
+    <rect x="300" y="215" width="60" height="30" rx="0" fill="var(--pA)" fill-opacity=".45" stroke="currentColor" stroke-width="1.2"/>
+    <text x="330.0" y="235" text-anchor="middle" font-size="12.5">ISR1</text>
+    <rect x="360" y="215" width="50" height="30" rx="0" fill="var(--pB)" fill-opacity=".45" stroke="currentColor" stroke-width="1.2"/>
+    <text x="385.0" y="235" text-anchor="middle" font-size="12.5">ISR2</text>
+    <rect x="410" y="215" width="80" height="30" rx="0" fill="var(--pC)" fill-opacity=".45" stroke="currentColor" stroke-width="1.2"/>
+    <text x="450.0" y="235" text-anchor="middle" font-size="12.5">ISR3</text>
+    <rect x="490" y="215" width="110" height="30" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.2"/>
+    <text x="545.0" y="235" text-anchor="middle" font-size="12.5">Foreground</text>
+    <line x1="385" y1="262" x2="385" y2="249" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-7)"/>
+    <text x="385" y="278" text-anchor="middle" font-size="12" fill="var(--fg-soft)">(ISR2 resumes)</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 16 (IRQ1 อยู่บนสุด = priority สูงสุด): ISR2 ถูก ISR1 แทรก พอ ISR1 จบ ISR2 กลับมาทำต่อ แล้วจึงถึงคิวของ ISR3</figcaption>
+</figure>
+
+<ul>
+  <li><strong>IRQ2</strong> เกิดก่อน → รัน <strong>ISR2</strong></li>
+  <li>ขณะ ISR2 รัน <strong>IRQ1 และ IRQ3</strong> เกิดพร้อมกัน; IRQ1 สูงกว่าจึง <u>preempt</u> ISR2 → รัน <strong>ISR1</strong></li>
+  <li>ISR1 จบ → <strong>ISR2 resumes</strong> (ทำต่อจากที่ค้าง) → ISR2 จบ → รัน <strong>ISR3</strong> → กลับ Foreground</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม ISR3 ต้องรอ ISR2 (นอกสไลด์)</p>
+  <p>สไลด์ไม่ได้ระบุตัวเลข priority ของ IRQ3 แต่ตามกฎด้านบน ISR3 ไม่ได้แทรก ISR2 แปลว่า preemption priority ของมัน<strong>เท่ากับหรือต่ำกว่า</strong> IRQ2 จึงรอเป็น pending จน ISR2 ทำเสร็จ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: preemption",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ขณะ ISR ของ interrupt X (preemption priority 3) กำลังรัน มี interrupt Y เกิดขึ้นโดย preemption priority ก็เป็น 3 เช่นกัน จะเกิดอะไรขึ้น?",
+      "options": [
+        {"t": "Y แทรก X ทันทีเพราะเกิดทีหลัง", "why": "ผิด — การแทรกต้องมี preemption level สูงกว่า ไม่ใช่เกิดทีหลัง"},
+        {"t": "Y ถูกทิ้งไปเพราะมาตอน handler อื่นกำลังรัน", "why": "ผิด — Y ไม่ได้ถูกยกเลิก แค่ไม่ได้แทรก"},
+        {"t": "Y แทรกก็ต่อเมื่อ sub-priority ของ Y ต่ำกว่า X", "why": "ผิด — sub-priority ใช้ตัดสินลำดับตอนเลือก pending ไม่ได้ทำให้เกิดการแทรก"},
+        {"t": "Y ถูกเก็บเป็น pending และรอจน handler ของ X เสร็จ", "why": "ถูกต้อง — preemption priority เท่ากันจะไม่ preempt handler ปัจจุบัน"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "handler เพิ่งจบ และมี pending 2 ตัว คือ P (preemption 1, sub 3, IRQ หมายเลข 10) กับ Q (preemption 1, sub 1, IRQ หมายเลข 20) ตัวไหนรันก่อน?",
+      "options": [
+        {"t": "Q เพราะ sub-priority ค่าน้อยกว่าจึงสูงกว่า", "why": "ถูกต้อง — ขั้นที่ 2 ของลำดับใช้ sub-priority และค่าน้อยกว่าคือสูงกว่า"},
+        {"t": "P เพราะหมายเลข IRQ ต่ำกว่า Q (10 น้อยกว่า 20)", "why": "ผิด — หมายเลข IRQ ใช้เป็นตัวตัดสินสุดท้ายเมื่อ priority ทั้งสองส่วนเท่ากันหมดเท่านั้น"},
+        {"t": "P เพราะมี sub-priority สูงกว่า (ค่ามากกว่า)", "why": "ผิด — ค่า sub-priority ที่มากกว่าหมายถึงสำคัญน้อยกว่า"},
+        {"t": "ทั้งคู่รันพร้อมกันเพราะ preemption เท่ากัน", "why": "ผิด — CPU แกนเดียวรัน handler ได้ทีละตัว"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ในภาพหน้า 16 เมื่อ ISR1 จบ CPU จะรัน ISR3 ก่อน แล้วจึงกลับไปทำ ISR2 ที่ค้างไว้ต่อ",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ช่อง Core Execution เรียง ISR2 → ISR1 → ISR2 (ISR2 resumes) → ISR3"},
+        {"t": "ผิด", "why": "ถูกต้อง — ISR2 ที่ถูกแทรกไว้กลับมาทำต่อก่อน แล้วจึงถึงคิวของ ISR3"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 Interrupt ใน Armv8-M (Cortex-M23/M33/M55/M85)</h3>
+
+<p>หน้า 17 สรุปสิ่งที่เพิ่มขึ้นใน Armv8-M ไว้ 6 ข้อ:</p>
+
+<ol>
+  <li><strong>More interrupts</strong> — Cortex-M33 รองรับ external interrupt ถึง 480 ตัว (Armv7-M: ถึง 240)</li>
+  <li><strong>TrustZone for Armv8-M</strong> — แต่ละ interrupt ถูกกำหนดให้อยู่โลก <strong>Secure</strong> หรือ <strong>Non-secure</strong> (รีจิสเตอร์ <code>NVIC_ITNS</code>)</li>
+  <li><strong>Two vector tables</strong> — handler ของ Secure และ Non-secure มี vector table แยกกัน (<code>VTOR_S</code> / <code>VTOR_NS</code>)</li>
+  <li><strong>Secure priority boost</strong> — ตั้งให้ Secure interrupt มี priority เหนือ Non-secure interrupt ทั้งหมดได้ (<code>AIRCR.PRIS</code>)</li>
+  <li><strong>CMSIS support</strong> — <code>NVIC_SetTargetState()</code> / <code>NVIC_ClearTargetState()</code> เลือกโลกปลายทางของ IRQ</li>
+  <li><strong>Example STM32 parts</strong> — STM32L5, U5, H5 (Cortex-M33) และ STM32N6 (Cortex-M55); บอร์ดของวิชา <strong>STM32L432KC เป็น Cortex-M4 (Armv7E-M)</strong></li>
+</ol>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: interrupt ใน Armv8-M",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นสิ่งที่ Armv8-M เพิ่มตามสไลด์หน้า 17 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "กำหนดให้แต่ละ interrupt เป็น Secure หรือ Non-secure ได้ผ่าน TrustZone", "why": "ถูกต้อง — ใช้รีจิสเตอร์ NVIC_ITNS"},
+        {"t": "มี vector table แยกสำหรับ Secure และ Non-secure", "why": "ถูกต้อง — VTOR_S และ VTOR_NS"},
+        {"t": "ลดจำนวน external interrupt สูงสุดลงเหลือ 240", "why": "ผิด — Armv8-M เพิ่มเป็น 480"},
+        {"t": "เปลี่ยนให้ค่า priority ที่มากกว่าสำคัญกว่า", "why": "ผิด — สไลด์ไม่ได้กล่าวถึง และกฎ ค่ายิ่งน้อยยิ่งสำคัญ ยังเหมือนเดิม"}
+      ],
+      "correct": [0, 1]
+    },
+    {
+      "type": "mc",
+      "q": "บอร์ด STM32L432KC ที่ใช้ในวิชานี้ เป็น Cortex-M รุ่นใดตามสไลด์?",
+      "options": [
+        {"t": "Cortex-M33 (Armv8-M)", "why": "ผิด — M33 เป็นของ STM32L5, U5, H5"},
+        {"t": "Cortex-M55", "why": "ผิด — M55 เป็นของ STM32N6"},
+        {"t": "Cortex-M85", "why": "ผิด — M85 อยู่ในชื่อหัวข้อ แต่สไลด์ไม่ได้ระบุว่าบอร์ดวิชาเป็นรุ่นนี้"},
+        {"t": "Cortex-M4 (Armv7E-M)", "why": "ถูกต้อง — สไลด์ระบุว่า L432KC เป็น Cortex-M4 (Armv7E-M)"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 3</p>
+  <ul>
+    <li>NVIC ต่อแน่นกับ core: Thread mode รันแอป (MSP หรือ PSP), Handler mode จัดการ interrupt (MSP); เข้า/ออกด้วยฮาร์ดแวร์ + tail-chaining</li>
+    <li>NVIC: ถึง 240 (Armv7-M) / 480 (Armv8-M) interrupt, priority ได้ถึง 256 ระดับ, เปลี่ยนแบบ dynamic, มี NMI</li>
+    <li>STM32L4 ใช้ priority 4 บิต (16 ระดับ), ค่าน้อย = สำคัญกว่า; Reset −3, NMI −2, Hard Fault −1 คงที่</li>
+    <li>Grouping แบ่งบิตเป็น preemption กับ sub-priority; แทรกได้เมื่อ preemption สูงกว่า, เท่ากันให้ sub-priority แล้วหมายเลข IRQ ตัดสิน</li>
+    <li>Armv8-M เพิ่ม TrustZone, vector table สองชุด, Secure priority boost</li>
+  </ul>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> Interrupt Service Routine (ISR)</h2>
+
+<h3 id="s4-1">4.1 ISR คืออะไร และแนวทางเขียน ISR ให้มีประสิทธิภาพ</h3>
+
+<p>หน้า 18 อธิบาย ISR ไว้ 5 ประเด็น:</p>
+
+<ul>
+  <li>ISR คือ <strong>software routine ที่ฮาร์ดแวร์เป็นฝ่ายเรียก</strong>เมื่อเกิด interrupt</li>
+  <li>ISR สำคัญต่อการออกแบบระบบ เพราะจัดการ interrupt ที่ทำให้คอมพิวเตอร์ตอบสนองต่อเงื่อนไขบางอย่างแบบ<u> synchronous</u></li>
+  <li>ใน embedded system ISR ใช้จัดการเหตุการณ์จาก <strong>peripheral, timer</strong> ฯลฯ</li>
+  <li>ใน <strong>real-time system</strong> ISR ยิ่งสำคัญ เพราะมักทำงานที่ <u>time-critical</u> และต้อง<strong>มี latency น้อยที่สุด</strong></li>
+  <li>การออกแบบ ISR ต้องคิดเรื่อง <strong>atomicity, resource sharing, priority inversion และ preemption</strong> (ดูหัวข้อ 4.3)</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> คำว่า "synchronously" ในหน้า 18</p>
+  <p>สไลด์ใช้คำว่า synchronously แต่ hardware interrupt โดยทั่วไปเกิดแบบ asynchronous (ไม่ขึ้นกับจังหวะของโปรแกรม) ให้ถือตามสไลด์ไว้ก่อนและถามผู้สอนถ้าออกสอบ</p>
+</div>
+
+<p>หน้า 19 ให้แนวทางเขียน ISR ที่มีประสิทธิภาพ 4 ข้อ:</p>
+
+<ul>
+  <li><strong>Minimize the time spent in the ISR</strong> — interrupt ขัดจังหวะการรันปกติ ISR จึงควร<u>สั้นที่สุด</u> เพื่อลดผลกระทบต่อ program flow</li>
+  <li><strong>Avoid complex computations within the ISR</strong>
+    <ul>
+      <li>เลี่ยงงานหนัก เช่น <strong>floating-point arithmetic</strong> และการจัดการ data structure ขนาดใหญ่</li>
+      <li>ใช้ <strong>global variable</strong> เช่น flag หรือกลไก inter-process communication เช่น <strong>message box</strong> ใน ISR เพื่อ<u>บอกโปรแกรมหลักให้ไปประมวลผลข้อมูล</u></li>
+    </ul>
+  </li>
+  <li><strong>Prioritize ISRs</strong> — ถ้ามีหลาย ISR ให้จัดลำดับความสำคัญให้ถูกต้อง และ <u>interrupt ที่ priority สูงควรมี ISR ที่สั้นกว่า</u></li>
+  <li><strong>Test Your ISR</strong> — ทดสอบให้ละเอียดในทุกสถานการณ์ interrupt ที่เป็นไปได้ เพื่อให้มั่นใจว่าทำงานตามคาด</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างรูปแบบ "ตั้ง flag แล้วให้ main ทำต่อ" (นอกสไลด์)</p>
+<pre><code>volatile int data_ready = 0;
+
+void EXTI2_IRQHandler(void) {
+    data_ready = 1;   /* ISR แค่ตั้ง flag */
+}
+
+/* ใน main: if (data_ready) { data_ready = 0; ...ประมวลผล... } */</code></pre>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ISR และแนวทางเขียน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อมูลจากเซนเซอร์ที่เข้ามาใน ISR ต้องผ่านการคำนวณ floating-point ที่หนักมาก ควรทำอย่างไรตามแนวทางของสไลด์?",
+      "options": [
+        {"t": "คำนวณทั้งหมดใน ISR เพื่อให้ได้ผลเร็วที่สุด", "why": "ผิด — ISR ควรสั้นที่สุด และควรเลี่ยง floating-point arithmetic"},
+        {"t": "ตั้ง flag ใน ISR แล้วให้โปรแกรมหลักไปคำนวณต่อ", "why": "ถูกต้อง — สไลด์แนะนำให้ใช้ global flag หรือ message box แจ้งโปรแกรมหลักให้ประมวลผล"},
+        {"t": "ลดค่า priority ของ ISR ให้ต่ำสุดแล้วคำนวณในนั้น", "why": "ผิด — การลด priority ไม่ได้ทำให้ ISR สั้นลง และสไลด์ให้ย้ายงานหนักออกไป"},
+        {"t": "ปิด interrupt ทั้งหมดระหว่างคำนวณเพื่อไม่ให้ใครรบกวน", "why": "ผิด — ทำให้พลาด interrupt อื่น และไม่ได้ช่วยให้ ISR สั้น"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ interrupt ที่มี priority สูงควรมี ISR ที่สั้นกว่า",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — หัวข้อ Prioritize ISRs ระบุไว้ตรง ๆ"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุว่า high priority interrupts should have shorter ISRs"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 ข้อควรคำนึงใน ISR: ตัวแปร volatile</h3>
+
+<p>หน้า 20 อธิบายคีย์เวิร์ด <code>volatile</code>:</p>
+
+<ul>
+  <li>การประกาศตัวแปรด้วย <code>volatile</code> บอก compiler ว่าตัวแปรนั้น<u>อาจเปลี่ยนค่าได้ทุกเมื่อ</u></li>
+  <li>ทำให้ compiler <strong>ไม่ optimize</strong> โค้ดที่อ้างถึงตัวแปรนั้น</li>
+  <li>ตัวแปรที่<strong>ใช้ร่วมกันระหว่าง ISR กับฟังก์ชันปกติ</strong>ควรประกาศเป็น <code>volatile</code></li>
+</ul>
+
+<pre><code>volatile int var1;
+static volatile int i = 0;</code></pre>
+<p class="codecap">ตัวอย่างการประกาศตัวแปร volatile (สไลด์หน้า 20)</p>
+
+<p>หน้า 21 เตือนเพิ่มเติมสองเรื่อง:</p>
+
+<ul>
+  <li><strong>Race condition ยังเกิดได้แม้ใช้ volatile</strong> เมื่อทำ <u>composite operation</u> หรือ read-modify-write บนตัวแปรนั้น เช่น <code>count++</code> ในตัวอย่างด้านล่าง</li>
+  <li><strong>ตำแหน่งของ <code>volatile</code> ในการประกาศแบบ pointer ใช้ยาก</strong> ต้องดูให้ดีว่า volatile ติดกับตัวไหน</li>
+</ul>
+
+<pre><code>static volatile int count=0;
+void increment()
+{
+   count++;
+}</code></pre>
+
+<pre><code>int *p;                              // pointer to int
+volatile int *p_to_vol;              // pointer to volatile int
+int *volatile vol_p;                 // volatile pointer to int
+volatile int *volatile vol_p_to_vol; // volatile pointer to volatile int</code></pre>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม count++ ถึงยังเสี่ยง (นอกสไลด์)</p>
+  <p><code>count++</code> ไม่ใช่คำสั่งเดียว แต่แตกเป็น 3 ขั้นคือ <strong>อ่านค่า → บวก 1 → เขียนกลับ</strong> ถ้ามี interrupt แทรกระหว่างขั้น และ ISR ก็แก้ count เหมือนกัน ค่าที่เขียนกลับจะทับสิ่งที่ ISR ทำไว้ <code>volatile</code> แค่บังคับให้อ่าน/เขียนจริงทุกครั้ง แต่ไม่ได้ทำให้ 3 ขั้นนี้แยกไม่ได้ เรื่องนี้ต่อกับหัวข้อ atomicity</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: volatile",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตัวแปร flag ถูกตั้งค่าใน ISR และถูกอ่านในลูป main แบบวนรอ ควรทำอย่างไรกับตัวแปรนี้?",
+      "options": [
+        {"t": "ประกาศเป็น volatile เพราะใช้ร่วมกันระหว่าง ISR กับฟังก์ชันปกติ", "why": "ถูกต้อง — สไลด์ระบุว่าตัวแปรร่วมของ ISR กับฟังก์ชันปกติควรเป็น volatile"},
+        {"t": "ประกาศเป็นตัวแปร local ในฟังก์ชัน main เพื่อให้ ISR เข้าถึงได้เร็ว", "why": "ผิด — ISR เข้าถึงตัวแปร local ของ main ไม่ได้"},
+        {"t": "ไม่ต้องทำอะไร เพราะ compiler รู้เองว่า ISR จะแก้ค่า", "why": "ผิด — compiler มองไม่เห็นว่ามี interrupt จึงอาจ optimize จนอ่านค่าเก่าซ้ำ"},
+        {"t": "ประกาศเป็น const เพื่อไม่ให้ค่าเปลี่ยนระหว่างรอ", "why": "ผิด — const ห้ามแก้ค่า แต่ ISR ต้องเปลี่ยนค่านี้"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "เมื่อประกาศ count เป็น volatile แล้ว การทำ count++ ทั้งใน ISR และ main ก็ปลอดภัยจาก race condition",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — read-modify-write ยังถูกแทรกได้ volatile ไม่ได้ทำให้ปลอดภัยจาก race condition"},
+        {"t": "ผิด", "why": "ถูกต้อง — สไลด์หน้า 21 ระบุว่ายังเกิด race condition ได้กับ composite operation"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ตามตัวอย่างหน้า 21 การประกาศ int *volatile vol_p; หมายถึงอะไร?",
+      "options": [
+        {"t": "pointer to volatile int (ค่าที่ชี้เป็น volatile)", "why": "ผิด — แบบนั้นคือ volatile int *p_to_vol"},
+        {"t": "volatile pointer to volatile int (ทั้งสองส่วนเป็น volatile)", "why": "ผิด — แบบนั้นต้องมี volatile ทั้งสองตำแหน่ง"},
+        {"t": "pointer to int ธรรมดาที่ไม่มี volatile เลย", "why": "ผิด — แบบนั้นคือ int *p"},
+        {"t": "volatile pointer to int (ตัว pointer เป็น volatile)", "why": "ถูกต้อง — สไลด์เขียนกำกับว่า volatile pointer to int"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 ข้อควรคำนึงใน ISR: atomicity และ resource sharing</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> atomic เหมือนการจ่ายเงินที่ต้องจบในครั้งเดียว ห้ามมีใครมาแทรกกลางคัน ไม่งั้นยอดคลาดเคลื่อน</p>
+
+<p><strong>Atomicity</strong> (หน้า 22):</p>
+
+<ul>
+  <li><strong>Atomic operation</strong> คือการทำงานที่<u>แบ่งแยกไม่ได้และขัดจังหวะไม่ได้</u> ทำเสร็จเป็นหน่วยงานเดียวโดยไม่ถูกรบกวนจาก task อื่นที่ทำงานพร้อมกัน</li>
+  <li>สำคัญต่อการออกแบบ ISR เพื่อกัน<strong>ข้อมูลไม่สอดคล้องกัน (data inconsistency)</strong> และให้ปฏิบัติการทำงานถูกต้อง</li>
+  <li><strong>เทคนิคที่ใช้</strong>
+    <ul>
+      <li><strong>Disabling interrupts</strong> — กัน interrupt อื่นไม่ให้เกิดระหว่างรัน ISR แต่ <u>อาจทำให้พลาด interrupt</u> (missed interrupts)</li>
+      <li><strong>Using atomic instructions</strong> — คำสั่งฮาร์ดแวร์ที่ทำงานแบบ atomic เช่น <code>LDREX/STREX</code> บน Cortex-M3/M4/M7/M33 (<u>ไม่มีบน M0/M0+</u>) ส่วนโค้ด C ที่พกพาได้ใช้ <code>&lt;stdatomic.h&gt;</code> ของ C11</li>
+    </ul>
+  </li>
+</ul>
+
+<p><strong>Resource sharing</strong> (หน้า 23):</p>
+
+<ul>
+  <li>คือการใช้ทรัพยากรร่วมกัน (memory, ตัวแปร, array, structure, อุปกรณ์ I/O) โดยส่วนต่าง ๆ ของโปรแกรมหรือหลายโปรแกรม</li>
+  <li>สำคัญต่อการออกแบบ ISR เพื่อใช้ทรัพยากรให้เกิดประโยชน์สูงสุด แต่ต้อง<u>จัดการอย่างระมัดระวัง</u> เพื่อเลี่ยงความขัดแย้ง (conflict) และรักษาความสอดคล้องของข้อมูล</li>
+  <li><strong>เทคนิคจัดการ</strong>
+    <ul>
+      <li>ใช้ <strong>synchronization primitives</strong> เช่น <strong>semaphore</strong> หรือ <strong>mutex</strong> ควบคุมการเข้าถึงทรัพยากรร่วม</li>
+      <li>บนแพลตฟอร์ม multithreaded ใช้เทคนิค <strong>priority inheritance</strong> เพื่อกัน <strong>priority inversion</strong> คือสถานการณ์ที่ task priority สูงต้อง<u>รอ task priority ต่ำ</u></li>
+    </ul>
+  </li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: atomicity และ resource sharing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้าเลือกวิธี disabling interrupts เพื่อให้การอัปเดตตัวแปรเป็น atomic จุดอ่อนที่สไลด์บอกไว้คืออะไร?",
+      "options": [
+        {"t": "ทำให้ compiler ไม่ optimize ตัวแปรนั้นอีกต่อไป", "why": "ผิด — นั่นคือหน้าที่ของ volatile ไม่เกี่ยวกับการปิด interrupt"},
+        {"t": "ใช้ได้บน Cortex-M0 และ M0+ แต่ใช้บน M4 ไม่ได้", "why": "ผิด — ข้อจำกัดเรื่องรุ่นเป็นของ LDREX/STREX ซึ่งไม่มีบน M0/M0+"},
+        {"t": "อาจทำให้พลาด interrupt ที่เกิดขึ้นระหว่างที่ปิดไว้", "why": "ถูกต้อง — สไลด์ระบุว่าวิธีนี้อาจนำไปสู่ missed interrupts"},
+        {"t": "ทำให้ ISR ถูกเรียกซ้ำสองครั้งในการอัปเดตแต่ละรอบ", "why": "ผิด — การปิด interrupt ไม่ได้ทำให้ ISR ถูกเรียกซ้ำ"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นเทคนิคที่สไลด์เสนอสำหรับ atomicity หรือการจัดการ resource sharing (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ใช้ atomic instruction เช่น LDREX/STREX บน Cortex-M4", "why": "ถูกต้อง — อยู่ในหน้า 22"},
+        {"t": "ใช้ semaphore หรือ mutex คุมการเข้าถึงทรัพยากรร่วม", "why": "ถูกต้อง — synchronization primitives ในหน้า 23"},
+        {"t": "เพิ่มความยาวของ ISR เพื่อให้ทำงานเสร็จในครั้งเดียว", "why": "ผิด — ขัดกับแนวทางให้ ISR สั้นที่สุด"},
+        {"t": "ใช้ priority inheritance บนแพลตฟอร์ม multithreaded", "why": "ถูกต้อง — ใช้กัน priority inversion"}
+      ],
+      "correct": [0, 1, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 ISR กับภาษา C++ และตัวอย่างโค้ด</h3>
+
+<p>หน้า 24 บอกว่า C++ มีเรื่องที่ต้องระวังเมื่อเขียน ISR:</p>
+
+<ul>
+  <li><strong>Function name mangling</strong> — คอมไพเลอร์ C++ ตั้งชื่อฟังก์ชันใหม่ให้ไม่ซ้ำกัน โดยเฉพาะเพราะมี <strong>function overloading</strong> (ชื่อเดียวกัน พารามิเตอร์ต่างกัน)</li>
+  <li>ผลคือ<u>ชื่อ handler ในโค้ดจริงต่างจากชื่อที่กำหนดไว้ใน configuration</u></li>
+  <li><strong>Non-static member function</strong> มีพารามิเตอร์ซ่อน <code>this</code> ซึ่งเข้ากับ signature ของ ISR ไม่ได้ ดังนั้น <u>member function ธรรมดาของ C++ เป็น ISR ไม่ได้เลย</u></li>
+  <li>ต้องใช้<strong>ฟังก์ชัน C มาตรฐาน</strong> แล้วเขียน "กาว" (glue) ใน ISR เพื่ออ้างถึงออบเจกต์ที่ต้องการ</li>
+</ul>
+
+<p>หน้า 25 เป็นตัวอย่าง ISR สำหรับ STM32 (สไลด์ระบุว่า generated by Microsoft Copilot) เมื่อเกิด interrupt ที่ EXTI line 2 จะเคลียร์ pending bit แล้วสลับ LED ที่ขา PA2:</p>
+
+<pre><code>#include "stm32f10x.h"
+
+void EXTI2_IRQHandler(void)
+{
+    if(EXTI_GetITStatus(EXTI_Line2) != RESET)
+    {
+        // Clear the EXTI line 2 pending bit
+        EXTI_ClearITPendingBit(EXTI_Line2);
+
+        // Toggle LED on pin PA2
+        GPIOA->ODR ^= GPIO_Pin_2;
+    }
+}
+
+int main(void)
+{
+    // Initialization code for GPIO and NVIC here
+
+    while(1)
+    {
+        // Main loop code here
+    }
+}</code></pre>
+
+<p>หน้า 26 แสดงวิธีใช้เมธอด C++ ใน ISR: สร้างฟังก์ชัน C ธรรมดา <code>serial_isr_1/2/3</code> เป็นตัวรับ interrupt แล้วส่งต่อไปเมธอด <code>isr()</code> ของออบเจกต์ใน array ตามหมายเลขพอร์ต (generated by Microsoft Copilot เช่นกัน):</p>
+
+<pre><code>class SerialPort {
+public:
+    void isr(); // The serial interrupt handler
+};
+
+std::array&lt;SerialPort, 3&gt; serial_ports;
+
+static void serial_isr(int const port_index) {
+    serial_ports[port_index].isr(); // Call actual ISR
+}
+
+extern "C" void interrupt serial_isr_1() {
+    serial_isr(0);
+}
+
+extern "C" void interrupt serial_isr_2() {
+    serial_isr(1);
+}
+
+extern "C" void interrupt serial_isr_3() {
+    serial_isr(2);
+}</code></pre>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านโค้ดหน้า 26 (นอกสไลด์)</p>
+  <p><code>extern "C"</code> บอกคอมไพเลอร์ไม่ให้ mangle ชื่อ ทำให้ชื่อ <code>serial_isr_1</code> ในไฟล์ออบเจกต์เหมือนที่ฝั่ง C คาดไว้</p>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> โค้ดตัวอย่างไม่ตรงกับบอร์ดของวิชา</p>
+  <ul>
+    <li>หน้า 25 ใช้ <code>stm32f10x.h</code> และฟังก์ชัน <code>EXTI_GetITStatus</code> ซึ่งเป็นไลบรารี Standard Peripheral ของ <strong>STM32F1</strong> ไม่ใช่ HAL ของ STM32L4 ที่บอร์ด L432KC ใช้ จึงใช้เป็น<u>รูปแบบโครงสร้าง ISR</u> ไม่ใช่โค้ดที่คอมไพล์ผ่านบนบอร์ดของวิชา</li>
+    <li>หน้า 26 ใช้คำว่า <code>interrupt</code> นำหน้าฟังก์ชัน ซึ่งไม่ใช่ keyword มาตรฐานของ C/C++ (ขึ้นกับคอมไพเลอร์) สไลด์ไม่ได้บอกว่าใช้คอมไพเลอร์ตัวไหน ให้ดูเป็นภาพรวมของแนวคิด</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ISR กับ C++",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม non-static member function ของ C++ จึงเป็น ISR โดยตรงไม่ได้ ตามสไลด์?",
+      "options": [
+        {"t": "เพราะมีพารามิเตอร์ซ่อน this ซึ่งเข้ากับ signature ของ ISR ไม่ได้", "why": "ถูกต้อง — หน้า 24 ระบุเหตุผลนี้"},
+        {"t": "เพราะ member function ถูกเก็บไว้ใน RAM แทนที่จะเป็น Flash", "why": "ผิด — สไลด์ไม่ได้พูดถึงที่เก็บโค้ด"},
+        {"t": "เพราะ member function มีชื่อที่ยาวเกินกว่าตาราง vector จะรับได้", "why": "ผิด — ปัญหาเรื่องชื่อคือ name mangling ซึ่งเป็นอีกเหตุผลหนึ่ง"},
+        {"t": "เพราะ C++ ไม่อนุญาตให้ class มีฟังก์ชันที่ถูกเรียกจากฮาร์ดแวร์", "why": "ผิด — สไลด์ให้ใช้ฟังก์ชัน C เป็นตัวกลางเรียกออบเจกต์ได้"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ในโค้ดหน้า 26 ฟังก์ชัน serial_isr_1() ส่งต่อไปที่ serial_ports[1].isr()",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — serial_isr_1 เรียก serial_isr(0) จึงไปที่ serial_ports[0]"},
+        {"t": "ผิด", "why": "ถูกต้อง — serial_isr_1 → serial_isr(0), serial_isr_2 → serial_isr(1), serial_isr_3 → serial_isr(2)"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 4</p>
+  <ul>
+    <li>ISR = routine ที่ฮาร์ดแวร์เรียก; ให้สั้น เลี่ยงงานหนัก ใช้ flag/message box ส่งงานให้ main, ISR ของ interrupt สำคัญควรสั้นกว่า, ทดสอบให้ครบ</li>
+    <li>ตัวแปรร่วม ISR กับฟังก์ชันปกติต้องเป็น <code>volatile</code> แต่ read-modify-write เช่น <code>count++</code> ยังเกิด race condition ได้</li>
+    <li>Atomicity: ปิด interrupt (เสี่ยงพลาด interrupt) หรือใช้ atomic instruction (LDREX/STREX, C11 stdatomic)</li>
+    <li>Resource sharing: semaphore/mutex และ priority inheritance กัน priority inversion</li>
+    <li>C++: name mangling + <code>this</code> ทำให้ member function ธรรมดาเป็น ISR ไม่ได้ ต้องใช้ฟังก์ชัน C เป็นตัวกลาง</li>
+  </ul>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> รู้จัก Direct Memory Access (DMA)</h2>
+
+<h3 id="s5-1">5.1 DMA คืออะไร และให้ประโยชน์อะไร</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> แทนที่เจ้านายจะหิ้วกล่องเอกสารจากห้องหนึ่งไปอีกห้องเอง ก็สั่งพนักงานขนของไปแล้วให้โทรบอกเมื่อเสร็จ ส่วนเจ้านายไปทำงานอื่นได้</p>
+
+<p>หน้า 27 เริ่มจากวิธีปกติ:</p>
+
+<ul>
+  <li>การย้ายข้อมูลระหว่างหน่วยความจำกับ peripheral ในคอมพิวเตอร์ปกติมี <strong>2 ขั้น</strong>
+    <ol>
+      <li>CPU <strong>อ่านข้อมูลเข้ามาใน register</strong> ตัวหนึ่ง</li>
+      <li>CPU <strong>เขียนข้อมูล</strong>ไปยังปลายทาง</li>
+    </ol>
+  </li>
+  <li>แต่ละขั้น<u>ต้องใช้ชุดคำสั่งของ CPU</u></li>
+  <li><strong>DMA</strong> คือคุณสมบัติที่ให้ย้ายข้อมูลระหว่างหน่วยความจำกับอุปกรณ์ peripheral <strong>โดยไม่ต้องให้ CPU เข้าไปยุ่ง</strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 270" role="img" aria-labelledby="f48t">
+  <title id="f48t">เปรียบเทียบการย้ายข้อมูลแบบ CPU คัดลอกเอง กับแบบใช้ DMA</title>
+  <defs><marker id="ar4-8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <text x="20" y="22" font-size="13" font-weight="700">ไม่ใช้ DMA: CPU ทำเองสองขั้น</text>
+    <rect x="20" y="40" width="120" height="50" rx="6" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="80" y="70" text-anchor="middle">Peripheral</text>
+    <rect x="260" y="40" width="120" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="62" text-anchor="middle" font-weight="700">CPU</text>
+    <text x="320" y="79" text-anchor="middle" font-size="11.5">(รีจิสเตอร์)</text>
+    <rect x="500" y="40" width="120" height="50" rx="6" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="560" y="70" text-anchor="middle">Memory</text>
+    <line x1="142" y1="65" x2="258" y2="65" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-8)"/>
+    <text x="200" y="56" text-anchor="middle" font-size="11.5">1. อ่านเข้า</text>
+    <line x1="382" y1="65" x2="498" y2="65" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-8)"/>
+    <text x="440" y="56" text-anchor="middle" font-size="11.5">2. เขียนไป</text>
+    <text x="20" y="120" font-size="13" font-weight="700">ใช้ DMA: ข้อมูลไหลตรง CPU ไม่ต้องคัดลอก</text>
+    <rect x="20" y="155" width="120" height="50" rx="6" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="80" y="185" text-anchor="middle">Peripheral</text>
+    <rect x="260" y="155" width="120" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="185" text-anchor="middle" font-size="12.5" font-weight="700">DMA controller</text>
+    <rect x="500" y="155" width="120" height="50" rx="6" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="560" y="185" text-anchor="middle">Memory</text>
+    <path d="M80 153 V138 H560 V153" stroke="currentColor" stroke-width="2.2" fill="none" marker-end="url(#ar4-8)"/>
+    <line x1="142" y1="180" x2="258" y2="180" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#ar4-8)" marker-start="url(#ar4-8)"/>
+    <line x1="382" y1="180" x2="498" y2="180" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4" marker-end="url(#ar4-8)" marker-start="url(#ar4-8)"/>
+    <rect x="260" y="225" width="120" height="30" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <text x="320" y="245" text-anchor="middle" font-size="11.5">CPU ว่างไปทำอย่างอื่น</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม (นอกสไลด์): ด้านบนข้อมูลต้องแวะ register ของ CPU (2 ขั้น) ด้านล่างข้อมูลไหลตรงจาก peripheral ไป memory โดย DMA controller เป็นผู้คุม</figcaption>
+</figure>
+
+<p>หน้า 28 สรุปประโยชน์ของ DMA 3 ข้อ:</p>
+
+<ul>
+  <li><strong>Efficient Data Transfer</strong> — ทำได้ทั้ง <u>memory ไป memory</u> และ <u>peripheral ไป memory</u> หรือกลับกัน</li>
+  <li><strong>CPU Load Reduction</strong> — DMA controller ทำหน้าที่เป็น<u>ตัวกลาง</u>ระหว่าง peripheral กับ memory ให้ย้ายข้อมูลตรงได้ ภาระของ CPU จึงลดลง</li>
+  <li><strong>Increased Throughput</strong> — การมี DMA ร่วมกับ CPU เร่ง throughput ได้<strong>หลายเท่าตัวระดับ orders of magnitude</strong></li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: DMA เบื้องต้น",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "การย้ายข้อมูลจาก peripheral ไปหน่วยความจำแบบไม่ใช้ DMA ต้องให้ CPU ทำอะไรบ้างตามสไลด์?",
+      "options": [
+        {"t": "ส่งคำขอไปให้ DMA controller แล้วรอ interrupt", "why": "ผิด — นั่นคือกรณีใช้ DMA ไม่ใช่วิธีปกติ"},
+        {"t": "อ่านเข้า register ก่อนแล้วเขียนไปปลายทาง ใช้คำสั่ง CPU ทั้งสองขั้น", "why": "ถูกต้อง — สไลด์หน้า 27 ระบุ 2 ขั้นนี้และบอกว่าแต่ละขั้นต้องใช้คำสั่งของ CPU"},
+        {"t": "ปิดการทำงานของ peripheral ชั่วคราวระหว่างย้ายข้อมูลทั้งก้อน", "why": "ผิด — สไลด์ไม่ได้บอกให้ปิด peripheral"},
+        {"t": "แปลงข้อมูลเป็นสัญญาณ interrupt ก่อนบันทึกลงหน่วยความจำ", "why": "ผิด — ไม่ใช่ขั้นตอนของการย้ายข้อมูลแบบปกติ"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ DMA ย้ายข้อมูลได้ทั้งแบบ memory ไป memory และแบบ peripheral ไป memory หรือกลับกัน",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Efficient Data Transfer ในหน้า 28 ระบุทั้งสองแบบ"},
+        {"t": "ผิด", "why": "ผิด — หน้า 28 ระบุว่า DMA ทำ memory-to-memory ได้ด้วย"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 ระบบที่มี DMA และขั้นตอนการทำงาน</h3>
+
+<p>หน้า 29 แสดงไดอะแกรมของระบบที่มี DMA ประกอบด้วย 4 ส่วนและเส้นเชื่อม 5 แบบ:</p>
+
+<figure>
+<svg viewBox="0 0 650 310" role="img" aria-labelledby="f49t">
+  <title id="f49t">ระบบที่มี DMA: CPU, DMA controller, Memory และ Peripheral เชื่อมด้วย data bus, address bus และสัญญาณควบคุม</title>
+  <defs><marker id="ar4-9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="30" y="20" width="100" height="130" rx="4" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.8"/>
+    <text x="80" y="90" text-anchor="middle" font-size="15" font-weight="700">CPU</text>
+    <rect x="520" y="20" width="100" height="130" rx="4" fill="var(--pE)" fill-opacity=".35" stroke="currentColor" stroke-width="1.8"/>
+    <text x="570" y="82" text-anchor="middle" font-weight="700">DMA</text>
+    <text x="570" y="100" text-anchor="middle" font-weight="700">controller</text>
+    <line x1="132" y1="36" x2="518" y2="36" stroke="var(--pA)" stroke-width="2.2" marker-end="url(#ar4-9)"/>
+    <text x="325" y="28" text-anchor="middle" font-size="11.5">DMA Acknowledge</text>
+    <line x1="518" y1="62" x2="132" y2="62" stroke="var(--pA)" stroke-width="2.2" marker-end="url(#ar4-9)"/>
+    <text x="325" y="54" text-anchor="middle" font-size="11.5">DMA Request</text>
+    <line x1="132" y1="88" x2="518" y2="88" stroke="var(--pA)" stroke-width="2.2"/>
+    <text x="325" y="82" text-anchor="middle" font-size="11.5">Control signals</text>
+    <line x1="134" y1="114" x2="516" y2="114" stroke="var(--bad)" stroke-width="6" marker-end="url(#ar4-9)" marker-start="url(#ar4-9)"/>
+    <text x="420" y="108" text-anchor="middle" font-size="11.5" font-weight="700">Data bus</text>
+    <line x1="132" y1="138" x2="518" y2="138" stroke="var(--warn)" stroke-width="6"/>
+    <text x="420" y="132" text-anchor="middle" font-size="11.5" font-weight="700">Address bus</text>
+    <rect x="30" y="215" width="100" height="80" rx="4" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.8"/>
+    <text x="80" y="250" text-anchor="middle" font-weight="700">Memory</text>
+    <text x="80" y="268" text-anchor="middle" font-size="12">(RAM)</text>
+    <rect x="520" y="215" width="100" height="80" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.8"/>
+    <text x="570" y="260" text-anchor="middle" font-weight="700">Peripheral</text>
+    <line x1="134" y1="235" x2="516" y2="235" stroke="var(--bad)" stroke-width="6" marker-end="url(#ar4-9)" marker-start="url(#ar4-9)"/>
+    <text x="420" y="229" text-anchor="middle" font-size="11.5" font-weight="700">Data bus</text>
+    <line x1="132" y1="270" x2="518" y2="270" stroke="var(--warn)" stroke-width="6" marker-end="url(#ar4-9)" marker-start="url(#ar4-9)"/>
+    <text x="420" y="264" text-anchor="middle" font-size="11.5" font-weight="700">Address bus</text>
+    <line x1="250" y1="114" x2="250" y2="235" stroke="var(--bad)" stroke-width="3"/>
+    <line x1="215" y1="138" x2="215" y2="270" stroke="var(--warn)" stroke-width="3"/>
+    <line x1="132" y1="218" x2="518" y2="218" stroke="var(--pA)" stroke-width="2.2"/>
+    <line x1="480" y1="88" x2="480" y2="218" stroke="var(--pA)" stroke-width="2.2"/>
+    <circle cx="480" cy="88" r="4" fill="var(--pA)"/>
+    <circle cx="480" cy="218" r="4" fill="var(--pA)"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 29 (ตำแหน่งเส้นเป็นภาพอย่างง่าย)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>CPU</strong> และ <strong>DMA controller</strong> ต่อกันด้วยเส้น <strong>DMA Request</strong> (จาก DMA controller ไป CPU) และ <strong>DMA Acknowledge</strong> (จาก CPU ไป DMA controller)</li>
+  <li>เส้น <strong>Control signals</strong>, <strong>Data bus</strong> และ <strong>Address bus</strong> เป็นเส้นร่วมที่ต่อ CPU, DMA controller, <strong>Memory (RAM)</strong> และ <strong>Peripheral</strong> เข้าด้วยกัน (มีจุดแยกลงไปหา Memory และ Peripheral)</li>
+</ul>
+
+<p>หน้า 30 แบ่งการทำงานของ DMA เป็น 3 ช่วง:</p>
+
+<figure>
+<svg viewBox="0 0 660 310" role="img" aria-labelledby="f410t">
+  <title id="f410t">ลำดับของ DMA transfer: เริ่ม ถ่ายโอน และแจ้งเสร็จด้วย interrupt</title>
+  <defs><marker id="ar4-10" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="35" y="10" width="150" height="32" rx="6" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.6"/>
+    <text x="110" y="31" text-anchor="middle" font-size="12.5" font-weight="700">CPU</text>
+    <line x1="110" y1="42" x2="110" y2="300" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <rect x="255" y="10" width="150" height="32" rx="6" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.6"/>
+    <text x="330" y="31" text-anchor="middle" font-size="12.5" font-weight="700">DMA controller</text>
+    <line x1="330" y1="42" x2="330" y2="300" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <rect x="475" y="10" width="150" height="32" rx="6" fill="var(--accent-soft)" stroke="currentColor" stroke-width="1.6"/>
+    <text x="550" y="31" text-anchor="middle" font-size="12.5" font-weight="700">Memory / Peripheral</text>
+    <line x1="550" y1="42" x2="550" y2="300" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 4"/>
+    <line x1="110" y1="88" x2="330" y2="88" stroke="currentColor" stroke-width="2" marker-end="url(#ar4-10)"/>
+    <text x="220" y="56" text-anchor="middle" font-size="11.5">1. ขอเริ่มโอน: ชนิด read/write,</text>
+    <text x="220" y="72" text-anchor="middle" font-size="11.5">address ต้นทาง/ปลายทาง, จำนวน byte</text>
+    <line x1="330" y1="135" x2="110" y2="135" stroke="currentColor" stroke-width="2" stroke-dasharray="6 3" marker-end="url(#ar4-10)"/>
+    <text x="220" y="126" text-anchor="middle" font-size="11.5">2. DMA ยึด system bus จาก CPU</text>
+    <line x1="330" y1="180" x2="550" y2="180" stroke="currentColor" stroke-width="2" marker-end="url(#ar4-10)" marker-start="url(#ar4-10)"/>
+    <text x="440" y="170" text-anchor="middle" font-size="11.5">ถ่ายโอนข้อมูลตรง</text>
+    <rect x="40" y="160" width="140" height="44" rx="6" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.2" stroke-dasharray="4 3"/>
+    <text x="110" y="180" text-anchor="middle" font-size="11.5">CPU ว่างทำงานอื่น</text>
+    <text x="110" y="196" text-anchor="middle" font-size="11.5">ระหว่างถ่ายโอน</text>
+    <line x1="330" y1="235" x2="110" y2="235" stroke="currentColor" stroke-width="2" marker-end="url(#ar4-10)"/>
+    <text x="220" y="227" text-anchor="middle" font-size="11.5">3. โอนเสร็จ: ส่ง interrupt</text>
+    <text x="220" y="262" text-anchor="middle" font-size="11.5">CPU กลับมาคุม system bus</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 30: ขอเริ่มโอน → DMA ยึด bus แล้วถ่ายโอนตรง (CPU ว่าง) → ส่ง interrupt เมื่อเสร็จ</figcaption>
+</figure>
+
+<ol>
+  <li><strong>DMA Transfer Initiation</strong>
+    <ul>
+      <li>CPU ส่งคำขอไปที่ DMA controller เพื่อเริ่มการถ่ายโอน</li>
+      <li>คำขอระบุ <u>ชนิดการทำงาน (read หรือ write)</u>, <u>address ต้นทางและปลายทาง</u> และ<u>จำนวน byte</u> ที่จะโอน</li>
+    </ul>
+  </li>
+  <li><strong>DMA Transfer Execution</strong>
+    <ul>
+      <li>DMA controller <strong>เข้าควบคุม system bus</strong> แทน CPU</li>
+      <li>เริ่มถ่ายโอนข้อมูลกับหน่วยความจำของระบบโดยตรง</li>
+      <li>ช่วงนี้ <strong>CPU ว่างไปทำงานอื่น</strong>ได้</li>
+    </ul>
+  </li>
+  <li><strong>DMA Transfer Completion</strong>
+    <ul>
+      <li>ถ่ายโอนเสร็จ DMA controller <strong>ส่ง interrupt ไปที่ CPU</strong></li>
+      <li>CPU <strong>กลับมาควบคุม system bus</strong> อีกครั้ง</li>
+    </ul>
+  </li>
+</ol>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การทำงานของ DMA",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "คำขอที่ CPU ส่งให้ DMA controller เพื่อเริ่มถ่ายโอน ต้องระบุอะไรบ้างตามสไลด์ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ชนิดการทำงาน คือ read หรือ write", "why": "ถูกต้อง — ระบุไว้ในหน้า 30"},
+        {"t": "address ต้นทางและปลายทางในหน่วยความจำ", "why": "ถูกต้อง — ต้องรู้ว่าอ่านจากไหนและเขียนไปที่ไหน"},
+        {"t": "ลำดับ priority ของ ISR ทั้งหมดในระบบ", "why": "ผิด — priority ของ ISR ไม่ใช่ข้อมูลที่ใช้เริ่ม DMA"},
+        {"t": "จำนวน byte ที่ต้องถ่ายโอน", "why": "ถูกต้อง — เป็นรายการที่สามของคำขอ"}
+      ],
+      "correct": [0, 1, 3]
+    },
+    {
+      "type": "mc",
+      "q": "เมื่อ DMA ถ่ายโอนเสร็จ ลำดับเหตุการณ์ใดถูกต้องตามสไลด์?",
+      "options": [
+        {"t": "CPU ส่งคำขอใหม่ให้ DMA ทันทีโดยไม่รอสัญญาณใด", "why": "ผิด — สไลด์ไม่ได้ระบุให้ CPU เริ่มรอบใหม่เอง"},
+        {"t": "DMA ปิดตัวเองและ CPU ต้องตรวจเช็กผลโดยการวนอ่าน", "why": "ผิด — DMA แจ้งเสร็จด้วย interrupt ไม่ได้ให้วนอ่านเช็กเอง"},
+        {"t": "DMA คืน system bus ให้ CPU โดยไม่ส่งสัญญาณอะไรถึง CPU", "why": "ผิด — สไลด์ระบุว่าส่ง interrupt ไปที่ CPU"},
+        {"t": "DMA controller ส่ง interrupt แล้ว CPU กลับมาคุม system bus", "why": "ถูกต้อง — เป็นช่วง DMA Transfer Completion"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 โหมดการถ่ายโอนข้อมูลของ DMA</h3>
+
+<p>หน้า 31 แบ่งโหมดเป็น 3 แบบ ตามวิธีที่ DMA ใช้ bus ร่วมกับ CPU:</p>
+
+<table>
+  <caption>โหมดการถ่ายโอนของ DMA (สไลด์หน้า 31)</caption>
+  <thead><tr><th>โหมด</th><th>วิธีทำงาน</th><th>จุดเด่น/ข้อสังเกต</th></tr></thead>
+  <tbody>
+    <tr>
+      <td><strong>Burst</strong></td>
+      <td>โอนข้อมูลทั้งก้อน (ทั้งหมดหรือเป็นบล็อก) <u>ก่อน</u>ที่ CPU จะได้ bus คืน</td>
+      <td>เป็นโหมดที่<strong>เร็วที่สุด</strong> เพราะโอนปริมาณมากในครั้งเดียว แต่ตลอดช่วงนี้<u>ไม่มีอุปกรณ์อื่น รวมถึง CPU เข้าถึง data bus ได้</u></td>
+    </tr>
+    <tr>
+      <td><strong>Cycle Stealing</strong></td>
+      <td>DMA ได้ bus เหมือน burst แต่โอนทีละ <strong>1 word</strong> แล้วคืนการควบคุม bus ให้ CPU; พอมีข้อมูล word ถัดไปพร้อมก็ขอ bus ใหม่</td>
+      <td><strong>เหมาะกับอุปกรณ์ I/O ที่ช้า</strong></td>
+    </tr>
+    <tr>
+      <td><strong>Transparent</strong></td>
+      <td>DMA โอนข้อมูล<u>เฉพาะตอนที่ CPU ทำงานที่ไม่ใช้ system bus</u></td>
+      <td>ใช้<strong>เวลานานที่สุด</strong>ในการโอนบล็อก แต่<strong>มีประสิทธิภาพโดยรวมของระบบสูงสุด</strong>; DMA คุม bus เต็มที่และเข้าถึงหน่วยความจำได้โดยไม่ต้องให้ CPU เกี่ยว</td>
+    </tr>
+  </tbody>
+</table>
+
+<figure>
+<svg viewBox="0 0 700 280" role="img" aria-labelledby="f411t">
+  <title id="f411t">เปรียบเทียบการแบ่งเวลาใช้ bus ของ CPU กับ DMA ในสามโหมด (ภาพเชิงแนวคิด ไม่ได้อิงสเกลจริง)</title>
+  <defs><marker id="ar4-11" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <text x="155" y="44" text-anchor="end" font-size="12.5" font-weight="700">Burst</text>
+    <rect x="170" y="20" width="80" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="210.0" y="43" text-anchor="middle" font-size="11.5">CPU ใช้ bus</text>
+    <rect x="250" y="20" width="270" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="385.0" y="43" text-anchor="middle" font-size="11.5">DMA ถือ bus</text>
+    <rect x="520" y="20" width="120" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="580.0" y="43" text-anchor="middle" font-size="11.5">CPU ใช้ bus</text>
+    <text x="155" y="114" text-anchor="end" font-size="12.5" font-weight="700">Cycle stealing</text>
+    <rect x="170" y="90" width="45" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="215" y="90" width="30" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="230.0" y="113" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+    <rect x="245" y="90" width="55" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="300" y="90" width="30" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="315.0" y="113" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+    <rect x="330" y="90" width="55" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="385" y="90" width="30" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="400.0" y="113" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+    <rect x="415" y="90" width="55" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="470" y="90" width="30" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="485.0" y="113" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+    <rect x="500" y="90" width="55" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="555" y="90" width="30" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="570.0" y="113" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+    <rect x="585" y="90" width="55" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="155" y="184" text-anchor="end" font-size="12.5" font-weight="700">Transparent</text>
+    <rect x="170" y="160" width="70" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="205.0" y="183" text-anchor="middle" font-size="11.5">CPU ใช้ bus</text>
+    <rect x="240" y="160" width="22" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="251.0" y="183" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+    <rect x="262" y="160" width="78" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="301.0" y="183" text-anchor="middle" font-size="11.5">CPU ใช้ bus</text>
+    <rect x="340" y="160" width="32" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="356.0" y="183" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+    <rect x="372" y="160" width="68" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="406.0" y="183" text-anchor="middle" font-size="11.5">CPU ใช้ bus</text>
+    <rect x="440" y="160" width="28" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="454.0" y="183" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+    <rect x="468" y="160" width="92" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="514.0" y="183" text-anchor="middle" font-size="11.5">CPU ใช้ bus</text>
+    <rect x="560" y="160" width="30" height="36" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="575.0" y="183" text-anchor="middle" font-size="11.5" font-weight="700">D</text>
+    <rect x="590" y="160" width="50" height="36" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <line x1="170" y1="235" x2="640" y2="235" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-11)"/>
+    <text x="645" y="239" font-size="12">เวลา</text>
+    <rect x="170" y="254" width="20" height="14" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="196" y="266" font-size="12">D = DMA controller ถือ bus</text>
+    <rect x="420" y="254" width="20" height="14" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="446" y="266" font-size="12">ช่วงอื่น = CPU ใช้ bus</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม (นอกสไลด์): ภาพเชิงแนวคิดว่าใครถือ bus เมื่อไรในแต่ละโหมด สัดส่วนของแต่ละช่องไม่ได้มาจากตัวเลขในสไลด์</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โหมดของ DMA",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบต้องรับข้อมูลจากอุปกรณ์ I/O ที่ส่งมาช้า ๆ ทีละ word และต้องการให้ CPU ยังได้ใช้ bus เป็นระยะ โหมดใดเหมาะที่สุดตามสไลด์?",
+      "options": [
+        {"t": "Burst เพราะเร็วที่สุด", "why": "ผิด — Burst จะยึด bus ตลอดช่วงโอน ทำให้ CPU เข้าถึง bus ไม่ได้"},
+        {"t": "Cycle Stealing เพราะโอนทีละ word แล้วคืน bus ให้ CPU", "why": "ถูกต้อง — สไลด์ระบุว่าเหมาะกับอุปกรณ์ I/O ที่ช้า"},
+        {"t": "Transparent เพราะเป็นโหมดที่โอนบล็อกข้อมูลได้เร็วที่สุด", "why": "ผิด — Transparent ใช้เวลาโอนนานที่สุด (เร็วสุดคือ Burst)"},
+        {"t": "ไม่ต้องใช้ DMA เพราะอุปกรณ์ช้าเกินกว่าจะใช้ได้", "why": "ผิด — สไลด์ระบุว่า cycle stealing เหมาะกับอุปกรณ์ช้าโดยตรง"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Transparent mode ใช้เวลาโอนบล็อกข้อมูลนานที่สุด แต่เป็นโหมดที่มีประสิทธิภาพโดยรวมของระบบสูงสุด",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — เพราะ DMA แทรกเฉพาะตอนที่ CPU ไม่ใช้ system bus"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุไว้ทั้งสองข้อนี้ตรง ๆ"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 ข้อควรคำนึงด้านประสิทธิภาพของ DMA</h3>
+
+<p>หน้า 32 ชี้ปัจจัย 3 อย่างที่กระทบประสิทธิภาพ DMA:</p>
+
+<ul>
+  <li><strong>Bus Arbitration</strong> — ถ้า DMA กับ CPU หลักต้องการปลายทางเดียวกัน DMA <u>หยุดการเข้าถึง system bus ของ CPU</u> ได้ ซึ่งอาจเกิดปัญหาด้านประสิทธิภาพถ้าไม่จัดการให้ดี</li>
+  <li><strong>Data Transfer Modes</strong> — โหมดการถ่ายโอนของแต่ละประเภท (memory to memory, peripheral to memory ฯลฯ) มีผลต่อประสิทธิภาพของ DMA</li>
+  <li><strong>Data Size</strong> — ขนาดข้อมูลที่โอนก็มีผล เช่น filesystem อาจโอนทีละ <strong>cluster</strong> ได้</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ประสิทธิภาพของ DMA",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "DMA กับ CPU ต้องการเข้าถึงปลายทางเดียวกันพร้อมกัน แล้ว DMA ได้สิทธิ์ ผลที่อาจตามมาตามสไลด์คืออะไร?",
+      "options": [
+        {"t": "CPU ถูกหยุดการเข้าถึง system bus และอาจเกิดปัญหาประสิทธิภาพ", "why": "ถูกต้อง — เป็นเรื่อง bus arbitration ในหน้า 32"},
+        {"t": "DMA controller ถูก reset เพื่อคืนสิทธิ์ให้ CPU ก่อนโอนต่อ", "why": "ผิด — สไลด์ไม่ได้ระบุการ reset"},
+        {"t": "ข้อมูลที่โอนถูกแบ่งเป็น cluster ให้อัตโนมัติ", "why": "ผิด — cluster เป็นตัวอย่างของปัจจัยเรื่องขนาดข้อมูล ไม่ใช่ผลของ arbitration"},
+        {"t": "ระบบสลับไปใช้ Transparent mode ให้เองโดยอัตโนมัติ", "why": "ผิด — สไลด์ไม่ได้ระบุการสลับโหมดอัตโนมัติ"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ปัจจัยที่กระทบประสิทธิภาพ DMA มีสองข้อคือ bus arbitration กับโหมดการโอน",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — หน้า 32 ระบุ Data Size เป็นปัจจัยที่สาม เช่น filesystem ที่โอนทีละ cluster"},
+        {"t": "ผิด", "why": "ถูกต้อง — มีปัจจัยด้านขนาดข้อมูลรวมอยู่ด้วย ไม่ได้มีแค่สองข้อ"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 5</p>
+  <ul>
+    <li>วิธีปกติ CPU ต้องอ่านเข้า register แล้วเขียนออก (2 ขั้น); DMA ย้ายข้อมูลโดยไม่ต้องให้ CPU ยุ่ง</li>
+    <li>ประโยชน์: โอนได้ทั้ง memory↔memory และ peripheral↔memory, ลดภาระ CPU, เพิ่ม throughput หลายเท่า</li>
+    <li>3 ช่วง: CPU สั่ง (ชนิด/ต้นทาง/ปลายทาง/จำนวน byte) → DMA คุม bus ถ่ายโอน → ส่ง interrupt เมื่อเสร็จ</li>
+    <li>โหมด: Burst (เร็วสุด ยึด bus), Cycle Stealing (ทีละ word เหมาะ I/O ช้า), Transparent (ช้าสุด แต่ระบบรวมดีสุด)</li>
+    <li>ปัจจัยประสิทธิภาพ: bus arbitration, โหมดการโอน, ขนาดข้อมูล</li>
+  </ul>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> DMA ใน STM32</h2>
+
+<h3 id="s6-1">6.1 DMA controller ของ STM32</h3>
+
+<p>หน้า 33 สรุปคุณสมบัติของ DMA ใน STM32:</p>
+
+<ul>
+  <li>หลายตระกูลของ STM32 (เช่น F4, L4) มี <strong>DMA controller 2 ตัว</strong>
+    <ul>
+      <li><strong>STM32F4: DMA1</strong> — memory-to-peripheral และ peripheral-to-memory เท่านั้น</li>
+      <li><strong>STM32F4: DMA2</strong> — ทำ memory-to-memory ได้ด้วย</li>
+      <li><strong>STM32L4 (L432KC):</strong> ทั้ง DMA1 และ DMA2 รองรับครบทั้งสามทิศทาง</li>
+    </ul>
+  </li>
+  <li>แต่ละ controller มี <strong>8 streams (STM32F4)</strong> หรือ <strong>7 channels (STM32L4)</strong> ซึ่งแต่ละตัวรองรับอิสระต่อกัน:
+    <ul>
+      <li>การ trigger ด้วย<strong>ฮาร์ดแวร์หรือซอฟต์แวร์</strong></li>
+      <li><strong>Double หรือ circular buffering</strong></li>
+      <li>การเพิ่มค่า address (incrementation) ของหน่วยความจำทั้งฝั่งต้นทางและปลายทาง</li>
+      <li><strong>FIFO ขนาด 4 × 32 บิตต่อ stream</strong> (เฉพาะ STM32F4; DMA ของ L4 ไม่มี FIFO)</li>
+      <li>Interrupt flag สำหรับ <strong>half-transfer, transfer-complete และ error</strong></li>
+    </ul>
+  </li>
+  <li><strong>ตั้ง priority ของแต่ละ stream ด้วยซอฟต์แวร์</strong>ได้ ถ้าสอง stream มี software priority เท่ากัน ตัวที่<u>หมายเลขต่ำกว่า</u>ได้สิทธิ์ก่อน</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Stream / channel</strong> — ช่องทางถ่ายโอนอิสระหนึ่งช่องของ DMA controller</li>
+    <li><strong>Circular buffering</strong> — ถ่ายโอนเต็มบัฟเฟอร์แล้ววนกลับไปเขียนต้นบัฟเฟอร์ต่อ</li>
+    <li><strong>Half-transfer</strong> — แจ้งเมื่อโอนไปได้ครึ่งหนึ่ง ใช้ประมวลผลครึ่งแรกระหว่างที่ DMA เติมครึ่งหลัง</li>
+    <li><strong>FIFO</strong> — บัฟเฟอร์เล็ก ๆ ที่พักข้อมูลระหว่างทาง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: DMA controller ของ STM32",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ต้องการถ่ายโอน memory-to-memory บนชิปตระกูล STM32F4 ควรใช้ DMA controller ตัวใด?",
+      "options": [
+        {"t": "DMA1 เพราะเป็นตัวหลักของงาน peripheral ส่วนใหญ่", "why": "ผิด — บน F4 DMA1 รองรับเฉพาะ memory↔peripheral"},
+        {"t": "ตัวใดก็ได้ เพราะทั้งสองตัวรองรับครบสามทิศทางเท่ากัน", "why": "ผิด — ความรองรับทุกทิศทางเป็นของ STM32L4 ไม่ใช่ F4"},
+        {"t": "DMA2 เพราะ F4 มีเฉพาะ DMA2 ที่ทำ memory-to-memory ได้", "why": "ถูกต้อง — สไลด์ระบุว่า DMA2 ของ F4 ทำ memory-to-memory ได้ด้วย"},
+        {"t": "DMA ของ F4 ทำไม่ได้ ต้องให้ CPU คัดลอกเอง", "why": "ผิด — DMA2 ของ F4 ทำได้"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "FIFO ของ STM32F4 ต่อหนึ่ง stream มีขนาด 4 × 32 บิต คิดเป็นกี่ byte? (1 byte = 8 บิต)",
+      "answer": 16,
+      "tol": 0,
+      "unit": "byte",
+      "explain": "4 × 32 = 128 บิต แล้วหารด้วย 8 ได้ 16 byte",
+      "wrongHint": "ที่มักพลาดคือตอบ 128 ซึ่งเป็นหน่วยบิต หรือหารผิดเป็น 4 byte"
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าสอง stream มี software priority เท่ากัน ตัวที่มีหมายเลขต่ำกว่าจะได้รับสิทธิ์ก่อน",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ตรงกับหน้า 33"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุว่าตัวหมายเลขต่ำกว่าถูกเลือกก่อน"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 โครงสร้าง DMA subsystem ของ STM32F4 และการ map request</h3>
+
+<p>หน้า 34 เป็นตัวอย่าง DMA subsystem ของ STM32F4 อ่านภาพได้ดังนี้:</p>
+
+<figure>
+<svg viewBox="0 0 850 432" role="img" aria-labelledby="f412t">
+  <title id="f412t">บัสแมทริกซ์ของ STM32F4: master (CPU, DMA1, DMA2) ที่ต่อกับ slave (AHB, SRAM, FSMC, Flash) ตามจุดที่มีวงกลม</title>
+  <defs><marker id="ar4-12" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="10" y="14" width="76" height="56" rx="6" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="48" y="38" text-anchor="middle" font-size="12" font-weight="700">CCM</text>
+    <text x="48" y="52" text-anchor="middle" font-size="11">data RAM</text>
+    <text x="48" y="65" text-anchor="middle" font-size="11">64KB</text>
+    <path d="M48 70 V96 H120" stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="3 3" marker-start="url(#ar4-12)"/>
+    <rect x="100" y="14" width="130" height="70" rx="6" fill="var(--warn-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="165" y="33" text-anchor="middle" font-size="12.5" font-weight="700">CORTEX M4</text>
+    <text x="165" y="49" text-anchor="middle" font-size="11">168MHz w/ FPU</text>
+    <text x="165" y="63" text-anchor="middle" font-size="11">&amp; MPU</text>
+    <text x="165" y="78" text-anchor="middle" font-size="11">Master</text>
+    <rect x="262" y="14" width="80" height="70" rx="6" fill="var(--warn-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="302" y="31" text-anchor="middle" font-size="11.5" font-weight="700">Dual Port</text>
+    <text x="302" y="45" text-anchor="middle" font-size="11.5" font-weight="700">DMA1</text>
+    <text x="302" y="60" text-anchor="middle" font-size="11">Master</text>
+    <text x="302" y="76" text-anchor="middle" font-size="9.5">FIFO/8 Streams</text>
+    <rect x="362" y="14" width="100" height="70" rx="6" fill="var(--warn-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="412" y="31" text-anchor="middle" font-size="11.5" font-weight="700">Dual Port</text>
+    <text x="412" y="45" text-anchor="middle" font-size="11.5" font-weight="700">DMA2</text>
+    <text x="412" y="60" text-anchor="middle" font-size="11">Master</text>
+    <text x="412" y="76" text-anchor="middle" font-size="9.5">FIFO/8 Streams</text>
+    <rect x="715" y="135" width="120" height="32" rx="6" fill="var(--info-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="775" y="149" text-anchor="middle" font-size="10.5">Dual Port</text>
+    <text x="775" y="162" text-anchor="middle" font-size="10.5" font-weight="700">AHB1-APB2</text>
+    <rect x="715" y="190" width="120" height="32" rx="6" fill="var(--info-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="775" y="204" text-anchor="middle" font-size="10.5">Dual Port</text>
+    <text x="775" y="217" text-anchor="middle" font-size="10.5" font-weight="700">AHB1-APB1</text>
+    <line x1="775" y1="168" x2="775" y2="188" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" marker-end="url(#ar4-12)"/>
+    <line x1="120" y1="84" x2="120" y2="400" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <line x1="165" y1="84" x2="165" y2="400" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <line x1="210" y1="84" x2="210" y2="400" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <line x1="290" y1="84" x2="290" y2="400" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <line x1="385" y1="84" x2="385" y2="400" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <line x1="455" y1="84" x2="455" y2="400" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <rect x="101.25" y="103" width="37.5" height="15" rx="2" fill="var(--card)" stroke="none" stroke-width="0"/>
+    <text x="120" y="114" text-anchor="middle" font-size="10.5" font-weight="700">D-Bus</text>
+    <rect x="146.25" y="119" width="37.5" height="15" rx="2" fill="var(--card)" stroke="none" stroke-width="0"/>
+    <text x="165" y="130" text-anchor="middle" font-size="10.5" font-weight="700">I-Bus</text>
+    <rect x="191.25" y="103" width="37.5" height="15" rx="2" fill="var(--card)" stroke="none" stroke-width="0"/>
+    <text x="210" y="114" text-anchor="middle" font-size="10.5" font-weight="700">S-Bus</text>
+    <rect x="261.8" y="103" width="56.4" height="15" rx="2" fill="var(--card)" stroke="none" stroke-width="0"/>
+    <text x="290" y="114" text-anchor="middle" font-size="10.5" font-weight="700">MEM DMA1</text>
+    <rect x="356.8" y="103" width="56.4" height="15" rx="2" fill="var(--card)" stroke="none" stroke-width="0"/>
+    <text x="385" y="114" text-anchor="middle" font-size="10.5" font-weight="700">MEM DMA2</text>
+    <rect x="433.1" y="119" width="43.8" height="15" rx="2" fill="var(--card)" stroke="none" stroke-width="0"/>
+    <text x="455" y="130" text-anchor="middle" font-size="10.5" font-weight="700">P DMA2</text>
+    <path d="M325 84 V99 H775 V133" stroke="currentColor" stroke-width="1.6" fill="none" stroke-dasharray="3 3" marker-end="url(#ar4-12)"/>
+    <text x="335" y="95" font-size="10.5" font-weight="700">P DMA1</text>
+    <line x1="692" y1="151" x2="713" y2="151" stroke="currentColor" stroke-width="1.5" marker-start="url(#ar4-12)" marker-end="url(#ar4-12)"/>
+    <path d="M692 168 H703 V206 H713" stroke="currentColor" stroke-width="1.5" fill="none" marker-start="url(#ar4-12)" marker-end="url(#ar4-12)"/>
+    <line x1="100" y1="160" x2="560" y2="160" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="210" cy="160" r="5.5" fill="var(--accent)"/>
+    <circle cx="385" cy="160" r="5.5" fill="var(--accent)"/>
+    <circle cx="455" cy="160" r="5.5" fill="var(--accent)"/>
+    <rect x="570" y="146" width="120" height="28" rx="5" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="630" y="164" text-anchor="middle" font-size="11.5" font-weight="700">AHB1</text>
+    <line x1="100" y1="198" x2="560" y2="198" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="210" cy="198" r="5.5" fill="var(--accent)"/>
+    <circle cx="385" cy="198" r="5.5" fill="var(--accent)"/>
+    <circle cx="455" cy="198" r="5.5" fill="var(--accent)"/>
+    <rect x="570" y="184" width="120" height="28" rx="5" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="630" y="202" text-anchor="middle" font-size="11.5" font-weight="700">AHB2</text>
+    <line x1="100" y1="236" x2="560" y2="236" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="120" cy="236" r="5.5" fill="var(--accent)"/>
+    <circle cx="210" cy="236" r="5.5" fill="var(--accent)"/>
+    <circle cx="290" cy="236" r="5.5" fill="var(--accent)"/>
+    <circle cx="385" cy="236" r="5.5" fill="var(--accent)"/>
+    <circle cx="455" cy="236" r="5.5" fill="var(--accent)"/>
+    <rect x="570" y="222" width="120" height="28" rx="5" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="630" y="240" text-anchor="middle" font-size="11.5" font-weight="700">SRAM1 112KB</text>
+    <line x1="100" y1="274" x2="560" y2="274" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="120" cy="274" r="5.5" fill="var(--accent)"/>
+    <circle cx="210" cy="274" r="5.5" fill="var(--accent)"/>
+    <circle cx="290" cy="274" r="5.5" fill="var(--accent)"/>
+    <circle cx="385" cy="274" r="5.5" fill="var(--accent)"/>
+    <circle cx="455" cy="274" r="5.5" fill="var(--accent)"/>
+    <rect x="570" y="260" width="120" height="28" rx="5" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="630" y="278" text-anchor="middle" font-size="11.5" font-weight="700">SRAM2 16KB</text>
+    <line x1="100" y1="312" x2="560" y2="312" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="120" cy="312" r="5.5" fill="var(--accent)"/>
+    <circle cx="165" cy="312" r="5.5" fill="var(--accent)"/>
+    <circle cx="210" cy="312" r="5.5" fill="var(--accent)"/>
+    <circle cx="290" cy="312" r="5.5" fill="var(--accent)"/>
+    <circle cx="385" cy="312" r="5.5" fill="var(--accent)"/>
+    <circle cx="455" cy="312" r="5.5" fill="var(--accent)"/>
+    <rect x="570" y="298" width="120" height="28" rx="5" fill="var(--ok-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="630" y="316" text-anchor="middle" font-size="11.5" font-weight="700">FSMC</text>
+    <line x1="100" y1="350" x2="540" y2="350" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="165" cy="350" r="5.5" fill="var(--accent)"/>
+    <text x="535" y="345" text-anchor="end" font-size="10.5" font-weight="700">I-Code</text>
+    <line x1="100" y1="388" x2="540" y2="388" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+    <circle cx="120" cy="388" r="5.5" fill="var(--accent)"/>
+    <circle cx="290" cy="388" r="5.5" fill="var(--accent)"/>
+    <circle cx="385" cy="388" r="5.5" fill="var(--accent)"/>
+    <circle cx="455" cy="388" r="5.5" fill="var(--accent)"/>
+    <text x="535" y="383" text-anchor="end" font-size="10.5" font-weight="700">D-Code</text>
+    <rect x="560" y="340" width="80" height="66" rx="5" fill="var(--pD)" fill-opacity=".3" stroke="currentColor" stroke-width="1.5"/>
+    <text x="600" y="366" text-anchor="middle" font-size="10.5">Accelerator</text>
+    <text x="600" y="380" text-anchor="middle" font-size="10.5" font-weight="700">ART</text>
+    <rect x="662" y="340" width="90" height="66" rx="5" fill="var(--info-bg)" stroke="currentColor" stroke-width="1.5"/>
+    <text x="707" y="368" text-anchor="middle" font-size="12" font-weight="700">FLASH</text>
+    <text x="707" y="384" text-anchor="middle" font-size="11">1Mbytes</text>
+    <line x1="642" y1="352" x2="660" y2="352" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-12)" marker-start="url(#ar4-12)"/>
+    <line x1="642" y1="392" x2="660" y2="392" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar4-12)" marker-start="url(#ar4-12)"/>
+    <text x="300" y="420" text-anchor="middle" font-size="12" font-weight="700">Multi-AHB Bus Matrix  (จุดวงกลม = มีทางเชื่อมระหว่าง master กับ slave)</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 34</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Master</strong>: Cortex-M4 (168MHz, มี FPU และ MPU) ต่อผ่านบัส D-Bus, I-Bus, S-Bus; <strong>Dual Port DMA1</strong> และ <strong>Dual Port DMA2</strong> แต่ละตัวมี FIFO และ 8 streams และมีพอร์ต <strong>MEM</strong> กับ <strong>P</strong> (peripheral)</li>
+  <li><strong>Slave</strong>: AHB1, AHB2, SRAM1 (112KB), SRAM2 (16KB), FSMC และ FLASH (1Mbytes) ผ่าน Accelerator ART ทาง I-Code/D-Code; <strong>CCM data RAM</strong> 64KB ต่อกับ D-Bus ของ Cortex-M4 โดยตรง</li>
+  <li>พอร์ต <strong>P ของ DMA1</strong> ต่อตรงไปที่ bridge <strong>AHB1-APB2</strong> (ไม่ผ่าน bus matrix) ส่วน <strong>P ของ DMA2</strong> เข้า bus matrix; <strong>AHB1</strong> ต่อกับ bridge <strong>AHB1-APB2</strong> และ <strong>AHB1-APB1</strong> แบบสองทาง</li>
+</ul>
+
+<p>หน้า 35 เรื่อง <strong>DMA streams/channels</strong>:</p>
+
+<ul>
+  <li>request ของ peripheral แต่ละตัวถูก <strong>map ไปที่ stream/channel</strong></li>
+  <li>บางชิป เช่น <strong>STM32F4 ใช้ OR gate</strong> รวม request</li>
+  <li><strong>STM32L4</strong> เลือก request หนึ่งตัวต่อ channel ผ่านรีจิสเตอร์ <code>DMA_CSELR</code>; ตระกูลใหม่ (L4+, G0, G4, WB, H7) ใช้ <strong>DMAMUX</strong></li>
+  <li>ภาพของ L4 แสดง 7 channel; ทุก channel มี <strong>SW TRIGGER</strong> เป็นอีกทางหนึ่งนอกจาก request จาก peripheral และ request ถูกเรียงจาก <strong>High priority (Channel1)</strong> ถึง <strong>Low priority (Channel7)</strong> ก่อนส่งเป็น DMA REQUEST</li>
+</ul>
+
+<table>
+  <caption>request ที่ต่อเข้าแต่ละ channel ในภาพหน้า 35 (STM32L4)</caption>
+  <thead><tr><th>Channel</th><th>Peripheral request ที่เลือกได้</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>ADC1, TIM2_CH3, TIM17_CH1/TIM17_UP, TIM4_CH1</td></tr>
+    <tr><td>2</td><td>ADC2, SPI1_RX, USART3_TX, I2C3_TX, TIM2_UP, TIM3_CH3, TIM1_CH1</td></tr>
+    <tr><td>3</td><td>ADC3, SPI1_TX, USART3_RX, I2C3_RX, TIM16_CH1/TIM16_UP, TIM3_CH4/TIM3_UP, TIM6_UP/DAC1, TIM1_CH2</td></tr>
+    <tr><td>4</td><td>DFSDM1, SPI2_RX, USART1_TX, I2C2_TX, TIM7_UP/DAC2, TIM4_CH2, TIM1_CH4/TIM1_TRIG/TIM1_COM</td></tr>
+    <tr><td>5</td><td>DFSDM2, SPI2_TX, USART1_RX, I2C2_RX, TIM2_CH1, QUADSPI, TIM4_CH3, TIM15_CH1/TIM15_UP/TIM15_TRIG/TIM15_COM</td></tr>
+    <tr><td>6</td><td>DFSDM3, SAI2_A, USART2_RX, I2C1_TX, TIM16_CH1/TIM16_UP, TIM3_CH1/TIM3_TRIG, TIM1_UP</td></tr>
+    <tr><td>7</td><td>DFSDM4, SAI2_B, USART2_TX, I2C1_RX, TIM2_CH2/TIM2_CH4, TIM17_CH1/TIM17_UP, TIM4_UP, TIM1_CH3</td></tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> รายชื่อ request และจุดเชื่อมในภาพหน้า 34–35</p>
+  <p>อ่านจากภาพในสไลด์ ถ้าจะใช้จริงให้ตรวจกับ reference manual RM0394</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: DMA subsystem และการ map request",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "STM32L4 (เช่น L432KC) เลือกว่า peripheral request ตัวไหนจะเข้า channel หนึ่ง ๆ ด้วยวิธีใด?",
+      "options": [
+        {"t": "ใช้ OR gate รวม request หลายตัวเข้าด้วยกัน", "why": "ผิด — OR gate เป็นวิธีของ STM32F4"},
+        {"t": "ใช้ DMAMUX ที่ส่งต่อ request ไปยัง channel ใดก็ได้", "why": "ผิด — DMAMUX เป็นของตระกูลใหม่ เช่น L4+, G0, G4, WB, H7"},
+        {"t": "ใช้ GPDMA ที่เรียงโหนดในหน่วยความจำ", "why": "ผิด — GPDMA เป็นของ STM32U5, H5 ฯลฯ ไม่ใช่ L4"},
+        {"t": "เลือกหนึ่ง request ต่อ channel ผ่านรีจิสเตอร์ DMA_CSELR", "why": "ถูกต้อง — สไลด์หน้า 35 ระบุไว้สำหรับ STM32L4"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ในภาพหน้า 35 request จาก Channel1 ถือเป็น high priority request และ Channel7 เป็น low priority request",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — แถบ DMA REQUEST เรียงจาก High priority ที่ Channel1 ไป Low priority ที่ Channel7"},
+        {"t": "ผิด", "why": "ผิด — ภาพกำกับไว้ว่า Channel1 อยู่ฝั่ง high priority"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 DMA ใน STM32 รุ่นใหม่: DMAMUX และ GPDMA</h3>
+
+<p>หน้า 36 สรุปของใหม่ไว้ 6 ข้อ:</p>
+
+<ol>
+  <li><strong>DMAMUX</strong> — ตัวกระจาย request (L4+, G0, G4, WB, H7): request ของ peripheral ใดก็ได้ส่งไปยัง DMA channel ใดก็ได้</li>
+  <li><strong>GPDMA</strong> — general-purpose DMA ใน STM32U5, H5, U3 และ H7R/S แทนที่ DMA แบบเดิม + DMAMUX (U5 มี <strong>LPDMA</strong> แบบใช้พลังงานต่ำเพิ่มด้วย)</li>
+  <li><strong>Linked-list mode</strong> — แต่ละ channel ดึงสายของ transfer descriptor (node) จากหน่วยความจำ ทำ <strong>scatter-gather</strong> และการโอนแบบ circular ได้โดยไม่ต้องให้ CPU ช่วย</li>
+  <li><strong>Channel count</strong> — เช่น STM32U5 มี GPDMA 16 channel หนึ่งตัว; STM32H5 มี GPDMA 8 channel สองตัว</li>
+  <li><strong>Tool support</strong> — STM32CubeMX และ HAL สร้าง linked-list queue ให้ (API ชุด <code>HAL_DMAEx_List_*</code>)</li>
+  <li><strong>Course board</strong> — STM32L432KC ยังใช้ DMA1/DMA2 แบบคลาสสิก ตัวละ 7 channel</li>
+</ol>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: DMAMUX และ GPDMA",
+  "questions": [
+    {
+      "type": "num",
+      "q": "บอร์ด STM32L432KC ที่ใช้ในวิชามี DMA1 และ DMA2 ตัวละ 7 channel รวมทั้งหมดกี่ channel?",
+      "answer": 14,
+      "tol": 0,
+      "unit": "channel",
+      "explain": "2 controller × 7 channel = 14 channel",
+      "wrongHint": "ที่มักพลาดคือตอบ 7 ซึ่งเป็นจำนวนต่อ controller เพียงตัวเดียว"
+    },
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ ข้อใดคือประโยชน์ของ linked-list mode ใน GPDMA?",
+      "options": [
+        {"t": "เพิ่มจำนวน stream ของ DMA ให้เป็น 8 ตัวต่อ controller เพื่อรองรับ peripheral", "why": "ผิด — เรื่องจำนวน channel ไม่เกี่ยวกับ linked-list"},
+        {"t": "ดึงสาย descriptor จากหน่วยความจำเพื่อทำ scatter-gather โดยไม่ต้องใช้ CPU", "why": "ถูกต้อง — เป็นข้อ 3 ของหน้า 36"},
+        {"t": "ให้ CPU ตรวจ cache ของ DMA ได้สะดวกขึ้นเมื่อเกิด cache coherence", "why": "ผิด — สไลด์ไม่ได้เชื่อมเรื่องนี้กับ cache"},
+        {"t": "ทำให้ peripheral ที่ต่างกันใช้ channel เดียวกันร่วมกันได้พร้อมกัน", "why": "ผิด — ลักษณะแบบนั้นใกล้เคียงบทบาทของ DMAMUX ซึ่งเป็นตัวกระจาย request"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-4">6.4 ตัวอย่างโปรแกรมใช้ DMA บน STM32L4</h3>
+
+<p>หน้า 38 เป็นตัวอย่างที่ Copilot สร้างให้ (ตามที่สไลด์ระบุ) คัดลอก array 64 ตัวจาก <code>srcArray</code> ไป <code>dstArray</code> ด้วย DMA แบบ memory-to-memory ใช้ <code>DMA1_Channel1</code> ลำดับคือ <strong>ตั้งค่า DMA → เติมข้อมูลใน srcArray → สั่งโอน → รอจนโอนเสร็จ</strong>:</p>
+
+<pre><code>#include "stm32l4xx_hal.h"
+
+#define ARRAY_SIZE 64
+
+uint32_t srcArray[ARRAY_SIZE];
+uint32_t dstArray[ARRAY_SIZE];
+
+DMA_HandleTypeDef dmaHandle;
+
+void DMA_Init(void) {
+    __HAL_RCC_DMA1_CLK_ENABLE();
+
+    dmaHandle.Instance = DMA1_Channel1;
+    dmaHandle.Init.Direction = DMA_MEMORY_TO_MEMORY;
+    dmaHandle.Init.PeriphInc = DMA_PINC_ENABLE;
+    dmaHandle.Init.MemInc = DMA_MINC_ENABLE;
+    dmaHandle.Init.PeriphDataAlignment = DMA_PDATAALIGN_WORD;
+    dmaHandle.Init.MemDataAlignment = DMA_MDATAALIGN_WORD;
+    dmaHandle.Init.Mode = DMA_NORMAL;
+    dmaHandle.Init.Priority = DMA_PRIORITY_HIGH;
+
+    HAL_DMA_Init(&amp;dmaHandle);
+}
+
+void DMA_Transfer(void) {
+    HAL_DMA_Start(&amp;dmaHandle, (uint32_t)srcArray, (uint32_t)dstArray, ARRAY_SIZE);
+
+    HAL_DMA_PollForTransfer(&amp;dmaHandle, HAL_DMA_FULL_TRANSFER, HAL_MAX_DELAY);
+}
+
+int main(void) {
+    HAL_Init();
+
+    DMA_Init();
+
+    for (uint32_t i = 0; i &lt; ARRAY_SIZE; i++) {
+        srcArray[i] = i;
+    }
+
+    DMA_Transfer();
+
+    while (1) {
+    }
+
+    return 0;
+}</code></pre>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านค่าตั้งใน DMA_Init (นอกสไลด์)</p>
+  <ul>
+    <li><code>__HAL_RCC_DMA1_CLK_ENABLE()</code> — เปิดสัญญาณนาฬิกาให้ DMA1 ก่อนใช้งาน</li>
+    <li><code>Direction = DMA_MEMORY_TO_MEMORY</code> — ย้ายจาก memory ไป memory; <code>PINC/MINC_ENABLE</code> — ให้ address ฝั่งต้นทางและปลายทางเพิ่มทีละ word</li>
+    <li><code>DATAALIGN_WORD</code> — โอนทีละ 32 บิต; <code>DMA_NORMAL</code> — โอนครบจำนวนแล้วหยุด (ไม่วนซ้ำแบบ circular)</li>
+    <li><code>HAL_DMA_PollForTransfer(...)</code> — วนรอให้โอนครบ</li>
+  </ul>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ตัวอย่างนี้ "รอ" ด้วยการ polling</p>
+  <p>หน้า 30 บอกว่าระหว่าง DMA ทำงาน CPU ว่างไปทำอย่างอื่น และ DMA แจ้งเสร็จด้วย interrupt แต่โค้ดหน้า 38 เรียก <code>HAL_DMA_PollForTransfer</code> ด้วย <code>HAL_MAX_DELAY</code> ซึ่งทำให้ CPU <u>รออยู่ตรงนั้นจนโอนเสร็จ</u> ตัวอย่างจึงเหมาะกับการดูลำดับการตั้งค่า มากกว่าจะเป็นตัวอย่างของการที่ CPU ถูกปลดภาระ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตัวอย่างโปรแกรม DMA",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในโค้ดหน้า 38 บรรทัดใดทำให้ CPU ต้องรอจนการโอนเสร็จ?",
+      "options": [
+        {"t": "HAL_DMA_PollForTransfer(..., HAL_MAX_DELAY) ที่วนรอให้โอนเสร็จ", "why": "ถูกต้อง — วนรอ transfer-complete โดยไม่กำหนดเวลาหมด จึงเป็นการ polling"},
+        {"t": "HAL_DMA_Init(&dmaHandle) ที่ตั้งค่าเริ่มต้นของ DMA", "why": "ผิด — บรรทัดนี้แค่ตั้งค่า DMA ยังไม่ได้เริ่มโอนหรือรอ"},
+        {"t": "HAL_DMA_Start(&dmaHandle, srcArray, dstArray, ARRAY_SIZE) ที่สั่งเริ่มโอน", "why": "ผิด — บรรทัดนี้สั่งเริ่มโอนแล้วคืนการควบคุมทันที"},
+        {"t": "srcArray[i] = i ในลูป for ที่เตรียมข้อมูล", "why": "ผิด — ลูปนี้แค่เตรียมข้อมูลต้นทางก่อนสั่งโอน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "srcArray มี ARRAY_SIZE = 64 ตัว ชนิด uint32_t (4 byte) การโอนในหน้า 38 ย้ายข้อมูลรวมกี่ byte?",
+      "answer": 256,
+      "tol": 0,
+      "unit": "byte",
+      "explain": "64 × 4 = 256 byte",
+      "wrongHint": "64 คือจำนวนตัว ไม่ใช่จำนวน byte"
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 6</p>
+  <ul>
+    <li>F4: DMA1 = mem↔periph เท่านั้น, DMA2 ทำ mem→mem ได้; L432KC: DMA1/DMA2 รองรับทั้งสามทิศทาง, 7 channel ต่อตัว, ไม่มี FIFO</li>
+    <li>แต่ละ stream/channel ตั้ง priority ด้วยซอฟต์แวร์ (เท่ากัน → หมายเลขน้อยก่อน) รองรับ HW/SW trigger, circular/double buffering, flag half/complete/error</li>
+    <li>Request map: F4 ใช้ OR gate, L4 ใช้ DMA_CSELR, ตระกูลใหม่ใช้ DMAMUX; U5/H5 ใช้ GPDMA + linked-list</li>
+    <li>ตัวอย่างหน้า 38: ตั้งค่า → สั่งโอน → poll รอจนเสร็จ</li>
+  </ul>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> ข้อควรระวังของ DMA และบทสรุป</h2>
+
+<h3 id="s7-1">7.1 ปัญหาที่ต้องระวังเมื่อใช้ DMA</h3>
+
+<p>หน้า 37 ชี้ปัญหา 2 กลุ่ม:</p>
+
+<ul>
+  <li><strong>Cache-Coherence Problems</strong>
+    <ul>
+      <li>DMA เข้าถึง data memory และเขียนลงตำแหน่งที่ถูก<u>สะท้อน (mirror) อยู่ใน cache</u> ด้วย</li>
+      <li>ทำให้ข้อมูลใน cache <strong>ไม่ถูกต้อง (invalidate)</strong></li>
+      <li>อาจเกิด<strong>ความไม่สอดคล้องระหว่าง cache กับ main memory</strong></li>
+      <li>เกี่ยวข้องกับชิป <strong>Cortex-M7</strong> (STM32F7/H7); ส่วน <u>L432KC ไม่มี SRAM D-cache</u> วิธีแก้คือ <strong>clean/invalidate D-cache</strong> หรือกำหนดให้ DMA buffer เป็น <strong>non-cacheable ด้วย MPU</strong></li>
+    </ul>
+  </li>
+  <li><strong>Increased System Complexity</strong>
+    <ul>
+      <li>การทำ DMA ทั้งฮาร์ดแวร์และซอฟต์แวร์ <u>เพิ่มความซับซ้อน</u>ของการออกแบบระบบ</li>
+      <li>ต้องใส่ใจการจัดการ DMA controller, การเข้าถึงหน่วยความจำ และ bus arbitration อย่างระมัดระวัง</li>
+      <li>อาจเพิ่ม<strong>เวลาพัฒนา</strong>ระบบ</li>
+    </ul>
+  </li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> cache coherence ในภาพเล็ก ๆ และคำว่า errata (นอกสไลด์)</p>
+  <p>Cache คือที่พักสำเนาข้อมูลที่ CPU ใช้บ่อยเพื่อให้อ่านเร็วขึ้น ถ้า DMA แอบเขียนค่าใหม่ลง RAM แต่ cache ยังถือสำเนาเก่า CPU จะอ่านค่าเก่าโดยไม่รู้ตัว จึงต้อง invalidate สำเนาก่อนอ่าน ส่วน errata คือรายการข้อบกพร่องของชิปที่ผู้ผลิตประกาศ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ปัญหาของ DMA",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "DMA เขียนข้อมูลใหม่ลงตำแหน่งในหน่วยความจำที่ถูกสะท้อนอยู่ใน cache ผลที่ตามมาคืออะไร?",
+      "options": [
+        {"t": "DMA controller ถูกปิดอัตโนมัติจนกว่า CPU จะเคลียร์ cache", "why": "ผิด — สไลด์ไม่ได้ระบุกลไกแบบนั้น"},
+        {"t": "ข้อมูลใน cache ใช้ไม่ได้ และอาจไม่สอดคล้องกับ main memory", "why": "ถูกต้อง — ตรงกับปัญหา cache coherence ในหน้า 37"},
+        {"t": "DMA เปลี่ยนไปใช้ Burst mode เองเพื่อเขียนให้เสร็จเร็วขึ้น", "why": "ผิด — โหมดการโอนไม่เกี่ยวกับปัญหา cache"},
+        {"t": "ความเร็วของ DMA เพิ่มขึ้นเพราะเขียนผ่าน cache ได้", "why": "ผิด — สไลด์ระบุว่าเป็นปัญหา ไม่ใช่ข้อดี"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ปัญหา cache coherence เกี่ยวข้องกับชิป Cortex-M7 (STM32F7/H7) ส่วน STM32L432KC ไม่มี SRAM D-cache",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — หน้า 37 ระบุไว้ตรง ๆ"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุว่า L432KC ไม่มี SRAM D-cache"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-2">7.2 สรุปทั้งบท</h3>
+
+<p>หน้า 39 สรุปบทนี้ไว้ว่า interrupt และ DMA ทั้งคู่<strong>สำคัญต่อการทำงานที่มีประสิทธิภาพของ microcontroller</strong> เพราะทำให้ CPU ไปโฟกัสงานอื่นได้ขณะที่การถ่ายโอนข้อมูลหรือเหตุการณ์เฉพาะกำลังถูกจัดการ</p>
+
+<ul>
+  <li><strong>Interrupts</strong>
+    <ul>
+      <li>คือสัญญาณที่ส่งไปที่ CPU เพื่อบอกว่าเกิดเหตุการณ์ขึ้น</li>
+      <li>ถูกจัดการโดย <strong>Interrupt Service Routines (ISRs)</strong></li>
+    </ul>
+  </li>
+  <li><strong>DMA</strong>
+    <ul>
+      <li>ให้อุปกรณ์ I/O สื่อสารกับหน่วยความจำได้โดยตรง ไม่ต้องผ่าน CPU</li>
+      <li><strong>DMA controller</strong> เป็นผู้เข้าถึงอุปกรณ์ I/O และหน่วยความจำเพื่อถ่ายโอนข้อมูล</li>
+    </ul>
+  </li>
+  <li><strong>Performance Considerations</strong>
+    <ul>
+      <li>DMA ช่วยเพิ่มประสิทธิภาพและความเร็วของระบบโดยรวมได้มาก</li>
+      <li>แต่ DMA ก็สร้างโหลดที่<strong>หนักขึ้นและคาดเดายากขึ้น</strong>ให้ bus matrix ของ microcontroller จึงเป็นแหล่งที่มาที่พบบ่อยของ <strong>errata</strong></li>
+    </ul>
+  </li>
+  <li>การเข้าใจบทบาทและการทำงานของทั้ง interrupt และ DMA จำเป็นต่อการเขียนโปรแกรมและใช้ประโยชน์จาก microcontroller อย่างมีประสิทธิภาพ</li>
+  <li>นักพัฒนาต้องตระหนักถึงแนวคิดเหล่านี้ และออกแบบระบบให้<u>ลดปัญหาที่อาจเกิดและเพิ่มประสิทธิภาพสูงสุด</u></li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: สรุปบท",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ตามบทสรุป DMA ช่วยลดโหลดบน bus matrix ของ microcontroller",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่า DMA สร้างโหลดที่หนักขึ้นและคาดเดายากขึ้นให้ bus matrix"},
+        {"t": "ผิด", "why": "ถูกต้อง — DMA เป็นแหล่งที่พบบ่อยของ errata เพราะโหลดที่ bus matrix"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดจับคู่แนวคิดกับกลไกที่จัดการได้ถูกต้องตามบทสรุป?",
+      "options": [
+        {"t": "Interrupt จัดการโดย DMA controller และ DMA จัดการโดย ISR", "why": "ผิด — สลับกัน interrupt ถูกจัดการโดย ISR ส่วน DMA ถูกจัดการโดย DMA controller"},
+        {"t": "ทั้ง interrupt และ DMA ถูกจัดการโดย ISR", "why": "ผิด — DMA มีตัวควบคุมของตัวเองคือ DMA controller"},
+        {"t": "Interrupt จัดการโดย ISR และ DMA ถูกจัดการโดย DMA controller", "why": "ถูกต้อง — ตรงกับหน้า 39"},
+        {"t": "ทั้งสองอย่างถูกจัดการโดย DMA controller ที่เปลี่ยนโหมดตามงาน", "why": "ผิด — ISR เป็นผู้จัดการ interrupt"}
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 7</p>
+  <ul>
+    <li>ปัญหาของ DMA: cache coherence (เกี่ยวกับ Cortex-M7; L432KC ไม่มี D-cache; แก้ด้วย clean/invalidate หรือ MPU non-cacheable) และความซับซ้อนของระบบ</li>
+    <li>Interrupt = สัญญาณ + ISR; DMA = I/O คุยกับหน่วยความจำโดยตรงผ่าน DMA controller</li>
+    <li>DMA เพิ่มประสิทธิภาพมาก แต่ทำให้ bus matrix รับโหลดหนักและคาดเดายาก จึงเป็นแหล่ง errata บ่อย</li>
+  </ul>
+</div>
+
+<h2 id="s8"><span class="num">8.</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ชุดนี้ผสมเนื้อหาหลายหัวข้อ ลองทำโดยไม่เลื่อนกลับไปดูก่อน แล้วค่อยอ่านเฉลยทีละข้อ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: Interrupt and DMA",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบเก็บข้อมูลเซนเซอร์ต้องย้ายข้อมูลจาก peripheral ลงบัฟเฟอร์ใน RAM ปริมาณมากต่อเนื่อง โดยให้ CPU ว่างไปประมวลผลอย่างอื่น และต้องการรู้เมื่อโอนครบ ควรออกแบบอย่างไร?",
+      "options": [
+        {"t": "ใช้ DMA ย้ายข้อมูล แล้วให้ DMA ส่ง interrupt เมื่อโอนเสร็จ", "why": "ถูกต้อง — เป็นลำดับ 3 ช่วงของ DMA: CPU สั่ง, DMA ถ่ายโอนขณะ CPU ว่าง, ส่ง interrupt เมื่อเสร็จ"},
+        {"t": "ให้ CPU อ่านทีละ word เข้า register แล้วเขียนลง RAM เองในลูป", "why": "ผิด — CPU ต้องทำสองขั้นกับทุกข้อมูล จึงไม่ว่างไปทำงานอื่น"},
+        {"t": "ให้ ISR ของ peripheral คำนวณและคัดลอกทั้งบัฟเฟอร์ในครั้งเดียว", "why": "ผิด — ISR ควรสั้น และงานหนักควรย้ายไปที่ main หรือให้ DMA ทำ"},
+        {"t": "ปิด interrupt ทั้งหมดไว้แล้ววนตรวจ peripheral จนกว่าข้อมูลจะครบ", "why": "ผิด — เสี่ยงพลาด interrupt อื่นและ CPU ไม่ว่างเลย"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นแนวทางเขียน ISR ที่ถูกต้องตามสไลด์ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ให้ ISR สั้นที่สุดเท่าที่ทำได้ เพื่อลดผลกระทบต่อ program flow", "why": "ถูกต้อง — Minimize the time spent in the ISR"},
+        {"t": "ตั้ง flag หรือส่ง message ให้โปรแกรมหลักประมวลผลข้อมูลแทน", "why": "ถูกต้อง — แนวทาง Avoid complex computations within the ISR"},
+        {"t": "ประกาศตัวแปรที่ใช้ร่วมกับฟังก์ชันปกติเป็น volatile", "why": "ถูกต้อง — compiler จะได้ไม่ optimize ตัวแปรที่เปลี่ยนค่าเองได้"},
+        {"t": "คำนวณ floating-point หนัก ๆ ใน ISR เพื่อให้ได้ผลทันที", "why": "ผิด — สไลด์ให้เลี่ยง floating-point arithmetic ใน ISR"},
+        {"t": "ทดสอบ ISR ในสถานการณ์ interrupt ที่เป็นไปได้ให้ครบ", "why": "ถูกต้อง — Test Your ISR"}
+      ],
+      "correct": [0, 1, 2, 4]
+    },
+    {
+      "type": "tf",
+      "q": "ในกรณี tail-chaining เมื่อ ISR1 จบ CPU ต้อง Pop คืน context กลับ Foreground ก่อน แล้ว Push ใหม่ เพื่อรัน ISR2 ที่รออยู่",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — tail-chaining ให้ข้ามการคืนแล้วเก็บ context เต็มรอบ ไปรัน ISR2 ต่อทันที"},
+        {"t": "ผิด", "why": "ถูกต้อง — ภาพหน้า 11 มีช่อง TC คั่นระหว่าง ISR1 กับ ISR2 และมี Pop แค่ตอนท้ายสุด"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "STM32F4 มี DMA controller 2 ตัว แต่ละตัวมี 8 streams รวมทั้งหมดกี่ stream?",
+      "answer": 16,
+      "tol": 0,
+      "unit": "stream",
+      "explain": "2 controller × 8 stream = 16 stream (ส่วน STM32L4 มี 7 channel ต่อตัว รวม 14)",
+      "wrongHint": "ที่มักพลาดคือตอบ 8 (จำนวนต่อ controller) หรือใช้ 7 ของ L4 ผิดชิป"
+    },
+    {
+      "type": "mc",
+      "q": "กำลังรัน ISR_A (preemption priority 2) อยู่ แล้วมี interrupt B (preemption 1) และ C (preemption 3) เกิดขึ้นตามลำดับ ผลที่ถูกต้องคือข้อใด?",
+      "options": [
+        {"t": "C แทรกก่อนเพราะเลขมากกว่า แล้ว B จึงมารอ", "why": "ผิด — ค่าน้อยสำคัญกว่า และ C ที่ค่ามากกว่าจะไม่ preempt A"},
+        {"t": "ทั้ง B และ C รอจน A จบ แล้วจึงเลือกตามหมายเลข IRQ", "why": "ผิด — B มี preemption level สูงกว่า A จึงแทรกได้ทันที"},
+        {"t": "B แทรก A ได้ทันที ส่วน C เป็น pending จนกว่า handler ที่สูงกว่าจะจบ", "why": "ถูกต้อง — B ค่า 1 สูงกว่า A ค่า 2 จึง preempt ส่วน C ค่า 3 ต่ำกว่าจึงรอ"},
+        {"t": "A ถูกยกเลิก เพราะเมื่อมี interrupt ใหม่ ISR เดิมไม่ถูกทำต่อ", "why": "ผิด — ISR ที่ถูกแทรกจะกลับมาทำต่อจากจุดเดิมหลัง handler ที่สูงกว่าจบ"}
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
