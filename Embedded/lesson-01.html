@@ -1,0 +1,3012 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 1: Introduction to Embedded Systems — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ 01 - Introduction to Embedded Systems.pdf (40 หน้า)<br>
+    วิชา Embedded Systems<br>
+    โดย Akrapong Patchararungruang — Revision 1.3<br>
+    (สไลด์ระบุว่า created with helps from AI)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 1: รู้จักระบบฝังตัว<br>(Introduction to Embedded Systems)</h1>
+<p class="subtitle">ระบบฝังตัวคืออะไร มีหน้าตาแบบไหน ข้างในมีอะไร และทำไมการออกแบบมันถึงยากกว่าที่คิด</p>
+<p class="srcline">สร้างจากสไลด์ 01 - Introduction to Embedded Systems.pdf (40 หน้า) • โดย Akrapong Patchararungruang • Revision 1.3</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ" ด้านบน) — ลำดับหัวข้อตามสไลด์: <strong>นิยามและตัวอย่าง → คุณลักษณะ → องค์ประกอบ → ความท้าทาย → บทสรุป</strong></li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> — กดตอบแล้วเฉลยทันที พร้อมบอกว่าตัวเลือกที่เลือกผิดเพราะอะไร</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = ตัวอย่าง/การเปรียบเทียบที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+    <li>ย่อหน้าที่ขึ้นต้นด้วย <em>เปรียบเทียบ (นอกสไลด์)</em> เป็นการเปรียบเทียบที่ผมเติมเองเพื่อให้เห็นภาพก่อนเข้าเนื้อหาจริง</li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์คลุมเครือหรือไม่ได้บอกที่มาของตัวเลข ต้องอ่านอย่างระวัง</li>
+    <li>ศัพท์เทคนิคคงเป็นภาษาอังกฤษตามสไลด์ เพราะข้อสอบและ datasheet ใช้คำเหล่านี้</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่า <strong>embedded system</strong> คืออะไร และต่างจากคอมพิวเตอร์ทั่วไปตรงไหน</li>
+    <li>บอกคุณลักษณะ 8 ข้อของระบบฝังตัว และยกตัวอย่างจากรถยนต์/Raspberry Pi ได้</li>
+    <li>แยกองค์ประกอบ 4 ส่วน: <strong>processor, memory, I/O, software</strong> และรู้จักชนิดของ ROM/RAM</li>
+    <li>เปรียบเทียบสถาปัตยกรรมซอฟต์แวร์แบบ super loop, event-driven และ RTOS</li>
+    <li>อธิบายความท้าทาย 5 ด้าน (real-time, resource, power, debugging, security) พร้อมแนวทางแก้</li>
+    <li>คำนวณ energy budget ของเซนเซอร์ที่ใช้ถ่านกระดุมได้</li>
+  </ul>
+</div>
+
+<h2 id="s1"><span class="num">1.</span> ระบบฝังตัวคืออะไร — นิยามและตัวอย่าง</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>รู้นิยามและจุดประสงค์ของ embedded system ตามสไลด์</li>
+    <li>แยกได้ว่าอะไรทำให้มันต่างจากคอมพิวเตอร์ทั่วไป (general-purpose computer)</li>
+    <li>เห็นตัวอย่างจริงสองแบบ: ระบบในรถยนต์ และ Raspberry Pi</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 นิยามและจุดประสงค์</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึงไมโครเวฟที่บ้าน ข้างในมี "คอมพิวเตอร์ตัวเล็ก ๆ" คอยนับเวลาและคุมแมกนีตรอน แต่คุณไม่เคยเปิดเว็บด้วยไมโครเวฟ เพราะมันถูกสร้างมาให้ทำงานเดียว นี่แหละคือแก่นของระบบฝังตัว</p>
+
+<p>สไลด์ให้นิยามไว้สองฝั่ง:</p>
+
+<ul>
+  <li><strong>Definition (นิยาม)</strong>
+    <ul>
+      <li>Embedded system คือ <strong>ระบบคอมพิวเตอร์ (computer system)</strong> ที่มี <u>หน้าที่เฉพาะ (dedicated function)</u></li>
+      <li>อยู่<u>ภายในระบบที่ใหญ่กว่า</u> ซึ่งอาจเป็นระบบกลไก (mechanical) หรือระบบอิเล็กทรอนิกส์ (electronic)</li>
+      <li>เป็นชิ้นส่วนหนึ่งของอุปกรณ์ที่สมบูรณ์ ซึ่งมักประกอบด้วย<strong>ฮาร์ดแวร์ไฟฟ้า/อิเล็กทรอนิกส์</strong> และ<strong>ชิ้นส่วนกลไก</strong></li>
+    </ul>
+  </li>
+  <li><strong>Purpose (จุดประสงค์)</strong>
+    <ul>
+      <li>ถูกออกแบบมาเพื่อ<u>ทำหน้าที่เฉพาะอย่างเดียว</u></li>
+      <li>ทำงานได้<strong>โดยไม่ต้องมีคนคอยสั่ง</strong> (without human intervention) หรือให้คนเข้ามายุ่งน้อยที่สุด (minimal human intervention)</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-labelledby="fig11t">
+  <title id="fig11t">ระบบฝังตัวซ้อนอยู่ในระบบที่ใหญ่กว่า</title>
+  <g font-family="inherit" font-size="14" fill="currentColor">
+    <rect x="20" y="20" width="600" height="190" rx="14" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".4"/>
+    <text x="40" y="48" font-weight="700">ระบบใหญ่ (larger system) เช่น เครื่องซักผ้า</text>
+    <rect x="40" y="70" width="170" height="110" rx="10" fill="none" stroke="var(--pC)" stroke-width="2"/>
+    <text x="125" y="115" text-anchor="middle">ชิ้นส่วนกลไก</text>
+    <text x="125" y="137" text-anchor="middle" font-size="12" fill="var(--fg-soft)">ถัง มอเตอร์ วาล์ว</text>
+    <rect x="235" y="70" width="170" height="110" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+    <text x="320" y="112" text-anchor="middle" font-weight="700" fill="var(--accent)">Embedded system</text>
+    <text x="320" y="134" text-anchor="middle" font-size="12">หน้าที่เฉพาะ: คุมรอบซัก</text>
+    <text x="320" y="152" text-anchor="middle" font-size="12">ไม่ต้องมีคนคุมตลอด</text>
+    <rect x="430" y="70" width="170" height="110" rx="10" fill="none" stroke="var(--pB)" stroke-width="2"/>
+    <text x="515" y="115" text-anchor="middle">ฮาร์ดแวร์ไฟฟ้า</text>
+    <text x="515" y="137" text-anchor="middle" font-size="12" fill="var(--fg-soft)">เซนเซอร์ระดับน้ำ ฮีตเตอร์</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม (นอกสไลด์): ระบบฝังตัว (กล่องกลาง) เป็นแค่ "ส่วนหนึ่ง" ของอุปกรณ์ที่ใหญ่กว่า ทำงานร่วมกับชิ้นส่วนกลไกและฮาร์ดแวร์ไฟฟ้ารอบตัว</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างรอบตัว (นอกสไลด์)</p>
+  <ul>
+    <li>รีโมตแอร์, เครื่องซักผ้า, หม้อหุงข้าวดิจิทัล, นาฬิกาอัจฉริยะ, เครื่องวัดความดัน — ทุกตัวมีระบบฝังตัวอยู่ข้างใน</li>
+    <li>ลองถามตัวเองว่า "อุปกรณ์นี้ทำงานเดียวซ้ำ ๆ และอยู่ในเครื่องที่ใหญ่กว่าไหม?" ถ้าใช่ทั้งสองข้อ มักเป็นระบบฝังตัว</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: นิยามของ Embedded System",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดตรงกับนิยามของ embedded system ตามสไลด์มากที่สุด?",
+      "options": [
+        {"t": "คอมพิวเตอร์ที่ผู้ใช้ติดตั้งโปรแกรมอะไรก็ได้ตามต้องการ", "why": "ผิด — นั่นคือ general-purpose computer ส่วน embedded system มีหน้าที่เฉพาะ"},
+        {"t": "ระบบคอมพิวเตอร์หน้าที่เฉพาะ ที่อยู่ภายในระบบที่ใหญ่กว่า", "why": "ถูกต้อง — ตรงกับนิยามบนสไลด์: computer system with a dedicated function within a larger mechanical or electronic system"},
+        {"t": "วงจรอิเล็กทรอนิกส์ที่ไม่มีหน่วยประมวลผล ทำงานด้วยสวิตช์ล้วน ๆ", "why": "ผิด — สไลด์ย้ำว่า embedded system เป็น computer system จึงต้องมีหน่วยประมวลผล"},
+        {"t": "เซิร์ฟเวอร์ในศูนย์ข้อมูลที่ทำงานตลอด 24 ชั่วโมง", "why": "ผิด — การทำงานตลอดเวลาไม่ได้ทำให้เป็น embedded system เซิร์ฟเวอร์เป็นคอมพิวเตอร์อเนกประสงค์ ไม่ได้ฝังอยู่ในระบบอื่น"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ embedded system ต้องมีผู้ใช้คอยป้อนคำสั่งจึงจะทำงานได้",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์บอกว่ามันทำงานได้โดยไม่ต้องมีคน หรือมีคนเกี่ยวข้องน้อยที่สุด"},
+        {"t": "ผิด", "why": "ถูกต้อง — จุดประสงค์ข้อหนึ่งคือ work without human intervention or with minimal human intervention"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 ต่างจากคอมพิวเตอร์ทั่วไปอย่างไร</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> โน้ตบุ๊กของคุณเป็น <strong>general-purpose computer (คอมพิวเตอร์อเนกประสงค์)</strong> วันนี้ใช้พิมพ์รายงาน พรุ่งนี้ใช้เล่นเกม ส่วนระบบฝังตัวเหมือน<u>ช่างเฉพาะทาง</u>ที่ถูกจ้างมาทำงานเดียวและทำมันให้ดีที่สุด</p>
+
+<p>สไลด์สรุปความต่างไว้ 4 ข้อ:</p>
+
+<ul>
+  <li>เป็นระบบคอมพิวเตอร์<strong>เฉพาะทาง (specialized)</strong> ที่ตั้งใจให้ทำ<u>หน้าที่เจาะจง</u></li>
+  <li>ถูกใช้<u>ภายในระบบที่ใหญ่กว่า</u> และมัก<strong>มีทรัพยากรจำกัด (limited on resources)</strong></li>
+  <li>ตอนออกแบบ ผู้ผลิต<strong>โฟกัสที่หน้าที่เฉพาะ</strong>ที่ระบบต้องทำ</li>
+  <li>มี<strong>การควบคุมฮาร์ดแวร์อย่างใกล้ชิดมาก (very tight control over the hardware)</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตารางเทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <table>
+    <caption>General-purpose computer เทียบกับ embedded system</caption>
+    <thead><tr><th>ประเด็น</th><th>General-purpose computer</th><th>Embedded system</th></tr></thead>
+    <tbody>
+      <tr><td>งานที่ทำ</td><td>หลากหลาย ติดตั้งโปรแกรมเพิ่มได้</td><td>งานเดียวที่กำหนดไว้ตั้งแต่ออกแบบ</td></tr>
+      <tr><td>ทรัพยากร</td><td>RAM เป็น GB, CPU หลาย GHz</td><td>RAM อาจแค่หลักสิบ KB</td></tr>
+      <tr><td>การเข้าถึงฮาร์ดแวร์</td><td>ผ่าน OS เป็นหลัก</td><td>เขียนสั่งรีจิสเตอร์ของฮาร์ดแวร์ได้ตรง ๆ</td></tr>
+      <tr><td>ผู้ใช้</td><td>นั่งใช้งานตลอด</td><td>แทบไม่ต้องยุ่ง</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Embedded vs General-Purpose",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นลักษณะที่สไลด์ใช้แยก embedded system ออกจาก general-purpose computer? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ใช้อยู่ในระบบที่ใหญ่กว่า และมักมีทรัพยากรจำกัด", "why": "ถูก — ตรงกับข้อ 2 บนสไลด์"},
+        {"t": "ควบคุมฮาร์ดแวร์ได้อย่างใกล้ชิดมาก", "why": "ถูก — สไลด์เขียนว่า have very tight control over the hardware"},
+        {"t": "ออกแบบมาให้ผู้ใช้ติดตั้งแอปเพิ่มได้หลากหลาย", "why": "ผิด — ตรงข้ามเลย ผู้ผลิตโฟกัสเฉพาะหน้าที่ที่ระบบต้องทำ"},
+        {"t": "ผู้ผลิตออกแบบโดยโฟกัสที่หน้าที่เฉพาะของระบบ", "why": "ถูก — ตรงกับข้อ 3 บนสไลด์"}
+      ],
+      "correct": [0, 1, 3]
+    },
+    {
+      "type": "mc",
+      "q": "บริษัทออกแบบเครื่องวัดอุณหภูมิตู้เย็น แล้วเลือกชิปที่มี RAM แค่ 16 KB แทนที่จะใช้ชิปที่มี RAM 4 GB การตัดสินใจนี้สะท้อนลักษณะใดของระบบฝังตัวชัดที่สุด?",
+      "options": [
+        {"t": "ระบบต้องมีหน้าจอสัมผัสสวยงามเพื่อดึงดูดผู้ใช้", "why": "ผิด — สไลด์ระบุว่า embedded system มี minimal user interface ไม่ได้เน้นหน้าจอ"},
+        {"t": "ระบบต้องเผื่อหน่วยความจำไว้ติดตั้งโปรแกรมเพิ่มในอนาคต", "why": "ผิด — การเผื่อทรัพยากรไว้รันโปรแกรมอื่นเป็นแนวคิดของคอมพิวเตอร์อเนกประสงค์"},
+        {"t": "ระบบมีหน้าที่เฉพาะ จึงใช้ทรัพยากรเท่าที่หน้าที่นั้นต้องการ", "why": "ถูกต้อง — งานวัดอุณหภูมิไม่ต้องใช้ RAM มาก การใช้ทรัพยากรจำกัดช่วยลดต้นทุนและพลังงาน"},
+        {"t": "ชิป RAM น้อยทำงานเร็วกว่า จึงตอบสนองทันเวลากว่า", "why": "ผิด — ขนาด RAM ไม่ได้กำหนดความเร็วโดยตรง เหตุผลหลักคือหน้าที่เฉพาะและต้นทุน"}
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 ตัวอย่าง: ระบบฝังตัวในรถยนต์</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> รถยนต์สมัยใหม่เป็นตัวอย่างที่ดีมาก เพราะ<u>รถหนึ่งคันมีระบบฝังตัวหลายระบบ</u>ทำงานพร้อมกัน แต่ละระบบดูแลงานของตัวเอง เหมือนทีมงานที่แบ่งหน้าที่กันชัดเจน</p>
+
+<ul>
+  <li>รถหนึ่งคัน<strong>มีระบบฝังตัวได้หลายระบบ</strong> และถูกใช้กับอุปกรณ์ไฟฟ้า/อิเล็กทรอนิกส์เกือบทุกชิ้นในรถ
+    <ul>
+      <li><strong>Electronic Control Unit (ECU)</strong> — ควบคุมเครื่องยนต์ (engine control)</li>
+      <li><strong>Anti-lock Braking System (ABS)</strong> — ระบบเบรกป้องกันล้อล็อก</li>
+      <li><strong>Climate Control System</strong> — ระบบปรับอากาศ</li>
+      <li><strong>Entertainment System</strong> — ระบบความบันเทิง</li>
+    </ul>
+  </li>
+  <li>ในอนาคต<strong>คาดว่าจะมีระบบเพิ่มขึ้นอีก</strong>
+    <ul>
+      <li><strong>AI assisted driving</strong> — ระบบช่วยขับขี่ด้วย AI</li>
+      <li><strong>Fleet management</strong> — ระบบบริหารจัดการกองรถ</li>
+    </ul>
+  </li>
+</ul>
+
+<p>สไลด์มีรูปโครงสร้างระบบ ABS ประกอบ ผมวาดใหม่ด้านล่าง:</p>
+
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-labelledby="fig13t">
+  <title id="fig13t">โครงสร้างระบบ ABS: เซนเซอร์และเบรกที่ล้อทั้งสี่ ต่อเข้ากับกล่อง ABS และปั๊มไฮดรอลิก</title>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <rect x="60" y="40" width="90" height="34" rx="16" fill="var(--idle)" stroke="currentColor"/>
+    <rect x="490" y="40" width="90" height="34" rx="16" fill="var(--idle)" stroke="currentColor"/>
+    <rect x="60" y="226" width="90" height="34" rx="16" fill="var(--idle)" stroke="currentColor"/>
+    <rect x="490" y="226" width="90" height="34" rx="16" fill="var(--idle)" stroke="currentColor"/>
+    <text x="105" y="30" text-anchor="middle" fill="var(--pB)">Sensor</text>
+    <text x="535" y="30" text-anchor="middle" fill="var(--pB)">Sensor</text>
+    <text x="105" y="285" text-anchor="middle" fill="var(--pB)">Sensor</text>
+    <text x="535" y="285" text-anchor="middle" fill="var(--pB)">Sensor</text>
+    <text x="105" y="96" text-anchor="middle" fill="var(--pA)">Brake</text>
+    <text x="535" y="96" text-anchor="middle" fill="var(--pA)">Brake</text>
+    <text x="105" y="216" text-anchor="middle" fill="var(--pA)">Brake</text>
+    <text x="535" y="216" text-anchor="middle" fill="var(--pA)">Brake</text>
+    <rect x="230" y="135" width="90" height="44" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="275" y="162" text-anchor="middle" font-weight="700" fill="var(--accent)">ABS</text>
+    <rect x="345" y="85" width="110" height="44" rx="6" fill="var(--card)" stroke="currentColor"/>
+    <text x="400" y="104" text-anchor="middle">Hydraulic</text>
+    <text x="400" y="121" text-anchor="middle">pump</text>
+    <g fill="none" stroke="currentColor" stroke-opacity=".7" stroke-width="1.5">
+      <path d="M150 57 H200 V145 H230"/>
+      <path d="M490 57 H440 V85"/>
+      <path d="M150 243 H200 V170 H230"/>
+      <path d="M490 243 H440 V129"/>
+      <path d="M320 157 H345 V129"/>
+    </g>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากรูปในสไลด์หน้า 5: ล้อทั้งสี่มีกล่อง <strong>Sensor</strong> และ <strong>Brake</strong> ล้อฝั่งซ้ายต่อสายเข้ากล่อง <strong>ABS</strong> ล้อฝั่งขวาต่อเข้า <strong>Hydraulic pump</strong> และ ABS ต่อกับ Hydraulic pump (เส้นเป็นภาพอย่างง่าย ไม่ได้ตามแบบวิศวกรรมจริง วิธีการทำงานอยู่ในกล่องเสริมด้านล่าง)</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ABS ทำงานยังไง (นอกสไลด์)</p>
+  <ul>
+    <li>ตอนเบรกกะทันหัน ถ้าล้อหยุดหมุน (ล็อก) ขณะที่รถยังไถลไปข้างหน้า คนขับจะบังคับพวงมาลัยไม่ได้</li>
+    <li>กล่อง ABS อ่านความเร็วล้อจากเซนเซอร์ตลอดเวลา ถ้าล้อไหนจะล็อก ก็สั่งปั๊มให้<u>ลดแรงเบรกลงแวบหนึ่งแล้วกดใหม่</u> ทำซ้ำหลายครั้งต่อวินาที</li>
+    <li>งานนี้<strong>ต้องตอบสนองทันเวลา</strong>และ<strong>คนขับไม่ต้องสั่ง</strong> ตรงกับนิยามของ embedded system เป๊ะ</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ระบบฝังตัวในรถยนต์",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ AI assisted driving จัดอยู่ในกลุ่มระบบฝังตัวที่รถยนต์ใช้กันอยู่แล้วในปัจจุบัน เช่นเดียวกับ ABS",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์จัด AI assisted driving ไว้ในกลุ่ม more systems are expected in the futures ส่วนระบบปัจจุบันคือ ECU, ABS, climate control, entertainment"},
+        {"t": "ผิด", "why": "ถูกต้อง — AI assisted driving (และ fleet management) เป็นระบบที่สไลด์คาดว่าจะมีเพิ่มในอนาคต"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นระบบที่สไลด์ระบุว่า 'คาดว่าจะมีเพิ่มในอนาคต' ของรถยนต์?",
+      "options": [
+        {"t": "Climate Control System", "why": "ผิด — สไลด์จัดระบบนี้เป็นระบบที่มีใช้อยู่แล้ว"},
+        {"t": "Anti-lock Braking System (ABS)", "why": "ผิด — ABS อยู่ในรายการระบบที่ใช้อยู่ในปัจจุบัน"},
+        {"t": "Entertainment System", "why": "ผิด — ระบบความบันเทิงก็เป็นระบบปัจจุบันตามสไลด์"},
+        {"t": "Fleet management", "why": "ถูกต้อง — สไลด์จัด AI assisted driving และ fleet management อยู่ในกลุ่ม more systems are expected in the futures"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-4">1.4 ตัวอย่าง: Raspberry Pi</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> Raspberry Pi น่าสนใจเพราะมัน "ครึ่งทาง" ระหว่างคอมพิวเตอร์กับระบบฝังตัว จะเสียบจอ-คีย์บอร์ดใช้เป็นพีซีเล็ก ๆ ก็ได้ หรือจะฝังไว้ในกล่องให้ทำงานเดียวก็ได้</p>
+
+<ul>
+  <li>Raspberry Pi คือคอมพิวเตอร์บอร์ดเดียวขนาดเล็ก หรือ <strong>single-board computer (SBC)</strong> หลายรุ่น ที่ใช้<strong>โปรเซสเซอร์ ARM</strong></li>
+  <li>มีขา <strong>GPIO</strong> ไว้ต่ออุปกรณ์ภายนอก (peripherals) หรือเซนเซอร์</li>
+  <li>Raspberry Pi <u>ทำตัวเหมือน embedded microcontroller ได้มากกว่าเป็น mini-PC</u></li>
+  <li>ตัวอย่างงานฝังตัวที่ใช้ Raspberry Pi
+    <ul>
+      <li>ระบบจดจำใบหน้า (face recognition system)</li>
+      <li>ระบบบ้านอัจฉริยะ (smart-home system)</li>
+      <li>อุปกรณ์ IoT (Internet of Things)</li>
+    </ul>
+  </li>
+</ul>
+
+<p>รูปในสไลด์เป็นภาพถ่าย Raspberry Pi หลายรุ่นวางคู่กัน: แบบที่อยู่ในคีย์บอร์ด, บอร์ดขนาดมาตรฐาน และบอร์ดเล็กแบบ Zero/Pico ให้เห็นว่ามีหลายขนาดตามงาน</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบให้เห็นภาพ (นอกสไลด์)</p>
+  <ul>
+    <li>Raspberry Pi เหมือน<u>รถกระบะ</u> ใช้ขับไปทำงานทั่วไปก็ได้ หรือดัดแปลงเป็นรถขายของประจำจุดก็ได้</li>
+    <li>เมื่อเราเอามันไปติดหน้าประตูเพื่อสแกนใบหน้าอย่างเดียว มันก็เปลี่ยนบทบาทเป็นระบบฝังตัวทันที เพราะหน้าที่เฉพาะและอยู่ในระบบที่ใหญ่กว่า (ระบบประตู)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Raspberry Pi",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "อะไรทำให้ Raspberry Pi เหมาะใช้เป็นแกนของระบบฝังตัว เช่น ระบบสแกนใบหน้าหน้าประตู?",
+      "options": [
+        {"t": "มีขา GPIO ไว้ต่อเซนเซอร์และอุปกรณ์ภายนอก", "why": "ถูกต้อง — สไลด์ระบุว่ามี GPIO pins to connect external peripherals or sensors และทำตัวเหมือน embedded microcontroller ได้"},
+        {"t": "มีหน่วยความจำมากกว่าคอมพิวเตอร์ตั้งโต๊ะทั่วไป", "why": "ผิด — Raspberry Pi เป็นบอร์ดขนาดเล็ก ทรัพยากรน้อยกว่าพีซีทั่วไป"},
+        {"t": "ใช้โปรเซสเซอร์ x86 แบบเดียวกับโน้ตบุ๊ก", "why": "ผิด — สไลด์บอกว่า Raspberry Pi ใช้ ARM processor"},
+        {"t": "ต้องต่อจอและคีย์บอร์ดไว้จึงจะทำงานได้", "why": "ผิด — งานฝังตัวทำงานได้โดยไม่มีคนคุม ไม่จำเป็นต้องต่อจอ"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์จัด Raspberry Pi เป็น single-board computer (SBC) ที่ใช้โปรเซสเซอร์ ARM",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — a series of small single-board computers (SBCs) equipped with ARM processor"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์ทุกประการ"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 1</p>
+  <ul>
+    <li>Embedded system = ระบบคอมพิวเตอร์<strong>หน้าที่เฉพาะ</strong> ที่อยู่<strong>ในระบบที่ใหญ่กว่า</strong> และทำงานโดยมีคนเกี่ยวข้องน้อยที่สุด</li>
+    <li>ต่างจากคอมพิวเตอร์ทั่วไป: เฉพาะทาง, ทรัพยากรจำกัด, ออกแบบเพื่อหน้าที่เดียว, คุมฮาร์ดแวร์ใกล้ชิด</li>
+    <li>รถยนต์มีหลายระบบ (ECU, ABS, climate, entertainment) และจะมี AI assisted driving, fleet management เพิ่ม</li>
+    <li>Raspberry Pi = SBC ใช้ ARM มี GPIO ใช้เป็นระบบฝังตัวได้ (face recognition, smart home, IoT)</li>
+  </ul>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> คุณลักษณะของระบบฝังตัว</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>จำและอธิบายคุณลักษณะ 8 ข้อของระบบฝังตัวได้</li>
+    <li>เชื่อมแต่ละข้อกับตัวอย่างอุปกรณ์จริง</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 คุณลักษณะ 8 ข้อ</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ถ้าระบบฝังตัวเป็นคน ก็คือคน<u>ประหยัด ตรงเวลา ทำงานเดียวแต่ไม่เคยพลาด</u> สไลด์หน้า 7 แสดงคุณลักษณะเป็น 8 ช่อง ผมวาดใหม่ด้านล่าง</p>
+
+<figure>
+<svg viewBox="0 0 640 200" role="img" aria-labelledby="fig21t">
+  <title id="fig21t">คุณลักษณะ 8 ข้อของระบบฝังตัว จัดเป็นตาราง 2 แถว 4 คอลัมน์</title>
+  <g font-family="inherit" font-size="14" fill="currentColor" text-anchor="middle">
+    <g fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.5">
+      <rect x="10" y="10" width="145" height="80" rx="8"/>
+      <rect x="167" y="10" width="145" height="80" rx="8"/>
+      <rect x="324" y="10" width="145" height="80" rx="8"/>
+      <rect x="481" y="10" width="145" height="80" rx="8"/>
+      <rect x="10" y="105" width="145" height="80" rx="8"/>
+      <rect x="167" y="105" width="145" height="80" rx="8"/>
+      <rect x="324" y="105" width="145" height="80" rx="8"/>
+      <rect x="481" y="105" width="145" height="80" rx="8"/>
+    </g>
+    <text x="82" y="55">Task-Specific</text>
+    <text x="239" y="44">Time-sensitive</text>
+    <text x="239" y="62">Function</text>
+    <text x="239" y="80">Execution</text>
+    <text x="396" y="46">Minimal</text>
+    <text x="396" y="66">User-Interface</text>
+    <text x="553" y="55">Low Cost</text>
+    <text x="82" y="150">Low Power</text>
+    <text x="239" y="150">High Efficiency</text>
+    <text x="396" y="150">Highly Stable</text>
+    <text x="553" y="150">High Reliability</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 7: คุณลักษณะ 8 ข้อ แถวบน Task-Specific, Time-sensitive Function Execution, Minimal User-Interface, Low Cost แถวล่าง Low Power, High Efficiency, Highly Stable, High Reliability</figcaption>
+</figure>
+
+<p>สไลด์มีแค่ชื่อ 8 ข้อ คำอธิบายรายข้อด้านล่างผมขยายเองให้เห็นความหมาย:</p>
+
+<ul>
+  <li><strong>Task-Specific (ทำงานเฉพาะ)</strong> — ทำงานเดียวที่ถูกออกแบบมา เช่น เครื่องคิดเงินก็คิดเงินอย่างเดียว</li>
+  <li><strong>Time-sensitive Function Execution (ทำงานโดยคำนึงถึงเวลา)</strong> — ต้องตอบสนองทันเวลา เช่น ถุงลมนิรภัยต้องพองภายในเสี้ยววินาที</li>
+  <li><strong>Minimal User-Interface (ส่วนติดต่อผู้ใช้น้อยที่สุด)</strong> — อาจมีแค่ปุ่มไม่กี่ปุ่มกับไฟ LED หรือไม่มีเลย</li>
+  <li><strong>Low Cost (ต้นทุนต่ำ)</strong> — ผลิตเป็นล้านชิ้น ประหยัดชิ้นละไม่กี่บาทก็เป็นเงินมหาศาล</li>
+  <li><strong>Low Power (ใช้พลังงานต่ำ)</strong> — หลายตัวใช้ถ่าน ต้องอยู่ได้เป็นปี</li>
+  <li><strong>High Efficiency (ประสิทธิภาพสูง)</strong> — ใช้ทรัพยากรที่มีจำกัดให้คุ้มที่สุด</li>
+  <li><strong>Highly Stable (เสถียรสูง)</strong> — ทำงานต่อเนื่องได้นาน ไม่ค้าง ไม่ต้องรีสตาร์ต</li>
+  <li><strong>High Reliability (เชื่อถือได้สูง)</strong> — ทำงานถูกต้องตามที่ออกแบบ แม้ในสภาพแวดล้อมที่ไม่เป็นใจ</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ลองจับคู่กับอุปกรณ์จริง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>เครื่องกระตุกหัวใจแบบฝัง (pacemaker)</strong>: time-sensitive + low power + high reliability ครบทุกข้อ</li>
+    <li><strong>รีโมตทีวี</strong>: task-specific + minimal UI + low cost + low power</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: คุณลักษณะของระบบฝังตัว",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดอยู่ในรายการคุณลักษณะ 8 ข้อของระบบฝังตัวบนสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Low Power", "why": "ถูก — อยู่ในแถวล่างของสไลด์"},
+        {"t": "Rich Graphical User Interface", "why": "ผิด — สไลด์ระบุตรงข้าม คือ Minimal User-Interface"},
+        {"t": "Time-sensitive Function Execution", "why": "ถูก — อยู่ในแถวบนของสไลด์"},
+        {"t": "Highly Stable", "why": "ถูก — อยู่ในแถวล่างของสไลด์"},
+        {"t": "Unlimited Expandability", "why": "ผิด — ระบบฝังตัวมีทรัพยากรจำกัดและทำงานเฉพาะ ไม่ได้เน้นการขยายได้ไม่จำกัด"}
+      ],
+      "correct": [0, 2, 3]
+    },
+    {
+      "type": "mc",
+      "q": "เซนเซอร์วัดความชื้นดินในไร่ ใช้ถ่าน 2 ก้อน วางทิ้งไว้กลางแจ้งทั้งปีโดยไม่มีคนดูแล คุณลักษณะคู่ใดสำคัญที่สุดกับงานนี้?",
+      "options": [
+        {"t": "Minimal User-Interface และ Task-Specific", "why": "ผิด — ทั้งสองข้อเป็นจริง แต่ไม่ใช่โจทย์หลักของงานที่ต้องอยู่ด้วยถ่านทั้งปีกลางแจ้ง"},
+        {"t": "Low Power และ High Reliability", "why": "ถูกต้อง — ต้องประหยัดไฟให้ถ่านอยู่ได้ทั้งปี และต้องทำงานถูกต้องแม้อยู่กลางแจ้งไม่มีคนดูแล"},
+        {"t": "Low Cost และ Time-sensitive Function Execution", "why": "ผิด — ความชื้นดินเปลี่ยนช้ามาก เวลาตอบสนองไม่ใช่ประเด็นหลัก"},
+        {"t": "High Efficiency และ Minimal User-Interface", "why": "ผิด — ประสิทธิภาพช่วยได้ แต่ประเด็นหลักคืออายุถ่านและความทนทาน"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 2</p>
+  <ul>
+    <li>8 คุณลักษณะ: <strong>Task-Specific, Time-sensitive Function Execution, Minimal User-Interface, Low Cost, Low Power, High Efficiency, Highly Stable, High Reliability</strong></li>
+    <li>ตัวช่วยจำ: ทำงานเดียว ตรงเวลา หน้าจอน้อย ราคาถูก กินไฟน้อย คุ้มทรัพยากร ไม่ค้าง ไม่พลาด</li>
+  </ul>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> องค์ประกอบของระบบฝังตัว (1): ภาพรวมและ Processor</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>รู้จักองค์ประกอบ 4 ส่วนของระบบฝังตัว</li>
+    <li>เข้าใจว่าทำไม processor ของระบบฝังตัวมักเป็น microcontroller (SoC)</li>
+    <li>เทียบสเปกไมโครคอนโทรลเลอร์จริงและรุ่นใหม่ ๆ ได้</li>
+    <li>รู้ว่า System-on-Module (SoM) คืออะไรและใช้ร่วมกับ carrier board อย่างไร</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 ภาพรวม 4 องค์ประกอบ</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองเทียบระบบฝังตัวกับร่างกายคน: มีสมองคิด มีความจำ มีประสาทสัมผัสกับกล้ามเนื้อไว้รับรู้และขยับ และมี "ความรู้" ที่บอกว่าต้องทำอะไร สไลด์แบ่งองค์ประกอบไว้ 4 ส่วนตรงกับภาพนี้พอดี</p>
+
+<ul>
+  <li><strong>Processor</strong> — <u>สมองของระบบ (the brain of the system)</u></li>
+  <li><strong>Memory</strong> — เก็บโปรแกรมและข้อมูลให้ไมโครคอนโทรลเลอร์</li>
+  <li><strong>Input and Output Devices</strong> — ทำให้ระบบฝังตัว<u>สื่อสารกับเครื่องจักร</u>ที่มันอยู่ข้างใน</li>
+  <li><strong>Software</strong> — การเขียนโปรแกรมเฉพาะทางที่ทำให้เครื่องจักรทำงานได้</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-labelledby="fig31t">
+  <title id="fig31t">องค์ประกอบ 4 ส่วนของระบบฝังตัวและความสัมพันธ์</title>
+  <defs><marker id="ar31" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="14" fill="currentColor" text-anchor="middle">
+    <rect x="230" y="20" width="180" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="47" font-weight="700" fill="var(--accent)">Software</text>
+    <text x="320" y="67" font-size="12">บอกว่าต้องทำอะไร</text>
+    <rect x="230" y="140" width="180" height="60" rx="8" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="320" y="167" font-weight="700">Processor</text>
+    <text x="320" y="187" font-size="12">สมองของระบบ</text>
+    <rect x="20" y="140" width="160" height="60" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="100" y="167" font-weight="700">Memory</text>
+    <text x="100" y="187" font-size="12">เก็บโปรแกรม+ข้อมูล</text>
+    <rect x="460" y="140" width="160" height="60" rx="8" fill="var(--card)" stroke="var(--pC)" stroke-width="2"/>
+    <text x="540" y="167" font-weight="700">I/O Devices</text>
+    <text x="540" y="187" font-size="12">คุยกับเครื่องจักร</text>
+    <g stroke="currentColor" stroke-width="1.6" fill="none">
+      <line x1="320" y1="80" x2="320" y2="138" marker-end="url(#ar31)"/>
+      <line x1="182" y1="170" x2="228" y2="170" marker-start="url(#ar31)" marker-end="url(#ar31)"/>
+      <line x1="412" y1="170" x2="458" y2="170" marker-start="url(#ar31)" marker-end="url(#ar31)"/>
+    </g>
+    <text x="345" y="114" font-size="12" text-anchor="start" fill="var(--fg-soft)">รันบน</text>
+  </g>
+</svg>
+<figcaption>สรุปเป็นภาพจากสไลด์หน้า 8: Processor อยู่ตรงกลาง อ่าน/เขียน Memory และสื่อสารกับ I/O Devices โดยมี Software เป็นตัวกำหนดการทำงาน (ลูกศรเป็นการเรียบเรียงเพิ่ม สไลด์แสดงเป็นรายการ 4 แถว)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 4 องค์ประกอบ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "สไลด์เปรียบองค์ประกอบใดว่าเป็น 'the brain of the system'?",
+      "options": [
+        {"t": "Memory", "why": "ผิด — memory ทำหน้าที่เก็บโปรแกรมและข้อมูล ไม่ใช่ตัวคิด"},
+        {"t": "Software", "why": "ผิด — software เป็นโปรแกรมเฉพาะทางที่สั่งงาน แต่สไลด์ไม่ได้เรียกว่าสมอง"},
+        {"t": "Input and Output Devices", "why": "ผิด — I/O ทำหน้าที่สื่อสารระหว่างระบบฝังตัวกับเครื่องจักร"},
+        {"t": "Processor", "why": "ถูกต้อง — สไลด์เขียนว่า Processor: The brain of the system"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ หน้าที่ของ Input/Output devices คือเก็บโปรแกรมและข้อมูลให้ไมโครคอนโทรลเลอร์",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — นั่นคือหน้าที่ของ Memory"},
+        {"t": "ผิด", "why": "ถูกต้อง — I/O devices ทำให้ระบบฝังตัวสื่อสารกับเครื่องจักร ส่วนการเก็บโปรแกรมเป็นงานของ Memory"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 Processor และ Microcontroller</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ในคอมพิวเตอร์ทั่วไป CPU, RAM และการ์ดต่าง ๆ แยกกันเป็นชิ้น ๆ บนเมนบอร์ด แต่ระบบฝังตัวมักใช้ชิปเดียวที่ยัดทุกอย่างไว้ข้างใน เหมือน<u>คอนโดสำเร็จรูป</u>ที่มีห้องนอน ครัว ห้องน้ำครบในห้องเดียว</p>
+
+<ul>
+  <li>Processor <strong>ทำงานที่ได้รับมอบหมายตามเป้าหมายของระบบ</strong></li>
+  <li>มัก<strong>เป็น microcontroller (ไมโครคอนโทรลเลอร์, MCU)</strong> — คืออุปกรณ์แบบ <strong>system-on-chip (SoC)</strong> ที่รวม <u>processor, memory, peripherals และ input/output devices</u> ไว้ใน<strong>แพ็กเกจเดียว</strong></li>
+  <li>มี<strong>ให้เลือกหลากหลายมาก</strong> ตามเกณฑ์ต่าง ๆ
+    <ul>
+      <li>ระดับการใช้พลังงาน (power consumption level)</li>
+      <li>พลังการประมวลผล (processing power)</li>
+      <li>ความจุของหน่วยความจำในตัว (capacity of the embedded memory)</li>
+      <li>ความสามารถของ I/O ที่มีในชิป (functions of the input/output devices)</li>
+    </ul>
+  </li>
+  <li>งานที่<strong>เฉพาะทางมาก ๆ</strong> อาจใช้โปรเซสเซอร์พิเศษ
+    <ul>
+      <li><strong>Digital Signal Processor (DSP)</strong></li>
+      <li>วงจรที่ออกแบบเองบน <strong>Field-Programmable Gate Array (FPGA)</strong></li>
+      <li>วงจรที่ออกแบบเองเป็น <strong>Application Specific Integrated Circuit (ASIC)</strong></li>
+    </ul>
+  </li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>DSP</strong> = ชิปที่ออกแบบมาเก่งงานประมวลผลสัญญาณ เช่น เสียงหรือภาพ</li>
+    <li><strong>FPGA</strong> = ชิปที่โปรแกรมโครงสร้างวงจรภายในใหม่ได้</li>
+    <li><strong>ASIC</strong> = ชิปที่ออกแบบและผลิตมาสำหรับงานเดียวโดยเฉพาะ</li>
+  </ul>
+</div>
+
+<figure>
+<svg viewBox="0 0 640 210" role="img" aria-labelledby="fig32t">
+  <title id="fig32t">ไมโครคอนโทรลเลอร์แบบ SoC รวมสี่ส่วนไว้ในแพ็กเกจเดียว</title>
+  <g font-family="inherit" font-size="14" fill="currentColor" text-anchor="middle">
+    <rect x="120" y="20" width="400" height="170" rx="14" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2.5"/>
+    <text x="320" y="46" font-weight="700" fill="var(--accent)">Microcontroller (SoC) — ชิปเดียว</text>
+    <rect x="140" y="62" width="170" height="52" rx="6" fill="var(--card)" stroke="var(--pA)" stroke-width="1.8"/>
+    <text x="225" y="93">Processor</text>
+    <rect x="330" y="62" width="170" height="52" rx="6" fill="var(--card)" stroke="var(--pB)" stroke-width="1.8"/>
+    <text x="415" y="93">Memory</text>
+    <rect x="140" y="124" width="170" height="52" rx="6" fill="var(--card)" stroke="var(--pD)" stroke-width="1.8"/>
+    <text x="225" y="155">Peripherals</text>
+    <rect x="330" y="124" width="170" height="52" rx="6" fill="var(--card)" stroke="var(--pC)" stroke-width="1.8"/>
+    <text x="415" y="155">I/O devices</text>
+    <g stroke="currentColor" stroke-width="3" stroke-opacity=".5">
+      <line x1="100" y1="50" x2="120" y2="50"/><line x1="100" y1="90" x2="120" y2="90"/><line x1="100" y1="130" x2="120" y2="130"/><line x1="100" y1="170" x2="120" y2="170"/>
+      <line x1="520" y1="50" x2="540" y2="50"/><line x1="520" y1="90" x2="540" y2="90"/><line x1="520" y1="130" x2="540" y2="130"/><line x1="520" y1="170" x2="540" y2="170"/>
+    </g>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: microcontroller เป็น SoC ที่รวม processor, memory, peripherals และ I/O ไว้ในชิปเดียว (ขีดสองข้างคือขาชิป)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Processor / Microcontroller",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมสไลด์ถึงเรียก microcontroller ว่าเป็นอุปกรณ์แบบ system-on-chip (SoC)?",
+      "options": [
+        {"t": "เพราะรวม processor, memory, peripherals และ I/O ไว้ในแพ็กเกจเดียว", "why": "ถูกต้อง — ตรงกับสไลด์: includes processors, memory, peripherals, and input/output devices into single package"},
+        {"t": "เพราะมีแค่ processor ต้องต่อหน่วยความจำจากภายนอก", "why": "ผิด — ตรงข้ามกับนิยาม SoC ที่รวมหน่วยความจำไว้ในชิป"},
+        {"t": "เพราะเป็นชิปที่ออกแบบวงจรเองเพื่องานเดียวโดยเฉพาะ", "why": "ผิด — นั่นคือ ASIC ซึ่งสไลด์จัดเป็นโปรเซสเซอร์พิเศษสำหรับงานเฉพาะมาก"},
+        {"t": "เพราะโปรแกรมโครงสร้างวงจรภายในใหม่ได้ทุกครั้งที่เปิดเครื่อง", "why": "ผิด — คุณสมบัตินี้คือ FPGA ไม่ใช่ความหมายของ SoC"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ตามสไลด์ เกณฑ์ใดใช้เลือก microcontroller ให้เหมาะกับงาน? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ระดับการใช้พลังงาน", "why": "ถูก — power consumption level"},
+        {"t": "ความจุหน่วยความจำในตัว", "why": "ถูก — capacity of the embedded memory"},
+        {"t": "สีของแผงวงจร", "why": "ผิด — ไม่ใช่เกณฑ์ทางเทคนิคและไม่อยู่บนสไลด์"},
+        {"t": "พลังการประมวลผล", "why": "ถูก — processing power"},
+        {"t": "ความสามารถของ I/O ในชิป", "why": "ถูก — functions of the input/output devices"}
+      ],
+      "correct": [0, 1, 3, 4]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 ตัวอย่างไมโครคอนโทรลเลอร์: STM32L432KC และ ESP32</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนเลือกมือถือ บางรุ่นเน้นแบตอึด บางรุ่นเน้นกล้องหรือ Wi-Fi สไลด์ยกตัวอย่างไมโครคอนโทรลเลอร์ 2 ตัวที่ถนัดคนละแบบ (<strong>STM32L432KC</strong> คือตัวที่วิชานี้ใช้)</p>
+
+<table>
+  <caption>สเปกไมโครคอนโทรลเลอร์ตัวอย่างจากสไลด์หน้า 10</caption>
+  <thead><tr><th>หัวข้อ</th><th>STM32L432KC</th><th>ESP32</th></tr></thead>
+  <tbody>
+    <tr><td>แกนประมวลผล</td><td>32-bit ARM Cortex-M4 + FPU</td><td>32-bit Xtensa dual-core</td></tr>
+    <tr><td>สัญญาณนาฬิกา</td><td>80 MHz</td><td>240 MHz</td></tr>
+    <tr><td>หน่วยความจำถาวร</td><td>256 KB flash</td><td>448 KB ROM</td></tr>
+    <tr><td>RAM</td><td>64 KB RAM</td><td>520 KB SRAM</td></tr>
+    <tr><td>ADC</td><td>10 ช่อง (10-channel ADCs)</td><td>18 ช่อง (18-channel ADCs)</td></tr>
+    <tr><td>การสื่อสาร</td><td>UART serial interface</td><td>WiFi และ Bluetooth ในตัว</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านตารางนี้ยังไง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>FPU (Floating-Point Unit)</strong> = วงจรคำนวณเลขทศนิยมในฮาร์ดแวร์ ช่วยให้งานคำนวณ float เร็วขึ้น</li>
+    <li><strong>ADC</strong> = ตัวแปลงสัญญาณแอนะล็อกเป็นดิจิทัล จะเรียนละเอียดในบทที่ 6</li>
+    <li>ถ้างานต้องส่งข้อมูลขึ้น Wi-Fi ตรง ๆ ESP32 สะดวกกว่าเพราะมี WiFi/Bluetooth ในตัว</li>
+    <li>STM32L432KC อยู่ในตระกูล "L" ของ ST ซึ่งเน้นใช้พลังงานต่ำ เหมาะกับงานที่ใช้ถ่าน (จะเห็นอีกครั้งในตัวอย่าง energy budget หัวข้อ 7.6)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เทียบ STM32L432KC กับ ESP32",
+  "questions": [
+    {
+      "type": "num",
+      "q": "จากสไลด์ ESP32 มี SRAM 520 KB ส่วน STM32L432KC มี RAM 64 KB ESP32 มี RAM มากกว่ากี่เท่า? (ตอบทศนิยม 3 ตำแหน่ง)",
+      "answer": 8.125,
+      "tol": 0.01,
+      "unit": "เท่า",
+      "explain": "520 ÷ 64 = 8.125 เท่า",
+      "wrongHint": "ใช้ตัวเลข RAM ของทั้งสองตัว (520 KB และ 64 KB) ไม่ใช่ flash/ROM"
+    },
+    {
+      "type": "mc",
+      "q": "ต้องทำเครื่องวัดอุณหภูมิที่ส่งค่าเข้าเราเตอร์ Wi-Fi ในบ้านโดยตรง จากข้อมูลบนสไลด์ ไมโครคอนโทรลเลอร์ตัวใดตอบโจทย์โดยไม่ต้องเพิ่มโมดูลสื่อสาร?",
+      "options": [
+        {"t": "STM32L432KC เพราะมี UART serial interface", "why": "ผิด — UART เป็นพอร์ตอนุกรมแบบสาย ไม่ใช่ Wi-Fi ต้องต่อโมดูล Wi-Fi เพิ่ม"},
+        {"t": "STM32L432KC เพราะมี FPU", "why": "ผิด — FPU ช่วยคำนวณเลขทศนิยม ไม่เกี่ยวกับการสื่อสารไร้สาย"},
+        {"t": "ESP32 เพราะมี Integrated WiFi and Bluetooth", "why": "ถูกต้อง — สไลด์ระบุว่า ESP32 มี WiFi และ Bluetooth ในตัว"},
+        {"t": "ESP32 เพราะมี ADC 18 ช่อง", "why": "ผิด — ADC ใช้อ่านสัญญาณแอนะล็อก ไม่ได้ช่วยส่งข้อมูลผ่าน Wi-Fi"}
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 ไมโครคอนโทรลเลอร์ตระกูลใหม่ ๆ</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ตลาดไมโครคอนโทรลเลอร์เปลี่ยนเร็วพอ ๆ กับมือถือ สไลด์ยกรุ่นใหม่ 4 ตัวเพื่อให้เห็นทิศทาง ลองสังเกตว่ามีคำว่า <strong>RISC-V</strong>, <strong>Wi-Fi 6</strong>, <strong>TrustZone</strong> และ <strong>NPU</strong> โผล่ซ้ำ ๆ</p>
+
+<table>
+  <caption>ไมโครคอนโทรลเลอร์ตระกูลใหม่จากสไลด์หน้า 11</caption>
+  <thead><tr><th>รุ่น</th><th>แกนประมวลผล / ความเร็ว</th><th>จุดเด่น</th></tr></thead>
+  <tbody>
+    <tr><td>Raspberry Pi Pico 2 (RP2350)</td><td>Arm Cortex-M33 สองแกน <u>หรือ</u> Hazard3 RISC-V สองแกน, 150 MHz</td><td>520 KB SRAM, TrustZone และ signed boot</td></tr>
+    <tr><td>ESP32-C6</td><td>Espressif RISC-V MCU, 160 MHz</td><td>Wi-Fi 6 ย่าน 2.4 GHz, Bluetooth LE, IEEE 802.15.4 (Thread 1.3, Zigbee 3.0)</td></tr>
+    <tr><td>ESP32-C5</td><td>RISC-V SoC</td><td>Wi-Fi 6 แบบ dual-band (2.4 + 5 GHz) ตัวแรกของ Espressif, ผลิตจำนวนมาก (mass production) ตั้งแต่เมษายน 2025</td></tr>
+    <tr><td>STM32N6</td><td>Cortex-M55, 800 MHz, Helium vector instructions</td><td>STM32 ตัวแรกที่ใช้ Cortex-M55 มี NPU ของ ST ชื่อ Neural-ART (สูงสุด 600 GOPS)</td></tr>
+  </tbody>
+</table>
+
+<p>สไลด์สรุป<strong>แนวโน้มร่วม (common trends)</strong> ไว้ 4 ข้อ:</p>
+
+<ul>
+  <li>มีตัวเลือก <strong>RISC-V</strong> วางขายคู่กับ Arm</li>
+  <li>วิทยุแบบ <strong>Wi-Fi 6 / Thread</strong></li>
+  <li>ความปลอดภัยที่อิง <strong>TrustZone</strong></li>
+  <li><strong>ตัวเร่ง AI ในชิป (on-chip AI accelerators)</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในตาราง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>RISC-V</strong> = สถาปัตยกรรมชุดคำสั่ง (ISA) แบบเปิด ใครก็นำไปออกแบบชิปได้โดยไม่ต้องจ่ายค่าลิขสิทธิ์ (บทที่ 2 จะพูดถึงอีก)</li>
+    <li><strong>TrustZone</strong> = กลไกฮาร์ดแวร์ของ Arm ที่แบ่งโลก "ปลอดภัย" กับ "ทั่วไป" ออกจากกัน</li>
+    <li><strong>Signed boot</strong> = ชิปตรวจลายเซ็นดิจิทัลของเฟิร์มแวร์ก่อนรัน กันเฟิร์มแวร์ปลอม</li>
+    <li><strong>NPU</strong> = หน่วยประมวลผลสำหรับงาน neural network, <strong>GOPS</strong> = พันล้านการดำเนินการต่อวินาที</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ไมโครคอนโทรลเลอร์ตระกูลใหม่",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้าต้องการไมโครคอนโทรลเลอร์ที่รัน AI ในตัวได้ด้วย NPU ของผู้ผลิตเอง รุ่นใดในสไลด์ตรงที่สุด?",
+      "options": [
+        {"t": "ESP32-C6 (มี Thread 1.3 และ Zigbee 3.0)", "why": "ผิด — จุดเด่นของ C6 คือวิทยุ Wi-Fi 6 / BLE / 802.15.4 ไม่ได้มี NPU"},
+        {"t": "STM32N6 (Cortex-M55 + Neural-ART NPU)", "why": "ถูกต้อง — สไลด์ระบุว่า STM32N6 มี Neural-ART NPU ของ ST สูงสุด 600 GOPS"},
+        {"t": "ESP32-C5 (dual-band Wi-Fi 6)", "why": "ผิด — จุดเด่นของ C5 คือ Wi-Fi 6 สองย่านความถี่ ไม่ใช่ NPU"},
+        {"t": "RP2350 (TrustZone และ signed boot)", "why": "ผิด — จุดเด่นของ RP2350 คือแกนเลือกได้ Arm/RISC-V และความปลอดภัย ไม่ได้ระบุ NPU"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ Raspberry Pi Pico 2 (RP2350) ใช้แกน Arm Cortex-M33 สองแกน หรือแกน Hazard3 RISC-V สองแกน ที่ 150 MHz",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — two Arm Cortex-M33 or two Hazard3 RISC-V cores at 150 MHz"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 System-on-Module (SoM)</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึง<u>การ์ดจอที่เสียบลงเมนบอร์ด</u> ตัวการ์ดมีชิปและวงจรสำคัญครบ แต่ต้องเสียบลงบอร์ดหลักถึงจะใช้งานได้ SoM ก็คล้ายกัน คือโมดูลที่รวมวงจรแกนหลักไว้แล้ว รอเสียบลงบอร์ดที่ทำเฉพาะงาน</p>
+
+<ul>
+  <li><strong>SoM</strong> คือแผงวงจรบอร์ดเดียวที่<u>รวมองค์ประกอบแกนหลักของระบบประมวลผลฝังตัว</u>ไว้บนโมดูลขนาดกะทัดรัด
+    <ul>
+      <li>แกนประมวลผล (processor cores)</li>
+      <li>บล็อกหน่วยความจำ (memory blocks)</li>
+      <li>อินเทอร์เฟซสื่อสาร (communication interfaces)</li>
+      <li>วงจรจัดการพลังงาน (power management circuits)</li>
+      <li>วงจรรีเซ็ตตอนจ่ายไฟ (power-on reset circuit)</li>
+      <li>วงจรโปรแกรมและดีบัก (programmer and debugger circuit)</li>
+    </ul>
+  </li>
+  <li>SoM เป็น<strong>ฐานพร้อมใช้ (ready-to-use foundation)</strong> สำหรับสร้างผลิตภัณฑ์ฝังตัว</li>
+  <li>SoM <strong>เสียบลง carrier board</strong> ได้ง่าย โดย carrier board เป็นตัวให้ peripherals และ interfaces ที่งานนั้นต้องการ</li>
+</ul>
+
+<p>รูปในสไลด์เป็นภาพถ่ายโมดูล <strong>ESP32-WROOM-32</strong> (โมดูลสี่เหลี่ยมมีฝาโลหะ) และบอร์ดพัฒนาขนาดเล็กที่มีขาเรียงสองแถว</p>
+
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-labelledby="fig35t">
+  <title id="fig35t">SoM เสียบลงบน carrier board ที่มีพอร์ตเฉพาะงาน</title>
+  <defs><marker id="ar35" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="200" y="10" width="240" height="90" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="32" font-weight="700" fill="var(--accent)">SoM (โมดูลแกนหลัก)</text>
+    <text x="320" y="54" font-size="12">CPU • Memory • Comm interfaces</text>
+    <text x="320" y="72" font-size="12">Power mgmt • Power-on reset</text>
+    <text x="320" y="90" font-size="12">Programmer/debugger</text>
+    <line x1="320" y1="102" x2="320" y2="128" stroke="currentColor" stroke-width="1.8" marker-end="url(#ar35)"/>
+    <text x="370" y="120" font-size="12" fill="var(--fg-soft)">เสียบลง</text>
+    <rect x="40" y="130" width="560" height="90" rx="10" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="320" y="152" font-weight="700">Carrier board (บอร์ดเฉพาะงาน)</text>
+    <rect x="60" y="165" width="110" height="40" rx="5" fill="var(--card)" stroke="var(--pB)"/>
+    <text x="115" y="190">USB / Ethernet</text>
+    <rect x="190" y="165" width="110" height="40" rx="5" fill="var(--card)" stroke="var(--pC)"/>
+    <text x="245" y="190">ขั้วต่อเซนเซอร์</text>
+    <rect x="320" y="165" width="120" height="40" rx="5" fill="var(--card)" stroke="var(--pA)"/>
+    <text x="380" y="190">ไดรเวอร์มอเตอร์</text>
+    <rect x="460" y="165" width="120" height="40" rx="5" fill="var(--card)" stroke="var(--pD)"/>
+    <text x="520" y="190">แหล่งจ่ายไฟ</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: SoM รวมองค์ประกอบแกนหลัก 6 อย่างตามสไลด์ แล้วเสียบลง carrier board ซึ่งให้ peripherals/interfaces เฉพาะงาน (อุปกรณ์บน carrier board เป็นตัวอย่างที่ผมสมมติขึ้น)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: System-on-Module",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทหนึ่งอยากออกผลิตภัณฑ์ 3 รุ่นที่ใช้สมองเดียวกันแต่พอร์ตต่างกัน แนวทาง SoM ช่วยอย่างไรตามสไลด์?",
+      "options": [
+        {"t": "ใช้ SoM ตัวเดียวกัน แล้วทำ carrier board ต่างกันตามพอร์ตของแต่ละรุ่น", "why": "ถูกต้อง — SoM เป็น ready-to-use foundation และ carrier board ให้ peripherals/interfaces สำหรับงานเฉพาะ"},
+        {"t": "ต้องออกแบบ SoM ใหม่ทุกรุ่น เพราะ SoM ผูกกับพอร์ตแต่ละแบบ", "why": "ผิด — ส่วนที่เปลี่ยนตามงานคือ carrier board ไม่ใช่ SoM"},
+        {"t": "SoM ไม่มีหน่วยความจำ จึงต้องเพิ่มหน่วยความจำบน carrier board ทุกรุ่น", "why": "ผิด — สไลด์ระบุว่า SoM มี memory blocks อยู่แล้ว"},
+        {"t": "SoM ใช้แทน carrier board ได้เลย ไม่ต้องมีบอร์ดอื่น", "why": "ผิด — สไลด์บอกว่า SoM เสียบลง carrier board ที่ให้ peripherals ที่จำเป็น"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "วงจรใดที่สไลด์ระบุว่ารวมอยู่ใน SoM? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Power-on reset circuit", "why": "ถูก — อยู่ในรายการบนสไลด์"},
+        {"t": "จอแสดงผลขนาดใหญ่", "why": "ผิด — จอเป็นอุปกรณ์ภายนอกตามงาน ไม่อยู่ในรายการของ SoM"},
+        {"t": "Programmer and debugger circuit", "why": "ถูก — อยู่ในรายการบนสไลด์"},
+        {"t": "Power management circuits", "why": "ถูก — อยู่ในรายการบนสไลด์"}
+      ],
+      "correct": [0, 2, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 3</p>
+  <ul>
+    <li>4 องค์ประกอบ: <strong>Processor (สมอง), Memory, I/O devices, Software</strong></li>
+    <li>Processor มักเป็น <strong>microcontroller = SoC</strong> เลือกตาม power, processing power, embedded memory, I/O; งานเฉพาะมากใช้ DSP/FPGA/ASIC</li>
+    <li>STM32L432KC: Cortex-M4+FPU 80 MHz, 256 KB flash, 64 KB RAM, ADC 10 ช่อง, UART — ESP32: Xtensa dual-core 240 MHz, 448 KB ROM, 520 KB SRAM, ADC 18 ช่อง, WiFi+BT</li>
+    <li>แนวโน้มใหม่: RISC-V, Wi-Fi 6/Thread, TrustZone, AI accelerator ในชิป</li>
+    <li>SoM = โมดูลแกนหลักพร้อมใช้ เสียบลง carrier board ที่ทำเฉพาะงาน</li>
+  </ul>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> องค์ประกอบของระบบฝังตัว (2): Memory</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>จัดหมวดหน่วยความจำตามการเข้าถึงของ CPU และตามความคงทนของข้อมูล</li>
+    <li>แยก ROM 5 ชนิดและอ่านตารางสรุป ROM ได้</li>
+    <li>เปรียบเทียบ SRAM, DRAM และเข้าใจหลักการของ SDRAM/DDR</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 การจัดหมวดหน่วยความจำ</h3>
+
+<p>หน่วยความจำคือส่วนที่<strong>เก็บข้อมูลและคำสั่ง (data and instructions)</strong> ไว้ให้ประมวลผล</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึงโต๊ะทำงานกับตู้เก็บเอกสาร: ของบนโต๊ะหยิบใช้ได้ทันที ของในตู้ต้องหยิบมาวางบนโต๊ะก่อน</p>
+
+<p>สไลด์จัดหมวดไว้ 2 แบบ:</p>
+
+<ul>
+  <li><strong>ตามการเข้าถึงจาก CPU (accessibility from CPU)</strong>
+    <ul>
+      <li><strong>Primary memory</strong> — processor <u>เข้าถึงเนื้อหาได้โดยตรง</u></li>
+      <li><strong>Secondary memory</strong> — ต้อง<u>คัดลอกเข้า primary memory ก่อน</u> processor จึงเข้าถึงได้</li>
+    </ul>
+  </li>
+  <li><strong>ตามความคงทนของข้อมูล (volatility of the contents)</strong>
+    <ul>
+      <li><strong>Non-volatile memory</strong> — เก็บข้อมูลไว้ได้<u>ไม่ว่าจะมีไฟหรือไม่</u></li>
+      <li><strong>Volatile memory</strong> — <u>ต้องมีไฟเลี้ยง</u>จึงจะเก็บข้อมูลไว้ได้</li>
+    </ul>
+  </li>
+</ul>
+
+<p>สไลด์ยังมีเรื่อง "ชื่อเรียก" ที่ต้องระวัง 3 ข้อ:</p>
+
+<ul>
+  <li>ชื่อ <strong>"Read-Only Memory (ROM)"</strong> มักใช้เรียก <u>non-volatile memory</u> <strong>แม้บางชนิดจะเขียนได้</strong></li>
+  <li>ชื่อ <strong>"Random-Access Memory (RAM)"</strong> ใช้เรียก <u>volatile memory</u></li>
+  <li><strong>NVRAM (Non-volatile RAM)</strong> คือ RAM ที่มี<strong>แบตเตอรี่</strong>ติดมาด้วย เพื่อจ่ายไฟให้ตอนไฟหลักดับ</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 296" role="img" aria-labelledby="fig41t">
+  <title id="fig41t">การจัดหมวดหน่วยความจำสองแกน และตำแหน่งของ ROM, RAM, NVRAM</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="20" y="20" width="290" height="210" rx="10" fill="var(--bg-soft)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="165" y="46" font-weight="700" fill="var(--pB)">แกนที่ 1: ความคงทนของข้อมูล</text>
+    <rect x="40" y="62" width="250" height="70" rx="8" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="165" y="86" font-weight="700">Non-volatile</text>
+    <text x="165" y="106" font-size="12">ไฟดับข้อมูลยังอยู่</text>
+    <text x="165" y="124" font-size="12" fill="var(--accent)">→ เรียกรวม ๆ ว่า "ROM"</text>
+    <rect x="40" y="144" width="250" height="70" rx="8" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="165" y="168" font-weight="700">Volatile</text>
+    <text x="165" y="188" font-size="12">ไฟดับข้อมูลหาย</text>
+    <text x="165" y="206" font-size="12" fill="var(--accent)">→ เรียกว่า "RAM"</text>
+    <rect x="330" y="20" width="290" height="210" rx="10" fill="var(--bg-soft)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="475" y="46" font-weight="700" fill="var(--pA)">แกนที่ 2: การเข้าถึงจาก CPU</text>
+    <rect x="350" y="62" width="250" height="70" rx="8" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="475" y="90" font-weight="700">Primary</text>
+    <text x="475" y="112" font-size="12">CPU อ่านได้ตรง ๆ</text>
+    <rect x="350" y="144" width="250" height="70" rx="8" fill="var(--card)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="475" y="172" font-weight="700">Secondary</text>
+    <text x="475" y="194" font-size="12">ต้องคัดลอกเข้า primary ก่อน</text>
+    <rect x="20" y="244" width="600" height="44" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/>
+    <text x="320" y="271">ชื่อเรียกพิเศษ: NVRAM = RAM + แบตเตอรี่ → ข้อมูลยังอยู่ตอนไฟหลักดับ</text>
+  </g>
+</svg>
+<figcaption>เรียบเรียงจากผังในสไลด์หน้า 13: หน่วยความจำแบ่งได้ 2 แกนอิสระกัน ชื่อ ROM ใช้กับฝั่ง non-volatile ส่วน RAM ใช้กับฝั่ง volatile และกล่องล่างคือชื่อเรียกแยกอีกข้อในสไลด์: NVRAM คือ RAM ที่มีแบตเตอรี่ จึงทำตัวเป็น non-volatile ได้</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การจัดหมวดหน่วยความจำ",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ชื่อ ROM ใช้เรียกหน่วยความจำแบบ non-volatile แม้บางชนิดจะเขียนข้อมูลใหม่ได้",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์ระบุว่า ROM is usually referred to non-volatile memory, even though some types are writable เช่น EEPROM และ Flash"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์หน้า 13"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ข้อมูลใน secondary memory ต้องผ่านขั้นตอนใดก่อน processor จะใช้ได้?",
+      "options": [
+        {"t": "ต้องลบข้อมูลใน primary memory ทั้งหมดก่อน", "why": "ผิด — ไม่จำเป็นต้องลบ เพียงคัดลอกข้อมูลที่ต้องใช้เข้ามา"},
+        {"t": "ต้องเปลี่ยนให้เป็น volatile memory ก่อน", "why": "ผิด — volatility เป็นอีกแกนหนึ่งของการจัดหมวด ไม่ใช่ขั้นตอนการเข้าถึง"},
+        {"t": "ต้องต่อแบตเตอรี่สำรองให้หน่วยความจำก่อน", "why": "ผิด — แบตสำรองเป็นเรื่องของ NVRAM ไม่เกี่ยวกับการเข้าถึง secondary memory"},
+        {"t": "ต้องคัดลอกเข้า primary memory ก่อน", "why": "ถูกต้อง — Secondary memory: contents must be copied to primary memory before the processor can access"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "NVRAM ตามสไลด์คืออะไร?",
+      "options": [
+        {"t": "ROM ชนิดที่ลบด้วยแสง UV ได้", "why": "ผิด — นั่นคือ EPROM"},
+        {"t": "RAM ที่มีแบตเตอรี่จ่ายไฟให้ตอนไฟหลักดับ", "why": "ถูกต้อง — NVRAM is RAM bundled with a battery to provide power during the main power turned-off"},
+        {"t": "หน่วยความจำ secondary ที่ CPU อ่านได้ตรง ๆ", "why": "ผิด — ถ้า CPU อ่านได้ตรงก็เป็น primary ตามนิยาม และ NVRAM ไม่ได้นิยามตามแกนนี้"},
+        {"t": "Flash ที่ลบได้ทีละไบต์", "why": "ผิด — Flash ลบทีละ sector และไม่ใช่ RAM"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 Read-Only Memory (ROM) และชนิดต่าง ๆ</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ROM เหมือน<u>หนังสือที่พิมพ์ออกมาแล้ว</u> อ่านได้ตลอด ส่วนการแก้ไขบางเล่มแก้ไม่ได้เลย บางเล่มต้องส่งโรงพิมพ์ บางเล่มใช้น้ำยาลบคำผิดได้ ชนิดของ ROM ก็ต่างกันตรง "ความยากในการแก้" แบบนี้</p>
+
+<ul>
+  <li>เป็น <strong>non-volatile memory</strong></li>
+  <li>การลบหรือเขียนข้อมูล<strong>ต้องใช้ขั้นตอนพิเศษและวงจรเพิ่มเติม</strong> (special procedures plus some extra circuits)</li>
+  <li>เหมาะเก็บโปรแกรมและข้อมูลที่<u>แทบไม่เปลี่ยนตลอดอายุระบบ</u> เช่น <strong>firmware</strong></li>
+</ul>
+
+<p>ชนิดของ ROM ตามลำดับในสไลด์:</p>
+
+<ul>
+  <li><strong>Masked ROM</strong> — โปรแกรมและข้อมูลถูก<u>ฝังตายตัว (hardwired) มาจากโรงงาน</u> แก้ไขไม่ได้เลย</li>
+  <li><strong>Programmable ROM (PROM)</strong> — เขียน (โปรแกรม) ได้<u>ครั้งเดียว</u> ด้วยเครื่องโปรแกรมพิเศษ</li>
+  <li><strong>Erasable PROM (EPROM)</strong> — โปรแกรมด้วยไฟฟ้าผ่านเครื่องโปรแกรม แต่การลบ<u>ต้องเอาชิปไปฉายแสงอัลตราไวโอเลต (UV)</u></li>
+  <li><strong>Electrically Erasable PROM (EEPROM)</strong> — ลบและโปรแกรมด้วยไฟฟ้าได้ ลบ/เขียนใหม่<u>ทีละไบต์ (byte-by-byte)</u></li>
+  <li><strong>Flash ROM</strong> — ลบและโปรแกรมด้วยไฟฟ้าได้ แต่ทำ<u>ทีละ sector</u> (ไม่ใช่ทีละไบต์)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 190" role="img" aria-labelledby="fig42t">
+  <title id="fig42t">ROM 5 ชนิดตามลำดับในสไลด์ ขั้นสูงขึ้นคือแก้ไขซ้ำได้สะดวกขึ้น EEPROM และ Flash อยู่ขั้นเดียวกัน</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="130" width="116" height="50" rx="6" fill="var(--idle)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="68" y="152" font-weight="700">Masked ROM</text>
+    <text x="68" y="170" font-size="11">แก้ไม่ได้</text>
+    <rect x="136" y="105" width="116" height="75" rx="6" fill="var(--card)" stroke="var(--pA)" stroke-width="1.8"/>
+    <text x="194" y="135" font-weight="700">PROM</text>
+    <text x="194" y="153" font-size="11">เขียนได้ครั้งเดียว</text>
+    <rect x="262" y="80" width="116" height="100" rx="6" fill="var(--card)" stroke="var(--pD)" stroke-width="1.8"/>
+    <text x="320" y="115" font-weight="700">EPROM</text>
+    <text x="320" y="133" font-size="11">ลบด้วยแสง UV</text>
+    <rect x="388" y="55" width="116" height="125" rx="6" fill="var(--card)" stroke="var(--pB)" stroke-width="1.8"/>
+    <text x="446" y="95" font-weight="700">EEPROM</text>
+    <text x="446" y="113" font-size="11">ลบด้วยไฟฟ้า</text>
+    <text x="446" y="129" font-size="11">ทีละไบต์</text>
+    <rect x="514" y="55" width="116" height="125" rx="6" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="572" y="95" font-weight="700" fill="var(--accent)">Flash</text>
+    <text x="572" y="113" font-size="11">ลบด้วยไฟฟ้า</text>
+    <text x="572" y="129" font-size="11">ทีละ sector</text>
+    <text x="320" y="20" font-size="12" fill="var(--fg-soft)">แก้ไม่ได้ → เขียนครั้งเดียว → ลบด้วย UV → ลบ/เขียนด้วยไฟฟ้า (EEPROM, Flash)</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: ROM 5 ชนิดตามลำดับในสไลด์หน้า 14 ขั้นที่สูงขึ้นหมายถึงแก้ไขซ้ำได้สะดวกขึ้น (เชิงคุณภาพ ไม่ใช่ตัวเลขจริง) EEPROM กับ Flash อยู่ขั้นเดียวกันเพราะลบ/เขียนด้วยไฟฟ้าได้ทั้งคู่ ต่างกันที่หน่วยการลบ: EEPROM ทีละไบต์ ส่วน Flash ทีละ sector</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> EEPROM กับ Flash ต่างกันในชีวิตจริงยังไง (นอกสไลด์)</p>
+  <ul>
+    <li>ถ้าอยากแก้ค่าตั้งค่า 1 ไบต์ (เช่น ระดับเสียง) ใน <strong>EEPROM</strong> ก็เขียนทับไบต์นั้นได้เลย</li>
+    <li>แต่ใน <strong>Flash</strong> ต้องลบทั้ง sector ที่ไบต์นั้นอยู่ แล้วเขียนกลับทั้งก้อน เหมือนต้องฉีกทั้งหน้ากระดาษเพื่อแก้คำเดียว</li>
+    <li>Flash จึงเหมาะเก็บโปรแกรมก้อนใหญ่ ส่วน EEPROM เหมาะกับข้อมูลชิ้นเล็กที่แก้บ่อย</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ชนิดของ ROM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ชิป ROM ตัวหนึ่งมีหน้าต่างควอตซ์ใส ๆ บนตัวชิป ต้องนำไปส่องแสงก่อนจึงจะลบข้อมูลได้ ชิปนี้น่าจะเป็นชนิดใด?",
+      "options": [
+        {"t": "EEPROM", "why": "ผิด — EEPROM ลบด้วยไฟฟ้า ไม่ต้องใช้แสง"},
+        {"t": "PROM", "why": "ผิด — PROM เขียนได้ครั้งเดียว ลบไม่ได้"},
+        {"t": "EPROM", "why": "ถูกต้อง — EPROM ต้องฉายแสงอัลตราไวโอเลตเพื่อลบ"},
+        {"t": "Flash ROM", "why": "ผิด — Flash ลบด้วยไฟฟ้าทีละ sector"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ Flash ROM ลบและเขียนข้อมูลด้วยไฟฟ้าได้ทีละไบต์ เช่นเดียวกับ EEPROM",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — Flash ทำทีละ sector (not byte-by-byte) ส่วน EEPROM ทำได้ทีละไบต์"},
+        {"t": "ผิด", "why": "ถูกต้อง — สไลด์ระบุว่า Flash ROM เขียน/ลบได้ in the size of a sector at a time (not byte-by-byte)"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 ตารางสรุปชนิดของ ROM</h3>
+
+<p>สไลด์หน้า 15 เป็นตารางสรุปจากแหล่งภายนอก บอกเทคโนโลยีที่ใช้ผลิต เวลาอ่าน เวลาเขียน และข้อสังเกตของ ROM แต่ละชนิด</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> อ่านตารางนี้เหมือนอ่าน<u>สเปกรถ</u>: คอลัมน์ไหนสำคัญขึ้นกับว่าเราจะเอาไปใช้ทำอะไร</p>
+
+<table>
+  <caption>ROM Type Summary (สไลด์หน้า 15)</caption>
+  <thead><tr><th>Type</th><th>Technology</th><th>Read Cycle</th><th>Write Cycle</th><th>Comments</th></tr></thead>
+  <tbody>
+    <tr><td>Mask ROM</td><td>NMOS, CMOS</td><td>20–200 ns</td><td>4 weeks</td><td>Write once; low power</td></tr>
+    <tr><td>Mask ROM</td><td>Bipolar</td><td>&lt;100 ns</td><td>4 weeks</td><td>Write once; high power; low density</td></tr>
+    <tr><td>PROM</td><td>Bipolar</td><td>&lt;100 ns</td><td>5 minutes</td><td>Write once; high power; no mask charge</td></tr>
+    <tr><td>EPROM</td><td>NMOS, CMOS</td><td>25–200 ns</td><td>5 minutes</td><td>Reusable; low power; no mask charge</td></tr>
+    <tr><td>EEPROM</td><td>NMOS</td><td>50–200 ns</td><td>10 µs/byte</td><td>10,000 writes/location limit</td></tr>
+    <tr><td>FLASH</td><td>CMOS</td><td>25–200 ns</td><td>10 µs/block</td><td>100,000 erase cycles</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> วิธีอ่านตารางนี้ (คำอธิบายเสริม นอกสไลด์)</p>
+
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมจำนวนรอบเขียนสำคัญ (นอกสไลด์)</p>
+  <ul>
+    <li>สมมติเขียนค่าลง EEPROM ตำแหน่งเดิมทุก 1 นาที: 10,000 ครั้งจะหมดในประมาณ 10,000 นาที ≈ <strong>7 วัน</strong></li>
+    <li>นักออกแบบจึงเลี่ยงการเขียนตำแหน่งเดิมซ้ำ ๆ หรือกระจายการเขียนไปหลายตำแหน่ง (wear leveling)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตาราง ROM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "จากตาราง ถ้าต้องการบันทึกค่าตั้งค่าเล็ก ๆ ลงชิปในวงจรเป็นครั้งคราว โดยแก้ทีละไบต์ได้ ควรเลือกชนิดใด?",
+      "options": [
+        {"t": "Mask ROM (Write cycle 4 weeks)", "why": "ผิด — ต้องสั่งผลิตจากโรงงานและแก้ไม่ได้อีก"},
+        {"t": "PROM (Write once)", "why": "ผิด — เขียนได้ครั้งเดียว ไม่เหมาะกับค่าที่เปลี่ยนบ้าง"},
+        {"t": "EPROM (Reusable แต่ต้องลบด้วย UV)", "why": "ผิด — ใช้ซ้ำได้ แต่ต้องถอดชิปไปฉาย UV แก้ในวงจรทีละไบต์ไม่ได้"},
+        {"t": "EEPROM (10 µs/byte)", "why": "ถูกต้อง — เขียนทีละไบต์ด้วยไฟฟ้าได้ในวงจร เหมาะกับค่าตั้งค่าที่แก้นาน ๆ ครั้ง"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "num",
+      "q": "เฟิร์มแวร์ขนาด 64 บล็อกต้องเขียนลง Flash ที่ใช้เวลาเขียน 10 µs/block ตามตาราง จะใช้เวลาเขียนรวมกี่ไมโครวินาที (ไม่นับเวลาลบ)?",
+      "answer": 640,
+      "tol": 0.5,
+      "unit": "µs",
+      "explain": "64 × 10 µs = 640 µs",
+      "wrongHint": "Flash ในตารางคิดเวลาเป็นต่อบล็อก (µs/block) ไม่ใช่ต่อไบต์"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 Random-Access Memory (RAM): SRAM และ DRAM</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> RAM เหมือน<u>กระดานไวต์บอร์ด</u> เขียน-ลบได้เร็ว ใช้จดงานที่ทำอยู่ แต่พอปิดไฟ (ลบกระดาน) ทุกอย่างหายหมด</p>
+
+<ul>
+  <li>เป็น <strong>volatile memory</strong></li>
+  <li><strong>อ่านและเขียนได้เร็วพอ ๆ กัน</strong> โดยไม่ต้องใช้วงจรพิเศษหรือระดับไฟพิเศษ (ต่างจาก ROM)</li>
+  <li>ใช้เก็บข้อมูล<u>ระหว่างระบบทำงานตามปกติ</u></li>
+</ul>
+
+<p>ชนิดของ RAM:</p>
+
+<ul>
+  <li><strong>Static RAM (SRAM)</strong>
+    <ul>
+      <li>ใช้วงจร <strong>flip-flop</strong> เป็นเซลล์เก็บข้อมูล</li>
+      <li>ข้อมูลอยู่ครบ<u>ตราบเท่าที่ยังมีไฟเลี้ยง</u></li>
+      <li><strong>เร็วมาก</strong></li>
+    </ul>
+  </li>
+  <li><strong>Dynamic RAM (DRAM)</strong>
+    <ul>
+      <li>เก็บข้อมูลใน <strong>ตัวเก็บประจุ (capacitor)</strong></li>
+      <li>ข้อมูล<u>ค่อย ๆ จางหายตามเวลา</u> เซลล์ DRAM ทุกเซลล์จึงต้อง <strong>refresh เป็นระยะ</strong></li>
+      <li><strong>จุได้มากกว่าและถูกกว่า</strong> SRAM เพราะเซลล์เรียบง่ายกว่า แต่<strong>ช้ากว่า</strong> SRAM เพราะต้องเสียเวลา refresh</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-labelledby="fig44t">
+  <title id="fig44t">เปรียบเทียบเซลล์ SRAM แบบ flip-flop กับเซลล์ DRAM แบบตัวเก็บประจุที่รั่ว</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="20" y="15" width="285" height="200" rx="10" fill="var(--bg-soft)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="162" y="40" font-weight="700" fill="var(--pB)">SRAM — flip-flop</text>
+    <polygon points="80,70 80,110 115,90" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="119" cy="90" r="4" fill="none" stroke="currentColor"/>
+    <polygon points="245,130 245,170 210,150" fill="none" stroke="currentColor" stroke-width="1.6"/>
+    <circle cx="206" cy="150" r="4" fill="none" stroke="currentColor"/>
+    <path d="M123 90 H260 V150 H249 M202 150 H65 V90 H80" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="162" y="195" font-size="12">อินเวอร์เตอร์ 2 ตัวล็อกค่ากันเอง</text>
+    <text x="162" y="210" font-size="12">มีไฟ = ค่าคงอยู่ • เร็วมาก</text>
+    <rect x="335" y="15" width="285" height="200" rx="10" fill="var(--bg-soft)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="477" y="40" font-weight="700" fill="var(--pA)">DRAM — capacitor</text>
+    <line x1="440" y1="70" x2="440" y2="100" stroke="currentColor" stroke-width="1.6"/>
+    <line x1="410" y1="100" x2="470" y2="100" stroke="currentColor" stroke-width="2.4"/>
+    <line x1="410" y1="112" x2="470" y2="112" stroke="currentColor" stroke-width="2.4"/>
+    <line x1="440" y1="112" x2="440" y2="140" stroke="currentColor" stroke-width="1.6"/>
+    <text x="440" y="62" font-size="12">ประจุ = bit 1</text>
+    <rect x="510" y="70" width="60" height="80" fill="none" stroke="currentColor" stroke-opacity=".5"/>
+    <rect x="510" y="95" width="60" height="55" fill="var(--pA)" fill-opacity=".45"/>
+    <text x="540" y="165" font-size="12">ประจุรั่วลงเรื่อย ๆ</text>
+    <text x="477" y="195" font-size="12">ต้อง refresh เป็นระยะ</text>
+    <text x="477" y="210" font-size="12">จุมาก ถูกกว่า แต่ช้ากว่า SRAM</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: ซ้ายคือเซลล์ SRAM ที่ใช้วงจร flip-flop (อินเวอร์เตอร์สองตัววนกัน) ข้อมูลอยู่ตราบที่มีไฟ ขวาคือเซลล์ DRAM ที่เก็บประจุในตัวเก็บประจุ ซึ่งรั่วไปเรื่อย ๆ จึงต้อง refresh</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: SRAM vs DRAM",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม DRAM ถึงช้ากว่า SRAM ตามสไลด์?",
+      "options": [
+        {"t": "เพราะ DRAM ต้องเสียเวลา refresh ประจุในเซลล์เป็นระยะ", "why": "ถูกต้อง — slower than SRAM because of the refreshing process"},
+        {"t": "เพราะ DRAM เป็น non-volatile จึงเขียนยากกว่า", "why": "ผิด — DRAM เป็น volatile memory เหมือน SRAM"},
+        {"t": "เพราะ DRAM ใช้ flip-flop ที่ซับซ้อนกว่า", "why": "ผิด — flip-flop เป็นเซลล์ของ SRAM ส่วน DRAM ใช้ capacitor ที่เรียบง่ายกว่า"},
+        {"t": "เพราะ DRAM ต้องฉายแสง UV ก่อนเขียน", "why": "ผิด — การลบด้วย UV เป็นเรื่องของ EPROM"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "DRAM มีความจุสูงกว่าและราคาถูกกว่า SRAM เพราะเซลล์หน่วยความจำเรียบง่ายกว่า",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Higher capacity and cheaper than SRAM due to simpler memory cell"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-5">4.5 Synchronous DRAM (SDRAM) และ DDR</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> DRAM ธรรมดาเหมือนร้านอาหารที่พ่อครัวทำทีละจาน SDRAM เพิ่ม<u>ผู้จัดการครัว</u> (finite state machine) ที่รับออร์เดอร์ตามจังหวะนาฬิกา แบ่งงานให้หลายเตา (bank) ทำพร้อมกัน และคอยจัดเวลาทำความสะอาดเตา (refresh) ให้เอง</p>
+
+<ul>
+  <li>SDRAM คือการ<strong>รวมเซลล์ DRAM เข้ากับ finite state machine (FSM) ภายใน</strong></li>
+  <li>หน่วย DRAM ถูก<strong>แบ่งเป็นหลายส่วนขนาดเท่ากัน</strong> (ในรูปคือ Bank 0–3)</li>
+  <li>FSM ทำงาน<u>สอดคล้องกับสัญญาณนาฬิกาภายนอก (synchronous with an external clock)</u>
+    <ul>
+      <li>เข้าถึงหน่วย DRAM ตาม<strong>คำสั่ง (commands)</strong> ที่ได้รับ</li>
+      <li><strong>Refresh DRAM</strong> ให้เอง</li>
+    </ul>
+  </li>
+  <li>ใช้<strong>การทำงานพร้อมกัน (concurrency)</strong> เพื่อให้เร็ว
+    <ul>
+      <li><strong>Interleaved bank access</strong></li>
+      <li><strong>Pipeline operation</strong></li>
+    </ul>
+  </li>
+  <li><strong>SDRAM ใช้ขอบนาฬิกาขอบเดียว</strong> ส่วน <strong>DDR ใช้ทั้งสองขอบ</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> สองเทคนิคนี้ทำงานยังไง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Interleaved bank access</strong> — สลับเข้าถึงหลาย bank เพื่อให้ bank หนึ่งเตรียมข้อมูลขณะที่อีก bank กำลังส่งข้อมูล</li>
+    <li><strong>Pipeline operation</strong> — แบ่งงานเป็นขั้น และให้หลายคำสั่งอยู่คนละขั้นพร้อมกัน เหมือนสายพานในโรงงาน</li>
+  </ul>
+</div>
+
+<p>สไลด์มีรูปบล็อกไดอะแกรมของ SDRAM ผมวาดใหม่แบบย่อให้เห็นเส้นทางสัญญาณหลัก:</p>
+
+<figure>
+<svg viewBox="0 0 660 330" role="img" aria-labelledby="fig45t">
+  <title id="fig45t">บล็อกไดอะแกรม SDRAM: control logic, address decoder, row/column address latch, bank 0-3, sense amplifier และ data buffer</title>
+  <defs><marker id="ar45" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" text-anchor="middle">
+    <text x="22" y="48" text-anchor="start">CLK</text>
+    <text x="22" y="68" text-anchor="start">CLE</text>
+    <text x="22" y="100" text-anchor="start">Command</text>
+    <rect x="80" y="30" width="105" height="120" rx="5" fill="var(--card)" stroke="var(--pA)" stroke-width="1.8"/>
+    <text x="132" y="70" font-weight="700">Control</text>
+    <text x="132" y="86" font-weight="700">Logic</text>
+    <rect x="92" y="108" width="80" height="32" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="132" y="128" font-size="11">Mode Register</text>
+    <text x="22" y="215" text-anchor="start">Address</text>
+    <text x="22" y="275" text-anchor="start">Bank addr.</text>
+    <rect x="80" y="190" width="105" height="110" rx="5" fill="var(--card)" stroke="var(--pB)" stroke-width="1.8"/>
+    <text x="132" y="235" font-weight="700">Address &amp;</text>
+    <text x="132" y="251" font-weight="700">Bank Decoder</text>
+    <rect x="215" y="30" width="90" height="40" rx="5" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="260" y="55">Refresh Counter</text>
+    <rect x="227" y="83" width="90" height="60" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".35"/>
+    <rect x="221" y="89" width="90" height="60" rx="5" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <rect x="215" y="95" width="90" height="60" rx="5" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="260" y="122">Row Address</text>
+    <text x="260" y="138">Latch</text>
+    <rect x="215" y="185" width="90" height="55" rx="5" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="260" y="210">Bank Control</text>
+    <text x="260" y="226">Logic</text>
+    <rect x="368" y="18" width="150" height="95" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".35"/>
+    <rect x="360" y="24" width="150" height="95" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <rect x="352" y="30" width="150" height="95" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".55"/>
+    <rect x="344" y="36" width="150" height="95" rx="4" fill="var(--card)" stroke="var(--pD)" stroke-width="1.8"/>
+    <text x="419" y="80" font-weight="700">Bank 0</text>
+    <text x="419" y="96">Memory Array</text>
+    <text x="545" y="30" text-anchor="start" font-size="11" fill="var(--fg-soft)">Bank 1–3 ซ้อนด้านหลัง</text>
+    <rect x="344" y="150" width="150" height="34" rx="4" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="419" y="172">Sense Amplifier</text>
+    <rect x="344" y="200" width="150" height="54" rx="4" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="419" y="218" font-size="11">DQ Masking Logic</text>
+    <text x="419" y="232" font-size="11">Read Latch</text>
+    <text x="419" y="246" font-size="11">Write Buffer</text>
+    <rect x="356" y="262" width="150" height="40" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".35"/>
+    <rect x="350" y="267" width="150" height="40" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-opacity=".45"/>
+    <rect x="344" y="272" width="150" height="40" rx="4" fill="var(--card)" stroke="currentColor" stroke-opacity=".6"/>
+    <text x="419" y="296">Column Address Latch</text>
+    <polygon points="510,227 535,207 535,217 585,217 585,207 610,227 585,247 585,237 535,237 535,247" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="560" y="231" font-size="11">Data</text>
+    <text x="635" y="218">DQ0</text>
+    <text x="635" y="232">…</text>
+    <text x="635" y="246">DQN</text>
+    <g stroke="currentColor" stroke-width="1.3" fill="none" marker-end="url(#ar45)">
+      <line x1="55" y1="44" x2="78" y2="44"/>
+      <line x1="55" y1="64" x2="78" y2="64"/>
+      <line x1="75" y1="96" x2="78" y2="96"/>
+      <line x1="75" y1="211" x2="78" y2="211"/>
+      <line x1="75" y1="271" x2="78" y2="271"/>
+      <line x1="185" y1="50" x2="213" y2="50"/>
+      <line x1="260" y1="70" x2="260" y2="93"/>
+      <line x1="185" y1="225" x2="200" y2="225" />
+      <path d="M200 225 V125 H213"/>
+      <line x1="187" y1="212" x2="213" y2="212"/>
+      <path d="M260 240 V292 H342"/>
+      <line x1="305" y1="125" x2="342" y2="100"/>
+      <path d="M250 185 V157"/>
+      <path d="M172 132 H192 V198 H213"/>
+      <line x1="132" y1="190" x2="132" y2="152"/>
+      <path d="M185 290 H225 V306 H342"/>
+      <line x1="419" y1="133" x2="419" y2="148" marker-start="url(#ar45)"/>
+      <line x1="419" y1="188" x2="419" y2="198" marker-start="url(#ar45)"/>
+      <line x1="419" y1="270" x2="419" y2="256" marker-start="url(#ar45)"/>
+    </g>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากรูปในสไลด์หน้า 17:
+<strong>Control Logic</strong> (มี <strong>Mode Register</strong> ข้างใน) รับ CLK, CLE และ Command แล้วสั่ง <strong>Refresh Counter</strong> ซึ่งส่งต่อให้ <strong>Row Address Latch</strong>;
+<strong>Address &amp; Bank Decoder</strong> รับ Address/Bank Address แล้วส่งต่อให้ Control Logic, Row Address Latch, <strong>Bank Control Logic</strong> และ <strong>Column Address Latch</strong>;
+Mode Register ส่งค่าให้ Bank Control Logic ซึ่งคุม Row Address Latch และ Column Address Latch;
+latch ทั้งสองมีหลายชุดซ้อนกันตาม bank เพื่อเลือกเซลล์ใน <strong>Bank 0–3</strong>;
+ข้อมูลวิ่งสองทางระหว่าง bank, <strong>Sense Amplifier</strong>, <strong>DQ Masking Logic / Read Latch / Write Buffer</strong> และขา DQ0…DQN
+(รูปต้นฉบับยังมีภาพขยายเซลล์ 1 บิตที่ต่อกับ bit line และ word line)</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ขา "CLE" ในรูป</p>
+  <p>รูปในสไลด์เขียนขาอินพุตว่า <strong>CLE</strong> แต่ SDRAM มาตรฐานใช้ชื่อ <strong>CKE (clock enable)</strong> จึงน่าจะหมายถึง CKE ผมคงชื่อตามรูปไว้ ถ้าเจอในข้อสอบให้ถือว่าเป็นขาเปิด/ปิดสัญญาณนาฬิกา</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 640 200" role="img" aria-labelledby="fig45bt">
+  <title id="fig45bt">SDRAM ส่งข้อมูลที่ขอบขาขึ้นเท่านั้น ส่วน DDR ส่งทั้งขอบขาขึ้นและขาลง</title>
+  <g font-family="inherit" font-size="13" fill="currentColor">
+    <text x="10" y="45">CLK</text>
+    <path d="M70 60 H110 V25 H170 V60 H230 V25 H290 V60 H350 V25 H410 V60 H470 V25 H530 V60 H590" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <text x="10" y="115">SDRAM</text>
+    <g fill="var(--pB)"><circle cx="110" cy="110" r="7"/><circle cx="230" cy="110" r="7"/><circle cx="350" cy="110" r="7"/><circle cx="470" cy="110" r="7"/></g>
+    <text x="600" y="115" text-anchor="end" font-size="12" fill="var(--pB)">4 ครั้ง</text>
+    <text x="10" y="170">DDR</text>
+    <g fill="var(--accent)"><circle cx="110" cy="165" r="7"/><circle cx="170" cy="165" r="7"/><circle cx="230" cy="165" r="7"/><circle cx="290" cy="165" r="7"/><circle cx="350" cy="165" r="7"/><circle cx="410" cy="165" r="7"/><circle cx="470" cy="165" r="7"/><circle cx="530" cy="165" r="7"/></g>
+    <text x="600" y="170" text-anchor="end" font-size="12" fill="var(--accent)">8 ครั้ง</text>
+    <g stroke="currentColor" stroke-opacity=".25" stroke-dasharray="3 4"><line x1="110" y1="20" x2="110" y2="180"/><line x1="170" y1="20" x2="170" y2="180"/><line x1="230" y1="20" x2="230" y2="180"/><line x1="290" y1="20" x2="290" y2="180"/><line x1="350" y1="20" x2="350" y2="180"/><line x1="410" y1="20" x2="410" y2="180"/><line x1="470" y1="20" x2="470" y2="180"/><line x1="530" y1="20" x2="530" y2="180"/></g>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: ใน 4 รอบนาฬิกาเท่ากัน SDRAM ทำงานที่ขอบเดียว (จุดฟ้า 4 ครั้ง) ส่วน DDR ใช้ทั้งขอบขาขึ้นและขาลง (จุดชมพู 8 ครั้ง) จึงส่งข้อมูลได้เป็นสองเท่าที่ความถี่นาฬิกาเดียวกัน</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: SDRAM และ DDR",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ตามสไลด์ FSM ภายใน SDRAM ทำหน้าที่อะไรบ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "เข้าถึงหน่วย DRAM ตามคำสั่งที่ได้รับ", "why": "ถูก — Accessing DRAM units according to the received commands"},
+        {"t": "เปลี่ยน DRAM ให้เป็น non-volatile", "why": "ผิด — SDRAM ยังเป็น volatile memory เพราะใช้เซลล์ DRAM"},
+        {"t": "Refresh DRAM", "why": "ถูก — Refreshing DRAM เป็นงานหนึ่งของ FSM"},
+        {"t": "ลบข้อมูลด้วยแสง UV", "why": "ผิด — เป็นเรื่องของ EPROM ไม่เกี่ยวกับ SDRAM"}
+      ],
+      "correct": [0, 2]
+    },
+    {
+      "type": "num",
+      "q": "นาฬิกา 100 MHz ถ้า SDRAM ส่งข้อมูล 1 ครั้งต่อขอบนาฬิกาที่ใช้ งาน DDR ที่นาฬิกาเดียวกันจะส่งข้อมูลได้กี่ล้านครั้งต่อวินาที?",
+      "answer": 200,
+      "tol": 0.5,
+      "unit": "ล้านครั้ง/วินาที",
+      "explain": "SDRAM ใช้ขอบเดียว = 100 ล้านครั้ง/วินาที; DDR ใช้ทั้งสองขอบ = 2 × 100 = 200 ล้านครั้ง/วินาที",
+      "wrongHint": "DDR ใช้ทั้งสองขอบของนาฬิกาในแต่ละรอบ ไม่ใช่ขอบเดียว"
+    },
+    {
+      "type": "mc",
+      "q": "เทคนิค interleaved bank access ช่วยให้ SDRAM เร็วขึ้นได้อย่างไร?",
+      "options": [
+        {"t": "ทำให้ไม่ต้อง refresh เซลล์ DRAM อีกต่อไป", "why": "ผิด — เซลล์ยังเป็น DRAM จึงยังต้อง refresh"},
+        {"t": "เพิ่มจำนวนบิตที่เก็บได้ในแต่ละเซลล์", "why": "ผิด — interleaving ไม่ได้เปลี่ยนเซลล์ แต่เปลี่ยนลำดับการเข้าถึง"},
+        {"t": "สลับใช้หลาย bank ให้ทำงานซ้อนเวลากัน", "why": "ถูกต้อง — สไลด์จัด interleaved bank access เป็นหนึ่งในวิธีใช้ concurrency เพื่อความเร็ว"},
+        {"t": "ทำให้ข้อมูลยังอยู่ได้แม้ไม่มีไฟเลี้ยง", "why": "ผิด — คุณสมบัติ non-volatile ไม่เกี่ยวกับการสลับ bank"}
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 4</p>
+  <ul>
+    <li>หน่วยความจำแบ่ง 2 แกน: <strong>primary/secondary</strong> (CPU เข้าถึงตรงหรือไม่) และ <strong>non-volatile/volatile</strong> (ไฟดับข้อมูลอยู่หรือไม่)</li>
+    <li>ชื่อ ROM = non-volatile (บางชนิดเขียนได้), RAM = volatile, NVRAM = RAM + แบตเตอรี่</li>
+    <li>ROM 5 ชนิด: Masked (ตายตัว), PROM (เขียนครั้งเดียว), EPROM (ลบด้วย UV), EEPROM (ลบ/เขียนด้วยไฟฟ้าทีละไบต์), Flash (ลบ/เขียนด้วยไฟฟ้าทีละ sector)</li>
+    <li>ตาราง ROM: อ่านเร็วพอกัน; เขียนต่างกันมาก; EEPROM ~10,000 writes/location, Flash ~100,000 erase cycles</li>
+    <li>SRAM = flip-flop เร็วมาก; DRAM = capacitor ต้อง refresh จุมาก ถูก แต่ช้ากว่า</li>
+    <li>SDRAM = DRAM + FSM ตามนาฬิกา, ใช้ interleaved bank + pipeline; SDRAM ใช้ขอบเดียว DDR ใช้สองขอบ</li>
+  </ul>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> องค์ประกอบของระบบฝังตัว (3): Input/Output</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>แยก input device กับ output device ได้</li>
+    <li>จัดประเภทเซนเซอร์ (passive/active, analog/digital) และแอกชูเอเตอร์ (hydraulic/pneumatic/electrical)</li>
+    <li>รู้จักเทคนิคการเชื่อมต่อ I/O หลัก ๆ ที่จะเรียนในบทต่อ ๆ ไป</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 Input/Output Devices</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ถ้า processor คือสมอง I/O devices ก็คือ<u>ตา หู ปาก และมือ</u> ที่ทำให้สมองรับรู้โลกภายนอกและตอบโต้กลับได้</p>
+
+<ul>
+  <li><strong>I/O devices</strong> คือฮาร์ดแวร์ที่ทำให้<u>ระบบอื่นเชื่อมต่อ (interface) กับคอมพิวเตอร์</u>ได้</li>
+  <li><strong>Input devices</strong> — <u>ส่งข้อมูลเข้า</u>คอมพิวเตอร์</li>
+  <li><strong>Output devices</strong> — <u>ส่งข้อมูลออก</u>จากคอมพิวเตอร์</li>
+  <li>ตัวอย่าง
+    <ul>
+      <li>เซนเซอร์และแอกชูเอเตอร์ (sensors and actuators)</li>
+      <li>อุปกรณ์แสดงผล (display devices)</li>
+      <li>อุปกรณ์เสียง (sound devices)</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 170" role="img" aria-labelledby="fig51t">
+  <title id="fig51t">ทิศทางข้อมูล: input devices ส่งเข้าคอมพิวเตอร์ และคอมพิวเตอร์ส่งออกไปยัง output devices</title>
+  <defs><marker id="ar51" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="20" y="35" width="170" height="100" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="105" y="62" font-weight="700" fill="var(--pB)">Input devices</text>
+    <text x="105" y="86" font-size="12">เซนเซอร์อุณหภูมิ</text>
+    <text x="105" y="104" font-size="12">ปุ่มกด</text>
+    <text x="105" y="122" font-size="12">ไมโครโฟน</text>
+    <rect x="245" y="45" width="150" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="82" font-weight="700" fill="var(--accent)">Computer</text>
+    <text x="320" y="102" font-size="12">(processor)</text>
+    <rect x="450" y="35" width="170" height="100" rx="8" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="535" y="62" font-weight="700" fill="var(--pA)">Output devices</text>
+    <text x="535" y="86" font-size="12">มอเตอร์ (actuator)</text>
+    <text x="535" y="104" font-size="12">จอแสดงผล</text>
+    <text x="535" y="122" font-size="12">ลำโพง</text>
+    <line x1="192" y1="85" x2="243" y2="85" stroke="currentColor" stroke-width="2" marker-end="url(#ar51)"/>
+    <line x1="397" y1="85" x2="448" y2="85" stroke="currentColor" stroke-width="2" marker-end="url(#ar51)"/>
+    <text x="218" y="75" font-size="11">ข้อมูลเข้า</text>
+    <text x="423" y="75" font-size="11">ข้อมูลออก</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: input devices ให้ข้อมูลแก่คอมพิวเตอร์ ส่วน output devices รับข้อมูลจากคอมพิวเตอร์ไปแสดงผลหรือทำงาน (อุปกรณ์ในกล่องเป็นตัวอย่างที่ผมเลือกจากกลุ่มที่สไลด์ยก)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Input/Output Devices",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ลำโพงที่ส่งเสียงเตือนในเครื่องตรวจจับควันจัดเป็นอุปกรณ์ประเภทใด?",
+      "options": [
+        {"t": "Input device เพราะรับเสียงจากภายนอก", "why": "ผิด — ลำโพงไม่ได้รับเสียง มันปล่อยเสียงออกมา ตัวที่รับเสียงคือไมโครโฟน"},
+        {"t": "Output device เพราะส่งข้อมูลออกมาเป็นเสียง", "why": "ถูกต้อง — output devices transmit data from the computer และ sound devices เป็นตัวอย่างบนสไลด์"},
+        {"t": "Memory เพราะเก็บไฟล์เสียงเตือนไว้ในตัว", "why": "ผิด — ไฟล์เสียงอาจเก็บใน memory แต่ตัวลำโพงเป็นอุปกรณ์ส่งออก"},
+        {"t": "Processor เพราะตัดสินใจว่าจะเตือนเมื่อไร", "why": "ผิด — การตัดสินใจเป็นงานของ processor ลำโพงแค่ส่งผลลัพธ์ออก"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ display devices และ sound devices เป็นตัวอย่างของ I/O devices",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ตัวอย่างบนสไลด์คือ sensors and actuators, display devices, sound devices"},
+        {"t": "ผิด", "why": "ผิด — ทั้งสองอยู่ในรายการตัวอย่างบนสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 Sensors (เซนเซอร์)</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เซนเซอร์เหมือน<u>ผิวหนังที่รู้สึกร้อนเย็น</u> แล้วส่งสัญญาณประสาทไปบอกสมอง เพียงแต่สัญญาณของเซนเซอร์เป็นสัญญาณไฟฟ้า</p>
+
+<ul>
+  <li>เซนเซอร์คืออุปกรณ์ที่<strong>ตรวจจับหรือวัดคุณสมบัติทางกายภาพ</strong> แล้ว<u>แปลงเป็นสัญญาณไฟฟ้า</u></li>
+  <li><strong>การจัดประเภทเซนเซอร์</strong>
+    <ul>
+      <li><strong>Passive vs Active</strong> — แบ่งตามว่าเซนเซอร์<u>ต้องใช้แหล่งไฟภายนอกหรือไม่</u></li>
+      <li><strong>Analog vs Digital</strong> — analog sensor ให้<u>สัญญาณแอนะล็อก</u>ที่แทนค่าปริมาณที่วัด ส่วน digital sensor ใช้<u>โมดูลอินเทอร์เฟซเฉพาะ (dedicated interface module)</u> แปลงสัญญาณเป็นดิจิทัล</li>
+    </ul>
+  </li>
+  <li><strong>ตัวอย่าง</strong>: temperature sensors (อุณหภูมิ), pressure sensors (ความดัน), humidity sensors (ความชื้น), motion sensors (การเคลื่อนไหว), infrared (IR) sensors (อินฟราเรด) และ ultrasonic sensors (อัลตราโซนิก)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 220" role="img" aria-labelledby="fig52t">
+  <title id="fig52t">Analog sensor ส่งแรงดันต่อเนื่องเข้าไมโครคอนโทรลเลอร์ ส่วน digital sensor แปลงเป็นตัวเลขในตัวแล้วส่งผ่านบัสดิจิทัล</title>
+  <defs><marker id="ar52" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="20" y="20" width="150" height="70" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="95" y="50" font-weight="700">Analog sensor</text>
+    <text x="95" y="70" font-size="12">ให้แรงดันต่อเนื่อง</text>
+    <path d="M190 60 C 210 30, 230 90, 250 55 S 285 40, 300 60" fill="none" stroke="var(--pB)" stroke-width="2.2"/>
+    <line x1="310" y1="55" x2="438" y2="55" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar52)"/>
+    <text x="375" y="45" font-size="11">สายแอนะล็อก</text>
+    <rect x="20" y="130" width="150" height="70" rx="8" fill="var(--card)" stroke="var(--pC)" stroke-width="2"/>
+    <text x="95" y="155" font-weight="700">Digital sensor</text>
+    <text x="95" y="175" font-size="12">มี interface module</text>
+    <text x="95" y="191" font-size="12">แปลงเป็นดิจิทัลในตัว</text>
+    <text x="250" y="170" font-family="monospace" fill="var(--pC)">0101 1100</text>
+    <line x1="310" y1="165" x2="438" y2="165" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar52)"/>
+    <text x="375" y="155" font-size="11">บัสดิจิทัล</text>
+    <rect x="440" y="20" width="180" height="180" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="530" y="50" font-weight="700" fill="var(--accent)">Microcontroller</text>
+    <text x="530" y="85" font-size="12">ต้องแปลงเองด้วย ADC</text>
+    <text x="530" y="170" font-size="12">อ่านเป็นตัวเลขได้เลย</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: analog sensor ส่งแรงดันที่เปลี่ยนต่อเนื่อง ไมโครคอนโทรลเลอร์ต้องแปลงเองด้วย ADC ส่วน digital sensor มีโมดูลอินเทอร์เฟซแปลงเป็นตัวเลขให้แล้ว</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่าง passive vs active (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Thermocouple</strong> สร้างแรงดันเองจากความต่างอุณหภูมิ ไม่ต้องป้อนไฟ จึงจัดเป็น passive ตามเกณฑ์บนสไลด์</li>
+    <li><strong>Ultrasonic sensor</strong> ต้องป้อนไฟเพื่อยิงคลื่นเสียงออกไปแล้วฟังเสียงสะท้อน จึงจัดเป็น active</li>
+    <li>ระวัง: ตำราบางเล่มนิยาม passive/active สลับกัน ในวิชานี้ให้ยึดตามสไลด์ คือดูว่า<u>ต้องการแหล่งไฟภายนอกหรือไม่</u></li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Sensors",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เกณฑ์ใดที่สไลด์ใช้แบ่งเซนเซอร์เป็น passive กับ active?",
+      "options": [
+        {"t": "เซนเซอร์ให้สัญญาณแอนะล็อกหรือดิจิทัล", "why": "ผิด — นั่นคือเกณฑ์แบ่ง analog vs digital"},
+        {"t": "เซนเซอร์ติดตั้งภายในหรือภายนอกตัวเครื่อง", "why": "ผิด — ตำแหน่งติดตั้งไม่ใช่เกณฑ์บนสไลด์"},
+        {"t": "เซนเซอร์วัดปริมาณทางกายภาพหรือทางเคมี", "why": "ผิด — สไลด์ไม่ได้แบ่งตามชนิดของปริมาณ"},
+        {"t": "เซนเซอร์ต้องการแหล่งไฟภายนอกหรือไม่", "why": "ถูกต้อง — Passive VS Active: whether the sensors require external power source"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "Digital sensor ตามสไลด์ใช้โมดูลอินเทอร์เฟซเฉพาะแปลงสัญญาณให้อยู่ในรูปดิจิทัล",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — digital sensors use a dedicated interface module to convert the signal into a digital format"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 Actuators (แอกชูเอเตอร์)</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ถ้าเซนเซอร์คือประสาทสัมผัส แอกชูเอเตอร์ก็คือ<u>กล้ามเนื้อ</u> สไลด์ใช้คำนี้เองว่าเป็น "muscles" ของระบบ</p>
+
+<ul>
+  <li>แอกชูเอเตอร์คืออุปกรณ์ที่<strong>แปลงพลังงานไฟฟ้าเป็นพลังงานกล</strong> (electrical energy into mechanical)</li>
+  <li>ทำหน้าที่เป็น <strong>"กล้ามเนื้อ" (muscles)</strong> ของระบบ</li>
+  <li><strong>การจัดประเภท</strong>
+    <ul>
+      <li><strong>Hydraulic</strong> — ใช้<u>กำลังของของไหล</u> (fluid power)</li>
+      <li><strong>Pneumatic</strong> — ใช้<u>แรงดันอากาศ</u> (air pressure)</li>
+      <li><strong>Electrical</strong> — แปลงพลังงานไฟฟ้าเป็น<u>การเคลื่อนที่เชิงกล</u>โดยตรง</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 170" role="img" aria-labelledby="fig53t">
+  <title id="fig53t">วงจรควบคุม: sensor วัด → processor ตัดสินใจ → actuator ขยับ → สภาพแวดล้อมเปลี่ยน</title>
+  <defs><marker id="ar53" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="20" y="40" width="150" height="60" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="95" y="67" font-weight="700">Sensor</text>
+    <text x="95" y="86" font-size="12">ประสาทสัมผัส</text>
+    <rect x="245" y="40" width="150" height="60" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="67" font-weight="700" fill="var(--accent)">Processor</text>
+    <text x="320" y="86" font-size="12">สมอง</text>
+    <rect x="470" y="40" width="150" height="60" rx="8" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="545" y="67" font-weight="700">Actuator</text>
+    <text x="545" y="86" font-size="12">กล้ามเนื้อ</text>
+    <line x1="172" y1="70" x2="243" y2="70" stroke="currentColor" stroke-width="1.8" marker-end="url(#ar53)"/>
+    <line x1="397" y1="70" x2="468" y2="70" stroke="currentColor" stroke-width="1.8" marker-end="url(#ar53)"/>
+    <path d="M545 102 V140 H95 V104" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ar53)"/>
+    <text x="320" y="158" font-size="12" fill="var(--fg-soft)">สภาพแวดล้อมเปลี่ยน แล้วเซนเซอร์วัดใหม่</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: เซนเซอร์กับแอกชูเอเตอร์ทำงานคู่กันเป็นวงรอบ เช่น เซนเซอร์อุณหภูมิวัดได้ร้อน → processor สั่ง → พัดลม (electrical actuator) หมุน → อุณหภูมิลดลง</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Actuators",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แขนกลในโรงงานที่ขยับด้วยลูกสูบซึ่งขับด้วยอากาศอัดจากปั๊มลม จัดเป็นแอกชูเอเตอร์ประเภทใด?",
+      "options": [
+        {"t": "Hydraulic", "why": "ผิด — hydraulic ใช้ของไหล (เช่น น้ำมัน) ไม่ใช่อากาศ"},
+        {"t": "Electrical", "why": "ผิด — electrical แปลงไฟฟ้าเป็นการเคลื่อนที่โดยตรง เช่น มอเตอร์ ไม่ได้ผ่านอากาศอัด"},
+        {"t": "Pneumatic", "why": "ถูกต้อง — pneumatic ใช้แรงดันอากาศ (air pressure)"},
+        {"t": "Passive", "why": "ผิด — passive/active เป็นเกณฑ์แบ่งเซนเซอร์ ไม่ใช่แอกชูเอเตอร์"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "แอกชูเอเตอร์ทำหน้าที่ตรงข้ามกับเซนเซอร์ คือแปลงคุณสมบัติทางกายภาพให้เป็นสัญญาณไฟฟ้า",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — การแปลงคุณสมบัติกายภาพเป็นสัญญาณไฟฟ้าคือหน้าที่ของเซนเซอร์"},
+        {"t": "ผิด", "why": "ถูกต้อง — แอกชูเอเตอร์แปลงพลังงานไฟฟ้าเป็นพลังงานกล ข้อความในโจทย์อธิบายเซนเซอร์"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 เทคนิคการเชื่อมต่อ Input/Output</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> มีอุปกรณ์แล้วก็ต้องมี "ปลั๊ก" ให้เสียบ เหมือนบ้านที่มีทั้งเต้ารับไฟ ช่องสาย LAN และช่อง HDMI แต่ละช่องเหมาะกับอุปกรณ์คนละแบบ</p>
+
+<ul>
+  <li><strong>I/O interfacing techniques</strong> คือวิธีที่กำหนดว่า<u>อุปกรณ์ I/O ถูกเชื่อมต่อกับระบบฝังตัวอย่างไร</u></li>
+  <li>ตัวอย่าง
+    <ul>
+      <li><strong>General-Purpose Input Output (GPIO)</strong></li>
+      <li><strong>Analog-to-digital converter (ADC)</strong> — แปลงแอนะล็อกเป็นดิจิทัล</li>
+      <li><strong>Digital-to-analog converter (DAC)</strong> — แปลงดิจิทัลเป็นแอนะล็อก</li>
+      <li><strong>Communication channels</strong>: UART, SPI, I2C, USB</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 220" role="img" aria-labelledby="fig54t">
+  <title id="fig54t">ไมโครคอนโทรลเลอร์กับเทคนิคการเชื่อมต่อ 4 แบบ: GPIO, ADC, DAC และช่องสื่อสาร</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="230" y="60" width="180" height="100" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="320" y="115" font-weight="700" fill="var(--accent)">MCU</text>
+    <rect x="20" y="20" width="170" height="60" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="1.8"/>
+    <text x="105" y="45" font-weight="700">GPIO</text>
+    <text x="105" y="65" font-size="12">ปุ่ม, LED</text>
+    <rect x="20" y="140" width="170" height="60" rx="8" fill="var(--card)" stroke="var(--pC)" stroke-width="1.8"/>
+    <text x="105" y="165" font-weight="700">ADC</text>
+    <text x="105" y="185" font-size="12">เซนเซอร์แอนะล็อก → MCU</text>
+    <rect x="450" y="20" width="170" height="60" rx="8" fill="var(--card)" stroke="var(--pA)" stroke-width="1.8"/>
+    <text x="535" y="45" font-weight="700">DAC</text>
+    <text x="535" y="65" font-size="12">MCU → แรงดันแอนะล็อก</text>
+    <rect x="450" y="140" width="170" height="60" rx="8" fill="var(--card)" stroke="var(--pD)" stroke-width="1.8"/>
+    <text x="535" y="165" font-weight="700">Comm channels</text>
+    <text x="535" y="185" font-size="12">UART, SPI, I2C, USB</text>
+    <g stroke="currentColor" stroke-width="1.6"><line x1="190" y1="50" x2="230" y2="85"/><line x1="190" y1="170" x2="230" y2="135"/><line x1="450" y1="50" x2="410" y2="85"/><line x1="450" y1="170" x2="410" y2="135"/></g>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: เทคนิคการเชื่อมต่อ 4 กลุ่มตามสไลด์หน้า 21 เรียงรอบไมโครคอนโทรลเลอร์ (ตัวอย่างอุปกรณ์ในกล่องเป็นของผมเติม)</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> จะได้เจออีกที่ไหน (นอกสไลด์)</p>
+  <p>GPIO (ขาดิจิทัลอเนกประสงค์ที่อ่าน/เขียนค่า 0 หรือ 1) จะเรียนละเอียดใน<strong>บทที่ 5</strong> ส่วน ADC/DAC อยู่ใน<strong>บทที่ 6</strong> ของวิชานี้</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: I/O Interfacing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ต้องการให้ไมโครคอนโทรลเลอร์สร้างแรงดันที่ปรับระดับได้ต่อเนื่อง เพื่อหรี่ความสว่างของหลอดไฟแบบแอนะล็อก ควรใช้เทคนิคใด?",
+      "options": [
+        {"t": "ADC", "why": "ผิด — ADC แปลงแอนะล็อกเข้ามาเป็นดิจิทัล เป็นทิศทางตรงข้ามกับโจทย์"},
+        {"t": "DAC", "why": "ถูกต้อง — DAC แปลงค่าดิจิทัลจาก MCU ออกไปเป็นแรงดันแอนะล็อก"},
+        {"t": "UART", "why": "ผิด — UART เป็นช่องสื่อสารส่งข้อมูลอนุกรม ไม่ได้สร้างแรงดันแอนะล็อก"},
+        {"t": "I2C", "why": "ผิด — I2C เป็นบัสสื่อสารดิจิทัล ไม่ได้สร้างแรงดันแอนะล็อกเอง"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดที่สไลด์จัดเป็น communication channels? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "SPI", "why": "ถูก — อยู่ในรายการ UART, SPI, I2C, USB"},
+        {"t": "ADC", "why": "ผิด — ADC เป็นตัวแปลงสัญญาณ สไลด์แยกไว้คนละข้อกับ communication channels"},
+        {"t": "USB", "why": "ถูก — อยู่ในรายการ"},
+        {"t": "I2C", "why": "ถูก — อยู่ในรายการ"},
+        {"t": "UART", "why": "ถูก — อยู่ในรายการ"}
+      ],
+      "correct": [0, 2, 3, 4]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 5</p>
+  <ul>
+    <li>I/O devices: input ส่งข้อมูลเข้า, output ส่งข้อมูลออก; ตัวอย่างคือ sensors/actuators, display, sound</li>
+    <li>Sensor: วัดคุณสมบัติกายภาพ → สัญญาณไฟฟ้า; แบ่ง passive/active (ต้องใช้ไฟภายนอกไหม) และ analog/digital</li>
+    <li>Actuator: ไฟฟ้า → กล ("muscles"); แบ่ง hydraulic (ของไหล), pneumatic (อากาศ), electrical</li>
+    <li>Interfacing: GPIO, ADC, DAC, UART/SPI/I2C/USB</li>
+  </ul>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> องค์ประกอบของระบบฝังตัว (4): Software และสถาปัตยกรรม</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>แยกหน้าที่ของ OS, device drivers และ application software</li>
+    <li>เปรียบเทียบสถาปัตยกรรม super loop, event-driven และ OS/RTOS</li>
+    <li>รู้ว่าระบบฝังตัวอยู่ตรงไหนใน continuum ของ edge, fog และ cloud</li>
+    <li>เข้าใจขั้นตอนนำโมเดล AI ไปรันบนไมโครคอนโทรลเลอร์ (TinyML)</li>
+  </ul>
+</div>
+
+<h3 id="s6-1">6.1 ชั้นของซอฟต์แวร์: OS, Device Drivers, Application</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึงร้านอาหาร: <u>พนักงานหน้าร้าน</u> (application) รับออร์เดอร์ <u>ผู้จัดการ</u> (OS) แบ่งงานและทรัพยากร ส่วน<u>พ่อครัวประจำเตา</u> (device driver) รู้วิธีใช้เตาแต่ละเครื่อง</p>
+
+<ul>
+  <li><strong>Operating system (OS)</strong>
+    <ul>
+      <li><strong>จัดการทรัพยากร</strong> (manage resources)</li>
+      <li><strong>ให้บริการ</strong>แก่ application software</li>
+      <li><u>บางระบบไม่มี OS เลย</u>ก็ได้ (implemented without OS)</li>
+    </ul>
+  </li>
+  <li><strong>Device drivers</strong>
+    <ul>
+      <li><strong>กำหนดค่าเริ่มต้นให้ฮาร์ดแวร์</strong> (initialize the hardware)</li>
+      <li><strong>จัดการการเข้าถึงฮาร์ดแวร์</strong>จากซอฟต์แวร์ชั้นบน</li>
+    </ul>
+  </li>
+  <li><strong>Application software</strong> — ให้<strong>ฟังก์ชันการทำงานของผลิตภัณฑ์</strong> (provide functionality of the product)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 240" role="img" aria-labelledby="fig61t">
+  <title id="fig61t">ชั้นซอฟต์แวร์ของระบบฝังตัว: application อยู่บนสุด OS อยู่กลาง (มีหรือไม่มีก็ได้) device drivers ติดฮาร์ดแวร์</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="120" y="15" width="400" height="44" rx="6" fill="var(--card)" stroke="var(--pA)" stroke-width="2"/>
+    <text x="140" y="42" text-anchor="start"><tspan font-weight="700">Application software</tspan> — ฟังก์ชันของผลิตภัณฑ์</text>
+    <rect x="120" y="69" width="400" height="44" rx="6" fill="var(--card)" stroke="var(--pB)" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="140" y="96" text-anchor="start"><tspan font-weight="700">OS</tspan> — จัดการทรัพยากร ให้บริการ (บางระบบไม่มี)</text>
+    <rect x="120" y="123" width="400" height="44" rx="6" fill="var(--card)" stroke="var(--pC)" stroke-width="2"/>
+    <text x="140" y="150" text-anchor="start"><tspan font-weight="700">Device drivers</tspan> — init และคุมการเข้าถึงฮาร์ดแวร์</text>
+    <rect x="120" y="177" width="400" height="44" rx="6" fill="var(--idle)" stroke="currentColor" stroke-opacity=".5"/>
+    <text x="320" y="204" font-weight="700">Hardware</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: ชั้นซอฟต์แวร์ 3 ชั้นตามสไลด์หน้า 22 วางบนฮาร์ดแวร์ กรอบเส้นประของ OS หมายถึงชั้นนี้อาจไม่มีก็ได้</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ชั้นของซอฟต์แวร์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โค้ดที่ตั้งค่ารีจิสเตอร์ของวงจร UART ตอนเปิดเครื่อง และให้โค้ดชั้นบนเรียกฟังก์ชันส่งข้อมูลได้ จัดเป็นซอฟต์แวร์ชั้นใด?",
+      "options": [
+        {"t": "Application software", "why": "ผิด — application ให้ฟังก์ชันของผลิตภัณฑ์ ไม่ได้ทำหน้าที่ตั้งค่าฮาร์ดแวร์"},
+        {"t": "Operating system", "why": "ผิด — OS จัดการทรัพยากรและให้บริการ แต่การ init วงจรเฉพาะตัวเป็นงานของ driver"},
+        {"t": "Firmware แบบ Masked ROM", "why": "ผิด — Masked ROM เป็นชนิดหน่วยความจำ ไม่ใช่ชั้นของซอฟต์แวร์"},
+        {"t": "Device driver", "why": "ถูกต้อง — device drivers initialize the hardware และ manage access to the hardware by higher layers software"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ระบบฝังตัวต้องมีระบบปฏิบัติการ (OS) จึงจะทำงานได้",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์เขียนว่า some systems may be implemented without OS"},
+        {"t": "ผิด", "why": "ถูกต้อง — บางระบบไม่มี OS เช่น สถาปัตยกรรมแบบ bare metal ในหัวข้อถัดไป"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 ตัวอย่างสถาปัตยกรรมซอฟต์แวร์ฝังตัว</h3>
+
+<p>สไลด์หน้า 25 มีรูป 3 รูปแสดงการจัดโครงซอฟต์แวร์ 3 แบบ (ผมวาดใหม่ด้านล่าง)</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบกับงานบ้าน (นอกสไลด์)</p>
+  <ul>
+  <li><strong>Super loop</strong> = เดินวนเช็คทุกห้องเรื่อย ๆ ทีละห้อง</li>
+  <li><strong>Event-driven</strong> = นั่งรอ แล้วลุกไปทำเมื่อมีคนกดกริ่งหรือโทรศัพท์ดัง</li>
+  <li><strong>OS/RTOS</strong> = จ้างหัวหน้าแม่บ้านมาแบ่งงานให้หลายคนทำพร้อมกัน</li>
+  </ul>
+</div>
+
+<figure>
+<svg viewBox="0 0 660 330" role="img" aria-labelledby="fig62t">
+  <title id="fig62t">สถาปัตยกรรมซอฟต์แวร์ 3 แบบ: super loop บน bare metal, event-driven บน bare metal และแบบใช้ embedded OS หรือ RTOS</title>
+  <g font-family="inherit" font-size="11" fill="currentColor" text-anchor="middle">
+    <text x="110" y="16" font-size="12" font-weight="700">Fig 2: Super Loop</text>
+    <rect x="10" y="26" width="200" height="132" rx="6" fill="var(--bg-soft)" stroke="var(--pB)" stroke-width="1.8"/>
+    <text x="110" y="42" font-weight="700">Super Loop (Bare Metal)</text>
+    <rect x="20" y="50" width="180" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/>
+    <text x="110" y="66">Initialization and 'Forever' Loop</text>
+    <rect x="20" y="80" width="40" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="40" y="96">Task1</text>
+    <rect x="66" y="80" width="40" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="86" y="96">Task2</text>
+    <rect x="112" y="80" width="40" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="132" y="96">…</text>
+    <rect x="158" y="80" width="42" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="179" y="96">TaskN</text>
+    <rect x="20" y="112" width="180" height="24" rx="3" fill="var(--pB)" fill-opacity=".2" stroke="var(--pB)"/>
+    <text x="110" y="128">Device Drivers / Libraries</text>
+    <text x="330" y="16" font-size="12" font-weight="700">Fig 3: Event-Driven</text>
+    <rect x="230" y="26" width="200" height="132" rx="6" fill="var(--bg-soft)" stroke="var(--pB)" stroke-width="1.8"/>
+    <text x="330" y="42" font-weight="700">Super Loop (Bare Metal)</text>
+    <rect x="240" y="50" width="180" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/>
+    <text x="330" y="66">Event Queue and Dispatch</text>
+    <rect x="240" y="80" width="40" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="260" y="96">SM 1</text>
+    <rect x="286" y="80" width="40" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="306" y="96">SM 2</text>
+    <rect x="332" y="80" width="40" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="352" y="96">…</text>
+    <rect x="378" y="80" width="42" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="399" y="96">SM N</text>
+    <rect x="240" y="112" width="180" height="24" rx="3" fill="var(--pB)" fill-opacity=".2" stroke="var(--pB)"/>
+    <text x="330" y="128">Interrupt-based Drivers</text>
+    <text x="330" y="152" fill="var(--fg-soft)">SM = State Machine</text>
+    <text x="550" y="16" font-size="12" font-weight="700">Fig 4: Embedded OS / RTOS</text>
+    <rect x="450" y="26" width="200" height="190" rx="6" fill="var(--bg-soft)" stroke="var(--pB)" stroke-width="1.8"/>
+    <text x="550" y="42" font-weight="700">Software</text>
+    <rect x="460" y="50" width="180" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/>
+    <text x="550" y="66">Application (Main Thread, Startup)</text>
+    <rect x="460" y="80" width="40" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="480" y="96">Thread</text>
+    <rect x="506" y="80" width="40" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="526" y="96">Thread</text>
+    <rect x="552" y="80" width="40" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="572" y="96">Thread</text>
+    <rect x="598" y="80" width="42" height="24" rx="3" fill="var(--pA)" fill-opacity=".25" stroke="var(--pA)"/><text x="619" y="96">Thread</text>
+    <rect x="460" y="110" width="180" height="24" rx="3" fill="var(--pE)" fill-opacity=".2" stroke="var(--pE)"/>
+    <text x="550" y="126">Middleware / Libraries</text>
+    <rect x="460" y="140" width="88" height="32" rx="3" fill="none" stroke="var(--pB)" stroke-dasharray="3 3"/>
+    <text x="504" y="150" font-size="9">Optional OS Services</text>
+    <text x="504" y="160" font-size="8">(messaging,</text>
+    <text x="504" y="169" font-size="8">protocols, etc)</text>
+    <rect x="552" y="140" width="88" height="32" rx="3" fill="var(--pB)" fill-opacity=".2" stroke="var(--pB)"/>
+    <text x="596" y="160">Device Drivers</text>
+    <rect x="460" y="178" width="180" height="32" rx="3" fill="none" stroke="var(--pB)" stroke-dasharray="3 3"/>
+    <text x="550" y="191">Base OS</text>
+    <text x="550" y="204" font-size="9">(scheduler, memory manager, etc)</text>
+    <text x="110" y="182" font-size="12">Hardware (No OS)</text>
+    <text x="330" y="182" font-size="12">Hardware (No OS)</text>
+    <text x="550" y="236" font-size="12">Hardware</text>
+    <g fill="var(--idle)" stroke="currentColor" stroke-opacity=".4">
+      <rect x="20" y="192" width="180" height="24" rx="3"/><rect x="20" y="222" width="56" height="24" rx="3"/><rect x="82" y="222" width="56" height="24" rx="3"/><rect x="144" y="222" width="56" height="24" rx="3"/>
+      <rect x="240" y="192" width="180" height="24" rx="3"/><rect x="240" y="222" width="56" height="24" rx="3"/><rect x="302" y="222" width="56" height="24" rx="3"/><rect x="364" y="222" width="56" height="24" rx="3"/>
+      <rect x="460" y="246" width="180" height="24" rx="3"/><rect x="460" y="276" width="56" height="24" rx="3"/><rect x="522" y="276" width="56" height="24" rx="3"/><rect x="584" y="276" width="56" height="24" rx="3"/>
+    </g>
+    <text x="110" y="208">Processor</text><text x="48" y="238">RAM</text><text x="110" y="238">Flash</text><text x="172" y="238">I/O</text>
+    <text x="330" y="208">Processor</text><text x="268" y="238">RAM</text><text x="330" y="238">Flash</text><text x="392" y="238">I/O</text>
+    <text x="550" y="262">Processor</text><text x="488" y="292">RAM</text><text x="550" y="292">Flash</text><text x="612" y="292">I/O</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 25 (รูปจาก locolabs.com):
+<strong>Fig 2</strong> super loop บน bare metal มี initialization and 'forever' loop เรียก Task1…TaskN วางบน device drivers/libraries;
+<strong>Fig 3</strong> event-driven บน bare metal มี event queue and dispatch ส่งงานให้ state machine 1…N วางบน interrupt-based drivers;
+<strong>Fig 4</strong> ใช้ embedded OS/RTOS มี application (main thread, startup) แตกเป็นหลาย thread วางบน middleware/libraries, optional OS services, device drivers และ base OS (scheduler, memory manager) ทั้งสามแบบรันบนฮาร์ดแวร์ processor, RAM, Flash, I/O (สองแบบแรกระบุว่า No OS)</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ชื่อกล่องใน Fig 3 ซ้ำกับ Fig 2</p>
+  <p>ในรูปต้นฉบับ กรอบนอกของ Fig 3 (event-driven) ก็เขียนว่า "Super Loop (Bare Metal)" เหมือน Fig 2 ผมคงไว้ตามรูป ตีความได้ว่าโปรแกรมยังวนลูปอยู่บน bare metal เหมือนกัน แต่ในลูปนั้นหยิบงานจาก event queue มาส่งให้ state machine แทนการเรียกทุกงานไล่ไปทีละงาน</p>
+</div>
+
+<p>สิ่งที่ควรสังเกตจากรูป:</p>
+
+<ul>
+  <li><strong>Super loop</strong> — ไม่มี OS เริ่มต้นแล้ว<u>วนเรียกงานทีละงานไปเรื่อย ๆ ตลอดไป</u></li>
+  <li><strong>Event-driven</strong> — ยังไม่มี OS แต่เปลี่ยนจาก "วนเช็ค" เป็น<u>รอเหตุการณ์ (event) จากคิว</u>แล้วส่งให้ state machine ที่เกี่ยวข้อง ไดรเวอร์ทำงานด้วย<strong>อินเทอร์รัปต์</strong></li>
+  <li><strong>OS/RTOS</strong> — มี base OS (scheduler, memory manager) แบ่งงานเป็นหลาย <strong>thread</strong> ที่ดูเหมือนทำงานพร้อมกัน</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เลือกแบบไหนดี (นอกสไลด์)</p>
+  <ul>
+    <li>งานง่าย ๆ ไม่กี่อย่าง → super loop เขียนง่ายสุด แต่ถ้างานหนึ่งช้า งานอื่นต้องรอทั้งหมด</li>
+    <li>งานที่ต้องตอบสนองเหตุการณ์ไว และอยากให้ CPU พักได้ตอนว่าง → event-driven</li>
+    <li>งานหลายอย่างที่มีลำดับความสำคัญต่างกัน → RTOS (เรื่องอินเทอร์รัปต์อยู่ในบทที่ 4)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: สถาปัตยกรรมซอฟต์แวร์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในรูปของสไลด์ สถาปัตยกรรมแบบใดมีกล่อง 'Event Queue and Dispatch' และใช้ 'Interrupt-based Drivers'?",
+      "options": [
+        {"t": "Event-driven software architecture on bare metal", "why": "ถูกต้อง — Figure 3 มี event queue and dispatch, state machines และ interrupt-based drivers"},
+        {"t": "Super loop software architecture on bare metal", "why": "ผิด — Figure 2 มี initialization and 'forever' loop กับ Task1…N และ device drivers/libraries"},
+        {"t": "Software architecture using an embedded OS or RTOS", "why": "ผิด — Figure 4 มี threads, middleware, optional OS services และ base OS"},
+        {"t": "ชั้น Middleware / Libraries ของ Figure 4", "why": "ผิด — middleware เป็นชั้นใน Figure 4 ซึ่งไม่มีกล่อง event queue; กล่องนี้อยู่ใน Figure 3"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นองค์ประกอบที่ปรากฏใน Figure 4 (สถาปัตยกรรมที่ใช้ embedded OS หรือ RTOS)? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Base OS (scheduler, memory manager)", "why": "ถูก — อยู่ใน Figure 4"},
+        {"t": "Middleware / Libraries", "why": "ถูก — อยู่ใน Figure 4"},
+        {"t": "Initialization and 'Forever' Loop", "why": "ผิด — กล่องนี้อยู่ใน Figure 2 (super loop)"},
+        {"t": "Thread หลายตัว", "why": "ถูก — Figure 4 มี Thread 4 กล่องใต้ application"}
+      ],
+      "correct": [0, 1, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 Edge, Fog และ Cloud Computing Continuum</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึงการดูแลสุขภาพ: <u>ปฏิกิริยาสะท้อน</u>ตอนมือโดนของร้อนเกิดขึ้นทันทีโดยไม่ต้องคิด (edge) <u>หมอประจำคลินิกใกล้บ้าน</u>ตัดสินใจเรื่องทั่วไปได้เร็ว (fog) ส่วน<u>โรงพยาบาลใหญ่</u>มีเครื่องมือครบแต่ต้องเดินทางไกล (cloud)</p>
+
+<ul>
+  <li><strong>Cloud</strong>
+    <ul>
+      <li>พลังประมวลผล<u>แทบไม่จำกัด</u>ในศูนย์ข้อมูลระยะไกล</li>
+      <li>latency (ความหน่วง) <strong>50–500 ms</strong> และ<u>ต้องมีการเชื่อมต่อเครือข่าย</u></li>
+      <li>ใช้กับ: วิเคราะห์แนวโน้มย้อนหลัง (historical trend analysis), เทรนโมเดลขนาดใหญ่, แดชบอร์ดรวมทั้งกองอุปกรณ์ (fleet-wide dashboards)</li>
+    </ul>
+  </li>
+  <li><strong>Fog / Gateway</strong>
+    <ul>
+      <li>เซิร์ฟเวอร์หรือเราเตอร์ในพื้นที่ (local server or router)</li>
+      <li>latency <strong>หลักมิลลิวินาทีเดียว (single-digit ms)</strong> และ<u>ยังทำงานได้ตอนอินเทอร์เน็ตล่ม</u></li>
+      <li>ตัวอย่าง: ตัวควบคุมพลังงานของอาคารที่รวบรวมข้อมูลจากเซนเซอร์หลายร้อยตัว</li>
+    </ul>
+  </li>
+  <li><strong>Edge (device/MCU)</strong>
+    <ul>
+      <li>เวลาตอบสนอง <strong>ระดับไมโครวินาทีถึงมิลลิวินาที (µs–ms)</strong> <u>ไม่ต้องเชื่อมต่อคลาวด์</u></li>
+      <li><strong>STM32L432KC ทำงานในชั้นนี้</strong> — ควบคุมเซนเซอร์/แอกชูเอเตอร์โดยตรง</li>
+      <li><strong>TinyML</strong>: รัน ML inference ที่ชั้น edge (keyword spotting, anomaly detection) — ดูหัวข้อถัดไป</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 220" role="img" aria-labelledby="fig63t">
+  <title id="fig63t">Continuum สามชั้น: edge ใกล้อุปกรณ์ที่สุดและเร็วที่สุด fog อยู่กลาง cloud ไกลที่สุดแต่มีพลังประมวลผลมากที่สุด</title>
+  <defs><marker id="ar63" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="20" y="40" width="180" height="120" rx="10" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="110" y="66" font-weight="700" fill="var(--accent)">Edge (device/MCU)</text>
+    <text x="110" y="90" font-size="12">µs–ms</text>
+    <text x="110" y="110" font-size="12">ไม่ต้องใช้คลาวด์</text>
+    <text x="110" y="130" font-size="12">เช่น STM32L432KC</text>
+    <text x="110" y="148" font-size="12">TinyML</text>
+    <rect x="230" y="40" width="180" height="120" rx="10" fill="var(--card)" stroke="var(--pC)" stroke-width="2"/>
+    <text x="320" y="66" font-weight="700">Fog / Gateway</text>
+    <text x="320" y="90" font-size="12">single-digit ms</text>
+    <text x="320" y="110" font-size="12">ทำงานได้ตอนเน็ตล่ม</text>
+    <text x="320" y="130" font-size="12">เช่น ตัวคุมพลังงานอาคาร</text>
+    <rect x="440" y="40" width="180" height="120" rx="10" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="530" y="66" font-weight="700">Cloud</text>
+    <text x="530" y="90" font-size="12">50–500 ms</text>
+    <text x="530" y="110" font-size="12">ต้องมีเครือข่าย</text>
+    <text x="530" y="130" font-size="12">trend, เทรนโมเดล,</text>
+    <text x="530" y="148" font-size="12">fleet dashboard</text>
+    <line x1="30" y1="190" x2="610" y2="190" stroke="currentColor" stroke-width="1.6" marker-end="url(#ar63)"/>
+    <text x="320" y="210" font-size="12" fill="var(--fg-soft)">ไกลจากอุปกรณ์มากขึ้น • latency สูงขึ้น • พลังประมวลผลมากขึ้น</text>
+    <line x1="30" y1="22" x2="610" y2="22" stroke="currentColor" stroke-width="1.6" marker-start="url(#ar63)"/>
+    <text x="320" y="16" font-size="12" fill="var(--fg-soft)">ตอบสนองเร็วขึ้น • พึ่งเครือข่ายน้อยลง</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: สามชั้นตามสไลด์หน้า 23 เรียงจากใกล้อุปกรณ์ (edge) ไปไกล (cloud) ตัวเลข latency มาจากสไลด์</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Edge / Fog / Cloud",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบตัดไฟอัตโนมัติเมื่อมอเตอร์สั่นผิดปกติ ต้องตัดภายในไม่กี่มิลลิวินาที แม้อินเทอร์เน็ตล่ม ควรวางการตัดสินใจไว้ชั้นใดจึงเหมาะที่สุด?",
+      "options": [
+        {"t": "Cloud เพราะมีพลังประมวลผลไม่จำกัด", "why": "ผิด — cloud มี latency 50–500 ms และต้องมีเครือข่าย ใช้ไม่ได้ตอนเน็ตล่ม"},
+        {"t": "Cloud ผ่าน fleet-wide dashboard", "why": "ผิด — dashboard เหมาะกับการดูภาพรวม ไม่ใช่การตัดสินใจเร่งด่วนระดับ ms"},
+        {"t": "Edge (MCU ที่ติดกับมอเตอร์)", "why": "ถูกต้อง — edge ตอบสนองระดับ µs–ms และไม่ต้องเชื่อมต่อคลาวด์"},
+        {"t": "Fog gateway ที่รวบรวมข้อมูลจากเซนเซอร์ทั้งอาคาร", "why": "ผิด — fog ทำงานได้ตอนเน็ตล่ม แต่ latency อยู่ราวหลัก ms และยังต้องส่งข้อมูลผ่านเครือข่ายท้องถิ่น งานตัดไฟที่ติดกับมอเตอร์จึงเหมาะกับ edge ที่ตอบสนองระดับ µs–ms มากกว่า"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ชั้น fog/gateway ยังทำงานได้แม้อินเทอร์เน็ตขัดข้อง",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Fog / Gateway: operates during internet outages"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุไว้ชัดว่าทำงานได้ระหว่าง internet outages"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-4">6.4 Edge AI บนไมโครคอนโทรลเลอร์ (TinyML)</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> TinyML เหมือน<u>สรุปตำราหนา ๆ ให้เหลือโพยแผ่นเดียว</u> เทรนโมเดลบนเครื่องใหญ่ แล้วบีบให้เล็กพอจะใส่ไมโครคอนโทรลเลอร์ที่มีหน่วยความจำแค่หลัก KB</p>
+
+<ul>
+  <li><strong>TinyML</strong> = รันโมเดล machine learning ที่เทรนแล้ว<u>บนไมโครคอนโทรลเลอร์โดยตรง</u> ซึ่งมีหน่วยความจำแค่<strong>หลักกิโลไบต์ถึงไม่กี่เมกะไบต์</strong></li>
+  <li><strong>งานที่พบบ่อย</strong>: keyword spotting (จับคำสั่งเสียง), ตรวจจับความผิดปกติหรือการสั่น (anomaly/vibration detection), จดจำท่าทาง (gesture recognition) และจำแนกภาพอย่างง่าย</li>
+  <li><strong>ขั้นตอน (workflow)</strong>: เทรนบน PC หรือคลาวด์ → <strong>quantize เป็นจำนวนเต็ม 8 บิต</strong> → แปลงเป็น runtime ของ MCU หรือโค้ดภาษา C → flash ลงชิป</li>
+  <li><strong>เครื่องมือ</strong>
+    <ul>
+      <li><strong>LiteRT for Microcontrollers</strong> (ชื่อเดิม TensorFlow Lite Micro)</li>
+      <li><strong>ST Edge AI Suite / STM32Cube.AI</strong> สำหรับ STM32</li>
+    </ul>
+  </li>
+  <li><strong>Arm CMSIS-NN</strong>: ชุด kernel แบบ int8/int16 สำหรับ Cortex-M มีหลายเวอร์ชัน ได้แก่ plain-C, DSP (เช่น Cortex-M4) และ Helium (M55/M85)</li>
+  <li><strong>NPU สำหรับ MCU</strong>: Arm Ethos-U55/U65/U85 (<strong>U85 สูงสุด 4 TOPS</strong>) และ ST Neural-ART ใน STM32N6</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 150" role="img" aria-labelledby="fig64t">
+  <title id="fig64t">ขั้นตอน TinyML สี่ขั้น: train, quantize เป็น int8, convert เป็น runtime หรือ C, flash ลง MCU</title>
+  <defs><marker id="ar64" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" text-anchor="middle">
+    <rect x="10" y="30" width="130" height="80" rx="8" fill="var(--card)" stroke="var(--pB)" stroke-width="2"/>
+    <text x="75" y="60" font-weight="700">1. Train</text>
+    <text x="75" y="82" font-size="12">บน PC / cloud</text>
+    <rect x="170" y="30" width="130" height="80" rx="8" fill="var(--card)" stroke="var(--pD)" stroke-width="2"/>
+    <text x="235" y="60" font-weight="700">2. Quantize</text>
+    <text x="235" y="82" font-size="12">เป็น int8</text>
+    <rect x="330" y="30" width="130" height="80" rx="8" fill="var(--card)" stroke="var(--pC)" stroke-width="2"/>
+    <text x="395" y="60" font-weight="700">3. Convert</text>
+    <text x="395" y="82" font-size="12">MCU runtime / C</text>
+    <rect x="490" y="30" width="140" height="80" rx="8" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>
+    <text x="560" y="60" font-weight="700" fill="var(--accent)">4. Flash</text>
+    <text x="560" y="82" font-size="12">ลงไมโครคอนโทรลเลอร์</text>
+    <g stroke="currentColor" stroke-width="1.8" marker-end="url(#ar64)"><line x1="142" y1="70" x2="168" y2="70"/><line x1="302" y1="70" x2="328" y2="70"/><line x1="462" y1="70" x2="488" y2="70"/></g>
+    <text x="320" y="140" font-size="12" fill="var(--fg-soft)">เครื่องมือ: LiteRT for Microcontrollers, ST Edge AI Suite / STM32Cube.AI, CMSIS-NN</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: workflow 4 ขั้นของ TinyML ตามสไลด์หน้า 24</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมต้อง quantize (นอกสไลด์)</p>
+  <ul>
+    <li>ค่าน้ำหนักของโมเดลปกติเป็น float 32 บิต (4 ไบต์) ถ้าแปลงเป็น int8 (1 ไบต์) ขนาดโมเดลจะเล็กลงราว <strong>4 เท่า</strong></li>
+    <li>เช่น โมเดล 1,000,000 พารามิเตอร์: float32 ≈ 4 MB แต่ int8 ≈ 1 MB และการคำนวณจำนวนเต็มก็เร็วกว่าบน MCU</li>
+    <li>แลกกับความแม่นยำที่อาจลดลงเล็กน้อย</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: TinyML",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เรียงขั้นตอน TinyML ตามสไลด์ได้ถูกต้องในข้อใด?",
+      "options": [
+        {"t": "Flash → Train → Quantize → Convert", "why": "ผิด — flash เป็นขั้นสุดท้าย ต้องได้โมเดลที่แปลงแล้วก่อน"},
+        {"t": "Quantize → Train → Convert → Flash", "why": "ผิด — ต้องเทรนให้ได้โมเดลก่อนจึงจะ quantize ได้"},
+        {"t": "Train → Convert → Flash → Quantize", "why": "ผิด — quantize ต้องทำก่อน convert และ flash"},
+        {"t": "Train → Quantize → Convert → Flash", "why": "ถูกต้อง — ตรงกับ workflow บนสไลด์"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "num",
+      "q": "โมเดลมี 250,000 พารามิเตอร์ ถ้าเก็บแบบ int8 (1 ไบต์ต่อพารามิเตอร์) จะใช้หน่วยความจำกี่ KB? (ใช้ 1 KB = 1,000 ไบต์)",
+      "answer": 250,
+      "tol": 0.5,
+      "unit": "KB",
+      "explain": "250,000 × 1 ไบต์ = 250,000 ไบต์ = 250 KB ซึ่งใกล้เคียงขนาด flash 256 KB ของ STM32L432KC (แบบ float32 จะใช้ 1,000 KB ใส่ไม่ได้)",
+      "wrongHint": "int8 ใช้ 1 ไบต์ต่อพารามิเตอร์ ไม่ใช่ 4 ไบต์แบบ float32"
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ LiteRT for Microcontrollers คือชื่อใหม่ของ TensorFlow Lite Micro",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — LiteRT for Microcontrollers (formerly TensorFlow Lite Micro)"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุว่าเป็นชื่อเดิม (formerly) ของเครื่องมือเดียวกัน"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 6</p>
+  <ul>
+    <li>ซอฟต์แวร์ 3 ชั้น: <strong>OS</strong> (จัดการทรัพยากร, บางระบบไม่มี), <strong>device drivers</strong> (init + คุมการเข้าถึง HW), <strong>application</strong> (ฟังก์ชันของผลิตภัณฑ์)</li>
+    <li>สถาปัตยกรรม: super loop (วนเรียกงาน), event-driven (คิวเหตุการณ์ + state machine + interrupt driver), OS/RTOS (threads + base OS)</li>
+    <li>Cloud 50–500 ms ต้องมีเน็ต • Fog single-digit ms ทำงานตอนเน็ตล่ม • Edge µs–ms (STM32L432KC, TinyML)</li>
+    <li>TinyML: train → quantize int8 → convert → flash; เครื่องมือ LiteRT, STM32Cube.AI, CMSIS-NN; NPU Ethos-U, Neural-ART</li>
+  </ul>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> ความท้าทายในการพัฒนาระบบฝังตัว</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>รู้จักความท้าทาย 5 ด้าน: real-time, resource, power, debugging &amp; testing, security</li>
+    <li>แยก hard real-time กับ soft real-time และรู้กลยุทธ์ที่ช่วยให้ทันเวลา</li>
+    <li>คำนวณ energy budget ของเซนเซอร์ที่ใช้ถ่าน CR2032 ได้</li>
+    <li>รู้แนวทางแก้ปัญหาด้าน debugging และ security รวมถึงกฎหมาย EU CRA</li>
+    <li>เห็นแนวโน้มของระบบฝังตัวในปี 2025–2026</li>
+  </ul>
+</div>
+
+<h3 id="s7-1">7.1 ภาพรวมความท้าทาย 5 ด้าน</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ออกแบบระบบฝังตัวเหมือน<u>จัดกระเป๋าเดินป่า</u>: ต้องไปถึงทันเวลา (real-time) กระเป๋าใบเล็ก (resource) น้ำและอาหารจำกัด (power) ถ้ามีอะไรพังกลางป่าก็ซ่อมยาก (debugging) และต้องระวังขโมย (security)</p>
+
+<table>
+  <caption>ความท้าทายในการพัฒนาระบบฝังตัว (สไลด์หน้า 26)</caption>
+  <thead><tr><th>ความท้าทาย</th><th>ความหมายตามสไลด์</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Real-time constraints</strong></td><td>ระบบฝังตัวต้องตอบสนองต่อเหตุการณ์ภายในกรอบเวลาที่เข้มงวด</td></tr>
+    <tr><td><strong>Resource constraints</strong></td><td>ทรัพยากรของระบบมีจำกัด เช่น พลังประมวลผลและพื้นที่หน่วยความจำ</td></tr>
+    <tr><td><strong>Power constraints</strong></td><td>การใช้พลังงานมีจำกัด โดยเฉพาะระบบที่ใช้แบตเตอรี่</td></tr>
+    <tr><td><strong>Debugging and testing</strong></td><td>ต้องใช้เครื่องมือและวิธีการเฉพาะทาง</td></tr>
+    <tr><td><strong>Security</strong></td><td>การพัฒนาระบบที่แข็งแรงภายใต้ข้อจำกัดมากมายเป็นเรื่องท้าทายมาก</td></tr>
+  </tbody>
+</table>
+
+<p>หัวข้อย่อยถัดไปจะลงรายละเอียดทีละด้านตามลำดับในสไลด์</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ภาพรวมความท้าทาย",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมพัฒนาพบว่าบั๊กเกิดเฉพาะตอนอุปกรณ์ติดตั้งอยู่บนเสาไฟกลางทุ่ง และต้องใช้ debugger เฉพาะรุ่นของชิป ปัญหานี้จัดอยู่ในความท้าทายด้านใด?",
+      "options": [
+        {"t": "Debugging and testing", "why": "ถูกต้อง — สไลด์ระบุว่าด้านนี้ต้องใช้ specialized tools and methods และอุปกรณ์ที่อยู่ไกลก็ทำให้ดีบักยาก"},
+        {"t": "Power constraints", "why": "ผิด — โจทย์ไม่ได้พูดถึงการใช้พลังงานหรือแบตเตอรี่"},
+        {"t": "Resource constraints", "why": "ผิด — โจทย์ไม่ได้พูดถึงหน่วยความจำหรือพลังประมวลผลที่ไม่พอ"},
+        {"t": "Real-time constraints", "why": "ผิด — โจทย์ไม่ได้พูดถึงการตอบสนองไม่ทันเวลา"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ power constraints สำคัญเป็นพิเศษกับระบบที่ใช้แบตเตอรี่",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Limitation of power consumption especially in battery-powered systems"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-2">7.2 Real-Time Constraints</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองเทียบระหว่าง<u>ถุงลมนิรภัย</u>กับ<u>วิดีโอคอล</u>: ถุงลมที่พองช้าไปเสี้ยววินาทีอาจทำให้คนเสียชีวิต ส่วนวิดีโอคอลที่ภาพกระตุกแค่ทำให้หงุดหงิด ทั้งสองมี "กำหนดเวลา" แต่ผลของการพลาดต่างกันมาก</p>
+
+<ul>
+  <li><strong>Real-time constraints</strong> คือ<u>กรอบเวลาที่เข้มงวด</u>ที่ระบบต้องตอบสนองต่อสัญญาณจากเซนเซอร์หรือเหตุการณ์</li>
+  <li>กรอบเวลานี้<strong>มีตั้งแต่ระดับไมโครวินาทีจนถึงวินาที</strong> ขึ้นกับงาน</li>
+  <li><strong>แบ่งตามว่ายอมให้พลาดกำหนดเวลาได้แค่ไหน</strong>
+    <ul>
+      <li><strong>Hard real-time systems</strong> — พลาดกำหนดเวลา<u>ยอมรับไม่ได้</u></li>
+      <li><strong>Soft real-time systems</strong> — พลาดกำหนดเวลา<u>ยอมรับได้แต่ไม่พึงประสงค์</u></li>
+    </ul>
+  </li>
+  <li><strong>ผลของการทำไม่ทันเวลาอาจรุนแรง</strong>
+    <ul>
+      <li>Hard real-time: อาจนำไปสู่<strong>ผลลัพธ์ร้ายแรง เช่น การสูญเสียชีวิต</strong></li>
+      <li>Soft real-time: ทำให้<strong>ประสบการณ์ผู้ใช้แย่</strong></li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 230" role="img" aria-labelledby="fig72t">
+  <title id="fig72t">ประโยชน์ของผลลัพธ์เทียบกับเวลา: hard real-time หล่นเป็นความล้มเหลวทันทีหลังเส้นตาย soft real-time ค่อย ๆ ลดลง</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <line x1="50" y1="20" x2="50" y2="200" stroke="currentColor"/>
+    <line x1="50" y1="120" x2="620" y2="120" stroke="currentColor"/>
+    <text x="56" y="14">ประโยชน์</text>
+    <text x="560" y="140">เวลา →</text>
+    <line x1="300" y1="20" x2="300" y2="210" stroke="var(--warn)" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="306" y="215" fill="var(--warn)">deadline</text>
+    <path d="M50 50 H300 V195 H610" fill="none" stroke="var(--bad)" stroke-width="3"/>
+    <text x="320" y="190" fill="var(--bad)">Hard: เลยเส้นตาย = ล้มเหลวร้ายแรง</text>
+    <path d="M50 60 H300 C 360 60, 420 110, 610 116" fill="none" stroke="var(--pB)" stroke-width="3" stroke-dasharray="2 0"/>
+    <text x="400" y="80" fill="var(--pB)">Soft: เลยเส้นตาย = คุณค่าลดลงเรื่อย ๆ</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: ก่อน deadline ทั้งสองแบบให้ประโยชน์เต็ม หลัง deadline ระบบ hard real-time (เส้นแดง) ตกเป็นความล้มเหลวทันที ส่วนระบบ soft real-time (เส้นฟ้า) แค่คุณค่าค่อย ๆ ลดลง</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Hard vs Soft Real-Time",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบใดควรจัดเป็น hard real-time มากที่สุด?",
+      "options": [
+        {"t": "ระบบควบคุมเครื่องกระตุกหัวใจ (pacemaker)", "why": "ถูกต้อง — พลาดเวลาอาจทำให้เสียชีวิต ตรงกับ hard real-time ที่ missing a timing constraint is unacceptable"},
+        {"t": "เครื่องเล่นเพลงสตรีมมิงที่บางครั้งเสียงสะดุด", "why": "ผิด — เสียงสะดุดแค่ทำให้ประสบการณ์แย่ เป็น soft real-time"},
+        {"t": "แอปแสดงพยากรณ์อากาศที่อัปเดตช้าไป 2 วินาที", "why": "ผิด — ช้าไปเล็กน้อยไม่เกิดอันตราย เป็น soft real-time หรือไม่ใช่ real-time"},
+        {"t": "เกมออนไลน์ที่ภาพกระตุกเป็นบางครั้ง", "why": "ผิด — ผลคือ poor user experience ซึ่งเป็นลักษณะของ soft real-time"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ระบบ soft real-time ยอมให้พลาดกำหนดเวลาได้ แต่ไม่พึงประสงค์",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Soft real-time systems: Missing a timing constraint is acceptable but undesirable"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับนิยามบนสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-3">7.3 กลยุทธ์ให้ระบบทันเวลา</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือน<u>ห้องฉุกเฉินของโรงพยาบาล</u>: คัดผู้ป่วยตามความเร่งด่วน (prioritization) มีระบบคิว (scheduling) มีหัวหน้าเวรคุม (RTOS) มีแผนสำรองถ้าเครื่องมือเสีย (fault tolerance) และมีมาตรฐานขั้นตอนที่ตรวจสอบแล้ว (formal methods)</p>
+
+<ul>
+  <li><strong>Prioritization of Tasks (จัดลำดับความสำคัญของงาน)</strong> — ในระบบ real-time งานมักถูก<u>จัดลำดับตามความเร่งด่วน</u></li>
+  <li><strong>Use of Scheduling Algorithms (ใช้อัลกอริทึมจัดตารางงาน)</strong> — ใช้จัดการการรันงาน<u>ตามลำดับความสำคัญ</u></li>
+  <li><strong>Use of Real-Time Operating Systems (RTOS)</strong> — OS ที่ออกแบบมาเป็น<u>แพลตฟอร์มพื้นฐานของระบบ real-time</u></li>
+  <li><strong>Fault Tolerance Techniques (เทคนิคทนต่อความผิดพลาด)</strong> — เช่น <u>redundancy</u> (มีของสำรอง), <u>error detection and correction</u> (ตรวจจับและแก้ข้อผิดพลาด) และ <u>recovery procedures</u> (ขั้นตอนกู้คืน) เพื่อให้ระบบทำงานถูกต้องต่อไปได้แม้มีความผิดพลาด</li>
+  <li><strong>Formal Methods and Automated Design Tools</strong> — formal methods ให้กรอบที่เข้มงวดสำหรับ<u>กำหนด ออกแบบ และพิสูจน์ (verify)</u> ระบบ เพื่อเลี่ยงความล้มเหลวที่พบบ่อย</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เชื่อมกับวิชาอื่น (นอกสไลด์)</p>
+  <p>Scheduling algorithm ที่เคยเห็นในวิชา OS เช่น priority scheduling ก็คือแนวคิดเดียวกัน แต่ในระบบ real-time เป้าหมายหลักคือ "ทันเส้นตาย" ไม่ใช่ "เฉลี่ยเร็ว"</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: กลยุทธ์ Real-Time",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เครื่องบินมีคอมพิวเตอร์ควบคุมการบิน 3 ชุดทำงานคู่ขนาน ถ้าชุดหนึ่งเสีย อีกสองชุดยังทำงานต่อได้ นี่คือกลยุทธ์ใดตามสไลด์?",
+      "options": [
+        {"t": "Prioritization of Tasks", "why": "ผิด — การจัดลำดับความสำคัญไม่ได้เกี่ยวกับการมีฮาร์ดแวร์สำรอง"},
+        {"t": "Use of Scheduling Algorithms", "why": "ผิด — scheduling จัดลำดับการรันงาน ไม่ได้สร้างชุดสำรอง"},
+        {"t": "Formal Methods and Automated Design Tools", "why": "ผิด — formal methods ใช้พิสูจน์การออกแบบ ไม่ใช่การมีระบบซ้ำซ้อนตอนทำงาน"},
+        {"t": "Fault Tolerance Techniques (redundancy)", "why": "ถูกต้อง — redundancy เป็นเทคนิค fault tolerance ที่ทำให้ระบบทำงานต่อได้แม้มี fault"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นตัวอย่างของ fault tolerance techniques ตามสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Redundancy", "why": "ถูก — อยู่ในรายการบนสไลด์"},
+        {"t": "Recovery procedures", "why": "ถูก — อยู่ในรายการบนสไลด์"},
+        {"t": "เพิ่มความถี่สัญญาณนาฬิกาของ CPU ให้สูงขึ้น", "why": "ผิด — ไม่อยู่ในรายการ fault tolerance และยังเพิ่มการใช้พลังงาน"},
+        {"t": "Error detection and correction", "why": "ถูก — อยู่ในรายการบนสไลด์"}
+      ],
+      "correct": [0, 1, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-4">7.4 Resource Constraints</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือน<u>ทำอาหารในครัวคอนโด</u>: เตามีหัวเดียว (CPU) ตู้เย็นเล็ก (memory) พื้นที่แคบ (size) ต้องปลอดภัย (safety) และงบจำกัด (cost)</p>
+
+<ul>
+  <li><strong>Computational power</strong> — ข้อจำกัดเข้มงวดทั้งด้าน<u>ฟังก์ชันการทำงานและการ implement</u></li>
+  <li><strong>Memory</strong> — ความจุหน่วยความจำ<u>มีจำกัด</u></li>
+  <li><strong>Size and Weight</strong> — รูปทรงแปลก ๆ (unusual geometries) และต้อง<u>รวมวงจรดิจิทัล แอนะล็อก และวงจรกำลังไว้ในพื้นที่แคบ</u></li>
+  <li><strong>Safety and Reliability requirements</strong> — ต้องเชื่อถือได้โดยมี<u>ของสำรองน้อยที่สุด (minimal redundancy)</u> ในสภาพแวดล้อมที่โหดร้าย</li>
+  <li><strong>Cost targets</strong> — ต้อง<u>แลกกัน (tradeoff)</u> ระหว่างความทนทานของผลิตภัณฑ์กับการลดต้นทุนอย่างหนัก</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> สังเกตความตึงระหว่างข้อ (นอกสไลด์)</p>
+  <ul>
+    <li>หัวข้อ 7.3 บอกว่า redundancy ช่วยให้ทนต่อ fault แต่หัวข้อนี้บอกว่าต้องเชื่อถือได้ด้วย <strong>minimal redundancy</strong> เพราะของสำรองเพิ่มทั้งขนาด น้ำหนัก และต้นทุน</li>
+    <li>นี่คือตัวอย่างที่ดีว่าการออกแบบระบบฝังตัวคือการหาจุดสมดุล ไม่ใช่การทำทุกข้อให้สุด</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Resource Constraints",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "นาฬิกาอัจฉริยะต้องอัดวงจรดิจิทัล วงจรแอนะล็อกของเซนเซอร์ชีพจร และวงจรชาร์จแบตไว้ในตัวเรือนทรงโค้ง ข้อจำกัดนี้ตรงกับหัวข้อใดบนสไลด์?",
+      "options": [
+        {"t": "Cost targets", "why": "ผิด — โจทย์พูดถึงพื้นที่และรูปทรง ไม่ใช่ราคา"},
+        {"t": "Size and Weight", "why": "ถูกต้อง — unusual geometries และ integration of digital, analog, and power circuits into a tight space"},
+        {"t": "Memory", "why": "ผิด — โจทย์ไม่ได้พูดถึงความจุหน่วยความจำ"},
+        {"t": "Computational power", "why": "ผิด — โจทย์ไม่ได้พูดถึงพลังประมวลผล"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ ระบบฝังตัวมักได้ความน่าเชื่อถือมาจากการใส่ของสำรอง (redundancy) จำนวนมาก",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่าต้อง reliability with minimal redundancy in harsh environment"},
+        {"t": "ผิด", "why": "ถูกต้อง — ต้องเชื่อถือได้โดยใช้ของสำรองน้อยที่สุด เพราะติดข้อจำกัดด้านขนาดและต้นทุน"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-5">7.5 Power Constraints และแนวทางแก้</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> มือถือที่แบตหมดเร็วและร้อนจี๋คือตัวอย่างใกล้ตัวของปัญหาด้านพลังงาน ระบบฝังตัวที่ใช้ถ่านกระดุมเจอปัญหาเดียวกันแต่หนักกว่า เพราะบางทีต้องอยู่ได้เป็นปีโดยไม่มีใครมาเปลี่ยนถ่าน</p>
+
+<p><strong>ปัญหา</strong> (สไลด์หน้า 30):</p>
+
+<ul>
+  <li><strong>Battery life and Energy efficiency</strong> — ในงานที่ใช้แบตเตอรี่ การใช้พลังงาน<u>สำคัญอย่างยิ่ง</u></li>
+  <li><strong>Heat dissipation</strong> — ใช้พลังงานมากเกินไป<u>ทำให้เกิดความร้อนมากขึ้น</u></li>
+</ul>
+
+<p><strong>แนวทางแก้</strong> (สไลด์หน้า 31):</p>
+
+<ul>
+  <li><strong>Careful designing</strong> — <u>เลือกอุปกรณ์อย่างรอบคอบ</u>และ<u>ปรับซอฟต์แวร์ให้เหมาะสม</u></li>
+  <li><strong>Power management techniques</strong> — ควบคุมการใช้พลังงานของระบบด้วยฮาร์ดแวร์หรือซอฟต์แวร์
+    <ul>
+      <li><strong>ปิดส่วนที่ไม่ได้ใช้อัตโนมัติ</strong> (power down an unused system)</li>
+      <li>ใช้ <strong>dynamic voltage and frequency scaling (DVFS)</strong> ปรับประสิทธิภาพ CPU ให้พอดีกับความต้องการ ณ ขณะนั้น</li>
+      <li>สั่ง MCU เข้า<strong>โหมดหลับ (Sleep, Stop, Standby)</strong> ระหว่างงาน — รายละเอียดใน Lecture 10</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 200" role="img" aria-labelledby="fig75t">
+  <title id="fig75t">กราฟกระแสตามเวลา: MCU ตื่นขึ้นทำงานสั้น ๆ กินกระแสสูง แล้วกลับไปหลับนานกินกระแสต่ำ</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <line x1="50" y1="20" x2="50" y2="170" stroke="currentColor"/>
+    <line x1="50" y1="170" x2="620" y2="170" stroke="currentColor"/>
+    <text x="8" y="30">กระแส</text>
+    <text x="570" y="190">เวลา →</text>
+    <path d="M50 160 H120 V40 H140 V160 H330 V40 H350 V160 H540 V40 H560 V160 H620" fill="var(--accent)" fill-opacity=".15" stroke="var(--accent)" stroke-width="2"/>
+    <text x="100" y="32">ตื่นทำงาน</text>
+    <text x="150" y="150" fill="var(--fg-soft)">หลับ (Sleep/Stop/Standby)</text>
+    <text x="400" y="150" fill="var(--fg-soft)">หลับ</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม (ไม่ตามสเกล): MCU ที่จัดการพลังงานดีจะตื่นทำงานแป๊บเดียวด้วยกระแสสูง แล้วหลับเกือบตลอดเวลาด้วยกระแสต่ำมาก กระแสเฉลี่ยจึงต่ำ หัวข้อ 7.6 จะคำนวณให้ดูด้วยตัวเลขจริง</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> DVFS ทำไมประหยัด (นอกสไลด์)</p>
+  <ul>
+    <li>กำลังไฟของวงจร CMOS แปรตาม <strong>V² × f</strong> (แรงดันยกกำลังสองคูณความถี่) ลดแรงดันลงนิดเดียวก็ประหยัดได้มาก</li>
+    <li>DVFS จึงลดทั้งความถี่และแรงดันตอนงานเบา แล้วค่อยเร่งขึ้นตอนงานหนัก</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Power Constraints",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ซอฟต์แวร์ลดความถี่สัญญาณนาฬิกาและแรงดันของ CPU ลงตอนที่มีงานน้อย แล้วเพิ่มกลับตอนงานหนัก เทคนิคนี้เรียกว่าอะไร?",
+      "options": [
+        {"t": "DVFS", "why": "ถูกต้อง — use DVFS to tune the CPU performance to the needs of the moment"},
+        {"t": "Power down unused system", "why": "ผิด — นั่นคือการปิดส่วนที่ไม่ใช้ทั้งก้อน ไม่ใช่การปรับความถี่/แรงดัน"},
+        {"t": "Heat dissipation", "why": "ผิด — heat dissipation เป็นปัญหา (ความร้อน) ไม่ใช่เทคนิคแก้"},
+        {"t": "Interleaved bank access", "why": "ผิด — เป็นเทคนิคเพิ่มความเร็วของ SDRAM ไม่เกี่ยวกับการจัดการพลังงานของ CPU"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ตามสไลด์ โหมดหลับของ MCU ที่ใช้ระหว่างงานมีอะไรบ้าง? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Stop", "why": "ถูก — อยู่ในรายการ Sleep, Stop, Standby"},
+        {"t": "Turbo", "why": "ผิด — ไม่ใช่โหมดหลับ และไม่อยู่บนสไลด์"},
+        {"t": "Standby", "why": "ถูก — อยู่ในรายการบนสไลด์"},
+        {"t": "Sleep", "why": "ถูก — อยู่ในรายการบนสไลด์"}
+      ],
+      "correct": [0, 2, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-6">7.6 ตัวอย่างคำนวณ Energy Budget: เซนเซอร์ IoT ใช้ถ่าน CR2032</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือน<u>วางงบค่าใช้จ่ายรายเดือน</u>: ค่าใช้จ่ายก้อนใหญ่ที่เกิดนาน ๆ ครั้งกับค่าใช้จ่ายเล็ก ๆ ที่เกิดทุกวัน อันไหนกินงบมากกว่ากันต้องคำนวณดู สไลด์หน้า 32 ทำแบบนั้นกับกระแสไฟของเซนเซอร์ที่ตื่นมาวัดค่าทุก 60 วินาที</p>
+
+<table>
+  <caption>Energy budget ต่อรอบ 60 วินาที (สไลด์หน้า 32)</caption>
+  <thead><tr><th>Phase</th><th>Duration</th><th>Current</th><th>Charge</th></tr></thead>
+  <tbody>
+    <tr><td>Wake, clock ramp, ADC read</td><td>5 ms</td><td>8 mA</td><td>40 µAs</td></tr>
+    <tr><td>UART transmit (10 bytes)</td><td>1 ms</td><td>5 mA</td><td>5 µAs</td></tr>
+    <tr><td>Stop 2 sleep</td><td>59,994 ms</td><td>1.5 µA</td><td>90.0 µAs</td></tr>
+    <tr class="avg"><td>Total per 60 s cycle</td><td>60,000 ms</td><td>avg ≈ 2.25 µA</td><td>135 µAs</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในตาราง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Wake, clock ramp</strong> = ช่วงที่ MCU ตื่นจากโหมดหลับแล้วรอให้สัญญาณนาฬิกานิ่งก่อนทำงานต่อ จากนั้นจึงอ่าน ADC</li>
+    <li><strong>Stop 2</strong> = โหมดหลับลึกโหมดหนึ่งของ STM32 กินกระแสระดับไมโครแอมป์ (รายละเอียดใน Lecture 10)</li>
+  </ul>
+</div>
+
+<p>วิธีคิดทีละขั้น (ผมตรวจตัวเลขซ้ำแล้ว ตรงกับสไลด์):</p>
+
+<ol>
+  <li><strong>ประจุ (charge) = กระแส × เวลา</strong>
+    <ul>
+      <li>ตื่น + clock ramp + ADC: 8 mA × 5 ms = 8,000 µA × 0.005 s = <strong>40 µAs</strong></li>
+      <li>ส่ง UART: 5 mA × 1 ms = 5,000 µA × 0.001 s = <strong>5 µAs</strong></li>
+      <li>หลับ Stop 2: 1.5 µA × 59.994 s = 89.99 ≈ <strong>90.0 µAs</strong></li>
+    </ul>
+  </li>
+  <li><strong>รวมต่อรอบ</strong> = 40 + 5 + 90 = <strong>135 µAs</strong></li>
+  <li><strong>กระแสเฉลี่ย</strong> = 135 µAs ÷ 60 s = <strong>2.25 µA</strong></li>
+  <li><strong>อายุถ่านตามทฤษฎี</strong> = 240 mAh ÷ 2.25 µA = 240,000 µAh ÷ 2.25 µA ≈ 106,667 ชั่วโมง ≈ <strong>12.2 ปี</strong> (สไลด์ปัดเป็น ≈ 12 ปี)</li>
+</ol>
+
+<p>ข้อสรุปของสไลด์:</p>
+
+<ul>
+  <li>CR2032 (240 mAh) ที่กระแสเฉลี่ย 2.25 µA ได้อายุถ่าน<strong>ตามทฤษฎี ≈ 12 ปี</strong> แต่<strong>ในทางปฏิบัติ 5–8 ปี</strong> เพราะโมดูลวิทยุและการคายประจุเองของถ่าน (self-discharge)</li>
+  <li><strong>Deep sleep เป็นข้อกำหนดของการออกแบบ ไม่ใช่แค่การปรับแต่ง</strong> — ถ้าไม่มี Stop 2 ถ่านจะอยู่ได้แค่<strong>ราว 24 ชั่วโมง</strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 170" role="img" aria-labelledby="fig76t">
+  <title id="fig76t">สัดส่วนประจุต่อรอบ: ตื่น+ADC 40 ไมโครแอมป์วินาที UART 5 และหลับ Stop 2 90 จากทั้งหมด 135</title>
+  <g font-family="inherit" font-size="12" fill="currentColor">
+    <text x="40" y="30">ประจุที่ใช้ต่อรอบ 60 s (ความยาวแท่งตามสัดส่วนจริง รวม 135 µAs)</text>
+    <rect x="40" y="45" width="166" height="44" fill="var(--pA)" fill-opacity=".55" stroke="var(--pA)"/>
+    <rect x="206" y="45" width="21" height="44" fill="var(--pC)" fill-opacity=".55" stroke="var(--pC)"/>
+    <rect x="227" y="45" width="373" height="44" fill="var(--pB)" fill-opacity=".45" stroke="var(--pB)"/>
+    <text x="123" y="72" text-anchor="middle">ตื่น+ADC 40 (29.6%)</text>
+    <text x="413" y="72" text-anchor="middle">Stop 2 sleep 90 (66.7%)</text>
+    <line x1="216" y1="92" x2="216" y2="112" stroke="currentColor"/>
+    <text x="216" y="126" text-anchor="middle">UART 5 (3.7%)</text>
+    <text x="40" y="155" fill="var(--fg-soft)">แม้หลับกินแค่ 1.5 µA แต่หลับนานเกือบทั้งรอบ จึงเป็นก้อนประจุที่ใหญ่ที่สุด</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: แท่งยาว 560 หน่วยแทน 135 µAs แบ่งตามสัดส่วนจริง 40 : 5 : 90 ช่วงหลับใช้ประจุมากที่สุด (สองในสาม) แม้กระแสจะต่ำสุด</figcaption>
+</figure>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ตัวเลข "~24 ชั่วโมง" สไลด์ไม่ได้บอกสมมติฐาน</p>
+  <ul>
+    <li>สไลด์ไม่ได้ระบุว่าถ้าไม่มี Stop 2 แล้ว MCU กินกระแสเท่าไร</li>
+    <li>คิดย้อนกลับ: 240 mAh ÷ 24 h = <strong>10 mA</strong> แปลว่าตัวเลขนี้น่าจะสมมติว่า MCU ตื่นทำงานตลอดเวลาที่กระแสราว 10 mA</li>
+    <li>ถ้าเจอโจทย์ทำนองนี้ในข้อสอบ ให้ดูว่าโจทย์กำหนดกระแสตอนไม่หลับไว้เท่าไร แล้วคำนวณจากตัวเลขนั้น</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Energy Budget",
+  "questions": [
+    {
+      "type": "num",
+      "q": "เซนเซอร์ตัวหนึ่งตื่นมา 10 ms ที่ 6 mA แล้วหลับ 59,990 ms ที่ 2 µA ต่อรอบ 60 วินาที ประจุรวมต่อรอบเท่ากับกี่ µAs? (ตอบทศนิยม 2 ตำแหน่ง)",
+      "answer": 179.98,
+      "tol": 0.1,
+      "unit": "µAs",
+      "explain": "ตื่น: 6,000 µA × 0.010 s = 60 µAs; หลับ: 2 µA × 59.99 s = 119.98 µAs; รวม 179.98 µAs",
+      "wrongHint": "แปลง mA เป็น µA (×1,000) และ ms เป็น s (÷1,000) ก่อนคูณ"
+    },
+    {
+      "type": "num",
+      "q": "ใช้ตัวเลขจากสไลด์: ถ่าน CR2032 240 mAh กระแสเฉลี่ย 2.25 µA อายุถ่านตามทฤษฎีกี่ปี? (ใช้ 1 ปี = 8,760 ชั่วโมง ตอบทศนิยม 1 ตำแหน่ง)",
+      "answer": 12.2,
+      "tol": 0.15,
+      "unit": "ปี",
+      "explain": "240,000 µAh ÷ 2.25 µA = 106,667 h; ÷ 8,760 = 12.18 ≈ 12.2 ปี (สไลด์ปัดเป็น ≈ 12 ปี)",
+      "wrongHint": "อย่าลืมแปลง 240 mAh เป็น 240,000 µAh ให้หน่วยตรงกับ 2.25 µA"
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมอายุถ่านจริงถึงเหลือแค่ 5–8 ปีตามสไลด์ ทั้งที่คำนวณได้ราว 12 ปี?",
+      "options": [
+        {"t": "เพราะคำนวณประจุของช่วง ADC ผิด", "why": "ผิด — ตัวเลขในตารางถูกต้อง ความต่างมาจากปัจจัยที่ไม่อยู่ในตาราง"},
+        {"t": "เพราะโหมด Stop 2 กินกระแสมากกว่าตอนตื่น", "why": "ผิด — Stop 2 กินแค่ 1.5 µA น้อยกว่าตอนตื่น (mA) หลายพันเท่า"},
+        {"t": "เพราะโมดูลวิทยุและการคายประจุเองของถ่าน", "why": "ถูกต้อง — สไลด์ระบุ practical 5–8 years (radio module + self-discharge)"},
+        {"t": "เพราะ UART ส่งข้อมูล 10 ไบต์ใช้ประจุมากที่สุด", "why": "ผิด — UART ใช้แค่ 5 µAs น้อยที่สุดในตาราง"}
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-7">7.7 Debugging and Testing: ปัญหาและทางแก้</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ดีบักระบบฝังตัวเหมือน<u>หมอที่ต้องวินิจฉัยคนไข้ที่พูดไม่ได้</u> และบางทีคนไข้ยังอยู่อีกเมือง ไม่มีจอให้ดู ไม่มีหน่วยความจำเหลือให้เก็บ log เยอะ ๆ และพักโปรแกรมกลางทางก็ไม่ได้เพราะจะพลาดเส้นตาย</p>
+
+<p>สไลด์หน้า 33 ให้<strong>ปัญหา 6 ข้อ</strong> และหน้า 34 ให้<strong>ทางแก้ 6 ข้อ</strong> ผมจับคู่ในตารางเพื่อให้เห็นว่าข้อไหนตอบปัญหาไหน:</p>
+
+<table>
+  <caption>ปัญหาและทางแก้ด้าน debugging and testing (สไลด์หน้า 33–34)</caption>
+  <thead><tr><th>ปัญหา (หน้า 33)</th><th>ทางแก้ (หน้า 34)</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Resource constraints</strong> — หน่วยความจำ พลังประมวลผล และที่เก็บข้อมูลมีจำกัด</td><td><strong>Resource constraints</strong> — การทดสอบต้องคำนึงถึงข้อจำกัดของทรัพยากร เพื่อให้ซอฟต์แวร์ทำงานได้ดีที่สุดในสถานการณ์จริง</td></tr>
+    <tr><td><strong>Real-time operation</strong> — ระบบฝังตัวจำนวนมากทำงานในสภาพแวดล้อม real-time ที่มีข้อกำหนดเวลาเข้มงวด</td><td><strong>Real-time operation</strong> — การทดสอบต้องยืนยันว่าซอฟต์แวร์ตอบสนองทันตามข้อกำหนด real-time ทั้งทันเวลาและถูกต้อง</td></tr>
+    <tr><td><strong>Diversity of hardware platforms</strong> — ฮาร์ดแวร์มีหลากหลายแพลตฟอร์ม</td><td><strong>Diversity of hardware platforms</strong> — การทดสอบต้องครอบคลุมความเข้ากันได้กับฮาร์ดแวร์หลายแบบ เพื่อให้ซอฟต์แวร์เชื่อถือได้</td></tr>
+    <tr><td><strong>Integration Challenges</strong> — ซอฟต์แวร์ผูกแน่นกับฮาร์ดแวร์และโมดูลซอฟต์แวร์อื่น</td><td><strong>Reproduce and Isolate the problem</strong> — ทำให้ปัญหาเกิดซ้ำในสภาพแวดล้อมที่ควบคุมได้ ช่วยหาต้นเหตุและพัฒนาทางแก้ที่เหมาะสม</td></tr>
+    <tr><td><strong>Remote deployment</strong> — ดีบักยากเพราะระบบจำนวนมากอยู่ห่างไกล</td><td><strong>Know Your Tools</strong> — ใช้เครื่องมือดีบักหลากหลายได้คล่อง ช่วยหาและแก้ปัญหาได้เร็วขึ้น</td></tr>
+    <tr><td><strong>Lack of standardization</strong> — แพลตฟอร์มหนึ่งอาจต้องใช้ฮาร์ดแวร์ OS และเครื่องมือพัฒนาเฉพาะ</td><td><strong>Find memory problems early</strong> — ตรวจพบ memory leak และปัญหาหน่วยความจำอื่น ๆ ตั้งแต่เนิ่น ๆ ป้องกันระบบล่มและเพิ่มประสิทธิภาพ</td></tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> การจับคู่ 3 แถวล่างเป็นของผมเอง</p>
+  <ul>
+    <li>สามแถวบน สไลด์ใช้หัวข้อชื่อเดียวกันทั้งสองหน้า จึงจับคู่กันได้ตรง ๆ</li>
+    <li>สามแถวล่าง สไลด์<u>ไม่ได้จับคู่ให้</u> ผมวางไว้ข้างกันเพื่อให้อ่านง่าย ทางแก้แต่ละข้อใช้กับปัญหาได้หลายข้อ ให้จำเป็น 2 รายการแยกกันตามสไลด์</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Debugging and Testing",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เครื่องทำงานผิดพลาดนาน ๆ ครั้งแบบสุ่ม ทีมจึงสร้างสภาพแวดล้อมทดสอบในห้องแล็บที่ป้อนสัญญาณเดิมซ้ำจนบั๊กเกิดอีกครั้ง นี่คือแนวทางใดตามสไลด์?",
+      "options": [
+        {"t": "Find memory problems early", "why": "ผิด — โจทย์ไม่ได้พูดถึงการหา memory leak"},
+        {"t": "Reproduce and Isolate the problem", "why": "ถูกต้อง — reproducing the problem in a controlled environment can help identify the root cause"},
+        {"t": "Diversity of hardware platforms", "why": "ผิด — โจทย์ไม่ได้ทดสอบกับฮาร์ดแวร์หลายแบบ"},
+        {"t": "Lack of standardization", "why": "ผิด — นี่เป็นปัญหา ไม่ใช่แนวทางแก้"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ 'Remote deployment' เป็นหนึ่งในปัญหาของการดีบัก เพราะระบบฝังตัวจำนวนมากอยู่ห่างไกล",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Debugging can be challenging due to the remote nature of many embedded systems"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์หน้า 33"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-8">7.8 Security: ปัญหาและแนวทางปรับปรุง</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ระบบฝังตัวที่ต่อเน็ตเหมือน<u>บ้านที่ติดกล้องวงจรปิด</u>: ถ้าใช้รหัสผ่านเริ่มต้น "admin/admin" ไม่เคยอัปเดต และให้ใครก็ได้เข้ามาดู คนร้ายก็เข้ามาควบคุมกล้องได้ง่าย ๆ</p>
+
+<p><strong>ปัญหาด้าน security</strong> (สไลด์หน้า 35):</p>
+
+<ul>
+  <li><strong>Limited resources</strong> — ข้อจำกัดด้านพลังงานและหน่วยความจำ<u>ทำให้ตัวเลือกด้าน cybersecurity แคบลง</u></li>
+  <li><strong>Network connectivity and Poor access control</strong> — กลไกควบคุมสิทธิ์ที่อ่อนแอทำให้<u>ผู้ไม่มีสิทธิ์เข้าควบคุมระบบได้</u></li>
+  <li><strong>Default or Weak passwords</strong> — ใช้รหัสผ่านเริ่มต้นหรือรหัสที่เดาง่าย ทำให้ผู้โจมตีเข้าถึงได้ง่าย</li>
+  <li><strong>Security of Communication Channels</strong> — มองข้ามความปลอดภัยของช่องสื่อสาร ทำให้ข้อมูล<u>ถูกดักฟังและดัดแปลงได้</u></li>
+  <li><strong>System software and firmware updates</strong> — ไม่อัปเดตซอฟต์แวร์และเฟิร์มแวร์สม่ำเสมอ ทำให้ระบบ<u>เปิดรับช่องโหว่ที่รู้กันอยู่แล้ว</u></li>
+</ul>
+
+<p><strong>แนวทางปรับปรุง security</strong> (สไลด์หน้า 36):</p>
+
+<ul>
+  <li><strong>Optimized Code</strong> — เขียนโค้ดที่มีประสิทธิภาพ ใช้ทรัพยากรที่มีให้คุ้มที่สุด</li>
+  <li><strong>Choose hardware</strong> ที่ตอบโจทย์ด้านความปลอดภัยภายในทรัพยากรที่มี</li>
+  <li><strong>Use lightweight security protocols</strong> ที่ปลอดภัยพอโดยไม่ทำให้ระบบรับภาระเกิน เช่น <strong>WolfSSL</strong></li>
+  <li><strong>Prevent stack or buffer overflow</strong> ในซอฟต์แวร์</li>
+  <li><strong>Enforce strong password policies</strong> — บังคับนโยบายรหัสผ่านที่แข็งแรง</li>
+  <li><strong>Restrict how devices access critical systems</strong> — จำกัดวิธีที่อุปกรณ์เข้าถึงระบบสำคัญ</li>
+  <li><strong>Regularly update</strong> ซอฟต์แวร์ระบบและเฟิร์มแวร์เพื่อปิดช่องโหว่ที่รู้แล้ว</li>
+  <li><strong>Implement automated update mechanisms</strong> เช่น <strong>over-the-air (OTA) update</strong> เพื่อให้อัปเดตได้ทันเวลา</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> Buffer overflow คืออะไร (นอกสไลด์)</p>
+  <ul>
+    <li>เขียนข้อมูล 20 ไบต์ลงอาร์เรย์ที่จองไว้ 16 ไบต์ ข้อมูล 4 ไบต์ที่เกินจะไปทับหน่วยความจำข้างเคียง</li>
+    <li>ถ้าไปทับ return address บน stack ผู้โจมตีอาจทำให้โปรแกรมกระโดดไปรันโค้ดของเขาได้</li>
+    <li>ภาษา C ที่ใช้เขียนระบบฝังตัวไม่ตรวจขอบเขตอาร์เรย์ให้อัตโนมัติ ผู้เขียนจึงต้องระวังเอง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Security",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทขายกล้อง IoT หลายแสนตัวที่ติดตั้งตามบ้านลูกค้า แล้วพบช่องโหว่ใหม่ แนวทางใดตามสไลด์ช่วยแก้ปัญหาได้ทันเวลาที่สุด?",
+      "options": [
+        {"t": "เปลี่ยนไปใช้ Masked ROM เก็บเฟิร์มแวร์", "why": "ผิด — Masked ROM แก้ไม่ได้เลย ทำให้อัปเดตแก้ช่องโหว่ไม่ได้"},
+        {"t": "เพิ่ม RAM ให้กล้องทุกตัว", "why": "ผิด — RAM ไม่ได้ปิดช่องโหว่ และกล้องที่ขายไปแล้วแก้ฮาร์ดแวร์ไม่ได้"},
+        {"t": "ส่งช่างไปถอดชิปมาโปรแกรมใหม่ทีละบ้าน", "why": "ผิด — ทำได้ แต่ช้าและแพงมาก ไม่ใช่ timely updates"},
+        {"t": "ใช้กลไกอัปเดตอัตโนมัติแบบ over-the-air (OTA)", "why": "ถูกต้อง — Implement automated update mechanisms, such as OTA update, to ensure timely updates"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นปัญหาด้าน security ที่สไลด์หน้า 35 ระบุ? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Default or weak passwords", "why": "ถูก — อยู่ในรายการปัญหา"},
+        {"t": "การใช้ WolfSSL", "why": "ผิด — WolfSSL เป็นตัวอย่างของแนวทางแก้ (lightweight security protocol) ไม่ใช่ปัญหา"},
+        {"t": "Security of communication channels", "why": "ถูก — อยู่ในรายการปัญหา"},
+        {"t": "Limited resources", "why": "ถูก — ทรัพยากรจำกัดทำให้ตัวเลือกด้าน security แคบลง"}
+      ],
+      "correct": [0, 2, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-9">7.9 EU Cyber Resilience Act (CRA)</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> CRA เหมือน<u>มาตรฐานความปลอดภัยของรถยนต์</u> แต่ใช้กับของที่มีซอฟต์แวร์ ใครจะขายสินค้าดิจิทัลในสหภาพยุโรปต้องทำตามข้อกำหนดด้าน cybersecurity ไม่อย่างนั้นถูกปรับหนัก</p>
+
+<ul>
+  <li><strong>Regulation (EU) 2024/2847</strong>: กฎ cybersecurity <u>ภาคบังคับ</u> สำหรับฮาร์ดแวร์และซอฟต์แวร์ที่เป็น <strong>"products with digital elements"</strong> ที่ขายในสหภาพยุโรป</li>
+  <li><strong>มีผลบังคับใช้ 10 ธันวาคม 2024</strong> แต่<u>ข้อผูกพันส่วนใหญ่เริ่มใช้ 11 ธันวาคม 2027</u></li>
+  <li><strong>ตั้งแต่ 11 กันยายน 2026</strong>: ผู้ผลิตต้อง<u>รายงานช่องโหว่ที่ถูกโจมตีอยู่จริงและเหตุการณ์ร้ายแรง</u> (แจ้งเตือนเบื้องต้นภายใน <strong>24 ชั่วโมง</strong>)</li>
+  <li>รายงานผ่าน <strong>ENISA's Single Reporting Platform</strong> และค่าปรับเมื่อทำผิดสูงสุด <strong>€15 ล้าน หรือ 2.5% ของรายได้ (turnover)</strong></li>
+  <li>สินค้าที่ผ่านข้อกำหนดติดเครื่องหมาย <strong>CE marking</strong> และการอัปเดตด้านความปลอดภัยต้อง<u>ให้ฟรี</u>ตลอดช่วงสนับสนุนที่ประกาศไว้ (<strong>โดยทั่วไป 5 ปี</strong>)</li>
+  <li><strong>ผลต่อระบบฝังตัว</strong>: <u>secure boot, การจัดการช่องโหว่ และ OTA update</u> (บทที่ 11) กลายเป็น<strong>หน้าที่ตามกฎหมาย</strong>สำหรับอุปกรณ์ที่จะส่งไปขายใน EU</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 170" role="img" aria-labelledby="fig79t">
+  <title id="fig79t">เส้นเวลา EU CRA: มีผล 10 ธันวาคม 2024, เริ่มต้องรายงาน 11 กันยายน 2026, ข้อผูกพันส่วนใหญ่ 11 ธันวาคม 2027</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" text-anchor="middle">
+    <line x1="60" y1="80" x2="580" y2="80" stroke="currentColor" stroke-width="2"/>
+    <circle cx="60" cy="80" r="8" fill="var(--pB)"/>
+    <text x="60" y="55" font-weight="700">10 ธ.ค. 2024</text>
+    <text x="60" y="110">มีผลบังคับใช้</text>
+    <circle cx="363" cy="80" r="8" fill="var(--warn)"/>
+    <text x="363" y="55" font-weight="700">11 ก.ย. 2026</text>
+    <text x="363" y="110">ต้องรายงานช่องโหว่/เหตุร้ายแรง</text>
+    <text x="363" y="126">(early warning ใน 24 ชม.)</text>
+    <circle cx="580" cy="80" r="8" fill="var(--bad)"/>
+    <text x="580" y="55" font-weight="700">11 ธ.ค. 2027</text>
+    <text x="580" y="110">ข้อผูกพัน</text>
+    <text x="580" y="126">ส่วนใหญ่เริ่มใช้</text>
+    <line x1="399" y1="68" x2="399" y2="92" stroke="var(--accent)" stroke-width="2"/>
+    <text x="393" y="30" text-anchor="start" fill="var(--accent)">▼ พ.ย. 2026 (ตอนทำบทเรียนนี้)</text>
+  </g>
+</svg>
+<figcaption>เส้นเวลาจากสไลด์หน้า 37 วางตามสัดส่วนเดือนจริง (36 เดือนจาก ธ.ค. 2024 ถึง ธ.ค. 2027, จุดกลางอยู่เดือนที่ 21) ขีดสีชมพูคือเดือนที่ทำบทเรียนนี้ ซึ่งเป็นส่วนที่ผมเติมเอง</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: EU CRA",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัทไทยผลิตสมาร์ตปลั๊กส่งขายในยุโรป ปลายปี 2026 พบว่าช่องโหว่ในเฟิร์มแวร์กำลังถูกโจมตีจริง ตาม CRA ต้องทำอะไร?",
+      "options": [
+        {"t": "แจ้งเตือนเบื้องต้นผ่าน ENISA ภายใน 24 ชั่วโมง", "why": "ถูกต้อง — ตั้งแต่ 11 ก.ย. 2026 ผู้ผลิตต้องรายงาน actively exploited vulnerabilities โดย early warning ภายใน 24 ชม."},
+        {"t": "ยังไม่ต้องทำอะไรจนถึง 11 ธันวาคม 2027", "why": "ผิด — ข้อผูกพันส่วนใหญ่เริ่ม ธ.ค. 2027 แต่หน้าที่รายงานเริ่มแล้วตั้งแต่ ก.ย. 2026"},
+        {"t": "รายงานภายในช่วงสนับสนุนการอัปเดต 5 ปี", "why": "ผิด — 5 ปีคือระยะเวลาสนับสนุนอัปเดตโดยทั่วไป ไม่ใช่กรอบเวลารายงาน"},
+        {"t": "ขอเครื่องหมาย CE ใหม่ก่อน แล้วจึงรายงาน", "why": "ผิด — CE marking แสดงว่าสินค้าผ่านข้อกำหนด ไม่ใช่ขั้นตอนรายงานช่องโหว่"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตาม CRA ผู้ผลิตเก็บค่าบริการอัปเดตด้านความปลอดภัยจากลูกค้าได้ในช่วงสนับสนุนที่ประกาศไว้",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่า security updates must be free during a declared support period"},
+        {"t": "ผิด", "why": "ถูกต้อง — การอัปเดตด้านความปลอดภัยต้องให้ฟรีในช่วงสนับสนุน (โดยทั่วไป 5 ปี)"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-10">7.10 แนวโน้มระบบฝังตัวปี 2025–2026</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนดูเทรนด์มือถือแต่ละปี บางอย่างเป็นแฟชั่น บางอย่างจะเปลี่ยนวงการ สไลด์หน้า 38 สรุปแนวโน้ม 6 ข้อ พร้อมบอกว่าจะเจออีกในบทไหน</p>
+
+<table>
+  <caption>Future Trends in Embedded Systems 2025–2026 (สไลด์หน้า 38)</caption>
+  <thead><tr><th>แนวโน้ม</th><th>รายละเอียดตามสไลด์</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Edge AI / TinyML</strong></td><td>inference บน MCU โดยตรง ตัดสินใจในเครื่องได้ <strong>&lt;5 ms</strong> ลดการใช้เครือข่าย <strong>&gt;70%</strong></td></tr>
+    <tr><td><strong>Security First</strong></td><td>Hardware Root of Trust, PSA Certified, EU CRA: รายงานตั้งแต่ ก.ย. 2026 เต็มรูปแบบ ธ.ค. 2027 (บทที่ 11)</td></tr>
+    <tr><td><strong>RISC-V Expansion</strong></td><td>ISA แบบเปิดได้รับความนิยมมากขึ้นในตลาดยานยนต์และอุตสาหกรรม (บทที่ 2)</td></tr>
+    <tr><td><strong>Modern Wireless</strong></td><td>Matter/Thread สำหรับ mesh ในบ้านอัจฉริยะ, LE Audio (Auracast), Wi-Fi 6 สำหรับ IoT (บทที่ 8)</td></tr>
+    <tr><td><strong>Chiplets</strong></td><td>รวม die เข้าด้วยกันแบบโมดูล (die-to-die SoC integration) — ผสม IP block ได้ตามต้องการใน SoC ฝังตัวระดับสูง</td></tr>
+    <tr><td><strong>Platform Thinking</strong></td><td>ผู้ผลิตหันไปทำ SDK+cloud stack แบบครบชุด (เช่น AWS IoT; Azure RTOS เปลี่ยนเป็น Eclipse ThreadX แล้ว)</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในตาราง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Hardware Root of Trust</strong> = ส่วนฮาร์ดแวร์ที่เชื่อถือได้ตั้งแต่ต้น ใช้เป็นจุดเริ่มของการตรวจสอบความถูกต้องทั้งระบบ</li>
+    <li><strong>Chiplet</strong> = แทนที่จะทำชิปก้อนใหญ่ก้อนเดียว ก็ทำชิ้นเล็ก ๆ หลายชิ้นแล้วต่อเข้าด้วยกันในแพ็กเกจเดียว เหมือนต่อเลโก้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: แนวโน้ม 2025–2026",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ Azure RTOS ตอนนี้เปลี่ยนเป็นอะไร และถูกยกเป็นตัวอย่างของแนวโน้มใด?",
+      "options": [
+        {"t": "FreeRTOS — แนวโน้ม Security First (Root of Trust)", "why": "ผิด — สไลด์ไม่ได้พูดถึง FreeRTOS และชื่อใหม่ไม่ใช่ตัวนี้"},
+        {"t": "Eclipse ThreadX — แนวโน้ม Platform Thinking", "why": "ถูกต้อง — Azure RTOS is now Eclipse ThreadX อยู่ในหัวข้อ Platform Thinking"},
+        {"t": "Eclipse ThreadX — แนวโน้ม Chiplets", "why": "ผิด — ชื่อถูก แต่สไลด์จัดไว้ใต้ Platform Thinking ไม่ใช่ Chiplets"},
+        {"t": "AWS IoT — แนวโน้ม Modern Wireless (Matter/Thread)", "why": "ผิด — AWS IoT เป็นอีกตัวอย่างของ platform thinking ไม่ใช่ชื่อใหม่ของ Azure RTOS"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ Edge AI / TinyML ช่วยลดการใช้เครือข่ายได้มากกว่า 70% และตัดสินใจในเครื่องได้ภายในไม่ถึง 5 ms",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — inference directly on MCUs, <5 ms local decisions, >70% network reduction"},
+        {"t": "ผิด", "why": "ผิด — ตัวเลขทั้งสองตรงกับสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 7</p>
+  <ul>
+    <li>5 ความท้าทาย: <strong>real-time, resource, power, debugging &amp; testing, security</strong></li>
+    <li>Hard real-time พลาดไม่ได้ (อาจเสียชีวิต) / soft real-time พลาดได้แต่ไม่ดี (UX แย่); กลยุทธ์: prioritization, scheduling, RTOS, fault tolerance, formal methods</li>
+    <li>Resource: computational power, memory, size &amp; weight, safety &amp; reliability (minimal redundancy), cost targets</li>
+    <li>Power: battery life, heat; แก้ด้วย careful design + power management (power down, DVFS, Sleep/Stop/Standby)</li>
+    <li>CR2032: 135 µAs ต่อ 60 s → 2.25 µA → ≈ 12 ปีตามทฤษฎี, 5–8 ปีจริง; ไม่มี Stop 2 ≈ 24 ชม.</li>
+    <li>Debugging: ปัญหา 6 + ทางแก้ 6 (know your tools, reproduce &amp; isolate, find memory problems early ฯลฯ)</li>
+    <li>Security: ปัญหา 5 + แนวทาง 8 (WolfSSL, กัน buffer overflow, password policy, OTA ฯลฯ); EU CRA: 10 ธ.ค. 2024 / 11 ก.ย. 2026 / 11 ธ.ค. 2027</li>
+    <li>แนวโน้ม: Edge AI, Security First, RISC-V, Modern Wireless, Chiplets, Platform Thinking</li>
+  </ul>
+</div>
+
+<h2 id="s8"><span class="num">8.</span> บทสรุป</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> ในหัวข้อนี้คุณจะได้</p>
+  <ul>
+    <li>ทบทวนแก่นของบทและปัจจัยที่ต้องหาจุดสมดุลในการออกแบบ</li>
+    <li>รู้ว่าวิชานี้จะใช้ระบบตัวอย่างอะไรต่อไป</li>
+  </ul>
+</div>
+
+<h3 id="s8-1">8.1 Conclusion และ Outros</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ออกแบบระบบฝังตัวเหมือน<u>ปรุงอาหารให้ถูกปากหลายคนพร้อมกัน</u> เค็มไปก็ไม่ได้ จืดไปก็ไม่ได้ ต้องหาจุดที่ลงตัวที่สุดสำหรับงานนั้น</p>
+
+<p><strong>Conclusion</strong> (สไลด์หน้า 39) เรียงเป็นลำดับ 3 ขั้น:</p>
+
+<ol>
+  <li>ระบบฝังตัวคือ<strong>ระบบคอมพิวเตอร์เฉพาะทาง</strong>สำหรับงานเฉพาะ</li>
+  <li>ระบบฝังตัว<strong>มักเป็นส่วนหนึ่งของระบบที่ใหญ่กว่า</strong></li>
+  <li>การออกแบบระบบฝังตัว<strong>ต้องหาจุดเหมาะสมระหว่างปัจจัยหลายข้อ</strong>:
+    <ul>
+      <li>Limited resources (ทรัพยากรจำกัด)</li>
+      <li>Small size (ขนาดเล็ก)</li>
+      <li>High performance (สมรรถนะสูง)</li>
+      <li>High efficiency and reliability (ประสิทธิภาพและความน่าเชื่อถือสูง)</li>
+      <li>Low power consumption (ใช้พลังงานต่ำ)</li>
+      <li>High security (ปลอดภัยสูง)</li>
+      <li>Low cost (ต้นทุนต่ำ)</li>
+    </ul>
+  </li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 640 262" role="img" aria-labelledby="fig81t">
+  <title id="fig81t">บทสรุป 3 ขั้นจากบนลงล่าง: ระบบคอมพิวเตอร์เฉพาะทาง, เป็นส่วนหนึ่งของระบบใหญ่, การออกแบบต้องหาจุดเหมาะสมระหว่างปัจจัย 7 ข้อ</title>
+  <defs><marker id="ar81" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" text-anchor="middle">
+    <rect x="20" y="10" width="600" height="40" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="320" y="35">Embedded systems are specialized computer systems for specific tasks.</text>
+    <line x1="320" y1="52" x2="320" y2="76" stroke="currentColor" stroke-width="2" marker-end="url(#ar81)"/>
+    <rect x="20" y="78" width="600" height="40" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="320" y="103">An embedded system usually is a part of a larger system.</text>
+    <line x1="320" y1="120" x2="320" y2="144" stroke="currentColor" stroke-width="2" marker-end="url(#ar81)"/>
+    <rect x="20" y="146" width="600" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="320" y="176" font-weight="700">Designing an embedded system should optimize among various factors</text>
+    <rect x="20.0" y="196" width="85.7" height="54" rx="4" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="62.9" y="219">Limited</text>
+    <text x="62.9" y="236">resources</text>
+    <rect x="105.7" y="196" width="85.7" height="54" rx="4" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="148.6" y="219">Small</text>
+    <text x="148.6" y="236">size</text>
+    <rect x="191.4" y="196" width="85.7" height="54" rx="4" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="234.3" y="219">High</text>
+    <text x="234.3" y="236">performance</text>
+    <rect x="277.1" y="196" width="85.7" height="54" rx="4" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="320.0" y="219">High efficiency</text>
+    <text x="320.0" y="236">and reliability</text>
+    <rect x="362.9" y="196" width="85.7" height="54" rx="4" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="405.7" y="219">Low power</text>
+    <text x="405.7" y="236">consumption</text>
+    <rect x="448.6" y="196" width="85.7" height="54" rx="4" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="491.4" y="219">High</text>
+    <text x="491.4" y="236">security</text>
+    <rect x="534.3" y="196" width="85.7" height="54" rx="4" fill="var(--card)" stroke="var(--accent)" stroke-opacity=".6"/>
+    <text x="577.1" y="219">Low</text>
+    <text x="577.1" y="236">cost</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 39: บทสรุปเรียง 3 ขั้นจากบนลงล่าง ขั้นสุดท้ายแตกเป็นปัจจัย 7 ข้อเรียงตามสไลด์ ได้แก่ limited resources, small size, high performance, high efficiency and reliability, low power consumption, high security และ low cost</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมต้อง "หาจุดเหมาะสม" (นอกสไลด์)</p>
+  <ul>
+    <li>ปัจจัยหลายข้อดึงการออกแบบไปคนละทาง เช่น high performance มักต้องใช้ชิปแรงขึ้น ซึ่งสวนทางกับ low power และ low cost</li>
+    <li>นักออกแบบจึงเลือกจุดสมดุลที่เหมาะกับงานนั้น ไม่ได้พยายามทำทุกข้อให้สุด</li>
+  </ul>
+</div>
+
+<p><strong>Outros</strong> (สไลด์หน้า 40):</p>
+
+<ul>
+  <li>องค์ประกอบของระบบฝังตัว<strong>มีให้เลือกหลากหลายมาก</strong></li>
+  <li>วิธีการออกแบบและสร้างระบบฝังตัว<strong>นำไปปรับใช้กับระบบอื่นได้ง่าย</strong></li>
+  <li>ตัวอย่างที่วิชานี้เลือกใช้คือระบบที่สร้างรอบ <strong>ไมโครคอนโทรลเลอร์ STM32</strong> ซึ่งใช้<strong>สถาปัตยกรรมโปรเซสเซอร์ ARM</strong> (บทที่ 2 และ 3)</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: บทสรุป",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ปัจจัยใดอยู่ในรายการที่สไลด์บอกว่าต้องหาจุดเหมาะสมในการออกแบบระบบฝังตัว? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "High security", "why": "ถูก — อยู่ในแถวปัจจัยของสไลด์"},
+        {"t": "Small size", "why": "ถูก — อยู่ในแถวปัจจัยของสไลด์"},
+        {"t": "Unlimited memory", "why": "ผิด — สไลด์ระบุ limited resources ไม่ใช่หน่วยความจำไม่จำกัด"},
+        {"t": "High power consumption", "why": "ผิด — สไลด์ระบุตรงข้าม คือ low power consumption"}
+      ],
+      "correct": [0, 1]
+    },
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ Outros วิชานี้ใช้ระบบตัวอย่างแบบใด?",
+      "options": [
+        {"t": "ระบบรอบ ESP32 ที่ใช้แกน Xtensa", "why": "ผิด — ESP32 ถูกยกเป็นตัวอย่างเปรียบเทียบเท่านั้น"},
+        {"t": "ระบบรอบ Raspberry Pi ที่รัน Linux", "why": "ผิด — Raspberry Pi เป็นตัวอย่างในหัวข้อ 1.4 ไม่ใช่แพลตฟอร์มหลักของวิชา"},
+        {"t": "ระบบรอบไมโครคอนโทรลเลอร์ STM32 (ARM)", "why": "ถูกต้อง — The chosen example for this course is the system built around STM32 microcontroller, which is based on ARM processor architecture"},
+        {"t": "ระบบรอบ FPGA ที่ออกแบบวงจรเอง", "why": "ผิด — FPGA ถูกพูดถึงเป็นโปรเซสเซอร์พิเศษสำหรับงานเฉพาะมาก ไม่ใช่ตัวอย่างหลัก"}
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 8</p>
+  <ul>
+    <li>ระบบฝังตัว = ระบบคอมพิวเตอร์เฉพาะทาง เป็นส่วนหนึ่งของระบบใหญ่ ออกแบบโดยหาจุดสมดุลของ 7 ปัจจัย</li>
+    <li>วิชานี้ใช้ STM32 (ARM) เป็นตัวอย่างหลัก และวิธีคิดนำไปใช้กับระบบอื่นได้</li>
+  </ul>
+</div>
+
+<h2 id="s9"><span class="num">9.</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ชุดนี้ผสมเนื้อหาหลายหัวข้อ ลองทำโดยไม่เลื่อนกลับไปดูก่อน แล้วค่อยอ่านเฉลยทีละข้อ</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: Introduction to Embedded Systems",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "นักศึกษาออกแบบเครื่องให้อาหารปลาอัตโนมัติ ใช้ MCU อ่านนาฬิกาแล้วสั่งมอเตอร์หมุนวันละ 2 ครั้ง เก็บโปรแกรมไว้ใน Flash ข้อใดจับคู่องค์ประกอบได้ถูกต้องทั้งหมด?",
+      "options": [
+        {"t": "มอเตอร์ = sensor, Flash = volatile memory", "why": "ผิด — มอเตอร์เป็น actuator และ Flash เป็น non-volatile"},
+        {"t": "มอเตอร์ = actuator, Flash = volatile memory", "why": "ผิด — มอเตอร์ถูกแล้ว แต่ Flash เก็บข้อมูลได้แม้ไฟดับ จึงเป็น non-volatile"},
+        {"t": "มอเตอร์ = sensor, Flash = non-volatile memory", "why": "ผิด — Flash ถูกแล้ว แต่มอเตอร์แปลงไฟฟ้าเป็นกล จึงเป็น actuator"},
+        {"t": "มอเตอร์ = actuator, Flash = non-volatile memory", "why": "ถูกต้อง — มอเตอร์แปลงไฟฟ้าเป็นการเคลื่อนที่ และ Flash เป็น ROM ชนิดหนึ่งที่เก็บข้อมูลได้แม้ไฟดับ"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "num",
+      "q": "เซนเซอร์ใช้ถ่าน 220 mAh ตื่นทำงาน 20 ms ที่ 4 mA แล้วหลับ 9,980 ms ที่ 1 µA ทุก ๆ 10 วินาที กระแสเฉลี่ยเท่ากับกี่ µA? (ตอบทศนิยม 3 ตำแหน่ง)",
+      "answer": 8.998,
+      "tol": 0.01,
+      "unit": "µA",
+      "explain": "ตื่น: 4,000 µA × 0.02 s = 80 µAs; หลับ: 1 µA × 9.98 s = 9.98 µAs; รวม 89.98 µAs ÷ 10 s = 8.998 µA",
+      "wrongHint": "รอบนี้ยาว 10 วินาที ไม่ใช่ 60 วินาทีแบบตัวอย่างในสไลด์"
+    },
+    {
+      "type": "tf",
+      "q": "SRAM ต้อง refresh เป็นระยะเพราะเก็บข้อมูลไว้ในตัวเก็บประจุที่รั่วได้",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — นี่คือคุณสมบัติของ DRAM ส่วน SRAM ใช้ flip-flop และข้อมูลอยู่ครบตราบที่มีไฟ"},
+        {"t": "ผิด", "why": "ถูกต้อง — SRAM ใช้ flip-flop ไม่ต้อง refresh; DRAM ต่างหากที่เก็บข้อมูลใน capacitor และต้อง refresh"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ระบบควบคุมไฟจราจรในเมืองที่ต่อกับเซิร์ฟเวอร์กลาง ข้อใดเป็นแนวทางที่สอดคล้องกับสไลด์? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ให้ MCU ที่แยกไฟจราจรตัดสินใจสลับไฟเองที่ edge แม้เครือข่ายล่ม", "why": "ถูก — edge ตอบสนองระดับ µs–ms และไม่ต้องพึ่งคลาวด์"},
+        {"t": "ส่งข้อมูลจราจรย้อนหลังขึ้นคลาวด์เพื่อวิเคราะห์แนวโน้ม", "why": "ถูก — cloud เหมาะกับ historical trend analysis"},
+        {"t": "ใช้รหัสผ่านเริ่มต้นจากโรงงานเพื่อให้ช่างเข้าถึงง่าย", "why": "ผิด — default or weak passwords เป็นปัญหาด้าน security ที่สไลด์เตือน"},
+        {"t": "เตรียมกลไก OTA update เพื่อปิดช่องโหว่ได้ทันเวลา", "why": "ถูก — เป็นแนวทางปรับปรุง security บนสไลด์"}
+      ],
+      "correct": [0, 1, 3]
+    },
+    {
+      "type": "mc",
+      "q": "ทีมต้องการเขียนเฟิร์มแวร์ที่มีหลายงานซึ่งมีลำดับความสำคัญต่างกัน และต้องการ scheduler กับ memory manager สำเร็จรูป ควรเลือกสถาปัตยกรรมใดจากสไลด์?",
+      "options": [
+        {"t": "Super loop บน bare metal", "why": "ผิด — วนเรียกงานตามลำดับ ไม่มี scheduler หรือ memory manager"},
+        {"t": "แบบใช้ embedded OS / RTOS", "why": "ถูกต้อง — Figure 4 มี base OS (scheduler, memory manager) และแบ่งงานเป็นหลาย thread"},
+        {"t": "Event-driven บน bare metal", "why": "ผิด — มี event queue และ state machine แต่ไม่มี base OS ที่ให้ scheduler/memory manager"},
+        {"t": "ใช้ Masked ROM แทนการมีซอฟต์แวร์", "why": "ผิด — Masked ROM เป็นชนิดหน่วยความจำ ไม่ใช่สถาปัตยกรรมซอฟต์แวร์"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ถุงลมนิรภัยต้องพองภายในเวลาที่กำหนดหลังเซนเซอร์ตรวจพบการชน ข้อใดอธิบายระบบนี้ได้ถูกต้องที่สุด?",
+      "options": [
+        {"t": "Hard real-time เพราะพลาดเวลาอาจนำไปสู่การสูญเสียชีวิต", "why": "ถูกต้อง — missing a timing constraint is unacceptable และผลอาจเป็น catastrophic results such as losing human life"},
+        {"t": "Soft real-time เพราะถ้าช้าไปก็แค่ผู้ขับขี่ไม่พอใจ", "why": "ผิด — ผลของการพองช้าคืออันตรายถึงชีวิต ไม่ใช่แค่ประสบการณ์แย่"},
+        {"t": "ไม่ใช่ real-time เพราะไม่มีผู้ใช้กดปุ่ม", "why": "ผิด — real-time ดูที่การตอบสนองต่อเหตุการณ์ทันเวลา ไม่เกี่ยวกับการกดปุ่ม"},
+        {"t": "Cloud computing เพราะต้องประมวลผลภาพการชน", "why": "ผิด — cloud มี latency 50–500 ms และต้องพึ่งเครือข่าย ไม่เหมาะกับงานนี้"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
