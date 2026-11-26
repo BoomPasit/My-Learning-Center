@@ -1,0 +1,2166 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 5: GPIO — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ 05 - GPIO.pdf (32 หน้า)<br>
+    วิชา Embedded Systems<br>
+    โดย Akrapong Patchararungruang — Revision 1.1<br>
+    (สไลด์ระบุว่า created with helps from AI)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 5: GPIO<br>(General Purpose Input/Output)</h1>
+<p class="subtitle">พินอเนกประสงค์ของไมโครคอนโทรลเลอร์ ข้างในมีอะไร ตั้งโหมดอย่างไร ต่ออุปกรณ์ภายนอกอย่างไรไม่ให้ไหม้ และใช้ interrupt แทนการวนถาม</p>
+<p class="srcline">สร้างจากสไลด์ 05 - GPIO.pdf (32 หน้า) • โดย Akrapong Patchararungruang • Revision 1.1</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ") — ลำดับตามสไลด์: <strong>GPIO คืออะไร → โครงสร้างและ 4 โหมด → ข้อจำกัดทางไฟฟ้า/ความเร็ว → ตัวอย่างต่อสวิตช์ LED รีเลย์ → GPIO interrupt</strong></li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> กดตอบแล้วเฉลยทันที พร้อมเหตุผลของตัวเลือกที่ผิด</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = ส่วนที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+    <li>ย่อหน้าที่ขึ้นต้นด้วย <em>เปรียบเทียบ (นอกสไลด์)</em> คือภาพเปรียบเทียบที่ผมเติมให้เห็นภาพ</li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์คลุมเครือหรือภาพกับข้อความไม่ตรงกัน</li>
+    <li>ศัพท์เทคนิคคงเป็นภาษาอังกฤษตามสไลด์ เพราะ datasheet และข้อสอบใช้คำเหล่านี้ ตัวเลขทางไฟฟ้าส่วนใหญ่อ้างอิง <strong>STM32L432KC</strong> ตามสไลด์</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่า GPIO คืออะไร และมี <strong>4 โหมด</strong>: input, output, alternate function, analog</li>
+    <li>อ่านโครงสร้างภายในของพิน: input buffer (Schmitt trigger), pull-up/pull-down, output driver (PMOS/NMOS), ESD protection</li>
+    <li>แยก <strong>push-pull</strong> กับ <strong>open-drain</strong> และบอกได้ว่าใช้เมื่อไร</li>
+    <li>อ่านข้อจำกัดทางไฟฟ้า/ความเร็วจาก datasheet และคำนวณตัวต้านทานของ LED และของวงจรขับรีเลย์ด้วย BJT ได้</li>
+    <li>อธิบายกลไก GPIO interrupt ผ่าน EXTI และโครง callback ใน STM32CubeIDE ได้</li>
+  </ul>
+</div>
+
+<h2 id="s1"><span class="num">1.</span> GPIO คืออะไร</h2>
+
+<h3 id="s1-1">1.1 นิยามและหน้าที่ของ GPIO</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> GPIO เหมือนช่องเสียบเอนกประสงค์บนบอร์ด จะให้ช่องนี้เป็น "หู" (รับสัญญาณ) หรือ "ปาก" (ส่งสัญญาณ) ก็แล้วแต่ซอฟต์แวร์สั่ง</p>
+
+<p>สไลด์ให้นิยามไว้สองประโยค:</p>
+
+<ul>
+  <li><strong>General Purpose Input/Output (GPIO)</strong> เป็น<u>พินชนิดหนึ่งบนไมโครคอนโทรลเลอร์</u></li>
+  <li>หน้าที่ของพิน GPIO <strong>ปรับแต่งได้และควบคุมด้วยซอฟต์แวร์</strong></li>
+</ul>
+
+<p>การทำงานของ GPIO (Functioning of GPIO) ที่สไลด์ระบุมี 3 อย่าง:</p>
+
+<ul>
+  <li>เป็นพินดิจิทัลแบบ<strong>สองทิศทาง (bidirectional)</strong> จะเป็นพิน input หรือ output ก็ได้</li>
+  <li>เป็นพิน <strong>alternate functionality (หน้าที่สำรอง)</strong> ได้ เช่น พินสื่อสาร หรือพิน analog input</li>
+  <li>ใช้ออก interrupt, อ่านสัญญาณดิจิทัล, ปลุกโปรเซสเซอร์ (wake up the processor) ฯลฯ</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: GPIO คืออะไร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ ข้อใดอธิบาย GPIO ได้ตรงที่สุด?",
+      "options": [
+        {"t": "พินที่ผู้ผลิตกำหนดให้เป็นเอาต์พุตและเปลี่ยนโหมดไม่ได้", "why": "ผิด — GPIO เป็นแบบสองทิศทาง เลือกเป็น input หรือ output ได้"},
+        {"t": "หน่วยความจำที่เก็บค่าของ peripheral ในชิป", "why": "ผิด — GPIO เป็นพิน ไม่ใช่หน่วยความจำ"},
+        {"t": "พินของไมโครคอนโทรลเลอร์ที่หน้าที่ปรับแต่งและควบคุมด้วยซอฟต์แวร์ได้", "why": "ถูกต้อง — ตรงกับสองประโยคนิยามบนสไลด์"},
+        {"t": "ชิปแยกที่ต้องต่อเพิ่มเพื่อให้ MCU คุยกับอุปกรณ์ภายนอกได้", "why": "ผิด — สไลด์บอกว่า GPIO เป็นพินบนไมโครคอนโทรลเลอร์เอง"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นการทำงานของ GPIO ที่สไลด์ระบุไว้? (เลือกได้มากกว่าหนึ่งข้อ)",
+      "options": [
+        {"t": "เป็นพิน input หรือ output แบบสองทิศทาง", "why": "ถูก — bidirectional digital-port pin"},
+        {"t": "ใช้ปลุกโปรเซสเซอร์ (wake up)", "why": "ถูก — อยู่ในรายการการใช้งานบนสไลด์"},
+        {"t": "เป็นพิน analog input หรือพินสื่อสารได้", "why": "ถูก — alternate functionality ตามสไลด์"},
+        {"t": "เร่งสัญญาณนาฬิกาของ CPU", "why": "ผิด — ไม่มีในสไลด์"}
+      ],
+      "correct": [0, 1, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 1</p>
+  <ul>
+    <li>GPIO = พินบน MCU ที่หน้าที่ปรับแต่งได้ด้วยซอฟต์แวร์</li>
+    <li>เป็น input/output สองทิศทาง หรือ alternate function (สื่อสาร, analog)</li>
+    <li>ใช้ออก interrupt, อ่านสัญญาณดิจิทัล, ปลุกโปรเซสเซอร์</li>
+  </ul>
+</div>
+
+<h2 id="s2"><span class="num">2.</span> โครงสร้างของ GPIO และโหมดการทำงาน</h2>
+
+<h3 id="s2-1">2.1 โครงสร้างภายในของพิน GPIO</h3>
+
+<p>สไลด์หน้า 4 ให้ภาพโครงสร้างตัวอย่างของพิน GPIO (จากเอกสาร ST AN4899) โดยไม่มีข้อความอธิบายประกอบ ภาพนี้เป็นแผนที่ของทั้งบท: หัวข้อถัดไปคือการไล่ดูทีละส่วนของภาพนี้ ภาพแบ่งเป็นฝั่ง <strong>Analog</strong> (บนซ้าย), ฝั่ง <strong>Digital</strong> (ล่างซ้าย) และตัวพินกลางภาพที่ต่อไปยังขา I/O pin</p>
+
+<figure>
+<svg viewBox="0 0 740 410" role="img" aria-labelledby="fig21t">
+  <title id="fig21t">โครงสร้างตัวอย่างของพิน GPIO วาดใหม่แบบย่อจากสไลด์หน้า 4</title>
+  <defs>
+    <marker id="ar5-21" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="11" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="6" y="6" width="728" height="398" fill="none" stroke-opacity=".5"/>
+    <rect x="14" y="14" width="160" height="120" fill="none" stroke-dasharray="5 3" stroke-opacity=".6"/>
+    <text x="22" y="32" stroke="none">Analog</text>
+    <text x="126" y="32" stroke="none" font-size="10">VDDA</text>
+    <path d="M142,36 V40 M135,40 H149 M135,52 H149 L142,40 z M142,52 V56" fill="none"/>
+    <rect x="136" y="56" width="12" height="18" fill="none"/>
+    <text x="22" y="56" stroke="none" font-size="10">Parasitic diode</text>
+    <text x="22" y="68" stroke="none" font-size="10">and resistor</text>
+    <rect x="24" y="92" width="70" height="28" fill="var(--card)"/>
+    <text x="59" y="110" text-anchor="middle" stroke="none" font-size="10">Analog IP</text>
+    <path d="M142,74 V106 M142,106 H94" fill="none" marker-start="url(#ar5-21)" marker-end="url(#ar5-21)"/>
+    <path d="M142,106 H285" fill="none"/>
+    <rect x="14" y="150" width="160" height="250" fill="none" stroke-dasharray="5 3" stroke-opacity=".6"/>
+    <text x="22" y="392" stroke="none">Digital</text>
+    <rect x="22" y="160" width="140" height="22" fill="var(--card)"/>
+    <text x="92" y="175" text-anchor="middle" stroke="none" font-size="10">Alternate function input</text>
+    <rect x="30" y="196" width="70" height="32" fill="var(--card)"/>
+    <text x="65" y="210" text-anchor="middle" stroke="none" font-size="10">Input data</text>
+    <text x="65" y="222" text-anchor="middle" stroke="none" font-size="10">register</text>
+    <rect x="30" y="304" width="70" height="32" fill="var(--card)"/>
+    <text x="65" y="318" text-anchor="middle" stroke="none" font-size="10">Output data</text>
+    <text x="65" y="330" text-anchor="middle" stroke="none" font-size="10">register</text>
+    <rect x="22" y="346" width="140" height="22" fill="var(--card)"/>
+    <text x="92" y="361" text-anchor="middle" stroke="none" font-size="10">Alternate function output</text>
+    <path d="M110,310 H122 L138,322 V350 L122,350 H110" fill="var(--bg-soft)"/>
+    <path d="M138,336 H196" fill="none" marker-end="url(#ar5-21)"/>
+    <rect x="190" y="150" width="400" height="250" fill="none" stroke-dasharray="5 3" stroke-opacity=".6"/>
+    <rect x="262" y="26" width="130" height="100" fill="none" stroke-dasharray="3 3" stroke-opacity=".6"/>
+    <text x="327" y="42" text-anchor="middle" stroke="none" font-size="10">Analog option</text>
+    <rect x="285" y="60" width="62" height="46" fill="var(--card)"/>
+    <path d="M296,98 L336,78" fill="none"/>
+    <text x="316" y="119" text-anchor="middle" stroke="none" font-size="10">Analog switch</text>
+    <path d="M347,106 H462 V240" fill="none"/>
+    <rect x="198" y="196" width="150" height="62" fill="none" stroke-dasharray="3 3" stroke-opacity=".6"/>
+    <text x="204" y="252" stroke="none" font-size="10">Input buffer</text>
+    <path d="M300,228 L330,212 V244 z" fill="var(--bg-soft)"/>
+    <path d="M310,236 H316 V224 H322" fill="none" stroke-width="1"/>
+    <path d="M300,228 H100" fill="none" marker-end="url(#ar5-21)"/>
+    <path d="M250,228 V171 H162" fill="none" marker-end="url(#ar5-21)"/>
+    <path d="M330,228 H372 V240 H462" fill="none"/>
+    <path d="M372,240 V336 H338" fill="none"/>
+    <path d="M462,240 H610" fill="none"/>
+    <path d="M610,240 V262 M602,262 H618 M602,278 H618 L610,262 z M610,278 V380" fill="none"/>
+    <text x="600" y="396" stroke="none" font-size="10">VSS</text>
+    <rect x="198" y="276" width="150" height="116" fill="none" stroke-dasharray="3 3" stroke-opacity=".6"/>
+    <text x="204" y="386" stroke="none" font-size="10">Output buffer</text>
+    <rect x="212" y="316" width="54" height="40" fill="var(--card)"/>
+    <text x="239" y="334" text-anchor="middle" stroke="none" font-size="10">Output</text>
+    <text x="239" y="346" text-anchor="middle" stroke="none" font-size="10">control</text>
+    <path d="M196,336 H212" fill="none"/>
+    <rect x="296" y="292" width="42" height="24" fill="var(--bg-soft)"/>
+    <text x="317" y="308" text-anchor="middle" stroke="none" font-size="10">PMOS</text>
+    <rect x="296" y="346" width="42" height="24" fill="var(--bg-soft)"/>
+    <text x="317" y="362" text-anchor="middle" stroke="none" font-size="10">NMOS</text>
+    <path d="M266,336 H280 V304 H296 M280,336 V358 H296" fill="none"/>
+    <path d="M317,292 V284 M317,370 V380" fill="none"/>
+    <text x="326" y="288" stroke="none" font-size="10">VDD</text>
+    <text x="326" y="388" stroke="none" font-size="10">VSS</text>
+    <path d="M338,336 H372" fill="none"/>
+    <text x="470" y="198" stroke="none" font-size="10">VDD</text>
+    <path d="M462,204 V222" fill="none"/>
+    <rect x="455" y="222" width="14" height="18" fill="none"/>
+    <path d="M449,224 V238 M449,231 H436" fill="none"/>
+    <text x="474" y="236" stroke="none" font-size="10">RPU (on/off)</text>
+    <rect x="455" y="268" width="14" height="30" fill="none"/>
+    <path d="M449,272 V294 M449,283 H436" fill="none"/>
+    <text x="474" y="288" stroke="none" font-size="10">RPD (on/off)</text>
+    <path d="M462,240 V268 M462,298 V380" fill="none"/>
+    <text x="452" y="396" stroke="none" font-size="10">VSS</text>
+    <rect x="520" y="296" width="44" height="34" fill="var(--card)"/>
+    <text x="542" y="310" text-anchor="middle" stroke="none" font-size="10">ESD</text>
+    <text x="542" y="323" text-anchor="middle" stroke="none" font-size="9">protection</text>
+    <path d="M542,240 V296 M542,330 V380" fill="none"/>
+    <text x="530" y="396" stroke="none" font-size="10">VSS</text>
+    <path d="M580,240 V224 M572,224 H588 L580,208 z M572,208 H588 M580,208 V204" fill="none"/>
+    <text x="570" y="196" stroke="none" font-size="10">VDD</text>
+    <path d="M600,240 H636" fill="none"/>
+    <rect x="636" y="232" width="16" height="16" fill="var(--card)"/>
+    <text x="658" y="245" stroke="none">I/O pin</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 4 (ST AN4899): ฝั่ง Analog, ฝั่ง Digital และตัวพิน มี R<sub>PU</sub>/R<sub>PD</sub> แบบ on/off, ESD protection และไดโอดป้องกันไป V<sub>DD</sub> กับ V<sub>SS</sub> ที่ขา I/O pin</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โครงสร้างภายในพิน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในรูปโครงสร้างพินบนสไลด์หน้า 4 ส่วนใดต่อกับพิน I/O และทำหน้าที่ขับสัญญาณออก?",
+      "options": [
+        {"t": "คู่ PMOS และ NMOS ใน output buffer", "why": "ถูกต้อง — Output control สั่งทรานซิสเตอร์สองตัวนี้ให้ขับพิน"},
+        {"t": "Analog IP ฝั่ง analog ของพิน", "why": "ผิด — Analog IP อยู่ฝั่ง analog และต่อผ่าน analog switch"},
+        {"t": "Input data register ฝั่ง digital", "why": "ผิด — เป็นปลายทางของการอ่านค่า ไม่ได้ขับพิน"},
+        {"t": "Alternate function input ของ peripheral", "why": "ผิด — เป็นเส้นทางรับค่าเข้าสู่ peripheral"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "รูปโครงสร้างบนสไลด์หน้า 4 มี R_PU และ R_PD ซึ่งแต่ละตัวมีสวิตช์ on/off ควบคุม",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ทั้งสองตัวมีป้าย on/off ในรูป"},
+        {"t": "ผิด", "why": "ผิด — ในรูปทั้ง R_PU และ R_PD มีป้าย on/off"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 Pull-up และ Pull-down resistor</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> พินอินพุตที่ไม่มีอะไรต่ออยู่เหมือนคนที่ยังไม่ได้ตัดสินใจ ตัวต้านทาน pull-up/pull-down คือการ "ตั้งค่าเริ่มต้น" ให้ว่าถ้าไม่มีใครบอกอะไรให้ตอบว่า 1 หรือ 0</p>
+
+<p>สไลด์หน้า 5 อธิบายไว้ 4 ประเด็น:</p>
+
+<ul>
+  <li>Pull-up และ pull-down resistor ใช้<strong>ไบแอสอินพุตดิจิทัลให้ถูกต้อง</strong> (correctly bias the inputs)</li>
+  <li>ใช้เพื่อให้สายมีระดับตรรกะ <strong>สูง (pull-up)</strong> หรือ <strong>ต่ำ (pull-down)</strong> ในกรณีที่<u>ไม่มีสัญญาณอินพุต</u>เข้ามา</li>
+  <li>Pull-up ใช้ร่วมกับเอาต์พุตแบบ <strong>open-drain</strong> ได้ เช่น พินข้อมูลของ <strong>I2C</strong> เพื่อสร้างสถานะตรรกะสูง</li>
+  <li>ตัวต้านทาน pull-up หรือ pull-down ของพิน GPIO <strong>เปิดใช้ด้วยซอฟต์แวร์ได้</strong> (ในรูปคือ R<sub>PU</sub> และ R<sub>PD</sub> ที่มีสวิตช์ on/off ต่อระหว่าง V<sub>DD</sub> และ V<sub>SS</sub>)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-labelledby="fig22t">
+  <title id="fig22t">วงจร pull-up และ pull-down ตัวต้านทานต่อสวิตช์</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.6">
+    <text x="130" y="42" stroke="none">Vin</text>
+    <path d="M130,52 V72 M130,72 l-8,6 l16,10 l-16,10 l16,10 l-8,6 V122" fill="none"/>
+    <text x="146" y="100" stroke="none" font-size="11">Pull-up Resistor</text>
+    <circle cx="130" cy="122" r="3" fill="currentColor"/>
+    <path d="M130,122 H190 M214,122 H260" fill="none"/>
+    <path d="M190,108 V136 L214,122 z" fill="var(--bg-soft)"/>
+    <text x="196" y="156" stroke="none" font-size="11">Logic Gate (Buffer)</text>
+    <text x="266" y="126" stroke="none">Vout</text>
+    <path d="M130,122 V150 M130,150 l14,-8 M130,168 V210" fill="none"/>
+    <text x="150" y="168" stroke="none" font-size="11">Switch</text>
+    <text x="118" y="228" stroke="none">GND</text>
+    <text x="440" y="42" stroke="none">+5 V</text>
+    <path d="M470,52 V70 M470,70 l14,8 M470,86 V122" fill="none"/>
+    <text x="494" y="82" stroke="none" font-size="11">SWITCH</text>
+    <circle cx="470" cy="122" r="3" fill="currentColor"/>
+    <path d="M470,122 H500 l5,-8 l10,16 l10,-16 l10,16 l5,-8 H580" fill="none"/>
+    <text x="512" y="104" stroke="none" font-size="11">10k</text>
+    <text x="500" y="148" stroke="none" font-size="11">digital input pin</text>
+    <path d="M470,122 V140 l-8,6 l16,10 l-16,10 l16,10 l-8,6 V210" fill="none"/>
+    <text x="494" y="174" stroke="none" font-size="11">10k</text>
+    <text x="458" y="228" stroke="none">GND</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากรูปวงจรสองรูปล่างของสไลด์หน้า 5: ซ้าย pull-up (Vin, Logic Gate (Buffer), Vout) ขวา pull-down (+5 V, 10k อนุกรมไปที่ digital input pin และ 10k ลง GND)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Pull-up และ Pull-down",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้าไม่มีสัญญาณอินพุตเข้ามาที่พิน ตัวต้านทาน pull-down จะทำให้สายมีระดับตรรกะใด?",
+      "options": [
+        {"t": "สูง (high)", "why": "ผิด — นั่นคือหน้าที่ของ pull-up"},
+        {"t": "High-Z", "why": "ผิด — pull-down ถูกเพิ่มมาเพื่อให้ระดับตรรกะแน่นอน"},
+        {"t": "สลับสูง/ต่ำเองตามสัญญาณนาฬิกา", "why": "ผิด — สไลด์ไม่ได้กล่าวถึงพฤติกรรมนี้"},
+        {"t": "ต่ำ (low)", "why": "ถูกต้อง — pull-up = high, pull-down = low เมื่อไม่มีสัญญาณอินพุต"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ pull-up หรือ pull-down ของพิน GPIO ต้องบัดกรีตัวต้านทานภายนอกจึงจะใช้ได้ เปิดด้วยซอฟต์แวร์ไม่ได้",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่าเปิดใช้ด้วยซอฟต์แวร์ได้"},
+        {"t": "ผิด", "why": "ถูกต้อง — Either pull-up or pull-down resistor of a GPIO pin can be enabled by software"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 โหมด Input</h3>
+
+<p>เมื่อพินอยู่ในโหมด input (หน้า 6) สไลด์ระบุไว้ 5 ข้อ:</p>
+
+<ul>
+  <li>สถานะของพินถูก<strong>สุ่มอ่านเข้า Input Data Register ทุกรอบสัญญาณนาฬิกา AHB</strong> (sampled every AHB clock cycle)</li>
+  <li><strong>แรงดันอินพุตสูงสุด</strong>ขึ้นกับ MCU: STM32 ปกติ <strong>3.3 V</strong> แต่พินชนิด <strong>FT ทนได้ 5 V</strong> (5V tolerant) โดยต้อง<u>ปิด internal pull-up/down</u> ก่อน และให้ดู datasheet เสมอ</li>
+  <li>ตอนเป็นโหมด input โดยทั่วไปพินอยู่ในสถานะ <strong>high-Z (high impedance)</strong></li>
+  <li>เปิด pull-up หรือ pull-down ได้เพื่อให้พินมีระดับตรรกะที่แน่นอน</li>
+  <li>ใช้ <strong>Schmitt-Trigger buffer</strong> เพื่อเพิ่มความทนต่อสัญญาณรบกวน (noise tolerance)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>High-Z</strong> — สถานะอิมพีแดนซ์สูง พินแทบไม่ดึงหรือจ่ายกระแสเลย เหมือนไม่ได้ต่อกับอะไร</li>
+    <li><strong>AHB clock</strong> — สัญญาณนาฬิกาของบัสหลัก (AHB) ที่ชิปใช้</li>
+  </ul>
+</div>
+
+<h3 id="s2-4">2.4 Schmitt-Trigger buffer</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนประตูที่เปิดเมื่อคนยืนเลยเส้นข้างนอก แต่ปิดเมื่อถอยกลับเข้าเส้นข้างใน คนยืนขยับนิดหน่อยตรงเส้นเดียวไม่ทำให้ประตูเปิดปิดรัว</p>
+
+<p>สไลด์หน้า 7 อธิบายว่า:</p>
+
+<ul>
+  <li>Schmitt-Trigger buffer คือ buffer ที่ทำ <strong>hysteresis</strong> ไว้</li>
+  <li>Hysteresis ให้ <strong>ระดับแรงดันขีดแบ่งสองระดับที่ต่างกัน (two different threshold voltage levels)</strong> เพื่อกันสัญญาณรบกวนในอินพุต
+    <ul>
+      <li>เมื่อแรงดันอินพุต <strong>ต่ำกว่า V1</strong> เอาต์พุตเป็น <strong>LOW</strong></li>
+      <li>เมื่อแรงดันอินพุต <strong>สูงกว่า V2</strong> เอาต์พุตเป็น <strong>HIGH</strong></li>
+      <li>เมื่อแรงดันกำลัง<u>เพิ่มขึ้นจากต่ำกว่า V1</u> ต้องเพิ่มจน<strong>สูงกว่า V2</strong> จึงจะเปลี่ยนเอาต์พุตเป็น HIGH</li>
+      <li>เมื่อแรงดันกำลัง<u>ลดลงจากสูงกว่า V2</u> ต้องลดจน<strong>ต่ำกว่า V1</strong> จึงจะเปลี่ยนเอาต์พุตเป็น LOW</li>
+    </ul>
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 300" role="img" aria-labelledby="fig24t">
+  <title id="fig24t">กราฟ hysteresis ของ Schmitt trigger และรูปคลื่นเทียบ A กับ B</title>
+  <defs>
+    <marker id="ar5-24" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="13" fill="currentColor" stroke="currentColor" stroke-width="1.6">
+    <text x="20" y="20" stroke="none" font-weight="700">Output Voltage</text>
+    <path d="M60,200 V30" fill="none" marker-end="url(#ar5-24)"/>
+    <path d="M30,200 H300" fill="none" marker-end="url(#ar5-24)"/>
+    <text x="300" y="186" stroke="none" text-anchor="end">Input Voltage</text>
+    <text x="24" y="70" stroke="none">Vo+</text>
+    <text x="24" y="150" stroke="none">Vo-</text>
+    <path d="M60,146 H200" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+    <path d="M120,70 H260" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+    <path d="M120,70 V142" fill="none" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#ar5-24)"/>
+    <path d="M200,146 V74" fill="none" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#ar5-24)"/>
+    <path d="M120,200 V206 M200,200 V206" fill="none"/>
+    <text x="114" y="218" stroke="none">V1</text>
+    <text x="194" y="218" stroke="none">V2</text>
+    <path d="M360,120 L400,60 L440,100 L470,128 C480,120 490,140 500,100 C505,60 515,130 522,100 C530,70 535,122 545,112 H620" fill="none"/>
+    <path d="M360,70 H620 M360,126 H620" fill="none" stroke="var(--ok)" stroke-dasharray="4 4" stroke-width="1"/>
+    <path d="M360,98 H620" fill="none" stroke="var(--warn)" stroke-dasharray="4 4" stroke-width="1"/>
+    <text x="336" y="104" stroke="none" font-size="14">U</text>
+    <path d="M360,180 H385 V160 H442 V180 H470 V160 H482 V180 H488 V160 H500 V180 H504 V160 H620" fill="none" stroke="var(--warn)"/>
+    <text x="336" y="176" stroke="none" font-size="14">A</text>
+    <path d="M360,270 H400 V250 H445 V270 H475 V250 H620" fill="none" stroke="var(--ok)"/>
+    <text x="336" y="266" stroke="none" font-size="14">B</text>
+    <text x="618" y="292" stroke="none" text-anchor="end" font-size="12">t</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 7: บนคือกราฟ hysteresis ล่างคือสัญญาณ U กับเอาต์พุต A และ B</figcaption>
+</figure>
+
+<p>มุมขวาล่างของสไลด์มีสัญลักษณ์ Schmitt-trigger buffer สองแบบ (สามเหลี่ยมที่มีรูป hysteresis อยู่ข้างใน) ส่วนในรูปคลื่น เส้นประของ U บนสไลด์มีสี: เส้นกลางสีแดงและเส้นบน/ล่างสีเขียว</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านรูปคลื่น U / A / B (นอกสไลด์)</p>
+  <p>สไลด์ไม่ได้เขียนอธิบายรูปคลื่น ผมอ่านจากรูปว่า U คือสัญญาณอินพุตที่มีสัญญาณรบกวนช่วงท้าย A น่าจะเป็นเอาต์พุตที่ตัดสินด้วยเส้นกลางเส้นเดียว (สีแดง) จึงกระตุกหลายครั้ง ส่วน B ใช้สองเส้นต่างกัน (สีเขียว) จึงเรียบกว่า ความเข้าใจนี้เป็นการตีความของผม</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Input mode และ Schmitt trigger",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แรงดันอินพุตกำลังเพิ่มขึ้นจากต่ำกว่า V1 ต้องเป็นอย่างไรเอาต์พุตของ Schmitt trigger จึงเปลี่ยนเป็น HIGH?",
+      "options": [
+        {"t": "แค่เกิน V1 เล็กน้อยก็เปลี่ยน", "why": "ผิด — V1 เป็นระดับสำหรับขาลง"},
+        {"t": "ต้องเพิ่มจนสูงกว่า V2", "why": "ถูกต้อง — ขาขึ้นต้องข้าม V2 จึงเปลี่ยนเป็น HIGH"},
+        {"t": "ต้องเพิ่มจนถึง 3.3 V เต็มก่อน", "why": "ผิด — เกณฑ์เปลี่ยนคือ V2 ไม่ใช่ค่าแรงดันเต็ม"},
+        {"t": "ไม่เปลี่ยน ต้องรอสัญญาณนาฬิกาก่อน", "why": "ผิด — ไม่เกี่ยวกับ hysteresis"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ พิน FT ของ STM32 ทน 5 V ได้ โดยต้องปิด internal pull-up/down",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — FT pins are 5V tolerant (internal pull-up/down must then be disabled)"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุเงื่อนไขนี้ไว้ชัดเจน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดตรงกับสไลด์เรื่อง input mode? (เลือกได้มากกว่าหนึ่งข้อ)",
+      "options": [
+        {"t": "สถานะพินถูกสุ่มเข้า Input Data Register ทุกรอบนาฬิกา AHB", "why": "ถูก — ข้อแรกบนสไลด์หน้า 6"},
+        {"t": "ตอนเป็น input พินโดยทั่วไปอยู่ในสถานะ high-Z", "why": "ถูก — generally in a high-Z state"},
+        {"t": "Schmitt-trigger buffer ช่วยเพิ่มความทนต่อสัญญาณรบกวน", "why": "ถูก — noise tolerance"},
+        {"t": "พินที่ไม่ใช่ชนิด FT ก็ทนแรงดันอินพุต 5 V ได้", "why": "ผิด — ปกติ 3.3 V มีเฉพาะพิน FT ที่ทน 5 V"}
+      ],
+      "correct": [0, 1, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 2.1–2.4</p>
+  <ul>
+    <li>พินมี input buffer, R<sub>PU</sub>/R<sub>PD</sub> (on/off), output driver, ESD protection</li>
+    <li>Pull-up/pull-down ทำให้สายมีระดับตรรกะที่แน่นอนเมื่อไม่มีอินพุต เปิดด้วยซอฟต์แวร์ได้</li>
+    <li>Input mode: sample เข้า IDR ทุก AHB clock, ปกติ high-Z, FT ทน 5 V</li>
+  </ul>
+</div>
+
+<h3 id="s2-5">2.5 โหมด Output และ output driver</h3>
+
+<p>สไลด์หน้า 8 อธิบายโหมด output ไว้ดังนี้:</p>
+
+<ul>
+  <li>ในโหมด output วงจร <strong>output buffer</strong> รักษาระดับแรงดันของพินให้เป็นไปตามค่าใน <strong>output data register</strong></li>
+  <li>กลไกรักษาระดับแรงดันคือการ<strong>เปิด (turn on) MOSFET ฝั่งเอาต์พุตตัวใดตัวหนึ่ง</strong></li>
+  <li>วงจรภายนอกที่ต่อกับพินทำให้กระแสไหลผ่าน MOSFET เอาต์พุต ทำให้ไดรเวอร์เป็นอย่างใดอย่างหนึ่ง:
+    <ul>
+      <li><strong>Current source</strong> = กระแสไหล<u>จากไดรเวอร์ออกไปยังวงจรภายนอก</u></li>
+      <li><strong>Current sink</strong> = กระแสไหล<u>จากวงจรภายนอกเข้ามายังไดรเวอร์</u></li>
+    </ul>
+  </li>
+  <li>การตั้งค่าเอาต์พุตของ GPIO หลัก ๆ มี 2 แบบ: <strong>push-pull</strong> และ <strong>open-drain</strong></li>
+</ul>
+
+<p>สไลด์หน้า 9 ลงรายละเอียดของ <strong>GPIO output driver</strong>:</p>
+
+<ul>
+  <li>วงจรไดรเวอร์เอาต์พุตประกอบด้วย MOSFET 2 ตัว: <strong>PMOS 1 ตัว และ NMOS 1 ตัว</strong></li>
+  <li>MOSFET เหล่านี้ <strong>จ่าย (source) และรับ (sink) กระแสได้สูงกว่าวงจรปกติภายใน MCU</strong> จึงเหมาะกับการขับโหลดหลากหลายชนิด</li>
+  <li>ขา source ของ <strong>PMOS ต่อกับรางจ่ายไฟ</strong> มักเรียก <strong>Vcc หรือ Vdd</strong></li>
+  <li>ขา source ของ <strong>NMOS ต่อกับ GND</strong> บางครั้งเรียก <strong>Vee หรือ Vss</strong></li>
+  <li><strong>PMOS เปิด</strong> เมื่อขา gate (G1) ได้รับลอจิก <strong>low</strong></li>
+  <li><strong>NMOS เปิด</strong> เมื่อขา gate (G2) ได้รับลอจิก <strong>high</strong></li>
+  <li><strong>ห้ามเปิด MOSFET ทั้งสองตัวพร้อมกัน</strong> (must not be turned on simultaneously)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมห้ามเปิดพร้อมกัน (นอกสไลด์)</p>
+  <p>ถ้าเปิดทั้งคู่ กระแสจะไหลทะลุจาก V<sub>DD</sub> ผ่าน PMOS และ NMOS ลง GND โดยตรง เหมือนช็อตวงจร สไลด์ระบุแค่ข้อห้าม เหตุผลนี้เป็นการอธิบายของผมเอง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Output mode และ output driver",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ MOSFET ตัวใดเปิดเมื่อขา gate ได้รับลอจิก low?",
+      "options": [
+        {"t": "NMOS (gate G2)", "why": "ผิด — NMOS เปิดเมื่อ gate ได้รับ logic high"},
+        {"t": "PMOS (gate G1)", "why": "ถูกต้อง — PMOS turns on when its gate pin (G1) is supplied with logic low"},
+        {"t": "ทั้งสองตัวเปิดพร้อมกัน", "why": "ผิด — สไลด์ห้ามไม่ให้เปิดพร้อมกัน"},
+        {"t": "ไม่มีตัวไหนเปิด เพราะ gate ต้องเป็น high ทั้งคู่", "why": "ผิด — PMOS เปิดด้วย low"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "กระแสไหลจากวงจรภายนอกเข้ามายังไดรเวอร์ของพิน เรียกไดรเวอร์ในสถานะนี้ว่าอะไร?",
+      "options": [
+        {"t": "Current source", "why": "ผิด — source คือกระแสไหลจากไดรเวอร์ออกไปภายนอก"},
+        {"t": "High-Z", "why": "ผิด — High-Z คือสถานะที่พินลอย ไม่ใช่ทิศทางกระแส"},
+        {"t": "Schmitt trigger", "why": "ผิด — เป็นบัฟเฟอร์ฝั่งอินพุต"},
+        {"t": "Current sink", "why": "ถูกต้อง — sink คือกระแสไหลเข้าสู่ไดรเวอร์"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-6">2.6 Push-pull กับ Open-drain</h3>
+
+<p>สไลด์หน้า 10 อธิบาย <strong>Push-pull configuration</strong>:</p>
+
+<ul>
+  <li>ขับสัญญาณไปที่สถานะ <strong>สูง</strong> (มักเป็น VCC หรือ VDD) หรือ <strong>ต่ำ</strong> (มักเป็น GND) ได้ทั้งสองทาง</li>
+  <li>ทำได้โดยใช้ MOSFET <strong>ทั้งสองตัว</strong>ในไดรเวอร์</li>
+  <li>เมื่อเอาต์พุต <strong>high</strong>: MOSFET ตัวบน (PMOS) <strong>on</strong> และตัวล่าง (NMOS) <strong>off</strong></li>
+  <li>เมื่อเอาต์พุต <strong>low</strong>: ตัวบน <strong>off</strong> และตัวล่าง <strong>on</strong></li>
+  <li>Push-pull เป็น<strong>โหมดปริยาย (default)</strong> ของไมโครคอนโทรลเลอร์ส่วนใหญ่เมื่อตั้งพิน GPIO เป็น output</li>
+</ul>
+
+<p>สไลด์หน้า 11 อธิบาย <strong>Open-drain (หรือ open-collector) configuration</strong>:</p>
+
+<ul>
+  <li>ตัวควบคุมเอาต์พุต<strong>ปิด MOSFET ที่ต่อกับ VDD (คือ PMOS) ไว้เสมอ</strong></li>
+  <li>ตั้งเอาต์พุตเป็นลอจิก <strong>low</strong> → MOSFET ตัวล่างเปิด ต่อพินเข้ากับ GND</li>
+  <li>ตั้งเอาต์พุตเป็นลอจิก <strong>high</strong> → MOSFET <strong>ปิดทั้งสองตัว</strong> พินจึงลอย (floating) อยู่ในสถานะ <strong>High-Z</strong></li>
+  <li>มีประโยชน์เมื่อ<strong>อุปกรณ์หลายตัวต้องสื่อสารสองทิศทางบนสายเส้นเดียว</strong></li>
+  <li>มีประโยชน์เมื่อ<strong>วงจรภายนอกต้องการระดับแรงดันต่างจากไมโครคอนโทรลเลอร์</strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 650 224" role="img" aria-labelledby="fig26t">
+  <title id="fig26t">สถานะ PMOS/NMOS ของ push-pull และ open-drain</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" stroke="currentColor" stroke-width="1.6">
+    <text x="80" y="22" text-anchor="middle" stroke="none" font-weight="700">Push-pull · high</text>
+    <text x="80" y="42" text-anchor="middle" stroke="none" font-size="11">VDD</text>
+    <path d="M80,48 V66" fill="none"/>
+    <rect x="60" y="66" width="40" height="34" rx="4" fill="var(--card)"/>
+    <text x="80" y="88" text-anchor="middle" stroke="none" font-size="12">PMOS</text>
+    <text x="110" y="88" stroke="none" font-weight="700" fill="var(--ok)">on</text>
+    <path d="M80,100 V130 M80,116 H140" fill="none"/>
+    <circle cx="80" cy="116" r="3" fill="currentColor"/>
+    <text x="114" y="112" stroke="none" font-size="11">high</text>
+    <path d="M80,130 V140" fill="none"/>
+    <rect x="60" y="140" width="40" height="34" rx="4" fill="var(--card)"/>
+    <text x="80" y="162" text-anchor="middle" stroke="none" font-size="12">NMOS</text>
+    <text x="110" y="162" stroke="none" font-weight="700" fill="var(--bad)">off</text>
+    <path d="M80,174 V192" fill="none"/>
+    <text x="80" y="208" text-anchor="middle" stroke="none" font-size="11">VSS</text>
+    <text x="240" y="22" text-anchor="middle" stroke="none" font-weight="700">Push-pull · low</text>
+    <text x="240" y="42" text-anchor="middle" stroke="none" font-size="11">VDD</text>
+    <path d="M240,48 V66" fill="none"/>
+    <rect x="220" y="66" width="40" height="34" rx="4" fill="var(--card)"/>
+    <text x="240" y="88" text-anchor="middle" stroke="none" font-size="12">PMOS</text>
+    <text x="270" y="88" stroke="none" font-weight="700" fill="var(--bad)">off</text>
+    <path d="M240,100 V130 M240,116 H300" fill="none"/>
+    <circle cx="240" cy="116" r="3" fill="currentColor"/>
+    <text x="274" y="112" stroke="none" font-size="11">low</text>
+    <path d="M240,130 V140" fill="none"/>
+    <rect x="220" y="140" width="40" height="34" rx="4" fill="var(--card)"/>
+    <text x="240" y="162" text-anchor="middle" stroke="none" font-size="12">NMOS</text>
+    <text x="270" y="162" stroke="none" font-weight="700" fill="var(--ok)">on</text>
+    <path d="M240,174 V192" fill="none"/>
+    <text x="240" y="208" text-anchor="middle" stroke="none" font-size="11">VSS</text>
+    <text x="400" y="22" text-anchor="middle" stroke="none" font-weight="700">Open-drain · low</text>
+    <text x="400" y="42" text-anchor="middle" stroke="none" font-size="11">VDD</text>
+    <path d="M400,48 V66" fill="none"/>
+    <rect x="380" y="66" width="40" height="34" rx="4" fill="var(--card)"/>
+    <text x="400" y="88" text-anchor="middle" stroke="none" font-size="12">PMOS</text>
+    <text x="430" y="88" stroke="none" font-weight="700" fill="var(--bad)">off</text>
+    <path d="M400,100 V130 M400,116 H460" fill="none"/>
+    <circle cx="400" cy="116" r="3" fill="currentColor"/>
+    <text x="434" y="112" stroke="none" font-size="11">low</text>
+    <path d="M400,130 V140" fill="none"/>
+    <rect x="380" y="140" width="40" height="34" rx="4" fill="var(--card)"/>
+    <text x="400" y="162" text-anchor="middle" stroke="none" font-size="12">NMOS</text>
+    <text x="430" y="162" stroke="none" font-weight="700" fill="var(--ok)">on</text>
+    <path d="M400,174 V192" fill="none"/>
+    <text x="400" y="208" text-anchor="middle" stroke="none" font-size="11">VSS</text>
+    <text x="560" y="22" text-anchor="middle" stroke="none" font-weight="700">Open-drain · high</text>
+    <text x="560" y="42" text-anchor="middle" stroke="none" font-size="11">VDD</text>
+    <path d="M560,48 V66" fill="none"/>
+    <rect x="540" y="66" width="40" height="34" rx="4" fill="var(--card)"/>
+    <text x="560" y="88" text-anchor="middle" stroke="none" font-size="12">PMOS</text>
+    <text x="590" y="88" stroke="none" font-weight="700" fill="var(--bad)">off</text>
+    <path d="M560,100 V130 M560,116 H620" fill="none"/>
+    <circle cx="560" cy="116" r="3" fill="currentColor"/>
+    <text x="594" y="112" stroke="none" font-size="11">Hi-Z</text>
+    <path d="M560,130 V140" fill="none"/>
+    <rect x="540" y="140" width="40" height="34" rx="4" fill="var(--card)"/>
+    <text x="560" y="162" text-anchor="middle" stroke="none" font-size="12">NMOS</text>
+    <text x="590" y="162" stroke="none" font-weight="700" fill="var(--bad)">off</text>
+    <path d="M560,174 V192" fill="none"/>
+    <text x="560" y="208" text-anchor="middle" stroke="none" font-size="11">VSS</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 10–11: สถานะ on/off ของ PMOS (บน) และ NMOS (ล่าง)</figcaption>
+</figure>
+
+<table>
+  <caption>เทียบ push-pull กับ open-drain จากสไลด์หน้า 10–11</caption>
+  <thead><tr><th>เอาต์พุต</th><th>Push-pull: PMOS / NMOS</th><th>Open-drain: PMOS / NMOS</th></tr></thead>
+  <tbody>
+    <tr><td>high</td><td>on / off</td><td>off / off (พิน High-Z)</td></tr>
+    <tr><td>low</td><td>off / on</td><td>off / on</td></tr>
+  </tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Push-pull กับ Open-drain",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในโหมด open-drain เมื่อตั้งเอาต์พุตเป็นลอจิก high สถานะของ MOSFET และพินเป็นอย่างไร?",
+      "options": [
+        {"t": "MOSFET ปิดทั้งสองตัว พินเป็น High-Z", "why": "ถูกต้อง — both MOSFETs turn off, making the pin floating"},
+        {"t": "PMOS เปิดแล้วดึงพินขึ้นหา VDD", "why": "ผิด — ใน open-drain PMOS ถูกปิดไว้เสมอ"},
+        {"t": "NMOS เปิดแล้วต่อพินลงหา GND", "why": "ผิด — นั่นคือกรณีตั้ง low"},
+        {"t": "MOSFET เปิดทั้งสองตัวในเวลาเดียวกัน", "why": "ผิด — ห้ามเปิดพร้อมกัน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ใน push-pull เมื่อเอาต์พุตเป็น low MOSFET ตัวบนเปิดและตัวล่างปิด",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ตอน low ตัวบน off ตัวล่าง on"},
+        {"t": "ผิด", "why": "ถูกต้อง — low: top off, bottom on"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดคือสถานการณ์ที่สไลด์บอกว่า open-drain มีประโยชน์? (เลือกได้มากกว่าหนึ่งข้อ)",
+      "options": [
+        {"t": "อุปกรณ์หลายตัวสื่อสารสองทิศทางบนสายเส้นเดียว", "why": "ถูก — ข้อแรกบนสไลด์หน้า 11"},
+        {"t": "วงจรภายนอกต้องการระดับแรงดันต่างจากของ MCU", "why": "ถูก — ข้อที่สองบนสไลด์"},
+        {"t": "ต้องการเป็นโหมดปริยายของ GPIO output", "why": "ผิด — โหมดปริยายคือ push-pull"},
+        {"t": "ต้องการเปิด PMOS และ NMOS สลับกันเพื่อขับ high", "why": "ผิด — นั่นคือการทำงานของ push-pull"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 2.5–2.6</p>
+  <ul>
+    <li>Output buffer รักษาระดับพินตามค่าใน output data register โดยเปิด MOSFET ตัวใดตัวหนึ่ง</li>
+    <li>Driver = PMOS (ต่อ VDD, เปิดด้วย low) + NMOS (ต่อ GND, เปิดด้วย high) ห้ามเปิดพร้อมกัน</li>
+    <li>Push-pull: ขับได้ทั้ง high และ low เป็นค่า default</li>
+    <li>Open-drain: PMOS ปิดเสมอ, low = NMOS เปิด, high = ลอย (High-Z)</li>
+  </ul>
+</div>
+
+<h3 id="s2-7">2.7 โหมด Alternate Function (AF)</h3>
+
+<p>สไลด์หน้า 12 สรุปโหมด alternate function ไว้ 5 ข้อ:</p>
+
+<ul>
+  <li>พิน GPIO ใช้ทำหน้าที่อื่นได้ เช่น <strong>timer peripheral</strong> หรือ <strong>communication peripheral</strong></li>
+  <li>ในโหมด AF <strong>สถานะของพินถูกควบคุมโดยหน่วยฟังก์ชันที่ระบุ</strong> (specified functionality unit)</li>
+  <li>เลือกโหมด AF ที่รีจิสเตอร์ <strong>GPIOx_MODER</strong> ส่วนฟังก์ชันเฉพาะ (<strong>AF0–AF15</strong>) เลือกที่ <strong>GPIOx_AFRL/AFRH</strong></li>
+  <li>การเลือกนี้ปกติทำใน<strong>ขั้นตอน initialization ของเฟิร์มแวร์</strong></li>
+  <li><strong>"Alternate Function Mapping"</strong> ของแต่ละพอร์ตดูได้จาก<strong>datasheet</strong> ของไมโครคอนโทรลเลอร์</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> รายละเอียดรีจิสเตอร์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>GPIOx_MODER</strong> ใช้ 2 บิตต่อพิน: 00 = input, 01 = general purpose output, 10 = alternate function, 11 = analog</li>
+    <li><strong>GPIOx_AFRL</strong> ใช้กับพิน 0–7 และ <strong>GPIOx_AFRH</strong> ใช้กับพิน 8–15 โดยแต่ละพินใช้ 4 บิต (ค่า 0–15 คือ AF0–AF15)</li>
+  </ul>
+</div>
+
+<p>สไลด์หน้า 13 ยกตารางจาก datasheet ของ <strong>STM32L432KC</strong> (Table 15: Alternate function AF0 to AF7) ของพอร์ต A คัดลอกมาให้ครบ:</p>
+
+<div class="tablewrap">
+<table>
+  <caption>Alternate function AF0 ถึง AF7 ของ PA0–PA15 (STM32L432KC)</caption>
+  <thead>
+    <tr><th>Port</th><th>AF0<br>SYS_AF</th><th>AF1<br>TIM1/TIM2/LPTIM1</th><th>AF2<br>TIM1/TIM2</th><th>AF3<br>USART2</th><th>AF4<br>I2C1/I2C2/I2C3</th><th>AF5<br>SPI1/SPI2</th><th>AF6<br>SPI3</th><th>AF7<br>USART1/2/3</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>PA0</td><td>-</td><td>TIM2_CH1</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>USART2_CTS</td></tr>
+    <tr><td>PA1</td><td>-</td><td>TIM2_CH2</td><td>-</td><td>-</td><td>I2C1_SMBA</td><td>SPI1_SCK</td><td>-</td><td>USART2_RTS_DE</td></tr>
+    <tr><td>PA2</td><td>-</td><td>TIM2_CH3</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>USART2_TX</td></tr>
+    <tr><td>PA3</td><td>-</td><td>TIM2_CH4</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>USART2_RX</td></tr>
+    <tr><td>PA4</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>SPI1_NSS</td><td>SPI3_NSS</td><td>USART2_CK</td></tr>
+    <tr><td>PA5</td><td>-</td><td>TIM2_CH1</td><td>TIM2_ETR</td><td>-</td><td>-</td><td>SPI1_SCK</td><td>-</td><td>-</td></tr>
+    <tr><td>PA6</td><td>-</td><td>TIM1_BKIN</td><td>-</td><td>-</td><td>-</td><td>SPI1_MISO</td><td>COMP1_OUT</td><td>USART3_CTS</td></tr>
+    <tr><td>PA7</td><td>-</td><td>TIM1_CH1N</td><td>-</td><td>-</td><td>I2C3_SCL</td><td>SPI1_MOSI</td><td>-</td><td>-</td></tr>
+    <tr><td>PA8</td><td>MCO</td><td>TIM1_CH1</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>USART1_CK</td></tr>
+    <tr><td>PA9</td><td>-</td><td>TIM1_CH2</td><td>-</td><td>-</td><td>I2C1_SCL</td><td>-</td><td>-</td><td>USART1_TX</td></tr>
+    <tr><td>PA10</td><td>-</td><td>TIM1_CH3</td><td>-</td><td>-</td><td>I2C1_SDA</td><td>-</td><td>-</td><td>USART1_RX</td></tr>
+    <tr><td>PA11</td><td>-</td><td>TIM1_CH4</td><td>TIM1_BKIN2</td><td>-</td><td>-</td><td>SPI1_MISO</td><td>COMP1_OUT</td><td>USART1_CTS</td></tr>
+    <tr><td>PA12</td><td>-</td><td>TIM1_ETR</td><td>-</td><td>-</td><td>-</td><td>SPI1_MOSI</td><td>-</td><td>USART1_RTS_DE</td></tr>
+    <tr><td>PA13</td><td>JTMS-SWDIO</td><td>IR_OUT</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td><td>-</td></tr>
+    <tr><td>PA14</td><td>JTCK-SWCLK</td><td>LPTIM1_OUT</td><td>-</td><td>-</td><td>I2C1_SMBA</td><td>-</td><td>-</td><td>-</td></tr>
+    <tr><td>PA15</td><td>JTDI</td><td>TIM2_CH1</td><td>TIM2_ETR</td><td>USART2_RX</td><td>-</td><td>SPI1_NSS</td><td>SPI3_NSS</td><td>USART3_RTS_DE</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Alternate function",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "จากตาราง ถ้าต้องการให้ PA2 ทำหน้าที่ USART2_TX ต้องเลือก AF หมายเลขใด?",
+      "options": [
+        {"t": "AF1", "why": "ผิด — AF1 ของ PA2 คือ TIM2_CH3"},
+        {"t": "AF4", "why": "ผิด — AF4 ของ PA2 เป็น '-'"},
+        {"t": "AF7", "why": "ถูกต้อง — USART2_TX อยู่ที่ AF7 ของ PA2"},
+        {"t": "AF0", "why": "ผิด — AF0 ของ PA2 เป็น '-'"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ รีจิสเตอร์ใดใช้เลือก 'ฟังก์ชันเฉพาะ' (AF0–AF15) ของพิน?",
+      "options": [
+        {"t": "GPIOx_MODER", "why": "ผิด — MODER ใช้ตั้งโหมดเป็น AF ไม่ได้เลือกหมายเลขฟังก์ชัน"},
+        {"t": "EXTI_PR1", "why": "ผิด — เป็นบิต pending ของ EXTI"},
+        {"t": "GPIOx_AFRL/AFRH", "why": "ถูกต้อง — specific function (AF0–AF15) is selected in GPIOx_AFRL/AFRH"},
+        {"t": "Input Data Register", "why": "ผิด — ใช้เก็บค่าที่สุ่มอ่านจากพิน"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ในโหมด AF สถานะของพินยังถูกควบคุมจาก Output Data Register ตามปกติ ไม่ใช่โดย peripheral",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ในโหมด AF สถานะพินถูกควบคุมโดยหน่วยฟังก์ชันที่ระบุ (specified functionality unit)"},
+        {"t": "ผิด", "why": "ถูกต้อง — pin states are controlled by the specified functionality unit เช่น timer หรือ peripheral สื่อสาร"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-8">2.8 โหมด Analog</h3>
+
+<p>สไลด์หน้า 14 สรุปโหมด analog ไว้ 4 ข้อ:</p>
+
+<ul>
+  <li>ในโหมด Analog พิน GPIO ถูกใช้โดย <strong>ADC (Analog to Digital Converter)</strong> หรือ <strong>DAC (Digital to Analog Converter)</strong></li>
+  <li>โดยทั่วไปเมื่อตั้งพินเป็น analog <strong>ฟังก์ชันดิจิทัลจะถูกปิด</strong> เพื่อให้พินประมวลผลสัญญาณ analog ได้แม่นยำ</li>
+  <li>ขั้นตอนตั้งค่าพินเป็น analog <strong>คล้ายกับการตั้งเป็น alternate function</strong></li>
+  <li>บางครั้งถือว่า analog เป็น<strong>เซตย่อยของ alternate function</strong> mode</li>
+</ul>
+
+<p>สไลด์หน้า 6, 8, 12 และ 14 ใส่รูปโครงสร้างพินจาก reference manual RM0394 ของแต่ละโหมด ทุกรูปมี Bit set/reset registers, Read/Write, protection diode ไป V<sub>DDIOx</sub> และ V<sub>SS</sub> ส่วนที่ต่างกันตามโหมดสรุปได้ดังตาราง:</p>
+
+<div class="tablewrap">
+<table>
+  <caption>รูปโครงสร้างพินในแต่ละโหมด (RM0394) บนสไลด์หน้า 6, 8, 12, 14</caption>
+  <thead><tr><th>โหมด (หน้า)</th><th>TTL Schmitt trigger</th><th>Output driver</th><th>Pull-up / pull-down</th><th>เส้นทางไป/จาก peripheral</th></tr></thead>
+  <tbody>
+    <tr><td>Input (6)</td><td>on</td><td>ถูกตัดออก (ในรูปมีสวิตช์เปิดอยู่)</td><td>on/off</td><td>-</td></tr>
+    <tr><td>Output (8)</td><td>on (Input data register ยังอ่านค่าได้)</td><td>P-MOS + N-MOS ที่ Output control สั่ง "Push-pull or Open-drain"</td><td>on/off</td><td>-</td></tr>
+    <tr><td>Alternate function (12)</td><td>on</td><td>Output control รับค่าจาก Alternate function output</td><td>on/off</td><td>Alternate function input ไป on-chip peripheral (แยกหลัง Schmitt trigger) และ Alternate function output มาจาก on-chip peripheral</td></tr>
+    <tr><td>Analog (14)</td><td>off (ส่งค่า 0 เข้า Input data register)</td><td>ถูกตัดออก (ในรูปมีสวิตช์เปิดอยู่)</td><td>ไม่มีในรูป</td><td>เส้น Analog ไปและมาจาก on-chip peripheral</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Analog mode",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามรูปโครงสร้างพินในโหมด analog (สไลด์หน้า 14) TTL Schmitt trigger เป็นอย่างไร?",
+      "options": [
+        {"t": "off และส่งค่า 0 เข้า Input data register", "why": "ถูกต้อง — รูปมีป้าย off และเลข 0 ที่ทางเข้า Input data register"},
+        {"t": "on และส่งค่าจากพินเข้า Input data register ตามปกติ", "why": "ผิด — นั่นคือโหมด input/output/AF ในรูปหน้า 6, 8, 12"},
+        {"t": "on แต่ถูกต่อกับ Output control", "why": "ผิด — ไม่มีเส้นเชื่อมนี้ในรูป"},
+        {"t": "ถูกแทนด้วย P-MOS และ N-MOS", "why": "ผิด — PMOS/NMOS เป็นส่วนของ output driver"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ในโหมด analog โดยทั่วไปฟังก์ชันดิจิทัลของพินยังเปิดทำงานอยู่ เพื่อให้ประมวลผลสัญญาณ analog ได้แม่นยำ",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่าฟังก์ชันดิจิทัลถูกปิดเพื่อให้ประมวลผลสัญญาณ analog ได้แม่นยำ"},
+        {"t": "ผิด", "why": "ถูกต้อง — digital functionality is disabled ในโหมด analog"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "peripheral คู่ใดที่ใช้พินในโหมด analog ตามสไลด์?",
+      "options": [
+        {"t": "ADC และ DAC", "why": "ถูกต้อง — ตามที่ระบุในสไลด์หน้า 14"},
+        {"t": "UART และ SPI", "why": "ผิด — เป็นตัวอย่างของ communication peripheral ในโหมด AF"},
+        {"t": "NVIC และ EXTI", "why": "ผิด — เป็นตัวควบคุม interrupt"},
+        {"t": "PMOS และ NMOS", "why": "ผิด — เป็นทรานซิสเตอร์ในไดรเวอร์เอาต์พุต"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 2.7–2.8</p>
+  <ul>
+    <li>AF: หน่วยฟังก์ชัน (timer, สื่อสาร) คุมพิน — ตั้งที่ MODER, เลือก AF0–AF15 ที่ AFRL/AFRH ตอน init</li>
+    <li>Mapping ดูใน datasheet (เช่น PA9 = USART1_TX ที่ AF7)</li>
+    <li>Analog: ใช้กับ ADC/DAC ปิดฟังก์ชันดิจิทัล ตั้งคล้าย AF และบางครั้งถือเป็นเซตย่อยของ AF</li>
+  </ul>
+</div>
+
+<h2 id="s3"><span class="num">3.</span> ข้อจำกัดของ GPIO (GPIO constraints)</h2>
+
+<h3 id="s3-1">3.1 ข้อควรระวังในการใช้ GPIO</h3>
+
+<p>สไลด์หน้า 15 ระบุว่า:</p>
+
+<ul>
+  <li>การใช้พิน GPIO กับอุปกรณ์ภายนอก <strong>ต้องทำตามข้อจำกัดของไมโครคอนโทรลเลอร์</strong></li>
+  <li>ข้อจำกัดบางอย่าง<strong>ตั้งโปรแกรมได้</strong> แต่ส่วนใหญ่<strong>ถูกบังคับโดยการออกแบบของ MCU</strong></li>
+  <li>ถ้าไม่ปฏิบัติตามอาจเกิด<strong>ความล้มเหลวในการทำงาน หรือความเสียหายที่ย้อนคืนไม่ได้ (irreversible damage)</strong></li>
+  <li>ข้อจำกัดเหล่านี้หาได้จาก <strong>datasheet</strong> ของอุปกรณ์</li>
+  <li>ตัวอย่าง 3 ประเภท: <strong>electrical constraints</strong>, <strong>speed constraints</strong>, <strong>constraints for specific devices</strong></li>
+</ul>
+
+<h3 id="s3-2">3.2 Electrical constraints</h3>
+
+<p>สไลด์หน้า 16 ระบุว่าแต่ละพิน GPIO มีสเปกไฟฟ้าเฉพาะตัว ได้แก่ <strong>voltage levels</strong>, <strong>current limits</strong> และ <strong>power-on state</strong> และมีประเด็นสำคัญคือ:</p>
+
+<ul>
+  <li><strong>ห้ามเกินแรงดันสูงสุดหรือกระแสสูงสุด</strong>ของพิน การเกินขีดจำกัดอาจทำให้ไมโครคอนโทรลเลอร์เสียหาย</li>
+  <li>บน <strong>STM32L4</strong> พิน GPIO ส่วนใหญ่อยู่ใน<strong>โหมด analog หลัง reset</strong> ส่วน<strong>พิน debug (PA13–PA15, PB3, PB4) เริ่มต้นในโหมด AF</strong> บางพินมี pull-up/down</li>
+  <li>ข้อจำกัดทางไฟฟ้าหาได้ใน datasheet หรือ reference manual ในหัวข้อ <strong>"Electrical Characteristics"</strong> หรือ <strong>"Electrical Specifications"</strong></li>
+</ul>
+
+<p>สไลด์หน้า 17 ยกตารางจาก datasheet ของ <strong>STM32L432KC</strong> มาให้ดูสามตาราง พร้อมข้อความจากหัวข้อ 8.3.1 ว่า ระหว่างและหลัง reset ฟังก์ชันสำรอง (alternate functions) ยังไม่ทำงานและพอร์ต I/O ส่วนใหญ่ตั้งเป็น analog mode</p>
+
+<div class="tablewrap">
+<table>
+  <caption>Table 58: Output voltage characteristics (หน่วย V)</caption>
+  <thead><tr><th>Symbol</th><th>Parameter</th><th>Conditions</th><th>Min</th><th>Max</th></tr></thead>
+  <tbody>
+    <tr><td>V<sub>OL</sub></td><td>Output low level voltage for an I/O pin</td><td>CMOS port, |I<sub>IO</sub>| = 8 mA, V<sub>DDIOx</sub> ≥ 2.7 V</td><td>-</td><td>0.4</td></tr>
+    <tr><td>V<sub>OH</sub></td><td>Output high level voltage for an I/O pin</td><td>CMOS port, |I<sub>IO</sub>| = 8 mA, V<sub>DDIOx</sub> ≥ 2.7 V</td><td>V<sub>DDIOx</sub> − 0.4</td><td>-</td></tr>
+    <tr><td>V<sub>OL</sub></td><td>Output low level voltage for an I/O pin</td><td>TTL port, |I<sub>IO</sub>| = 8 mA, V<sub>DDIOx</sub> ≥ 2.7 V</td><td>-</td><td>0.4</td></tr>
+    <tr><td>V<sub>OH</sub></td><td>Output high level voltage for an I/O pin</td><td>TTL port, |I<sub>IO</sub>| = 8 mA, V<sub>DDIOx</sub> ≥ 2.7 V</td><td>2.4</td><td>-</td></tr>
+    <tr><td>V<sub>OL</sub></td><td>Output low level voltage for an I/O pin</td><td>|I<sub>IO</sub>| = 20 mA, V<sub>DDIOx</sub> ≥ 2.7 V</td><td>-</td><td>1.3</td></tr>
+    <tr><td>V<sub>OH</sub></td><td>Output high level voltage for an I/O pin</td><td>|I<sub>IO</sub>| = 20 mA, V<sub>DDIOx</sub> ≥ 2.7 V</td><td>V<sub>DDIOx</sub> − 1.3</td><td>-</td></tr>
+    <tr><td>V<sub>OL</sub></td><td>Output low level voltage for an I/O pin</td><td>|I<sub>IO</sub>| = 4 mA, V<sub>DDIOx</sub> ≥ 1.62 V</td><td>-</td><td>0.45</td></tr>
+    <tr><td>V<sub>OH</sub></td><td>Output high level voltage for an I/O pin</td><td>|I<sub>IO</sub>| = 4 mA, V<sub>DDIOx</sub> ≥ 1.62 V</td><td>V<sub>DDIOx</sub> − 0.45</td><td>-</td></tr>
+    <tr><td>V<sub>OL</sub></td><td>Output low level voltage for an I/O pin</td><td>|I<sub>IO</sub>| = 2 mA, 1.62 V ≥ V<sub>DDIOx</sub> ≥ 1.08 V</td><td>-</td><td>0.35 × V<sub>DDIOx</sub></td></tr>
+    <tr><td>V<sub>OH</sub></td><td>Output high level voltage for an I/O pin</td><td>|I<sub>IO</sub>| = 2 mA, 1.62 V ≥ V<sub>DDIOx</sub> ≥ 1.08 V</td><td>0.65 × V<sub>DDIOx</sub></td><td>-</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="tablewrap">
+<table>
+  <caption>Table 19: Current characteristics (หน่วย mA)</caption>
+  <thead><tr><th>Symbol</th><th>Description</th><th>Max</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="3">I<sub>IO(PIN)</sub></td><td>Output current sunk by any I/O and control pin except FT_f</td><td>20</td></tr>
+    <tr><td>Output current sunk by any FT_f pin</td><td>20</td></tr>
+    <tr><td>Output current sourced by any I/O and control pin</td><td>20</td></tr>
+    <tr><td rowspan="2">ΣI<sub>IO(PIN)</sub></td><td>Total output current sunk by sum of all I/Os and control pins</td><td>100</td></tr>
+    <tr><td>Total output current sourced by sum of all I/Os and control pins</td><td>100</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="tablewrap">
+<table>
+  <caption>Table 57: I/O static characteristics (บางส่วนที่ปรากฏบนสไลด์)</caption>
+  <thead><tr><th>Symbol</th><th>Parameter / Conditions</th><th>Min</th><th>Typ</th><th>Max</th><th>Unit</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="3">V<sub>IL</sub></td><td>I/O input low level voltage, 1.62 V &lt; V<sub>DDIOx</sub> &lt; 3.6 V</td><td>-</td><td>-</td><td>0.3 × V<sub>DDIOx</sub></td><td rowspan="3">V</td></tr>
+    <tr><td>I/O input low level voltage, 1.62 V &lt; V<sub>DDIOx</sub> &lt; 3.6 V</td><td>-</td><td>-</td><td>0.39 × V<sub>DDIOx</sub> − 0.06</td></tr>
+    <tr><td>I/O input low level voltage, 1.08 V &lt; V<sub>DDIOx</sub> &lt; 1.62 V</td><td>-</td><td>-</td><td>0.43 × V<sub>DDIOx</sub> − 0.1</td></tr>
+    <tr><td rowspan="3">V<sub>IH</sub></td><td>I/O input high level voltage, 1.62 V &lt; V<sub>DDIOx</sub> &lt; 3.6 V</td><td>0.7 × V<sub>DDIOx</sub></td><td>-</td><td>-</td><td rowspan="3">V</td></tr>
+    <tr><td>I/O input high level voltage, 1.62 V &lt; V<sub>DDIOx</sub> &lt; 3.6 V</td><td>0.49 × V<sub>DDIOx</sub> + 0.26</td><td>-</td><td>-</td></tr>
+    <tr><td>I/O input high level voltage, 1.08 V &lt; V<sub>DDIOx</sub> &lt; 1.62 V</td><td>0.61 × V<sub>DDIOx</sub> + 0.05</td><td>-</td><td>-</td></tr>
+    <tr><td>V<sub>hys</sub></td><td>TT_xx, FT_xxx and NRST I/O input hysteresis, 1.62 V &lt; V<sub>DDIOx</sub> &lt; 3.6 V</td><td>-</td><td>200</td><td>-</td><td>mV</td></tr>
+    <tr><td rowspan="8">I<sub>lkg</sub></td><td>FT_xx input leakage current, V<sub>IN</sub> ≤ Max(V<sub>DDXXX</sub>)</td><td>-</td><td>-</td><td>±100</td><td rowspan="8">nA</td></tr>
+    <tr><td>FT_xx input leakage current, Max(V<sub>DDXXX</sub>) ≤ V<sub>IN</sub> ≤ Max(V<sub>DDXXX</sub>) + 1 V</td><td>-</td><td>-</td><td>650</td></tr>
+    <tr><td>FT_xx input leakage current, Max(V<sub>DDXXX</sub>) + 1 V &lt; V<sub>IN</sub> ≤ 5.5 V</td><td>-</td><td>-</td><td>200</td></tr>
+    <tr><td>FT_u and PC3 I/Os, V<sub>IN</sub> ≤ Max(V<sub>DDXXX</sub>)</td><td>-</td><td>-</td><td>±150</td></tr>
+    <tr><td>FT_u and PC3 I/Os, Max(V<sub>DDXXX</sub>) ≤ V<sub>IN</sub> ≤ Max(V<sub>DDXXX</sub>) + 1 V</td><td>-</td><td>-</td><td>2500</td></tr>
+    <tr><td>FT_u and PC3 I/Os, Max(V<sub>DDXXX</sub>) + 1 V &lt; V<sub>IN</sub> ≤ 5.5 V</td><td>-</td><td>-</td><td>250</td></tr>
+    <tr><td>TT_xx input leakage current, V<sub>IN</sub> ≤ Max(V<sub>DDXXX</sub>)</td><td>-</td><td>-</td><td>±150</td></tr>
+    <tr><td>TT_xx input leakage current, Max(V<sub>DDXXX</sub>) ≤ V<sub>IN</sub> &lt; 3.6 V</td><td>-</td><td>-</td><td>2000</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในตาราง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>V<sub>OL</sub>/V<sub>OH</sub></strong> — แรงดันเอาต์พุตระดับต่ำ/สูง; <strong>V<sub>IL</sub>/V<sub>IH</sub></strong> — แรงดันอินพุตที่ยังนับเป็นต่ำ/สูง</li>
+    <li><strong>I<sub>lkg</sub></strong> — กระแสรั่วไหลของอินพุต (input leakage current)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Electrical constraints",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ STM32L4 หลัง reset พิน GPIO ส่วนใหญ่อยู่ในโหมดใด?",
+      "options": [
+        {"t": "Output แบบ push-pull", "why": "ผิด — สไลด์ระบุว่าเป็น analog"},
+        {"t": "Alternate function", "why": "ผิด — AF เป็นของพิน debug (PA13–PA15, PB3, PB4)"},
+        {"t": "Input พร้อม pull-up", "why": "ผิด — ไม่ตรงกับสไลด์"},
+        {"t": "Analog", "why": "ถูกต้อง — most GPIOs are in analog mode after reset"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "จาก Table 19 ถ้าทุกพินจ่ายกระแสพร้อมกัน ผลรวมกระแสที่จ่าย (sourced) จากทุก I/O ต้องไม่เกินเท่าไร?",
+      "options": [
+        {"t": "20 mA", "why": "ผิด — 20 mA เป็นขีดจำกัดต่อ 1 พิน"},
+        {"t": "100 mA", "why": "ถูกต้อง — Total output current sourced by sum of all I/Os and control pins = 100 mA"},
+        {"t": "50 mA", "why": "ผิด — ไม่มีค่านี้ในตาราง"},
+        {"t": "650 mA", "why": "ผิด — 650 คือกระแสรั่วไหลหน่วย nA ไม่ใช่ mA"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ข้อจำกัดของ GPIO ส่วนใหญ่ถูกบังคับโดยการออกแบบของ MCU มีเพียงบางข้อที่ตั้งโปรแกรมได้",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — some constraints are programmable, most are enforced by the design"},
+        {"t": "ผิด", "why": "ผิด — ตรงตามสไลด์หน้า 15"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 Speed constraints</h3>
+
+<p>สไลด์หน้า 18 อธิบายความเร็วของ GPIO ไว้ 3 ข้อ:</p>
+
+<ul>
+  <li><strong>GPIO speed</strong> นิยามคือ<strong>ความชัน (slope) ของขอบขาขึ้นและขาลง</strong> ตอนที่พินเปลี่ยนสถานะจากสูงไปต่ำหรือต่ำไปสูง</li>
+  <li>GPIO speed ที่สูงขึ้น<strong>เพิ่มสัญญาณรบกวน EMI</strong> และ<strong>เพิ่มการใช้พลังงาน</strong></li>
+  <li><strong>ปรับ speed ของ GPIO ให้เหมาะกับความเร็วของ peripheral</strong> เช่น speed ต่ำเหมาะที่สุดสำหรับการสลับ GPIO ที่ <strong>1 Hz</strong> แต่การใช้ <strong>SPI ที่ 45 MHz</strong> ต้องตั้ง <strong>very high speed</strong></li>
+</ul>
+
+<p>สไลด์ยกบิตฟิลด์ <strong>OSPEED[15:0][1:0]</strong> (บิต 31:0) ซึ่งระบุว่า "ซอฟต์แวร์เขียนบิตเหล่านี้เพื่อตั้งความเร็วเอาต์พุตของ I/O" ของพิน y (y = 15 ถึง 0) โดยค่าเป็นดังนี้:</p>
+
+<div class="tablewrap">
+<table>
+  <caption>ค่าบิต OSPEED ของแต่ละพิน (2 บิตต่อพิน)</caption>
+  <thead><tr><th>ค่า</th><th>ความเร็ว</th></tr></thead>
+  <tbody>
+    <tr><td>00</td><td>Low speed</td></tr>
+    <tr><td>01</td><td>Medium speed</td></tr>
+    <tr><td>10</td><td>High speed</td></tr>
+    <tr><td>11</td><td>Very high speed</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>รูปบนสไลด์แสดงรูปคลื่นขอบขาขึ้นสี่แบบ: <strong>GPIO output LOW speed</strong>, <strong>MEDIUM speed</strong>, <strong>HIGH speed</strong> และ <strong>VERY HIGH speed</strong> ยิ่งความเร็วสูง ขอบขึ้นจาก LOW ไป HIGH ยิ่งชัน</p>
+
+<figure>
+<svg viewBox="0 0 640 200" role="img" aria-labelledby="fig33t">
+  <title id="fig33t">ขอบขาขึ้นของเอาต์พุตที่ speed ทั้งสี่ระดับ</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" stroke="currentColor" stroke-width="1.6">
+    <text x="85" y="20" text-anchor="middle" stroke="none" font-weight="700">LOW speed</text>
+    <path d="M20,150 H40 L120,60 H160" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+    <text x="245" y="20" text-anchor="middle" stroke="none" font-weight="700">MEDIUM speed</text>
+    <path d="M180,150 H210 L260,60 H320" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+    <text x="405" y="20" text-anchor="middle" stroke="none" font-weight="700">HIGH speed</text>
+    <path d="M340,150 H385 L405,60 H480" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+    <text x="565" y="20" text-anchor="middle" stroke="none" font-weight="700">VERY HIGH</text>
+    <path d="M500,150 H550 L556,60 H630" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+    <text x="30" y="46" stroke="none" font-size="11">HIGH</text>
+    <text x="30" y="172" stroke="none" font-size="11">LOW</text>
+    <path d="M20,60 H630" fill="none" stroke-dasharray="3 4" stroke-width="1" stroke-opacity=".5"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบเน้นแนวคิดจากสไลด์หน้า 18: ยิ่ง speed สูง ขอบขาขึ้นยิ่งชัน</figcaption>
+</figure>
+
+<p>ตารางด้านขวาของสไลด์คือ <strong>Table 59: I/O AC characteristics</strong> ของ L432KC ซึ่งแสดงเฉพาะแถวของ speed 00 และ 01 ในที่นี้คัดลอกครบ (C คือความจุโหลดที่พิน):</p>
+
+<div class="tablewrap">
+<table>
+  <caption>Table 59: I/O AC characteristics (เฉพาะ OSPEED = 00 และ 01 ตามสไลด์)</caption>
+  <thead><tr><th>Speed</th><th>Parameter</th><th>Conditions</th><th>Max</th><th>Unit</th></tr></thead>
+  <tbody>
+    <tr><td rowspan="12">00</td><td rowspan="6">F<sub>max</sub> (maximum frequency)</td><td>C = 50 pF, 2.7 V ≤ V<sub>DDIOx</sub> ≤ 3.6 V</td><td>5</td><td rowspan="6">MHz</td></tr>
+    <tr><td>C = 50 pF, 1.62 V ≤ V<sub>DDIOx</sub> ≤ 2.7 V</td><td>1</td></tr>
+    <tr><td>C = 50 pF, 1.08 V ≤ V<sub>DDIOx</sub> ≤ 1.62 V</td><td>0.1</td></tr>
+    <tr><td>C = 10 pF, 2.7 V ≤ V<sub>DDIOx</sub> ≤ 3.6 V</td><td>10</td></tr>
+    <tr><td>C = 10 pF, 1.62 V ≤ V<sub>DDIOx</sub> ≤ 2.7 V</td><td>1.5</td></tr>
+    <tr><td>C = 10 pF, 1.08 V ≤ V<sub>DDIOx</sub> ≤ 1.62 V</td><td>0.1</td></tr>
+    <tr><td rowspan="6">T<sub>r</sub>/T<sub>f</sub> (output rise and fall time)</td><td>C = 50 pF, 2.7 V ≤ V<sub>DDIOx</sub> ≤ 3.6 V</td><td>25</td><td rowspan="6">ns</td></tr>
+    <tr><td>C = 50 pF, 1.62 V ≤ V<sub>DDIOx</sub> ≤ 2.7 V</td><td>52</td></tr>
+    <tr><td>C = 50 pF, 1.08 V ≤ V<sub>DDIOx</sub> ≤ 1.62 V</td><td>140</td></tr>
+    <tr><td>C = 10 pF, 2.7 V ≤ V<sub>DDIOx</sub> ≤ 3.6 V</td><td>17</td></tr>
+    <tr><td>C = 10 pF, 1.62 V ≤ V<sub>DDIOx</sub> ≤ 2.7 V</td><td>37</td></tr>
+    <tr><td>C = 10 pF, 1.08 V ≤ V<sub>DDIOx</sub> ≤ 1.62 V</td><td>110</td></tr>
+    <tr><td rowspan="12">01</td><td rowspan="6">F<sub>max</sub> (maximum frequency)</td><td>C = 50 pF, 2.7 V ≤ V<sub>DDIOx</sub> ≤ 3.6 V</td><td>25</td><td rowspan="6">MHz</td></tr>
+    <tr><td>C = 50 pF, 1.62 V ≤ V<sub>DDIOx</sub> ≤ 2.7 V</td><td>10</td></tr>
+    <tr><td>C = 50 pF, 1.08 V ≤ V<sub>DDIOx</sub> ≤ 1.62 V</td><td>1</td></tr>
+    <tr><td>C = 10 pF, 2.7 V ≤ V<sub>DDIOx</sub> ≤ 3.6 V</td><td>50</td></tr>
+    <tr><td>C = 10 pF, 1.62 V ≤ V<sub>DDIOx</sub> ≤ 2.7 V</td><td>15</td></tr>
+    <tr><td>C = 10 pF, 1.08 V ≤ V<sub>DDIOx</sub> ≤ 1.62 V</td><td>1</td></tr>
+    <tr><td rowspan="6">T<sub>r</sub>/T<sub>f</sub> (output rise and fall time)</td><td>C = 50 pF, 2.7 V ≤ V<sub>DDIOx</sub> ≤ 3.6 V</td><td>9</td><td rowspan="6">ns</td></tr>
+    <tr><td>C = 50 pF, 1.62 V ≤ V<sub>DDIOx</sub> ≤ 2.7 V</td><td>16</td></tr>
+    <tr><td>C = 50 pF, 1.08 V ≤ V<sub>DDIOx</sub> ≤ 1.62 V</td><td>40</td></tr>
+    <tr><td>C = 10 pF, 2.7 V ≤ V<sub>DDIOx</sub> ≤ 3.6 V</td><td>4.5</td></tr>
+    <tr><td>C = 10 pF, 1.62 V ≤ V<sub>DDIOx</sub> ≤ 2.7 V</td><td>9</td></tr>
+    <tr><td>C = 10 pF, 1.08 V ≤ V<sub>DDIOx</sub> ≤ 1.62 V</td><td>21</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ชื่อรีจิสเตอร์และศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li>บิตฟิลด์ OSPEED ในสไลด์คือรีจิสเตอร์ <strong>GPIOx_OSPEEDR</strong></li>
+    <li><strong>EMI</strong> = electromagnetic interference สัญญาณรบกวนแม่เหล็กไฟฟ้า; <strong>T<sub>r</sub>/T<sub>f</sub></strong> = เวลาขาขึ้น/ขาลงของสัญญาณ (rise/fall time)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Speed constraints",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ GPIO speed หมายถึงอะไร?",
+      "options": [
+        {"t": "ความถี่นาฬิกาของ CPU", "why": "ผิด — ไม่ใช่ความหมายของ GPIO speed"},
+        {"t": "ความชันของขอบขาขึ้นและขาลงของสัญญาณ", "why": "ถูกต้อง — the slope of the rising and falling edge"},
+        {"t": "จำนวนพินที่สลับได้ต่อวินาทีทั้งชิป", "why": "ผิด — สไลด์นิยามจากความชันของขอบสัญญาณ"},
+        {"t": "ระยะเวลาที่ pull-up ใช้ดึงสายขึ้น", "why": "ผิด — ไม่เกี่ยวกับนิยามนี้"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ค่าบิต OSPEED เป็น 10 หมายถึงความเร็วใด?",
+      "options": [
+        {"t": "Low speed", "why": "ผิด — Low คือ 00"},
+        {"t": "Medium speed", "why": "ผิด — Medium คือ 01"},
+        {"t": "Very high speed", "why": "ผิด — Very high คือ 11"},
+        {"t": "High speed", "why": "ถูกต้อง — 10: High speed"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นผลของการตั้ง GPIO speed ให้สูงขึ้น หรือหลักการเลือกที่สไลด์ระบุ? (เลือกได้มากกว่าหนึ่งข้อ)",
+      "options": [
+        {"t": "เพิ่ม EMI noise", "why": "ถูก — ระบุบนสไลด์"},
+        {"t": "เพิ่มการใช้พลังงาน", "why": "ถูก — ระบุบนสไลด์"},
+        {"t": "ควรปรับ speed ให้เหมาะกับความเร็วของ peripheral", "why": "ถูก — adapt the GPIO speed to the peripheral speed"},
+        {"t": "speed ต่ำเหมาะกับการสลับ GPIO ที่ 1 Hz", "why": "ถูก — ตัวอย่างบนสไลด์หน้า 18"}
+      ],
+      "correct": [0, 1, 2, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 ข้อจำกัดเฉพาะอุปกรณ์ (specific-device constraints)</h3>
+
+<p>สไลด์หน้า 19 พูดถึงอุปกรณ์เฉพาะประเภท มอเตอร์และรีเลย์ ไว้ 4 ข้อ:</p>
+
+<ul>
+  <li>อุปกรณ์แม่เหล็กไฟฟ้า เช่น <strong>มอเตอร์และรีเลย์</strong> อาจสร้าง<strong>กระแสย้อนกลับ (reverse current)</strong> ตอนเปิดหรือปิด</li>
+  <li><strong>มอเตอร์</strong>ถูกหมุนจากภายนอกแล้ว<strong>ทำตัวเหมือนเครื่องกำเนิดไฟฟ้า</strong>ได้ ทำให้วงจรภายในของ GPIO เสียหาย</li>
+  <li>มอเตอร์มักต้องการ<strong>กำลังไฟสูงกว่า</strong>ที่ไมโครคอนโทรลเลอร์ส่วนใหญ่จ่ายได้</li>
+  <li>การเชื่อมต่ออุปกรณ์เฉพาะเหล่านี้ต้องมี <strong>ไดรเวอร์และอุปกรณ์ป้องกันที่เหมาะสม (driver and protection devices)</strong></li>
+</ul>
+
+<p>รูปบนสไลด์มีสองวงจรตัวอย่าง:</p>
+
+<ul>
+  <li><strong>วงจร H-bridge แบบแยกชิ้น</strong> สำหรับมอเตอร์ ใช้ MOSFET 4 ตัว: <strong>p-channel 2 ตัวด้านบน</strong> (ควบคุมจากขา A' และ B') และ <strong>n-channel 2 ตัวด้านล่าง</strong> (ควบคุมจากขา B และ A) ต่อระหว่าง V<sub>DD</sub> กับ GND มีมอเตอร์ M อยู่กลางสะพาน</li>
+  <li>ส่วนประกอบเสริมในรูป H-bridge: Suggested Schottky Diode คร่อม MOSFET ทุกตัว, Optional Gate Resistor ที่ขา gate, Suggested Pull-Up/Pull-Down Resistor และ Optional EMI Suppression Capacitor ขนานมอเตอร์</li>
+  <li><strong>วงจรรีเลย์ 5V NO SPST</strong> ต่อ GPIO Pin ผ่านตัวต้านทาน 1 kΩ ไปที่ฐานของ BJT โดยขา emitter ลง GND มีไดโอดคร่อมคอยล์ (ระหว่าง 5V กับขา collector) และหน้าสัมผัสรีเลย์ต่อออกไปที่ Screw Terminals (หัวข้อ 4.6 มีตัวอย่างคำนวณวงจรขับรีเลย์อีกวงจรหนึ่ง)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 380" role="img" aria-labelledby="fig34t">
+  <title id="fig34t">วงจร H-bridge แบบแยกชิ้นสำหรับมอเตอร์ วาดใหม่จากสไลด์หน้า 19</title>
+  <defs>
+    <marker id="ar5-34" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="11" fill="currentColor" stroke="currentColor" stroke-width="1.5">
+    <path d="M320,50 V24" fill="none" marker-end="url(#ar5-34)"/>
+    <text x="330" y="30" stroke="none">VDD</text>
+    <path d="M175,60 H465" fill="none"/>
+    <path d="M320,50 V60" fill="none"/>
+    <path d="M235,60 V90 M235,134 V180 M235,180 V226 M235,270 V320" fill="none"/>
+    <path d="M405,60 V90 M405,134 V180 M405,180 V226 M405,270 V320" fill="none"/>
+    <path d="M175,320 H465 M320,320 V338 M306,338 H334 M311,345 H329" fill="none"/>
+    <text x="342" y="342" stroke="none">GND</text>
+    <rect x="213" y="90" width="44" height="44" rx="4" fill="var(--card)"/><text x="235" y="115" text-anchor="middle" stroke="none" font-size="10">p-ch</text>
+    <rect x="383" y="90" width="44" height="44" rx="4" fill="var(--card)"/><text x="405" y="115" text-anchor="middle" stroke="none" font-size="10">p-ch</text>
+    <rect x="213" y="226" width="44" height="44" rx="4" fill="var(--card)"/><text x="235" y="251" text-anchor="middle" stroke="none" font-size="10">n-ch</text>
+    <rect x="383" y="226" width="44" height="44" rx="4" fill="var(--card)"/><text x="405" y="251" text-anchor="middle" stroke="none" font-size="10">n-ch</text>
+    <path d="M235,70 H277 V80 M277,150 H235" fill="none"/><path d="M277,80 V150 M271,92 H283 M271,108 H283 L277,92 z" fill="none"/>
+    <path d="M235,206 H277 V216 M277,286 H235" fill="none"/><path d="M277,216 V286 M271,228 H283 M271,244 H283 L277,228 z" fill="none"/>
+    <path d="M405,70 H363 V80 M363,150 H405" fill="none"/><path d="M363,80 V150 M357,92 H369 M357,108 H369 L363,92 z" fill="none"/>
+    <path d="M405,206 H363 V216 M363,286 H405" fill="none"/><path d="M363,216 V286 M357,228 H369 M357,244 H369 L363,228 z" fill="none"/>
+    <path d="M213,112 H185 M185,112 V60 M185,112 H185" fill="none"/>
+    <path d="M185,60 V66.5 L189,69.75 L181,76.25 L189,82.75 L181,89.25 L189,95.75 L181,102.25 L185,105.5 V112" fill="none"/>
+    <path d="M185,112 H177.5 L173.75,108 L166.25,116 L158.75,108 L151.25,116 L147.5,112 H140" fill="none"/>
+    <path d="M140,112 H110" fill="none" marker-end="url(#ar5-34)"/>
+    <text x="82" y="116" stroke="none" font-size="14">A'</text>
+    <path d="M213,248 H185" fill="none"/>
+    <path d="M185,248 V257.0 L189,261.5 L181,270.5 L189,279.5 L181,288.5 L189,297.5 L181,306.5 L185,311.0 V320" fill="none"/>
+    <path d="M185,248 H177.5 L173.75,244 L166.25,252 L158.75,244 L151.25,252 L147.5,248 H140" fill="none"/>
+    <path d="M140,248 H110" fill="none" marker-end="url(#ar5-34)"/>
+    <text x="90" y="252" stroke="none" font-size="14">B</text>
+    <path d="M427,112 H455 M455,112 V60" fill="none"/>
+    <path d="M455,60 V66.5 L459,69.75 L451,76.25 L459,82.75 L451,89.25 L459,95.75 L451,102.25 L455,105.5 V112" fill="none"/>
+    <path d="M455,112 H465" fill="none"/>
+    <path d="M465,112 H472.5 L476.25,108 L483.75,116 L491.25,108 L498.75,116 L502.5,112 H510" fill="none"/>
+    <path d="M510,112 H535" fill="none" marker-end="url(#ar5-34)"/>
+    <text x="545" y="116" stroke="none" font-size="14">B'</text>
+    <path d="M427,248 H455" fill="none"/>
+    <path d="M455,248 V257.0 L459,261.5 L451,270.5 L459,279.5 L451,288.5 L459,297.5 L451,306.5 L455,311.0 V320" fill="none"/>
+    <path d="M455,248 H465" fill="none"/>
+    <path d="M465,248 H472.5 L476.25,244 L483.75,252 L491.25,244 L498.75,252 L502.5,248 H510" fill="none"/>
+    <path d="M510,248 H535" fill="none" marker-end="url(#ar5-34)"/>
+    <text x="545" y="252" stroke="none" font-size="14">A</text>
+    <path d="M235,180 H306 M334,180 H405" fill="none"/>
+    <circle cx="320" cy="180" r="14" fill="var(--card)"/><text x="320" y="185" text-anchor="middle" stroke="none">M</text>
+    <path d="M290,180 V206 H312 M328,206 H350 V180 M312,198 V214 M328,198 V214" fill="none"/>
+    <text x="320" y="238" text-anchor="middle" stroke="none" font-size="10">Optional EMI</text><text x="320" y="250" text-anchor="middle" stroke="none" font-size="10">Suppression</text><text x="320" y="262" text-anchor="middle" stroke="none" font-size="10">Capacitor</text>
+    <text x="320" y="92" text-anchor="middle" stroke="none" font-size="10">Suggested</text><text x="320" y="104" text-anchor="middle" stroke="none" font-size="10">Schottky Diode</text>
+    <text x="10" y="150" stroke="none" font-size="10">p-Channel MOSFET</text>
+    <text x="475" y="212" stroke="none" font-size="10">n-Channel MOSFET</text>
+    <text x="470" y="46" stroke="none" font-size="10">Suggested Pull-Up Resistor</text>
+    <text x="470" y="304" stroke="none" font-size="10">Suggested Pull-Down Resistor</text>
+    <text x="10" y="226" stroke="none" font-size="10">Optional Gate Resistor</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 19: H-bridge แบบแยกชิ้น มี MOSFET 4 ตัว ขา A, A', B, B' และไดโอด Schottky คร่อม MOSFET ทุกตัว</figcaption>
+</figure>
+
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ข้อจำกัดเฉพาะอุปกรณ์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมสไลด์จึงบอกว่าต่อมอเตอร์เข้า GPIO ตรง ๆ อาจทำให้เสียหาย?",
+      "options": [
+        {"t": "มอเตอร์ทำตัวเป็นเครื่องกำเนิดไฟฟ้า และต้องการกำลังสูงกว่าที่ MCU จ่ายได้", "why": "ถูกต้อง — ตรงกับสองข้อบนสไลด์หน้า 19"},
+        {"t": "มอเตอร์ทำให้ความถี่นาฬิกาของ MCU เพี้ยนไปจากเดิมจนทำงานผิดพลาด", "why": "ผิด — สไลด์ไม่ได้กล่าวถึง"},
+        {"t": "มอเตอร์ทำให้พินเปลี่ยนเป็นโหมด analog โดยอัตโนมัติเมื่อต่อเข้า", "why": "ผิด — สไลด์ไม่ได้กล่าวถึง"},
+        {"t": "มอเตอร์ถูกออกแบบให้ต่อกับพินที่ตั้งเป็น open-drain ตามข้อกำหนด", "why": "ผิด — ไม่มีในสไลด์"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ มอเตอร์ต่อตรงเข้าพิน GPIO ได้โดยไม่ต้องมีอุปกรณ์ป้องกัน เพราะ MCU ส่วนใหญ่จ่ายกำลังได้เกินที่มอเตอร์ต้องการ",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — มอเตอร์มักต้องการกำลังสูงกว่าที่ MCU ส่วนใหญ่จ่ายได้ และต้องมี driver กับอุปกรณ์ป้องกัน"},
+        {"t": "ผิด", "why": "ถูกต้อง — interfacing needs appropriate driver and protection devices"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 3</p>
+  <ul>
+    <li>ต้องทำตามข้อจำกัดใน datasheet ไม่เช่นนั้นเสียหายถาวรได้ 3 กลุ่ม: electrical, speed, specific device</li>
+    <li>L432KC: 20 mA ต่อพิน, รวม 100 mA ทั้ง sink และ source; หลัง reset ส่วนใหญ่เป็น analog</li>
+    <li>Speed = ความชันของขอบสัญญาณ (OSPEED 00/01/10/11) สูงขึ้น = EMI และพลังงานเพิ่ม</li>
+  </ul>
+</div>
+
+<h2 id="s4"><span class="num">4.</span> ตัวอย่างการใช้ GPIO: เซนเซอร์และแอคทูเอเตอร์</h2>
+
+<h3 id="s4-1">4.1 GPIO กับเซนเซอร์ (Sensors)</h3>
+
+<p>สไลด์หน้า 20 นิยามว่า <strong>sensor</strong> คืออุปกรณ์ที่<strong>ตรวจจับและวัดคุณสมบัติทางกายภาพ หรือการเปลี่ยนแปลงของสภาพแวดล้อม</strong> แล้ว<strong>แปลงข้อมูลเป็นสัญญาณไฟฟ้า</strong> และแบ่งประเภทไว้ 2 แบบ:</p>
+
+<ul>
+  <li><strong>Passive vs. Active</strong> — เซนเซอร์แบบ active ต้องมี<u>แหล่งจ่ายไฟภายนอก</u>จึงจะทำงาน</li>
+  <li><strong>Analog vs. Digital</strong>
+    <ul>
+      <li><strong>Analog sensor</strong> ให้สัญญาณเอาต์พุตแบบ analog คือ<u>ต่อเนื่อง</u> (ปกติเป็นแรงดัน แต่บางครั้งเป็นปริมาณอื่น เช่น ความต้านทาน) ตามปริมาณที่วัด</li>
+      <li><strong>Digital sensor</strong> ทำงานกับข้อมูลแบบ<u>ไม่ต่อเนื่อง (discrete) หรือดิจิทัล</u> ซึ่งอาจต้องใช้ <strong>communication protocol</strong></li>
+    </ul>
+  </li>
+</ul>
+
+<h3 id="s4-2">4.2 ตัวอย่างเซนเซอร์: สวิตช์ (Switch)</h3>
+
+<p>สไลด์หน้า 21 สมมุติว่าใช้ <strong>STM32L432KC</strong> และอ้างค่าจากตารางไฟฟ้าในสไลด์หน้า 17 แล้วคำนวณว่าตัวต้านทาน pull-up/pull-down ของสวิตช์ควรมีค่าเท่าไร ตามลำดับนี้:</p>
+
+<ul>
+  <li>กระแสอินพุตของ GPIO (input leakage current) สูงสุด <strong>650 nA</strong></li>
+  <li>กรณี <strong>pull-down</strong>: แรงดันคร่อมตัวต้านทาน pull-down ควรน้อยกว่า 0.3 × V<sub>dd</sub> = 0.3 × 3.3 = <strong>0.99 V</strong></li>
+  <li>กรณี <strong>pull-up</strong>: แรงดันคร่อมตัวต้านทาน pull-up ควรน้อยกว่า 3.3 − (0.7 × V<sub>dd</sub>) = 3.3 − 2.31 = <strong>0.99 V</strong></li>
+  <li>ดังนั้นค่า pull-up/pull-down ควรน้อยกว่า 0.99 V ÷ 650 nA ≈ <strong>1.52 MΩ</strong></li>
+</ul>
+
+<p>จากนั้นสไลด์สรุปสองข้อ: ตัวต้านทาน <strong>pull-up/pull-down ภายใน</strong>มีค่าสูงสุด <strong>55 kΩ</strong> จึง<u>ใช้แทนตัวต้านทานภายนอกได้</u> และ <strong>current-limiting resistor</strong> <u>อาจไม่ต้องใส่</u> เพราะโครงสร้าง GPIO มีวงจรป้องกันอยู่แล้ว</p>
+
+<figure>
+<svg viewBox="0 0 640 270" role="img" aria-labelledby="fig42t">
+  <title id="fig42t">วงจรต่อสวิตช์กับ GPIO แบบ pull-down และ pull-up</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.6">
+    <text x="150" y="20" text-anchor="middle" stroke="none" font-weight="700">Switch กับ pull-down</text>
+    <text x="150" y="38" text-anchor="middle" stroke="none">+3.3V</text>
+    <path d="M150,44 V70 M150,70 l14,8 M150,86 V120" fill="none"/>
+    <text x="172" y="82" stroke="none">Switch</text>
+    <circle cx="150" cy="120" r="3" fill="currentColor"/>
+    <path d="M150,120 H100 l-6,-8 l-10,16 l-10,-16 l-10,16 l-6,-8 H30" fill="none"/>
+    <text x="30" y="104" stroke="none" font-size="11">Current-limiting R</text>
+    <text x="30" y="150" stroke="none">GPIO</text>
+    <path d="M150,120 V140 l-8,6 l16,10 l-16,10 l16,10 l-8,6 V210" fill="none"/>
+    <text x="172" y="174" stroke="none">Pull-down R</text>
+    <text x="136" y="228" stroke="none">GND</text>
+    <text x="490" y="20" text-anchor="middle" stroke="none" font-weight="700">Switch กับ pull-up</text>
+    <text x="490" y="38" text-anchor="middle" stroke="none">+3.3V</text>
+    <path d="M490,44 V60 l-8,6 l16,10 l-16,10 l16,10 l-8,6 V120" fill="none"/>
+    <text x="512" y="84" stroke="none">Pull-up R</text>
+    <circle cx="490" cy="120" r="3" fill="currentColor"/>
+    <path d="M490,120 H440 l-6,-8 l-10,16 l-10,-16 l-10,16 l-6,-8 H370" fill="none"/>
+    <text x="370" y="104" stroke="none" font-size="11">Current-limiting R</text>
+    <text x="370" y="150" stroke="none">GPIO</text>
+    <path d="M490,120 V150 M490,150 l14,-8 M490,166 V210" fill="none"/>
+    <text x="512" y="162" stroke="none">Switch</text>
+    <text x="476" y="228" stroke="none">GND</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 21: ซ้ายสวิตช์กับ pull-down ขวาสวิตช์กับ pull-up ทั้งสองมี current-limiting resistor ก่อนเข้า GPIO</figcaption>
+</figure>
+
+<p>ตารางในสไลด์ (จาก datasheet) ให้ค่าตัวต้านทานภายในของ L432KC:</p>
+
+<div class="tablewrap">
+<table>
+  <caption>ตัวต้านทาน pull-up/pull-down ภายใน (หน่วย kΩ)</caption>
+  <thead><tr><th>Symbol</th><th>Parameter</th><th>Conditions</th><th>Min</th><th>Typ</th><th>Max</th></tr></thead>
+  <tbody>
+    <tr><td>R<sub>PU</sub></td><td>Weak pull-up equivalent resistor</td><td>V<sub>IN</sub> = V<sub>SS</sub></td><td>25</td><td>40</td><td>55</td></tr>
+    <tr><td>R<sub>PD</sub></td><td>Weak pull-down equivalent resistor</td><td>V<sub>IN</sub> = V<sub>DDIOx</sub></td><td>25</td><td>40</td><td>55</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เซนเซอร์และสวิตช์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์ เซนเซอร์แบบ active ต่างจาก passive อย่างไร?",
+      "options": [
+        {"t": "ให้เอาต์พุตเป็นสัญญาณ analog ตามชนิดเซนเซอร์", "why": "ผิด — analog/digital เป็นอีกการแบ่งประเภทหนึ่ง"},
+        {"t": "ต้องใช้ communication protocol ในการส่งข้อมูล", "why": "ผิด — เป็นลักษณะที่อาจเกิดกับ digital sensor"},
+        {"t": "ต้องมีแหล่งจ่ายไฟภายนอกจึงจะทำงาน", "why": "ถูกต้อง — Active sensors require external power source to operate"},
+        {"t": "ใช้ได้เฉพาะกับพิน GPIO โหมด analog", "why": "ผิด — ไม่มีในสไลด์"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "จากวิธีคำนวณในสไลด์หน้า 21 ถ้าแรงดันคร่อมสูงสุดที่ยอมรับได้คือ 0.99 V และกระแสรั่วสูงสุด 650 nA ค่าตัวต้านทาน pull-up/down ต้องน้อยกว่ากี่ MΩ? (ตอบทศนิยม 2 ตำแหน่ง)",
+      "answer": 1.52,
+      "tol": 0.01,
+      "unit": "MΩ",
+      "explain": "0.99 V ÷ 650 nA = 0.99 ÷ (650×10^-9) ≈ 1,523,077 Ω ≈ 1.52 MΩ",
+      "wrongHint": "แปลง nA เป็น A ก่อน (650 nA = 650×10^-9 A) แล้วหารแรงดัน 0.99 V"
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 21 ตัวต้านทาน pull-up/pull-down ภายในของ L432KC มีค่าสูงสุด 55 kΩ จึงใช้แทนตัวต้านทานภายนอกได้",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — 55 kΩ ต่ำกว่าเกณฑ์ 1.52 MΩ มาก"},
+        {"t": "ผิด", "why": "ผิด — สไลด์สรุปว่าใช้แทนกันได้"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 GPIO กับแอคทูเอเตอร์ (Actuators)</h3>
+
+<p>สไลด์หน้า 22 นิยามว่า <strong>actuator</strong> คืออุปกรณ์ที่<strong>แปลงสัญญาณไฟฟ้าเป็นเหตุการณ์หรือคุณลักษณะทางกายภาพ</strong> ตัวอย่างที่สไลด์ให้มี 2 ระดับ</p>
+
+<p>ระดับแรก:</p>
+
+<ul>
+  <li><strong>LEDs</strong> — ให้แสง (light)</li>
+  <li><strong>Inductor coils</strong> — ให้แรงแม่เหล็กไฟฟ้า (electro-magnetic force)</li>
+  <li><strong>Piezoelectric</strong> — ให้การสั่นแบบไฟฟ้าสถิต (electro-static vibration)</li>
+</ul>
+
+<p>แอคทูเอเตอร์อาจ<strong>ใช้แรงปฐมภูมิร่วมกับชิ้นส่วนอื่นเพื่อสร้างเหตุการณ์ทุติยภูมิ (secondary events)</strong> ตัวอย่างระดับที่สอง:</p>
+
+<ul>
+  <li><strong>Motor and Solenoid</strong> — สร้างการเคลื่อนที่เชิงกลจากแรงแม่เหล็กไฟฟ้า</li>
+  <li><strong>Hydraulic and Pneumatic</strong> — ใช้มอเตอร์และโซลินอยด์ควบคุมความดันและการไหลของของไหล</li>
+  <li><strong>Ink-jet printer header</strong> (สไลด์สะกดว่า header) — ใช้การสั่นแบบ piezoelectric ฉีดหยดหมึก</li>
+</ul>
+
+<h3 id="s4-4">4.4 ตัวอย่างแอคทูเอเตอร์: LED</h3>
+
+<p>สไลด์หน้า 23 อธิบายการต่อ <strong>LED (Light Emitting Diode)</strong> ซึ่งแปลงพลังงานไฟฟ้าเป็นแสง และคำนวณตัวต้านทานจากค่าในตารางไฟฟ้าหน้า 17:</p>
+
+<ul>
+  <li>แรงดันจ่ายคือ <strong>3.3 V</strong></li>
+  <li>แต่ละพิน GPIO sink หรือ source กระแสได้ <strong>20 mA (max)</strong></li>
+  <li>กระแส sink รวมของทุกพิน GPIO สูงสุด <strong>100 mA</strong> และกระแส source รวมจากทุกพิน GPIO สูงสุด <strong>100 mA</strong> เช่นกัน</li>
+  <li>เพื่อความปลอดภัย (safety margin) ควรใช้กระแสไม่เกิน <strong>10 mA ต่อพิน</strong></li>
+  <li>จากกราฟ I–V ของ LED ที่กระแส 10 mA แรงดันไปข้างหน้า <strong>(V<sub>f</sub>) ประมาณ 1.6 V ใน LED สีแดง ถึง 2.7 V ใน LED สีขาว</strong></li>
+  <li>ตัวต้านทาน R1 จึงควรเป็น (3.3 − 1.6) V ÷ 10 mA = <strong>170 Ω</strong> สำหรับ LED แดง จนถึง (3.3 − 2.7) V ÷ 10 mA = <strong>60 Ω</strong> สำหรับ LED ขาว</li>
+  <li>การใช้ 60 Ω กับ LED แดงไม่เหมาะ เพราะกระแสจะอยู่ราว <strong>28 mA</strong> จึงใช้ <strong>170 Ω เป็นค่าต่ำสุดสำหรับกรณีทั่วไป</strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 250" role="img" aria-labelledby="fig44t">
+  <title id="fig44t">วงจรขับ LED แบบ active HIGH และ active LOW</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.6">
+    <text x="150" y="20" text-anchor="middle" stroke="none" font-weight="700">Active HIGH</text>
+    <text x="100" y="52" stroke="none">GPIO</text>
+    <circle cx="150" cy="48" r="4" fill="currentColor"/>
+    <path d="M150,52 V70 l-8,6 l16,10 l-16,10 l16,10 l-8,6 V130" fill="none"/>
+    <text x="172" y="96" stroke="none">R1</text>
+    <path d="M150,130 V140 M138,140 H162 L150,162 z M138,162 H162 M150,162 V200" fill="none"/>
+    <text x="172" y="156" stroke="none">LED</text>
+    <text x="136" y="218" stroke="none">GND</text>
+    <text x="490" y="20" text-anchor="middle" stroke="none" font-weight="700">Active LOW</text>
+    <text x="474" y="42" stroke="none">+V</text>
+    <path d="M490,48 V70 M478,70 H502 L490,92 z M478,92 H502 M490,92 V130" fill="none"/>
+    <text x="512" y="86" stroke="none">LED</text>
+    <path d="M490,130 l-8,6 l16,10 l-16,10 l16,10 l-8,6 V200" fill="none"/>
+    <text x="512" y="166" stroke="none">R1</text>
+    <circle cx="490" cy="200" r="4" fill="currentColor"/>
+    <text x="440" y="218" stroke="none">GPIO</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 23: Active HIGH และ Active LOW</figcaption>
+</figure>
+
+<p>กราฟ I–V บนสไลด์ (แกน I<sub>f</sub> เป็น mA สูงสุด 100 และแกน V<sub>f</sub> 0–6 V) แสดงเส้นของ LED หลายสี เรียงตามป้ายบนกราฟคือ <strong>IR, R, O, G, Y, B, W, UV</strong></p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตรวจเลข 28 mA และอ่านกราฟ (นอกสไลด์)</p>
+  <p>ใช้ 60 Ω กับ LED แดง (V<sub>f</sub> = 1.6 V): (3.3 − 1.6) ÷ 60 ≈ 28.3 mA ตรงกับที่สไลด์ว่า "ราว 28 mA" ซึ่งเกิน 20 mA ที่แต่ละพินรับได้</p>
+  <p>อ่านจากกราฟเอง: เส้นของสีที่อยู่ขวามือในกราฟต้องใช้แรงดัน V<sub>f</sub> สูงกว่าจึงจะนำกระแสได้ ซึ่งสอดคล้องกับตัวเลข 1.6 V (แดง) และ 2.7 V (ขาว) ที่ 10 mA</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Actuator และ LED",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ต่อ LED สีขาว (V_f ≈ 2.7 V ที่ 10 mA) กับแหล่ง 3.3 V ผ่านตัวต้านทาน 100 Ω ตามวิธีคำนวณของสไลด์ กระแสผ่าน LED เป็นกี่ mA?",
+      "answer": 6,
+      "tol": 0.1,
+      "unit": "mA",
+      "explain": "I = (3.3 − 2.7) V ÷ 100 Ω = 0.6 ÷ 100 = 0.006 A = 6 mA",
+      "wrongHint": "ใช้แรงดันที่ตกคร่อมตัวต้านทาน = 3.3 − V_f ไม่ใช่ 3.3 V ทั้งหมด"
+    },
+    {
+      "type": "mc",
+      "q": "เหตุใดสไลด์จึงบอกว่าใช้ 60 Ω กับ LED สีแดงไม่เหมาะสม?",
+      "options": [
+        {"t": "กระแสจะน้อยมากจนหลอด LED ไม่ติดสว่าง", "why": "ผิด — ค่าต้านทานต่ำทำให้กระแสสูงขึ้น ไม่ใช่ต่ำลง"},
+        {"t": "แรงดันตกคร่อม LED จะลดลงเหลือศูนย์โวลต์", "why": "ผิด — ไม่ใช่เหตุผลในสไลด์"},
+        {"t": "กระแสราว 28 mA เกินขีดจำกัด 20 mA ต่อพิน", "why": "ถูกต้อง — จึงใช้ 170 Ω เป็นค่าต่ำสุดสำหรับกรณีทั่วไป"},
+        {"t": "พินจะเปลี่ยนไปเป็นโหมด analog เอง", "why": "ผิด — ไม่เกี่ยวกัน"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นตัวอย่าง actuator ที่สไลด์หน้า 22 ระบุ? (เลือกได้มากกว่าหนึ่งข้อ)",
+      "options": [
+        {"t": "LED ที่ให้แสง", "why": "ถูก — LEDs – Light"},
+        {"t": "Inductor coil ที่ให้แรงแม่เหล็กไฟฟ้า", "why": "ถูก — Inductor coils – Electro-magnetic force"},
+        {"t": "Piezoelectric ที่ให้การสั่น", "why": "ถูก — Electro-static vibration"},
+        {"t": "สวิตช์ที่ให้สัญญาณ analog", "why": "ผิด — สวิตช์เป็นตัวอย่างฝั่งเซนเซอร์"},
+        {"t": "Ink-jet printer header ที่ฉีดหยดหมึกด้วยการสั่นแบบ piezoelectric", "why": "ถูก — เป็นตัวอย่างของเหตุการณ์ทุติยภูมิ"}
+      ],
+      "correct": [0, 1, 2, 4]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 4.1–4.4</p>
+  <ul>
+    <li>Sensor แปลงปรากฏการณ์เป็นสัญญาณไฟฟ้า (active/passive, analog/digital); actuator แปลงสัญญาณไฟฟ้าเป็นเหตุการณ์ทางกายภาพ</li>
+    <li>สวิตช์: R &lt; 0.99 V ÷ 650 nA ≈ 1.52 MΩ; ใช้ pull ภายใน (สูงสุด 55 kΩ) ได้ และอาจไม่ต้องมี current-limiting resistor</li>
+  </ul>
+</div>
+
+<h3 id="s4-5">4.5 ทรานซิสเตอร์ BJT เบื้องต้น</h3>
+
+<p>เนื้อหาหน้า 24 ต่อกันเป็นลูกศรบนสไลด์ 6 กล่อง:</p>
+
+<ul>
+  <li><strong>ทรานซิสเตอร์ (transistor)</strong> คืออุปกรณ์กึ่งตัวนำที่ใช้<strong>ขยายหรือสวิตช์สัญญาณและกำลังไฟฟ้า</strong></li>
+  <li><strong>Bipolar Junction Transistors (BJTs)</strong> ใช้รอยต่อ p–n สองรอยต่อ แบ่งเป็น <strong>N-P-N</strong> และ <strong>P-N-P</strong></li>
+  <li>มี 3 ขา: <strong>Emitter (E), Base (B) และ Collector (C)</strong></li>
+  <li>ลักษณะสำคัญข้อหนึ่งคือ ตอนเปิด (turned-on) <strong>V<sub>BE</sub> = 0.7 V (NPN)</strong> หรือ <strong>−0.7 V (PNP)</strong></li>
+  <li>พารามิเตอร์สำคัญอีกตัวคือ <strong>"DC Current Gain" (เรียกว่า h<sub>fe</sub> หรือ β)</strong> ซึ่งหาได้ใน datasheet ของ BJT แต่ละตัว</li>
+  <li>อีกพารามิเตอร์คือ <strong>"Collector-Emitter Saturation Voltage" (V<sub>CEsat</sub>)</strong> ใน datasheet</li>
+</ul>
+
+<p>รูปบนสไลด์มีสัญลักษณ์ NPN และ PNP พร้อมกระแสและแรงดัน (I<sub>C</sub>, I<sub>B</sub>, I<sub>E</sub>, V<sub>CE</sub>, V<sub>BE</sub>, V<sub>CB</sub>/V<sub>BC</sub>) และตัดตารางจาก datasheet ของ <strong>BC549/BC550</strong> ที่ตัดขอบตาราง ตัวเลขที่เห็นได้คือ:</p>
+
+<div class="tablewrap">
+<table>
+  <caption>ตารางจาก datasheet BC549/550 บนสไลด์หน้า 24 (เฉพาะส่วนที่มองเห็น)</caption>
+  <thead><tr><th>พารามิเตอร์</th><th>Conditions</th><th>Min</th><th>Typ</th><th>Max</th><th>Unit</th></tr></thead>
+  <tbody>
+    <tr><td>h<sub>FE</sub> (DC current gain)</td><td>V<sub>CE</sub> = 5 V, I<sub>C</sub> = 10 µA</td><td>-</td><td>270</td><td>-</td><td>-</td></tr>
+    <tr><td>h<sub>FE</sub> (DC current gain)</td><td>V<sub>CE</sub> = 5 V, I<sub>C</sub> = 2 mA</td><td>420</td><td>520</td><td>800</td><td>-</td></tr>
+    <tr><td>V<sub>CEsat</sub> (collector-emitter saturation voltage)</td><td>I<sub>C</sub> = 10 mA, I<sub>B</sub> = 0.5 mA</td><td>-</td><td>90</td><td>250</td><td>mV</td></tr>
+    <tr><td>V<sub>CEsat</sub> (collector-emitter saturation voltage)</td><td>I<sub>C</sub> = 100 mA, I<sub>B</sub> = 5 mA</td><td>-</td><td>200</td><td>600</td><td>mV</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>สไลด์หน้า 25 อธิบายว่า <strong>BJT ทำงานโดยควบคุมปริมาณ I<sub>C</sub> ผ่านปริมาณ I<sub>B</sub></strong> และทำงานได้ใน <strong>3 ภูมิภาค (regions)</strong>:</p>
+
+<ul>
+  <li><strong>Cut-off Region</strong> — เมื่อ V<sub>BE</sub> <strong>น้อยกว่า 0.7 V</strong> ทรานซิสเตอร์อยู่ในสถานะ "OFF" กระแสที่ไหลผ่านเป็นศูนย์ เทียบเท่า<u>สวิตช์เปิดวงจร (open switch)</u></li>
+  <li><strong>Active Region</strong> — ทรานซิสเตอร์ทำหน้าที่<u>ขยายสัญญาณ</u> ความสัมพันธ์ระหว่าง I<sub>B</sub> กับ I<sub>C</sub> เป็นไปตามสมการ <strong>I<sub>C</sub> = h<sub>FE</sub> × I<sub>B</sub></strong></li>
+  <li><strong>Saturation Region</strong> — ทรานซิสเตอร์อยู่ในสถานะ "ON" เต็มที่ เพราะ I<sub>C</sub> = h<sub>FE</sub> × I<sub>B</sub> ให้ค่า I<sub>C</sub> <u>มากกว่าที่กฎของโอห์มอนุญาต</u> ค่า I<sub>C</sub> จริงจึง<strong>ถูกจำกัดโดยกฎของโอห์ม</strong> และ <strong>V<sub>CE</sub> เท่ากับ V<sub>CEsat</sub></strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 640 280" role="img" aria-labelledby="fig45t">
+  <title id="fig45t">กราฟ I_C กับ V_CE ของ BJT แสดงสามภูมิภาคและเส้น load line</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.6">
+    <path d="M70,230 V30 M70,230 H520" fill="none"/>
+    <text x="30" y="24" stroke="none">I<tspan font-size="9" dy="3">C</tspan> (mA)</text>
+    <text x="440" y="254" stroke="none">V<tspan font-size="9" dy="3">CE</tspan> (V)</text>
+    <path d="M70,230 C90,130 120,98 450,96" fill="none" stroke-opacity=".6"/>
+    <path d="M70,230 C90,150 120,120 450,116" fill="none" stroke-opacity=".6"/>
+    <path d="M70,230 C90,160 120,138 450,136" fill="none" stroke-opacity=".6"/>
+    <path d="M70,230 C90,176 120,158 450,156" fill="none" stroke-opacity=".6"/>
+    <path d="M70,230 C90,192 120,178 450,176" fill="none" stroke-opacity=".6"/>
+    <path d="M70,230 C90,208 120,198 450,197" fill="none" stroke-opacity=".6"/>
+    <path d="M70,228 H450" fill="none" stroke-opacity=".6"/>
+    <text x="456" y="100" stroke="none" font-size="11">I<tspan font-size="8" dy="2">B</tspan> = 120 µA</text>
+    <text x="456" y="120" stroke="none" font-size="11">I<tspan font-size="8" dy="2">B</tspan> = 100 µA</text>
+    <text x="456" y="200" stroke="none" font-size="11">I<tspan font-size="8" dy="2">B</tspan> = 20 µA</text>
+    <text x="456" y="226" stroke="none" font-size="11">I<tspan font-size="8" dy="2">B</tspan> = 0</text>
+    <path d="M70,60 L450,228" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+    <text x="84" y="48" stroke="none" fill="var(--accent)" font-size="11">DC Load Line (V<tspan font-size="8" dy="2">CE</tspan>=0 → I<tspan font-size="8" dy="2">C</tspan>=Vcc/R<tspan font-size="8" dy="2">L</tspan>)</text>
+    <circle cx="260" cy="144" r="5" fill="var(--accent)"/>
+    <text x="272" y="128" stroke="none">Q-point (I<tspan font-size="9" dy="3">C</tspan> = 40 mA)</text>
+    <text x="64" y="52" stroke="none" font-weight="700">A</text>
+    <text x="452" y="244" stroke="none" font-weight="700">B</text>
+    <text x="250" y="262" stroke="none" font-size="11">V<tspan font-size="8" dy="2">CE</tspan> = 6 V = ½V<tspan font-size="8" dy="2">CC</tspan></text>
+    <text x="76" y="100" stroke="none" fill="var(--warn)" font-weight="700">Saturation</text>
+    <text x="250" y="100" stroke="none" fill="var(--ok)" font-weight="700">Active Region</text>
+    <text x="300" y="218" stroke="none" fill="var(--bad)" font-weight="700">Cut-off Region</text>
+    <text x="80" y="272" stroke="none" font-size="11">จุดตัดแกน: V<tspan font-size="8" dy="2">CE</tspan> = Vcc เมื่อ I<tspan font-size="8" dy="2">C</tspan> = 0</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากกราฟบนของสไลด์หน้า 25: เส้นโค้งคือ I<sub>B</sub> = 0 ถึง 120 µA ทีละ 20 µA เส้นตรงสีเด่นคือ DC load line จากจุด A (V<sub>CE</sub> = 0, I<sub>C</sub> = V<sub>CC</sub>/R<sub>L</sub>) ถึงจุด B (I<sub>C</sub> = 0, V<sub>CE</sub> = V<sub>CC</sub>) ผ่าน Q-point ที่ I<sub>C</sub> = 40 mA, V<sub>CE</sub> = 6 V = ½V<sub>CC</sub> (แกนไม่ตรงสเกล)</figcaption>
+</figure>
+
+<p>รูปขวาล่างของสไลด์หน้า 25 เป็นกราฟ I<sub>C</sub>–V<sub>CE</sub> จริงของ BC547 (จาก datasheet) แสดงเส้น I<sub>B</sub> = 50 ถึง 400 µA ทีละ 50 µA แกน I<sub>C</sub> 0–100 mA และแกน V<sub>CE</sub> 0–20 V บนสไลด์ยังมีป้าย "Base Current" กำกับกลุ่มเส้นของกราฟบนด้วย</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: BJT และสามภูมิภาค",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "BJT ที่ V_BE น้อยกว่า 0.7 V อยู่ในภูมิภาคใดและมีพฤติกรรมอย่างไร?",
+      "options": [
+        {"t": "Cut-off: กระแสเป็นศูนย์ เหมือนสวิตช์เปิดวงจร", "why": "ถูกต้อง — V_BE < 0.7 V เป็น OFF state"},
+        {"t": "Active: ขยายสัญญาณตาม I_C = h_FE × I_B", "why": "ผิด — active ต้องมี V_BE ถึงประมาณ 0.7 V แล้ว"},
+        {"t": "Saturation: V_CE เท่ากับ V_CEsat", "why": "ผิด — saturation คือ ON เต็มที่"},
+        {"t": "ทำงานเหมือนสวิตช์ปิดวงจรที่นำกระแสเต็มที่", "why": "ผิด — ตรงข้ามกับ cut-off"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ใน saturation region ทำไม I_C จึงไม่เท่ากับ h_FE × I_B?",
+      "options": [
+        {"t": "เพราะ V_BE ลดต่ำกว่า 0.7 V ทำให้ทรานซิสเตอร์ปิด", "why": "ผิด — นั่นคือ cut-off"},
+        {"t": "เพราะ I_B เป็นศูนย์ จึงไม่มีกระแสควบคุม", "why": "ผิด — ใน saturation ยังมี I_B ไหลอยู่"},
+        {"t": "เพราะทรานซิสเตอร์เป็นชนิด PNP ซึ่งใช้สมการต่างออกไป", "why": "ผิด — ไม่เกี่ยวกับชนิด"},
+        {"t": "เพราะ h_FE × I_B เกินค่าที่กฎของโอห์มอนุญาต", "why": "ถูกต้อง — ตรงกับสไลด์หน้า 25"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์ระบุว่า V_BE ตอนเปิดของ BJT ชนิด PNP เท่ากับ −0.7 V",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — V_BE = 0.7 V (NPN) หรือ −0.7 V (PNP)"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุไว้ตามนี้"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-6">4.6 ตัวอย่างแอคทูเอเตอร์: รีเลย์ (Relay)</h3>
+
+<p>สไลด์หน้า 26 อธิบายการขับรีเลย์ด้วย GPIO ผ่าน BJT:</p>
+
+<ul>
+  <li><strong>รีเลย์ (relay)</strong> คือสวิตช์ไฟฟ้าที่ควบคุม (เปิด/ปิด) วงจรแรงดันสูงด้วยแหล่งแรงดันต่ำ (ขดลวดแม่เหล็ก, magnetic coil)</li>
+  <li>คอยล์รีเลย์มักต้องการกระแสสูง เช่น <strong>100 mA</strong> จึง<u>ไม่เหมาะที่จะขับตรงจากพิน GPIO</u></li>
+  <li>ใช้ <strong>BJT</strong> เพิ่มกระแสขับผ่าน <strong>DC Current Gain</strong> ได้</li>
+</ul>
+
+<p>ตัวอย่างการคำนวณบนสไลด์: GPIO ของ STM32 ขับลอจิก high ที่ 3.3 V กระแสสูงสุด 20 mA</p>
+
+<ul>
+  <li>V<sub>BE</sub> = 0.7 V และ h<sub>FE</sub> (BC547) ≈ 100 ดังนั้น <strong>I<sub>B</sub> ≥ 1 mA</strong> ก็เพียงพอ</li>
+  <li>กำหนด I<sub>B</sub> = <strong>2.5 mA (ต่ำสุด)</strong> ค่า R คำนวณได้ (3.3 V − 0.7 V) ÷ 2.5 mA = <strong>1040 Ω (สูงสุด)</strong></li>
+  <li>ดังนั้น <strong>1 kΩ น่าจะใช้ได้</strong></li>
+</ul>
+
+<p>รูปบนสไลด์ประกอบด้วยหน้าตาของรีเลย์ JQC-3F (T73) พร้อมข้อมูลจาก datasheet (เช่น coil voltage 3–24 VDC และ coil power 0.36 W / 0.45 W) กับวงจรจริง: GPIO → R → ขา B ของ BC547 ที่คุมคอยล์รีเลย์ที่ต่อกับ Vcc มีไดโอด 1N4007 ขนานคอยล์ และหน้าสัมผัสรีเลย์ (NO/NC/COMM) ต่อกับหลอดไฟ (Lamp) ที่ 230 V 50 Hz</p>
+
+<figure>
+<svg viewBox="0 0 640 260" role="img" aria-labelledby="fig46t">
+  <title id="fig46t">วงจรขับรีเลย์ด้วย BJT จากพิน GPIO</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.6">
+    <text x="236" y="26" stroke="none">Vcc</text>
+    <path d="M250,32 V50 H420 V70" fill="none"/>
+    <rect x="390" y="70" width="60" height="56" rx="4" fill="var(--card)"/>
+    <text x="420" y="102" text-anchor="middle" stroke="none">Relay</text>
+    <path d="M420,126 V150 H250" fill="none"/>
+    <path d="M300,50 V74 M290,74 H310 M290,92 H310 L300,74 z M300,92 V150" fill="none"/>
+    <text x="316" y="86" stroke="none" font-size="11">1N4007</text>
+    <path d="M250,150 V164" fill="none"/>
+    <rect x="228" y="164" width="44" height="30" rx="4" fill="var(--card)"/>
+    <text x="250" y="184" text-anchor="middle" stroke="none" font-size="11">BC547</text>
+    <path d="M250,194 V220 M236,220 H264" fill="none"/>
+    <text x="270" y="228" stroke="none">GND</text>
+    <circle cx="40" cy="179" r="4" fill="currentColor"/>
+    <text x="30" y="164" stroke="none">GPIO</text>
+    <path d="M44,179 H80 l6,-8 l10,16 l10,-16 l10,16 l6,-8 H228" fill="none"/>
+    <text x="110" y="162" stroke="none">R</text>
+    <text x="470" y="100" stroke="none" font-size="11">หน้าสัมผัสรีเลย์</text>
+    <text x="470" y="116" stroke="none" font-size="11">(NO/NC/COMM) → Lamp 230 V</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 26 : พินจ่ายกระแสเบสผ่าน R ให้ BC547 ซึ่งสวิตช์กระแสคอยล์รีเลย์ ไดโอด 1N4007 ขนานคอยล์ (ขีด cathode อยู่ฝั่ง Vcc)</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> h<sub>FE</sub> ≈ 100 กับตารางหน้า 24 (นอกสไลด์)</p>
+  <p>สไลด์หน้า 26 ใช้ h<sub>FE</sub> (BC547) ≈ 100 แต่ไม่บอกที่มาของตัวเลข ส่วนตารางหน้า 24 เป็น datasheet ของ BC549/550 ที่ h<sub>FE</sub> อยู่ราว 420–800 ที่ I<sub>C</sub> = 2 mA เป็นคนละรุ่นและคนละเงื่อนไข จึงไม่ได้ขัดกันโดยตรง ผมคำนวณตามเลข 100 ของสไลด์ (การสมมุติ h<sub>FE</sub> ต่ำไว้ก่อนทำให้ได้ I<sub>B</sub> มากพอ ซึ่งเป็นข้อสังเกตของผมเอง) และ I<sub>B</sub> ≥ 1 mA คือ 100 mA ÷ 100 ที่ผมคำนวณเอง</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การขับรีเลย์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมสไลด์จึงไม่ให้ขับคอยล์รีเลย์ตรงจากพิน GPIO?",
+      "options": [
+        {"t": "รีเลย์ทำงานได้ที่แรงดัน 5 V ซึ่งพิน GPIO จ่ายไม่ได้", "why": "ผิด — ไม่ใช่เหตุผลในสไลด์"},
+        {"t": "คอยล์ต้องการกระแสราว 100 mA แต่ GPIO จ่ายได้สูงสุด 20 mA", "why": "ถูกต้อง — จึงใช้ BJT ช่วยเพิ่มกระแสขับ"},
+        {"t": "พิน GPIO ของ STM32 เป็น open-drain ซึ่งขับ high ไม่ได้", "why": "ผิด — push-pull ขับ high ได้ และสไลด์ไม่ได้ให้เหตุผลนี้"},
+        {"t": "รีเลย์ต้องการสัญญาณ analog ที่มีความต่อเนื่อง", "why": "ผิด — ไม่มีในสไลด์"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ตามวิธีของสไลด์ รีเลย์คอยล์ใช้กระแส 100 mA ถ้า BJT มี h_FE = 100 ต้องมี I_B ขั้นต่ำกี่ mA?",
+      "answer": 1,
+      "tol": 0.01,
+      "unit": "mA",
+      "explain": "I_B = I_C ÷ h_FE = 100 mA ÷ 100 = 1 mA",
+      "wrongHint": "ใช้สมการ I_C = h_FE × I_B ย้ายข้างได้ I_B = I_C ÷ h_FE"
+    },
+    {
+      "type": "num",
+      "q": "ถ้ากำหนด I_B = 2.5 mA, V_BE = 0.7 V และ GPIO จ่าย 3.3 V ตัวต้านทานเบสมากสุดกี่ Ω?",
+      "answer": 1040,
+      "tol": 1,
+      "unit": "Ω",
+      "explain": "R = (3.3 − 0.7) V ÷ 2.5 mA = 2.6 ÷ 0.0025 = 1040 Ω",
+      "wrongHint": "แรงดันคร่อม R = 3.3 − 0.7 = 2.6 V (หัก V_BE ออกก่อน) แล้วหารด้วย 2.5 mA"
+    },
+    {
+      "type": "tf",
+      "q": "ในสไลด์ ค่า 1040 Ω คือค่าต่ำสุดที่ตัวต้านทานเบสควรมี",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์เขียนว่า 1040 Ω (max) คือค่าสูงสุดที่ยังให้ I_B ≥ 2.5 mA"},
+        {"t": "ผิด", "why": "ถูกต้อง — เป็นค่าสูงสุด จึงเลือก 1 kΩ ซึ่งต่ำกว่าได้"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 4.5–4.6</p>
+  <ul>
+    <li>BJT (NPN/PNP; E, B, C): V<sub>BE</sub> ≈ 0.7 V ตอนเปิด, พารามิเตอร์ h<sub>FE</sub> และ V<sub>CEsat</sub></li>
+    <li>3 ภูมิภาค: cut-off (V<sub>BE</sub> &lt; 0.7 V = OFF), active (I<sub>C</sub> = h<sub>FE</sub> × I<sub>B</sub>), saturation (ON เต็มที่ V<sub>CE</sub> = V<sub>CEsat</sub>)</li>
+    <li>รีเลย์ต้องการกระแสราว 100 mA จึงใช้ BJT ขับ: I<sub>B</sub> ≥ 1 mA, เลือก 2.5 mA → R ≤ 1040 Ω → ใช้ 1 kΩ</li>
+  </ul>
+</div>
+
+<h2 id="s5"><span class="num">5.</span> GPIO Interrupt</h2>
+
+<h3 id="s5-1">5.1 แนวคิดของ GPIO interrupt</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> polling คือการเดินไปเปิดตู้จดหมายทุก ๆ นาที ส่วน interrupt คือให้ไปรษณีย์กดกริ่งเมื่อมีจดหมายมา</p>
+
+<p>สไลด์หน้า 27 อธิบายว่า:</p>
+
+<ul>
+  <li><strong>External interrupt หรือ GPIO interrupt</strong> ใช้<strong>ซิงโครไนซ์อุปกรณ์ภายนอกทางกายภาพกับไมโครคอนโทรลเลอร์</strong></li>
+  <li>เมื่อใช้ interrupt เรา<strong>ไม่ต้องคอยตรวจสถานะของพินอินพุตดิจิทัลตลอดเวลา</strong></li>
+  <li>โดยปกติพิน GPIO ตั้งให้สร้าง interrupt <strong>เมื่อสถานะของพินเปลี่ยน</strong> ได้ 3 แบบ:
+    <ul>
+      <li><strong>Rising edge</strong> — เปลี่ยนจาก 0 เป็น 1</li>
+      <li><strong>Falling edge</strong> — เปลี่ยนจาก 1 เป็น 0</li>
+      <li><strong>Both edges</strong> — ทั้งสองขอบ</li>
+    </ul>
+  </li>
+  <li>พิน GPIO บางพินอาจ<strong>ใช้สัญญาณ interrupt และ vector เดียวกัน</strong> ดังนั้น <strong>interrupt service routine ต้องตรวจสอบแหล่งที่มาของ interrupt ก่อนทำงานต่อ</strong></li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: แนวคิด GPIO interrupt",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "พิน GPIO สร้าง falling edge interrupt เมื่อสถานะของพินเป็นอย่างไร?",
+      "options": [
+        {"t": "เปลี่ยนจาก 0 เป็น 1", "why": "ผิด — นั่นคือ rising edge"},
+        {"t": "เปลี่ยนจาก 1 เป็น 0", "why": "ถูกต้อง — Falling edge: change from 1 to 0"},
+        {"t": "ค้างอยู่ที่ 1 นานเกินกำหนด", "why": "ผิด — สไลด์นิยามจากการเปลี่ยนสถานะ"},
+        {"t": "เปลี่ยนเฉพาะตอนที่เป็น High-Z", "why": "ผิด — ไม่มีในสไลด์"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าพิน GPIO หลายพินใช้ interrupt signal และ vector ร่วมกัน ISR ต้องตรวจสอบแหล่งที่มาของ interrupt ก่อนทำงานต่อ",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ISR must check the interrupt source before proceeding"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุว่าต้องตรวจ"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 ฮาร์ดแวร์ GPIO interrupt ของ STM32L432: EXTI</h3>
+
+<p>สไลด์หน้า 28 อธิบายฮาร์ดแวร์ไว้ 5 ข้อ:</p>
+
+<ul>
+  <li>พิน GPIO ของ STM32L432 ต่อกับโมดูล <strong>NVIC</strong> ผ่าน <strong>External interrupt/event controller (EXTI)</strong></li>
+  <li>EXTI ประกอบด้วย <strong>edge detector สูงสุด 40 ตัว</strong> เพื่อสร้างคำขอ event/interrupt</li>
+  <li>พิน GPIO ใช้ <strong>EXTI0 – EXTI15</strong> จึงจำกัด GPIO interrupt รวมไว้ที่ <strong>16 แหล่ง</strong></li>
+  <li>พิน GPIO บางพิน<strong>ใช้ช่อง EXTI เดียวกันผ่าน multiplexer แบบง่าย</strong> ดังนั้นเราใช้ได้<strong>เพียง 1 พินในแต่ละ multiplexer</strong></li>
+  <li>interrupt handler <strong>ตรวจ pending bits (EXTI_PR1)</strong> เพื่อระบุแหล่งที่มา และ<strong>เคลียร์ด้วยการเขียน 1</strong></li>
+</ul>
+
+<p>รูปบนสไลด์แสดง multiplexer แต่ละตัว: ช่อง <strong>EXTI0</strong> เลือกจาก PA0, PB0, PC0, PD0, PE0 ด้วยบิต <strong>EXTI0[3:0]</strong> ในรีจิสเตอร์ <strong>SYSCFG_EXTICR1</strong>; ช่อง <strong>EXTI1</strong> เลือกจาก PA1–PE1 ด้วย <strong>EXTI1[3:0]</strong> ใน SYSCFG_EXTICR1 เช่นกัน; และเรื่อยไปจนถึงช่อง <strong>EXTI15</strong> เลือกจาก PA15–PE15 ด้วย <strong>EXTI15[3:0]</strong> ใน <strong>SYSCFG_EXTICR4</strong></p>
+
+<figure>
+<svg viewBox="0 0 640 330" role="img" aria-labelledby="fig52t">
+  <title id="fig52t">Multiplexer เลือกพินเข้าช่อง EXTI0 EXTI1 ถึง EXTI15</title>
+  <defs>
+    <marker id="ar5-52" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.5">
+    <text x="10" y="18" stroke="none">EXTI0[3:0] ใน SYSCFG_EXTICR1</text>
+    <text x="40" y="40" stroke="none">PA0</text><text x="40" y="56" stroke="none">PB0</text><text x="40" y="72" stroke="none">PC0</text><text x="40" y="88" stroke="none">PD0</text><text x="40" y="104" stroke="none">PE0</text>
+    <path d="M72,36 H130 M72,52 H130 M72,68 H130 M72,84 H130 M72,100 H130" fill="none" marker-end="url(#ar5-52)"/>
+    <path d="M132,28 L172,44 V92 L132,108 z" fill="var(--bg-soft)"/>
+    <path d="M172,68 H230" fill="none" marker-end="url(#ar5-52)"/>
+    <text x="236" y="72" stroke="none" font-weight="700">EXTI0</text>
+    <text x="10" y="132" stroke="none">EXTI1[3:0] ใน SYSCFG_EXTICR1</text>
+    <text x="40" y="154" stroke="none">PA1</text><text x="40" y="170" stroke="none">PB1</text><text x="40" y="186" stroke="none">PC1</text><text x="40" y="202" stroke="none">PD1</text><text x="40" y="218" stroke="none">PE1</text>
+    <path d="M72,150 H130 M72,166 H130 M72,182 H130 M72,198 H130 M72,214 H130" fill="none" marker-end="url(#ar5-52)"/>
+    <path d="M132,142 L172,158 V206 L132,222 z" fill="var(--bg-soft)"/>
+    <path d="M172,182 H230" fill="none" marker-end="url(#ar5-52)"/>
+    <text x="236" y="186" stroke="none" font-weight="700">EXTI1</text>
+    <text x="150" y="246" stroke="none" font-size="18">⋮</text>
+    <text x="320" y="132" stroke="none">EXTI15[3:0] ใน SYSCFG_EXTICR4</text>
+    <text x="350" y="154" stroke="none">PA15</text><text x="350" y="170" stroke="none">PB15</text><text x="350" y="186" stroke="none">PC15</text><text x="350" y="202" stroke="none">PD15</text><text x="350" y="218" stroke="none">PE15</text>
+    <path d="M386,150 H440 M386,166 H440 M386,182 H440 M386,198 H440 M386,214 H440" fill="none" marker-end="url(#ar5-52)"/>
+    <path d="M442,142 L482,158 V206 L442,222 z" fill="var(--bg-soft)"/>
+    <path d="M482,182 H540" fill="none" marker-end="url(#ar5-52)"/>
+    <text x="546" y="186" stroke="none" font-weight="700">EXTI15</text>
+      </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 28: พินเลขเดียวกันของแต่ละพอร์ต (PA–PE) ผ่าน multiplexer เข้าช่อง EXTI เดียวกัน เลือกได้ 1 พินต่อ multiplexer ทำให้เหลือ 16 แหล่ง (EXTI0–EXTI15)</figcaption>
+</figure>
+
+<p>สไลด์ยังมีตารางบิตของ <strong>Event mask register 1 (EXTI_EMR1)</strong> (หัวข้อ 13.5.2 ใน reference manual) ที่ <strong>address offset 0x04</strong> และ <strong>reset value 0x0000 0000</strong> ประกอบด้วยบิต EM0–EM28 และ EM31 เป็น <strong>rw</strong> ส่วนบิต 30 และ 29 เป็น <strong>Res.</strong> (reserved)</p>
+
+<div class="tablewrap">
+<table>
+  <caption>EXTI_EMR1 ตามรูปบนสไลด์หน้า 28 (offset 0x04, reset 0x0000 0000)</caption>
+  <thead><tr><th>บิต</th><th>31</th><th>30</th><th>29</th><th>28</th><th>27 ถึง 16</th></tr></thead>
+  <tbody>
+    <tr><td>ชื่อ</td><td>EM31</td><td>Res.</td><td>Res.</td><td>EM28</td><td>EM27 … EM16</td></tr>
+    <tr><td>การเข้าถึง</td><td>rw</td><td>-</td><td>-</td><td>rw</td><td>rw ทั้งหมด</td></tr>
+  </tbody>
+  <thead><tr><th>บิต</th><th colspan="5">15 ถึง 0</th></tr></thead>
+  <tbody>
+    <tr><td>ชื่อ</td><td colspan="5">EM15 … EM0 (ตามหมายเลขบิต)</td></tr>
+    <tr><td>การเข้าถึง</td><td colspan="5">rw ทั้งหมด</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ตารางบนสไลด์กับข้อความเป็นคนละรีจิสเตอร์</p>
+  <p>ข้อความพูดถึง pending bits ใน EXTI_PR1 แต่ตารางบนสไลด์เป็น EXTI_EMR1 (event mask) บิต EM0–EM31 ไม่ใช่ pending bit</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Pending bit</strong> — บิตที่บอกว่ามีคำขอ interrupt ค้างอยู่ การ "เคลียร์ด้วยการเขียน 1" คือการเขียน 1 ลงบิตนั้นเพื่อล้างสถานะ</li>
+    <li>ช่อง EXTI มีหมายเลขตรงกับเลขพิน (PA2 ใช้ EXTI2) จึงเป็นเหตุผลที่ PA2 กับ PB2 ใช้ interrupt พร้อมกันไม่ได้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: EXTI",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดอธิบายเหตุที่ GPIO interrupt ของ STM32L432 มีได้สูงสุด 16 แหล่ง?",
+      "options": [
+        {"t": "NVIC รับ interrupt ได้ไม่เกิน 16 ตัว", "why": "ผิด — สไลด์ไม่ได้ว่าอย่างนั้น"},
+        {"t": "EXTI มี edge detector อยู่ 16 ตัว", "why": "ผิด — EXTI มี edge detector สูงสุด 40 ตัว"},
+        {"t": "บัส AHB กว้าง 16 บิต", "why": "ผิด — ไม่เกี่ยวกัน"},
+        {"t": "GPIO ใช้ช่อง EXTI0–EXTI15 ช่องละ 1 พิน", "why": "ถูกต้อง — GPIO pins utilize EXTI0–EXTI15, limiting the total to 16 sources"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "PA3 และ PB3 ต้องการใช้ interrupt พร้อมกัน ผลเป็นอย่างไรตามสไลด์?",
+      "options": [
+        {"t": "ทำไม่ได้ เพราะใช้ช่อง EXTI3 ร่วมกัน 1 พิน", "why": "ถูกต้อง — can utilize only 1 pin within each multiplexer"},
+        {"t": "ทำได้ เพราะ EXTI มี edge detector 40 ช่อง", "why": "ผิด — GPIO ใช้ได้ EXTI0–EXTI15"},
+        {"t": "ทำได้ถ้าตั้งเป็นแบบ both edges ที่ทั้งสองพิน", "why": "ผิด — ข้อจำกัดอยู่ที่ multiplexer ไม่ใช่ชนิดของขอบ"},
+        {"t": "ทำได้ถ้าเปิด pull-up ที่ทั้งสองพินพร้อมกัน", "why": "ผิด — ไม่เกี่ยวข้องกัน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ interrupt handler ระบุแหล่ง interrupt จาก pending bits (EXTI_PR1) แล้วเคลียร์โดยการเขียน 0",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ต้องเคลียร์ด้วยการเขียน 1"},
+        {"t": "ผิด", "why": "ถูกต้อง — clear them by writing 1"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 GPIO และ EXTI ใน STM32 รุ่นใหม่ (เช่น STM32U5)</h3>
+
+<p>สไลด์หน้า 29 สรุปความต่างของรุ่นใหม่ไว้ 6 ข้อ:</p>
+
+<ul>
+  <li><strong>Per-pin security</strong> — บนชิปที่มี <strong>TrustZone</strong> (STM32L5, U5) รีจิสเตอร์ <strong>GPIOx_SECCFGR</strong> ทำให้พินเป็น Secure การเข้าถึงแบบ Non-secure จะอ่านได้เป็นศูนย์และการเขียนถูกเมินเฉย</li>
+  <li><strong>Privilege</strong> — รีจิสเตอร์ GPIO ของ U5 รับการเข้าถึงแบบ privileged และ unprivileged ส่วน EXTI มีรีจิสเตอร์ตั้งค่า security และ privilege ของตัวเอง</li>
+  <li><strong>การเลือกพอร์ต</strong>ย้ายจาก <strong>SYSCFG_EXTICR</strong> (L4) ไปอยู่ใน peripheral <strong>EXTI</strong> เอง (<strong>EXTI_EXTICRm</strong> บน U5)</li>
+  <li><strong>แฟลกขอบแยกกัน</strong> <strong>EXTI_RPR1/EXTI_FPR1</strong> (G0, U5): HAL จึงเรียก <strong>HAL_GPIO_EXTI_Rising_Callback()</strong> / <strong>_Falling_Callback()</strong> แทน <strong>HAL_GPIO_EXTI_Callback()</strong></li>
+  <li><strong>HSLV mode</strong> — เร่งความเร็วของ I/O บางตัวของ U5 ที่ 1.8 V ห้ามตั้งเมื่อแหล่งจ่ายของ I/O สูงกว่า <strong>2.7 V</strong> เด็ดขาด</li>
+  <li><strong>I/O compensation cell</strong> — ปรับ slew rate ตามกระบวนการผลิต แรงดัน และอุณหภูมิ เพื่อลดสัญญาณรบกวนแหล่งจ่าย (ตั้งค่าใน SYSCFG)</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: รุ่นใหม่ (STM32U5)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บน STM32U5 ที่มีแฟลกขอบแยก (EXTI_RPR1/EXTI_FPR1) HAL เรียก callback ใดสำหรับขอบขาขึ้น?",
+      "options": [
+        {"t": "HAL_GPIO_EXTI_Callback()", "why": "ผิด — เป็น callback ของรุ่นที่ใช้ flag รวม (เช่น L4)"},
+        {"t": "HAL_GPIO_EXTI_IRQHandler()", "why": "ผิด — เป็น handler ไม่ใช่ callback"},
+        {"t": "HAL_GPIO_EXTI_Rising_Callback()", "why": "ถูกต้อง — ใช้แทน HAL_GPIO_EXTI_Callback() ตามสไลด์"},
+        {"t": "HAL_GPIO_Init()", "why": "ผิด — ใช้ตั้งค่าพิน ไม่ใช่ callback"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดตรงกับสไลด์เรื่อง GPIO/EXTI รุ่นใหม่? (เลือกได้มากกว่าหนึ่งข้อ)",
+      "options": [
+        {"t": "GPIOx_SECCFGR ทำให้พินเป็น Secure บนชิป TrustZone", "why": "ถูก — per-pin security"},
+        {"t": "บน U5 การเลือกพอร์ตย้ายจาก EXTI กลับไปอยู่ที่ SYSCFG_EXTICR", "why": "ผิด — กลับทิศ: ย้ายจาก SYSCFG_EXTICR (L4) เข้าไปใน EXTI_EXTICRm (U5)"},
+        {"t": "HSLV ห้ามตั้งเมื่อแหล่งจ่าย I/O สูงกว่า 2.7 V", "why": "ถูก — must never be set above 2.7 V"},
+        {"t": "I/O compensation cell ใช้เร่งความถี่ CPU", "why": "ผิด — ใช้ปรับ slew rate เพื่อลดสัญญาณรบกวนแหล่งจ่าย"}
+      ],
+      "correct": [0, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 เขียนโค้ด GPIO interrupt ใน STM32CubeIDE</h3>
+
+<p>สไลด์หน้า 30 ระบุว่า:</p>
+
+<ul>
+  <li>เครื่องมือ <strong>STM32Cube</strong> เตรียมการทำงานทั่วไปและขั้นตอนตั้งค่าของ GPIO interrupt ไว้ให้แล้ว</li>
+  <li>เราตั้งค่า interrupt ใน GUI ของ <strong>STM32CubeMX</strong> (เป็นเครื่องมือแยกตั้งแต่ CubeIDE 2.0)</li>
+  <li>เรา<strong>เขียนเพียงฟังก์ชัน HAL_GPIO_EXTI_Callback</strong></li>
+</ul>
+
+<p>รูปบนสไลด์เป็นแผนผังลำดับการทำงาน 6 ขั้น:</p>
+
+<figure>
+<svg viewBox="0 0 640 330" role="img" aria-labelledby="fig54t">
+  <title id="fig54t">ลำดับขั้นตอน GPIO interrupt ใน STM32Cube</title>
+  <defs>
+    <marker id="ar5-54" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.5">
+    <rect x="10" y="20" width="200" height="50" rx="6" fill="var(--card)"/>
+    <text x="110" y="40" text-anchor="middle" stroke="none">Peripheral Initializations</text>
+    <text x="110" y="56" text-anchor="middle" stroke="none" font-size="11">รวม NVIC init ของ peripheral</text>
+    <path d="M110,70 V96" fill="none" marker-end="url(#ar5-54)"/>
+    <rect x="10" y="98" width="200" height="50" rx="6" fill="var(--card)"/>
+    <text x="110" y="118" text-anchor="middle" stroke="none" font-size="11">Configure the GPIO to generate</text>
+    <text x="110" y="134" text-anchor="middle" stroke="none" font-size="11">interrupt on rising or falling edge</text>
+    <rect x="250" y="20" width="110" height="30" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="305" y="40" text-anchor="middle" stroke="none">1. init NVIC</text>
+    <path d="M305,50 V66" fill="none" marker-end="url(#ar5-54)"/>
+    <rect x="250" y="68" width="110" height="30" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="305" y="88" text-anchor="middle" stroke="none">2. init GPIO</text>
+    <path d="M360,84 H400 V40 H430" fill="none" marker-end="url(#ar5-54)"/>
+    <rect x="432" y="24" width="120" height="32" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="492" y="45" text-anchor="middle" stroke="none">3. create edge</text>
+    <path d="M492,56 V110" fill="none" marker-end="url(#ar5-54)"/>
+    <rect x="432" y="112" width="170" height="32" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="517" y="133" text-anchor="middle" stroke="none">4. EXTI interrupt handler</text>
+    <text x="517" y="164" text-anchor="middle" stroke="none" font-size="11">EXTIX_IRQHandler</text>
+    <path d="M432,128 H384" fill="none" marker-end="url(#ar5-54)"/>
+    <rect x="222" y="112" width="160" height="32" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="302" y="133" text-anchor="middle" stroke="none" font-size="11">5. HAL EXTI interrupt handler</text>
+    <text x="302" y="164" text-anchor="middle" stroke="none" font-size="11">HAL_EXTIX_IRQHandler</text>
+    <path d="M302,172 V204" fill="none" marker-end="url(#ar5-54)"/>
+    <rect x="190" y="206" width="210" height="44" rx="6" fill="var(--card)"/>
+    <text x="295" y="224" text-anchor="middle" stroke="none" font-size="11">HAL files clearing flags,</text>
+    <text x="295" y="240" text-anchor="middle" stroke="none" font-size="11">check errors, ...</text>
+    <path d="M190,228 H166" fill="none" marker-end="url(#ar5-54)"/>
+    <rect x="4" y="200" width="162" height="56" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="85" y="220" text-anchor="middle" stroke="none">6. HAL EXTI</text>
+    <text x="85" y="236" text-anchor="middle" stroke="none">callback</text>
+    <text x="85" y="250" text-anchor="middle" stroke="none" font-size="10">HAL_GPIO_EXTI_Callback</text>
+    <text x="320" y="300" text-anchor="middle" stroke="none" font-size="11">Edge detection callback</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 30: ขั้น 1–2 คือการตั้งค่า NVIC/GPIO ขั้น 3 เกิดขอบสัญญาณ ขั้น 4–5 คือ handler ที่ CubeMX/HAL สร้างให้ และขั้น 6 คือ callback ที่เราเขียน (Edge detection callback = ฟังก์ชันเดียวที่เราเขียนเอง)</figcaption>
+</figure>
+
+<p>สไลด์หน้า 31 ให้ตัวอย่างโค้ดสำหรับ STM32 โค้ดชุดแรกมีป้ายกำกับว่า <strong>Generated by STM32IDE</strong> (ตัวอักษรสีแดงบนสไลด์) และหัวข้อสไลด์เขียนว่า "Generated by Microsoft Copilot" เป็นโค้ดที่ตั้ง <strong>PA2</strong> เป็นอินพุต interrupt แบบ <strong>ขอบขาขึ้น</strong>:</p>
+
+<pre><code>#include "stm32l4xx_hal.h"
+
+void GPIO_Init(void)
+{
+    GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+    /* GPIO Ports Clock Enable */
+    __HAL_RCC_GPIOA_CLK_ENABLE();
+
+    /*Configure GPIO pin : PA2 */
+    GPIO_InitStruct.Pin = GPIO_PIN_2;
+    GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+    GPIO_InitStruct.Pull = GPIO_NOPULL;
+    GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+    HAL_GPIO_Init(GPIOA, &amp;GPIO_InitStruct);
+
+    /* EXTI interrupt init*/
+    HAL_NVIC_SetPriority(EXTI2_IRQn, 0, 0);
+    HAL_NVIC_EnableIRQ(EXTI2_IRQn);
+}
+
+void EXTI2_IRQHandler(void)
+{
+    HAL_GPIO_EXTI_IRQHandler(GPIO_PIN_2);
+}</code></pre>
+<p class="codecap">โค้ดที่ CubeIDE สร้างให้ (สไลด์หน้า 31 ฝั่งซ้าย)</p>
+
+<p>ส่วนที่ผู้เขียนโปรแกรมเขียนเองคือ callback:</p>
+
+<pre><code>void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
+{
+    if(GPIO_Pin == GPIO_PIN_2)
+    {
+        // Your code here. This will be executed when the interrupt occurs.
+    }
+}</code></pre>
+<p class="codecap">โค้ดที่เราเขียนเอง (สไลด์หน้า 31 ฝั่งขวา)</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ป้ายที่มาของโค้ดบนสไลด์หน้า 31</p>
+  <p>สไลด์เขียนป้าย "Generated by STM32IDE" ข้างโค้ดฝั่งซ้าย แต่หัวข้อของสไลด์เขียนว่า "Generated by Microsoft Copilot" สไลด์ไม่ได้บอกชัดว่าโค้ดบล็อกใดมาจากเครื่องมือใด ผมคัดลอกโค้ดตามที่เห็นและไม่ตีความที่มาเพิ่ม</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> อ่านโค้ดทีละบรรทัด (นอกสไลด์)</p>
+  <ul>
+    <li><code>GPIO_MODE_IT_RISING</code> — โหมด interrupt แบบขอบขาขึ้น; <code>GPIO_NOPULL</code> — ไม่เปิด pull-up/pull-down</li>
+    <li>PA2 ใช้ช่อง EXTI2 จึงตั้ง <code>EXTI2_IRQn</code> และ handler ชื่อ <code>EXTI2_IRQHandler</code> ตรงกับหัวข้อ 5.2</li>
+    <li><code>HAL_NVIC_SetPriority(EXTI2_IRQn, 0, 0)</code> และ <code>HAL_NVIC_EnableIRQ</code> คือการตั้งค่า NVIC</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โค้ด GPIO interrupt",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์หน้า 30 สิ่งที่ผู้เขียนโปรแกรมต้องเขียนเองในการใช้ GPIO interrupt บน CubeIDE คือฟังก์ชันใด?",
+      "options": [
+        {"t": "EXTI2_IRQHandler ที่เรียก HAL handler", "why": "ผิด — handler ถูกสร้างให้โดยเครื่องมือ"},
+        {"t": "HAL_NVIC_EnableIRQ", "why": "ผิด — เป็นฟังก์ชันของ HAL ที่ถูกเรียกในโค้ดที่สร้างให้"},
+        {"t": "HAL_GPIO_EXTI_Callback", "why": "ถูกต้อง — We only implement the function HAL_GPIO_EXTI_Callback"},
+        {"t": "HAL_GPIO_Init", "why": "ผิด — เป็นฟังก์ชันของ HAL"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "ในโค้ดตัวอย่าง ถ้าต้องการให้ interrupt ทำงานทั้งขอบขาขึ้นและขาลง ควรแก้บรรทัดใด?",
+      "options": [
+        {"t": "GPIO_InitStruct.Mode ให้เป็นโหมด interrupt แบบ both edges", "why": "ถูกต้อง — ชนิดขอบกำหนดที่ Mode (ตัวอย่างใช้ GPIO_MODE_IT_RISING)"},
+        {"t": "GPIO_InitStruct.Pull ให้เป็น GPIO_NOPULL", "why": "ผิด — Pull เกี่ยวกับ pull-up/pull-down ไม่ใช่ชนิดขอบ"},
+        {"t": "GPIO_InitStruct.Speed ให้เป็น GPIO_SPEED_FREQ_HIGH", "why": "ผิด — Speed เป็นความชันขอบเอาต์พุต"},
+        {"t": "__HAL_RCC_GPIOA_CLK_ENABLE()", "why": "ผิด — เป็นการเปิดนาฬิกาของพอร์ต A"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ในโค้ดตัวอย่าง callback ตรวจ GPIO_Pin == GPIO_PIN_2 เพื่อแยกว่า interrupt มาจากพิน PA2",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — callback รับหมายเลขพินและตรวจก่อนทำงาน ตรงกับแนวคิดที่ต้องตรวจแหล่งที่มา"},
+        {"t": "ผิด", "why": "ผิด — โค้ดบนสไลด์ตรวจเงื่อนไขนี้จริง"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 5</p>
+  <ul>
+    <li>GPIO interrupt ตั้งให้เกิดที่ rising, falling หรือ both edges ไม่ต้อง poll</li>
+    <li>L432: GPIO → EXTI (edge detector สูงสุด 40) → NVIC; ใช้ EXTI0–EXTI15 = 16 แหล่ง, 1 พินต่อ multiplexer; ตรวจ EXTI_PR1 และเคลียร์ด้วยการเขียน 1</li>
+    <li>รุ่นใหม่: SECCFGR, EXTI_EXTICRm, RPR1/FPR1 + callback แยกขอบ, HSLV (ห้ามเกิน 2.7 V), I/O compensation cell</li>
+  </ul>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> สรุปทั้งบท</h2>
+
+<h3 id="s6-1">6.1 บทสรุปของสไลด์</h3>
+
+<p>สไลด์หน้า 32 สรุปไว้ดังนี้:</p>
+
+<ul>
+  <li>GPIO คือ<strong>ช่องทางให้ MCU โต้ตอบกับสภาพแวดล้อมภายนอก</strong></li>
+  <li>หน้าที่ของพิน GPIO <strong>ปรับแต่งได้และควบคุมด้วยซอฟต์แวร์</strong></li>
+  <li>GPIO มี <strong>4 ฟังก์ชัน</strong>:
+    <ul>
+      <li><strong>GPIO input</strong> — อินพุตดิจิทัลแบบง่าย</li>
+      <li><strong>GPIO output</strong> — เอาต์พุตดิจิทัลแบบง่าย</li>
+      <li><strong>GPIO alternate function</strong> — สถานะของพินถูกควบคุมโดยหน่วยฟังก์ชันเพิ่มเติม</li>
+      <li><strong>GPIO analog</strong> — สัญญาณบนพินเป็นแบบ analog แทนดิจิทัล</li>
+    </ul>
+  </li>
+  <li>เมื่อ GPIO ทำงานในฟังก์ชัน output และ input จะ<strong>สร้าง interrupt ได้เมื่อสถานะพินเปลี่ยน</strong></li>
+  <li><strong>ประโยชน์ของ GPIO interrupt เทียบกับ polling</strong> มี 3 ข้อ:
+    <ul>
+      <li><strong>Efficiency</strong> — interrupt มีประสิทธิภาพกว่า polling</li>
+      <li><strong>Responsiveness</strong> — ระบบที่ขับด้วย interrupt จัดการเหตุการณ์ได้ทันที</li>
+      <li><strong>Resource Utilization</strong> — การทำ I/O แบบขับด้วย interrupt ใช้ทรัพยากรระบบได้ดีกว่า</li>
+    </ul>
+  </li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: สรุปทั้งบท",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นประโยชน์ของ GPIO interrupt เมื่อเทียบกับ polling ตามสไลด์สรุป? (เลือกได้มากกว่าหนึ่งข้อ)",
+      "options": [
+        {"t": "Efficiency — มีประสิทธิภาพกว่า polling", "why": "ถูก — ข้อแรกของสไลด์"},
+        {"t": "Responsiveness — จัดการเหตุการณ์ได้ทันที", "why": "ถูก — ข้อที่สอง"},
+        {"t": "Resource Utilization — ใช้ทรัพยากรระบบได้ดีกว่า", "why": "ถูก — ข้อที่สาม"},
+        {"t": "ลดจำนวนพินที่ต้องใช้ต่ออุปกรณ์ภายนอก", "why": "ผิด — สไลด์ไม่ได้กล่าวถึง"}
+      ],
+      "correct": [0, 1, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> แบบฝึกหัดท้ายบท</h2>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: GPIO",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อใดไม่ใช่หนึ่งใน 4 ฟังก์ชันของ GPIO ตามสไลด์สรุป?",
+      "options": [
+        {"t": "GPIO input", "why": "ผิด — เป็นหนึ่งในสี่ฟังก์ชัน"},
+        {"t": "GPIO alternate function", "why": "ผิด — เป็นหนึ่งในสี่ฟังก์ชัน"},
+        {"t": "GPIO analog", "why": "ผิด — เป็นหนึ่งในสี่ฟังก์ชัน"},
+        {"t": "GPIO Schmitt mode", "why": "ถูกต้อง — Schmitt trigger เป็นบัฟเฟอร์ฝั่ง input ไม่ใช่ฟังก์ชันของ GPIO"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "พิน GPIO ของ STM32L432KC ถูกตั้งเป็น input เพื่ออ่านสวิตช์ ข้อใดถูกต้องตามสไลด์? (เลือกได้มากกว่าหนึ่งข้อ)",
+      "options": [
+        {"t": "สถานะพินถูกสุ่มเข้า Input Data Register ทุกรอบนาฬิกา AHB", "why": "ถูก — หน้า 6"},
+        {"t": "เปิด pull-up หรือ pull-down ภายในได้ด้วยซอฟต์แวร์", "why": "ถูก — หน้า 5 และ 6"},
+        {"t": "Schmitt-trigger buffer ช่วยเพิ่มความทนต่อ noise", "why": "ถูก — หน้า 6 และ 7"},
+        {"t": "ตัวต้านทานภายในสูงสุด 55 kΩ ใช้แทนตัวต้านทานภายนอกได้", "why": "ถูก — หน้า 21"},
+        {"t": "ต้องใส่ current-limiting resistor ภายนอกที่พินนี้", "why": "ผิด — สไลด์ว่าอาจไม่ต้องใส่เพราะ GPIO มีวงจรป้องกัน"}
+      ],
+      "correct": [0, 1, 2, 3]
+    },
+    {
+      "type": "num",
+      "q": "คอยล์รีเลย์ต้องการกระแส 150 mA ขับด้วย BJT ที่ h_FE = 100 ตามวิธีของสไลด์ ต้องมี I_B ขั้นต่ำกี่ mA?",
+      "answer": 1.5,
+      "tol": 0.01,
+      "unit": "mA",
+      "explain": "I_B = I_C ÷ h_FE = 150 mA ÷ 100 = 1.5 mA",
+      "wrongHint": "ใช้ I_C = h_FE × I_B ย้ายข้างเป็น I_B = I_C ÷ h_FE"
+    },
+    {
+      "type": "mc",
+      "q": "จากตาราง Alternate function ของ L432KC พิน PA7 ต้องตั้งเป็น AF ใดเพื่อให้ทำหน้าที่ SPI1_MOSI?",
+      "options": [
+        {"t": "AF4", "why": "ผิด — AF4 ของ PA7 คือ I2C3_SCL"},
+        {"t": "AF5", "why": "ถูกต้อง — SPI1_MOSI อยู่ที่ AF5 ของ PA7"},
+        {"t": "AF6", "why": "ผิด — AF6 ของ PA7 เป็น '-'"},
+        {"t": "AF7", "why": "ผิด — AF7 ของ PA7 เป็น '-'"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "STM32L432 ใช้ GPIO interrupt ได้ถึง 40 แหล่ง เพราะ EXTI มี edge detector 40 ตัว",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — GPIO ใช้ได้เพียง EXTI0–EXTI15 รวม 16 แหล่ง"},
+        {"t": "ผิด", "why": "ถูกต้อง — 40 คือจำนวน edge detector ของ EXTI ทั้งหมด แต่ GPIO ใช้ 16 ช่อง"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ต้องการสลับ GPIO ที่ความถี่ 1 Hz เพื่อกระพริบ LED ตามสไลด์ควรตั้ง speed อย่างไร?",
+      "options": [
+        {"t": "Very high speed เพราะความถี่สูงต้องการขอบชัน", "why": "ผิด — ความเร็วสูงเพิ่ม EMI และพลังงาน ไม่จำเป็นกับ 1 Hz"},
+        {"t": "Low speed เพราะลด EMI และพลังงานโดยยังพอสำหรับ 1 Hz", "why": "ถูกต้อง — low speed is optimal for toggling GPIO at 1 Hz"},
+        {"t": "High speed เพราะจะได้ตอบสนองเร็ว", "why": "ผิด — เกินความจำเป็นสำหรับ 1 Hz"},
+        {"t": "Medium speed เพราะเป็นค่ากลาง", "why": "ผิด — สไลด์ระบุว่า low speed เหมาะสุดสำหรับ 1 Hz"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
