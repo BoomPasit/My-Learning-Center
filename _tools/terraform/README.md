@@ -91,7 +91,7 @@ Terraform อัปไฟล์ได้ ไม่ได้แปลว่าค
    └─────────────── Terraform สร้างส่วนนี้ ───────────────┘
 ```
 
-| ไฟล์ใน `terraform/` | หน้าที่ |
+| ไฟล์ใน `_tools/terraform/` | หน้าที่ |
 |---|---|
 | `versions.tf` | ล็อกเวอร์ชัน terraform และ provider |
 | `providers.tf` | ตั้ง region + tag อัตโนมัติ |
@@ -102,7 +102,7 @@ Terraform อัปไฟล์ได้ ไม่ได้แปลว่าค
 | `cicd.tf` | OIDC provider + IAM role ที่ GitHub Actions สวมเวลา deploy |
 | `outputs.tf` | พิมพ์ URL และคำสั่งที่ต้องเอาไปรันต่อ |
 
-| ไฟล์นอก `terraform/` | หน้าที่ |
+| ไฟล์นอก `_tools/terraform/` | หน้าที่ |
 |---|---|
 | `.github/workflows/deploy.yml` | สคริปต์ CD ที่ GitHub รันให้ทุกครั้งที่ push |
 | `.gitignore` (ราก) | กัน `source/` 88 MB และ `_build/` ไม่ให้ขึ้น GitHub |
@@ -319,7 +319,7 @@ gh variable set AWS_CLOUDFRONT_ID --body 'E1A2B3C4D5E6F7'
 gh variable set AWS_CACHE_SECONDS --body '300'
 ```
 
-**คัดลอกไปวางรันในโฟลเดอร์ราก** (`C:\Users\Boom\My-Learning-Center` ไม่ใช่ใน `terraform/`)
+**คัดลอกไปวางรันในโฟลเดอร์ราก** (`C:\Users\Boom\My-Learning-Center` ไม่ใช่ใน `_tools/terraform/`)
 เพราะ `gh` ดูจาก remote ของ git ในโฟลเดอร์ปัจจุบันว่าจะตั้งค่าให้ repo ไหน
 
 > **`secret` กับ `variable` ต่างกันตรงไหน**

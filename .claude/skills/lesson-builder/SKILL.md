@@ -164,7 +164,7 @@ Luna ต้องแตก checklist เป็นรายประเด็น�
     กลับไปเหลือแค่ `*.html` เว็บจะพังทันทีหลัง deploy (หา CSS/JS ไม่เจอ)
   - ดูตัวอย่างที่ทำสำเร็จแล้วจริงได้จาก `OS/_shared/`, `DataCom/_shared/`, `ComSys/_shared/`,
     `AIEmpowered/_shared/` — แผนเดิมอยู่ที่
-    [`LessonBuilder/refactor-plan-shared-components.md`](../../../LessonBuilder/refactor-plan-shared-components.md)
+    [`_tools/LessonBuilder/refactor-plan-shared-components.md`](../../../_tools/LessonBuilder/refactor-plan-shared-components.md)
     (สถานะ: ทำเสร็จแล้ว)
 - ห้ามใช้ `localStorage` / `sessionStorage`
 - ต้นทางของ CSS/JS ที่จะ copy ไปตั้งไฟล์ `_shared/` ใหม่ของวิชาใหม่ ยังอยู่ที่
