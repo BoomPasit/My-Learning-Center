@@ -7,7 +7,7 @@
 #
 # ภาพรวมสิ่งที่เกิดขึ้นเมื่อเรา git push:
 #   GitHub เห็น commit ใหม่ -> จองเครื่อง Ubuntu ให้ 1 เครื่อง -> clone repo ลงไป
-#   -> ขอ credential ชั่วคราวจาก AWS ด้วย OIDC (ดู terraform/cicd.tf)
+#   -> ขอ credential ชั่วคราวจาก AWS ด้วย OIDC (ดู _tools/terraform/cicd.tf)
 #   -> aws s3 sync อัปเฉพาะไฟล์ที่ต่าง -> ล้าง cache ของ CloudFront -> ทิ้งเครื่อง
 #
 # ทั้งหมดใช้เวลา ~1 นาที และไม่มี access key เก็บอยู่ที่ไหนเลย
@@ -19,7 +19,7 @@ on:
     branches: [main]
 
     # paths = ยิงเฉพาะเมื่อไฟล์ที่ "เกี่ยวข้อง" เปลี่ยน
-    # แก้ terraform/ หรือ README แล้วไม่ต้องเสียเวลา deploy ซ้ำโดยไม่มีอะไรเปลี่ยน
+    # แก้ _tools/ หรือ README แล้วไม่ต้องเสียเวลา deploy ซ้ำโดยไม่มีอะไรเปลี่ยน
     # (ยังเปลืองโควตา GitHub Actions ฟรีอยู่ดีถ้าปล่อยให้วิ่งทุก push)
     paths:
       - "**.html"
@@ -130,7 +130,7 @@ jobs:
           aws s3 sync . "s3://$BUCKET" \
             --exclude "*" \
             --include "*.html" \
-            --exclude "terraform/*" \
+            --exclude "_tools/*" \
             --exclude "*/_build/*" \
             --exclude "CloudArch/*" \
             --delete \
@@ -146,7 +146,7 @@ jobs:
           aws s3 sync . "s3://$BUCKET" \
             --exclude "*" \
             --include "*.css" \
-            --exclude "terraform/*" \
+            --exclude "_tools/*" \
             --exclude "*/_build/*" \
             --exclude "CloudArch/*" \
             --delete \
@@ -162,7 +162,7 @@ jobs:
           aws s3 sync . "s3://$BUCKET" \
             --exclude "*" \
             --include "*.js" \
-            --exclude "terraform/*" \
+            --exclude "_tools/*" \
             --exclude "*/_build/*" \
             --exclude "CloudArch/*" \
             --delete \
@@ -178,13 +178,14 @@ jobs:
       #     จะถูกตัดโดยอัตโนมัติ ไม่ใช่หลุดขึ้นเว็บเพราะเราลืมเพิ่มบรรทัด
       #     กติกาอ่านจากบนลงล่าง อันหลังชนะอันหน้า
       #
-      # --exclude "terraform/*" --exclude "*/_build/*"
+      # --exclude "_tools/*" --exclude "*/_build/*"
       #     กันซ้ำอีกชั้น เผื่อวันหลังมี .html/.css/.js โผล่ในโฟลเดอร์พวกนี้
+      #     (_tools/ = ของที่ไม่ใช่วิชา: terraform, LessonBuilder, สคริปต์อัป CloudArch)
       #     (source/ กับ _build/ ไม่ได้อยู่ใน repo อยู่แล้ว เพราะติด .gitignore)
       #
       # --exclude "CloudArch/*"
       #     CloudArch ไม่อยู่ใน repo (gitignore — ลิขสิทธิ์ AWS Academy) แต่ถูกอัปขึ้น S3
-      #     ด้วยมือผ่าน upload-cloudarch.sh และล็อกรหัสผ่านที่ CloudFront
+      #     ด้วยมือผ่าน _tools/upload-cloudarch.sh และล็อกรหัสผ่านที่ CloudFront
       #     ถ้าไม่ exclude --delete จะเห็นว่า "ไม่มีในเครื่อง" แล้วลบทิ้งทุกครั้งที่ push
       #     (path ที่ถูก exclude --delete จะไม่แตะ)
       #

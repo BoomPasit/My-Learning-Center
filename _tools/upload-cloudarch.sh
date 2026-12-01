@@ -10,16 +10,16 @@
 #   ส่วน deploy.yml ใส่ --exclude "CloudArch/*" ไว้ ไม่งั้น --delete จะลบทิ้ง
 #
 # วิธีใช้ (รันที่ราก repo, ต้องมี aws cli ที่ login บัญชีเดียวกับ Terraform):
-#   bash upload-cloudarch.sh
+#   bash _tools/upload-cloudarch.sh
 #
-# ดูรหัสผ่าน:  terraform -chdir=terraform output -raw cloudarch_password
+# ดูรหัสผ่าน:  terraform -chdir=_tools/terraform output -raw cloudarch_password
 
 set -euo pipefail
 
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."   # สคริปต์อยู่ใน _tools/ ถอยขึ้นไปที่ราก repo
 
-BUCKET="$(terraform -chdir=terraform output -raw bucket_name)"
-DIST_ID="$(terraform -chdir=terraform output -raw distribution_id)"
+BUCKET="$(terraform -chdir=_tools/terraform output -raw bucket_name)"
+DIST_ID="$(terraform -chdir=_tools/terraform output -raw distribution_id)"
 MAX_AGE=300
 
 # แยกคำสั่งต่อนามสกุลเหมือน deploy.yml เพราะ --content-type รับได้ค่าเดียวต่อครั้ง
@@ -46,4 +46,4 @@ aws cloudfront create-invalidation \
   --paths "/CloudArch/*" \
   --query "Invalidation.Id" --output text
 
-echo "เสร็จแล้ว: $(terraform -chdir=terraform output -raw cloudarch_url)"
+echo "เสร็จแล้ว: $(terraform -chdir=_tools/terraform output -raw cloudarch_url)"
