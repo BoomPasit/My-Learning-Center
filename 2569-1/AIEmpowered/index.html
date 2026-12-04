@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Computer Systems (ComSys) — บทเรียนแบบอ่านเองทั้ง 12 บท</title>
+<title>AI-Empowered Digital Life — บทเรียนแบบอ่านเองทั้ง 7 บท</title>
 <style>
 @font-face{
   font-family:'IBM Plex Sans Thai Looped';
@@ -32,24 +32,24 @@
 
 :root{
   --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
-  --line:#ddd8cf; --accent:#5b3a9e; --accent-soft:#f3eefc;
+  --line:#ddd8cf; --accent:#0e7c86; --accent-soft:#e5f4f5;
   --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#17161a; --bg-soft:#1e1d22; --card:#232227; --fg:#eae7e2; --fg-soft:#a8a29e;
-    --line:#3a383f; --accent:#b79bf0; --accent-soft:#241b33;
+    --line:#3a383f; --accent:#6fd6df; --accent-soft:#123338;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
   }
 }
 :root[data-theme="dark"]{
   --bg:#17161a; --bg-soft:#1e1d22; --card:#232227; --fg:#eae7e2; --fg-soft:#a8a29e;
-  --line:#3a383f; --accent:#b79bf0; --accent-soft:#241b33;
+  --line:#3a383f; --accent:#6fd6df; --accent-soft:#123338;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
 }
 :root[data-theme="light"]{
   --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
-  --line:#ddd8cf; --accent:#5b3a9e; --accent-soft:#f3eefc;
+  --line:#ddd8cf; --accent:#0e7c86; --accent-soft:#e5f4f5;
   --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
 }
 *{box-sizing:border-box}
@@ -85,116 +85,124 @@ footer{margin-top:48px; font-size:.82rem; color:var(--fg-soft); border-top:1px s
 <body>
 <div class="wrap">
 
-<a class="home-link" href="../index.html">← กลับไปหน้ารวมทุกวิชา</a>
-<h1>Computer Systems (ComSys)</h1>
-<p class="lead">บทเรียนแบบอ่านเองทั้ง 12 บท เรียบเรียงจาก Jupyter notebook ประกอบวิชา Computer Systems (คณะวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์) ที่พาผู้เรียนสร้างคอมพิวเตอร์ขึ้นมาเองทีละชั้น ตั้งแต่ประตูตรรกะ NAND ตัวเดียว ไปจนถึงคอมพิวเตอร์ที่รันโปรแกรมแอสเซมบลีได้จริง แล้วต่อด้วยซอฟต์แวร์ระบบ (แอสเซมเบลอร์ คอมไพเลอร์ภาษาจอย และไลบรารีระบบ) โดยใช้ไลบรารี <em>Component Builder</em> (DSL แบบ HDL) ในการนิยามและจำลองวงจรทุกขั้น</p>
-<p class="srcline">ไฟล์ทั้งหมดเปิดใช้งานแบบออฟไลน์ได้ทันที ไม่มีการเชื่อมต่ออินเทอร์เน็ตหรือบันทึกข้อมูลใดๆ ในเครื่อง</p>
+<a class="home-link" href="../../index.html">← กลับไปหน้ารวมทุกวิชา</a>
+<h1>AI-Empowered Digital Life</h1>
+<p class="lead">บทเรียนแบบอ่านเองทั้ง 7 บท เรียบเรียงจากสไลด์วิชา 01204161 AI-Empowered Digital Life (คณะวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์) พาสำรวจ AI ตั้งแต่แนวคิดพื้นฐาน หลักการทำงาน การใช้งานในชีวิตประจำวัน/ธุรกิจ ไปจนถึงจริยธรรมและผลกระทบต่อสังคม เนื้อหาสรุปแบบเน้นใจความสำคัญ อ่านเร็ว เข้าใจง่าย</p>
+<p class="srcline">ไฟล์ทั้งหมดเปิดใช้งานแบบออฟไลน์ได้ทันที ไม่มีการเชื่อมต่ออินเทอร์เน็ตหรือบันทึกข้อมูลใดๆ ในเครื่อง — ครบทั้ง 7 บทแล้ว</p>
 
 <div class="box">
-  <p><strong>วิธีอ่าน:</strong> แต่ละบทมีสารบัญด้านข้างและแถบแสดงความคืบหน้าในตัว กดเข้าไปอ่านได้เลยจากบัตรด้านล่าง แนะนำให้อ่านเรียงตามลำดับบทที่ 1–12 เพราะแต่ละบทต่อยอดจากความรู้บทก่อนหน้าโดยตรง (เกท → ALU → หน่วยความจำ → ภาษาเครื่อง → คอมพิวเตอร์สมบูรณ์ → แอสเซมเบลอร์ → คอมไพเลอร์ภาษาจอย 4 ระยะ → ไลบรารีระบบ) บทที่ 7–12 เรียบเรียงจากโน้ตบุ๊คคู่กับตำราบทที่ 6–11 (เลขบทของตำราน้อยกว่าเลขบทในเว็บ 1)</p>
-  <p><strong>แบบฝึกหัด:</strong> ทุกหัวข้อย่อยมีชุดคำถามให้ลองตอบพร้อมเฉลยทันที และท้ายทุกบทมี "แบบฝึกหัดท้ายบท" เน้นความเข้าใจ/ประยุกต์</p>
+  <p><strong>วิธีอ่าน:</strong> แต่ละบทมีสารบัญด้านข้างและแถบแสดงความคืบหน้าในตัว กดเข้าไปอ่านได้เลยจากบัตรด้านล่าง แนะนำให้อ่านเรียงตามลำดับบทที่ 1–7</p>
+  <p><strong>แบบฝึกหัด:</strong> ทุกหัวข้อย่อยมีชุดคำถามให้ลองตอบพร้อมเฉลยทันที และท้ายทุกบทมี "แบบฝึกหัดท้ายบท"</p>
+  <p><strong>สไตล์เนื้อหา:</strong> บทเรียนชุดนี้เขียนแบบสรุปกระชับเน้นใจความสำคัญ ไม่ได้ขยายละเอียดทุกสไลด์เหมือนบางวิชา เหมาะสำหรับทบทวนเร็วก่อนสอบ</p>
 </div>
 
 <div class="grid">
 
 <a class="card" href="lesson-01.html">
   <p class="n">บทที่ 1</p>
-  <h2>แนะนำเบื้องต้นและเครื่องมือพื้นฐาน</h2>
-  <p>จุดเริ่มต้นของทั้งวิชา: ทำไมสร้างคอมพิวเตอร์จาก NAND เกทตัวเดียวได้ วิธีใช้ไลบรารี Component Builder (IN/OUT/PARTS) การ trace วงจร สายสัญญาณหลายบิต และการสร้าง component ใหม่ของตัวเอง</p>
-  <p class="meta"><span>61 cell</span><span>25 หัวข้อ</span><span>9 ชุด quiz</span></p>
+  <h2>Introduction to AI</h2>
+  <p>AI คืออะไร ประวัติและวิวัฒนาการของ AI เหตุผลที่ AI กลับมาบูมในยุคนี้ และภาพรวมของหัวข้อที่จะเรียนตลอดวิชา</p>
+  <p class="meta"><span>33 หน้าสไลด์</span><span>9 หัวข้อ</span><span>8 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-02.html">
   <p class="n">บทที่ 2</p>
-  <h2>เกทพื้นฐานและเกทแบบมัลติบิต/มัลติเวย์</h2>
-  <p>สร้างเกทตรรกะทั้งหมด (NOT, AND, OR, XOR, Mux, DMux) จาก NAND ด้วยตัวเอง แล้วขยายเป็นเวอร์ชันหลายบิต/หลายทาง (Not16, Mux4Way16, DMux8Way ฯลฯ) โดยใช้ init_parts() สร้างโครงสร้างวงจรแบบไดนามิก</p>
-  <p class="meta"><span>52 cell</span><span>19 หัวข้อ</span><span>18 ชุด quiz</span></p>
+  <h2>How AI Works</h2>
+  <p>ระดับความสามารถของ AI (ANI/AGI/ASI) ลำดับชั้น AI→ML→Neural Network→Deep Learning หลักการทำงานของ Machine Learning และวิวัฒนาการสู่ยุค Generative AI</p>
+  <p class="meta"><span>90 หน้าสไลด์</span><span>11 หัวข้อ</span><span>5 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-03.html">
   <p class="n">บทที่ 3</p>
-  <h2>Arithmetic Logic Unit (ALU)</h2>
-  <p>จากเกทตรรกะสู่วงจรคำนวณ: HalfAdder, FullAdder, Add16/Inc16 แบบ ripple-carry เลขฐานสองแบบ two's complement และการออกแบบ ALU ที่ควบคุมด้วยบิต 6 ตัวให้คำนวณได้ 18 แบบ พร้อมสถานะ zr/ng</p>
-  <p class="meta"><span>34 cell</span><span>22 หัวข้อ</span><span>9 ชุด quiz</span></p>
+  <h2>Everyday AI &amp; AI Literacy</h2>
+  <p>AI ในชีวิตประจำวันและในการศึกษา ความหมายของ AI Literacy และทักษะที่จำเป็นสำหรับการอยู่ร่วมกับ AI อย่างรู้เท่าทัน</p>
+  <p class="meta"><span>33 หน้าสไลด์</span><span>6 หัวข้อ</span><span>5 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-04.html">
   <p class="n">บทที่ 4</p>
-  <h2>Sequential Logic and Memory Devices</h2>
-  <p>ทำไม combinational logic ธรรมดาสร้างความจำไม่ได้ DFF และ feedback loop ที่แก้ปัญหานั้น ต่อยอดเป็น Bit, Register, RAM แบบลำดับชั้น (8→64→512→4K→16K) และ Program Counter</p>
-  <p class="meta"><span>63 cell</span><span>21 หัวข้อ</span><span>21 ชุด quiz</span></p>
+  <h2>AI for Business Innovation</h2>
+  <p>AI สร้างนวัตกรรมและมูลค่าทางธุรกิจได้อย่างไร กรณีศึกษาการนำ AI ไปใช้จริงในองค์กร และแนวทางเริ่มต้นประยุกต์ใช้ AI ในธุรกิจ</p>
+  <p class="meta"><span>35 หน้าสไลด์</span><span>10 หัวข้อ</span><span>9 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-05.html">
   <p class="n">บทที่ 5</p>
-  <h2>Machine Language</h2>
-  <p>ภาษาเครื่องของ Hack: A-instruction และ C-instruction การเข้ารหัสเป็นเลขฐานสอง 16 บิต การเขียนและแปลโปรแกรมแอสเซมบลีจริงด้วยฟังก์ชัน assemble() รวมถึงการอ่านคีย์บอร์ด/เขียนจอภาพ</p>
-  <p class="meta"><span>49 cell</span><span>15 หัวข้อ</span><span>17 ชุด quiz</span></p>
+  <h2>AI and Automation</h2>
+  <p>การตัดสินใจภายใต้ความไม่แน่นอน สามเสาหลักของระบบควบคุม ระบบอัตโนมัติแบบกฎเกณฑ์เทียบกับแบบ AI กรณีศึกษารถยนต์ และข้อจำกัดของ AI ที่มนุษย์ยังทำแทนไม่ได้</p>
+  <p class="meta"><span>23 + 7 + 6 หน้าสไลด์</span><span>7 หัวข้อ</span><span>6 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-06.html">
   <p class="n">บทที่ 6</p>
-  <h2>Computer System</h2>
-  <p>บทสรุปรวมทุกอย่าง: ประกอบ CPU + Memory + ROM เข้าด้วยกันเป็นคอมพิวเตอร์ Hack ที่ทำงานได้จริง อธิบายวงจร fetch–decode–execute–store ที่เชื่อมความรู้จากบทที่ 1–5 ทั้งหมดเข้าด้วยกัน</p>
-  <p class="meta"><span>70 cell</span><span>23 หัวข้อ</span><span>16 ชุด quiz</span></p>
+  <h2>AI ในสื่อสังคมออนไลน์</h2>
+  <p>AI คัดเลือกฟีดและแนะนำเนื้อหาอย่างไร การโฆษณาแบบกำหนดเป้าหมาย ผลกระทบต่อผู้ใช้ และบทบาทของ AI ในการตรวจจับข้อมูลผิดพลาด</p>
+  <p class="meta"><span>48 หน้าสไลด์</span><span>6 หัวข้อ</span><span>6 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-07.html">
   <p class="n">บทที่ 7</p>
-  <h2>แอสเซมเบลอร์ (Assembler)</h2>
-  <p>ก้าวแรกของซอฟต์แวร์ระบบ: เขียนแอสเซมเบลอร์ของ Hack เองด้วย Python — แยกคำสั่ง A/C, ตารางสัญลักษณ์ label และตัวแปร, การแปลแบบ 2 รอบ แล้วทดสอบด้วยการเทียบผลลัพธ์และรันบนคอมพิวเตอร์จำลอง</p>
-  <p class="meta"><span>14 cell</span><span>ตำรา 8 หน้า</span><span>17 หัวข้อ</span><span>16 ชุด quiz</span></p>
+  <h2>AI &amp; Ethics</h2>
+  <p>หลักจริยธรรมของ AI ความเอนเอียง (bias) และความเป็นธรรม ความเป็นส่วนตัวและความโปร่งใส กรณีศึกษาจริงและทิศทางอนาคตของ AI ในสังคม</p>
+  <p class="meta"><span>80 หน้าสไลด์</span><span>8 หัวข้อ</span><span>14 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-08.html">
   <p class="n">บทที่ 8</p>
-  <h2>Joy Compiler I: ไวยากรณ์พื้นฐานและการกำเนิดโค้ด</h2>
-  <p>เริ่มสร้างคอมไพเลอร์ภาษาจอยด้วย Lark: ไวยากรณ์แบบ CFG, เล็กเซอร์/พาร์เซอร์, พาร์ซทรีกับ visitor pattern, คำสั่งเทียม และการสร้างโค้ดแอสเซมบลีสำหรับ Joy 0.1–0.5 (ตัวแปร, if, if..else, ค่าคงที่ 16 บิต)</p>
-  <p class="meta"><span>86 cell</span><span>ตำรา 26 หน้า</span><span>20 หัวข้อ</span><span>21 ชุด quiz</span></p>
+  <h2>AI and Human Interaction</h2>
+  <p>มนุษย์ปฏิสัมพันธ์กับ AI อย่างไร — Clever Hans และ ELIZA effect, การทดลอง CASA, guardrails และ jailbreaking, ความไว้วางใจและความโปร่งใส, อคติ, AI กับอารมณ์ และกรอบคิดการทำงานร่วมกับ AI</p>
+  <p class="meta"><span>46 หน้าสไลด์</span><span>14 หัวข้อใหญ่ / 21 หัวข้อย่อย</span><span>23 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-09.html">
   <p class="n">บทที่ 9</p>
-  <h2>Joy Compiler II: นิพจน์คณิตศาสตร์และตรรกศาสตร์</h2>
-  <p>Joy 0.6–1.0: จัดเตรียมสแต็กเพื่อคำนวณนิพจน์ซ้อนกัน บวก/ลบ/ติดลบ/วงเล็บ นิพจน์เปรียบเทียบ ตรรกศาสตร์แบบ short-circuit และโครงสร้างวนซ้ำ while/until</p>
-  <p class="meta"><span>46 cell</span><span>ตำรา 14 หน้า</span><span>20 หัวข้อ</span><span>18 ชุด quiz</span></p>
+  <h2>การเขียนพรอมต์ (Prompt) สำหรับการใช้เครื่องมือ AI</h2>
+  <p>Prompt คืออะไร องค์ประกอบของ prompt ที่ดี การจัดโครงสร้างด้วย XML tag เทคนิคขั้นสูงอย่าง Chain-of-Thought ข้อจำกัดของ Knowledge Cutoff และงานวิจัย MIT เรื่องการใช้ AI มากเกินไป</p>
+  <p class="meta"><span>68 หน้าสไลด์</span><span>9 หัวข้อใหญ่ / 31 หัวข้อย่อย</span><span>32 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-10.html">
   <p class="n">บทที่ 10</p>
-  <h2>Joy Compiler III: ตัวชี้ อาร์เรย์ และสตริง</h2>
-  <p>Joy 1.1–2.0: คอมเมนต์, ค่าคงที่ฐานสอง/ฐานสิบหก/อักขระ, ตัวชี้ &amp; และ * สำหรับอ่านเขียนหน่วยความจำตรง ๆ การจองพื้นที่สตริงและอาร์เรย์ และวาดบิตแมปลงหน้าจอ</p>
-  <p class="meta"><span>30 cell</span><span>ตำรา 8 หน้า</span><span>12 หัวข้อ</span><span>13 ชุด quiz</span></p>
+  <h2>AI กับ งานสร้างสรรค์</h2>
+  <p>AI ช่วยงานสร้างสรรค์ได้แค่ไหน — ภาพ เสียง ดนตรี วิดีโอ แอปและเกม บทบาทของมนุษย์ในกระบวนการสร้างสรรค์ร่วมกับ AI และการก้าวจากผู้ใช้ AI ไปเป็นผู้สร้างสรรค์กับ AI</p>
+  <p class="meta"><span>69 หน้าสไลด์</span><span>8 หัวข้อใหญ่ / 21 หัวข้อย่อย</span><span>21 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-11.html">
   <p class="n">บทที่ 11</p>
-  <h2>Joy Compiler IV: ฟังก์ชันและลำดับความสำคัญของตัวดำเนินการ</h2>
-  <p>Joy 2.1–3.0: ขอบเขตตัวแปร global/local, ฟังก์ชันแบบรีเคอร์ซีฟกับข้อตกลงผู้เรียก–ผู้ถูกเรียกบนสแต็ก, การตรวจความหมาย, คูณ/หารผ่าน runtime library และไวยากรณ์ที่กำหนดลำดับความสำคัญ ปิดท้ายด้วยโปรแกรมวาดอักษรบิตแมป</p>
-  <p class="meta"><span>37 cell</span><span>ตำรา 18 หน้า</span><span>19 หัวข้อ</span><span>20 ชุด quiz</span></p>
-</a>
-
-<a class="card" href="lesson-12.html">
-  <p class="n">บทที่ 12</p>
-  <h2>ไลบรารีระบบ (System Library)</h2>
-  <p>บทปิดท้าย: เขียนไลบรารีระบบด้วยภาษาจอยเอง — บริการอินพุท/เอาท์พุทพื้นฐาน (คีย์บอร์ด/หน้าจอ), ชุดอักษรแบบบิตแมป, ไลบรารี stdlib (itoa) และ stdio (putc, เคอร์เซอร์, เลื่อนจอ) จนรันโปรแกรม Hello, World! บนคอมพิวเตอร์ Hack ที่สร้างเองได้</p>
-  <p class="meta"><span>25 cell</span><span>ตำรา 12 หน้า</span><span>22 หัวข้อ</span><span>23 ชุด quiz</span></p>
+  <h2>AI Risks and Safety</h2>
+  <p>ความเสี่ยงของ AI และแนวทางความปลอดภัย — deepfake, AI hallucination, ความเป็นส่วนตัวของข้อมูล (PII/PDPA), ภัยไซเบอร์, MFA/Biometrics และกรอบ OWASP AI Testing Guide</p>
+  <p class="meta"><span>55 หน้าสไลด์</span><span>3 หัวข้อใหญ่ / 14 หัวข้อย่อย</span><span>15 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="midterm-summary.html">
   <p class="n">Extra</p>
   <h2>Midterm Summary</h2>
-  <p>หน้าสรุปใจความหลักของบทที่ 1–6 แบบกระชับ สำหรับทบทวนก่อนสอบกลางภาคโดยเฉพาะ — bullet ใจความสำคัญ กล่องเชื่อมโยงแนวคิดข้ามบท ตัวอย่างคำนวณสั้น ๆ และแผนที่ความคิดรวมทั้งวิชา (ไม่ใช่บทเรียนเต็ม ไม่มี quiz)</p>
-  <p class="meta"><span>7 หัวข้อ</span><span>ไม่มี quiz</span></p>
+  <p>สรุปใจความหลักของทั้ง 7 บทในหน้าเดียว กระชับกว่าบทเรียนปกติอีกขั้น เหมาะสำหรับทบทวนอย่างรวดเร็วก่อนสอบกลางภาค</p>
+  <p class="meta"><span>สรุปรวม 7 บท</span><span>ไม่มี quiz</span></p>
+</a>
+
+<a class="card" href="final-summary.html">
+  <p class="n">Extra</p>
+  <h2>Final Summary</h2>
+  <p>สรุปใจความหลักของบทที่ 8–14 ครอบคลุมทุกหัวข้อในหน้าเดียว รวมบทที่ 13 (AI Projects/MLOps) และบทที่ 14 (อนาคตของ AI) ที่ยังไม่มีบทเรียนเต็ม เหมาะสำหรับทบทวนก่อนสอบปลายภาค</p>
+  <p class="meta"><span>สรุปรวม 7 บท (8–14)</span><span>ไม่มี quiz</span></p>
+</a>
+
+<a class="card" href="lesson-12.html">
+  <p class="n">บทที่ 12</p>
+  <h2>Practical AI Tools for Productivity</h2>
+  <p>รวมเครื่องมือ AI ที่ใช้งานได้จริงในชีวิตประจำวัน/การเรียน แยกตามงาน (เขียน สรุป แปล ทำสไลด์ วิดีโอ ประชุม ฯลฯ) เทียบ ChatGPT/Gemini/Claude และเวิร์กโฟลว์ทำ literature review ด้วย AI แบบ 15 ขั้นตอน</p>
+  <p class="meta"><span>81 หน้าสไลด์</span><span>12 หัวข้อ</span><span>13 ชุด quiz</span></p>
 </a>
 
 </div>
 
 <div class="box" style="margin-top:20px">
-  <p><strong>📄 Cheat Sheet สำหรับสอบ:</strong> สรุปสูตร/ตาราง/บิตควบคุมของบทที่ 1–6ลงกระดาษ A4 2 หน้า แบ่งเป็น part ตามบทให้ดูง่าย พร้อมพิมพ์ — <a href="cheatsheet.html">เปิด Cheat Sheet →</a></p>
+  <p><strong>ครบทั้ง 11 บทแล้ว</strong> — เนื้อหาสรุปกระชับเน้นใจความสำคัญ รายละเอียดกระบวนการสร้างแต่ละบท (checklist ทุกหน้าสไลด์ที่อ่านจริง) เก็บไว้ที่ <code>_build/coverage-XX.md</code></p>
 </div>
 
-<footer>เรียบเรียงจาก Jupyter notebook ประกอบวิชา Computer Systems พร้อมตำราอ้างอิงประกอบ (comsys-book.pdf — บทที่ 7–12 ใช้ตำราเป็นแหล่งหลักคู่กับโน้ตบุ๊ค) · ไดอะแกรมวงจรทั้งหมดวาดขึ้นใหม่เป็น inline SVG ไม่ใช่ภาพจากสไลด์/โน้ตบุ๊กต้นฉบับ</footer>
+<footer>เรียบเรียงจากสไลด์การสอนวิชา 01204161 AI-Empowered Digital Life · ไดอะแกรมทั้งหมดวาดขึ้นใหม่เป็น inline SVG ไม่ใช่ภาพจากสไลด์ต้นฉบับ</footer>
 
 </div>
 </body>

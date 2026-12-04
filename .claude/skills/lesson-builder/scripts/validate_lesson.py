@@ -1,4 +1,4 @@
-"""Preflight check for lesson HTML. Usage: python validate_lesson.py OS/lesson-12.html [...]
+"""Preflight check for lesson HTML. Usage: python validate_lesson.py 2569-1/OS/lesson-12.html [...]
 
 Checks: quiz JSON parses, tf option order, mc/tf/msq answer spread, tag balance,
 duplicate ids, h2/h3 ids, hardcoded hex fills, box-t icon wrapper, back-to-top button,

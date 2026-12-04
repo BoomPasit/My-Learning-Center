@@ -49,16 +49,16 @@ output "invalidate_command" {
 
 output "cloudarch_url" {
   description = "URL บทเรียน CloudArch (เบราว์เซอร์จะถาม username/password)"
-  value       = "https://${aws_cloudfront_distribution.site.domain_name}/CloudArch/"
+  value       = "https://${aws_cloudfront_distribution.site.domain_name}/2569-1/CloudArch/"
 }
 
 output "cloudarch_username" {
-  description = "username สำหรับ /CloudArch/"
+  description = "username สำหรับ /2569-1/CloudArch/"
   value       = local.cloudarch_username
 }
 
 output "cloudarch_password" {
-  description = "password สำหรับ /CloudArch/ — ดูด้วย terraform output -raw cloudarch_password"
+  description = "password สำหรับ /2569-1/CloudArch/ — ดูด้วย terraform output -raw cloudarch_password"
   value       = random_password.cloudarch.result
 
   # sensitive = true ทำให้ terraform plan/apply/output ไม่พิมพ์ค่าออกมาเอง
