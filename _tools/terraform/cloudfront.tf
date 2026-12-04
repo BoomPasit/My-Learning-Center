@@ -26,7 +26,7 @@ resource "aws_cloudfront_function" "rewrite_index" {
   code = file("${path.module}/functions/rewrite-index.js")
 }
 
-# ---- 2.5) ประตูล็อกของ /CloudArch/* --------------------------------------
+# ---- 2.5) ประตูล็อกของ /2569-1/CloudArch/* --------------------------------------
 # รหัสผ่านสุ่มโดย Terraform แล้วจำไว้ใน state (เหมือน random_id ของชื่อ bucket)
 # ดูค่าได้ด้วย: terraform output -raw cloudarch_password
 # special = false เพราะต้องพิมพ์เองบนมือถือ — ยาว 24 ตัวชดเชยความซับซ้อนแล้ว
@@ -80,12 +80,12 @@ resource "aws_cloudfront_distribution" "site" {
   # behavior = กติกาว่า path แบบไหนจัดการยังไง
   # ordered_cache_behavior ถูกเทียบก่อนตามลำดับที่เขียน ถ้าไม่ตรงสักอันจึงตก default
   #
-  # CloudArch ต้องมี 2 อัน: "CloudArch/*" จับทุกไฟล์ข้างใน ส่วน "CloudArch"
-  # จับ /CloudArch ที่ไม่มี / ปิดท้าย — ถ้าไม่มีอันนี้ request จะตก default
-  # แล้ว rewrite-index.js เติมเป็น /CloudArch/index.html ให้ ทำให้หน้าแรก
+  # CloudArch ต้องมี 2 อัน: "2569-1/CloudArch/*" จับทุกไฟล์ข้างใน ส่วน "2569-1/CloudArch"
+  # จับ /2569-1/CloudArch ที่ไม่มี / ปิดท้าย — ถ้าไม่มีอันนี้ request จะตก default
+  # แล้ว rewrite-index.js เติมเป็น /2569-1/CloudArch/index.html ให้ ทำให้หน้าแรก
   # หลุดออกไปโดยไม่ต้องใส่รหัส (behavior เลือกจาก URI ก่อน rewrite)
   ordered_cache_behavior {
-    path_pattern           = "CloudArch/*"
+    path_pattern           = "2569-1/CloudArch/*"
     target_origin_id       = "s3-origin"
     viewer_protocol_policy = "redirect-to-https"
     allowed_methods        = ["GET", "HEAD"]
@@ -101,7 +101,7 @@ resource "aws_cloudfront_distribution" "site" {
   }
 
   ordered_cache_behavior {
-    path_pattern           = "CloudArch"
+    path_pattern           = "2569-1/CloudArch"
     target_origin_id       = "s3-origin"
     viewer_protocol_policy = "redirect-to-https"
     allowed_methods        = ["GET", "HEAD"]

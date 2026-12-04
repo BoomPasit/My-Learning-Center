@@ -1,6 +1,6 @@
 """Report dense paragraphs and ineffective lists in lesson HTML.
 
-Usage: python audit_readability.py DataCom/lesson-08.html OS/lesson-11.html
+Usage: python audit_readability.py 2569-1/DataCom/lesson-08.html 2569-1/OS/lesson-11.html
 """
 
 from html.parser import HTMLParser

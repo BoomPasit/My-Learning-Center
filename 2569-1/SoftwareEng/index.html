@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DataCom &amp; Network — บทเรียนแบบอ่านเองทั้ง 14 บท</title>
+<title>Software Engineering — บทเรียนแบบอ่านเอง</title>
 <style>
 @font-face{
   font-family:'IBM Plex Sans Thai Looped';
@@ -32,24 +32,24 @@
 
 :root{
   --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
-  --line:#ddd8cf; --accent:#1d6fa8; --accent-soft:#e8f2fa;
+  --line:#ddd8cf; --accent:#8a6100; --accent-soft:#fbf3dc;
   --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#17161a; --bg-soft:#1e1d22; --card:#232227; --fg:#eae7e2; --fg-soft:#a8a29e;
-    --line:#3a383f; --accent:#7ec8f2; --accent-soft:#132635;
+    --line:#3a383f; --accent:#f2c14e; --accent-soft:#2b2310;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
   }
 }
 :root[data-theme="dark"]{
   --bg:#17161a; --bg-soft:#1e1d22; --card:#232227; --fg:#eae7e2; --fg-soft:#a8a29e;
-  --line:#3a383f; --accent:#7ec8f2; --accent-soft:#132635;
+  --line:#3a383f; --accent:#f2c14e; --accent-soft:#2b2310;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
 }
 :root[data-theme="light"]{
   --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
-  --line:#ddd8cf; --accent:#1d6fa8; --accent-soft:#e8f2fa;
+  --line:#ddd8cf; --accent:#8a6100; --accent-soft:#fbf3dc;
   --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
 }
 *{box-sizing:border-box}
@@ -85,144 +85,127 @@ footer{margin-top:48px; font-size:.82rem; color:var(--fg-soft); border-top:1px s
 <body>
 <div class="wrap">
 
-<a class="home-link" href="../index.html">← กลับไปหน้ารวมทุกวิชา</a>
-<h1>DataCom &amp; Network</h1>
-<p class="lead">บทเรียนแบบอ่านเองทั้ง 14 บท เรียบเรียงจากสไลด์วิชา 01204325 Data Communications and Computer Networks (Chaiporn Jaikaeo, ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์) ขยายเนื้อหาให้อ่านเข้าใจได้เองโดยไม่ต้องฟังบรรยาย พร้อมไดอะแกรมวาดใหม่ทั้งหมดและแบบฝึกหัดแทรกระหว่างเรียน</p>
+<a class="home-link" href="../../index.html">← กลับไปหน้ารวมทุกวิชา</a>
+<h1>Software Engineering</h1>
+<p class="lead">บทเรียนแบบอ่านเองเรียบเรียงจากสไลด์ประกอบการสอนรายสัปดาห์ (ปรีดา เลิศพงศ์วิภูษณะ ภาควิชาวิศวกรรมคอมพิวเตอร์ ม.เกษตรศาสตร์) ครบทุกหน้าในรูปแบบกระชับ ตั้งแต่การตั้งโครงการ การออกแบบคุณค่า ไปจนถึงการเก็บความต้องการและจำลองระบบด้วย UML</p>
 <p class="srcline">ไฟล์ทั้งหมดเปิดใช้งานแบบออฟไลน์ได้ทันที ไม่มีการเชื่อมต่ออินเทอร์เน็ตหรือบันทึกข้อมูลใดๆ ในเครื่อง</p>
 
 <div class="box">
-  <p><strong>วิธีอ่าน:</strong> แต่ละบทมีสารบัญด้านข้างและแถบแสดงความคืบหน้าในตัว กดเข้าไปอ่านได้เลยจากบัตรด้านล่าง ไม่จำเป็นต้องเรียงลำดับ แต่แนะนำให้อ่านบทที่ 1–2 ก่อนเพื่อปูพื้นฐาน</p>
-  <p><strong>แบบฝึกหัด:</strong> ทุกหัวข้อย่อยมีชุดคำถามให้ลองตอบพร้อมเฉลยทันที และท้ายทุกบทมี "แบบฝึกหัดท้ายบท" 5–6 ข้อเน้นความเข้าใจ/ประยุกต์</p>
+  <p><strong>วิธีอ่าน:</strong> แต่ละบทมีสารบัญด้านข้างและแถบแสดงความคืบหน้าในตัว บทเรียนเรียงตามสัปดาห์ของวิชา อ่านตามลำดับจะต่อยอดกันได้ดีที่สุด (ตั้งโครงการ → ออกแบบคุณค่า → user story → use case → เก็บความต้องการ → รายงานความคืบหน้า → activity diagram → BPMN)</p>
+  <p><strong>แบบฝึกหัด:</strong> ทุกหัวข้อย่อยมีชุดคำถามให้ลองตอบพร้อมเฉลยทันที และท้ายทุกบทมี "แบบฝึกหัดท้ายบท" เน้นความเข้าใจ/ประยุกต์</p>
+  <p><strong>สถานะ:</strong> ครบทั้ง 14 บทแล้ว (สัปดาห์ที่ 14 หยุดเรียน สไลด์ Week 15 จึงเป็นบทที่ 14)</p>
 </div>
 
 <div class="grid">
 
 <a class="card" href="lesson-01.html">
-  <p class="n">บทที่ 1</p>
-  <h2>Introduction to Data Communications and Computer Networks</h2>
-  <p>แนวคิดพื้นฐานของการสื่อสารข้อมูล โปรโตคอลและมาตรฐาน ทิศทางการส่งข้อมูล โทโพโลยีเครือข่าย การจำแนกเครือข่ายตามระยะทาง จนถึงภาพรวมอินเทอร์เน็ต</p>
-  <p class="meta"><span>35 หน้าสไลด์</span><span>12 หัวข้อ</span><span>30 ชุด quiz</span></p>
+  <p class="n">บทที่ 1 · Week 01</p>
+  <h2>การจัดทำโครงการ</h2>
+  <p>การเสนอโครงการ: บทบาทหน้าที่ในทีม การเลือกหัวข้อ ขอบเขตงาน การนำเสนอหัวข้อ และกำหนดการ/milestone ของโครงการในวิชา</p>
+  <p class="meta"><span>31 สไลด์</span><span>18 หัวข้อ</span><span>19 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-02.html">
-  <p class="n">บทที่ 2</p>
-  <h2>Network Models and Protocol Suites</h2>
-  <p>ทำไมต้องแบ่งการสื่อสารเป็นชั้น (layering) แบบจำลอง OSI และ TCP/IP การห่อหุ้มข้อมูล (encapsulation) ที่อยู่แต่ละชั้น และการดักจับแพ็กเก็ตจริง</p>
-  <p class="meta"><span>31 หน้าสไลด์</span><span>18 หัวข้อ</span><span>14 ชุด quiz</span></p>
+  <p class="n">บทที่ 2 · Week 02</p>
+  <h2>Value Proposition Design</h2>
+  <p>Business Model Canvas ทั้ง 9 ช่อง, Personal BMC และ Value Proposition Canvas — จับคู่ Customer Profile กับ Value Map ให้เข้ากัน</p>
+  <p class="meta"><span>37 สไลด์</span><span>20 หัวข้อ</span><span>21 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-03.html">
-  <p class="n">บทที่ 3</p>
-  <h2>Data and Signals</h2>
-  <p>จากข้อมูลสู่สัญญาณ โดเมนเวลา/ความถี่ การวิเคราะห์ฟูเรียร์ แบนด์วิดท์ ทฤษฎีไนควิสต์และแชนนอน เดซิเบล และสมรรถนะเครือข่าย</p>
-  <p class="meta"><span>39 หน้าสไลด์</span><span>28 หัวข้อ</span><span>29 ชุด quiz</span></p>
+  <p class="n">บทที่ 3 · Week 03</p>
+  <h2>User Story Mapping</h2>
+  <p>เขียน user story แบบ As a…I can…so that…, จัดเรียงเป็น story map ตาม activity/task, แบ่ง release/sprint, ประมาณ effort และจัดลำดับด้วย MoSCoW</p>
+  <p class="meta"><span>48 สไลด์</span><span>29 หัวข้อ</span><span>30 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-04.html">
-  <p class="n">บทที่ 4</p>
-  <h2>Transmission Media</h2>
-  <p>สื่อกลางแบบมีสาย (twisted-pair, coaxial, fiber optic) และไร้สาย (คลื่นวิทยุ ไมโครเวฟ อินฟราเรด) พร้อมเปรียบเทียบข้อดีข้อเสียการใช้งานจริง</p>
-  <p class="meta"><span>30 หน้าสไลด์</span><span>13 หัวข้อ</span><span>11 ชุด quiz</span></p>
+  <p class="n">บทที่ 4 · Week 04</p>
+  <h2>UML — Use Case Diagram</h2>
+  <p>actor, use case, system boundary, ความสัมพันธ์ «include»/«extend»/generalization และการเขียน use case description พร้อม scenario</p>
+  <p class="meta"><span>41 สไลด์</span><span>21 หัวข้อ</span><span>22 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-05.html">
-  <p class="n">บทที่ 5</p>
-  <h2>Digital Transmission</h2>
-  <p>การเข้ารหัสสาย (line coding) ทั้ง 9 แบบ block coding การแปลงอนาล็อกเป็นดิจิทัลด้วย PCM และทฤษฎีการสุ่มสัญญาณของไนควิสต์</p>
-  <p class="meta"><span>32 หน้าสไลด์</span><span>25 หัวข้อ</span><span>16 ชุด quiz</span></p>
+  <p class="n">บทที่ 5 · Week 05</p>
+  <h2>Requirements Gathering</h2>
+  <p>functional/non-functional requirements, เทคนิคและเครื่องมือเก็บความต้องการ (5W1H, mind map, story map, MVP, UML, BPMN), เกณฑ์ว่าเก็บครบแล้ว และโครงสร้างเอกสาร SRS</p>
+  <p class="meta"><span>31 สไลด์</span><span>29 หัวข้อ</span><span>30 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-06.html">
-  <p class="n">บทที่ 6</p>
-  <h2>Analog Transmission</h2>
-  <p>การมอดูเลตดิจิทัล-เป็น-แอนะล็อก ASK, FSK, PSK, QAM (รวมที่ใช้จริงใน WiFi/โมเด็ม) และการมอดูเลตแอนะล็อก AM/FM/PM</p>
-  <p class="meta"><span>37 หน้าสไลด์</span><span>34 หัวข้อ</span><span>34 ชุด quiz</span></p>
+  <p class="n">บทที่ 6 · Week 06</p>
+  <h2>PM — Project Progress Report</h2>
+  <p>ทำไมต้องรายงานความคืบหน้า, Weekly Progress Report ควรมีอะไรบ้าง และการอ่านกราฟ S-Curve / Variance ว่าโครงการล้ำหน้าหรือตามหลังแผน</p>
+  <p class="meta"><span>23 สไลด์</span><span>19 หัวข้อ</span><span>20 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-07.html">
-  <p class="n">บทที่ 7</p>
-  <h2>Multiplexing</h2>
-  <p>การรวมหลายสัญญาณส่งผ่านสื่อกลางเดียว: FDM, WDM, TDM (synchronous/statistical) พร้อมเสริม OFDM ที่ใช้จริงใน WiFi/4G/5G</p>
-  <p class="meta"><span>27 หน้าสไลด์</span><span>16 หัวข้อ</span><span>17 ชุด quiz</span></p>
+  <p class="n">บทที่ 7 · Week 07</p>
+  <h2>UML — Activity Diagram</h2>
+  <p>UML diagram ประเภทต่าง ๆ, process และ decomposition, สัญลักษณ์ของ activity diagram (decision/merge, fork/join, signal) และ swimlane พร้อมตัวอย่างจริง</p>
+  <p class="meta"><span>47 สไลด์</span><span>34 หัวข้อ</span><span>35 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-08.html">
-  <p class="n">บทที่ 8</p>
-  <h2>Internet Access Technologies</h2>
-  <p>จากบ้านคุณไปจนถึงอินเทอร์เน็ต: เครือข่ายโทรศัพท์ (PSTN) สายโทรศัพท์ โมเด็มแบบหมุนสาย DSL และ Cable TV รวมถึงเชื่อมโยงถึงมือถือ/5G ยุคปัจจุบัน</p>
-  <p class="meta"><span>41 หน้าสไลด์</span><span>18 หัวข้อ</span><span>15 ชุด quiz</span></p>
+  <p class="n">บทที่ 8 · Week 08</p>
+  <h2>Business Process Model and Notation (BPMN)</h2>
+  <p>ที่มาและเป้าหมายของ BPMN, events / gateways / activities / flows / pools &amp; lanes, ขั้นตอนสร้างโมเดลกระบวนการ, บัตรสรุปสัญลักษณ์ และ workflow patterns</p>
+  <p class="meta"><span>73 สไลด์</span><span>34 หัวข้อ</span><span>35 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-09.html">
-  <p class="n">บทที่ 9</p>
-  <h2>Error Detection &amp; Correction</h2>
-  <p>Redundancy, Hamming distance, parity, CRC, checksum, Hamming code และชุดแบบฝึกหัดเพิ่มเติมจากภาพประกอบของผู้เรียน</p>
-  <p class="meta"><span>45 หน้าสไลด์</span><span>8 หัวข้อ</span><span>9 ชุด quiz</span></p>
+  <p class="n">บทที่ 9 · Week 09</p>
+  <h2>System Design Specification</h2>
+  <p>ออกแบบระบบจากความต้องการ: UI/wireframe, สถาปัตยกรรมและเครือข่าย (gateway, firewall, microservices), ฐานข้อมูลแบบต่าง ๆ, cloud service models (IaaS/PaaS/SaaS/FaaS) และโครงเอกสาร SDS</p>
+  <p class="meta"><span>35 สไลด์</span><span>31 หัวข้อ</span><span>32 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-10.html">
-  <p class="n">บทที่ 10</p>
-  <h2>Data Link Control</h2>
-  <p>Framing, flow/error control, Stop-and-Wait ARQ, Go-Back-N, Selective Repeat ตลอดจน HDLC และ PPP</p>
-  <p class="meta"><span>75 หน้าสไลด์</span><span>7 หัวข้อ</span><span>8 ชุด quiz</span></p>
+  <p class="n">บทที่ 10 · Week 10</p>
+  <h2>API Design</h2>
+  <p>stateful/stateless, HTTPS/TLS และใบรับรอง, HTTP/1.1 vs HTTP/2, REST: method, status code และการออกแบบ URL, JSON/XML, JWT, cURL, webhook vs polling และ WebSocket</p>
+  <p class="meta"><span>83 สไลด์</span><span>48 หัวข้อ</span><span>49 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-11.html">
-  <p class="n">บทที่ 11</p>
-  <h2>Media Access Control</h2>
-  <p>ALOHA, CSMA, CSMA/CD, CSMA/CA, RTS/CTS, controlled access และ channelization ทั้ง FDMA, TDMA และ CDMA</p>
-  <p class="meta"><span>55 หน้าสไลด์</span><span>8 หัวข้อ</span><span>9 ชุด quiz</span></p>
+  <p class="n">บทที่ 11 · Week 11</p>
+  <h2>Database Design with ER-Diagram</h2>
+  <p>entity, attribute (รวม derived), relationship, connectivity กับ cardinality (min,max), weak/strong entity, สัญลักษณ์ Chen / Crow's Foot / UML, recursive และ M:N, ขั้นตอนออกแบบ ERD และประเภทฐานข้อมูล (RDBMS, NoSQL, distributed)</p>
+  <p class="meta"><span>80 สไลด์</span><span>36 หัวข้อ</span><span>37 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-12.html">
-  <p class="n">บทที่ 12</p>
-  <h2>Wired LAN and Ethernet</h2>
-  <p>IEEE 802, Ethernet frame และ MAC address, bridge/switch รวมถึง Standard, Fast, Gigabit และ 10-Gigabit Ethernet</p>
-  <p class="meta"><span>45 หน้าสไลด์</span><span>8 หัวข้อ</span><span>9 ชุด quiz</span></p>
+  <p class="n">บทที่ 12 · Week 12</p>
+  <h2>Software Testing</h2>
+  <p>หลักการทดสอบ, ระดับการทดสอบ, integration แบบ top-down/bottom-up (stub &amp; driver), verification vs validation, V-model, วิธีและประเภทการทดสอบ, entrance/exit criteria และการวางแผน/ประมาณการตาม IEEE 1012</p>
+  <p class="meta"><span>47 สไลด์</span><span>29 หัวข้อ</span><span>30 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-13.html">
-  <p class="n">บทที่ 13</p>
-  <h2>Wireless LAN/PAN/WAN</h2>
-  <p>ย่านความถี่ ISM, Wi-Fi 802.11 (BSS/ESS, CSMA/CA, RTS/CTS, DCF/PCF, เฟรมและ address), Bluetooth และระบบเซลลูลาร์ตั้งแต่ AMPS ถึง 5G</p>
-  <p class="meta"><span>46 หน้าสไลด์</span><span>4 หัวข้อ</span><span>25 ชุด quiz</span></p>
+  <p class="n">บทที่ 13 · Week 13</p>
+  <h2>ธรรมชาติของซอฟต์แวร์ วิศวกรรมซอฟต์แวร์ และกระบวนการพื้นฐาน</h2>
+  <p>รวมสไลด์ 3 ชุดของสัปดาห์ที่ 13: ลักษณะและประเภทของซอฟต์แวร์ การเสื่อมของซอฟต์แวร์ cloud stack (IaaS/PaaS/SaaS/FaaS), นิยามวิศวกรรมซอฟต์แวร์ layered technology กิจกรรมหลักและกิจกรรมสนับสนุน (risk, SQA, SCM) และขั้นตอนกระบวนการพื้นฐาน</p>
+  <p class="meta"><span>53 สไลด์</span><span>27 หัวข้อ</span><span>28 ชุด quiz</span></p>
 </a>
 
 <a class="card" href="lesson-14.html">
-  <p class="n">บทที่ 14</p>
-  <h2>Extending LANs</h2>
-  <p>อุปกรณ์เชื่อมต่อเครือข่ายตามชั้น (repeater, hub, bridge, switch, router), spanning tree, VLAN/802.1Q trunking และ ARP</p>
-  <p class="meta"><span>30 หน้าสไลด์</span><span>5 หัวข้อ</span><span>17 ชุด quiz</span></p>
+  <p class="n">บทที่ 14 · Week 15 (สัปดาห์ที่ 14 หยุดเรียน)</p>
+  <h2>Software Project Contract</h2>
+  <p>sourcing/outsourcing และประเภทโครงการ, บทบาทและคณะกรรมการ, เอกสารส่งมอบแต่ละช่วง, งวดงานพร้อมเปอร์เซ็นต์เรียกเก็บตามระยะสัญญา 9/12/18/24 เดือน, แผนภาพการตรวจรับ และรายการเอกสารทั้งโครงการ</p>
+  <p class="meta"><span>21 สไลด์</span><span>14 หัวข้อ</span><span>15 ชุด quiz</span></p>
 </a>
 
-<a class="card" href="midterm-summary.html">
+<a class="card" href="summary.html">
   <p class="n">Extra</p>
-  <h2>Midterm Summary</h2>
-  <p>สรุปกระชับใจความสำคัญของบทที่ 1–7 พร้อมความเชื่อมโยงระหว่างบทและตัวอย่างคำนวณ สำหรับอ่านทบทวนก่อนสอบกลางภาคโดยเฉพาะ</p>
-  <p class="meta"><span>7 หัวข้อ</span><span>ไม่มี quiz</span></p>
-</a>
-
-<a class="card" href="final-summary.html">
-  <p class="n">Extra</p>
-  <h2>Final Summary บท 8–14</h2>
-  <p>สรุปเนื้อหาบท 8–14 ครบทุกบท พร้อมตารางสูตรและแบบฝึกหัดท้ายแต่ละบท กับแบบฝึกหัดรวมข้ามบท สำหรับทบทวนก่อนสอบปลายภาค</p>
-  <p class="meta"><span>7 บท</span><span>มี quiz</span></p>
-</a>
-
-<a class="card" href="exam-bank.html">
-  <p class="n">Extra</p>
-  <h2>คลังข้อสอบ (Exam Bank)</h2>
-  <p>รวม quiz ล้วน ๆ ดัดแปลงจากข้อสอบย่อยจริงที่เคยออกในคาบเรียนทั้ง 7 บท (เปลี่ยนตัวเลข/สถานการณ์) พร้อมรูปประกอบ (waveform, constellation, บล็อกไดอะแกรม, กราฟ) สำหรับฝึกซ้อมแนวข้อสอบก่อนสอบจริง</p>
-  <p class="meta"><span>7 บท</span><span>29 ข้อ</span></p>
+  <h2>สรุปทั้งวิชา บท 1–14</h2>
+  <p>สรุปใจความทุกบทแบบอ่านเร็ว: จำให้ขึ้นใจ ตารางเทียบเรื่องที่มักสับสน จุดที่มักพลาด (รวมจุดที่สไลด์ขัดกันเอง) และ quiz สั้นท้ายแต่ละบท สำหรับทบทวนก่อนสอบ</p>
+  <p class="meta"><span>14 บท</span><span>14 ชุด quiz</span></p>
 </a>
 
 </div>
 
-<div class="box" style="margin-top:20px">
-  <p><strong>📄 Cheat Sheet สำหรับสอบ:</strong> สรุปสูตร/ตาราง/นิยามของทั้ง 7 บทลงกระดาษ A4 7 หน้า (1 บท/หน้า) พร้อมพิมพ์ — <a href="cheatsheet.html">เปิด Cheat Sheet →</a></p>
-</div>
-
-<footer>เรียบเรียงจากสไลด์การสอนวิชา Data Communications and Computer Networks · ไดอะแกรมทั้งหมดวาดขึ้นใหม่ ไม่ใช่ภาพจากสไลด์ต้นฉบับ</footer>
+<footer>เรียบเรียงจากสไลด์ประกอบการสอนวิชา Software Engineering · ไดอะแกรมทั้งหมดวาดขึ้นใหม่เป็น inline SVG ไม่ใช่ภาพจากสไลด์ต้นฉบับ · ส่วนที่ผู้เรียบเรียงเสริมเองอยู่ในกล่อง "ส่วนเสริม" แยกจากเนื้อหาของผู้สอน</footer>
 
 </div>
 </body>

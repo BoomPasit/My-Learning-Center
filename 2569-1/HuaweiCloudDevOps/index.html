@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>01204332 Operating Systems — บทเรียนแบบอ่านเอง 15 บท</title>
+<title>HCCDA – Cloud Native — บทเรียนแบบอ่านเองครบทั้ง 9 บท</title>
 <style>
 @font-face{
   font-family:'IBM Plex Sans Thai Looped';
@@ -32,24 +32,24 @@
 
 :root{
   --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
-  --line:#ddd8cf; --accent:#8f4a1e; --accent-soft:#fdf1e7;
+  --line:#ddd8cf; --accent:#1e7d4a; --accent-soft:#eaf7ef;
   --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
 }
 @media (prefers-color-scheme: dark){
   :root{
     --bg:#17161a; --bg-soft:#1e1d22; --card:#232227; --fg:#eae7e2; --fg-soft:#a8a29e;
-    --line:#3a383f; --accent:#f0a06a; --accent-soft:#2b2019;
+    --line:#3a383f; --accent:#6fd99a; --accent-soft:#132a1d;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
   }
 }
 :root[data-theme="dark"]{
   --bg:#17161a; --bg-soft:#1e1d22; --card:#232227; --fg:#eae7e2; --fg-soft:#a8a29e;
-  --line:#3a383f; --accent:#f0a06a; --accent-soft:#2b2019;
+  --line:#3a383f; --accent:#6fd99a; --accent-soft:#132a1d;
   --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -16px rgba(0,0,0,.8);
 }
 :root[data-theme="light"]{
   --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
-  --line:#ddd8cf; --accent:#8f4a1e; --accent-soft:#fdf1e7;
+  --line:#ddd8cf; --accent:#1e7d4a; --accent-soft:#eaf7ef;
   --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
 }
 *{box-sizing:border-box}
@@ -85,195 +85,88 @@ footer{margin-top:48px; font-size:.82rem; color:var(--fg-soft); border-top:1px s
 <body>
 <div class="wrap">
 
-<a class="home-link" href="../index.html">← กลับไปหน้ารวมทุกวิชา</a>
-<h1>01204332 Operating Systems</h1>
-<p class="lead">บทเรียนแบบอ่านเอง 15 บท เรียบเรียงจากสไลด์วิชา 01204332 Operating Systems (Silberschatz, Galvin &amp; Gagne — <i>Operating System Concepts</i>, 10th Ed. และสไลด์เสริมของ Chawanat Nakasan, D.Eng.) ขยายเนื้อหาให้อ่านเข้าใจได้เองโดยไม่ต้องฟังบรรยาย พร้อม Gantt chart/ไดอะแกรมวาดใหม่ตามสเกลจริงและแบบฝึกหัดแทรกระหว่างเรียน</p>
-<p class="srcline">ไฟล์ทั้งหมดเปิดใช้งานแบบออฟไลน์ได้ทันที ไม่มีการเชื่อมต่ออินเทอร์เน็ตหรือบันทึกข้อมูลใดๆ ในเครื่อง</p>
+<a class="home-link" href="../../index.html">← กลับไปหน้ารวมทุกวิชา</a>
+<h1>HCCDA – Cloud Native</h1>
+<p class="lead">บทเรียนแบบอ่านเองครบทั้ง 8 บททฤษฎี + 1 บทเสริมภาคปฏิบัติ เตรียมสอบ Huawei Certified Cloud Native Developer Associate (HCCDA) สอบวันที่ 17 กันยายน 2026 — 180 นาที เกณฑ์ผ่าน 60/100 (theory 50% + lab 50%) บทที่ 1-8 เขียนอธิบายใหม่ด้วยคำของตัวเองจากสไลด์คอร์สจริง ไม่ได้คัดลอกสไลด์หรือ transcript และไม่ใช้ข้อสอบเก่า/exam dump ใดๆ ส่วนบทที่ 9 (คำแนะนำสำหรับ Lab) เป็นบทเสริมที่ไม่มีสไลด์ต้นฉบับให้ยึด จึงอิงความรู้ทั่วไปแทน</p>
+<p class="srcline">ไฟล์ทั้งหมดเปิดใช้งานแบบออฟไลน์ได้ทันที ไม่มีการเชื่อมต่ออินเทอร์เน็ตหรือส่งข้อมูลออกนอกเครื่อง — น้ำหนักเนื้อหาต่อบทอิงตาม exam outline ทางการ (ดูตาราง % ท้ายหน้า)</p>
 
 <div class="box">
-  <p><strong>วิธีอ่าน:</strong> แต่ละบทมีสารบัญด้านข้างและแถบแสดงความคืบหน้าในตัว กดเข้าไปอ่านได้เลยจากบัตรด้านล่าง</p>
-  <p><strong>แบบฝึกหัด:</strong> ทุกหัวข้อย่อยมีชุดคำถามให้ลองตอบพร้อมเฉลยทันที และท้ายทุกบทมี "แบบฝึกหัดท้ายบท" เน้นความเข้าใจ/ประยุกต์</p>
-  <p><strong>จุดที่สไลด์ระบุไม่ตรงกัน:</strong> เจอแล้วไม่แก้เงียบๆ และไม่เลือกข้างให้ — ทำเป็นกล่องเตือน <code>.warn</code> ไว้ในเนื้อหาบทนั้นๆ พร้อมแสดงผลทั้งสองการตีความ</p>
+  <p><strong>วิธีอ่าน:</strong> แต่ละบทมีสารบัญด้านข้างและแถบแสดงความคืบหน้าในตัว กดเข้าไปอ่านได้เลยจากบัตรด้านล่าง เรียงตามเลขบท 1→8 (ดูตาราง % น้ำหนักข้อสอบท้ายหน้าประกอบว่าบทไหนควรอ่านละเอียดกว่า)</p>
+  <p><strong>แบบฝึกหัด:</strong> ทุกหัวข้อย่อยมีชุดคำถามให้ลองตอบพร้อมเฉลยทันที (บอกด้วยว่าทำไมตัวเลือกอื่นผิด) และท้ายทุกบทมี "แบบฝึกหัดท้ายบท" ชุดใหญ่เน้นความเข้าใจ/ประยุกต์</p>
+  <p><strong>ศัพท์เทคนิค:</strong> คงคำศัพท์อังกฤษไว้เสมอ (Pod, Deployment, sidecar, ...) เพราะข้อสอบจริงเป็นภาษาอังกฤษ</p>
 </div>
 
 <div class="grid">
 
 <a class="card" href="lesson-01.html">
-  <p class="n">บทที่ 1</p>
-  <h2>Introduction</h2>
-  <p>ระบบปฏิบัติการทำหน้าที่อะไรบ้าง โครงสร้างคอมพิวเตอร์และ interrupt สถาปัตยกรรมมัลติโปรเซสเซอร์/มัลติคอร์ dual-mode operation ภาพรวมการจัดการ process/memory/storage/file-system และ kernel data structures</p>
-  <p class="meta"><span>73 + 9 หน้าสไลด์</span><span>14 หัวข้อ</span><span>13 ชุด quiz</span></p>
+  <p class="n">บทที่ 1 · 9%</p>
+  <h2>Cloud Native Overview</h2>
+  <p>นิยามตาม CNCF, สี่เสาหลัก (container / microservices / service mesh / DevOps + declarative API), 12-Factor App, แผนที่บริการ Huawei ต่อเสาหลัก</p>
 </a>
 
 <a class="card" href="lesson-02.html">
-  <p class="n">บทที่ 2</p>
-  <h2>Operating-System Services</h2>
-  <p>บริการที่ OS มีให้ทั้งฝั่งผู้ใช้และฝั่งระบบ System call/API และการส่งพารามิเตอร์ ประเภทของ system call, OS structure (monolithic/layered/microkernel/modular/hybrid), การ build/boot, debugging และ performance tuning</p>
-  <p class="meta"><span>59 หน้าสไลด์</span><span>10 หัวข้อ</span><span>29 ชุด quiz</span></p>
+  <p class="n">บทที่ 2 · 15%</p>
+  <h2>Cloud Native Infrastructure — Containers</h2>
+  <p>namespace, cgroups, UnionFS, Dockerfile, container lifecycle ครบทุก state, มาตรฐาน OCI, ความต่าง Docker กับ containerd, container ต่างจาก VM ยังไง</p>
 </a>
 
 <a class="card" href="lesson-03.html">
-  <p class="n">บทที่ 3</p>
-  <h2>Processes</h2>
-  <p>Process concept, PCB, scheduling queues และ context switch, การสร้าง/ยุติ process (fork/exec/wait) IPC แบบ shared-memory และ message-passing ตัวอย่างระบบจริง (POSIX/Mach/Windows) และการสื่อสารแบบ client-server (socket/RPC/pipe)</p>
-  <p class="meta"><span>71 หน้าสไลด์</span><span>10 หัวข้อ</span><span>9 ชุด quiz</span></p>
+  <p class="n">บทที่ 3 · 19%</p>
+  <h2>Kubernetes</h2>
+  <p>Control plane (api-server, etcd, scheduler, controller-manager) กับ node (kubelet, kube-proxy), workload ทุกชนิด (Pod/Deployment/StatefulSet/DaemonSet/Job/CronJob), Service ทั้ง 4 แบบ + Ingress, ConfigMap/Secret, PV/PVC, HPA, label &amp; selector, rolling update/rollback</p>
+  <p class="meta"><span>น้ำหนักสูงสุด</span></p>
 </a>
 
 <a class="card" href="lesson-04.html">
-  <p class="n">บทที่ 4</p>
-  <h2>Threads &amp; Concurrency</h2>
-  <p>ทำไมต้องมีเธรด multicore programming และ Amdahl's Law โมเดลการจับคู่ 4 แบบ ไลบรารีเธรด implicit threading และปัญหาของหลายเธรด (fork/exec, signal, cancellation, TLS)</p>
-  <p class="meta"><span>63 หน้าสไลด์</span><span>8 หัวข้อ</span><span>7 ชุด quiz</span></p>
+  <p class="n">บทที่ 4 · 14%</p>
+  <h2>Huawei Cloud Container Services</h2>
+  <p>CCE, CCE Turbo, CCI, SWR — แต่ละตัวเลือกใช้เมื่อไหร่, network model 3 แบบของ CCE, การผูกกับ ELB/EVS/SFS/OBS, flow push image ขึ้น SWR, container-based cloud migration solution</p>
 </a>
 
 <a class="card" href="lesson-05.html">
-  <p class="n">บทที่ 5</p>
-  <h2>CPU Scheduling</h2>
-  <p>FCFS, SJF, SRTF, RR, Priority, MLQ &amp; MLFQ พร้อม Gantt และตารางครบทุกตัว multiprocessor scheduling real-time scheduling (Rate Monotonic, EDF) และการประเมินอัลกอริทึม</p>
-  <p class="meta"><span>80 + 19 หน้าสไลด์</span><span>15 หัวข้อ</span><span>13 ชุด quiz</span></p>
+  <p class="n">บทที่ 5 · 19%</p>
+  <h2>Microservice Architecture</h2>
+  <p>เส้นทาง monolith → SOA → microservices, องค์ประกอบสำคัญ (service registry/discovery, config center, load balancing, circuit breaker, distributed tracing), ServiceStage กับ CSE — เขียนลึกเป็นพิเศษเพราะคลิปสั้นแต่ข้อสอบให้น้ำหนักเท่า Kubernetes</p>
+  <p class="meta"><span>น้ำหนักสูงสุด</span></p>
 </a>
 
 <a class="card" href="lesson-06.html">
-  <p class="n">บทที่ 6</p>
-  <h2>Synchronization Tools</h2>
-  <p>Race condition และ critical-section problem, Peterson's Solution, memory barrier, hardware support (test-and-set/compare-and-swap), mutex lock, semaphore, monitor และปัญหา liveness/deadlock</p>
-  <p class="meta"><span>59 + 12 หน้าสไลด์</span><span>9 หัวข้อ</span><span>9 ชุด quiz</span></p>
+  <p class="n">บทที่ 6 · 9%</p>
+  <h2>Istio</h2>
+  <p>แนวคิด service mesh, data plane (Envoy sidecar) กับ control plane (istiod), CRD หลัก VirtualService/DestinationRule/Gateway/ServiceEntry, use case canary/A-B testing/fault injection/mTLS, ASM ของ Huawei</p>
 </a>
 
 <a class="card" href="lesson-07.html">
-  <p class="n">บทที่ 7</p>
-  <h2>Synchronization Examples</h2>
-  <p>ปัญหาคลาสสิก Bounded-Buffer, Readers-Writers, Dining-Philosophers (แก้ด้วย semaphore และ monitor) kernel synchronization ของ Windows/Linux, POSIX synchronization และ Java synchronization</p>
-  <p class="meta"><span>45 หน้าสไลด์</span><span>9 หัวข้อ</span><span>22 ชุด quiz</span></p>
+  <p class="n">บทที่ 7 · 15%</p>
+  <h2>Cloud Native DevSecOps</h2>
+  <p>Agile/Scrum, วัฒนธรรม DevOps, CI/CD, กรอบ HE2E ครบทุกช่วง, CodeArts แต่ละ service, shift-left security, serverless programming และ Huawei Cloud FunctionGraph</p>
 </a>
 
 <a class="card" href="lesson-08.html">
   <p class="n">บทที่ 8</p>
-  <h2>Deadlocks</h2>
-  <p>System model และ Coffman conditions, resource-allocation graph, 4 กลยุทธ์รับมือ deadlock, deadlock prevention, deadlock avoidance และ Banker's Algorithm, deadlock detection และ recovery</p>
-  <p class="meta"><span>43 + 33 หน้าสไลด์</span><span>9 หัวข้อ</span><span>21 ชุด quiz</span></p>
+  <h2>สรุปก่อนสอบ</h2>
+  <p>หน้ารวมตารางเทียบทั้งหมดในที่เดียว (CCE vs CCE Turbo vs CCI vs SWR, Deployment vs StatefulSet vs DaemonSet, ClusterIP vs NodePort vs LoadBalancer vs Ingress, ConfigMap vs Secret, VM vs container) + flashcard + ข้อสอบจำลอง ไว้อ่านรอบสุดท้ายคืนก่อนสอบ</p>
+  <p class="meta"><span>สรุปรวม</span><span>flashcard + ข้อสอบจำลอง</span></p>
 </a>
 
 <a class="card" href="lesson-09.html">
-  <p class="n">บทที่ 9</p>
-  <h2>Main Memory</h2>
-  <p>Base/limit register, address binding และ address space, contiguous allocation, paging (page table, TLB, multistep processing), structure ของ page table (hierarchical, hashed, inverted), swapping และ segmentation (Intel IA-32)</p>
-  <p class="meta"><span>67 + 39 หน้าสไลด์</span><span>7 หัวข้อ</span><span>22 ชุด quiz</span></p>
-</a>
-
-<a class="card" href="lesson-10.html">
-  <p class="n">บทที่ 10</p>
-  <h2>Virtual Memory</h2>
-  <p>Demand paging และ page fault, copy-on-write, page-replacement algorithms (FIFO/Optimal/LRU/second-chance), frame allocation, thrashing และ working-set model, kernel memory (buddy system, slab allocation)</p>
-  <p class="meta"><span>86 + 13 หน้าสไลด์</span><span>10 หัวข้อ</span><span>21 ชุด quiz</span></p>
-</a>
-
-<a class="card" href="lesson-11.html">
-  <p class="n">บทที่ 11</p>
-  <h2>Mass-Storage Systems</h2>
-  <p>โครงสร้าง HDD, SSD และเทป การคำนวณเวลาเข้าถึงและจัดคิวดิสก์ การเตรียม/เชื่อมต่อสื่อเก็บข้อมูล RAID, checksum, ZFS, NAS/SAN/cloud และระบบจัดเก็บข้อมูลแบบกระจาย</p>
-  <p class="meta"><span>46 + 23 หน้าสไลด์</span><span>10 หมวด · 40 หัวข้อย่อย</span><span>40 ชุด quiz</span></p>
-</a>
-
-<a class="card" href="lesson-12.html">
-  <p class="n">บทที่ 12</p>
-  <h2>I/O Systems</h2>
-  <p>ฮาร์ดแวร์ I/O (bus, controller, polling/interrupt/DMA), แอปพลิเคชันอินเทอร์เฟซ, kernel I/O subsystem (scheduling/buffering/caching/spooling), การแปลงคำขอ I/O เป็นการทำงานฮาร์ดแวร์, STREAMS และการวัด/ปรับปรุงประสิทธิภาพ</p>
-  <p class="meta"><span>51 หน้าสไลด์</span><span>6 หมวด · 19 หัวข้อย่อย</span><span>20 ชุด quiz</span></p>
-</a>
-
-<a class="card" href="lesson-13.html">
-  <p class="n">บทที่ 13</p>
-  <h2>File-System Interface</h2>
-  <p>มุมมองของผู้ใช้ต่อไฟล์: attribute/operation, วิธีเข้าถึงไฟล์ (sequential/direct/index), โครงสร้างไดเรกทอรีทุกแบบ (single/two-level/tree/acyclic-graph/general-graph), การแชร์ไฟล์และ lock, protection</p>
-  <p class="meta"><span>40 หน้าสไลด์</span><span>10 หมวด · 24 หัวข้อย่อย</span><span>25 ชุด quiz</span></p>
-</a>
-
-<a class="card" href="lesson-14.html">
-  <p class="n">บทที่ 14</p>
-  <h2>File System Implementation</h2>
-  <p>เลเยอร์และโครงสร้างข้อมูลของระบบไฟล์ FCB, directory implementation, วิธีจัดสรรบล็อก (contiguous/linked/FAT/indexed), การจัดการพื้นที่ว่าง, ประสิทธิภาพและ caching, การกู้คืนระบบ, ตัวอย่างจริง WAFL และ APFS</p>
-  <p class="meta"><span>47 หน้าสไลด์</span><span>8 หมวด · 24 หัวข้อย่อย</span><span>25 ชุด quiz</span></p>
-</a>
-
-<a class="card" href="lesson-15.html">
-  <p class="n">บทที่ 15</p>
-  <h2>File System Internals</h2>
-  <p>โครงสร้าง storage device/partition/volume, raw กับ cooked partition, boot block และการ mount, Virtual File System (VFS), การแชร์ไฟล์ข้ามเครือข่ายและ consistency semantics, สถาปัตยกรรมและโพรโทคอลของ NFS แบบครบวงจร</p>
-  <p class="meta"><span>27 หน้าสไลด์</span><span>6 หมวด · 20 หัวข้อย่อย</span><span>16 ชุด quiz</span></p>
-</a>
-
-<a class="card" href="midterm-summary.html">
-  <p class="n">Extra</p>
-  <h2>Midterm Summary</h2>
-  <p>สรุปใจความหลักของบทที่ 1–7 ไว้ในหน้าเดียว สำหรับทบทวนก่อนสอบกลางภาคอย่างรวดเร็ว — bullet ใจความสำคัญ กล่องเชื่อมโยงระหว่างบท และตัวอย่างคำนวณที่ตรวจแล้ว ไม่ใช่บทเรียนเต็ม</p>
-  <p class="meta"><span>สรุปกระชับ</span><span>7 บท</span><span>ไม่มี quiz</span></p>
-</a>
-
-<a class="card" href="exam-sim.html">
-  <p class="n">Extra</p>
-  <h2>ข้อสอบจำลอง Midterm</h2>
-  <p>10 ชุด ชุดละ 5 ข้อ เรียงตามโครงสร้าง Q1–Q5 ของข้อสอบจริงตามคำใบ้ (hypothetical OS · scheduling · Q3+Q4 ต่อเนื่อง · semaphore design) แต่ละชุดไม่แยกบท ต้องดึงความรู้ข้ามบทมาใช้ในข้อเดียว</p>
-  <p class="meta"><span>50 ข้อ</span><span>10 ชุด</span><span>มีเฉลยทุกตัวเลือก</span></p>
-</a>
-
-<a class="card" href="final-q1.html">
-      <p class="n">Final · Q1</p>
-      <h2>Memory — ข้อง่าย</h2>
-      <p>เตรียมสอบ Final ข้อ 1 (10 คะแนน ทำในกระดาษข้อสอบ) — สูตรหน้าเดียว, ตัวอย่างคำนวณทีละขั้น (แปล address, page table, EAT, fit, FIFO/LRU/OPT), กับดักที่มักพลาด และโจทย์ฝึก 10 ข้อ + quiz (มีฉบับเต็มแยกไว้)</p>
-      <p class="meta"><span>อ่าน ~30 นาที</span><span>บท 9–10</span><span>6 โจทย์ฝึก</span></p>
-    </a>
-    <a class="card" href="final-q2.html">
-      <p class="n">Final · Q2</p>
-      <h2>Memory — ข้อยาก</h2>
-      <p>เตรียมสอบ Final ข้อ 2 (20 คะแนน) — multi-level/inverted page table, EAT เต็มรูปแบบ, clock/enhanced second-chance, frame allocation, thrashing/working set, buddy/slab/COW พร้อมโจทย์ระบบสมมุติแบบข้อสอบจริง (มีฉบับเต็มแยกไว้)</p>
-      <p class="meta"><span>อ่าน ~30 นาที</span><span>บท 9–10</span><span>4 โจทย์ฝึก</span></p>
-    </a>
-    <a class="card" href="final-q3.html">
-  <p class="n">Final · Q3</p>
-  <h2>File Storage Design</h2>
-  <p>เตรียมสอบ Final ข้อ 3 (30 คะแนน) จัดตามการตัดสินใจตอนออกแบบ — workload, allocation/inode, free space, journaling/CoW, HDD vs SSD, RAID, cache พร้อมตัวอย่างคำนวณที่ตรวจแล้ว และโจทย์ฝึกออกแบบ 4 ข้อมีแนวคำตอบ (มีฉบับเต็มแยกไว้)</p>
-  <p class="meta"><span>อ่าน ~30 นาที</span><span>บท 11–15</span><span>4 โจทย์ฝึก</span></p>
-</a>
-
-<a class="card" href="final-q4.html">
-      <p class="n">Final · Q4</p>
-      <h2>Deadlock Concepts</h2>
-      <p>เตรียมสอบ Final ข้อ 4 (10 คะแนน) — 4 เงื่อนไข, RAG (cycle ≠ deadlock เสมอ), prevent/avoid/detect/ignore แลกกับอะไร, Banker's ทีละขั้น ยึดสไลด์ Extra 6.3 และโจทย์สถานการณ์ใหม่ 6 ข้อ (มีฉบับเต็มแยกไว้)</p>
-      <p class="meta"><span>อ่าน ~20 นาที</span><span>บท 8</span><span>4 โจทย์ฝึก</span></p>
-    </a>
-    <a class="card" href="final-q5.html">
-  <p class="n">Final · Q5</p>
-  <h2>PHP2Shell</h2>
-  <p>เตรียมสอบ Final ข้อ 5 (30 คะแนน) — ช่องโหว่ RCE ใน PHP เดือน ต.ค. 2026 (CVE-2026-109618/109619) ฉบับย่อ: เล่าแบบเข้าใจง่าย, ศัพท์, ตารางโยงแต่ละบทพร้อมประโยคเอาไปเขียน และโครงตอบ (มีฉบับเต็มพร้อมแหล่งอ้างอิงแยกไว้)</p>
-  <p class="meta"><span>อ่าน ~40 นาที</span><span>บท 3–4, 9–10, 16–17</span><span>5 โจทย์ฝึก</span></p>
-</a>
-
-<a class="card" href="final-cheatsheet.html">
-  <p class="n">Final · Cheat Sheet</p>
-  <h2>Q3 + Q5 ทบทวนก่อนเข้าห้อง</h2>
-  <p>Q3: เจอคำนี้ในโจทย์ → ตอบหัวข้อไหน (directory/allocation/free space/cache/recovery/device) อะไร เพราะอะไร แลกกับอะไร · Q5: เนื้อเรื่อง CVE-2026-109618 กับ 109619 ทีละขั้น ตารางเทียบ และตารางโยงแต่ละบทพร้อมประโยคเอาไปเขียน</p>
-  <p class="meta"><span>อ่าน ~20 นาที</span><span>Q3 + Q5</span><span>ไม่มี quiz</span></p>
-</a>
-
-<a class="card" href="final-cheatsheet.pdf">
-  <p class="n">Final · PDF</p>
-  <h2>Cheat Sheet Q1–Q5 (3 หน้า A4)</h2>
-  <p>สรุปทั้ง 5 ข้อลง A4 3 หน้าพร้อมพิมพ์ — หน้า 1 Memory (Q1 สูตร/ตัวอย่าง/กับดัก + Q2 multi-level, EAT, thrashing) · หน้า 2 File Storage (Q3 เจอคำนี้ตอบอันนี้ + ป้ายหัวข้อ) + Deadlock (Q4) · หน้า 3 PHP2Shell (Q5 เนื้อเรื่อง 618/619 + ตารางโยงบท) · <span style="white-space:nowrap">ฉบับ HTML: final-cheatsheet-print.html</span></p>
-  <p class="meta"><span>PDF 3 หน้า</span><span>Q1–Q5</span><span>พร้อมพิมพ์</span></p>
+  <p class="n">บทที่ 9 · เสริม</p>
+  <h2>คำแนะนำสำหรับ Lab</h2>
+  <p>รูปแบบข้อสอบภาค lab (theory+lab รวม 50/50, แพลตฟอร์ม KooLab), checklist ทักษะปฏิบัติ CCE/kubectl/SWR ที่ควรฝึกให้คล่อง, ตัวอย่างคำสั่งและ workflow ครบวงจร, checklist เตรียมตัวก่อนวันสอบ — <strong>ไม่ได้อิงสไลด์คอร์สหรือ lab manual ทางการ</strong> (ไม่มีเอกสารนี้ให้ยึด) เป็นการรวบรวมจากความรู้ทั่วไปแทน</p>
+  <p class="meta"><span>บทเสริม ไม่มีน้ำหนักคะแนนแยก</span><span>ไม่ใช่เอกสารทางการ</span></p>
 </a>
 
 </div>
 
 <div class="box" style="margin-top:32px">
-  <p><strong>มีบทเรียน 15 บทแล้ว</strong> — รายละเอียดกระบวนการสร้างแต่ละบท (checklist ทุกหน้าสไลด์ที่อ่านจริง, จุดที่สไลด์ขัดแย้ง/คลุมเครือและวิธีตัดสินใจ) เก็บไว้ที่ <code>_build/coverage-XX.md</code></p>
+  <p><strong>น้ำหนักข้อสอบ theory (จาก exam outline ทางการ):</strong> Kubernetes 19% · Microservice 19% · Containers 15% · DevSecOps 15% · Huawei Container Services 14% · Overview 9% · Istio 9%</p>
 </div>
 
 <div class="box" style="margin-top:20px">
-  <p><strong>📄 Cheat Sheet สำหรับสอบ:</strong> สรุปนิยาม/สูตร/ตารางเปรียบเทียบ/กับดักที่มักเข้าใจผิดของบทที่ 1–7 ลงกระดาษ A4 บทละ 1 หน้า (รวม 7 หน้า) พร้อมพิมพ์ — <a href="cheatsheet.html">เปิด Cheat Sheet →</a></p>
+  <p><strong>สถานะ:</strong> ครบทั้ง 9 บทแล้ว — บทที่ 1-7 เนื้อหาทฤษฎีตามน้ำหนักข้อสอบ, บทที่ 8 หน้าสรุปก่อนสอบ (ตารางเทียบรวม + flashcard คำศัพท์ 76 ใบ + ข้อสอบจำลอง 50 ข้อ), บทที่ 9 คำแนะนำภาคปฏิบัติสำหรับ lab (checklist ทักษะ + ตัวอย่างคำสั่ง) รายละเอียดกระบวนการสร้างบทที่ 1-8 (checklist ทุกหน้าสไลด์ที่ใช้อ้างอิงขอบเขต) เก็บไว้ที่ <code>_build/</code></p>
 </div>
 
-<footer>เรียบเรียงจากสไลด์การสอนวิชา Operating Systems · Gantt chart ทั้งหมดวาดขึ้นใหม่ตามสเกลเวลาจริง ไม่ใช่ภาพจากสไลด์ต้นฉบับ</footer>
+<footer>เรียบเรียงจากสไลด์คอร์ส Huawei Cloud HCCDA – Cloud Native ด้วยคำอธิบายของตัวเอง · ไดอะแกรมทั้งหมดวาดขึ้นใหม่เป็น SVG ไม่ใช้ภาพจากสไลด์ต้นฉบับ</footer>
 
 </div>
 </body>
