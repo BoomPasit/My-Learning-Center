@@ -15,6 +15,7 @@
 | Embedded (Embedded Systems — เทอม 2) | `#9c2a7e` (ชมพูอมม่วง/magenta) | `#f09ad6` |
 | Network (Computer Networks — เทอม 2) | `#4d7c0f` (เขียวมะกอก/olive) | `#a6d86a` |
 | ParallelAndDistributedComputing (Parallel and Distributed Computing — เทอม 2) | `#46607a` (น้ำเงินอมเทา/slate) | `#a9c1da` |
+| Security (Computer System Security — เทอม 2) | `#9b1c1c` (แดงเลือดหมู/maroon) | `#f59a8f` |
 
 **เมื่อทำวิชาใหม่เสร็จ ให้เพิ่มแถวใหม่ลงตารางนี้ทันที** (อย่าลืม — ไฟล์นี้คือความจำระยะยาวของ agent ตัวถัดไป)
 
