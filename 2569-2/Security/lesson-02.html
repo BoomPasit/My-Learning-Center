@@ -1,0 +1,2801 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 2: ความปลอดภัยระดับหน่วยความจำ — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ memory_safety.pdf (71 หน้า)<br>
+    วิชา Computer System Security (204437)<br>
+    ผู้สอน ภารุจ รัตนวรพันธุ์<br>
+    เนื้อหาส่วนใหญ่นำมาจาก: “Computer Systems: A Programmer's Perspective” (R. E. Bryant, D. R. O’Hallaron), “The Art of Computer Virus Research and Defense” (P. Szor), www.handsonsecurity.net/resources.html (Kevin Du), “Network Security Assessment” (Chris McNab)
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 2: ความปลอดภัยระดับหน่วยความจำ<br>(Memory Safety)</h1>
+<p class="subtitle">เห็นว่าโปรแกรมถูกวางใน memory และ stack ทำงานอย่างไรในระดับเครื่อง แล้วดูว่าแฮกเกอร์ใช้ช่องโหว่ stack buffer overflow, off-by-one และ return-to-libc เข้ายึดโปรแกรมได้อย่างไร และเราป้องกันอย่างไร</p>
+<p class="srcline">สร้างจากสไลด์ memory_safety.pdf (71 หน้า) • ผู้สอน ภารุจ รัตนวรพันธุ์ • เนื้อหาส่วนใหญ่นำมาจาก “Computer Systems: A Programmer's Perspective” (R. E. Bryant และ D. R. O’Hallaron), “The Art of Computer Virus Research and Defense” (P. Szor), www.handsonsecurity.net/resources.html (Kevin Du) และ “Network Security Assessment” (Chris McNab)</p>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">🚧</span> บทนี้ยังไม่ครบ — เนื้อหาจบที่สไลด์หน้า 45</p>
+  <ul>
+    <li>ตอนนี้มีหัวข้อ 1–5: พื้นฐาน, ภาพรวมการโจมตี, stack buffer overflow, off-by-one และ return-to-libc (สไลด์หน้า 1–45)</li>
+    <li><strong>ยังไม่มี</strong> สไลด์หน้า 46–71: heap overflow, format string attack, หน้าสรุป และสไลด์เสริม รวมถึงแบบฝึกหัดท้ายบท — อ่านส่วนนี้จากสไลด์ต้นฉบับไปก่อน</li>
+  </ul>
+</div>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ") บทนี้ (ตอนนี้ครอบคลุมสไลด์หน้า 1–45) มี <strong>พื้นฐาน → ภาพรวมการโจมตี → stack buffer overflow → off-by-one → return-to-libc</strong></li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> กดตอบแล้วเฉลยทันที พร้อมเหตุผลว่าตัวเลือกที่ผิดผิดเพราะอะไร</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = ส่วนที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์</u> ส่วนย่อหน้าที่ขึ้นต้นว่า <em>เปรียบเทียบ (นอกสไลด์)</em> คือภาพเปรียบเทียบที่เติมให้เห็นภาพ</li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์คลุมเครือหรือข้อมูลสองหน้าไม่ตรงกัน</li>
+    <li>ไดอะแกรม memory/stack ทุกรูปวาดใหม่ตามสไลด์ (ตัวเลข address และค่าเลขฐานสิบหกคงตามสไลด์) และโค้ด C/assembly ใส่ไว้ให้ตามสไลด์ครบ</li>
+    <li><strong>เนื้อหาในบทนี้เป็นความรู้เพื่อการป้องกัน</strong> ให้ใช้ทดลองกับโปรแกรมของตัวเองหรือในห้องแล็บเท่านั้น</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>อธิบายได้ว่าโปรแกรมถูกแปลงเป็นไบนารี และถูกวางใน memory (text, data, heap, stack, kernel) อย่างไรบน Linux 32 บิต</li>
+    <li>วาด <strong>stack frame</strong> ของ x86 ได้ (argument, return address, saved %ebp, local variable) และตามดูการ push/pop ของ call chain ได้</li>
+    <li>แยก <strong>vulnerability กับ exploit</strong> และเล่าการโจมตีระดับล่าง 3 ขั้นตอน กับ 4 ยุควิวัฒนาการได้</li>
+    <li>อธิบายได้ว่าทำไม <code>gets</code> ถึงอันตราย ไล่ได้ว่า input 7, 8 และ 12 ตัวอักษรทำให้ stack ของ <code>echo</code> เสียหายต่างกันอย่างไร</li>
+    <li>เล่ากลไกของ <strong>off-by-one</strong> (แก้ไบต์ล่างของ saved %ebp) และ <strong>return-to-libc</strong> (return ไป system() พร้อม argument) ได้</li>
+    <li>บอกวิธีป้องกัน buffer overflow: <code>fgets</code>/<code>strncpy</code>, <strong>ASLR, NX, stack canary</strong></li>
+  </ul>
+</div>
+
+<p>สไลด์ชุดนี้พาไปดู <strong>"ข้างใน" ของโปรแกรมที่รันอยู่</strong> ก่อน (หน้า 2–17) เพื่อให้เห็นว่า stack หน้าตาเป็นอย่างไร แล้วจึงเข้าเรื่องความปลอดภัย (หน้า 18–45) ซึ่งไล่การโจมตีตามลำดับยุค เนื้อหาสไลด์หน้า 46 เป็นต้นไปยังไม่อยู่ในบทเรียนนี้ (ดูกล่อง 🚧 ด้านบน)</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> แผนที่บทนี้ (ภาพเสริม นอกสไลด์)</p>
+<figure>
+<svg viewBox="0 0 720 130" role="img" aria-labelledby="t0">
+  <title id="t0">แผนที่บทที่ 2 ในเวอร์ชันนี้: พื้นฐาน แล้วการโจมตี 3 แบบ</title>
+  <defs><marker id="ar0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <text x="60" y="22" text-anchor="middle" font-size="12" font-weight="700" stroke="none">พื้นฐาน</text>
+    <rect x="8" y="32" width="150" height="62" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="83.0" y="60.0" text-anchor="middle" font-size="12" stroke="none">Memory layout</text><text x="83.0" y="74.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">+ stack frame (หน้า 2–17)</text>
+    <path d="M158,63 L188,63" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
+    <rect x="190" y="32" width="160" height="62" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="270.0" y="60.0" text-anchor="middle" font-size="12" stroke="none">Stack buffer overflow</text><text x="270.0" y="74.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(หน้า 22–35)</text>
+    <path d="M350,63 L380,63" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
+    <rect x="382" y="32" width="150" height="62" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="457.0" y="60.0" text-anchor="middle" font-size="12" stroke="none">Off-by-one overflow</text><text x="457.0" y="74.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(หน้า 36–39)</text>
+    <path d="M532,63 L562,63" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
+    <rect x="564" y="32" width="148" height="62" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="638.0" y="60.0" text-anchor="middle" font-size="12" stroke="none">Return-to-libc</text><text x="638.0" y="74.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(หน้า 40–45)</text>
+    <text x="450" y="22" text-anchor="middle" font-size="12" font-weight="700" stroke="none">การโจมตี 3 แบบที่มีในบทนี้</text>
+    <text x="360" y="118" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">หน้า 18–21 เป็นภาพรวม (vulnerability, 3 ขั้นตอน, 4 ยุค) ก่อนเข้าแต่ละเทคนิค</text>
+  </g>
+</svg>
+<figcaption>แผนที่บทนี้ในเวอร์ชันปัจจุบัน: เริ่มจากพื้นฐาน memory/stack แล้วไล่การโจมตี 3 แบบตามลำดับในสไลด์หน้า 1–45 (ภาพนี้เป็นภาพเสริม ไม่ใช่ภาพจากสไลด์)</figcaption>
+</figure>
+</div>
+
+<!-- ================= SECTION 1 ================= -->
+<h2 id="s1"><span class="num">1.</span> พื้นฐาน: โปรแกรมกลายเป็นอะไรใน memory</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>เล่าขั้นตอนแปลงไฟล์ <code>hello.c</code> เป็นไฟล์ที่รันได้</li>
+    <li>ชี้ได้ว่า text, data, heap, stack และ kernel อยู่ตรงไหนของ address space</li>
+    <li>อ่าน stack frame ของ x86 ได้ และตามดู stack ของ call chain ทีละขั้นได้</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 จากภาษาระดับสูงเป็นไบนารี (สไลด์หน้า 2–3)</h3>
+
+<p>หน้า 2 เป็นหน้าคั่นหัวข้อ "พื้นฐาน" ส่วนหน้า 3 ชื่อ <strong>"จากภาษาระดับสูงเป็นไบนารี"</strong> ซึ่งเป็นภาพของ <strong>toolchain</strong> (สายพานแปลโปรแกรม) ที่เปลี่ยน <code>hello.c</code> ให้กลายเป็นไฟล์ที่เครื่องรันได้ เพราะการโจมตีที่เราจะเรียนทั้งหมดเกิดขึ้นกับ <u>ไบนารี/assembly</u> ไม่ใช่กับโค้ด C ตรง ๆ</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> นึกถึงโรงงานประกอบของเล่น วัตถุดิบเข้าต้นสาย ผ่านแต่ละสถานีที่ทำงานคนละอย่าง ท้ายสายได้ของเล่นพร้อมเล่น toolchain ก็เหมือนกัน: <u>แต่ละสถานีรับไฟล์เข้า คายไฟล์รูปแบบใหม่ออก</u></p>
+
+<figure>
+<svg viewBox="0 0 720 150" role="img" aria-labelledby="t11">
+  <title id="t11">toolchain จาก hello.c เป็น hello ที่รันได้</title>
+  <defs><marker id="ar11" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <path d="M8,75 H70" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar11)"/>
+    <path d="M150,75 H230" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar11)"/>
+    <path d="M310,75 H390" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar11)"/>
+    <path d="M470,75 H550" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar11)"/>
+    <path d="M630,75 H712" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar11)"/>
+    <rect x="70" y="42" width="80" height="66" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="110.0" y="72.0" text-anchor="middle" font-size="11" stroke="none">Pre-</text><text x="110.0" y="85.0" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">processor (cpp)</text>
+    <rect x="230" y="42" width="80" height="66" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="270.0" y="72.0" text-anchor="middle" font-size="11" stroke="none">Compiler</text><text x="270.0" y="85.0" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">(cc1)</text>
+    <rect x="390" y="42" width="80" height="66" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="430.0" y="72.0" text-anchor="middle" font-size="11" stroke="none">Assembler</text><text x="430.0" y="85.0" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">(as)</text>
+    <rect x="550" y="42" width="80" height="66" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="590.0" y="72.0" text-anchor="middle" font-size="11" stroke="none">Linker</text><text x="590.0" y="85.0" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">(ld)</text>
+    <text x="40" y="68" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">hello.c</text>
+    <text x="190" y="68" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">hello.i</text>
+    <text x="350" y="68" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">hello.s</text>
+    <text x="510" y="68" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">hello.o</text>
+    <text x="672" y="68" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">hello</text>
+    <text x="40" y="124" text-anchor="middle" font-size="10" stroke="none">Source</text>
+    <text x="40" y="136" text-anchor="middle" font-size="10" stroke="none">program (text)</text>
+    <text x="190" y="124" text-anchor="middle" font-size="10" stroke="none">Modified source</text>
+    <text x="190" y="136" text-anchor="middle" font-size="10" stroke="none">program (text)</text>
+    <text x="350" y="124" text-anchor="middle" font-size="10" stroke="none">Assembly</text>
+    <text x="350" y="136" text-anchor="middle" font-size="10" stroke="none">program (text)</text>
+    <text x="510" y="124" text-anchor="middle" font-size="10" stroke="none">Relocatable object</text>
+    <text x="510" y="136" text-anchor="middle" font-size="10" stroke="none">programs (binary)</text>
+    <text x="672" y="124" text-anchor="middle" font-size="10" stroke="none">Executable object</text>
+    <text x="672" y="136" text-anchor="middle" font-size="10" stroke="none">program (binary)</text>
+    <text x="590" y="14" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">printf.o</text>
+    <path d="M590,20 V42" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar11)"/>
+  </g>
+</svg>
+<figcaption>toolchain ตามสไลด์หน้า 3: hello.c → (cpp) → hello.i → (cc1) → hello.s → (as) → hello.o → (ld, รวมกับ printf.o) → hello ไฟล์ข้อความ (text) สามไฟล์แรก ไฟล์ไบนารีสองไฟล์หลัง</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Pre-processor (cpp)</strong>: รับ <code>hello.c</code> (source program, เป็น text) → ได้ <code>hello.i</code> (modified source program, เป็น text)</li>
+  <li><strong>Compiler (cc1)</strong>: รับ <code>hello.i</code> → ได้ <code>hello.s</code> (assembly program, เป็น text)</li>
+  <li><strong>Assembler (as)</strong>: รับ <code>hello.s</code> → ได้ <code>hello.o</code> (relocatable object program, เป็น <u>binary</u>)</li>
+  <li><strong>Linker (ld)</strong>: รับ <code>hello.o</code> <u>พร้อม <code>printf.o</code></u> (ไฟล์ object ของฟังก์ชัน printf) → ได้ <code>hello</code> (executable object program, เป็น binary)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> แต่ละสถานีทำอะไร (นอกสไลด์)</p>
+  <ul>
+    <li><strong>cpp</strong> จัดการบรรทัดที่ขึ้นต้นด้วย <code>#</code> เช่น <code>#include</code> (ดึงไฟล์ header มาแปะ) และ <code>#define</code></li>
+    <li><strong>cc1</strong> แปลง C เป็น assembly ซึ่งเป็นรหัสคำสั่งของ CPU ที่คนยังอ่านได้ (เช่น <code>pushl %ebp</code> ที่จะเจอในหัวข้อ 3)</li>
+    <li><strong>as</strong> แปลง assembly เป็นรหัสเลขฐานสอง และ <strong>ld</strong> ต่อ <code>hello.o</code> เข้ากับโค้ดไลบรารีจนได้ไฟล์ที่รันได้จริง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: จาก C เป็นไบนารี",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในสไลด์หน้า 3 โปรแกรมใดทำหน้าที่ \"รวม\" hello.o เข้ากับ printf.o แล้วสร้างไฟล์ที่รันได้?",
+      "options": [
+        {
+          "t": "Linker (ld) ที่รวม hello.o กับ printf.o ออกเป็นไฟล์ hello",
+          "why": "ถูกต้อง — ลูกศร printf.o ในภาพเข้าที่ Linker และผลลัพธ์คือไฟล์ hello ที่เป็น binary พร้อมรัน"
+        },
+        {
+          "t": "Assembler (as) ซึ่งรับ hello.s และ printf.o มารวมกัน แล้วออกเป็นไฟล์ hello ที่รันได้",
+          "why": "ผิด — Assembler รับ hello.s ที่เป็น assembly แล้วออกเป็น hello.o เท่านั้น ยังไม่ได้เอาไฟล์ของ printf มารวม"
+        },
+        {
+          "t": "Compiler (cc1) ซึ่งรับ hello.i และ printf.o แล้วออกเป็น hello",
+          "why": "ผิด — Compiler รับ hello.i แล้วออกเป็น hello.s (assembly) ไม่แตะ printf.o"
+        },
+        {
+          "t": "Pre-processor (cpp) ซึ่งรวม printf.o เข้ากับ hello.c ก่อนแปล",
+          "why": "ผิด — Pre-processor ทำงานกับไฟล์ text และออกเป็น hello.i ที่ยังเป็น text"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ไฟล์ hello.s ที่ออกจาก Compiler (cc1) ยังเป็นไฟล์ text ส่วนไฟล์ binary ไฟล์แรกในสายพานคือ hello.o",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — hello.i และ hello.s เป็น text ส่วน hello.o (relocatable object) กับ hello (executable) เป็น binary ตามที่สไลด์ระบุ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ตามสไลด์ ไฟล์ binary ไฟล์แรกคือ hello.o ที่ออกจาก Assembler"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 Memory layout ในระบบ Linux (สไลด์หน้า 4)</h3>
+
+<p>ตอนโปรแกรมรัน ระบบปฏิบัติการจัดสรร <strong>ที่อยู่ (address space)</strong> เป็นช่วง ๆ ให้โปรแกรมหนึ่งตัว แต่ละช่วงมีหน้าที่ต่างกัน ภาพหน้า 4 คือแผนผังของ <strong>Linux แบบ 32 บิต</strong> เรียงจาก address สูง (บน) ลงต่ำ (ล่าง)</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึงคอนโดหนึ่งตึก ชั้นบนสุดเป็นห้องของนิติบุคคล (kernel) ที่ผู้อยู่อาศัยเข้าไม่ได้ ถัดลงมามีกองจานที่ซ้อนทับกันตอนทำอาหาร (stack) และห้องเก็บของที่ขอเช่าเพิ่มได้ตามต้องการ (heap) ส่วนชั้นล่างสุดคือคู่มือประจำตึกที่ห้ามแก้ (text)</p>
+
+<figure>
+<svg viewBox="0 0 640 390" role="img" aria-labelledby="t11b">
+  <title id="t11b">memory layout ของโปรแกรมบน Linux 32 บิต</title>
+  <defs><marker id="ar11b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="200" y="10" width="230" height="34" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="315.0" y="31.2" text-anchor="middle" font-size="12" stroke="none">Kernel virtual memory</text>
+    <rect x="200" y="44" width="230" height="40" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="315.0" y="61.0" text-anchor="middle" font-size="12" stroke="none">User stack</text><text x="315.0" y="75.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(created at runtime)</text>
+    <rect x="200" y="84" width="230" height="40" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="200" y="124" width="230" height="46" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="315.0" y="144.0" text-anchor="middle" font-size="12" stroke="none">Memory-mapped region for</text><text x="315.0" y="158.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">shared libraries</text>
+    <rect x="200" y="170" width="230" height="40" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="200" y="210" width="230" height="40" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="315.0" y="227.0" text-anchor="middle" font-size="12" stroke="none">Run-time heap</text><text x="315.0" y="241.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(created by malloc)</text>
+    <rect x="200" y="250" width="230" height="40" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="315.0" y="267.0" text-anchor="middle" font-size="12" stroke="none">Read/write segment</text><text x="315.0" y="281.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(.data, .bss)</text>
+    <rect x="200" y="290" width="230" height="44" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="315.0" y="309.0" text-anchor="middle" font-size="12" stroke="none">Read-only segment</text><text x="315.0" y="323.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(.init, .text, .rodata)</text>
+    <rect x="200" y="334" width="230" height="34" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="315.0" y="355.2" text-anchor="middle" font-size="12" stroke="none">Unused</text>
+    <text x="190" y="48" text-anchor="end" font-size="11" font-family="monospace" stroke="none">0xC0000000</text>
+    <text x="190" y="174" text-anchor="end" font-size="11" font-family="monospace" stroke="none">0xf7e9ddc0</text>
+    <text x="190" y="338" text-anchor="end" font-size="11" font-family="monospace" stroke="none">0x08048000</text>
+    <text x="190" y="378" text-anchor="end" font-size="11" font-family="monospace" stroke="none">0</text>
+    <text x="450" y="88" text-anchor="start" font-size="11" font-family="monospace" stroke="none">%esp (stack pointer)</text>
+    <path d="M448,84 L432,84" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar11b)"/>
+    <text x="450" y="214" text-anchor="start" font-size="11" font-family="monospace" stroke="none">brk</text>
+    <path d="M448,210 L432,210" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar11b)"/>
+    <path d="M440,252 H448 V334 H440" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="456" y="286" text-anchor="start" font-size="11" stroke="none">Loaded from</text>
+    <text x="456" y="300" text-anchor="start" font-size="11" stroke="none">the executable file</text>
+    <text x="315.0" y="100" text-anchor="middle" font-size="10" opacity="0.7" stroke="none">พื้นที่ว่าง</text>
+    <text x="315.0" y="110" text-anchor="middle" font-size="10" opacity="0.7" stroke="none">(stack/heap ขยายเข้ามาได้)</text>
+    <text x="315.0" y="190" text-anchor="middle" font-size="10" opacity="0.7" stroke="none">พื้นที่ว่าง</text>
+    <text x="315.0" y="200" text-anchor="middle" font-size="10" opacity="0.7" stroke="none">(heap/mmap ขยายเข้ามาได้)</text>
+    <text x="110" y="22" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">address สูง</text>
+    <text x="110" y="366" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">address ต่ำ</text>
+  </g>
+</svg>
+<figcaption>memory layout ตามสไลด์หน้า 4 เรียงจาก address สูง (บน) ลงต่ำ (ล่าง): kernel → user stack → shared libraries → heap → .data/.bss → .init/.text/.rodata → unused ตัวเลข 0xC0000000 และ 0x08048000 คือขอบเขตของ Linux 32 บิตแบบนี้ ส่วน 0xf7e9ddc0 เป็น address ตัวอย่างบนเครื่องที่ใช้ทำภาพ</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Kernel virtual memory</strong>: ช่วงบนสุด เริ่มที่ <code>0xC0000000</code> เป็นของ kernel</li>
+  <li><strong>User stack</strong> (created at runtime): สร้างตอนรัน และมี <code>%esp</code> (stack pointer) ชี้ที่ขอบของมัน</li>
+  <li><strong>Memory-mapped region for shared libraries</strong>: ที่โหลด shared library (ภาพให้ตัวอย่าง address <code>0xf7e9ddc0</code>)</li>
+  <li><strong>Run-time heap</strong> (created by <code>malloc</code>): พื้นที่ที่ขอเพิ่มตอนรัน ขอบเขตของ heap ชี้ด้วย <code>brk</code></li>
+  <li><strong>Read/write segment</strong> (<code>.data</code>, <code>.bss</code>) และ <strong>Read-only segment</strong> (<code>.init</code>, <code>.text</code>, <code>.rodata</code>): สองช่วงนี้ <u>โหลดมาจากไฟล์ executable</u> เริ่มที่ <code>0x08048000</code></li>
+  <li>ใต้ <code>0x08048000</code> ลงไปถึง <code>0</code> เป็นช่วง <strong>Unused</strong></li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ตัวเลข 0xf7e9ddc0 เป็นค่าตัวอย่าง</p>
+  <ul>
+    <li>สไลด์ไม่ได้บอกว่า <code>0xf7e9ddc0</code> เป็นขอบเขตตายตัว มันเป็นตำแหน่งตัวอย่างบนเครื่องที่ใช้ทำภาพ</li>
+    <li>ถ้าเปิด ASLR (หัวข้อ 3.8) ตำแหน่งพวกนี้จะขยับไปมาแต่ละครั้งที่รัน ส่วน <code>0xC0000000</code> และ <code>0x08048000</code> เป็นขอบเขตที่สไลด์วาดไว้สำหรับ Linux 32 บิตแบบนี้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Memory layout",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ส่วนใดของ memory layout ตามสไลด์หน้า 4 ที่ \"โหลดมาจากไฟล์ executable\" (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Read-only segment (.init, .text, .rodata)",
+          "why": "ถูกต้อง — อยู่ในวงเล็บ Loaded from the executable file ของสไลด์"
+        },
+        {
+          "t": "Run-time heap (created by malloc)",
+          "why": "ผิด — heap ถูกสร้างตอนรันผ่าน malloc ไม่ได้มาจากไฟล์ executable"
+        },
+        {
+          "t": "Read/write segment (.data, .bss)",
+          "why": "ถูกต้อง — เป็นอีกช่วงที่อยู่ใต้วงเล็บเดียวกัน"
+        },
+        {
+          "t": "User stack (created at runtime)",
+          "why": "ผิด — stack ก็ถูกสร้างตอนรันเช่นกัน"
+        }
+      ],
+      "correct": [
+        0,
+        2
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "โปรแกรมเรียก malloc ขอ memory เพิ่มตอนรัน ข้อมูลที่ได้ไปอยู่ในส่วนใดของ layout?",
+      "options": [
+        {
+          "t": "User stack ซึ่งมี %esp ชี้อยู่",
+          "why": "ผิด — stack เก็บ frame ของฟังก์ชัน (argument, local variable) ไม่ใช่ผลจาก malloc"
+        },
+        {
+          "t": "Run-time heap ซึ่งขอบเขตด้านบนชี้ด้วย brk",
+          "why": "ถูกต้อง — สไลด์เขียนกำกับไว้ว่า Run-time heap (created by malloc)"
+        },
+        {
+          "t": "Read-only segment เพราะต้องเก็บแบบไม่ให้แก้ได้",
+          "why": "ผิด — read-only segment เก็บโค้ด (.text) และข้อมูลคงที่ ไม่ได้เพิ่มขนาดตอนรัน"
+        },
+        {
+          "t": "Kernel virtual memory เพราะ malloc เรียกใช้ระบบปฏิบัติการ",
+          "why": "ผิด — แม้ OS ช่วยจัดสรร แต่ผลลัพธ์อยู่ใน heap ของโปรแกรม ไม่ใช่ใน kernel space"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 Stack frame ของ Intel x86 (สไลด์หน้า 5)</h3>
+
+<p>ทุกครั้งที่ฟังก์ชันถูกเรียก ระบบจะสร้างก้อนบน stack ให้ฟังก์ชันนั้นหนึ่งก้อน เรียกว่า <strong>stack frame</strong> ภาพหน้า 5 แสดงโครงภายในของก้อนนี้ และ <u>ทุกการโจมตีในบทนี้เกี่ยวกับการเขียนทับของในก้อนนี้</u> เลยต้องจำให้แม่น</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> frame ก็เหมือนใบงานที่แนบไปกับงานแต่ละชิ้น ใบงานมีของที่ส่งมาให้ (argument) โพสต์อิทว่า <u>"เสร็จแล้วให้กลับไปทำต่อที่ตรงนี้"</u> (return address) พื้นที่ร่างของตัวเอง (local variable) เรียงซ้อนกันเป็นกอง งานที่เรียกทีหลังอยู่บนสุดและต้องเสร็จก่อน</p>
+
+<figure>
+<svg viewBox="0 0 560 345" role="img" aria-labelledby="t13">
+  <title id="t13">โครง stack frame ของ Intel x86</title>
+  <defs><marker id="ar13" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <text x="305.0" y="16" text-anchor="middle" font-size="11" stroke="none">Stack “bottom”</text>
+    <rect x="220" y="24" width="170" height="62" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="305.0" y="60" text-anchor="middle" font-size="16" stroke="none">⋮</text>
+    <rect x="220" y="86" width="170" height="20" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="305.0" y="100.2" text-anchor="middle" font-size="12" stroke="none">⋮</text>
+    <rect x="220" y="106" width="170" height="24" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="305.0" y="122.2" text-anchor="middle" font-size="12" stroke="none">Argument n</text>
+    <rect x="220" y="130" width="170" height="20" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="305.0" y="144.2" text-anchor="middle" font-size="12" stroke="none">⋮</text>
+    <rect x="220" y="150" width="170" height="24" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/><text x="305.0" y="166.2" text-anchor="middle" font-size="12" stroke="none">Argument 1</text>
+    <rect x="220" y="174" width="170" height="24" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="305.0" y="190.2" text-anchor="middle" font-size="12" stroke="none">Return address</text>
+    <rect x="220" y="198" width="170" height="24" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="305.0" y="214.2" text-anchor="middle" font-size="12" stroke="none">Saved %ebp</text>
+    <rect x="220" y="222" width="170" height="64" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="305.0" y="251.0" text-anchor="middle" font-size="12" stroke="none">Saved registers,</text><text x="305.0" y="265.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">local variables, temporaries</text>
+    <rect x="220" y="286" width="170" height="30" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="305.0" y="305.2" text-anchor="middle" font-size="12" stroke="none">Argument build area</text>
+    <text x="305.0" y="332" text-anchor="middle" font-size="11" stroke="none">Stack “top”</text>
+    <text x="210" y="122" text-anchor="end" font-size="11" font-family="monospace" stroke="none">+4+4n</text>
+    <text x="210" y="166" text-anchor="end" font-size="11" font-family="monospace" stroke="none">+8</text>
+    <text x="210" y="190" text-anchor="end" font-size="11" font-family="monospace" stroke="none">+4</text>
+    <text x="210" y="240" text-anchor="end" font-size="11" font-family="monospace" stroke="none">−4</text>
+    <text x="95" y="210" text-anchor="middle" font-size="11" stroke="none">Frame pointer</text>
+    <text x="95" y="223" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">%ebp</text>
+    <path d="M160,210 L218,210" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar13)"/>
+    <text x="95" y="296" text-anchor="middle" font-size="11" stroke="none">Stack pointer</text>
+    <text x="95" y="309" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">%esp</text>
+    <path d="M160,301 L218,301" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar13)"/>
+    <path d="M40,150 L40,40" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar13)"/>
+    <text x="40" y="168" text-anchor="middle" font-size="11" stroke="none">Increasing</text>
+    <text x="40" y="181" text-anchor="middle" font-size="11" stroke="none">address</text>
+    <path d="M398,24 h6 V86 h-6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="412" y="58" text-anchor="start" font-size="11" stroke="none">Earlier frames</text>
+    <path d="M398,88 h6 V196 h-6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="412" y="146" text-anchor="start" font-size="11" stroke="none">Caller’s frame</text>
+    <path d="M398,200 h6 V316 h-6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="412" y="262" text-anchor="start" font-size="11" stroke="none">Current frame</text>
+  </g>
+</svg>
+<figcaption>stack frame ของ x86 ตามสไลด์หน้า 5: เรียงจาก "bottom" (address สูง, บนภาพ) ลงมา "top" (address ต่ำ, ล่างภาพ) argument อยู่ที่ %ebp+8 ขึ้นไป return address อยู่ที่ %ebp+4 saved %ebp อยู่ที่ %ebp เอง ส่วน local variable อยู่ใต้ลงมา (เริ่มที่ %ebp−4)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Earlier frames</strong>: frame ของฟังก์ชันที่เรียกกันมาก่อนหน้า อยู่ด้านบน (ใกล้ stack bottom)</li>
+  <li><strong>Caller's frame</strong> ส่วนที่ปลายทางเห็น: argument ที่ผู้เรียกวางให้ (<strong>Argument 1</strong> อยู่ที่ <code>%ebp+8</code> ... <strong>Argument n</strong> อยู่ที่ <code>%ebp+4+4n</code>) แล้วต่อด้วย <strong>Return address</strong> ที่ <code>%ebp+4</code></li>
+  <li><strong>Current frame</strong> (frame ของฟังก์ชันที่กำลังรัน): เริ่มที่ <strong>Saved %ebp</strong> ซึ่งเป็นตำแหน่งที่ <code>%ebp</code> (frame pointer) ชี้อยู่ ต่อด้วย <strong>saved registers, local variables, temporaries</strong> (เริ่มที่ <code>%ebp−4</code>) และปิดท้ายด้วย <strong>Argument build area</strong> (ที่วาง argument ถ้าฟังก์ชันนี้จะเรียกฟังก์ชันอื่นต่อ) โดย <code>%esp</code> (stack pointer) ชี้ที่ปลายล่างสุด</li>
+  <li>ลูกศร "<strong>Increasing address</strong>" ในภาพบอกว่า address เพิ่มขึ้นเมื่อขึ้นไปทางบนของภาพ</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมต้องมี saved %ebp และ return address (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Return address</strong> บอก CPU ว่า "ฟังก์ชันนี้จบแล้ว ให้กระโดดกลับไปรันคำสั่งถัดจาก <code>call</code> ที่ตรงไหน" ถ้าค่านี้ถูกแก้ การกลับจะไปผิดที่ ซึ่งเป็นหัวใจของการโจมตีทั้งบท</li>
+    <li><strong>Saved %ebp</strong> คือค่า <code>%ebp</code> ของผู้เรียก ถูกเก็บไว้เพื่อคืนให้ผู้เรียกใช้ต่อได้เมื่อจบ (หัวข้อ 3.4 จะเห็นว่าถ้าค่านี้เพี้ยนผู้เรียกจะมองหา frame ผิดที่)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Stack frame",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามภาพหน้า 5 ถ้า %ebp ชี้ที่ Saved %ebp แล้ว return address ของฟังก์ชันปัจจุบันอยู่ที่ตำแหน่งใด?",
+      "options": [
+        {
+          "t": "%ebp − 4 ซึ่งอยู่ใต้ Saved %ebp ลงมาหนึ่งช่อง",
+          "why": "ผิด — %ebp−4 คือเริ่มส่วน saved registers / local variables"
+        },
+        {
+          "t": "%ebp + 8 ซึ่งอยู่เหนือ Saved %ebp ขึ้นไปสองช่อง",
+          "why": "ผิด — +8 คือ Argument 1 ต่อจาก return address ไปอีกช่อง"
+        },
+        {
+          "t": "%ebp + 4 (เหนือ Saved %ebp ขึ้นไปหนึ่งช่อง)",
+          "why": "ถูกต้อง — ภาพแสดง +4 ที่ Return address และ +8 ที่ Argument 1"
+        },
+        {
+          "t": "%esp + 4 ซึ่งอยู่เหนือปลายล่างสุดของ frame (argument build area) ขึ้นไปหนึ่งช่อง",
+          "why": "ผิด — %esp ชี้ที่ argument build area ปลายล่างสุด ห่างจาก return address ตามขนาดของ frame"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Argument ของฟังก์ชันอยู่ใน \"Current frame\" ฝั่งใต้ Saved %ebp ร่วมกับ local variable",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — argument อยู่เหนือ return address (ที่ %ebp+8 ขึ้นไป) ใน Caller's frame ไม่ได้อยู่ใน current frame ฝั่งล่าง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ภาพหน้า 5 จัด Argument 1..n ไว้ใน Caller's frame เหนือ return address ส่วนใต้ Saved %ebp คือ saved registers, local variables และ temporaries"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-4">1.4 ตามดู call chain ทีละขั้น (สไลด์หน้า 6–17)</h3>
+
+<p>สไลด์ 12 หน้าติดกัน (หน้า 6–17) ใช้ตัวอย่างเดียวให้เห็นว่า stack <strong>โตและหดอย่างไร</strong> เมื่อฟังก์ชันเรียกกัน ชื่อฟังก์ชันคือ <code>yoo</code>, <code>who</code> และ <code>amI</code> โดย <code>amI</code> เป็น <strong>procedure ที่ใช้ recursion</strong> (เรียกตัวเอง)</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนวางจานซ้อนกัน ล้างเสร็จเก็บจานบนสุดก่อน จานล่างสุดถูกหยิบทีหลังสุด นี่คือกฎ "เข้าทีหลัง ออกก่อน" ของ stack</p>
+
+<figure>
+<svg viewBox="0 0 720 305" role="img" aria-labelledby="t14">
+  <title id="t14">โค้ด yoo, who, amI และ call tree</title>
+  <defs><marker id="ar14" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="10" y="14" width="130" height="123" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/>
+    <text x="18" y="29" text-anchor="start" font-size="11" font-family="monospace" stroke="none">yoo (…)</text>
+    <text x="18" y="45" text-anchor="start" font-size="11" font-family="monospace" stroke="none">{</text>
+    <text x="18" y="60" text-anchor="start" font-size="11" font-family="monospace" stroke="none">•</text>
+    <text x="18" y="75" text-anchor="start" font-size="11" font-family="monospace" stroke="none">•</text>
+    <text x="18" y="90" text-anchor="start" font-size="11" font-family="monospace" stroke="none">  who();</text>
+    <text x="18" y="105" text-anchor="start" font-size="11" font-family="monospace" stroke="none">•</text>
+    <text x="18" y="120" text-anchor="start" font-size="11" font-family="monospace" stroke="none">•</text>
+    <text x="18" y="135" text-anchor="start" font-size="11" font-family="monospace" stroke="none">}</text>
+    <rect x="150" y="66" width="150" height="123" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/>
+    <text x="158" y="81" text-anchor="start" font-size="11" font-family="monospace" stroke="none">who (…)</text>
+    <text x="158" y="97" text-anchor="start" font-size="11" font-family="monospace" stroke="none">{</text>
+    <text x="158" y="112" text-anchor="start" font-size="11" font-family="monospace" stroke="none">• • •</text>
+    <text x="158" y="127" text-anchor="start" font-size="11" font-family="monospace" stroke="none">amI();</text>
+    <text x="158" y="142" text-anchor="start" font-size="11" font-family="monospace" stroke="none">• • •</text>
+    <text x="158" y="157" text-anchor="start" font-size="11" font-family="monospace" stroke="none">amI();</text>
+    <text x="158" y="172" text-anchor="start" font-size="11" font-family="monospace" stroke="none">• • •</text>
+    <text x="158" y="187" text-anchor="start" font-size="11" font-family="monospace" stroke="none">}</text>
+    <rect x="310" y="118" width="130" height="123" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/>
+    <text x="318" y="133" text-anchor="start" font-size="11" font-family="monospace" stroke="none">amI (…)</text>
+    <text x="318" y="149" text-anchor="start" font-size="11" font-family="monospace" stroke="none">{</text>
+    <text x="318" y="164" text-anchor="start" font-size="11" font-family="monospace" stroke="none">•</text>
+    <text x="318" y="179" text-anchor="start" font-size="11" font-family="monospace" stroke="none">•</text>
+    <text x="318" y="194" text-anchor="start" font-size="11" font-family="monospace" stroke="none">amI();</text>
+    <text x="318" y="209" text-anchor="start" font-size="11" font-family="monospace" stroke="none">•</text>
+    <text x="318" y="224" text-anchor="start" font-size="11" font-family="monospace" stroke="none">•</text>
+    <text x="318" y="239" text-anchor="start" font-size="11" font-family="monospace" stroke="none">}</text>
+    <rect x="470" y="10" width="240" height="250" rx="4" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="590" y="38" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" stroke="none">yoo</text>
+    <text x="590" y="88" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" stroke="none">who</text>
+    <text x="555" y="150" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" stroke="none">amI</text>
+    <text x="655" y="150" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" stroke="none">amI</text>
+    <text x="555" y="200" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" stroke="none">amI</text>
+    <text x="555" y="248" text-anchor="middle" font-size="12" font-family="monospace" font-weight="700" stroke="none">amI</text>
+    <path d="M590,46 L590,72" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar14)"/>
+    <path d="M585,96 L560,134" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar14)"/>
+    <path d="M600,96 L645,134" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar14)"/>
+    <path d="M555,158 L555,184" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar14)"/>
+    <path d="M555,208 L555,232" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar14)"/>
+    <text x="480" y="24" text-anchor="start" font-size="11" opacity="0.8" stroke="none">call tree</text>
+    <text x="10" y="290" text-anchor="start" font-size="12" stroke="none">Procedure amI() เป็น procedure ที่ใช้ recursion</text>
+  </g>
+</svg>
+<figcaption>ตัวอย่างหน้า 6: yoo เรียก who หนึ่งครั้ง who เรียก amI สองครั้งที่ไม่ซ้อนกัน (ครั้งแรกสายซ้ายซึ่ง amI เรียกตัวเองซ้ำจนซ้อนลึก 3 ชั้น ครั้งที่สองสายขวาแค่ 1 ชั้น) ซึ่ง call tree ในกรอบเทาจะเห็นว่ามี amI ทั้งหมด 4 ครั้ง</figcaption>
+</figure>
+
+<figure>
+<svg viewBox="0 0 720 380" role="img" aria-labelledby="t15">
+  <title id="t15">stack ของตัวอย่าง call chain ทั้ง 11 ขั้น (สไลด์หน้า 7–17)</title>
+  <defs><marker id="ar15" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="11" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <text x="61" y="18" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 7</text>
+    <rect x="16" y="26" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="16" y="40" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="44.0" y="54.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <text x="94" y="44" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="94" y="66" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M92,40 L74,40" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M92,62 L74,62" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="61" y="181" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">เข้า yoo</text>
+    <text x="179" y="18" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 8</text>
+    <rect x="134" y="26" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="134" y="40" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="162.0" y="54.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <rect x="134" y="62" width="56" height="22" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="162.0" y="76.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">who</text>
+    <text x="212" y="66" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="212" y="88" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M210,62 L192,62" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M210,84 L192,84" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="179" y="181" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">yoo → who</text>
+    <text x="297" y="18" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 9</text>
+    <rect x="252" y="26" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="252" y="40" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="280.0" y="54.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <rect x="252" y="62" width="56" height="22" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="280.0" y="76.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">who</text>
+    <rect x="252" y="84" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="280.0" y="98.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <text x="330" y="88" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="330" y="110" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M328,84 L310,84" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M328,106 L310,106" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="297" y="181" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">who → amI #1</text>
+    <text x="415" y="18" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 10</text>
+    <rect x="370" y="26" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="370" y="40" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="398.0" y="54.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <rect x="370" y="62" width="56" height="22" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="398.0" y="76.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">who</text>
+    <rect x="370" y="84" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="398.0" y="98.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <rect x="370" y="106" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="398.0" y="120.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <text x="448" y="110" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="448" y="132" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M446,106 L428,106" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M446,128 L428,128" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="415" y="181" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">amI → amI #2</text>
+    <text x="533" y="18" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 11</text>
+    <rect x="488" y="26" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="488" y="40" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="516.0" y="54.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <rect x="488" y="62" width="56" height="22" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="516.0" y="76.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">who</text>
+    <rect x="488" y="84" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="516.0" y="98.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <rect x="488" y="106" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="516.0" y="120.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <rect x="488" y="128" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="516.0" y="142.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <text x="566" y="132" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="566" y="154" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M564,128 L546,128" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M564,150 L546,150" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="533" y="181" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">amI → amI #3</text>
+    <text x="651" y="18" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 12</text>
+    <rect x="606" y="26" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="606" y="40" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="634.0" y="54.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <rect x="606" y="62" width="56" height="22" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="634.0" y="76.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">who</text>
+    <rect x="606" y="84" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="634.0" y="98.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <rect x="606" y="106" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="634.0" y="120.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <text x="684" y="110" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="684" y="132" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M682,106 L664,106" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M682,128 L664,128" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="651" y="181" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">#3 return</text>
+    <text x="61" y="206" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 13</text>
+    <rect x="16" y="214" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="16" y="228" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="44.0" y="242.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <rect x="16" y="250" width="56" height="22" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="44.0" y="264.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">who</text>
+    <rect x="16" y="272" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="44.0" y="286.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <text x="94" y="276" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="94" y="298" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M92,272 L74,272" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M92,294 L74,294" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="61" y="369" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">#2 return</text>
+    <text x="179" y="206" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 14</text>
+    <rect x="134" y="214" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="134" y="228" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="162.0" y="242.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <rect x="134" y="250" width="56" height="22" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="162.0" y="264.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">who</text>
+    <text x="212" y="254" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="212" y="276" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M210,250 L192,250" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M210,272 L192,272" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="179" y="369" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">#1 return</text>
+    <text x="297" y="206" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 15</text>
+    <rect x="252" y="214" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="252" y="228" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="280.0" y="242.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <rect x="252" y="250" width="56" height="22" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="280.0" y="264.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">who</text>
+    <rect x="252" y="272" width="56" height="22" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="280.0" y="286.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">amI</text>
+    <text x="330" y="276" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="330" y="298" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M328,272 L310,272" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M328,294 L310,294" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="297" y="369" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">who → amI (ขวา)</text>
+    <text x="415" y="206" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 16</text>
+    <rect x="370" y="214" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="370" y="228" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="398.0" y="242.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <rect x="370" y="250" width="56" height="22" rx="3" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.3"/><text x="398.0" y="264.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">who</text>
+    <text x="448" y="254" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="448" y="276" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M446,250 L428,250" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M446,272 L428,272" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="415" y="369" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">amI return</text>
+    <text x="533" y="206" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หน้า 17</text>
+    <rect x="488" y="214" width="56" height="14" rx="3" fill="var(--info-bg)" stroke="var(--info)" stroke-width="1.3"/>
+    <rect x="488" y="228" width="56" height="22" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="516.0" y="242.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">yoo</text>
+    <text x="566" y="232" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%ebp</text>
+    <text x="566" y="254" text-anchor="start" font-size="10" font-family="monospace" stroke="none">%esp</text>
+    <path d="M564,228 L546,228" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <path d="M564,250 L546,250" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar15)"/>
+    <text x="533" y="369" text-anchor="middle" font-size="10" opacity="0.9" stroke="none">who return</text>
+  </g>
+</svg>
+<figcaption>stack ทีละขั้นของสไลด์หน้า 7–17 (แถบน้ำเงินด้านบนคือ frame ก่อนหน้า, สีเหลือง=yoo, เขียว=who, ชมพู=amI) %ebp ชี้ขอบบนของ frame บนสุด และ %esp ชี้ขอบล่าง เมื่อเรียกฟังก์ชัน stack ยาวลง เมื่อ return stack สั้นลง</figcaption>
+</figure>
+
+<p>ไล่ตามภาพทีละขั้น (ตัวเลขคือเลขหน้าของสไลด์):</p>
+<ol>
+  <li><strong>หน้า 7</strong>: เริ่มที่ <code>yoo</code> บน stack มี frame ของ yoo อันเดียว ลูกศรสีแดงชี้ที่ <code>who();</code> ที่กำลังจะถูกเรียก</li>
+  <li><strong>หน้า 8</strong>: <code>yoo</code> เรียก <code>who</code> → frame ของ who ถูก <u>push</u> ต่อท้าย</li>
+  <li><strong>หน้า 9–11</strong>: <code>who</code> เรียก <code>amI</code> แล้ว <code>amI</code> เรียกตัวเองซ้ำ stack ยาวขึ้นทีละ frame จนมี <strong>amI 3 ตัวซ้อนกัน</strong> (ลึกสุด)</li>
+  <li><strong>หน้า 12–14</strong>: amI แต่ละตัว return ทีละตัว ตัวบนสุดถูก <u>pop</u> ก่อน จนเหลือ yoo กับ who</li>
+  <li><strong>หน้า 15</strong>: ต่อมา <code>who</code> เรียก <code>amI();</code> ครั้งที่สอง (เป็นสายขวาของ call tree) stack ได้ amI เพิ่มหนึ่งตัว</li>
+  <li><strong>หน้า 16–17</strong>: amI ตัวนั้น return แล้ว who return เหลือแต่ yoo</li>
+</ol>
+
+<ul>
+  <li>ตลอดทุกขั้น <code>%ebp</code> กับ <code>%esp</code> ในภาพล้อมรอบ <u>frame บนสุด = ฟังก์ชันที่กำลังรันอยู่</u></li>
+  <li>ในสไลด์แต่ละหน้า call tree ด้านข้างจะทำตัวหนาเฉพาะโหนดที่กำลังรันอยู่ (ที่เหลือจาง) และลูกศรสีแดงชี้บรรทัดโค้ดที่กำลังทำงาน ตรงกับ frame บนสุดของ stack ในภาพนั้น</li>
+  <li>ลำดับ frame บน stack จึงตรงกับ call chain ณ ขณะนั้นเสมอ (yoo → who → amI → amI → amI)</li>
+  <li>การเรียกซ้ำ (recursion) หมายถึงฟังก์ชันตัวเดียวกันมีหลาย frame ซ้อนกัน แต่ละ frame มี argument, return address และ local variable ของตัวเอง</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: call chain",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ในตัวอย่างสไลด์หน้า 6–17 ณ จุดที่ stack ลึกที่สุด (หน้า 11) มี frame ของ amI กี่ตัวซ้อนกันอยู่บน stack?",
+      "answer": 3,
+      "tol": 0,
+      "unit": "frame",
+      "explain": "หน้า 11 เห็น yoo, who แล้วตามด้วย amI สามตัว (amI เรียกตัวเองซ้ำสองครั้งหลังถูก who เรียกครั้งแรก) จึงมี amI 3 frame",
+      "wrongHint": "ต้องนับ amI ที่ซ้อนอยู่บน stack ขณะนั้น ไม่ใช่นับจำนวนครั้งที่ amI ถูกเรียกทั้งหมด (4 ครั้ง) เพราะ amI สายขวายังไม่ถูกเรียก"
+    },
+    {
+      "type": "mc",
+      "q": "ในหน้า 15 ที่ who เรียก amI ครั้งที่สอง stack เป็นอย่างไร เมื่อเทียบกับตอนหน้า 14?",
+      "options": [
+        {
+          "t": "ยาวขึ้นหนึ่ง frame: จาก yoo, who เป็น yoo, who, amI",
+          "why": "ถูกต้อง — หน้า 14 เหลือ yoo กับ who แล้วหน้า 15 push amI ตัวใหม่ (สายขวา) เข้าไป"
+        },
+        {
+          "t": "สั้นลงหนึ่ง frame เพราะ amI ตัวสุดท้ายของสายซ้ายเพิ่ง return ออกไป",
+          "why": "ผิด — การ return ของ amI สายซ้ายเกิดไปแล้วในหน้า 12–14 หน้า 15 เป็นการเรียกใหม่"
+        },
+        {
+          "t": "ไม่เปลี่ยน เพราะ amI ใช้ frame เดิมของสายซ้ายซ้ำ",
+          "why": "ผิด — ทุกการเรียกสร้าง frame ใหม่ stack ไม่ใช้ frame ที่ pop ไปแล้วซ้ำโดยอัตโนมัติ"
+        },
+        {
+          "t": "ยาวขึ้นสามเท่าเพราะ amI ซ้อนกันอีก 3 ชั้น",
+          "why": "ผิด — สายขวาของ call tree มี amI แค่ครั้งเดียว ไม่ได้เรียกตัวเองซ้ำ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 1</p>
+  <ul>
+    <li>โค้ด C ผ่าน <strong>cpp → cc1 → as → ld</strong> กลายเป็นไฟล์ไบนารี hello ที่รันได้</li>
+    <li>memory ของ process บน Linux 32 บิตเรียงจากล่างขึ้นบน: <strong>read-only (.text) → read/write (.data/.bss) → heap → shared libraries → stack → kernel</strong> (kernel เริ่มที่ 0xC0000000)</li>
+    <li>stack frame ของ x86 เก็บ <strong>argument, return address, saved %ebp, local variable</strong> โดย %ebp ชี้ฐาน frame และ %esp ชี้ยอด stack</li>
+    <li>call chain แต่ละครั้งที่เรียกฟังก์ชันจะ push frame ใหม่ และ pop ออกเมื่อ return ตามลำดับเข้าหลังออกก่อน</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 2 ================= -->
+<h2 id="s2"><span class="num">2.</span> ภาพรวมความปลอดภัยระดับหน่วยความจำ</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>แยก vulnerability กับ exploit ได้</li>
+    <li>เล่า 3 ขั้นตอนของการโจมตีระดับล่างได้</li>
+    <li>ไล่ 4 ยุควิวัฒนาการของการโจมตีได้ตามลำดับ</li>
+  </ul>
+</div>
+
+<p>หน้า 18 เป็นหน้าคั่นหัวข้อ "ความปลอดภัยระดับหน่วยความจำ" จากนี้เป็นเนื้อหาด้านความปลอดภัย ซึ่งเริ่มด้วยคำศัพท์และภาพรวมก่อนลงรายละเอียดการโจมตีแต่ละแบบ</p>
+
+<h3 id="s2-1">2.1 Vulnerability กับ exploit (สไลด์หน้า 19)</h3>
+
+<p>สองคำนี้ถูกใช้บ่อยตลอดบท และมักถูกใช้สลับกันผิด ๆ สไลด์หน้า 19 แยกไว้ชัด</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ประตูบ้านที่ล็อกไม่สนิทคือ <strong>vulnerability</strong> (จุดอ่อน) ส่วนวิธีที่โจรใช้ลวดงัดประตูนั้นเข้าไปคือ <strong>exploit</strong> (การโจมตีที่ใช้จุดอ่อนนั้น) ประตูที่เป็นจุดอ่อนมีอยู่ได้ แม้ยังไม่มีใครมางัด</p>
+
+<ul>
+  <li><strong>Vulnerability</strong> = <u>จุดอ่อนในระบบ</u>ที่เปิดช่องทางให้ถูกโจมตี</li>
+  <li>การโจมตีโดยอาศัย vulnerability ใด ๆ เรียกว่า <strong>exploit</strong> สำหรับ vulnerability นั้น</li>
+  <li>ในบทนี้ vulnerability คือโค้ดที่เขียนพลาด (เช่น เรียก <code>gets</code> ลง buffer เล็ก) และ exploit คือข้อมูลที่แฮกเกอร์ป้อนเพื่อใช้พลาดนั้น</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ประโยคในสไลด์ขาดคำเชื่อม</p>
+  <ul>
+    <li>สไลด์หน้า 19 เขียนบรรทัดที่สองว่า "การโจมตีโดยอาศัย vulnerability ใด ๆ" ขึ้นบรรทัดใหม่ว่า "exploit สำหรับ vulnerability นั้น" โดยไม่มีคำเชื่อมระหว่างสองท่อน</li>
+    <li>ตีความได้ว่าเป็นนิยามของ exploit คือ "การโจมตีที่อาศัย vulnerability เรียกว่า exploit ของ vulnerability นั้น" ซึ่งตรงกับความหมายทั่วไปและกับการใช้คำ "exploit code" ในสไลด์หน้า 30 บทเรียนนี้จึงใช้ตามนี้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: vulnerability กับ exploit",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โปรแกรมหนึ่งเรียก gets ลง buffer ขนาด 4 ไบต์ แต่ยังไม่มีใครป้อนข้อมูลยาว ๆ เข้ามาเลย สิ่งที่มีอยู่แล้วตอนนี้คืออะไร?",
+      "options": [
+        {
+          "t": "Exploit เพราะโค้ดที่เขียนพลาดถือเป็นการโจมตีอยู่แล้วตั้งแต่ตอนเขียนโค้ด",
+          "why": "ผิด — exploit ต้องมีผู้โจมตีลงมือ โค้ดที่เขียนพลาดเฉย ๆ ยังไม่ใช่การโจมตี"
+        },
+        {
+          "t": "Vulnerability เพราะจุดอ่อนมีอยู่ในโค้ดแล้ว แม้ยังไม่มี exploit",
+          "why": "ถูกต้อง — จุดอ่อนมีได้ก่อนที่ใครจะโจมตี exploit คือการโจมตีที่ตามมาทีหลัง"
+        },
+        {
+          "t": "Shell code เพราะโปรแกรมพร้อมรันคำสั่งของแฮกเกอร์เสมอ",
+          "why": "ผิด — shell code คือโค้ดที่แฮกเกอร์ใส่เข้ามา ตอนนี้ยังไม่มีโค้ดนั้นอยู่ในโปรแกรม"
+        },
+        {
+          "t": "Memory corruption เพราะ buffer เล็กทำให้ข้อมูลเสียหายแล้ว",
+          "why": "ผิด — memory corruption เกิดตอนมีข้อมูลเกินขนาดเขียนทับ ซึ่งต้องมี input เข้ามาก่อน"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Exploit คือจุดอ่อนในโค้ดที่เปิดช่องให้ถูกโจมตี",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — นิยามที่ให้ไว้เป็นนิยามของ vulnerability ไม่ใช่ exploit"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — จุดอ่อนในระบบคือ vulnerability ส่วน exploit คือการโจมตีที่อาศัยจุดอ่อนนั้น"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 การโจมตีในระดับล่าง 3 ขั้นตอน (สไลด์หน้า 20)</h3>
+
+<p>การโจมตีแบบที่เราจะเรียน (ระดับล่าง = ระดับ memory/เครื่อง) มีรูปแบบร่วมกันอยู่ สไลด์หน้า 20 บอกว่า <strong>โดยทั่วไปมีสามขั้นตอนหลัก</strong></p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนการปลอมใบสั่งงานในโรงงาน: (1) แอบแก้ตัวเลขในใบสั่ง (2) ทำให้พนักงานไปทำงานตามที่ใบสั่งที่แก้แล้วชี้ (3) งานนั้นคือสิ่งที่คนร้ายอยากให้ทำ</p>
+
+<figure>
+<svg viewBox="0 0 720 160" role="img" aria-labelledby="t22">
+  <title id="t22">3 ขั้นตอนของการโจมตีระดับล่าง</title>
+  <defs><marker id="ar22" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="8" y="24" width="214" height="96" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="115.0" y="69.0" text-anchor="middle" font-size="13" font-weight="700" stroke="none">ขั้น 1</text><text x="115.0" y="84.0" text-anchor="middle" font-size="12" opacity="0.8" stroke="none">ทำให้เกิด memory corruption</text>
+    <path d="M222,72 L252,72" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar22)"/>
+    <rect x="254" y="24" width="214" height="96" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="361.0" y="69.0" text-anchor="middle" font-size="13" font-weight="700" stroke="none">ขั้น 2</text><text x="361.0" y="84.0" text-anchor="middle" font-size="12" opacity="0.8" stroke="none">เปลี่ยน control flow ของโปรแกรม</text>
+    <path d="M468,72 L498,72" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar22)"/>
+    <rect x="500" y="24" width="212" height="96" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="606.0" y="69.0" text-anchor="middle" font-size="13" font-weight="700" stroke="none">ขั้น 3</text><text x="606.0" y="84.0" text-anchor="middle" font-size="12" opacity="0.8" stroke="none">ให้ control flow ไปรัน shell code</text>
+    <text x="115" y="142" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">ข้อมูลใน memory ถูก attacker ดัดแปลง</text>
+    <text x="361" y="142" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">เช่น แก้ return address</text>
+    <text x="606" y="142" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">(หรือ malware หรือ virus)</text>
+  </g>
+</svg>
+<figcaption>ขั้นตอนหลักสามขั้นของการโจมตีระดับล่างตามสไลด์หน้า 20 คำว่า "เช่น แก้ return address" เป็นตัวอย่างประกอบที่เติมเอง (จะเห็นจริงในหัวข้อ 3)</figcaption>
+</figure>
+
+<ol>
+  <li><strong>ทำให้เกิด memory corruption</strong>: ข้อมูลใน memory <u>ถูกดัดแปลงจาก attacker</u></li>
+  <li><strong>เปลี่ยนแปลง control flow</strong> ของโปรแกรม: ทำให้โปรแกรมไม่ได้ไปรันคำสั่งถัดไปตามปกติ</li>
+  <li><strong>นำ control flow เข้าสู่การประมวลผล shell code</strong> (หรือ malware หรือ virus)</li>
+</ol>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> คำศัพท์ที่ควรรู้ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Control flow</strong> = ลำดับว่า CPU จะรันคำสั่งไหนต่อไป ปกติคือไล่ทีละบรรทัดและกระโดดตาม <code>call</code>/<code>return</code></li>
+    <li><strong>Shell code</strong> = โค้ดเล็ก ๆ ที่แฮกเกอร์ฝังไว้ (ชื่อมาจากมักใช้เปิด shell คือหน้าจอคำสั่งให้แฮกเกอร์สั่งงานเครื่องได้)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 3 ขั้นตอนการโจมตี",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ลำดับขั้นตอนหลักของการโจมตีระดับล่างตามสไลด์หน้า 20 คือข้อใด?",
+      "options": [
+        {
+          "t": "เปลี่ยน control flow → ทำให้ memory ถูกดัดแปลง → ให้ shell code ถูกรัน",
+          "why": "ผิด — ต้องดัดแปลงข้อมูลใน memory ก่อน (เช่น return address) จึงจะเปลี่ยน control flow ได้"
+        },
+        {
+          "t": "ให้รัน shell code → ดัดแปลง memory → เปลี่ยน control flow",
+          "why": "ผิด — shell code จะถูกรันได้ก็ต่อเมื่อ control flow ถูกพาไปที่นั่นแล้ว ไม่ใช่ขั้นแรก"
+        },
+        {
+          "t": "ให้รัน shell code → เปลี่ยน control flow → ลบร่องรอยการดัดแปลง",
+          "why": "ผิด — สไลด์ไม่ได้มีขั้นลบร่องรอย และลำดับก็กลับด้าน"
+        },
+        {
+          "t": "ทำให้ memory ถูกดัดแปลง → เปลี่ยน control flow → รัน shell code",
+          "why": "ถูกต้อง — ตรงตามสามขั้นของสไลด์"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "การเปลี่ยน control flow ไม่เกี่ยวกับ memory corruption เพราะ control flow เป็นแค่ลำดับคำสั่งใน CPU",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์เรียงขั้นแรกคือ memory corruption แล้วจึงเปลี่ยน control flow สองขั้นนี้เกี่ยวพันกัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ในการโจมตีระดับล่าง control flow ถูกเปลี่ยนด้วยการดัดแปลงค่าใน memory (เช่น return address บน stack) ขั้นแรกจึงเป็นเงื่อนไขของขั้นสอง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 วิวัฒนาการของการโจมตี 4 ยุค (สไลด์หน้า 21)</h3>
+
+<p>การโจมตีไม่ได้หยุดนิ่ง เมื่อมีวิธีป้องกันใหม่ แฮกเกอร์ก็คิดเทคนิคใหม่ สไลด์หน้า 21 จัดเป็น <strong>4 ยุค</strong> ซึ่งก็คือโครงของบทนี้</p>
+
+<figure>
+<svg viewBox="0 0 720 150" role="img" aria-labelledby="t23">
+  <title id="t23">วิวัฒนาการของการโจมตี 4 ยุค</title>
+  <defs><marker id="ar23" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <text x="88.0" y="18" text-anchor="middle" font-size="13" font-weight="700" stroke="none">ยุคที่ 1</text>
+    <rect x="8" y="28" width="160" height="74" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="88.0" y="52" text-anchor="middle" font-size="12" stroke="none">Stack buffer</text>
+    <text x="88.0" y="72" text-anchor="middle" font-size="12" stroke="none">overflow</text>
+    <text x="88.0" y="118" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">หัวข้อ 3</text>
+    <text x="286.0" y="18" text-anchor="middle" font-size="13" font-weight="700" stroke="none">ยุคที่ 2</text>
+    <rect x="186" y="28" width="200" height="94" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="286.0" y="52" text-anchor="middle" font-size="12" stroke="none">Off-by-one overflow</text>
+    <text x="286.0" y="72" text-anchor="middle" font-size="12" stroke="none">Return-to-libc</text>
+    <text x="286.0" y="92" text-anchor="middle" font-size="12" stroke="none">Heap overflow</text>
+    <text x="286.0" y="138" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">heap overflow ยังไม่อยู่ในบทนี้</text>
+    <text x="472.0" y="18" text-anchor="middle" font-size="13" font-weight="700" stroke="none">ยุคที่ 3</text>
+    <rect x="402" y="28" width="140" height="74" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="472.0" y="52" text-anchor="middle" font-size="12" stroke="none">Format string</text>
+    <text x="472.0" y="72" text-anchor="middle" font-size="12" stroke="none">attack</text>
+    <text x="472.0" y="118" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">ยังไม่อยู่ในบทนี้</text>
+    <text x="634.0" y="18" text-anchor="middle" font-size="13" font-weight="700" stroke="none">ยุคที่ 4</text>
+    <rect x="556" y="28" width="156" height="74" rx="3" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.3"/>
+    <text x="634.0" y="52" text-anchor="middle" font-size="12" stroke="none">Return-Oriented</text>
+    <text x="634.0" y="72" text-anchor="middle" font-size="12" stroke="none">Programming (ROP)</text>
+    <text x="634.0" y="118" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">ไม่มีรายละเอียดในสไลด์</text>
+    <path d="M168,70 L184,70" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar23)"/>
+    <path d="M388,70 L400,70" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar23)"/>
+    <path d="M544,70 L554,70" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar23)"/>
+  </g>
+</svg>
+<figcaption>สี่ยุคของการโจมตีตามสไลด์หน้า 21 ยุค 1: stack buffer overflow; ยุค 2: off-by-one, return-to-libc, heap overflow; ยุค 3: format string attack; ยุค 4: Return-Oriented Programming (ROP) บรรทัดใต้กล่องบอกว่าอธิบายในบทนี้หรือยัง</figcaption>
+</figure>
+
+<ul>
+  <li><strong>ยุคที่ 1</strong>: Stack buffer overflow</li>
+  <li><strong>ยุคที่ 2</strong>: Off-by-one overflow, Return-to-libc, Heap overflow</li>
+  <li><strong>ยุคที่ 3</strong>: Format string attack</li>
+  <li><strong>ยุคที่ 4</strong>: Return-Oriented Programming (<strong>ROP</strong>)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ROP ในสไลด์นี้มีแค่ชื่อ (นอกสไลด์)</p>
+  <ul>
+    <li>สไลด์ชุดนี้ลิสต์ ROP ไว้เป็นยุคที่ 4 แต่ไม่ได้อธิบายต่อ (หน้าสรุปบทท้ายสไลด์ก็ไม่รวม ROP)</li>
+    <li>ไอเดียคร่าว ๆ ที่เป็นความรู้ทั่วไป: ROP ต่อยอดจาก return-to-libc คือแทนที่จะกระโดดไปฟังก์ชันเดียว ให้ต่อชิ้นโค้ดสั้น ๆ ที่มีอยู่แล้วในโปรแกรมหลายชิ้นเข้าด้วยกันผ่านการ <code>ret</code> ซ้ำ ๆ จึงไม่ต้องฝังโค้ดใหม่ลงไป</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 4 ยุคการโจมตี",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "เทคนิคใดจัดอยู่ใน \"ยุคที่ 2\" ตามสไลด์หน้า 21 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Heap overflow",
+          "why": "ถูกต้อง — ยุคที่ 2 มีสามเทคนิค ได้แก่ off-by-one, return-to-libc และ heap overflow"
+        },
+        {
+          "t": "Format string attack",
+          "why": "ผิด — จัดเป็นยุคที่ 3"
+        },
+        {
+          "t": "Return-to-libc",
+          "why": "ถูกต้อง — อยู่ในยุคที่ 2"
+        },
+        {
+          "t": "Stack buffer overflow",
+          "why": "ผิด — เป็นเทคนิคแรกสุด คือยุคที่ 1"
+        },
+        {
+          "t": "Off-by-one overflow",
+          "why": "ถูกต้อง — อยู่ในยุคที่ 2"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        4
+      ]
+    },
+    {
+      "type": "tf",
+      "q": "Return-Oriented Programming (ROP) ถูกจัดเป็นยุคที่ 4 ซึ่งเป็นยุคล่าสุดในรายการของสไลด์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 21 ไล่ถึงยุคที่ 4 คือ ROP เป็นรายการสุดท้าย"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ROP อยู่ท้ายสุดของรายการ จึงเป็นยุคที่ 4 ไม่ใช่ยุคแรก"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 2</p>
+  <ul>
+    <li><strong>vulnerability</strong> คือจุดอ่อนในโปรแกรม ส่วน <strong>exploit</strong> คือวิธีใช้จุดอ่อนนั้นจริง</li>
+    <li>การโจมตีระดับล่างมี 3 ขั้นตอน: <strong>memory corruption → เปลี่ยน control flow → ไปรัน shell code</strong></li>
+    <li>วิวัฒนาการ 4 ยุค: (1) stack buffer overflow (2) off-by-one, return-to-libc, heap overflow (3) format string attack (4) Return-Oriented Programming (ROP)</li>
+    <li>บทนี้ลงรายละเอียดถึงหน้า 45 คือ stack buffer overflow, off-by-one และ return-to-libc</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 3 ================= -->
+<h2 id="s3"><span class="num">3.</span> Stack buffer overflow</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>อ่านโค้ด <code>echo</code> ที่มีช่องโหว่และ assembly ของมันได้</li>
+    <li>บอกได้ว่า input ยาว 7, 8 และ 12 ตัวอักษรทำให้ stack เปลี่ยนต่างกันอย่างไร</li>
+    <li>อธิบายได้ว่า buffer overflow พาโค้ดของ attacker ไปรันได้อย่างไร</li>
+    <li>บอกวิธีป้องกันสามระดับ: โปรแกรมเมอร์, OS/hardware (ASLR, NX), คอมไพเลอร์ (canary)</li>
+  </ul>
+</div>
+
+<p>หน้า 22 เป็นหน้าคั่นหัวข้อ เทคนิคนี้คือยุคที่ 1 และเป็น "ต้นแบบ" ของเทคนิคอื่นทั้งหมด ถ้าเข้าใจหัวข้อนี้แล้วหัวข้ออื่นจะง่ายขึ้นมาก ตัวอย่างทั้งหัวข้อใช้ฟังก์ชัน <code>echo</code> ตัวเดียว</p>
+
+<h3 id="s3-1">3.1 โค้ดที่มี buffer overflow vulnerability (สไลด์หน้า 23)</h3>
+
+<p>ฟังก์ชัน <code>echo</code> รับข้อความหนึ่งบรรทัดแล้วพิมพ์กลับ ดูธรรมดามาก แต่ซ่อนช่องโหว่ไว้ที่บรรทัดเดียว</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ลองนึกถึงแก้วน้ำที่จุได้ 4 ช้อนโต๊ะแต่คุณเปิดก๊อกให้น้ำไหลไม่มีกั๊ก <code>gets</code> ก็ทำแบบนั้น คือ <u>รับข้อมูลเข้ามาเท่าที่ผู้ใช้ป้อน โดยไม่รู้ว่า buffer จุได้เท่าไร</u> น้ำที่ล้นแก้วไปเปียกของข้าง ๆ คือข้อมูลที่ไปทับของอื่นบน stack</p>
+
+<pre><code>void call_echo() {
+    echo();
+}
+
+/* Echo Line */
+void echo()
+{
+    char buf[4];  /* Way too small! */
+    gets(buf);
+    puts(buf);
+}</code></pre>
+<p class="codecap">โค้ดตัวอย่างในสไลด์หน้า 23 (คอมเมนต์ <code>Way too small!</code> มาจากสไลด์เอง)</p>
+
+<ul>
+  <li><code>buf[4]</code> ประกาศ buffer ไว้ <strong>4 ไบต์</strong> (ในสไลด์เขียนกำกับว่าเล็กเกินไป)</li>
+  <li><code>gets(buf)</code> อ่านทั้งบรรทัดที่ผู้ใช้พิมพ์ลง <code>buf</code> <u>โดยไม่ตรวจความยาว</u> ผู้ใช้พิมพ์ยาวเท่าไรก็เขียนลงไปหมด</li>
+  <li><code>puts(buf)</code> พิมพ์ข้อความกลับออกหน้าจอ</li>
+  <li><code>call_echo</code> เป็นฟังก์ชันที่เรียก <code>echo</code> อีกที (ในตัวอย่างต่อไปนี้จะถือว่า <code>main</code> เป็นผู้เรียก)</li>
+</ul>
+
+<p>สไลด์ทดลองรันโปรแกรม <code>bufdemo</code> สามครั้งด้วย input ความยาวต่างกัน:</p>
+
+<pre><code>unix>./bufdemo
+Type a string:1234567
+1234567
+
+unix>./bufdemo
+Type a string:12345678
+Segmentation Fault
+
+unix>./bufdemo
+Type a string:123456789ABC
+Segmentation Fault</code></pre>
+<p class="codecap">ผลรัน 3 ครั้งตามสไลด์หน้า 23</p>
+
+<div class="tablewrap">
+<table>
+<caption>ผลการรันตามสไลด์หน้า 23 (จำนวนไบต์ที่ gets เขียนรวมตัวจบ string ซึ่งเป็นค่าเพิ่มจากสไลด์ ดูเหตุผลในหัวข้อ 3.3–3.5)</caption>
+<thead><tr><th>input</th><th>จำนวนตัวอักษร</th><th>ไบต์ที่เขียน (รวม <code>\0</code>)</th><th>ผลที่เห็น</th></tr></thead>
+<tbody>
+<tr><td><code>1234567</code></td><td class="num">7</td><td class="num">8</td><td>พิมพ์กลับปกติ</td></tr>
+<tr><td><code>12345678</code></td><td class="num">8</td><td class="num">9</td><td>Segmentation Fault</td></tr>
+<tr><td><code>123456789ABC</code></td><td class="num">12</td><td class="num">13</td><td>Segmentation Fault</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>คำถามที่น่าสนใจคือ <u>ทำไม 7 ตัวผ่าน แต่ 8 ตัวพัง ทั้งที่ buffer มีแค่ 4 ไบต์?</u> คำตอบต้องดูว่าข้างบน buf บน stack มีอะไรอยู่ ซึ่งเป็นเรื่องของหัวข้อ 3.2–3.5</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: โค้ด echo",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บรรทัดใดในฟังก์ชัน echo คือต้นเหตุของ buffer overflow?",
+      "options": [
+        {
+          "t": "gets(buf) เพราะรับข้อมูลโดยไม่ตรวจความยาวเทียบกับ buf",
+          "why": "ถูกต้อง — buf มี 4 ไบต์แต่ gets ไม่มีทางรู้ขนาด จึงเขียนเกินได้"
+        },
+        {
+          "t": "char buf[4]; เพราะประกาศ buffer ไว้ในฟังก์ชันแทนที่จะใช้ตัวแปรทั่วไป",
+          "why": "ผิด — การประกาศ buffer บน stack เป็นเรื่องปกติ ปัญหาอยู่ที่การเขียนข้อมูลเกินขนาดของมัน"
+        },
+        {
+          "t": "puts(buf); เพราะพิมพ์ข้อมูลที่ผู้ใช้ป้อนออกหน้าจอ",
+          "why": "ผิด — puts อ่านจาก buf ออกมาพิมพ์เท่านั้น ไม่ได้เขียนเกินขอบเขต"
+        },
+        {
+          "t": "call_echo เรียก echo เพราะเรียกฟังก์ชันซ้อนกันสองชั้น",
+          "why": "ผิด — การเรียกฟังก์ชันซ้อนกันไม่ใช่ช่องโหว่ในตัวเอง"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "จากผลรันในสไลด์หน้า 23 input 7 ตัวอักษรทำให้พิมพ์กลับปกติ แม้ buf จะมีขนาดแค่ 4 ไบต์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — overflow เกิดจริง แต่ 7 ตัวบวกตัวจบ string 1 ไบต์ ไปทับ saved %ebx ซึ่งไม่ทำให้โปรแกรมพังในตัวอย่างนี้ (ดูหัวข้อ 3.3)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ผลรันแรกในสไลด์พิมพ์ 1234567 กลับมาปกติ ไม่ได้ Segmentation Fault"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "ถ้าพิมพ์ 10 ตัวอักษร ฟังก์ชัน gets จะเขียนข้อมูลลง memory รวมกี่ไบต์ (นับตัวจบ string 1 ไบต์ด้วย)",
+      "answer": 11,
+      "tol": 0,
+      "unit": "ไบต์",
+      "explain": "10 ตัวอักษร + ตัวจบ string (null, ค่า 00) 1 ไบต์ = 11 ไบต์ ตัวเลขนี้ใช้ในหัวข้อ 3.3–3.5 เทียบกับขนาด buf 4 ไบต์",
+      "wrongHint": "ต้องไม่ลืมนับตัวจบ string (<code>\\0</code>) ที่ gets เติมให้ท้ายสุด"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 Assembly ของ echo และโครง stack ก่อนเรียก gets (สไลด์หน้า 24–26)</h3>
+
+<p>เพื่อรู้ว่า buffer อยู่ตรงไหนของ stack ต้องดู assembly ที่คอมไพเลอร์สร้างให้ สไลด์หน้า 24 ใช้ <strong>disassembler</strong> แสดงโค้ด assembly ของ <code>echo</code> และ <code>call_echo</code> ให้เห็น</p>
+
+<pre><code>echo:
+ 80485c5:  55                 push   %ebp
+ 80485c6:  89 e5              mov    %esp,%ebp
+ 80485c8:  53                 push   %ebx
+ 80485c9:  83 ec 14           sub    $0x14,%esp
+ 80485cc:  8d 5d f8           lea    0xfffffff8(%ebp),%ebx
+ 80485cf:  89 1c 24           mov    %ebx,(%esp)
+ 80485d2:  e8 9e ff ff ff     call   8048575 &lt;gets&gt;
+ 80485d7:  89 1c 24           mov    %ebx,(%esp)
+ 80485da:  e8 05 fe ff ff     call   80483e4 &lt;puts@plt&gt;
+ 80485df:  83 c4 14           add    $0x14,%esp
+ 80485e2:  5b                 pop    %ebx
+ 80485e3:  5d                 pop    %ebp
+ 80485e4:  c3                 ret
+
+call_echo:
+ 80485eb:  e8 d5 ff ff ff     call   80485c5 &lt;echo&gt;
+ 80485f0:  c9                 leave
+ 80485f1:  c3                 ret</code></pre>
+<p class="codecap">disassembly ตามสไลด์หน้า 24 (สไลด์แสดงเฉพาะบางบรรทัดของ call_echo)</p>
+
+<p>หน้า 25 เขียน assembly ชุดเดียวกันแบบมีคำอธิบายกำกับทีละบรรทัด:</p>
+
+<pre><code>echo:
+    pushl %ebp              # Save %ebp on stack
+    movl  %esp, %ebp
+    pushl %ebx              # Save %ebx
+    subl  $20, %esp         # Allocate stack space
+    leal  -8(%ebp),%ebx     # Compute buf as %ebp-8
+    movl  %ebx, (%esp)      # Push buf on stack
+
+    call  gets              # Call gets
+    . . .</code></pre>
+<p class="codecap">assembly พร้อมคอมเมนต์ตามสไลด์หน้า 25</p>
+
+<ol>
+  <li><code>pushl %ebp</code>: เก็บ <code>%ebp</code> ของผู้เรียกไว้บน stack (เป็น <strong>saved %ebp</strong>) แล้ว <code>movl %esp, %ebp</code> ให้ <code>%ebp</code> ชี้ที่ตำแหน่งนี้</li>
+  <li><code>pushl %ebx</code>: เก็บ <code>%ebx</code> ไว้ (เป็น <strong>saved %ebx</strong>) เพราะ echo จะใช้ <code>%ebx</code> เอง</li>
+  <li><code>subl $20, %esp</code>: จอง (allocate) พื้นที่บน stack เพิ่ม 20 ไบต์ (<code>0x14</code> ในหน้า 24 คือ 20 ฐานสิบ)</li>
+  <li><code>leal -8(%ebp),%ebx</code>: <u>คำนวณ address ของ <code>buf</code> เป็น <code>%ebp−8</code></u> เก็บใน <code>%ebx</code> (ในหน้า 24 ตัวเลข <code>0xfffffff8</code> คือ −8)</li>
+  <li><code>movl %ebx, (%esp)</code>: ใส่ address ของ buf ไว้ที่ปลายบนสุดของ stack เป็น argument ให้ <code>gets</code> แล้ว <code>call gets</code></li>
+</ol>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวเลขใน disassembly ตรวจเองได้ (นอกสไลด์)</p>
+  <ul>
+    <li><code>call echo</code> ที่ <code>80485eb</code> ยาว 5 ไบต์ คำสั่งถัดไปจึงอยู่ที่ <code>80485f0</code> ซึ่งก็คือ <u>return address</u> ที่จะถูก push ลง stack (เจอค่า <code>08 04 85 f0</code> ในภาพ stack ถัดไป)</li>
+    <li>ตัวเลข <code>d5 ff ff ff</code> ในคำสั่ง call คือระยะกระโดดแบบติดลบ (−0x2b): <code>0x80485f0 − 0x2b = 0x80485c5</code> ตรงกับจุดเริ่มของ echo</li>
+  </ul>
+</div>
+
+<p>เมื่อรวมกับโครง frame ของหัวข้อ 1.3 ได้ภาพ stack ของ echo ก่อนเรียก <code>gets</code> ดังนี้ (หน้า 25) ให้สังเกตว่า <code>buf[0..3]</code> อยู่ล่างสุดในกลุ่มข้อมูล และ <code>gets</code> จะเขียน <u>จากล่างขึ้นบน (address ต่ำไปสูง)</u></p>
+
+<figure>
+<svg viewBox="0 0 720 245" role="img" aria-labelledby="t31">
+  <title id="t31">stack ของ echo ก่อนเรียก gets (หน้า 25)</title>
+  <defs><marker id="ar31" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="100" y="30" width="136" height="46" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="168.0" y="50" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="64" text-anchor="middle" font-size="11" stroke="none">for main</text>
+    <rect x="100" y="76" width="136" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="168.0" y="91.85" text-anchor="middle" font-size="11" stroke="none">Return Address</text>
+    <text x="94" y="92" text-anchor="end" font-size="10" opacity="0.85" stroke="none">return address</text>
+    <rect x="100" y="100" width="136" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="168.0" y="115.85" text-anchor="middle" font-size="11" stroke="none">Saved %ebp</text>
+    <text x="94" y="116" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebp</text>
+    <rect x="100" y="124" width="136" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="168.0" y="139.85" text-anchor="middle" font-size="11" stroke="none">Saved %ebx</text>
+    <text x="94" y="140" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebx</text>
+    <rect x="100" y="148" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="163.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">[3]</text>
+    <rect x="134" y="148" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="163.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">[2]</text>
+    <rect x="168" y="148" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="163.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">[1]</text>
+    <rect x="202" y="148" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="163.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">[0]</text>
+    <text x="94" y="164" text-anchor="end" font-size="10" opacity="0.85" stroke="none">buf</text>
+    <rect x="100" y="172" width="136" height="40" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="168.0" y="188" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="202" text-anchor="middle" font-size="11" stroke="none">for echo</text>
+    <text x="244" y="116" text-anchor="start" font-size="11" font-family="monospace" stroke="none">← %ebp</text>
+    <text x="236" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" stroke="none">สภาวะก่อนเรียก gets</text>
+    <text x="168" y="224" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">buf[0] อยู่ขวาสุด (address ต่ำสุด)</text>
+    <rect x="400" y="36" width="300" height="112" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/>
+    <text x="410" y="54" text-anchor="start" font-size="11" font-family="monospace" stroke="none">/* Echo Line */</text>
+    <text x="410" y="69" text-anchor="start" font-size="11" font-family="monospace" stroke="none">void echo()</text>
+    <text x="410" y="84" text-anchor="start" font-size="11" font-family="monospace" stroke="none">{</text>
+    <text x="410" y="99" text-anchor="start" font-size="11" font-family="monospace" stroke="none">    char buf[4];  /* Way too small! */</text>
+    <text x="410" y="114" text-anchor="start" font-size="11" font-family="monospace" stroke="none">    gets(buf);</text>
+    <text x="410" y="129" text-anchor="start" font-size="11" font-family="monospace" stroke="none">    puts(buf);</text>
+    <text x="410" y="144" text-anchor="start" font-size="11" font-family="monospace" stroke="none">}</text>
+  </g>
+</svg>
+<figcaption>stack ของ echo ก่อนเรียก gets (สไลด์หน้า 25): ใต้ frame ของ main คือ Return Address, Saved %ebp (ที่ %ebp ชี้), Saved %ebx, buf[3] [2] [1] [0] แล้วจึงเป็นส่วนที่เหลือของ frame ของ echo (กรอบเหลืองคือโค้ด echo)</figcaption>
+</figure>
+
+<p>หน้า 26 เพิ่ม <strong>ค่าจริง (เป็นไบต์เลขฐานสิบหก)</strong> ให้เห็นเป็นตัวอย่าง:</p>
+
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="t32">
+  <title id="t32">ค่าจริงของ stack ก่อนเรียก gets (หน้า 26)</title>
+  <defs><marker id="ar32" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="100" y="36" width="136" height="46" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="168.0" y="56" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="70" text-anchor="middle" font-size="11" stroke="none">for main</text>
+    <rect x="100" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="117.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">08</text>
+    <rect x="134" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="151.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">04</text>
+    <rect x="168" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="185.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">85</text>
+    <rect x="202" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="219.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">f0</text>
+    <text x="94" y="98" text-anchor="end" font-size="10" opacity="0.85" stroke="none">return address</text>
+    <rect x="100" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="134" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="168" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">d6</text>
+    <rect x="202" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">88</text>
+    <text x="94" y="122" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebp</text>
+    <rect x="100" y="130" width="136" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="168.0" y="145.85" text-anchor="middle" font-size="11" stroke="none">Saved %ebx</text>
+    <text x="94" y="146" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebx</text>
+    <rect x="100" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="134" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="168" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="202" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <text x="94" y="170" text-anchor="end" font-size="10" opacity="0.85" stroke="none">buf</text>
+    <rect x="100" y="178" width="136" height="40" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="168.0" y="194" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="208" text-anchor="middle" font-size="11" stroke="none">for echo</text>
+    <path d="M238,118 C280,118 280,42 238,42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar32)"/>
+    <text x="288" y="48" text-anchor="start" font-size="11" font-family="monospace" stroke="none">0xffffd688</text>
+    <text x="288" y="128" text-anchor="start" font-size="11" font-family="monospace" stroke="none">0xffffd678</text>
+    <text x="236" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" stroke="none">สภาวะก่อนเรียก gets</text>
+    <text x="440" y="130" text-anchor="start" font-size="10" font-family="monospace" stroke="none">80485eb: e8 d5 ff ff ff   call 80485c5 &lt;echo&gt;</text>
+    <text x="440" y="146" text-anchor="start" font-size="10" font-family="monospace" stroke="none">80485f0: c9               leave</text>
+    <text x="240" y="236" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">อ่านแต่ละแถวจากขวา (address ต่ำ) ไปซ้าย (address สูง)</text>
+  </g>
+</svg>
+<figcaption>ค่าตัวอย่างตามสไลด์หน้า 26: return address = 08 04 85 f0 (คือ 0x080485f0 ตำแหน่งคำสั่ง leave หลัง call echo), saved %ebp = ff ff d6 88 (ชี้ไป frame ของ main ที่ 0xffffd688), saved %ebp ของ echo เองอยู่ที่ 0xffffd678 ช่อง buf ยังไม่รู้ค่า (xx)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Return address = <code>08 04 85 f0</code></strong>: ก็คือ <code>0x080485f0</code> ตำแหน่งของ <code>leave</code> ที่อยู่ถัดจาก <code>call echo</code> พอดี (กรอบ <code>80485eb</code>/<code>80485f0</code> ในภาพ)</li>
+  <li><strong>Saved %ebp = <code>ff ff d6 88</code></strong>: คือ <code>0xffffd688</code> ค่า <code>%ebp</code> ของ <code>main</code> ที่ถูกเก็บไว้ (ลูกศรโค้งในภาพชี้กลับไปที่ frame ของ main)</li>
+  <li><code>0xffffd678</code> คือ address ของช่อง saved %ebp ของ echo เอง (นั่นคือค่า <code>%ebp</code> ตอนนี้ ตามที่ป้ายในสไลด์อยู่ข้างแถวนี้)</li>
+  <li>ไบต์ในแต่ละแถวอ่านจาก <u>ขวาไปซ้าย</u> ตามลำดับ address ต่ำไปสูง (ลำดับแบบ little-endian ของ x86) เช่น <code>buf[0]</code> อยู่ขวาสุดของแถว buf</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: assembly และโครง stack ของ echo",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "คำสั่ง leal -8(%ebp),%ebx ในฟังก์ชัน echo ทำอะไร?",
+      "options": [
+        {
+          "t": "อ่านค่าที่อยู่ในช่อง %ebp − 8 มาเก็บใน %ebx เพื่อนำไปบวกเลขต่อในฟังก์ชัน",
+          "why": "ผิด — leal คือ \"load effective address\" ได้ตัว address ไม่ใช่ค่าที่เก็บอยู่ในช่องนั้น"
+        },
+        {
+          "t": "จองพื้นที่บน stack เพิ่ม 8 ไบต์ให้ตัวแปรของ echo",
+          "why": "ผิด — การจองพื้นที่ทำด้วย subl $20, %esp ไม่ใช่คำสั่งนี้"
+        },
+        {
+          "t": "คำนวณ address ของ buf (%ebp − 8) เก็บใน %ebx เพื่อส่งให้ gets",
+          "why": "ถูกต้อง — คอมเมนต์ในสไลด์เขียนว่า Compute buf as %ebp-8"
+        },
+        {
+          "t": "เก็บค่า %ebx เดิมของผู้เรียกไว้บน stack ก่อนใช้งาน",
+          "why": "ผิด — การเก็บ %ebx ทำด้วย pushl %ebx"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ในสไลด์หน้า 24 ค่า sub $0x14,%esp จองพื้นที่ 14 ไบต์ เพราะ 0x14 อ่านเป็นเลขฐานสิบว่า 14",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — 0x นำหน้าแปลว่าเลขฐานสิบหก ค่าที่ถูกคือ 20 ไม่ใช่ 14"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — 0x14 คือเลขฐานสิบหก มีค่า 1×16 + 4 = 20 ตรงกับ subl $20, %esp ในหน้า 25"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ตามภาพหน้า 26 ค่า return address ของ echo ก่อนเรียก gets คืออะไร และชี้ไปที่ไหน?",
+      "options": [
+        {
+          "t": "0xffffd688 ซึ่งคือ address ของ frame ของ main ที่อยู่บน stack ถัดขึ้นไป",
+          "why": "ผิด — ค่านั้นคือ saved %ebp (ff ff d6 88) ไม่ใช่ return address"
+        },
+        {
+          "t": "0x080485c5 ซึ่งคือจุดเริ่มต้นของฟังก์ชัน echo เอง",
+          "why": "ผิด — 80485c5 คือปลายทางของ call echo ส่วน return address คือคำสั่งหลัง call"
+        },
+        {
+          "t": "0x080485f0 คือคำสั่ง leave ที่อยู่ถัดจาก call echo",
+          "why": "ถูกต้อง — ภาพเขียน 08 04 85 f0 และกำกับว่าอยู่ต่อจาก call 80485c5 <echo>"
+        },
+        {
+          "t": "0x08048575 ซึ่งคือ address ของฟังก์ชัน gets",
+          "why": "ผิด — ค่านั้นเป็นปลายทางของ call gets ซึ่งไม่ใช่ return address ของ echo"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 ทดลอง input "1234567" (7 ตัวอักษร) (สไลด์หน้า 27)</h3>
+
+<p>ทีนี้ลองป้อน <code>1234567</code> แล้วดูว่า <code>gets</code> เขียนอะไรลง stack ไบต์ของตัวอักษร <code>'1'..'7'</code> คือรหัส ASCII <code>31 32 33 34 35 36 37</code> (เลขฐานสิบหก) และ <code>gets</code> เติม <code>00</code> ปิดท้าย string อีก 1 ไบต์</p>
+
+<figure>
+<svg viewBox="0 0 720 282" role="img" aria-labelledby="t33">
+  <title id="t33">stack หลังป้อน 1234567</title>
+  <defs><marker id="ar33" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="100" y="36" width="136" height="46" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="168.0" y="56" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="70" text-anchor="middle" font-size="11" stroke="none">for main</text>
+    <rect x="100" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="117.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">08</text>
+    <rect x="134" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="151.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">04</text>
+    <rect x="168" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="185.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">85</text>
+    <rect x="202" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="219.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">f0</text>
+    <text x="94" y="98" text-anchor="end" font-size="10" opacity="0.85" stroke="none">return address</text>
+    <rect x="100" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="134" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="168" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">d6</text>
+    <rect x="202" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">88</text>
+    <text x="94" y="122" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebp</text>
+    <rect x="100" y="130" width="136" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="168.0" y="145.85" text-anchor="middle" font-size="11" stroke="none">Saved %ebx</text>
+    <text x="94" y="146" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebx</text>
+    <rect x="100" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="134" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="168" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="202" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <text x="94" y="170" text-anchor="end" font-size="10" opacity="0.85" stroke="none">buf</text>
+    <rect x="100" y="178" width="136" height="40" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="168.0" y="194" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="208" text-anchor="middle" font-size="11" stroke="none">for echo</text>
+    <path d="M238,118 C276,118 276,42 238,42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar33)"/>
+    <text x="282" y="46" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd688</text>
+    <text x="282" y="122" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd678</text>
+    <rect x="450" y="36" width="136" height="46" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="518.0" y="56" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="518.0" y="70" text-anchor="middle" font-size="11" stroke="none">for main</text>
+    <rect x="450" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="467.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">08</text>
+    <rect x="484" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="501.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">04</text>
+    <rect x="518" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="535.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">85</text>
+    <rect x="552" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="569.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">f0</text>
+    <rect x="450" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="467.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="484" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="501.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="518" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="535.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">d6</text>
+    <rect x="552" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="569.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">88</text>
+    <rect x="450" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="467.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">00</text>
+    <rect x="484" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="501.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">37</text>
+    <rect x="518" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="535.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">36</text>
+    <rect x="552" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="569.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">35</text>
+    <rect x="450" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="467.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">34</text>
+    <rect x="484" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="501.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">33</text>
+    <rect x="518" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="535.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">32</text>
+    <rect x="552" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="569.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">31</text>
+    <rect x="450" y="178" width="136" height="40" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="518.0" y="194" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="518.0" y="208" text-anchor="middle" font-size="11" stroke="none">for echo</text>
+    <path d="M588,118 C626,118 626,42 588,42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar33)"/>
+    <text x="632" y="46" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd688</text>
+    <text x="632" y="122" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd678</text>
+    <text x="236" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" stroke="none">สภาวะก่อนเรียก gets</text>
+    <text x="518" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" stroke="none">Input 1234567</text>
+    <path d="M330,198 L440,198" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar33)"/>
+    <text x="385" y="184" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">gets เขียน</text>
+    <text x="385" y="214" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">จากล่างขึ้นบน</text>
+    <rect x="8" y="244" width="14" height="10" rx="1" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/>
+    <text x="28" y="253" text-anchor="start" font-size="11" opacity="0.9" stroke="none">= ช่องที่ gets เขียนทับ (ไม่พึ่งสีอย่างเดียว: กรอบแดงหนา)</text>
+    <text x="360" y="270" text-anchor="middle" font-size="11" opacity="0.9" stroke="none">ทับแค่ saved %ebx — ไม่มีปัญหา (ตามสไลด์)</text>
+  </g>
+</svg>
+<figcaption>สไลด์หน้า 27: ป้อน 1234567 (7 ตัว + ตัวจบ 00 รวม 8 ไบต์) buf = 31 32 33 34 (แถวขวาไปซ้าย) ส่วนที่เหลืออีก 4 ไบต์ (35 36 37 00) ไปทับ Saved %ebx ช่องกรอบแดงหนาคือไบต์ที่ถูกเขียนทับ ส่วน saved %ebp และ return address ยังเป็นค่าเดิม</figcaption>
+</figure>
+
+<ul>
+  <li>7 ตัวอักษร + ตัวจบ string <code>00</code> = <strong>8 ไบต์</strong> เติม <code>buf</code> เต็ม 4 ไบต์ (<code>31 32 33 34</code>) แล้วล้นไปอีก 4 ไบต์ (<code>35 36 37 00</code>)</li>
+  <li>4 ไบต์ที่ล้นไปตกที่ช่อง <strong>saved %ebx</strong> พอดี (ในภาพเป็นแถว <code>00 37 36 35</code>)</li>
+  <li><strong>saved %ebp</strong> (<code>ff ff d6 88</code>) และ <strong>return address</strong> (<code>08 04 85 f0</code>) ยังเหมือนเดิม</li>
+  <li>สไลด์สรุปว่า <u>buf ล้นและค่า %ebx ที่เก็บไว้บน stack เปลี่ยน แต่ไม่ได้มีปัญหาอะไร</u> ตรงกับผลรันว่าพิมพ์กลับปกติ</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม "ไม่มีปัญหา" (นอกสไลด์)</p>
+  <ul>
+    <li>ก่อนจบ echo จะ <code>pop %ebx</code> คือเอาค่าที่ถูกทับกลับเข้า <code>%ebx</code> จึงได้ค่าเพี้ยน แต่ถ้าผู้เรียก (main) ไม่ได้ใช้ <code>%ebx</code> ต่อ ผลลัพธ์ก็ไม่เปลี่ยน</li>
+    <li>แต่นี่คือ "โชคดี" เฉพาะตัวอย่างนี้ ข้อมูลเสียหายไปแล้วจริง ถ้าผู้เรียกใช้ค่าใน <code>%ebx</code> ต่อ จะเกิดบั๊กที่ตามหาสาเหตุยากมาก</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: input 7 ตัวอักษร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมการป้อน 1234567 (7 ตัว) ในสไลด์หน้า 27 จึงยังพิมพ์ผลกลับมาได้ปกติ?",
+      "options": [
+        {
+          "t": "ส่วนที่ล้นตกลงช่อง saved %ebx เท่านั้น ไม่ถึง saved %ebp หรือ return address",
+          "why": "ถูกต้อง — 8 ไบต์ (รวม 00) เติม buf 4 ไบต์ แล้วทับ saved %ebx อีก 4 ไบต์"
+        },
+        {
+          "t": "เพราะ gets ตรวจแล้วว่า buf พอและไม่เขียนเกินออกไปเลย จึงไม่มีข้อมูลล้นไปไหน",
+          "why": "ผิด — gets ไม่มีการตรวจขนาด ข้อมูลล้นไปจริง 4 ไบต์"
+        },
+        {
+          "t": "เพราะ return address ถูกเปลี่ยนเป็นค่าที่ถูกต้องอยู่แล้วโดยบังเอิญ",
+          "why": "ผิด — return address ไม่ถูกเขียนทับเลยในกรณีนี้ ยังเป็น 08 04 85 f0 เหมือนเดิม"
+        },
+        {
+          "t": "เพราะ puts ทำสำเนา buf ไว้ก่อนจึงอ่านได้แม้ stack เสียหาย",
+          "why": "ผิด — puts อ่านจาก buf โดยตรง ไม่มีการสำรองข้อมูลไว้"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ในกรณี 1234567 ช่อง saved %ebp ของ echo ถูกเขียนทับด้วยไบต์ 35 36 37 00",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ช่องที่ถูกทับคือ saved %ebx ไม่ใช่ saved %ebp"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ไบต์ 35 36 37 00 ตกที่ช่อง saved %ebx ส่วน saved %ebp ยังเป็น ff ff d6 88"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 ทดลอง input "12345678" (8 ตัวอักษร): ค่า base pointer เปลี่ยน (สไลด์หน้า 28)</h3>
+
+<p>เพิ่มอีกตัวอักษรเดียวเป็น <code>12345678</code> เรื่องเริ่มไม่ธรรมดา เพราะตัวจบ string ถูกเลื่อนไปอีก 1 ไบต์ เข้าไปทับ <u>ไบต์ล่างสุดของ saved %ebp</u></p>
+
+<figure>
+<svg viewBox="0 0 720 282" role="img" aria-labelledby="t34">
+  <title id="t34">stack หลังป้อน 12345678</title>
+  <defs><marker id="ar34" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="100" y="36" width="136" height="46" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="168.0" y="56" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="70" text-anchor="middle" font-size="11" stroke="none">for main</text>
+    <rect x="100" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="117.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">08</text>
+    <rect x="134" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="151.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">04</text>
+    <rect x="168" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="185.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">85</text>
+    <rect x="202" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="219.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">f0</text>
+    <text x="94" y="98" text-anchor="end" font-size="10" opacity="0.85" stroke="none">return address</text>
+    <rect x="100" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="134" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="168" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">d6</text>
+    <rect x="202" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">88</text>
+    <text x="94" y="122" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebp</text>
+    <rect x="100" y="130" width="136" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="168.0" y="145.85" text-anchor="middle" font-size="11" stroke="none">Saved %ebx</text>
+    <text x="94" y="146" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebx</text>
+    <rect x="100" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="134" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="168" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="202" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <text x="94" y="170" text-anchor="end" font-size="10" opacity="0.85" stroke="none">buf</text>
+    <rect x="100" y="178" width="136" height="40" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="168.0" y="194" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="208" text-anchor="middle" font-size="11" stroke="none">for echo</text>
+    <path d="M238,118 C276,118 276,42 238,42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar34)"/>
+    <text x="282" y="46" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd688</text>
+    <text x="282" y="122" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd678</text>
+    <rect x="450" y="36" width="136" height="46" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="518.0" y="56" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="518.0" y="70" text-anchor="middle" font-size="11" stroke="none">for main</text>
+    <rect x="450" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="467.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">08</text>
+    <rect x="484" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="501.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">04</text>
+    <rect x="518" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="535.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">85</text>
+    <rect x="552" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="569.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">f0</text>
+    <rect x="450" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="467.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="484" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="501.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="518" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="535.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">d6</text>
+    <rect x="552" y="106" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="569.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">00</text>
+    <rect x="450" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="467.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">38</text>
+    <rect x="484" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="501.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">37</text>
+    <rect x="518" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="535.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">36</text>
+    <rect x="552" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="569.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">35</text>
+    <rect x="450" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="467.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">34</text>
+    <rect x="484" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="501.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">33</text>
+    <rect x="518" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="535.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">32</text>
+    <rect x="552" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="569.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">31</text>
+    <rect x="450" y="178" width="136" height="40" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="518.0" y="194" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="518.0" y="208" text-anchor="middle" font-size="11" stroke="none">for echo</text>
+    <path d="M588,118 C626,118 626,42 588,42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar34)"/>
+    <text x="632" y="46" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd688</text>
+    <text x="632" y="122" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd678</text>
+    <text x="236" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" stroke="none">สภาวะก่อนเรียก gets</text>
+    <text x="518" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" stroke="none">Input 12345678</text>
+    <path d="M330,198 L440,198" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar34)"/>
+    <text x="385" y="184" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">gets เขียน</text>
+    <text x="385" y="214" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">จากล่างขึ้นบน</text>
+    <rect x="8" y="244" width="14" height="10" rx="1" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/>
+    <text x="28" y="253" text-anchor="start" font-size="11" opacity="0.9" stroke="none">= ช่องที่ gets เขียนทับ (ไม่พึ่งสีอย่างเดียว: กรอบแดงหนา)</text>
+    <text x="360" y="270" text-anchor="middle" font-size="11" opacity="0.9" stroke="none">saved %ebp ผิดไป 1 ไบต์ (88 → 00): base pointer เพี้ยน</text>
+  </g>
+</svg>
+<figcaption>สไลด์หน้า 28: ป้อน 12345678 (8 ตัว + ตัวจบ 00 รวม 9 ไบต์) buf = 31 32 33 34, saved %ebx = 35 36 37 38 และไบต์ที่ 9 คือ 00 ไปทับไบต์ล่างสุดของ saved %ebp เปลี่ยน ff ff d6 88 เป็น ff ff d6 00</figcaption>
+</figure>
+
+<pre><code>  . . .
+  80485eb:  e8 d5 ff ff ff     call   80485c5 &lt;echo&gt;
+  80485f0:  c9                 leave    # Set %ebp to corrupted value
+  80485f1:  c3                 ret</code></pre>
+<p class="codecap">คำสั่งที่ใช้ค่า saved %ebp ตามสไลด์หน้า 28</p>
+
+<ul>
+  <li>9 ไบต์ที่เขียน = ตัวอักษร 8 ตัว (<code>31..38</code>) + <code>00</code> ไบต์ที่ 9 ตกที่ <u>ไบต์ล่างสุดของ saved %ebp</u></li>
+  <li>saved %ebp เปลี่ยนจาก <code>ff ff d6 88</code> เป็น <code>ff ff d6 00</code> (คือ 0xffffd688 → 0xffffd600)</li>
+  <li>คำสั่ง <code>leave</code> ของ <code>call_echo</code> จะ <strong>ตั้ง %ebp เป็นค่าที่ถูกทำให้เพี้ยน</strong> (ตามคอมเมนต์ในสไลด์) ผู้เรียกจึงมอง stack frame ของตัวเองผิดตำแหน่ง</li>
+  <li>return address ยังถูกต้อง การ <code>ret</code> ยังกลับไปที่เดิมได้ แต่หลังจากนั้นโปรแกรมใช้ <code>%ebp</code> ที่เพี้ยน จึงทำให้เกิดปัญหา (ผลรันคือ Segmentation Fault)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมต้องจำเรื่อง "แค่ไบต์เดียว" (นอกสไลด์)</p>
+  <ul>
+    <li>กรณีนี้คือแก่นของ <strong>off-by-one</strong> ในหัวข้อ 4: เขียนเกินเพียง 1 ไบต์ก็ไปแตะ saved %ebp ได้ แล้วผู้เรียกจะใช้ frame ผิดที่</li>
+    <li>ตัวอย่างนี้บังเอิญแค่ทำให้ crash แต่แฮกเกอร์ที่ควบคุมไบต์นั้นได้ จะใช้มันเปลี่ยน frame ไปยังข้อมูลที่ตัวเองเตรียมไว้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: input 8 ตัวอักษร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์หน้า 28 ป้อน 12345678 แล้วช่อง saved %ebp เปลี่ยนจาก ff ff d6 88 เป็นอะไร และเพราะอะไร?",
+      "options": [
+        {
+          "t": "เป็น 38 37 36 35 เพราะตัวอักษร 5–8 ถูกเขียนทับช่องนี้ทั้งหมด",
+          "why": "ผิด — 35–38 ตกที่ช่อง saved %ebx ส่วน saved %ebp โดนทับแค่ไบต์เดียว"
+        },
+        {
+          "t": "เป็น 00 00 00 00 เพราะ gets ล้างค่าทั้งช่องให้เป็นศูนย์เมื่อ buffer ล้นออกมา",
+          "why": "ผิด — gets ไม่ล้างช่องข้างเคียง เขียนทับเฉพาะไบต์ที่ตัวเองเขียนเท่านั้น"
+        },
+        {
+          "t": "ไม่เปลี่ยน เพราะไบต์ที่ 9 ไปทับ return address แทน",
+          "why": "ผิด — ไบต์ที่ 9 ตกที่ saved %ebp ไบต์ที่ 13 ถึงจะเริ่มทับ return address"
+        },
+        {
+          "t": "เป็น ff ff d6 00 เพราะไบต์ที่ 9 (ตัวจบ string 00) ตกที่ไบต์ล่างสุดของช่องนี้",
+          "why": "ถูกต้อง — 8 ตัวอักษรเติม buf กับ saved %ebx แล้วตัวจบ string เป็นไบต์ที่ 9"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ในกรณี 12345678 return address ถูกเขียนทับแล้ว ทำให้ ret กระโดดผิดที่ทันที",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ในกรณีนี้ถูกเขียนทับแค่ไบต์ล่างสุดของ saved %ebp ไม่ถึง return address"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — return address ยังเป็น 08 04 85 f0 สิ่งที่เพี้ยนคือ saved %ebp ซึ่งทำให้ผู้เรียกใช้ frame pointer ผิดหลัง leave"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 ทดลอง input "123456789ABC" (12 ตัวอักษร): return address เปลี่ยน (สไลด์หน้า 29)</h3>
+
+<p>ตัวอย่างสุดท้ายป้อน <code>123456789ABC</code> ยาว 12 ตัว คราวนี้เขียนทะลุ saved %ebp ไปถึง <strong>return address</strong> ซึ่งอันตรายที่สุด</p>
+
+<figure>
+<svg viewBox="0 0 720 282" role="img" aria-labelledby="t35">
+  <title id="t35">stack หลังป้อน 123456789ABC</title>
+  <defs><marker id="ar35" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="100" y="36" width="136" height="46" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="168.0" y="56" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="70" text-anchor="middle" font-size="11" stroke="none">for main</text>
+    <rect x="100" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="117.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">08</text>
+    <rect x="134" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="151.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">04</text>
+    <rect x="168" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="185.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">85</text>
+    <rect x="202" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="219.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">f0</text>
+    <text x="94" y="98" text-anchor="end" font-size="10" opacity="0.85" stroke="none">return address</text>
+    <rect x="100" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="134" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">ff</text>
+    <rect x="168" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">d6</text>
+    <rect x="202" y="106" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">88</text>
+    <text x="94" y="122" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebp</text>
+    <rect x="100" y="130" width="136" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="168.0" y="145.85" text-anchor="middle" font-size="11" stroke="none">Saved %ebx</text>
+    <text x="94" y="146" text-anchor="end" font-size="10" opacity="0.85" stroke="none">saved %ebx</text>
+    <rect x="100" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="134" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="168" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <rect x="202" y="154" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">xx</text>
+    <text x="94" y="170" text-anchor="end" font-size="10" opacity="0.85" stroke="none">buf</text>
+    <rect x="100" y="178" width="136" height="40" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="168.0" y="194" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168.0" y="208" text-anchor="middle" font-size="11" stroke="none">for echo</text>
+    <path d="M238,118 C276,118 276,42 238,42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar35)"/>
+    <text x="282" y="46" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd688</text>
+    <text x="282" y="122" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd678</text>
+    <rect x="450" y="36" width="136" height="46" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="518.0" y="56" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="518.0" y="70" text-anchor="middle" font-size="11" stroke="none">for main</text>
+    <rect x="450" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="467.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">08</text>
+    <rect x="484" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="501.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">04</text>
+    <rect x="518" y="82" width="34" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="535.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">85</text>
+    <rect x="552" y="82" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="569.0" y="97.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">00</text>
+    <rect x="450" y="106" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="467.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">43</text>
+    <rect x="484" y="106" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="501.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">42</text>
+    <rect x="518" y="106" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="535.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">41</text>
+    <rect x="552" y="106" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="569.0" y="121.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">39</text>
+    <rect x="450" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="467.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">38</text>
+    <rect x="484" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="501.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">37</text>
+    <rect x="518" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="535.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">36</text>
+    <rect x="552" y="130" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="569.0" y="145.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">35</text>
+    <rect x="450" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="467.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">34</text>
+    <rect x="484" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="501.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">33</text>
+    <rect x="518" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="535.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">32</text>
+    <rect x="552" y="154" width="34" height="24" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="569.0" y="169.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">31</text>
+    <rect x="450" y="178" width="136" height="40" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="518.0" y="194" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="518.0" y="208" text-anchor="middle" font-size="11" stroke="none">for echo</text>
+    <path d="M588,118 C626,118 626,42 588,42" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar35)"/>
+    <text x="632" y="46" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd688</text>
+    <text x="632" y="122" text-anchor="start" font-size="10" font-family="monospace" stroke="none">0xffffd678</text>
+    <text x="236" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" stroke="none">สภาวะก่อนเรียก gets</text>
+    <text x="518" y="22" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" stroke="none">Input 123456789ABC</text>
+    <path d="M330,198 L440,198" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar35)"/>
+    <text x="385" y="184" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">gets เขียน</text>
+    <text x="385" y="214" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">จากล่างขึ้นบน</text>
+    <rect x="8" y="244" width="14" height="10" rx="1" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/>
+    <text x="28" y="253" text-anchor="start" font-size="11" opacity="0.9" stroke="none">= ช่องที่ gets เขียนทับ (ไม่พึ่งสีอย่างเดียว: กรอบแดงหนา)</text>
+    <text x="360" y="270" text-anchor="middle" font-size="11" opacity="0.9" stroke="none">return address เพี้ยน: 0x080485f0 → 0x08048500</text>
+  </g>
+</svg>
+<figcaption>สไลด์หน้า 29: ป้อน 123456789ABC (12 ตัว + ตัวจบ 00 รวม 13 ไบต์) buf = 31 32 33 34, saved %ebx = 35 36 37 38, saved %ebp = 39 41 42 43 (แถวขวาไปซ้าย แสดงเป็น 43 42 41 39) และไบต์ที่ 13 คือ 00 ไปทับไบต์ล่างสุดของ return address เปลี่ยน 08 04 85 f0 เป็น 08 04 85 00</figcaption>
+</figure>
+
+<pre><code>80485eb:  e8 d5 ff ff ff     call   80485c5 &lt;echo&gt;
+80485f0:  c9                 leave    # Desired return point</code></pre>
+<p class="codecap">จุดที่ต้องการให้กลับไปตามสไลด์หน้า 29 (Desired return point)</p>
+
+<ul>
+  <li>13 ไบต์: <code>buf</code> (4) + saved %ebx (4) + saved %ebp (4) + ตัวจบ <code>00</code> (1)</li>
+  <li>saved %ebp กลายเป็น <code>39 41 42 43</code> คือรหัส ASCII ของ <code>'9' 'A' 'B' 'C'</code></li>
+  <li>ไบต์ <code>00</code> ไปทับไบต์ล่างสุดของ return address: <code>0x080485f0</code> → <code>0x08048500</code></li>
+  <li>จุดที่ "ต้องการให้กลับไป" ในสไลด์คือ <code>80485f0</code> (คำสั่ง <code>leave</code>) แต่ <code>ret</code> จะไปที่ <code>0x08048500</code> แทน ผลรันคือ Segmentation Fault</li>
+  <li>ตัวอย่างนี้ทับ return address แค่ไบต์เดียวด้วยค่า <code>00</code> จึงไปที่ที่เกือบเดิมแต่ผิด <u>ถ้าแฮกเกอร์เขียนทับทั้ง 4 ไบต์ด้วยค่าที่เลือกเอง</u> ก็พาโปรแกรมไปที่ไหนก็ได้ (หัวข้อ 3.6)</li>
+</ul>
+
+<div class="tablewrap">
+<table>
+<caption>สรุปสามตัวอย่าง (ตัวเลขไบต์เป็นค่าที่เพิ่มจากสไลด์ คำนวณจาก buf 4 ไบต์ + saved %ebx 4 + saved %ebp 4 + return address 4 ตามลำดับ address สูงขึ้น)</caption>
+<thead><tr><th>input</th><th>ไบต์รวม (+<code>00</code>)</th><th>ช่องที่ถูกเขียนทับ</th><th>ผลตามสไลด์</th></tr></thead>
+<tbody>
+<tr><td><code>1234567</code></td><td class="num">8</td><td class="l">buf เต็ม + saved %ebx</td><td class="l">ไม่มีปัญหา</td></tr>
+<tr><td><code>12345678</code></td><td class="num">9</td><td class="l">buf + saved %ebx + ไบต์ล่างสุดของ saved %ebp</td><td class="l">base pointer เปลี่ยน</td></tr>
+<tr><td><code>123456789ABC</code></td><td class="num">13</td><td class="l">buf + saved %ebx + saved %ebp ทั้งช่อง + ไบต์ล่างสุดของ return address</td><td class="l">return address เปลี่ยน</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: input 12 ตัวอักษร",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ต้องป้อนอย่างน้อยกี่ตัวอักษร จึงทำให้ return address ของ echo เปลี่ยน (ไบต์ตัวจบ string 00 ไปทับไบต์ล่างสุดของมัน)? (buf 4 ไบต์, saved %ebx 4 ไบต์, saved %ebp 4 ไบต์)",
+      "answer": 12,
+      "tol": 0,
+      "unit": "ตัวอักษร",
+      "explain": "buf + saved %ebx + saved %ebp = 12 ไบต์ ตัวอักษรที่ 12 จบที่ขอบของ saved %ebp แล้วตัวจบ string (ไบต์ที่ 13) ตกที่ไบต์ล่างสุดของ return address ตรงกับตัวอย่าง 123456789ABC",
+      "wrongHint": "ถ้าตอบ 13 คือนับรวมตัวจบ string ซึ่งไม่ใช่ตัวอักษรที่ผู้ใช้พิมพ์ ส่วน 16 คือนับจนครบ return address ทั้ง 4 ไบต์ซึ่งเป็นขั้นที่เขียนทับได้ทั้งช่อง"
+    },
+    {
+      "type": "mc",
+      "q": "ในตัวอย่าง 123456789ABC ช่อง saved %ebp กลายเป็นค่าใด และทำไม?",
+      "options": [
+        {
+          "t": "38 37 36 35 เพราะตัวอักษรที่ 5–8 ตกลงช่องนี้ ไม่ใช่ช่อง saved %ebx",
+          "why": "ผิด — 35–38 อยู่ช่อง saved %ebx ซึ่งอยู่ล่างกว่า saved %ebp"
+        },
+        {
+          "t": "43 42 41 39 เพราะเป็นรหัส ASCII ของ 9, A, B, C",
+          "why": "ถูกต้อง — ตัวอักษรที่ 9–12 คือ 9 A B C = 39 41 42 43 ในลำดับไบต์ที่ address ต่ำไปสูง"
+        },
+        {
+          "t": "00 00 00 00 เพราะตัวจบ string ถูกเติมซ้ำจนเต็มช่อง",
+          "why": "ผิด — ตัวจบ string มีแค่ 1 ไบต์ ซึ่งตกที่ return address"
+        },
+        {
+          "t": "ff ff d6 88 เหมือนเดิม เพราะช่องนี้ถูกป้องกันไม่ให้ถูกเขียนทับ",
+          "why": "ผิด — ไม่มีการป้องกันช่อง saved %ebp ในตัวอย่างนี้ ถูกเขียนทับจริง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "การที่ return address ถูกเปลี่ยนเพียงไบต์เดียว (f0 เป็น 00) ก็พอให้ ret ไปที่ address อื่นได้แล้ว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — 0x080485f0 กลายเป็น 0x08048500 ซึ่งเป็นคนละตำแหน่ง ret จึงกระโดดผิดที่"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — แม้เปลี่ยนไบต์เดียวค่า address ก็เปลี่ยนจริง ไม่ได้กลับที่เดิม"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-6">3.6 อันตรายจาก buffer overflow (สไลด์หน้า 30)</h3>
+
+<p>สามตัวอย่างที่แล้วทำให้โปรแกรม crash แต่ถ้า attacker คุมไบต์ที่ล้นได้ทั้ง 4 ไบต์ของ return address เรื่องจะรุนแรงกว่านั้นมาก หน้า 30 ใช้ฟังก์ชัน <code>foo</code> เรียก <code>bar</code> ที่มี <code>char buf[64]</code> และ <code>gets(buf)</code></p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> return address เหมือนกระดาษโน้ตที่แปะไว้ว่า "เสร็จงานแล้วเดินไปห้อง A" ถ้าคนร้ายแอบเปลี่ยนเป็น "ไปห้อง B" พนักงานก็เดินตามอย่างซื่อสัตย์ ห้อง B คือที่ที่คนร้ายวางของไว้แล้ว</p>
+
+<pre><code>void foo(){
+  bar();
+  ...        // return address A ชี้มาที่นี่
+}
+
+int bar() {
+  char buf[64];
+  gets(buf);
+  ...
+  return ...;
+}</code></pre>
+<p class="codecap">โค้ดตามสไลด์หน้า 30 (ลูกศร "return address A" ชี้ที่จุดหลัง bar() ใน foo)</p>
+
+<figure>
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="t41">
+  <title id="t41">stack หลังเรียก gets ที่ถูกโจมตี</title>
+  <defs><marker id="ar41" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="10" y="14" width="210" height="78" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/>
+    <rect x="10" y="104" width="230" height="128" rx="4" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/>
+    <text x="18" y="32" text-anchor="start" font-size="11" font-family="monospace" stroke="none">void foo(){</text>
+    <text x="18" y="48" text-anchor="start" font-size="11" font-family="monospace" stroke="none">  bar();</text>
+    <text x="18" y="64" text-anchor="start" font-size="11" font-family="monospace" stroke="none">  ...</text>
+    <text x="18" y="80" text-anchor="start" font-size="11" font-family="monospace" stroke="none">}</text>
+    <text x="18" y="122" text-anchor="start" font-size="11" font-family="monospace" stroke="none">int bar() {</text>
+    <text x="18" y="139" text-anchor="start" font-size="11" font-family="monospace" stroke="none">  char buf[64];</text>
+    <text x="18" y="156" text-anchor="start" font-size="11" font-family="monospace" stroke="none">  gets(buf);</text>
+    <text x="18" y="173" text-anchor="start" font-size="11" font-family="monospace" stroke="none">  ...</text>
+    <text x="18" y="190" text-anchor="start" font-size="11" font-family="monospace" stroke="none">  return ...;</text>
+    <text x="18" y="207" text-anchor="start" font-size="11" font-family="monospace" stroke="none">}</text>
+    <text x="226" y="58" text-anchor="start" font-size="11" stroke="none">← return address A</text>
+    <text x="260" y="12" text-anchor="start" font-size="12" font-weight="700" stroke="none">Stack after call to gets()</text>
+    <rect x="420" y="20" width="110" height="64" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="420" y="84" width="110" height="26" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="475.0" y="101.2" text-anchor="middle" font-size="12" font-weight="700" stroke="none">B</text>
+    <rect x="420" y="110" width="110" height="52" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="475.0" y="140.2" text-anchor="middle" font-size="12" stroke="none">pad</text>
+    <rect x="420" y="162" width="110" height="56" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="475.0" y="187.0" text-anchor="middle" font-size="12" stroke="none">exploit</text><text x="475.0" y="201.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">code</text>
+    <rect x="420" y="218" width="110" height="34" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <path d="M538,20 h6 V108 h-6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="552" y="56" text-anchor="start" font-size="11" stroke="none">foo stack frame</text>
+    <path d="M538,114 h6 V252 h-6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="552" y="176" text-anchor="start" font-size="11" stroke="none">bar stack frame</text>
+    <path d="M410,84 h-6 V218 h6" fill="none" stroke="currentColor" stroke-width="1.4"/>
+    <text x="398" y="140" text-anchor="end" font-size="11" stroke="none">ข้อมูลที่เขียน</text>
+    <text x="398" y="154" text-anchor="end" font-size="11" stroke="none">โดย gets()</text>
+    <text x="552" y="86" text-anchor="start" font-size="11" stroke="none">ตำแหน่งเก็บ return</text>
+    <text x="552" y="100" text-anchor="start" font-size="11" stroke="none">address บน stack</text>
+    <text x="300" y="246" text-anchor="middle" font-size="11" font-weight="700" stroke="none">return address B</text>
+    <path d="M352,242 L414,214" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar41)"/>
+  </g>
+</svg>
+<figcaption>สไลด์หน้า 30: gets เขียน exploit code แล้วตามด้วย pad แล้วเขียนค่า B ทับช่อง return address ของ bar ค่า B ชี้กลับไปที่ exploit code บน stack เอง เมื่อ bar จบ การ return จะไปที่ B แทน A</figcaption>
+</figure>
+
+<ul>
+  <li><code>gets(buf)</code> รับข้อมูลที่ attacker เตรียมไว้ ซึ่งเรียงจากล่างขึ้นบนเป็น <strong>exploit code</strong> → <strong>pad</strong> (ข้อมูลอุดช่องว่าง) → <strong>ค่า B</strong></li>
+  <li>ค่า <strong>B</strong> ไปตกที่ช่อง <u>return address</u> ของ bar ทับ <strong>A</strong> ที่เดิมชี้กลับ foo</li>
+  <li>B คือ address ของ exploit code บน stack (ตามลูกศร "return address B" ในภาพ)</li>
+  <li>เมื่อ <code>bar</code> จบ การ <code>return</code> ไปที่ <strong>B</strong> แทน A ทำให้ <u>โปรแกรมรันโค้ดที่ attacker ต้องการ (exploit code) บนเครื่องที่มี vulnerability นี้</u></li>
+</ul>
+
+<p>นี่คือการโจมตี 3 ขั้นของหัวข้อ 2.2 ที่เห็นเป็นรูปธรรม: ข้อมูลล้น (corruption) → return address ถูกเปลี่ยน (control flow) → ไปรัน exploit code (shell code)</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: อันตรายของ buffer overflow",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามภาพหน้า 30 ข้อมูลที่ gets เขียนลง stack เรียงจาก address ต่ำไปสูงอย่างไร?",
+      "options": [
+        {
+          "t": "ค่า B → pad → exploit code โดย B อยู่ล่างสุดของ buf",
+          "why": "ผิด — B ต้องไปตกที่ช่อง return address ซึ่งอยู่เหนือ buf ขึ้นไป"
+        },
+        {
+          "t": "pad → ค่า B → exploit code เพราะ pad ต้องกันไว้ก่อน",
+          "why": "ผิด — exploit code อยู่ในส่วนต้นของข้อมูลที่เขียน และ B อยู่ท้ายสุดเพื่อทับ return address"
+        },
+        {
+          "t": "exploit code → ค่า B → pad เพราะ pad ปิดท้ายข้อมูล",
+          "why": "ผิด — pad เป็นตัวเติมระหว่าง exploit code กับช่อง return address ไม่ได้อยู่หลัง B"
+        },
+        {
+          "t": "exploit code → pad → ค่า B ที่ไปทับ return address",
+          "why": "ถูกต้อง — gets เขียนจากล่างขึ้นบน จบด้วย B ที่ไปทับช่อง return address"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ถ้าไม่มีการเปลี่ยน return address โปรแกรมก็ยังรัน exploit code ได้เอง เพราะโค้ดนั้นอยู่บน stack อยู่แล้ว",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ข้อมูลที่อยู่บน stack ไม่ถูกรันเอง ต้องมีการเปลี่ยน control flow (return address) ให้ไปชี้ที่มัน"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — CPU จะรันตามลำดับปกติและกลับ foo ที่ A จนกว่า return address ถูกเปลี่ยนเป็น B จึงจะไปรัน exploit code"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-7">3.7 แนวทางป้องกัน: โปรแกรมเมอร์ (สไลด์หน้า 31)</h3>
+
+<p>วิธีป้องกันที่ตรงจุดที่สุดคือ <strong>อย่าเขียนโค้ดที่ปล่อยให้ข้อมูลล้น</strong> สไลด์หน้า 31 ให้ใช้ library ที่ระบุความยาวของ string ได้</p>
+
+<ul>
+  <li>ใช้ <code>fgets</code> แทน <code>gets</code></li>
+  <li>ใช้ <code>strncpy</code> แทน <code>strcpy</code></li>
+</ul>
+
+<pre><code>/* Echo Line */
+void echo()
+{
+    char buf[4];  /* Way too small! */
+    fgets(buf, 4, stdin);
+    puts(buf);
+}</code></pre>
+<p class="codecap">echo ที่แก้แล้วตามสไลด์หน้า 31</p>
+
+<ul>
+  <li><code>fgets(buf, 4, stdin)</code> <u>บอกขนาดสูงสุดคือ 4</u> จึงไม่เขียนเกิน buf ต่อให้ผู้ใช้พิมพ์ยาวแค่ไหน</li>
+  <li>เทียบกับ <code>gets(buf)</code> เดิมที่ไม่ได้รับขนาดเลย</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> รายละเอียดเสริม (นอกสไลด์)</p>
+  <ul>
+    <li><code>fgets</code> อ่านได้มากสุด <u>ขนาดที่ระบุ −1</u> ตัวอักษร แล้วเติมตัวจบ string ให้ ในตัวอย่างจึงรับได้ 3 ตัวอักษร</li>
+    <li>ฟังก์ชัน <code>gets</code> อันตรายจนถูกถอดออกจากมาตรฐานภาษา C รุ่นใหม่ (C11) แล้ว</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การป้องกันโดยโปรแกรมเมอร์",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม fgets(buf, 4, stdin) จึงปลอดภัยกว่า gets(buf) ในฟังก์ชัน echo?",
+      "options": [
+        {
+          "t": "เพราะ fgets เข้ารหัสข้อมูลก่อนเขียนลง buf จึงทำให้อ่านทับ stack ไม่ได้เลย",
+          "why": "ผิด — fgets ไม่ได้เข้ารหัสอะไร แค่จำกัดจำนวนไบต์ที่อ่าน"
+        },
+        {
+          "t": "เพราะรับขนาดสูงสุดเป็นพารามิเตอร์ จึงไม่เขียนลง buf เกินที่กำหนด",
+          "why": "ถูกต้อง — การจำกัดความยาวคือหัวใจของวิธีป้องกันนี้"
+        },
+        {
+          "t": "เพราะ fgets ย้าย buf ไปไว้บน heap ซึ่งไม่มีวันถูกโจมตี",
+          "why": "ผิด — buf ยังอยู่บน stack ตามเดิม และการย้าย buffer ไป heap ไม่ได้ทำให้พ้นการโจมตี"
+        },
+        {
+          "t": "เพราะ fgets ตรวจ return address ก่อนจบฟังก์ชัน",
+          "why": "ผิด — การตรวจแบบนั้นเป็นเรื่องของ stack canary ไม่ใช่ fgets"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 31 ควรใช้ strncpy แทน strcpy ด้วยเหตุผลเดียวกับการใช้ fgets แทน gets",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ทั้งสองคู่คือเปลี่ยนจากฟังก์ชันที่ไม่ระบุความยาวเป็นฟังก์ชันที่ระบุความยาว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ยกทั้งสองคู่ไว้เป็นตัวอย่างของแนวทางเดียวกัน คือใช้ library ที่ระบุความยาว string"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-8">3.8 แนวทางป้องกัน: OS และ hardware (ASLR, NX) (สไลด์หน้า 32)</h3>
+
+<p>ถ้าโค้ดมีช่องโหว่หลุดออกไปแล้ว ระบบปฏิบัติการและฮาร์ดแวร์ช่วยทำให้การโจมตียากขึ้นได้ สไลด์หน้า 32 ยกสองกลไก</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> <strong>ASLR</strong> เหมือนสลับเลขห้องทุกคืน โจรที่จดเลขห้องไว้เมื่อวานจะไปผิดห้อง ส่วน <strong>NX</strong> เหมือนป้ายห้ามติดตั้งเครื่องจักรในห้องเก็บของ แม้โจรเอาของมาวางได้ ก็สั่งให้ทำงานไม่ได้</p>
+
+<ul>
+  <li><strong>ASLR</strong> (Address Space Layout Randomization): ปรับเปลี่ยน offset ของ stack <u>ไปในแต่ละครั้งที่รันโปรแกรม</u>
+    <ul>
+      <li>ทำให้ยากในการเรียนรู้ address บน stack</li>
+      <li>แฮกเกอร์เดาตำแหน่งเริ่มต้นของ buffer ที่ใส่ malware เข้ามาได้ลำบาก</li>
+    </ul>
+  </li>
+  <li><strong>Non-executable stack</strong> (NX): <u>NX บิต</u>เป็น marker ที่ใช้บอกบริเวณของ memory ที่ไม่สามารถตีความเป็น code เพื่อที่จะรันได้</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ภาพเสริม: แนวคิด ASLR (นอกสไลด์)</p>
+<figure>
+<svg viewBox="0 0 720 190" role="img" aria-labelledby="t42">
+  <title id="t42">แนวคิด ASLR: ตำแหน่ง buffer ขยับไปแต่ละครั้งที่รัน</title>
+  <defs><marker id="ar42" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <text x="190" y="16" text-anchor="middle" font-size="12" font-weight="700" stroke="none">รันครั้งที่ 1</text>
+    <text x="520" y="16" text-anchor="middle" font-size="12" font-weight="700" stroke="none">รันครั้งที่ 2</text>
+    <rect x="100" y="26" width="180" height="36" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="190.0" y="48.2" text-anchor="middle" font-size="12" stroke="none">Stack ของโปรแกรม</text>
+    <rect x="100" y="62" width="180" height="40" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="190.0" y="86.2" text-anchor="middle" font-size="12" stroke="none">buf (ใส่ malware)</text>
+    <rect x="430" y="26" width="180" height="62" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="520.0" y="61.2" text-anchor="middle" font-size="12" stroke="none">Stack ของโปรแกรม</text>
+    <rect x="430" y="88" width="180" height="40" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="520.0" y="112.2" text-anchor="middle" font-size="12" stroke="none">buf (ใส่ malware)</text>
+    <text x="190" y="124" text-anchor="middle" font-size="11" stroke="none">buf อยู่ที่ address A</text>
+    <text x="520" y="150" text-anchor="middle" font-size="11" stroke="none">buf อยู่ที่ address B (≠ A)</text>
+    <text x="355" y="176" text-anchor="middle" font-size="12" font-weight="700" stroke="none">แฮกเกอร์ที่เดา address A ไว้ จะเดาพลาดในรันครั้งที่ 2</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริมอธิบาย ASLR (ไม่ใช่ภาพจากสไลด์ ตำแหน่ง A กับ B เป็นสัญลักษณ์ ไม่ใช่ address จริง): ทุกครั้งที่รัน stack ถูกวางที่ offset ต่างกัน buf จึงอยู่คนละ address</figcaption>
+</figure>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ASLR/NX ช่วยอะไร และมีผลกับการโจมตีอย่างไร (นอกสไลด์)</p>
+  <ul>
+    <li>ทั้งสองกลไกไม่ได้แก้ช่องโหว่ buffer overflow ให้หายไป แค่ทำให้การโจมตีแบบเดิมยากขึ้น</li>
+    <li>เมื่อ NX ทำให้ "ใส่โค้ดไว้บน stack แล้วกระโดดไปรัน" ใช้ไม่ได้ แฮกเกอร์จึงหันไปใช้โค้ดที่มีอยู่แล้วใน memory เช่น libc ซึ่งเป็นเรื่องของ return-to-libc (หัวข้อ 5)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ASLR และ NX",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ASLR ช่วยป้องกันการโจมตีด้วยการทำอะไร?",
+      "options": [
+        {
+          "t": "ทำเครื่องหมายบริเวณ memory ที่ห้ามถูกตีความเป็น code เพื่อไม่ให้รัน",
+          "why": "ผิด — นั่นคือหน้าที่ของ NX บิตไม่ใช่ ASLR"
+        },
+        {
+          "t": "ใส่ค่าพิเศษไว้ถัดจาก buffer แล้วตรวจค่านั้นก่อน return ออกจากฟังก์ชัน",
+          "why": "ผิด — นั่นคือ stack canary ซึ่งเป็นการป้องกันระดับคอมไพเลอร์"
+        },
+        {
+          "t": "ปรับ offset ของ stack ทุกครั้งที่รัน ทำให้เดา address ของ buffer ยาก",
+          "why": "ถูกต้อง — ตรงตามที่สไลด์หน้า 32 อธิบาย"
+        },
+        {
+          "t": "จำกัดความยาวของ string ที่อ่านเข้ามาให้ไม่เกินขนาด buffer",
+          "why": "ผิด — นั่นคือการใช้ fgets/strncpy ฝั่งโปรแกรมเมอร์"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "mc",
+      "q": "Non-executable stack (NX) แก้ปัญหาแบบไหน?",
+      "options": [
+        {
+          "t": "บริเวณที่มี NX บิตจะไม่ถูกตีความเป็น code แม้มีโค้ด attacker วางอยู่",
+          "why": "ถูกต้อง — แยกส่วนข้อมูลออกจากส่วนที่รันได้"
+        },
+        {
+          "t": "ปรับ address ของ stack ให้ต่างกันทุกครั้งที่รัน ทำให้เดายาก",
+          "why": "ผิด — นั่นคือกลไกของ ASLR"
+        },
+        {
+          "t": "ตรวจค่าพิเศษถัดจาก buffer เมื่อฟังก์ชันจบ แล้วหยุดโปรแกรมถ้าค่านั้นเปลี่ยนไป",
+          "why": "ผิด — นั่นคือ stack canary"
+        },
+        {
+          "t": "ทำให้ buffer ใหญ่ขึ้นอัตโนมัติตามข้อมูลที่รับเข้ามา",
+          "why": "ผิด — NX ไม่ได้เปลี่ยนขนาด buffer"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "แนวทางป้องกัน buffer overflow ข้อใดเป็นของ \"OS และ hardware\" ตามสไลด์หน้า 32 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "Stack canary",
+          "why": "ผิด — เป็นแนวทางระดับคอมไพเลอร์ (หน้า 33)"
+        },
+        {
+          "t": "ASLR",
+          "why": "ถูกต้อง — สไลด์หน้า 32 ระบุเป็นกลไกของ OS"
+        },
+        {
+          "t": "ใช้ fgets แทน gets",
+          "why": "ผิด — เป็นแนวทางของโปรแกรมเมอร์ (หน้า 31)"
+        },
+        {
+          "t": "Non-executable stack (NX bit)",
+          "why": "ถูกต้อง — อยู่ในหน้า 32 เช่นกัน"
+        }
+      ],
+      "correct": [
+        1,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-9">3.9 แนวทางป้องกัน: คอมไพเลอร์ (stack canary) (สไลด์หน้า 33–35)</h3>
+
+<p>คอมไพเลอร์ช่วยได้เช่นกัน ด้วยแนวคิดสั้น ๆ ที่เรียกว่า <strong>canary</strong> ภาพนกคีรีบูนสีเหลืองบนสไลด์เป็นใบ้ถึงชื่อ</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> คนงานเหมืองเคยพกนกขมิ้น (canary) ลงเหมือง ถ้านกร้องผิดปกติหรือตายก่อน แปลว่ามีก๊าซพิษ รีบออก stack canary ก็คือ "ตัวส่งสัญญาณเตือน" ที่ถูกทับก่อนที่ return address จะถูกทับ</p>
+
+<ul>
+  <li><strong>แนวคิด</strong>:
+    <ul>
+      <li>ใส่ค่าพิเศษเรียกว่า <strong>"canary"</strong> ลงบน stack ถัดจากบริเวณสุดเขตของ buffer</li>
+      <li><u>เช็คค่า canary</u> ว่ามีการเปลี่ยนแปลงไปจากเดิมหรือไม่ ณ ตอนจะ return ออกจากฟังก์ชัน</li>
+    </ul>
+  </li>
+  <li>ใน <strong>GCC</strong> เปิดใช้ด้วย flag: <code>fstack-protector</code> และ <code>fstack-protector-all</code></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ใช้ flag จริงอย่างไร (นอกสไลด์)</p>
+  <ul>
+    <li>สไลด์เขียนชื่อ flag ไม่มีขีด เวลาพิมพ์จริงมีขีดนำหน้าเป็น <code>-fstack-protector</code> และ <code>-fstack-protector-all</code></li>
+    <li>ความต่างที่พบทั่วไป: ตัวแรกใส่ canary เฉพาะฟังก์ชันที่ดูเสี่ยง ตัว <code>-all</code> ใส่ให้ทุกฟังก์ชัน</li>
+  </ul>
+</div>
+
+<p>สไลด์หน้า 34–35 แสดงตัวอย่าง <code>echo</code> เมื่อเปิดใช้ canary stack จะมีช่อง <strong>Canary</strong> เพิ่มระหว่าง saved %ebx กับ buf ดังนั้นการเขียนเกิน buf จะทับ canary ก่อนจะไปถึง saved %ebp และ return address</p>
+
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="t43">
+  <title id="t43">stack ของ echo ที่มี canary</title>
+  <defs><marker id="ar43" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="100" y="30" width="136" height="46" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="168" y="50" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168" y="64" text-anchor="middle" font-size="11" stroke="none">for main</text>
+    <rect x="100" y="76" width="136" height="24" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="168.0" y="91.85" text-anchor="middle" font-size="11" stroke="none">Return Address</text>
+    <rect x="100" y="100" width="136" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="168.0" y="115.85" text-anchor="middle" font-size="11" stroke="none">Saved %ebp</text>
+    <rect x="100" y="124" width="136" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="168.0" y="139.85" text-anchor="middle" font-size="11" stroke="none">Saved %ebx</text>
+    <rect x="100" y="148" width="136" height="24" rx="0" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="1.3"/><text x="168.0" y="163.85" text-anchor="middle" font-size="11" font-weight="700" stroke="none">Canary</text>
+    <rect x="100" y="172" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="117.0" y="187.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">[3]</text>
+    <rect x="134" y="172" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="151.0" y="187.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">[2]</text>
+    <rect x="168" y="172" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="185.0" y="187.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">[1]</text>
+    <rect x="202" y="172" width="34" height="24" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="219.0" y="187.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">[0]</text>
+    <rect x="100" y="196" width="136" height="40" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="168" y="212" text-anchor="middle" font-size="11" stroke="none">Stack Frame</text>
+    <text x="168" y="226" text-anchor="middle" font-size="11" stroke="none">for echo</text>
+    <text x="244" y="116" text-anchor="start" font-size="11" font-family="monospace" stroke="none">← %ebp</text>
+    <text x="244" y="188" text-anchor="start" font-size="11" font-family="monospace" stroke="none">buf</text>
+    <text x="168" y="18" text-anchor="middle" font-size="12" font-weight="700" fill="var(--accent)" stroke="none">สภาวะก่อนเรียก gets</text>
+    <text x="300" y="54" text-anchor="start" font-size="12" font-weight="700" stroke="none">ตอนเข้า echo (หน้า 34):</text>
+    <text x="300" y="72" text-anchor="start" font-size="11" font-family="monospace" stroke="none">movl %gs:20, %eax   # Get canary</text>
+    <text x="300" y="88" text-anchor="start" font-size="11" font-family="monospace" stroke="none">movl %eax, -8(%ebp)  # Put on stack</text>
+    <text x="300" y="104" text-anchor="start" font-size="11" font-family="monospace" stroke="none">xorl %eax, %eax     # Erase canary</text>
+    <text x="300" y="140" text-anchor="start" font-size="12" font-weight="700" stroke="none">ก่อน return (หน้า 35):</text>
+    <text x="300" y="158" text-anchor="start" font-size="11" font-family="monospace" stroke="none">movl -8(%ebp), %eax  # Retrieve from stack</text>
+    <text x="300" y="174" text-anchor="start" font-size="11" font-family="monospace" stroke="none">xorl %gs:20, %eax    # Compare with Canary</text>
+    <text x="300" y="190" text-anchor="start" font-size="11" font-family="monospace" stroke="none">je   .L24            # Same: skip ahead</text>
+    <text x="300" y="206" text-anchor="start" font-size="11" font-family="monospace" stroke="none">call __stack_chk_fail # ERROR</text>
+  </g>
+</svg>
+<figcaption>สไลด์หน้า 34–35: stack ของ echo เมื่อมี Canary คั่นระหว่าง saved %ebx กับ buf ฝั่งขวาคือ assembly ตอนใส่ canary (หน้า 34) และตอนตรวจก่อน return (หน้า 35)</figcaption>
+</figure>
+
+<pre><code>echo:
+    . . .
+    movl  %gs:20, %eax      # Get canary
+    movl  %eax, -8(%ebp)    # Put on stack
+    xorl  %eax, %eax        # Erase canary
+    . . .</code></pre>
+<p class="codecap">ตอนเข้าฟังก์ชัน (สไลด์หน้า 34)</p>
+
+<pre><code>echo:
+    . . .
+    movl  -8(%ebp), %eax    # Retrieve from stack
+    xorl  %gs:20, %eax      # Compare with Canary
+    je    .L24              # Same: skip ahead
+    call  __stack_chk_fail  # ERROR
+.L24:
+    . . .</code></pre>
+<p class="codecap">ตอนจะออกจากฟังก์ชัน (สไลด์หน้า 35)</p>
+
+<ol>
+  <li><strong>ใส่ canary</strong>: ดึงค่าจาก <code>%gs:20</code> (ที่เก็บค่า canary) ลง <code>%eax</code> แล้วเก็บไว้ที่ <code>-8(%ebp)</code> บน stack จากนั้น <code>xorl %eax, %eax</code> เพื่อ <u>ล้างค่าใน register</u> (Erase canary)</li>
+  <li><strong>ตรวจ canary</strong>: อ่านค่าบน stack กลับมา (Retrieve) แล้ว <code>xorl</code> กับค่าต้นฉบับที่ <code>%gs:20</code> (Compare)</li>
+  <li>ถ้าเท่ากัน (<code>je .L24</code> = Same) ผลลัพธ์ xor เป็นศูนย์ ข้ามไปทำงานต่อตามปกติ</li>
+  <li>ถ้าไม่เท่ากัน แปลว่า canary ถูกเขียนทับ เรียก <code>__stack_chk_fail</code> (ERROR) แทนที่จะ return</li>
+</ol>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมได้ผล และมีข้อจำกัดอะไร (นอกสไลด์)</p>
+  <ul>
+    <li>buffer overflow ที่เขียนต่อเนื่องจาก buf ขึ้นไปหา return address <u>ต้องเขียนผ่าน canary ก่อนเสมอ</u> ตรวจเจอก่อนที่ <code>ret</code> จะทำงาน</li>
+    <li>ถ้าเกิดการเขียนข้ามไปโดยไม่ทับ canary (เช่น เทคนิคที่เขียนลง address ใด ๆ ตามอำเภอใจโดยตรง) canary จะช่วยไม่ได้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: stack canary",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ใน echo ที่มี canary ตำแหน่งของ Canary บน stack คือที่ใด และเพราะอะไร?",
+      "options": [
+        {
+          "t": "ระหว่าง saved %ebx กับ buf เพราะเขียนเกิน buf ขึ้นไปต้องทับ canary ก่อน",
+          "why": "ถูกต้อง — ตามภาพหน้า 34 canary คั่นอยู่ถัดจากสุดเขตของ buffer"
+        },
+        {
+          "t": "เหนือ return address เพราะต้องปกป้องช่องที่สำคัญที่สุดบน stack ไว้เป็นอันดับแรก",
+          "why": "ผิด — ถ้าอยู่เหนือ return address จะไม่ช่วย เพราะการเขียนทับ return address ไม่ต้องผ่าน canary"
+        },
+        {
+          "t": "ใต้ buf ลงไปในส่วนที่เหลือของ frame เพราะเป็นพื้นที่ว่าง",
+          "why": "ผิด — การเขียนเกิน buf ไปทางบนไม่ต้องผ่านที่นั่น canary จึงไม่เห็นการเปลี่ยนแปลง"
+        },
+        {
+          "t": "ใน register %eax เท่านั้น เพราะไม่ต้องเก็บลง stack",
+          "why": "ผิด — ต้องเก็บบน stack เพื่อให้ถูกเขียนทับได้ และ %eax ถูกล้างทิ้งตามคำสั่ง xorl"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ใน assembly หน้า 35 คำสั่ง xorl %gs:20, %eax ให้ผลเป็นศูนย์เมื่อ canary บน stack ยังเหมือนเดิม จึงข้ามไป .L24 ได้",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — xor ของค่าที่เท่ากันได้ 0 (flag เท่ากัน) je จึงกระโดดไป .L24 ถ้าไม่เท่ากันจึงตกลงมาเรียก __stack_chk_fail"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ถ้า canary ถูกแก้ ผลจะไม่เป็นศูนย์ ไม่กระโดด และเรียก __stack_chk_fail"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 3</p>
+  <ul>
+    <li><code>gets</code> ไม่ตรวจขนาด buffer จึงเขียนเกินขอบเขตลงข้อมูลอื่นบน stack ได้</li>
+    <li>input ที่ยาวขึ้นทำความเสียหายมากขึ้น: 7 ตัวอักษร (8 ไบต์รวม <code>00</code>) ทับแค่ saved %ebx, 8 ตัวอักษรทำให้ <code>00</code> ไปทับ <u>ไบต์ล่างสุดของ saved %ebp</u>, 12 ตัวอักษรทำให้ <code>00</code> ไปทับ <u>ไบต์ล่างสุดของ return address</u></li>
+    <li>ถ้า attacker คุมทั้ง 4 ไบต์ของ return address ได้ จะเขียนค่า <strong>B</strong> ทับเพื่อให้ return ไปรัน <strong>exploit code</strong> ที่วางไว้บน stack (หน้า 30)</li>
+    <li>การป้องกันมี 3 ระดับ: <strong>โปรแกรมเมอร์</strong> (fgets/strncpy), <strong>OS/hardware</strong> (ASLR, NX) และ <strong>คอมไพเลอร์</strong> (stack canary)</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 4 ================= -->
+<h2 id="s4"><span class="num">4.</span> Off-by-one overflow</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>ชี้บั๊ก <code>&lt;=</code> แทน <code>&lt;</code> ในลูปที่ทำให้เขียนเกินไป 1 ไบต์ได้</li>
+    <li>อธิบายได้ว่าทำไมแค่ไบต์เดียวของ saved %ebp ก็อันตราย</li>
+  </ul>
+</div>
+
+<p>หน้า 36 เป็นหน้าคั่นหัวข้อ off-by-one overflow ซึ่งเป็นบั๊กที่ "เกินไปแค่ 1" อาจฟังดูเล็ก แต่หัวข้อ 3.4 เพิ่งเห็นแล้วว่าไบต์เดียวที่ตก saved %ebp ก็ทำให้ผู้เรียกพัง</p>
+
+<h3 id="s4-1">4.1 โค้ดที่มีช่องโหว่ off-by-one (สไลด์หน้า 37)</h3>
+
+<p>ภาษา C เริ่มนับ index ของ array จาก <strong>ศูนย์</strong> ซึ่งโปรแกรมเมอร์หลายคนอาจไม่คุ้นเคย โดยเฉพาะมือใหม่ สไลด์หน้า 37 ชี้ว่านี่เป็น <u>ต้นเหตุ</u>ของช่องโหว่ off-by-one</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ชั้นวางของที่มี 512 ช่อง ตั้งเลขช่องเป็น 0 ถึง 511 ถ้าไปวางของช่อง "512" ก็คือวางลงบนพื้นนอกชั้น ซึ่งอาจเป็นของคนอื่นอยู่</p>
+
+<pre><code>void vuln(char *foobar) {
+    int i;
+    char buffer[512];
+    for (i = 0; i &lt;= 512; ++i)   /* Should be &lt;, not &lt;= */
+        buffer[i] = foobar[i];
+}
+
+int main(int argc, char *argv[]) {
+    if (2 == argc)
+        vuln(argv[1]);
+    return 0;
+}</code></pre>
+<p class="codecap">โค้ดตามสไลด์หน้า 37 (คอมเมนต์ <code>Should be &lt;, not &lt;=</code> มาจากสไลด์)</p>
+
+<ul>
+  <li><code>buffer</code> มี 512 ตัว ใช้ index ได้ <strong>0 ถึง 511</strong></li>
+  <li>เงื่อนไข <code>i &lt;= 512</code> ทำให้ลูปรันตอน <code>i = 512</code> ด้วย เขียน <code>buffer[512]</code> ซึ่งเกินมา <strong>1 ไบต์</strong> ที่ถูกต้องคือ <code>i &lt; 512</code></li>
+  <li>ข้อมูลมาจาก <code>argv[1]</code> ซึ่ง attacker ควบคุมได้ จึงควบคุมค่าของไบต์ที่ 513 ได้</li>
+  <li>สไลด์ตั้งคำถามทิ้งไว้ว่า <u>การเปลี่ยนแปลงเพียงแค่ไบต์เดียวจะทำอันตรายได้อย่างจริงจังเลยหรือ?</u> (คำตอบอยู่หัวข้อ 4.2)</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: บั๊ก off-by-one",
+  "questions": [
+    {
+      "type": "num",
+      "q": "array char buffer[512] ใช้ index ที่ถูกต้องได้สูงสุดเท่าไร?",
+      "answer": 511,
+      "tol": 0,
+      "unit": "",
+      "explain": "index เริ่มที่ 0 จึงไปสิ้นสุดที่ 511 รวม 512 ตัว ลูปในสไลด์วนถึง 512 จึงเกินไป 1",
+      "wrongHint": "ถ้าตอบ 512 คือลืมว่า array เริ่มนับที่ 0"
+    },
+    {
+      "type": "mc",
+      "q": "ถ้าต้องการแก้บั๊กในลูปของสไลด์หน้า 37 ควรแก้อย่างไร?",
+      "options": [
+        {
+          "t": "เปลี่ยน buffer[512] เป็น buffer[513] เพื่อให้ขนาดพอดีกับจำนวนรอบของลูป",
+          "why": "ผิด — ลูปยังเขียนเกินอยู่ถ้ายังรับข้อมูลยาวกว่า และเป็นการแก้ที่ปลายเหตุ"
+        },
+        {
+          "t": "เปลี่ยน ++i เป็น i++ เพื่อให้ลูปรันน้อยครั้งลง",
+          "why": "ผิด — ++i กับ i++ ไม่ได้เปลี่ยนจำนวนรอบของลูปนี้"
+        },
+        {
+          "t": "เปลี่ยน i <= 512 เป็น i < 512 ให้เขียนแค่ index 0–511",
+          "why": "ถูกต้อง — สอดคล้องกับคอมเมนต์ Should be <, not <= ในสไลด์"
+        },
+        {
+          "t": "ใช้ gets แทนการคัดลอกในลูป เพราะ gets ตรวจขนาดให้",
+          "why": "ผิด — gets ไม่ตรวจขนาด และเป็นต้นเหตุของหัวข้อ 3"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 ไบต์เดียวก็อันตราย: เปลี่ยนไบต์ล่างของ saved %ebp (สไลด์หน้า 38–39)</h3>
+
+<p>เปลี่ยนแค่ไบต์เดียวเปลี่ยนอะไรได้? สไลด์ตอบเป็นลำดับ ซึ่งเชื่อมกับที่เห็นในหัวข้อ 3.4 (ไบต์ล่างของ saved %ebp ถูกทับ)</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนแก้เลขท้ายเลขเดียวของที่อยู่ในใบสั่งส่งของ (เช่น 88 เป็น 00) พนักงานส่งของไปบ้านใกล้ ๆ ที่โจรเตรียมของไว้ ไม่ได้ไปที่เดิม แล้วพนักงานทำตามคำสั่งที่โจรวางไว้ที่นั่น</p>
+
+<figure>
+<svg viewBox="0 0 600 290" role="img" aria-labelledby="t51">
+  <title id="t51">ผลของ off-by-one ต่อ saved EBP</title>
+  <defs><marker id="ar51" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="150" y="30" width="200" height="34" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="250.0" y="51.2" text-anchor="middle" font-size="12" stroke="none">Valid Return Address</text>
+    <rect x="150" y="64" width="128" height="30" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="214.0" y="83.2" text-anchor="middle" font-size="12" stroke="none">Valid Saved EBP</text>
+    <rect x="278" y="64" width="72" height="30" rx="3" fill="var(--warn-bg)" stroke="var(--warn)" stroke-width="2.6"/><text x="314.0" y="83.2" text-anchor="middle" font-size="12" font-weight="700" stroke="none">LSB</text>
+    <rect x="150" y="94" width="200" height="130" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/>
+    <text x="250" y="150" text-anchor="middle" font-size="12" font-weight="700" stroke="none">buffer[]</text>
+    <text x="250" y="168" text-anchor="middle" font-size="11" stroke="none">(Malicious Code,</text>
+    <text x="250" y="182" text-anchor="middle" font-size="11" stroke="none">bogus stack frame, etc.)</text>
+    <rect x="150" y="224" width="200" height="34" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="250.0" y="245.2" text-anchor="middle" font-size="12" stroke="none">Valid Local Variables</text>
+    <path d="M360,79 H400 V16 H360" fill="none" stroke="var(--ok)" stroke-width="1.4" marker-end="url(#ar51)"/>
+    <text x="404" y="44" text-anchor="start" font-size="11" fill="var(--ok)" stroke="none">Before off by</text>
+    <text x="404" y="58" text-anchor="start" font-size="11" fill="var(--ok)" stroke="none">one attack</text>
+    <path d="M360,86 H400 V170 H356" fill="none" stroke="var(--bad)" stroke-width="1.4" marker-end="url(#ar51)"/>
+    <text x="404" y="116" text-anchor="start" font-size="11" fill="var(--bad)" stroke="none">After off by</text>
+    <text x="404" y="130" text-anchor="start" font-size="11" fill="var(--bad)" stroke="none">one attack</text>
+    <text x="150" y="276" text-anchor="start" font-size="11" opacity="0.85" stroke="none">สีเหลือง &quot;LSB&quot; = ไบต์ล่างสุด (Least Significant Byte) ของ saved EBP</text>
+  </g>
+</svg>
+<figcaption>สไลด์หน้า 39: จากบนลงล่างคือ Valid Return Address, Valid Saved EBP (ไบต์ LSB สีเหลือง), buffer[] สีแดงอ่อน (Malicious Code, bogus stack frame, etc.) และ Valid Local Variables ก่อนโจมตี (ลูกศรเขียว) saved EBP ชี้ไปยัง frame ที่ถูกต้องด้านบน หลังโจมตี (ลูกศรแดง) ไบต์ LSB ที่เปลี่ยนทำให้ saved EBP ชี้ลงมาที่ buffer ซึ่งมี malware และ stack frame ปลอม</figcaption>
+</figure>
+
+<ul>
+  <li>แฮกเกอร์ <u>ไม่สามารถเปลี่ยน return address ได้</u> เปลี่ยนได้เพียง <strong>ไบต์สุดท้ายของ frame pointer</strong> (saved %ebp)</li>
+  <li>เมื่อฟังก์ชัน <code>vuln</code> return ออกมา ฟังก์ชันที่เรียกใช้ <code>vuln</code> (ในที่นี้คือ <code>main</code>) จะมี <strong>stack frame ที่ผิดพลาด คลาดเคลื่อนไป</strong></li>
+  <li>แฮกเกอร์ใช้ประโยชน์จาก frame ที่ผิดพลาดนี้ โดยใส่ <strong>malware โค้ดและค่า return address ที่แฮกเกอร์กำหนด</strong> เข้ามาบริเวณ stack frame นี้ (คือใน <code>buffer[]</code> ตามภาพ)</li>
+  <li>เมื่อฟังก์ชันที่เรียก vuln (<code>main</code>) return จะ <u>นำ control flow เข้าสู่ malware</u> ที่ใส่มานี้ได้</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมเปลี่ยนแค่ไบต์ล่างก็พอ (นอกสไลด์)</p>
+  <ul>
+    <li>ใน x86 แบบ little-endian ไบต์ล่าง (LSB) อยู่ที่ address ต่ำสุดของช่อง จึงเป็นไบต์แรกที่เขียนเกิน buffer แล้วไปโดน</li>
+    <li>ถ้า frame pointer เดิมกับ buffer อยู่ใกล้กัน (ต่างกันไม่กี่ร้อยไบต์) การเปลี่ยนเฉพาะไบต์ล่างพอให้ pointer ชี้ลงมาใน buffer ได้ ซึ่งคือลูกศรสีแดงในภาพ</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ผลของ off-by-one",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์หน้า 38 off-by-one ทำให้แฮกเกอร์เปลี่ยนอะไรบน stack ได้โดยตรง?",
+      "options": [
+        {
+          "t": "return address ทั้ง 4 ไบต์ ทำให้ return กระโดดไปที่ไหนก็ได้ทันที",
+          "why": "ผิด — สไลด์ระบุว่าแฮกเกอร์เปลี่ยน return address โดยตรงไม่ได้ในกรณีนี้"
+        },
+        {
+          "t": "ไบต์สุดท้ายของ saved %ebp เท่านั้น ไม่ใช่ return address",
+          "why": "ถูกต้อง — ที่เกินไป 1 ไบต์ไปตกที่ saved %ebp ของ vuln"
+        },
+        {
+          "t": "ค่าของตัวแปร i ซึ่งทำให้ลูปไม่จบ",
+          "why": "ผิด — สไลด์ไม่ได้พูดถึงการเปลี่ยนตัวแปร i ช่องที่ถูกเปลี่ยนคือ saved %ebp"
+        },
+        {
+          "t": "โค้ดของฟังก์ชัน main ที่อยู่ในส่วน text segment",
+          "why": "ผิด — ส่วน text เป็น read-only และเกี่ยวกับบั๊กนี้ไม่ได้"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ในการโจมตี off-by-one การรันโค้ด malware เกิดตอน vuln return กลับไปยัง main ทันทีโดยใช้ return address ปลอม",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่า control flow เข้าสู่ malware ตอน main (ผู้เรียก vuln) return ไม่ใช่ตอน vuln return"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — return address ของ vuln ไม่ได้ถูกแก้ ตัวที่ถูกใช้คือ frame ของ main ที่เพี้ยน และ malware ถูกพาไปรันตอน main return"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นสิ่งที่แฮกเกอร์ใส่ลงใน buffer ในการโจมตี off-by-one ตามสไลด์หน้า 38–39 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "โค้ด malware",
+          "why": "ถูกต้อง — สไลด์ระบุให้ใส่ malware โค้ด"
+        },
+        {
+          "t": "ค่า return address ที่แฮกเกอร์กำหนด",
+          "why": "ถูกต้อง — ใส่ไว้ใน stack frame ปลอมในบริเวณ buffer"
+        },
+        {
+          "t": "canary ที่เดาค่าไว้แล้ว",
+          "why": "ผิด — สไลด์ในหัวข้อนี้ไม่ได้เกี่ยวกับ canary"
+        },
+        {
+          "t": "ข้อมูลที่แก้ไข text segment เพื่อเปลี่ยนโค้ดของ main โดยตรง",
+          "why": "ผิด — ไม่มีในสไลด์ ส่วนที่ใส่ลง buffer คือ malware โค้ดกับ stack frame ปลอม"
+        }
+      ],
+      "correct": [
+        0,
+        1
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 4</p>
+  <ul>
+    <li>บั๊ก <code>&lt;=</code> แทน <code>&lt;</code> ในลูปทำให้เขียนเกิน array ไป <strong>1 ไบต์</strong></li>
+    <li>ไบต์ที่เกินไปตกบนไบต์ล่างของ saved %ebp จึงกระทบ frame ของผู้เรียกได้ แม้จะเกินแค่ไบต์เดียว</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 5 ================= -->
+<h2 id="s5"><span class="num">5.</span> Return-to-libc</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>อธิบายได้ว่าทำไมเมื่อ stack เป็น NX จึงต้องใช้ return-to-libc</li>
+    <li>เล่าแผนโจมตี 3 อย่างที่ต้องหา และวาด stack layout ได้</li>
+    <li>บอกความท้าทายที่ต้องแก้สามข้อ</li>
+  </ul>
+</div>
+
+<p>หน้า 40 เป็นหน้าคั่นหัวข้อ "การโจมตีโดยด้วยเทคนิค return-to-libc"</p>
+
+<h3 id="s5-1">5.1 ทำไมต้องใช้ return-to-libc และแผนการโจมตี (สไลด์หน้า 41)</h3>
+
+<p>ปัจจุบันระบบป้องกันให้บริเวณ stack เป็น <strong>non-executable (NX)</strong> (หัวข้อ 3.8) แปลว่าวิธีเดิม "ใส่ exploit code บน stack แล้วกระโดดไปรัน" ใช้ไม่ได้ แต่แฮกเกอร์ยัง <u>แก้ return address บน stack ได้อยู่</u></p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ถ้าห้ามคนร้ายเอาเครื่องมือของตัวเองเข้าตึก เขาก็แค่สั่งให้พนักงานใช้เครื่องมือที่ตึกมีอยู่แล้ว (libc คือกล่องเครื่องมือของระบบที่ทุกโปรแกรมใช้ร่วมกัน)</p>
+
+<ul>
+  <li>ยังควบคุมเปลี่ยนแปลงค่า <strong>return address</strong> บน stack ได้</li>
+  <li>จึงต้องหาบริเวณที่ <strong>executable</strong> (รันโค้ดได้แน่ ๆ) คำตอบคือบริเวณที่อยู่ของ <strong>libc</strong> (shared library)</li>
+  <li>แผนโจมตีภาพรวม ต้องหา address ของ 3 อย่าง:
+    <ol>
+      <li><code>system()</code></li>
+      <li><code>"/bin/sh"</code> (string)</li>
+      <li><code>exit()</code></li>
+    </ol>
+  </li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> 3 อย่างนี้ใช้ทำอะไร (นอกสไลด์)</p>
+  <ul>
+    <li><code>system("/bin/sh")</code> คือการเรียกฟังก์ชันของ libc ให้เปิด shell ซึ่งเทียบเท่า shell code แต่ไม่ต้องฝังโค้ดเอง</li>
+    <li><code>exit()</code> ไว้ปิดท้าย เพื่อให้โปรแกรมจบอย่างสะอาดหลัง shell ปิด (หัวข้อ 5.3)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ทำไมต้อง return-to-libc",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมแฮกเกอร์จึงหันมาใช้ return-to-libc เมื่อ stack เป็น non-executable (NX)?",
+      "options": [
+        {
+          "t": "เพราะ NX ทำให้แก้ return address ไม่ได้อีกต่อไป จึงต้องไปแก้ค่าใน libc แทน",
+          "why": "ผิด — สไลด์ระบุว่ายังแก้ return address ได้ NX ห้ามแค่การรันโค้ดบน stack"
+        },
+        {
+          "t": "เพราะ libc เป็นพื้นที่เดียวที่ ASLR ไม่เคยสุ่ม address",
+          "why": "ผิด — สไลด์ไม่ได้ว่าแบบนั้น เหตุผลคือ libc เป็นบริเวณ executable"
+        },
+        {
+          "t": "เพราะ libc ไม่ถูกจำกัดสิทธิ์จึงเขียนโค้ดของ attacker ลงไปได้ง่ายกว่า stack",
+          "why": "ผิด — canary ไม่เกี่ยวกับเหตุผลที่เลือกใช้ libc"
+        },
+        {
+          "t": "รันโค้ดบน stack ไม่ได้ แต่ยังแก้ return address ให้ชี้ไป libc ได้",
+          "why": "ถูกต้อง — ตรงกับเหตุผลที่สไลด์หน้า 41 ให้ไว้"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดคือสิ่งที่ต้องหา address ในแผนโจมตี return-to-libc ตามสไลด์หน้า 41 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "address ของ string \"/bin/sh\"",
+          "why": "ถูกต้อง — เป็น argument ของ system()"
+        },
+        {
+          "t": "address ของ gets()",
+          "why": "ผิด — ไม่อยู่ในรายการ 3 อย่างของสไลด์"
+        },
+        {
+          "t": "address ของ system()",
+          "why": "ถูกต้อง — เป็นฟังก์ชันที่จะให้ return ไปรัน"
+        },
+        {
+          "t": "address ของ exit()",
+          "why": "ถูกต้อง — ใช้เป็น return address ของ system() เพื่อให้จบสะอาด"
+        }
+      ],
+      "correct": [
+        0,
+        2,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 ขั้นตอน exploit และ Stack Layout (สไลด์หน้า 42–43)</h3>
+
+<p>หน้า 42 ไล่ขั้นตอนการจัดข้อมูลที่ overflow เข้าไป โดยใช้ตำแหน่งสัมพัทธ์จาก <code>%ebp</code> ของฟังก์ชันที่ถูกโจมตี</p>
+
+<ol>
+  <li><strong>เติม buffer</strong> ด้วยข้อมูลใด ๆ จนเต็มก่อนจะมาถึงบริเวณ saved %ebp</li>
+  <li>ดัดแปลงให้ค่า <strong>saved %ebp</strong> มีค่าเท่ากับ <code>%ebp + 4</code></li>
+  <li>เปลี่ยนค่า <strong>return address</strong> ให้เป็น address ของ <code>system</code></li>
+  <li>ช่อง stack ถัดไปจาก return address ใส่ address ของ <code>exit()</code></li>
+  <li>ถัดไปอีกช่อง ใส่ address ของ string <code>"/bin/sh"</code></li>
+</ol>
+
+<figure>
+<svg viewBox="0 0 420 290" role="img" aria-labelledby="t52">
+  <title id="t52">Stack Layout (1) ของ return-to-libc</title>
+  <defs><marker id="ar52" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <text x="190" y="16" text-anchor="middle" font-size="12" font-weight="700" stroke="none">Stack Layout (1)</text>
+    <rect x="100" y="26" width="180" height="42" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="190.0" y="50.85" text-anchor="middle" font-size="11" stroke="none">Address of “/bin/sh”</text>
+    <text x="82" y="51.0" text-anchor="end" font-size="11" font-family="monospace" stroke="none">%ebp + 12</text>
+    <path d="M86,47.0 L99,47.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar52)"/>
+    <rect x="100" y="68" width="180" height="42" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="190.0" y="92.85" text-anchor="middle" font-size="11" stroke="none">Address of exit()</text>
+    <text x="82" y="93.0" text-anchor="end" font-size="11" font-family="monospace" stroke="none">%ebp + 8</text>
+    <path d="M86,89.0 L99,89.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar52)"/>
+    <rect x="100" y="110" width="180" height="42" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="190.0" y="134.85" text-anchor="middle" font-size="11" stroke="none">Address of system()</text>
+    <text x="82" y="135.0" text-anchor="end" font-size="11" font-family="monospace" stroke="none">%ebp + 4</text>
+    <path d="M86,131.0 L99,131.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar52)"/>
+    <rect x="100" y="152" width="180" height="42" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="190.0" y="170.0" text-anchor="middle" font-size="11" stroke="none">saved %ebp</text><text x="190.0" y="183.0" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">(overflow ให้เป็น %ebp + 4)</text>
+    <text x="82" y="177.0" text-anchor="end" font-size="11" font-family="monospace" stroke="none">%ebp</text>
+    <path d="M86,173.0 L99,173.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar52)"/>
+    <rect x="100" y="194" width="180" height="66" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="190.0" y="230.85" text-anchor="middle" font-size="11" stroke="none">XXXX XXXX XXXX</text>
+    <path d="M300,250 L300,40" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar52)"/>
+    <text x="318" y="130" text-anchor="start" font-size="11" stroke="none">Overflow</text>
+    <text x="318" y="144" text-anchor="start" font-size="11" stroke="none">direction</text>
+  </g>
+</svg>
+<figcaption>สไลด์หน้า 43: Stack Layout (1) หลัง overflow ตามค่า %ebp เดิม: %ebp = saved %ebp (ถูกทำให้เป็น %ebp+4), %ebp+4 = address ของ system(), %ebp+8 = address ของ exit(), %ebp+12 = address ของ "/bin/sh" ลูกศร Overflow direction ชี้ขึ้นเพราะ gets เขียนจาก address ต่ำไปสูง</figcaption>
+</figure>
+
+<p>ภาพ Stack Layout (1) แสดงผลหลังจัดข้อมูลตามขั้นตอนข้างบน:</p>
+<ul>
+  <li><code>%ebp</code>: <strong>saved %ebp</strong> ที่ถูก overflow ให้เป็น <code>%ebp + 4</code> (บอกว่า frame pointer ใหม่จะชี้ไปที่ช่อง address ของ system)</li>
+  <li><code>%ebp + 4</code>: <strong>Address of system()</strong> ซึ่งคือช่อง <u>return address</u> เดิม</li>
+  <li><code>%ebp + 8</code>: <strong>Address of exit()</strong></li>
+  <li><code>%ebp + 12</code>: <strong>Address of "/bin/sh"</strong></li>
+  <li>ส่วน <code>XXXX</code> (ข้อมูลอะไรก็ได้) คือข้อมูลที่เติมให้เต็ม buffer ก่อนถึง saved %ebp</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Stack Layout (1)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในภาพ Stack Layout (1) ช่องที่ %ebp + 4 (ช่อง return address เดิม) ถูกเขียนทับด้วยอะไร?",
+      "options": [
+        {
+          "t": "Address of \"/bin/sh\" เพื่อให้เมื่อ return แล้วไปทำงานที่ string นั้นโดยตรง",
+          "why": "ผิด — \"/bin/sh\" เป็นข้อมูล (argument) ไม่ใช่โค้ดที่รันได้"
+        },
+        {
+          "t": "Address of system() เพื่อให้ return แล้วไปรัน system()",
+          "why": "ถูกต้อง — ตรงกับขั้นตอนที่ 3 ของสไลด์หน้า 42"
+        },
+        {
+          "t": "Address of exit() เพื่อให้โปรแกรมจบทันทีที่ return",
+          "why": "ผิด — exit() อยู่ที่ช่อง %ebp + 8 ใช้เป็น return address ของ system()"
+        },
+        {
+          "t": "ค่า %ebp + 4 เพื่อให้ frame pointer ถัดไปชี้ถูก",
+          "why": "ผิด — ค่านั้นถูกใส่ในช่อง saved %ebp ที่ %ebp ไม่ใช่ที่ %ebp + 4"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามขั้นตอนของสไลด์หน้า 42 ค่า saved %ebp ถูกดัดแปลงให้เท่ากับ %ebp + 4",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 42 และ Stack Layout (1) ระบุว่า saved %ebp ถูก overflow ให้เป็น %ebp + 4"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุชัดว่าให้ saved %ebp เท่ากับ %ebp + 4"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<figure>
+<svg viewBox="0 0 420 240" role="img" aria-labelledby="t53">
+  <title id="t53">Stack Layout (2) ตอน system() เริ่มทำงาน</title>
+  <defs><marker id="ar53" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <text x="190" y="16" text-anchor="middle" font-size="12" font-weight="700" stroke="none">Stack Layout (2)</text>
+    <rect x="100" y="26" width="180" height="42" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="190.0" y="50.85" text-anchor="middle" font-size="11" stroke="none">Address of “/bin/sh”</text>
+    <text x="82" y="51.0" text-anchor="end" font-size="11" font-family="monospace" stroke="none">%ebp + 8</text>
+    <path d="M86,47.0 L99,47.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar52)"/>
+    <rect x="100" y="68" width="180" height="42" rx="3" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="190.0" y="92.85" text-anchor="middle" font-size="11" stroke="none">Address of exit()</text>
+    <text x="82" y="93.0" text-anchor="end" font-size="11" font-family="monospace" stroke="none">%ebp + 4</text>
+    <path d="M86,89.0 L99,89.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar52)"/>
+    <rect x="100" y="110" width="180" height="42" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="190.0" y="134.85" text-anchor="middle" font-size="11" stroke="none">saved %ebp</text>
+    <text x="82" y="135.0" text-anchor="end" font-size="11" font-family="monospace" stroke="none">%ebp</text>
+    <path d="M86,131.0 L99,131.0" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar52)"/>
+    <rect x="100" y="152" width="180" height="66" rx="3" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="190.0" y="188.85" text-anchor="middle" font-size="11" stroke="none">XXXX XXXX XXXX</text>
+    <path d="M300,190 L300,40" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar53)"/>
+    <text x="318" y="100" text-anchor="start" font-size="11" stroke="none">Overflow</text>
+    <text x="318" y="114" text-anchor="start" font-size="11" stroke="none">direction</text>
+  </g>
+</svg>
+<figcaption>สไลด์หน้า 44: Stack Layout (2) ซึ่ง %ebp ถูกเปลี่ยนไปอยู่ที่ %ebp+4 เดิม: %ebp = saved %ebp, %ebp+4 = address ของ exit() (return address ของ system()), %ebp+8 = address ของ "/bin/sh" (argument ของ system())</figcaption>
+</figure>
+
+<h3 id="s5-3">5.3 เกิดอะไรขึ้นเมื่อฟังก์ชันที่ถูกโจมตี return (สไลด์หน้า 44)</h3>
+
+<p>เมื่อ stack ถูกจัดตามภาพแล้ว ลองไล่ว่าตอนฟังก์ชันที่ถูกโจมตี <code>return</code> จะเกิดอะไรขึ้น หน้า 44 วาด Stack Layout (2) และให้ข้อสังเกตสามข้อ</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> เหมือนยื่นใบสั่งงานซ้อนที่เตรียมไว้: ใบแรกบอกให้ไปทำ "system" ใบถัดไปบอกว่าเสร็จแล้วให้ไปทำ "exit" และแนบของที่ต้องใช้ ("/bin/sh") ไว้กับใบนั้น</p>
+
+<ul>
+  <li>เมื่อฟังก์ชันที่ถูกโจมตี return จะไปเรียก <code>system()</code> และค่า <code>%ebp</code> ถูกเปลี่ยนไปอยู่ที่ตำแหน่ง <code>%ebp + 4</code> เดิม นี่คือ <strong>stack frame ใหม่ของ system()</strong></li>
+  <li>ค่า <strong>argument</strong> ที่จะส่งผ่านไปยัง <code>system()</code> อยู่ที่ <code>%ebp + 8</code> (ตำแหน่งสัมพัทธ์ใหม่) ซึ่งก็คือ address ของ string <code>"/bin/sh"</code></li>
+  <li>เมื่อ <code>system()</code> return โดยใช้ return address ที่ระบุ จะไปที่ <code>exit()</code> ซึ่งอยู่ที่ตำแหน่ง <code>%ebp + 4</code> (ตำแหน่งสัมพัทธ์ใหม่)</li>
+</ul>
+
+<p>ภาพ Stack Layout (2) ด้านบนคือหน้าตาของ stack จาก system() มองเข้ามา:</p>
+<ul>
+  <li><code>%ebp</code>: saved %ebp (ช่องที่ system() ถือว่าเป็น saved %ebp ของมัน)</li>
+  <li><code>%ebp + 4</code>: Address of exit() ซึ่ง system() ถือว่าเป็น <u>return address</u> ของตัวเอง</li>
+  <li><code>%ebp + 8</code>: Address of "/bin/sh" ซึ่ง system() ถือว่าเป็น <u>argument แรก</u></li>
+</ul>
+
+<p>ตรงนี้เป็นเรื่องสำคัญ: <u>layout ของ stack ตอนฟังก์ชันถูกเรียกตามปกติ</u> (หัวข้อ 1.3) คือ saved %ebp ที่ %ebp, return address ที่ %ebp+4, argument 1 ที่ %ebp+8 attacker จัดช่องให้ system() เห็นเหมือนถูกเรียกมาตามปกติ ตัวมันเลย <strong>ทำงานเสมือนถูกเรียกอย่างถูกต้อง</strong></p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Stack Layout (2)",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตอน system() ถูกเรียกในการโจมตี return-to-libc ตามสไลด์หน้า 44 address ของ \"/bin/sh\" ถูกมองเป็นอะไรเมื่อวัดจาก %ebp ใหม่?",
+      "options": [
+        {
+          "t": "return address ของ system() ที่ %ebp + 4",
+          "why": "ผิด — ช่อง %ebp+4 คือ address ของ exit() ที่ system() ใช้เป็น return address"
+        },
+        {
+          "t": "saved %ebp ของ system() ที่ %ebp",
+          "why": "ผิด — ช่อง %ebp คือ saved %ebp ซึ่งไม่ใช่ address ของ \"/bin/sh\""
+        },
+        {
+          "t": "local variable ของ system() ที่ %ebp − 4",
+          "why": "ผิด — ช่องที่ต่ำกว่า %ebp ไม่ได้ถูกใช้เก็บ \"/bin/sh\" ในแผนนี้"
+        },
+        {
+          "t": "argument แรกของ system() ที่ %ebp + 8",
+          "why": "ถูกต้อง — ตรงกับ layout ปกติ (argument 1 อยู่ที่ %ebp+8)"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "เมื่อ system() return ตามแผน จะกลับไปยัง address ของ exit() ที่ attacker วางไว้ ไม่ได้กลับ frame ของฟังก์ชันที่ถูกโจมตีเดิม",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ช่อง return address ของ system() (ที่ %ebp+4 ใหม่) คือ address ของ exit() ตามสไลด์หน้า 44"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุว่า system() return ไปที่ exit() ไม่ใช่กลับฟังก์ชันเดิม"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 ความท้าทายของ return-to-libc (สไลด์หน้า 45)</h3>
+
+<p>แผนฟังดูตรงไปตรงมา แต่แฮกเกอร์ต้องแก้ปัญหาปฏิบัติสามเรื่องก่อน</p>
+
+<ol>
+  <li><strong>หา string <code>"/bin/sh"</code> ใน memory</strong>
+    <ul>
+      <li>น่าจะเป็น string ที่หาได้ทั่วไปอยู่เหมือนกัน</li>
+      <li>อย่างน้อยที่สุดมีอยู่ในบริเวณที่เก็บ <strong>environment variable</strong></li>
+      <li>ถ้าหาไม่ได้จริง ๆ อาจ <u>สร้างขึ้นมาตอนเติม buffer จน overflow</u></li>
+    </ul>
+  </li>
+  <li><strong>หาทางส่ง address ของ string "/bin/sh" ให้กับ system()</strong> (ตามลำดับ argument บน stack ในหัวข้อ 5.3)</li>
+  <li>ให้ <strong>shell process ที่ถูกเรียกใช้งานผ่าน system() จบการใช้งานอย่างสะอาด</strong> ไม่มี exception หรือ error โดยเรียก <code>exit()</code> ต่อท้าย</li>
+</ol>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> สไลด์สะกด "bin/sh" ต่างกันสองแบบ</p>
+  <ul>
+    <li>สไลด์หน้า 41, 43, 44 และข้อ 5 ของหน้า 42 เขียน <code>"/bin/sh"</code> (มี / นำหน้า) แต่ในวงเล็บท้ายหน้า 42 และในหน้า 45 เขียน <code>"bin/sh"</code> (ไม่มี /) ไว้</li>
+    <li>ตีความได้ว่าเป็นการพิมพ์ตกหล่น เพราะ shell คือ <code>/bin/sh</code> บทเรียนนี้จึงเขียน <code>"/bin/sh"</code> ทุกจุด ผลต่างไม่มีต่อแนวคิดของเทคนิคนี้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ความท้าทายของ return-to-libc",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้าหา string \"/bin/sh\" ไม่เจอในบริเวณที่หาได้ทั่วไป (เช่น environment variable) สไลด์หน้า 45 เสนอทางออกใด?",
+      "options": [
+        {
+          "t": "สร้าง string ขึ้นมาเองตอนเติม buffer จน overflow",
+          "why": "ถูกต้อง — สไลด์ระบุว่าถ้าหาไม่ได้จริง ๆ อาจสร้างขึ้นมาตอนเติม buffer (ส่วนบริเวณ environment variable คือที่ที่ลองหาก่อน)"
+        },
+        {
+          "t": "ข้ามขั้นตอนนี้แล้วเรียก system() โดยไม่ต้องส่ง argument ให้มัน",
+          "why": "ผิด — system() ต้องมี argument เป็น string ของคำสั่งที่จะรัน"
+        },
+        {
+          "t": "ย้ายไปเรียก gets() เพื่ออ่าน \"/bin/sh\" มาไว้ใน buffer ก่อนเรียก system() ทุกครั้ง",
+          "why": "ผิด — ไม่มีในสไลด์ และ gets เป็นต้นเหตุของปัญหาในหัวข้อ 3 การเรียกซ้ำไม่ช่วยหา string"
+        },
+        {
+          "t": "ปิด NX บิตก่อน เพื่อให้ใส่ string ลงบน stack แล้วรันได้ตามปกติ",
+          "why": "ผิด — การปิด NX ไม่ได้ช่วยหา string และไม่ใช่แนวทางในสไลด์"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "สาเหตุที่ต้องวาง address ของ exit() ใน layout คือเพื่อให้ shell ที่ถูกเปิดโดย system() จบการทำงานอย่างสะอาด ไม่เกิด error",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 45 ระบุว่าต้องให้ shell จบอย่างสะอาด ไม่มี exception หรือ error ด้วยการเรียก exit()"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — เหตุผลของ exit() ตามสไลด์คือจบอย่างสะอาด ไม่ใช่เพื่อเริ่ม shell"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 5</p>
+  <ul>
+    <li>return-to-libc ใช้ฟังก์ชันที่มีอยู่แล้วใน libc เช่น <code>system()</code> แทนการวางโค้ดเอง จึงเป็นเหตุที่ NX อย่างเดียวไม่พอ</li>
+    <li>layout บน stack ต้องวาง address ของ <code>system()</code>, <code>exit()</code> และ string <code>"/bin/sh"</code> ให้ตรงกับที่ system() คาดว่า argument อยู่</li>
+    <li>ความท้าทายมี 3 ข้อ: หา string, ส่ง address เป็น argument และจบ shell อย่างสะอาดด้วย exit()</li>
+  </ul>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
