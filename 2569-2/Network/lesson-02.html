@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 2: Network Layer &amp; IPv4 (Part I) — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ 2026-02-204421-IPv4-PartI.pdf (47 หน้า)<br>
+    วิชา Computer Networks<br>
+    รศ.ดร.อนันต์ ผลเพิ่ม (Assoc. Prof. Anan Phonphoem, Ph.D.)<br>
+    ผศ.ดร.อภิรักษ์ จันทร์สร้าง (Assit.Prof. Aphirak Jansang, D.Eng.)<br>
+    Computer Engineering Department, Kasetsart University
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 2: Network Layer &amp; IPv4 (Part I)</h1>
+<p class="subtitle">ชั้น Network พาแพ็กเก็ตข้ามหลายเครือข่ายได้อย่างไร: circuit กับ packet switching, connectionless กับ connection-oriented, การส่งแบบ hop-to-hop และ end-to-end, ที่อยู่สองชั้น และเจาะทุกช่องของ IPv4 header จนคำนวณ checksum เองได้</p>
+<p class="srcline">สร้างจากสไลด์ 2026-02-204421-IPv4-PartI.pdf (47 หน้า) • รศ.ดร.อนันต์ ผลเพิ่ม, ผศ.ดร.อภิรักษ์ จันทร์สร้าง • ภาควิชาวิศวกรรมคอมพิวเตอร์ มหาวิทยาลัยเกษตรศาสตร์</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ") ลำดับตามสไลด์: <strong>Switching → IP Fundamental Operation → Address สองชั้น → IP Datagram → Header Checksum</strong></li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> กดตอบแล้วเฉลยทันที พร้อมเหตุผลว่าทำไมตัวเลือกที่ผิดถึงผิด</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = ส่วนที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์</u></li>
+    <li>ย่อหน้าที่ขึ้นต้นด้วย <em>เปรียบเทียบ (นอกสไลด์)</em> คือภาพเปรียบเทียบที่ผมเติมให้เห็นภาพ</li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์คลุมเครือหรือตัวเลขไม่ตรงกับข้อเท็จจริง</li>
+    <li>ไดอะแกรมทุกรูปวาดใหม่จากสไลด์ ตัวเลขทุกตัว (เลขฐานสิบหก, checksum) ผมคำนวณซ้ำแล้ว</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>แยก <strong>circuit switching</strong> กับ <strong>packet switching</strong> และแยก <strong>connectionless</strong> กับ <strong>connection-oriented</strong> (virtual circuit) ได้ พร้อมไล่ตาราง label ของ router ได้</li>
+    <li>อธิบายความต่างของ <strong>hop-to-hop</strong> (node-to-node) กับ <strong>end-to-end</strong> (source-to-destination) delivery</li>
+    <li>อ่าน Ethernet frame กับ IP header จากเลขฐานสิบหกใน Wireshark ได้ และแปลง IP address จาก hex ได้</li>
+    <li>อธิบายทุก field ของ IPv4 header รวม fragmentation, MTU, TTL และเลข protocol</li>
+    <li>คำนวณและตรวจ <strong>IP header checksum</strong> แบบ 1's complement ได้ด้วยมือ</li>
+  </ul>
+</div>
+
+<p>สไลด์หน้า 2 (Outline) แบ่งบทนี้เป็น 4 เรื่อง: <strong>Network Layer, IP Fundamental Operation, Internet Protocol, Addressing</strong> ภาพด้านล่างคือแผนที่ของบทเรียนนี้</p>
+
+<figure>
+<svg viewBox="0 0 720 110" role="img" aria-labelledby="g0t">
+  <title id="g0t">แผนที่หัวข้อบทที่ 2</title>
+  <defs>
+    <marker id="b0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <rect x="6" y="30" width="124" height="56" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="68" y="54" text-anchor="middle" stroke="none">1. Switching</text>
+    <text x="68" y="72" text-anchor="middle" stroke="none" font-size="11">(Network Layer)</text>
+    <rect x="150" y="30" width="124" height="56" rx="8" fill="var(--card)"/>
+    <text x="212" y="54" text-anchor="middle" stroke="none">2. IP Fundamental</text>
+    <text x="212" y="72" text-anchor="middle" stroke="none">Operation</text>
+    <rect x="294" y="30" width="124" height="56" rx="8" fill="var(--card)"/>
+    <text x="356" y="54" text-anchor="middle" stroke="none">3. Address</text>
+    <text x="356" y="72" text-anchor="middle" stroke="none">สองชั้น</text>
+    <rect x="438" y="30" width="124" height="56" rx="8" fill="var(--card)"/>
+    <text x="500" y="54" text-anchor="middle" stroke="none">4. Internet Protocol</text>
+    <text x="500" y="72" text-anchor="middle" stroke="none">(IP Datagram)</text>
+    <rect x="582" y="30" width="132" height="56" rx="8" fill="var(--card)"/>
+    <text x="648" y="54" text-anchor="middle" stroke="none">5. Header</text>
+    <text x="648" y="72" text-anchor="middle" stroke="none">Checksum</text>
+    <path d="M130,58 H146" fill="none" marker-end="url(#b0)"/>
+    <path d="M274,58 H290" fill="none" marker-end="url(#b0)"/>
+    <path d="M418,58 H434" fill="none" marker-end="url(#b0)"/>
+    <path d="M562,58 H578" fill="none" marker-end="url(#b0)"/>
+    <text x="360" y="18" text-anchor="middle" stroke="none" font-size="11" opacity=".75">สไลด์หน้า 3–17 → 18–22 → 23–27 → 28–41 → 42–47</text>
+  </g>
+</svg>
+<figcaption>บทนี้เริ่มจากวิธีส่งข้อมูลข้ามเครือข่าย (switching) แล้วค่อยลงไปที่ IP ตั้งแต่หน้าที่พื้นฐาน ที่อยู่สองชั้น ช่องต่าง ๆ ใน header จนถึงการคำนวณ checksum</figcaption>
+</figure>
+
+<!-- ================= SECTION 1 ================= -->
+<h2 id="s1"><span class="num">1.</span> Network Layer: Switching</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>แยก circuit switching กับ packet switching จากภาพเส้นทางในสไลด์ได้</li>
+    <li>อธิบายว่า connectionless ทำไมแพ็กเก็ตถึงมาไม่เรียงลำดับ และ router ใช้ routing table อย่างไร</li>
+    <li>ไล่การสร้าง virtual circuit (request → ack → data) และการสลับ label ที่แต่ละ router ได้</li>
+    <li>อ่าน timing diagram ของทั้งสองแบบได้</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 Circuit switching กับ Packet switching</h3>
+
+<p>สไลด์หน้า 3 บอกว่า <strong>switching</strong> (การสลับเส้นทางส่งข้อมูล) มี 2 แบบ: <strong>circuit switching</strong> และ <strong>packet switching</strong></p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> circuit switching เหมือนจองเลนพิเศษบนทางด่วนตลอดทางตั้งแต่ต้นทางถึงปลายทาง รถคันอื่นใช้เลนนั้นไม่ได้แม้จะว่างอยู่ ส่วน packet switching เหมือนรถทุกคันใช้ถนนร่วมกัน แต่ละคันเลือกทางของตัวเองได้</p>
+
+<p><strong>Circuit switching</strong> (สไลด์หน้า 4–5):</p>
+<ul>
+  <li>ภาพหน้า 4 เป็นพนักงานต่อสายโทรศัพท์หน้าแผงสวิตช์ พร้อมข้อความ <u>"Physical Connection is setup when call connection is made"</u> คือสายทางกายภาพถูกต่อขึ้นตอนเริ่มโทร</li>
+  <li>ภาพล่างของหน้า 4 แสดงโทรศัพท์สองเครื่องเชื่อมกันผ่าน <strong>Switching Offices</strong> หลายแห่ง แต่ละแห่งต่อเส้นทาง (ลูกศรประสีแดง) ให้เป็นสายเดียวยาวตลอดทาง</li>
+  <li>ภาพหน้า 5 มีเครื่อง A–E และ router หลายตัว: เส้นทาง A→B และ C→D ถูกจองไว้แล้ว (ลูกศรแดงเข้ม) C พยายามใช้อีก <strong>2 เส้นทาง</strong> (เส้นสีเขียวมะกอกและสีชมพูในภาพ) ซึ่งแต่ละเส้นต้องผ่าน link ที่ถูกจองไว้แล้ว จึง <u>ถูกปฏิเสธเส้นละหนึ่งจุด (✕ สีแดง)</u></li>
+</ul>
+
+<p><strong>Packet switching</strong> (สไลด์หน้า 6–7):</p>
+<ul>
+  <li>ภาพหน้า 6 มีแพ็กเก็ตสามสี (เขียว น้ำเงิน ส้ม) ออกจากคอมพิวเตอร์ต้นทาง <u>แยกกันวิ่งคนละเส้นทาง</u> ผ่านโหนดกลางหลายตัว แล้วไปรวมกันที่ปลายทาง</li>
+  <li>ภาพหน้า 7 ใช้ topology เดียวกับหน้า 5 ยังมีลูกศร A→B อยู่ แต่ไม่มีวงจร C→D แล้ว และจุดที่เคยมี ✕ บนทั้ง 2 เส้นทางของ C กลายเป็น <strong>OK</strong> เพราะ link <u>ใช้ร่วมกันได้</u> ไม่มีใครจองไว้ตลอด</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="g11t">
+  <title id="g11t">Circuit switching บล็อกเส้นทางที่ถูกจอง ส่วน packet switching ใช้ link ร่วมกันได้</title>
+  <defs>
+    <marker id="b11" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <text x="175" y="18" text-anchor="middle" stroke="none" font-weight="700">Circuit switching (หน้า 5)</text>
+    <text x="545" y="18" text-anchor="middle" stroke="none" font-weight="700">Packet switching (หน้า 7)</text>
+    <path d="M360,8 V244" fill="none" stroke-opacity=".35"/>
+    <g>
+      <rect x="10" y="40" width="34" height="24" rx="4" fill="var(--card)"/><text x="27" y="57" text-anchor="middle" stroke="none">A</text>
+      <rect x="10" y="190" width="34" height="24" rx="4" fill="var(--card)"/><text x="27" y="207" text-anchor="middle" stroke="none">C</text>
+      <rect x="306" y="40" width="34" height="24" rx="4" fill="var(--card)"/><text x="323" y="57" text-anchor="middle" stroke="none">B</text>
+      <rect x="306" y="115" width="34" height="24" rx="4" fill="var(--card)"/><text x="323" y="132" text-anchor="middle" stroke="none">D</text>
+      <rect x="306" y="190" width="34" height="24" rx="4" fill="var(--card)"/><text x="323" y="207" text-anchor="middle" stroke="none">E</text>
+      <circle cx="110" cy="52" r="12" fill="var(--bg-soft)"/><circle cx="240" cy="52" r="12" fill="var(--bg-soft)"/>
+      <circle cx="80" cy="127" r="12" fill="var(--bg-soft)"/><circle cx="170" cy="127" r="12" fill="var(--bg-soft)"/><circle cx="260" cy="127" r="12" fill="var(--bg-soft)"/>
+      <circle cx="120" cy="202" r="12" fill="var(--bg-soft)"/><circle cx="240" cy="202" r="12" fill="var(--bg-soft)"/>
+      <path d="M44,52 H98 M122,52 H228 M252,52 H306 M110,64 L80,115 M110,64 L170,115 M240,64 L260,115 M92,127 H158 M182,127 H248 M272,127 H306 M120,190 L80,139 M120,190 L170,139 M44,202 H108 M132,202 H228 M252,202 H306 M170,139 L240,190" fill="none" stroke-opacity=".5"/>
+      <path d="M44,46 H306" fill="none" stroke="var(--accent)" stroke-width="3"/>
+      <text x="175" y="38" text-anchor="middle" stroke="none" font-size="11">วงจร A→B (จองไว้)</text>
+      <path d="M44,208 L120,214 L170,133 L306,133" fill="none" stroke="var(--accent)" stroke-width="3"/>
+      <text x="236" y="150" stroke="none" font-size="11">วงจร C→D (จองไว้)</text>
+      <path d="M30,190 L80,139 L110,64 H240 L306,120" fill="none" stroke-dasharray="6 3" stroke-width="2"/>
+      <path d="M44,198 H108 L170,139 H248 L306,124" fill="none" stroke-dasharray="2 3" stroke-width="2"/>
+      <text x="76" y="214" text-anchor="middle" stroke="none" font-size="16" font-weight="700">✕</text>
+      <text x="175" y="82" text-anchor="middle" stroke="none" font-size="16" font-weight="700">✕</text>
+      <text x="175" y="238" text-anchor="middle" stroke="none" font-size="11">อีก 2 เส้นทางของ C ชน link ที่ถูกจอง → ถูกปฏิเสธ</text>
+    </g>
+    <g>
+      <rect x="380" y="40" width="34" height="24" rx="4" fill="var(--card)"/><text x="397" y="57" text-anchor="middle" stroke="none">A</text>
+      <rect x="380" y="190" width="34" height="24" rx="4" fill="var(--card)"/><text x="397" y="207" text-anchor="middle" stroke="none">C</text>
+      <rect x="676" y="40" width="34" height="24" rx="4" fill="var(--card)"/><text x="693" y="57" text-anchor="middle" stroke="none">B</text>
+      <rect x="676" y="115" width="34" height="24" rx="4" fill="var(--card)"/><text x="693" y="132" text-anchor="middle" stroke="none">D</text>
+      <rect x="676" y="190" width="34" height="24" rx="4" fill="var(--card)"/><text x="693" y="207" text-anchor="middle" stroke="none">E</text>
+      <circle cx="480" cy="52" r="12" fill="var(--bg-soft)"/><circle cx="610" cy="52" r="12" fill="var(--bg-soft)"/>
+      <circle cx="450" cy="127" r="12" fill="var(--bg-soft)"/><circle cx="540" cy="127" r="12" fill="var(--bg-soft)"/><circle cx="630" cy="127" r="12" fill="var(--bg-soft)"/>
+      <circle cx="490" cy="202" r="12" fill="var(--bg-soft)"/><circle cx="610" cy="202" r="12" fill="var(--bg-soft)"/>
+      <path d="M414,52 H468 M492,52 H598 M622,52 H676 M480,64 L450,115 M480,64 L540,115 M610,64 L630,115 M462,127 H528 M552,127 H618 M642,127 H676 M490,190 L450,139 M490,190 L540,139 M414,202 H478 M502,202 H598 M622,202 H676 M540,139 L610,190" fill="none" stroke-opacity=".5"/>
+      <path d="M414,46 H676" fill="none" stroke="var(--accent)" stroke-width="3"/>
+            <path d="M400,190 L450,139 L480,64 H610 L676,120" fill="none" stroke-dasharray="6 3" stroke-width="2"/>
+      <path d="M414,198 H478 L540,139 H618 L676,124" fill="none" stroke-dasharray="2 3" stroke-width="2"/>
+      <text x="446" y="216" text-anchor="middle" stroke="none" font-weight="700">OK</text>
+      <text x="545" y="82" text-anchor="middle" stroke="none" font-weight="700">OK</text>
+      <text x="545" y="238" text-anchor="middle" stroke="none" font-size="11">link เดียวกันใช้ร่วมกันได้ → ผ่าน</text>
+    </g>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 5 และ 7 (topology เดียวกัน): ซ้าย circuit switching ที่วงจร A→B และ C→D จองเส้นทางไว้ อีก 2 เส้นทางของ C (เส้นประสองแบบ) ต่างก็ผ่าน link ที่ถูกจอง จึงถูกปฏิเสธเส้นละหนึ่งจุด ขวา packet switching ที่จุดเดียวกันเป็น OK เพราะใช้ link ร่วมกันได้</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ข้อดีข้อเสียของสองแบบ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Circuit</strong>: ได้แบนด์วิดท์คงที่และหน่วงเวลาคงที่ตลอดการโทร แต่ต้องเสียเวลาตั้งวงจรก่อน และถ้าไม่ได้พูด สายที่จองไว้ก็ว่างทิ้ง</li>
+    <li><strong>Packet</strong>: ใช้ link คุ้มกว่าเพราะหลายคนใช้ร่วมกัน แต่ถ้า link แน่น แพ็กเก็ตต้องรอคิว หน่วงเวลาจึงไม่คงที่</li>
+    <li>อินเทอร์เน็ตทั้งระบบใช้ packet switching ส่วนเครือข่ายโทรศัพท์แบบเดิมใช้ circuit switching</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Circuit vs Packet switching",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในภาพสไลด์หน้า 5 ทำไมเส้นทางที่สองของ C ถึงถูกปฏิเสธ (✕)?",
+      "options": [
+        {"t": "เพราะ link ที่ต้องผ่านถูกจองให้วงจรอื่นอยู่", "why": "ถูกต้อง — circuit switching จองเส้นทางตลอดการเชื่อมต่อ คนอื่นใช้ร่วมไม่ได้"},
+        {"t": "เพราะ C ส่งข้อมูลเร็วเกินกว่าที่ router รับได้", "why": "ผิด — ภาพไม่ได้พูดถึงความเร็ว ปัญหาคือ link ถูกจองไว้"},
+        {"t": "เพราะ router ไม่มี routing table สำหรับปลายทางนั้น", "why": "ผิด — ภาพหน้า 7 ที่ topology เดียวกันส่งผ่านได้ (OK)"},
+        {"t": "เพราะแพ็กเก็ตของ C มาถึงไม่เรียงลำดับ", "why": "ผิด — การมาไม่เรียงลำดับเป็นเรื่องของ connectionless packet switching"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ภาพหน้า 7 ใช้ topology เดียวกับหน้า 5 แต่จุดที่เคยถูกปฏิเสธกลายเป็น OK เพราะ packet switching ใช้ link ร่วมกันได้",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — นี่คือความต่างหลักระหว่างสองภาพ"},
+        {"t": "ผิด", "why": "ผิด — ภาพหน้า 7 แสดง OK สองจุดตรงตำแหน่งที่หน้า 5 มี ✕"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 Connectionless packet switching</h3>
+
+<p>สไลด์หน้า 8 แบ่ง packet switching ต่อเป็น 2 แบบ: <strong>Connectionless</strong> และ <strong>Connection-Oriented</strong></p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> connectionless เหมือนส่งโปสการ์ด 4 ใบถึงเพื่อนคนเดียวกันในวันเดียวกัน แต่ละใบมีที่อยู่ครบ ไปรษณีย์ส่งแต่ละใบแยกกัน ใบที่ 4 อาจถึงก่อนใบที่ 2 ก็ได้</p>
+
+<p><strong>Connectionless</strong> (สไลด์หน้า 9 "A connectionless packet-switched network"):</p>
+<ul>
+  <li>ผู้ส่งปล่อยแพ็กเก็ต 1, 2, 3, 4 จากชั้น Network เข้า R1</li>
+  <li>แต่ละแพ็กเก็ต <u>เลือกเส้นทางเอง</u>: แพ็กเก็ต 1 ไป R1→R4→R5, แพ็กเก็ต 2 ไป R1→R2→R5, แพ็กเก็ต 3 ไป R1→R3→R4→R5, แพ็กเก็ต 4 ไป R1→R3→R5</li>
+  <li>ภาพวาดคิวแพ็กเก็ตระหว่าง R5 กับผู้รับเป็น <strong>1 3 4 2</strong> พร้อมป้าย <strong>Out of order</strong> (ไม่เรียงลำดับ)</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ลำดับที่ถึงผู้รับอ่านได้สองแบบ</p>
+  <ul>
+    <li>ฝั่งผู้ส่ง ภาพวาดคิวเป็น 4 3 2 1 โดยแพ็กเก็ต 1 อยู่ติด R1 คือออกก่อน</li>
+    <li>ฝั่งผู้รับ ภาพวาดเป็น 1 3 4 2 ถ้าอ่านจากซ้ายไปขวาจะได้ลำดับ 1, 3, 4, 2 แต่ถ้าอ่านแบบเดียวกับฝั่งผู้ส่ง (ตัวที่อยู่ติดผู้รับถึงก่อน) จะได้ 2, 4, 3, 1</li>
+    <li>ทั้งสองแบบให้ข้อสรุปเดียวกันคือ <u>มาไม่เรียงลำดับ</u> ถ้าโจทย์ถามลำดับที่แน่นอน ควรถามผู้สอนว่าอ่านภาพแบบไหน</li>
+  </ul>
+</div>
+
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="g12t">
+  <title id="g12t">Connectionless แพ็กเก็ต 1 ถึง 4 วิ่งคนละเส้นและถึงปลายทางไม่เรียงลำดับ</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <rect x="10" y="60" width="70" height="28" rx="4" fill="var(--card)"/><text x="45" y="79" text-anchor="middle" stroke="none">Sender</text>
+    <rect x="630" y="180" width="80" height="28" rx="4" fill="var(--card)"/><text x="670" y="199" text-anchor="middle" stroke="none">Receiver</text>
+    <rect x="190" y="40" width="380" height="190" rx="22" fill="none" stroke-opacity=".4"/>
+    <text x="380" y="32" text-anchor="middle" stroke="none" font-size="11">A connectionless packet-switched network</text>
+    <path d="M80,74 H210 M550,194 H630 M222,74 H538 M538,74 V194 M222,74 V194 M222,194 H538 M222,74 L380,134 M538,74 L380,134 M222,194 L380,134 M380,134 L538,194" fill="none" stroke-opacity=".55"/>
+    <circle cx="222" cy="74" r="14" fill="var(--bg-soft)"/><text x="222" y="78" text-anchor="middle" stroke="none" font-size="11">R1</text>
+    <circle cx="538" cy="74" r="14" fill="var(--bg-soft)"/><text x="538" y="78" text-anchor="middle" stroke="none" font-size="11">R2</text>
+    <circle cx="222" cy="194" r="14" fill="var(--bg-soft)"/><text x="222" y="198" text-anchor="middle" stroke="none" font-size="11">R3</text>
+    <circle cx="380" cy="134" r="14" fill="var(--bg-soft)"/><text x="380" y="138" text-anchor="middle" stroke="none" font-size="11">R4</text>
+    <circle cx="538" cy="194" r="14" fill="var(--bg-soft)"/><text x="538" y="198" text-anchor="middle" stroke="none" font-size="11">R5</text>
+    <g font-size="11">
+      <rect x="96" y="64" width="18" height="18" fill="var(--accent-soft)"/><text x="105" y="77" text-anchor="middle" stroke="none">4</text>
+      <rect x="118" y="64" width="18" height="18" fill="var(--accent-soft)"/><text x="127" y="77" text-anchor="middle" stroke="none">3</text>
+      <rect x="140" y="64" width="18" height="18" fill="var(--accent-soft)"/><text x="149" y="77" text-anchor="middle" stroke="none">2</text>
+      <rect x="162" y="64" width="18" height="18" fill="var(--accent-soft)"/><text x="171" y="77" text-anchor="middle" stroke="none">1</text>
+      <rect x="371" y="65" width="18" height="18" fill="var(--card)"/><text x="380" y="78" text-anchor="middle" stroke="none">2</text>
+      <rect x="290" y="88" width="18" height="18" fill="var(--card)"/><text x="299" y="101" text-anchor="middle" stroke="none">1</text>
+      <rect x="452" y="150" width="18" height="18" fill="var(--card)"/><text x="461" y="163" text-anchor="middle" stroke="none">1</text>
+      <rect x="230" y="120" width="18" height="18" fill="var(--card)"/><text x="239" y="133" text-anchor="middle" stroke="none">4</text>
+      <rect x="300" y="152" width="18" height="18" fill="var(--card)"/><text x="309" y="165" text-anchor="middle" stroke="none">3</text>
+      <rect x="371" y="185" width="18" height="18" fill="var(--card)"/><text x="380" y="198" text-anchor="middle" stroke="none">4</text>
+      <rect x="547" y="125" width="18" height="18" fill="var(--card)"/><text x="556" y="138" text-anchor="middle" stroke="none">2</text>
+      <rect x="474" y="168" width="18" height="18" fill="var(--card)"/><text x="483" y="181" text-anchor="middle" stroke="none">3</text>
+    </g>
+    <g font-size="11">
+      <rect x="560" y="214" width="16" height="16" fill="var(--accent-soft)"/><text x="568" y="226" text-anchor="middle" stroke="none">1</text>
+      <rect x="578" y="214" width="16" height="16" fill="var(--accent-soft)"/><text x="586" y="226" text-anchor="middle" stroke="none">3</text>
+      <rect x="596" y="214" width="16" height="16" fill="var(--accent-soft)"/><text x="604" y="226" text-anchor="middle" stroke="none">4</text>
+      <rect x="614" y="214" width="16" height="16" fill="var(--accent-soft)"/><text x="622" y="226" text-anchor="middle" stroke="none">2</text>
+      <text x="640" y="244" text-anchor="middle" stroke="none" font-weight="700">Out of order</text>
+    </g>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 9: แพ็กเก็ต 1 ไป R1→R4→R5, แพ็กเก็ต 2 ไป R1→R2→R5, แพ็กเก็ต 3 ไป R1→R3→R4→R5, แพ็กเก็ต 4 ไป R1→R3→R5 ภาพวาดคิวขาเข้าผู้รับเป็น 1 3 4 2 พร้อมป้าย out of order</figcaption>
+</figure>
+
+<p><strong>Connectionless ที่ router</strong> (สไลด์หน้า 10):</p>
+<ul>
+  <li>แพ็กเก็ตมี <code>SA</code> (source address), <code>DA</code> (destination address) และ <code>Data</code></li>
+  <li>router ดู <u>destination address</u> แล้วเปิด <strong>routing table</strong> ที่มีสองคอลัมน์: <em>Destination address</em> กับ <em>Output interface</em> เช่น A → 1, B → 2, …, H → 3</li>
+  <li>ตัวอย่างในภาพ: ปลายทางคือ B จึง <u>"Send the packet out of interface 2"</u> แพ็กเก็ตออกไปหน้าตาเหมือนเดิม (SA DA Data)</li>
+  <li>router ตัวนี้มี 4 interface (1–4)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="g12bt">
+  <title id="g12bt">Router connectionless เปิด routing table ตาม destination address แล้วส่งออก interface 2</title>
+  <defs>
+    <marker id="b12b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <text x="360" y="16" text-anchor="middle" stroke="none">Routing table</text>
+    <rect x="260" y="22" width="200" height="96" fill="var(--card)"/>
+    <path d="M340,22 V118 M260,44 H460" fill="none"/>
+    <text x="300" y="38" text-anchor="middle" stroke="none" font-size="11">Destination</text>
+    <text x="400" y="38" text-anchor="middle" stroke="none" font-size="11">Output interface</text>
+    <text x="300" y="62" text-anchor="middle" stroke="none">A</text><text x="400" y="62" text-anchor="middle" stroke="none">1</text>
+    <rect x="261" y="68" width="198" height="18" fill="var(--accent-soft)" stroke="none"/>
+    <text x="300" y="82" text-anchor="middle" stroke="none" font-weight="700">B</text><text x="400" y="82" text-anchor="middle" stroke="none" font-weight="700">2</text>
+    <text x="300" y="98" text-anchor="middle" stroke="none">⋮</text><text x="400" y="98" text-anchor="middle" stroke="none">⋮</text>
+    <text x="300" y="113" text-anchor="middle" stroke="none">H</text><text x="400" y="113" text-anchor="middle" stroke="none">3</text>
+    <rect x="30" y="150" width="34" height="22" fill="var(--bg-soft)"/><text x="47" y="165" text-anchor="middle" stroke="none" font-size="11">SA</text>
+    <rect x="64" y="150" width="34" height="22" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="81" y="165" text-anchor="middle" stroke="none" font-size="11">DA=B</text>
+    <rect x="98" y="150" width="70" height="22" fill="var(--card)"/><text x="133" y="165" text-anchor="middle" stroke="none" font-size="11">Data</text>
+    <path d="M81,150 V70 H256" fill="none" marker-end="url(#b12b)"/>
+    <text x="150" y="64" text-anchor="middle" stroke="none" font-size="11">Destination address</text>
+    <path d="M172,161 H330" fill="none" marker-end="url(#b12b)"/>
+    <ellipse cx="360" cy="161" rx="28" ry="14" fill="var(--bg-soft)"/><text x="360" y="165" text-anchor="middle" stroke="none" font-size="11">Router</text>
+    <text x="326" y="152" text-anchor="end" stroke="none" font-size="10">1</text><text x="396" y="152" stroke="none" font-size="10">2</text>
+    <text x="350" y="192" text-anchor="middle" stroke="none" font-size="10">3</text><text x="372" y="192" text-anchor="middle" stroke="none" font-size="10">4</text>
+    <path d="M388,161 H520" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#b12b)"/>
+    <path d="M460,80 H560 V140" fill="none" marker-end="url(#b12b)"/>
+    <text x="566" y="70" stroke="none" font-size="11">Send the packet</text>
+    <text x="566" y="84" stroke="none" font-size="11">out of interface 2</text>
+    <rect x="530" y="150" width="34" height="22" fill="var(--bg-soft)"/><text x="547" y="165" text-anchor="middle" stroke="none" font-size="11">SA</text>
+    <rect x="564" y="150" width="34" height="22" fill="var(--bg-soft)"/><text x="581" y="165" text-anchor="middle" stroke="none" font-size="11">DA</text>
+    <rect x="598" y="150" width="70" height="22" fill="var(--card)"/><text x="633" y="165" text-anchor="middle" stroke="none" font-size="11">Data</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 10: router อ่าน destination address ของแพ็กเก็ต เปิด routing table (A→1, B→2, …, H→3) แล้วส่งแพ็กเก็ตออก interface 2</figcaption>
+</figure>
+
+<p><strong>Timing diagram ของ connectionless</strong> (สไลด์หน้า 11): เส้นทางมี Source → router → router → Destination (ลูกศรเขียวด้านบนคือ Data Transmission)</p>
+<ul>
+  <li>①: source ใช้ <strong>transmission time</strong> ปล่อยแพ็กเก็ตลงสายจนครบ (แถบเหลืองเอียงไปยัง router ตัวแรก)</li>
+  <li>router ตัวแรกต้องรับครบก่อน แล้วมี <strong>waiting time</strong> (รอคิว/ประมวลผล) ก่อน ② ส่งต่อ</li>
+  <li>router ตัวที่สองก็มี waiting time อีกช่วงก่อน ③ ส่งถึงปลายทาง</li>
+  <li><strong>Total delay</strong> คือเวลาตั้งแต่ source เริ่มส่งจนปลายทางได้ครบ = transmission time 3 ช่วง + waiting time 2 ช่วง</li>
+  <li>ไม่มีช่วงตั้งวงจรหรือยกเลิกวงจร ส่งได้ทันที</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 240" role="img" aria-labelledby="g12ct">
+  <title id="g12ct">Timing diagram แบบ connectionless มี transmission time สามช่วงและ waiting time สองช่วง</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <text x="120" y="18" text-anchor="middle" stroke="none">Source</text>
+    <text x="290" y="18" text-anchor="middle" stroke="none">Router</text>
+    <text x="460" y="18" text-anchor="middle" stroke="none">Router</text>
+    <text x="630" y="18" text-anchor="middle" stroke="none">Destination</text>
+    <path d="M120,26 V226 M290,26 V226 M460,26 V226 M630,26 V226" fill="none" stroke-opacity=".6"/>
+    <path d="M120,40 L290,60 L290,90 L120,70 Z" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <path d="M290,104 L460,124 L460,154 L290,134 Z" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <path d="M460,168 L630,188 L630,218 L460,198 Z" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="128" y="62" stroke="none" font-weight="700">①</text>
+    <text x="298" y="126" stroke="none" font-weight="700">②</text>
+    <text x="468" y="190" stroke="none" font-weight="700">③</text>
+    <path d="M100,40 V70" fill="none"/><text x="94" y="52" text-anchor="end" stroke="none" font-size="11">Transmission</text><text x="94" y="66" text-anchor="end" stroke="none" font-size="11">time</text>
+    <path d="M280,90 V104" fill="none" stroke-width="3"/><text x="274" y="102" text-anchor="end" stroke="none" font-size="11">Waiting time</text>
+    <path d="M450,154 V168" fill="none" stroke-width="3"/><text x="444" y="166" text-anchor="end" stroke="none" font-size="11">Waiting time</text>
+    <path d="M660,40 V218" fill="none"/><path d="M654,40 H666 M654,218 H666" fill="none"/>
+    <text x="670" y="128" stroke="none" font-size="11">Total</text><text x="670" y="142" stroke="none" font-size="11">delay</text>
+    <text x="120" y="238" text-anchor="middle" stroke="none" font-size="11">Time ↓</text>
+    <text x="630" y="238" text-anchor="middle" stroke="none" font-size="11">Time ↓</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 11: แถบ ①②③ คือ transmission time ของแต่ละช่วง ระหว่างช่วงมี waiting time ที่ router ส่วน total delay วัดตั้งแต่เริ่มส่งจนปลายทางได้ครบ</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Connectionless",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในสไลด์หน้า 9 ทำไมแพ็กเก็ตถึงปลายทางแบบ out of order (ไม่เรียงลำดับ)?",
+      "options": [
+        {"t": "เพราะผู้ส่งปล่อยแพ็กเก็ตออกมาไม่เรียงลำดับตั้งแต่ต้น", "why": "ผิด — ภาพแสดงผู้ส่งปล่อย 1, 2, 3, 4 ตามลำดับ"},
+        {"t": "เพราะแต่ละแพ็กเก็ตเลือกเส้นทางเองและเส้นทางยาวไม่เท่ากัน", "why": "ถูกต้อง — แต่ละแพ็กเก็ตเดินคนละเส้นทาง จึงใช้เวลาไม่เท่ากันและมาถึงไม่ตรงลำดับที่ส่ง"},
+        {"t": "เพราะ router R5 สลับลำดับก่อนส่งให้ผู้รับ", "why": "ผิด — ภาพไม่ได้แสดงว่า router สลับลำดับ แพ็กเก็ตมาถึง R5 ไม่พร้อมกันเพราะมาคนละเส้นทาง"},
+        {"t": "เพราะ virtual circuit ทำให้แพ็กเก็ต 2 ต้องรอ label", "why": "ผิด — connectionless ไม่มี virtual circuit หรือ label"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "router แบบ connectionless ในสไลด์หน้า 10 ตัดสินใจส่งต่อโดยดูจาก source address ของแพ็กเก็ต",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — router ดู destination address แล้วเปิด routing table"},
+        {"t": "ผิด", "why": "ถูกต้อง — ใช้ destination address หา output interface"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "เส้นทางแบบ connectionless ตามสไลด์หน้า 11 มี 3 ช่วง แต่ละช่วงใช้ transmission time 2 ms และ waiting time ที่ router แต่ละตัว 1 ms (ไม่คิด propagation) total delay เท่ากับกี่ ms?",
+      "answer": 8,
+      "tol": 0,
+      "unit": "ms",
+      "explain": "transmission 3 ช่วง × 2 = 6 ms + waiting 2 router × 1 = 2 ms รวม 8 ms",
+      "wrongHint": "router มี 2 ตัว waiting time จึงมี 2 ช่วง ไม่ใช่ 3"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 Connection-oriented packet switching (virtual circuit)</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> connection-oriented เหมือนสั่งของจากบริษัทขนส่งที่ต้องลงทะเบียนเส้นทางก่อน แต่ละศูนย์คัดแยกจดว่า "กล่องที่ติดเลข 14 จากประตู 1 ให้เปลี่ยนเป็นเลข 66 แล้วส่งออกประตู 3" หลังจากนั้นกล่องทุกใบวิ่งเส้นเดิมตามลำดับ</p>
+
+<p><strong>Connection-oriented</strong> (สไลด์หน้า 12 "A connection-oriented packet-switched network"):</p>
+<ul>
+  <li>แพ็กเก็ต 1–4 ทุกตัว <u>วิ่งตามเส้นเดียวกัน</u> R1 → R3 → R4 ซึ่งเป็น <strong>virtual circuit</strong> (เส้นชมพูหนาในภาพ)</li>
+  <li>ปลายทางได้รับ <u>ครบตามลำดับ</u> 1, 2, 3, 4</li>
+</ul>
+
+<p><strong>Connection-oriented ที่ router</strong> (สไลด์หน้า 13): router มี <strong>Routing Table</strong> แบบ label</p>
+<ul>
+  <li>ตารางมีสองฝั่ง: <em>Incoming</em> (Port, Label) และ <em>Outgoing</em> (Port, Label) เช่น เข้าที่ port 1 ด้วย label <code>L1</code> → ออก port 2 ด้วย label <code>L2</code></li>
+  <li>แพ็กเก็ตมี label ติดหน้า SA DA Data router <u>เปลี่ยน label</u> จาก L1 (incoming label) เป็น L2 (outgoing label) แล้วส่งออก</li>
+  <li>Legend: SA = source address, DA = destination address, L1, L2 = labels</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 190" role="img" aria-labelledby="g13t">
+  <title id="g13t">Router แบบ connection-oriented เปลี่ยน label จาก L1 เป็น L2</title>
+  <defs>
+    <marker id="b13" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <text x="360" y="14" text-anchor="middle" stroke="none" font-size="11">Routing Table</text>
+    <rect x="260" y="20" width="200" height="70" fill="var(--card)"/>
+    <path d="M360,20 V90 M260,40 H460 M260,58 H460 M310,40 V90 M410,40 V90" fill="none"/>
+    <text x="310" y="35" text-anchor="middle" stroke="none" font-size="11">Incoming</text><text x="410" y="35" text-anchor="middle" stroke="none" font-size="11">Outgoing</text>
+    <text x="285" y="53" text-anchor="middle" stroke="none" font-size="10">Port</text><text x="335" y="53" text-anchor="middle" stroke="none" font-size="10">Label</text>
+    <text x="385" y="53" text-anchor="middle" stroke="none" font-size="10">Port</text><text x="435" y="53" text-anchor="middle" stroke="none" font-size="10">Label</text>
+    <text x="285" y="76" text-anchor="middle" stroke="none">1</text><text x="335" y="76" text-anchor="middle" stroke="none" font-weight="700">L1</text>
+    <text x="385" y="76" text-anchor="middle" stroke="none">2</text><text x="435" y="76" text-anchor="middle" stroke="none" font-weight="700">L2</text>
+    <rect x="40" y="130" width="30" height="22" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="55" y="145" text-anchor="middle" stroke="none" font-weight="700">L1</text>
+    <rect x="76" y="130" width="28" height="22" fill="var(--bg-soft)"/><text x="90" y="145" text-anchor="middle" stroke="none" font-size="10">SA</text>
+    <rect x="104" y="130" width="28" height="22" fill="var(--bg-soft)"/><text x="118" y="145" text-anchor="middle" stroke="none" font-size="10">DA</text>
+    <rect x="132" y="130" width="56" height="22" fill="var(--card)"/><text x="160" y="145" text-anchor="middle" stroke="none" font-size="11">Data</text>
+    <path d="M55,130 V98 H330 V94" fill="none" marker-end="url(#b13)"/>
+    <path d="M192,141 H322" fill="none" marker-end="url(#b13)"/>
+    <ellipse cx="360" cy="141" rx="30" ry="14" fill="var(--bg-soft)"/><text x="360" y="145" text-anchor="middle" stroke="none" font-size="11">Router</text>
+    <text x="322" y="132" text-anchor="end" stroke="none" font-size="10">1</text><text x="398" y="132" stroke="none" font-size="10">2</text>
+    <path d="M390,141 H520" fill="none" marker-end="url(#b13)"/>
+    <path d="M440,90 V112 H545 V126" fill="none" marker-end="url(#b13)"/>
+    <rect x="530" y="130" width="30" height="22" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="545" y="145" text-anchor="middle" stroke="none" font-weight="700">L2</text>
+    <rect x="566" y="130" width="28" height="22" fill="var(--bg-soft)"/><text x="580" y="145" text-anchor="middle" stroke="none" font-size="10">SA</text>
+    <rect x="594" y="130" width="28" height="22" fill="var(--bg-soft)"/><text x="608" y="145" text-anchor="middle" stroke="none" font-size="10">DA</text>
+    <rect x="622" y="130" width="56" height="22" fill="var(--card)"/><text x="650" y="145" text-anchor="middle" stroke="none" font-size="11">Data</text>
+    <text x="55" y="176" text-anchor="middle" stroke="none" font-size="11">Incoming label</text>
+    <text x="545" y="176" text-anchor="middle" stroke="none" font-size="11">Outgoing label</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 13: แพ็กเก็ตเข้า port 1 ด้วย label L1 router เปิดตารางที่จับคู่ (1, L1) กับ (2, L2) แล้วเปลี่ยน label เป็น L2 ก่อนส่งออก port 2 ส่วน SA DA Data ไม่เปลี่ยน</figcaption>
+</figure>
+
+<p>การสร้าง virtual circuit จาก A ไป B ผ่าน R1 → R3 → R4 มี 3 ขั้น (สไลด์หน้า 14–16):</p>
+
+<ol>
+  <li><strong>Path setup: Sending Request</strong> (หน้า 14) <u>request packet</u> "A to B" วิ่ง ① A→R1 ② R1→R3 ③ R3→R4 ④ R4→B แต่ละ router จดฝั่ง <em>Incoming</em> และ port ขาออกไว้ก่อน แต่ <u>ยังไม่รู้ outgoing label</u> (ช่องว่าง)</li>
+  <li><strong>Path setup: Ack</strong> (หน้า 15) <u>acknowledge packet</u> วิ่งย้อนกลับ ① B→R4 ด้วยเลข 77 ② R4→R3 ด้วย 22 ③ R3→R1 ด้วย 66 ④ R1→A ด้วย 14 แต่ละ router เติม outgoing label ที่ได้รับจากตัวถัดไป</li>
+  <li><strong>Data Flow</strong> (หน้า 16) <u>datagram</u> "A B Data" เดินตามวงจร label ถูกสลับทุก hop: <strong>14 → 66 → 22 → 77</strong></li>
+</ol>
+
+<table>
+  <caption>ตาราง label ในสไลด์หน้า 16 — หน้า 14 และ 15 ช่อง outgoing label ในตารางยังว่าง (หน้า 15 แสดงเลข 77, 22, 66, 14 บนลิงก์)</caption>
+  <thead><tr><th>Router</th><th>Incoming port</th><th>Incoming label</th><th>Outgoing port</th><th>Outgoing label</th></tr></thead>
+  <tbody>
+    <tr><td>R1</td><td>1</td><td>14</td><td>3</td><td>66</td></tr>
+    <tr><td>R3</td><td>1</td><td>66</td><td>3</td><td>22</td></tr>
+    <tr><td>R4</td><td>1</td><td>22</td><td>4</td><td>77</td></tr>
+  </tbody>
+</table>
+
+<figure>
+<svg viewBox="0 0 720 220" role="img" aria-labelledby="g13bt">
+  <title id="g13bt">Data flow ใน virtual circuit label เปลี่ยนจาก 14 เป็น 66 22 และ 77</title>
+  <defs>
+    <marker id="b13b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <rect x="10" y="40" width="40" height="26" rx="4" fill="var(--card)"/><text x="30" y="58" text-anchor="middle" stroke="none">A</text>
+    <rect x="670" y="160" width="40" height="26" rx="4" fill="var(--card)"/><text x="690" y="178" text-anchor="middle" stroke="none">B</text>
+    <path d="M50,53 H200 M200,53 V173 M200,173 H520 M520,173 H670" fill="none" stroke="var(--accent)" stroke-width="6" stroke-opacity=".5"/>
+    <path d="M200,53 H520 M520,53 V173 M200,53 L360,113 M520,53 L360,113 M200,173 L360,113 M360,113 L520,173" fill="none" stroke-opacity=".45"/>
+    <circle cx="200" cy="53" r="14" fill="var(--bg-soft)"/><text x="200" y="57" text-anchor="middle" stroke="none" font-size="11">R1</text>
+    <circle cx="520" cy="53" r="14" fill="var(--bg-soft)" stroke-opacity=".5"/><text x="520" y="57" text-anchor="middle" stroke="none" font-size="11">R2</text>
+    <circle cx="360" cy="113" r="14" fill="var(--bg-soft)" stroke-opacity=".5"/><text x="360" y="117" text-anchor="middle" stroke="none" font-size="11">R5</text>
+    <circle cx="200" cy="173" r="14" fill="var(--bg-soft)"/><text x="200" y="177" text-anchor="middle" stroke="none" font-size="11">R3</text>
+    <circle cx="520" cy="173" r="14" fill="var(--bg-soft)"/><text x="520" y="177" text-anchor="middle" stroke="none" font-size="11">R4</text>
+    <text x="180" y="70" stroke="none" font-size="10">1</text><text x="212" y="88" stroke="none" font-size="10">3</text>
+    <text x="180" y="160" stroke="none" font-size="10">1</text><text x="212" y="196" stroke="none" font-size="10">3</text>
+    <text x="500" y="196" stroke="none" font-size="10">1</text><text x="536" y="196" stroke="none" font-size="10">4</text>
+    <g font-size="11">
+      <rect x="70" y="20" width="24" height="20" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="82" y="34" text-anchor="middle" stroke="none" font-weight="700">14</text>
+      <rect x="94" y="20" width="60" height="20" fill="var(--card)"/><text x="124" y="34" text-anchor="middle" stroke="none">A B Data</text>
+      <rect x="216" y="100" width="24" height="20" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="228" y="114" text-anchor="middle" stroke="none" font-weight="700">66</text>
+      <rect x="240" y="100" width="60" height="20" fill="var(--card)"/><text x="270" y="114" text-anchor="middle" stroke="none">A B Data</text>
+      <rect x="300" y="188" width="24" height="20" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="312" y="202" text-anchor="middle" stroke="none" font-weight="700">22</text>
+      <rect x="324" y="188" width="60" height="20" fill="var(--card)"/><text x="354" y="202" text-anchor="middle" stroke="none">A B Data</text>
+      <rect x="560" y="140" width="24" height="20" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="572" y="154" text-anchor="middle" stroke="none" font-weight="700">77</text>
+      <rect x="584" y="140" width="60" height="20" fill="var(--card)"/><text x="614" y="154" text-anchor="middle" stroke="none">A B Data</text>
+    </g>
+    <path d="M110,74 H180" fill="none" stroke="var(--accent)" marker-end="url(#b13b)"/>
+    <path d="M186,90 V150" fill="none" stroke="var(--accent)" marker-end="url(#b13b)"/>
+    <path d="M400,160 H490" fill="none" stroke="var(--accent)" marker-end="url(#b13b)"/>
+    <path d="M590,186 H660" fill="none" stroke="var(--accent)" marker-end="url(#b13b)"/>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 16: virtual circuit A → R1 → R3 → R4 → B (แถบหนา) datagram ติด label 14 ก่อนเข้า R1, R1 เปลี่ยนเป็น 66, R3 เปลี่ยนเป็น 22, R4 เปลี่ยนเป็น 77 ก่อนถึง B ส่วน R2 และ R5 ไม่ได้อยู่ในวงจร</figcaption>
+</figure>
+
+<p><strong>Timing diagram ของ connection-oriented</strong> (สไลด์หน้า 17):</p>
+<ul>
+  <li><strong>Setup</strong>: ① request วิ่งจาก source ถึง destination ② ack วิ่งกลับ</li>
+  <li><strong>ส่งข้อมูล</strong>: ③ ④ ⑤ แถบเหลืองคือ transmission time ของแต่ละ hop (ภาพนี้ไม่มีช่วง waiting time แยกให้เห็น)</li>
+  <li><strong>Teardown</strong>: ⑥ แถบที่เริ่มจากฝั่ง destination วิ่งกลับไปหา source แล้ว ⑦ แถบที่เริ่มจาก source วิ่งไปหา destination เพื่อปิดวงจร</li>
+  <li><strong>Total delay</strong> รวมทั้ง setup, การส่งข้อมูล และ teardown</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 260" role="img" aria-labelledby="g13ct">
+  <title id="g13ct">Timing diagram แบบ connection-oriented มี setup ส่งข้อมูล และ teardown</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <text x="140" y="16" text-anchor="middle" stroke="none">Source</text>
+    <text x="300" y="16" text-anchor="middle" stroke="none">Router</text>
+    <text x="460" y="16" text-anchor="middle" stroke="none">Router</text>
+    <text x="620" y="16" text-anchor="middle" stroke="none">Destination</text>
+    <path d="M140,24 V246 M300,24 V246 M460,24 V246 M620,24 V246" fill="none" stroke-opacity=".6"/>
+    <path d="M140,32 L620,46 L620,52 L140,38 Z" fill="var(--bg-soft)"/>
+    <path d="M620,58 L140,72 L140,78 L620,64 Z" fill="var(--bg-soft)"/>
+    <path d="M140,88 L300,100 L300,116 L140,104 Z" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <path d="M300,116 L460,128 L460,144 L300,132 Z" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <path d="M460,144 L620,156 L620,172 L460,160 Z" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <path d="M620,184 L140,198 L140,204 L620,190 Z" fill="var(--bg-soft)"/>
+    <path d="M140,212 L620,226 L620,232 L140,218 Z" fill="var(--bg-soft)"/>
+    <text x="150" y="44" stroke="none" font-weight="700">①</text>
+    <text x="600" y="76" stroke="none" font-weight="700">②</text>
+    <text x="148" y="122" stroke="none" font-weight="700">③</text>
+    <text x="308" y="150" stroke="none" font-weight="700">④</text>
+    <text x="468" y="178" stroke="none" font-weight="700">⑤</text>
+    <text x="600" y="182" stroke="none" font-weight="700">⑥</text>
+    <text x="122" y="218" stroke="none" font-weight="700">⑦</text>
+    <path d="M110,32 V78" fill="none"/><text x="104" y="60" text-anchor="end" stroke="none" font-size="11">Setup</text>
+    <path d="M110,88 V172" fill="none"/><text x="104" y="124" text-anchor="end" stroke="none" font-size="11">Transmission</text><text x="104" y="138" text-anchor="end" stroke="none" font-size="11">time</text>
+    <path d="M110,184 V232" fill="none"/><text x="104" y="212" text-anchor="end" stroke="none" font-size="11">Teardown</text>
+    <path d="M660,32 V232" fill="none"/><path d="M654,32 H666 M654,232 H666" fill="none"/>
+    <text x="670" y="130" stroke="none" font-size="11">Total</text><text x="670" y="144" stroke="none" font-size="11">delay</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 17: ①② คือ setup (request ไปและ ack กลับ) ③④⑤ คือการส่งข้อมูลทีละ hop ⑥ (จาก destination ไป source) และ ⑦ (จาก source ไป destination) คือ teardown total delay จึงรวมทั้งสามช่วง</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมต้องสลับ label ทุก hop (นอกสไลด์)</p>
+  <ul>
+    <li>label มีความหมายแค่ใน link ช่วงนั้น router แต่ละตัวเลือกเลขที่ยังว่างของตัวเองได้อิสระ ไม่ต้องตกลงเลขเดียวทั่วทั้งเครือข่าย</li>
+    <li>label สั้นกว่าที่อยู่เต็มมาก การค้นตารางจึงเร็วกว่า เทคโนโลยีที่ใช้หลักนี้ เช่น ATM, Frame Relay และ MPLS</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Connection-oriented",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "datagram ออกจาก R3 ไปยัง R4 ตามสไลด์หน้า 16 จะติด label อะไร?",
+      "options": [
+        {"t": "14 (label ที่ A ใส่ไว้ตอนเริ่มส่ง)", "why": "ผิด — 14 ใช้แค่ช่วง A→R1"},
+        {"t": "66 (label ที่ R3 ได้รับจาก R1)", "why": "ผิด — 66 คือ incoming label ของ R3 ซึ่งถูกเปลี่ยนก่อนส่งออก"},
+        {"t": "22 (outgoing label ของ R3)", "why": "ถูกต้อง — R3: in (1, 66) → out (3, 22)"},
+        {"t": "77 (label ที่ B กำหนดตอน ack)", "why": "ผิด — 77 ใช้ช่วง R4→B"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดถูกต้องเกี่ยวกับการตั้ง virtual circuit ในสไลด์หน้า 14–15 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ตอน request แต่ละ router ยังไม่รู้ outgoing label", "why": "ถูกต้อง — ช่อง outgoing label ว่างในหน้า 14"},
+        {"t": "ack วิ่งจาก B ย้อนกลับมาหา A", "why": "ถูกต้อง — ①B→R4 ②R4→R3 ③R3→R1 ④R1→A"},
+        {"t": "R2 และ R5 อยู่ในวงจร A to B ด้วย", "why": "ผิด — วงจรคือ R1→R3→R4 เท่านั้น"},
+        {"t": "label ที่ R1 ได้จาก ack คือ 66", "why": "ถูกต้อง — R3 ส่ง 66 กลับให้ R1 กลายเป็น outgoing label ของ R1"}
+      ],
+      "correct": [0, 1, 3]
+    },
+    {
+      "type": "tf",
+      "q": "ในวงจรแบบ connection-oriented ของสไลด์หน้า 12 แพ็กเก็ตถึงปลายทางตามลำดับ 1, 2, 3, 4",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ทุกแพ็กเก็ตวิ่งเส้นเดียวกัน ลำดับจึงไม่สลับ"},
+        {"t": "ผิด", "why": "ผิด — ภาพหน้า 12 แสดง 1, 2, 3, 4 ตามลำดับที่ผู้รับ"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 1</p>
+  <ul>
+    <li><strong>Circuit switching</strong> จองเส้นทางตลอดการเชื่อมต่อ link ที่ถูกจองใช้ร่วมไม่ได้ • <strong>Packet switching</strong> ใช้ link ร่วมกัน</li>
+    <li><strong>Connectionless</strong>: แพ็กเก็ตเลือกทางเอง router ดู destination address ใน routing table แพ็กเก็ตอาจมาไม่เรียงลำดับ ไม่มี setup</li>
+    <li><strong>Connection-oriented</strong>: setup (request + ack) → data (label swap 14→66→22→77) → teardown แพ็กเก็ตมาตามลำดับ</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 2 ================= -->
+<h2 id="s2"><span class="num">2.</span> IP Fundamental Operation</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>บอกหน้าที่พื้นฐานของ IP และ supporting protocols 4 ตัวได้</li>
+    <li>แยก hop-to-hop delivery กับ end-to-end delivery ได้</li>
+    <li>บอกได้ว่าข้อมูลที่วิ่งผ่านอินเทอร์เน็ตขึ้นลงชั้นไหนที่ host และที่ router</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 หน้าที่พื้นฐานของ IP และโปรโตคอลผู้ช่วย</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> IP เหมือนระบบไปรษณีย์: ต้องมีวิธีส่ง มีที่อยู่ผู้ส่งและผู้รับบนซอง และต้องมีหน่วยงานช่วย เช่น ฝ่ายแจ้งจดหมายตีกลับ หรือฝ่ายออกเลขที่บ้านให้บ้านใหม่</p>
+
+<p>สไลด์หน้า 18 (IP Fundamental operation) ระบุว่า IP ต้องมี 3 อย่าง:</p>
+<ul>
+  <li><strong>Method of message delivery</strong>: วิธีส่งข้อความไปถึงปลายทาง</li>
+  <li><strong>Addresses for both sender and receiver</strong>: ที่อยู่ของทั้งผู้ส่งและผู้รับ</li>
+  <li><strong>Need supporting protocols for management</strong>: ต้องมีโปรโตคอลผู้ช่วยในการจัดการ ได้แก่
+    <ul>
+      <li><strong>ICMP</strong></li>
+      <li><strong>ARP</strong></li>
+      <li><strong>BOOTP</strong></li>
+      <li><strong>DHCP</strong></li>
+    </ul>
+  </li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> โปรโตคอลผู้ช่วยแต่ละตัวทำอะไร (นอกสไลด์)</p>
+  <ul>
+    <li><strong>ICMP</strong> (Internet Control Message Protocol): แจ้งข้อผิดพลาดและสถานะ เช่น ปลายทางไม่ถึง หรือ TTL หมด คำสั่ง <code>ping</code> ก็ใช้ ICMP</li>
+    <li><strong>ARP</strong> (Address Resolution Protocol): หา MAC address จาก IP address ของเครื่องถัดไป</li>
+    <li><strong>BOOTP</strong> และ <strong>DHCP</strong>: แจก IP address และค่าตั้งเครือข่ายให้เครื่องที่เพิ่งเปิด DHCP เป็นรุ่นที่พัฒนาต่อจาก BOOTP</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: หน้าที่ของ IP",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "ข้อใดอยู่ในรายการ supporting protocols ของ IP ในสไลด์หน้า 18 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "ICMP", "why": "ถูกต้อง — อยู่ในรายการ"},
+        {"t": "TCP", "why": "ผิด — TCP เป็นโปรโตคอลชั้น Transport ไม่ใช่ผู้ช่วยจัดการของ IP ในสไลด์"},
+        {"t": "ARP", "why": "ถูกต้อง — อยู่ในรายการ"},
+        {"t": "DHCP", "why": "ถูกต้อง — อยู่ในรายการ"},
+        {"t": "BOOTP", "why": "ถูกต้อง — อยู่ในรายการ"}
+      ],
+      "correct": [0, 2, 3, 4]
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 18 IP ต้องมีที่อยู่ของผู้รับเท่านั้น ไม่ต้องมีที่อยู่ของผู้ส่ง",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์เขียนว่า addresses for both sender and receiver"},
+        {"t": "ผิด", "why": "ถูกต้อง — ต้องมีที่อยู่ทั้งสองฝั่ง"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 Node-to-node delivery กับ Source-to-destination delivery</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ส่งพัสดุจากเชียงใหม่ไปหาดใหญ่ ไรเดอร์แต่ละคนรับผิดชอบแค่ช่วงของตัวเอง (hop-to-hop) แต่ใบจ่าหน้าบนกล่องบอกปลายทางสุดท้ายตลอดทาง (end-to-end)</p>
+
+<p><strong>Node-to-node delivery</strong> (สไลด์หน้า 19):</p>
+<ul>
+  <li>เครือข่ายมี <strong>end system</strong> A, D, F (เครื่องปลายทาง) และ <strong>intermediate system</strong> B, C, E (router) เชื่อมด้วย <strong>Link</strong></li>
+  <li>ข้อมูลจาก A ไป F ถูกส่ง <u>ทีละช่วง</u>: A→B, B→E, E→F แต่ละช่วงเรียกว่า <strong>Hop-to-hop delivery</strong></li>
+  <li>ข้อความในไฟล์สไลด์มีคำว่า Ethernet, ATM, Token Ring เป็นตัวอย่างว่าแต่ละ link อาจเป็นเทคโนโลยีคนละแบบ</li>
+</ul>
+
+<p><strong>Source-to-destination delivery</strong> (สไลด์หน้า 20):</p>
+<ul>
+  <li>ภาพเดียวกันแต่ลากเส้นแดงตรงจาก A ถึง F เป็น <strong>End-to-end delivery</strong> ซึ่งประกอบจาก hop-to-hop สามช่วง</li>
+  <li>ด้านล่างแสดงชั้นที่แต่ละโหนดใช้: A และ F มี Network, Data link, Physical ส่วน B และ E ก็มีทั้ง Network, Data link, Physical (ฝั่งละชุดสำหรับแต่ละ link)</li>
+  <li>ข้อมูลขึ้นถึงชั้น Network ที่ B และ E เพื่อเลือกทาง แล้วลงไปส่งต่อ (วง B ถูกไฮไลต์ในภาพ)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 262" role="img" aria-labelledby="g22t">
+  <title id="g22t">Hop-to-hop สามช่วงประกอบกันเป็น end-to-end จาก A ถึง F</title>
+  <defs>
+    <marker id="b22" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto-start-reverse"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <circle cx="80" cy="60" r="24" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="80" y="64" text-anchor="middle" stroke="none">A</text>
+    <circle cx="260" cy="60" r="20" fill="var(--bg-soft)"/><text x="260" y="64" text-anchor="middle" stroke="none">B</text>
+    <circle cx="440" cy="60" r="20" fill="var(--bg-soft)"/><text x="440" y="64" text-anchor="middle" stroke="none">E</text>
+    <circle cx="620" cy="60" r="24" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="620" y="64" text-anchor="middle" stroke="none">F</text>
+    <path d="M104,60 H240 M280,60 H420 M460,60 H596" fill="none" stroke-width="2"/>
+    <text x="170" y="52" text-anchor="middle" stroke="none" font-size="11">Link</text>
+    <text x="350" y="52" text-anchor="middle" stroke="none" font-size="11">Link</text>
+    <text x="530" y="52" text-anchor="middle" stroke="none" font-size="11">Link</text>
+    <text x="80" y="24" text-anchor="middle" stroke="none" font-size="11">End system</text>
+    <text x="350" y="24" text-anchor="middle" stroke="none" font-size="11">Intermediate systems</text>
+    <text x="620" y="24" text-anchor="middle" stroke="none" font-size="11">End system</text>
+    <path d="M84,100 H256" fill="none" marker-start="url(#b22)" marker-end="url(#b22)"/>
+    <path d="M264,100 H436" fill="none" marker-start="url(#b22)" marker-end="url(#b22)"/>
+    <path d="M444,100 H616" fill="none" marker-start="url(#b22)" marker-end="url(#b22)"/>
+    <text x="170" y="94" text-anchor="middle" stroke="none" font-size="11">Hop-to-hop</text>
+    <text x="350" y="94" text-anchor="middle" stroke="none" font-size="11">Hop-to-hop</text>
+    <text x="530" y="94" text-anchor="middle" stroke="none" font-size="11">Hop-to-hop</text>
+    <path d="M84,126 H616" fill="none" stroke="var(--accent)" stroke-width="2.4" marker-start="url(#b22)" marker-end="url(#b22)"/>
+    <text x="350" y="120" text-anchor="middle" stroke="none" font-weight="700">End-to-end delivery</text>
+    <g font-size="10">
+      <rect x="45" y="150" width="70" height="22" fill="var(--accent-soft)"/><text x="80" y="165" text-anchor="middle" stroke="none">Network</text>
+      <rect x="45" y="172" width="70" height="22" fill="var(--card)"/><text x="80" y="187" text-anchor="middle" stroke="none">Data link</text>
+      <rect x="45" y="194" width="70" height="22" fill="var(--card)"/><text x="80" y="209" text-anchor="middle" stroke="none">Physical</text>
+      <rect x="225" y="150" width="70" height="22" fill="var(--accent-soft)"/><text x="260" y="165" text-anchor="middle" stroke="none">Network</text>
+      <rect x="225" y="172" width="34" height="22" fill="var(--card)"/><rect x="261" y="172" width="34" height="22" fill="var(--card)"/><text x="244" y="187" text-anchor="middle" stroke="none" font-size="9">DL</text><text x="276" y="187" text-anchor="middle" stroke="none" font-size="9">DL</text>
+      <rect x="225" y="194" width="34" height="22" fill="var(--card)"/><rect x="261" y="194" width="34" height="22" fill="var(--card)"/><text x="244" y="209" text-anchor="middle" stroke="none" font-size="9">PHY</text><text x="276" y="209" text-anchor="middle" stroke="none" font-size="9">PHY</text>
+      <rect x="405" y="150" width="70" height="22" fill="var(--accent-soft)"/><text x="440" y="165" text-anchor="middle" stroke="none">Network</text>
+      <rect x="405" y="172" width="34" height="22" fill="var(--card)"/><rect x="441" y="172" width="34" height="22" fill="var(--card)"/><text x="424" y="187" text-anchor="middle" stroke="none" font-size="9">DL</text><text x="456" y="187" text-anchor="middle" stroke="none" font-size="9">DL</text>
+      <rect x="405" y="194" width="34" height="22" fill="var(--card)"/><rect x="441" y="194" width="34" height="22" fill="var(--card)"/><text x="424" y="209" text-anchor="middle" stroke="none" font-size="9">PHY</text><text x="456" y="209" text-anchor="middle" stroke="none" font-size="9">PHY</text>
+      <rect x="585" y="150" width="70" height="22" fill="var(--accent-soft)"/><text x="620" y="165" text-anchor="middle" stroke="none">Network</text>
+      <rect x="585" y="172" width="70" height="22" fill="var(--card)"/><text x="620" y="187" text-anchor="middle" stroke="none">Data link</text>
+      <rect x="585" y="194" width="70" height="22" fill="var(--card)"/><text x="620" y="209" text-anchor="middle" stroke="none">Physical</text>
+    </g>
+    <path d="M110,153 V230 H228 V153 H292 V230 H408 V153 H472 V230 H590 V153" fill="none" stroke="var(--accent)" stroke-width="1.6"/>
+    <text x="350" y="254" text-anchor="middle" stroke="none" font-size="11">ข้อมูลขึ้นถึงชั้น Network ที่ B และ E แล้วลงไปส่งต่อ</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 19–20: เส้นทาง A → B → E → F แบ่งเป็น hop-to-hop สามช่วง รวมเป็น end-to-end delivery หนึ่งเส้น ด้านล่างคือชั้นที่แต่ละโหนดใช้ B และ E มี Data link (DL) กับ Physical (PHY) ฝั่งละชุด เส้นสีเน้นขึ้นถึงชั้น Network ที่ B และ E แล้วลงไปส่งต่อ</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Hop-to-hop vs End-to-end",
+  "questions": [
+    {
+      "type": "num",
+      "q": "เส้นทางจาก A ไป F ผ่าน router 4 ตัวเรียงกัน จะมี hop-to-hop delivery กี่ช่วง?",
+      "answer": 5,
+      "tol": 0,
+      "unit": "ช่วง",
+      "explain": "จำนวนช่วง = จำนวน router + 1 = 5 (เหมือนในสไลด์ที่ router 2 ตัว B, E ทำให้มี 3 ช่วง)",
+      "wrongHint": "นับ link ระหว่างโหนด ไม่ใช่นับ router: A–R1, R1–R2, R2–R3, R3–R4, R4–F"
+    },
+    {
+      "type": "mc",
+      "q": "ในสไลด์หน้า 20 ทำไม intermediate system B ต้องมีชั้น Network ด้วย?",
+      "options": [
+        {"t": "เพื่อแปลงข้อมูลให้แอปพลิเคชันบน B อ่านได้", "why": "ผิด — B เป็นทางผ่าน ไม่ได้มีชั้น Application สำหรับข้อมูลนี้"},
+        {"t": "เพื่อส่ง ack แบบ end-to-end กลับไปหา A", "why": "ผิด — end-to-end เป็นเรื่องระหว่าง A กับ F"},
+        {"t": "เพื่อเปลี่ยนเทคโนโลยี link ระหว่าง Ethernet กับ ATM", "why": "ผิด — การรับส่งบน link แต่ละแบบเป็นงานของ Data link และ Physical"},
+        {"t": "เพื่อเลือกทางส่งต่อแพ็กเก็ตไปยังโหนดถัดไป", "why": "ถูกต้อง — ข้อมูลขึ้นถึงชั้น Network ที่ B เพื่อเลือกทางแล้วลงไปส่งต่อ"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 Data flow over the Internet</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> router เหมือนศูนย์คัดแยกพัสดุ เปิดดูแค่ป้ายที่อยู่ (ชั้น IP) ไม่ได้แกะกล่องอ่านของข้างใน (ชั้น TCP/UDP และ Application)</p>
+
+<p>สไลด์หน้า 21 แสดงข้อมูลไหลจาก <strong>Source</strong> ผ่าน <strong>Router</strong> 2 ตัวไปถึง <strong>Destination</strong>:</p>
+<ul>
+  <li>Source และ Destination มีครบ 5 ชั้น: Application, TCP/UDP, IP, Data Link, Physical</li>
+  <li>Router มีแค่ 3 ชั้น: <strong>IP, Data Link, Physical</strong></li>
+  <li>เส้นแดงแสดงข้อมูล <u>ลงจาก Application ถึง Physical</u> ที่ source, ขึ้นถึงชั้น IP ที่ router แต่ละตัวแล้วลงใหม่, สุดท้าย <u>ขึ้นจนถึง Application</u> ที่ destination</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 230" role="img" aria-labelledby="g23t">
+  <title id="g23t">ข้อมูลขึ้นถึงชั้น IP ที่ router และขึ้นถึง Application ที่ปลายทาง</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <text x="90" y="16" text-anchor="middle" stroke="none" font-weight="700">Source</text>
+    <text x="270" y="16" text-anchor="middle" stroke="none" font-weight="700">Router</text>
+    <text x="450" y="16" text-anchor="middle" stroke="none" font-weight="700">Router</text>
+    <text x="630" y="16" text-anchor="middle" stroke="none" font-weight="700">Destination</text>
+    <g>
+      <rect x="40" y="26" width="100" height="40" fill="var(--card)"/><text x="90" y="50" text-anchor="middle" stroke="none">Application</text>
+      <rect x="40" y="66" width="100" height="26" fill="var(--card)"/><text x="90" y="83" text-anchor="middle" stroke="none">TCP/UDP</text>
+      <rect x="40" y="92" width="100" height="26" fill="var(--accent-soft)"/><text x="90" y="109" text-anchor="middle" stroke="none">IP</text>
+      <rect x="40" y="118" width="100" height="26" fill="var(--card)"/><text x="90" y="135" text-anchor="middle" stroke="none">Data Link</text>
+      <rect x="40" y="144" width="100" height="26" fill="var(--card)"/><text x="90" y="161" text-anchor="middle" stroke="none">Physical</text>
+      <rect x="580" y="26" width="100" height="40" fill="var(--card)"/><text x="630" y="50" text-anchor="middle" stroke="none">Application</text>
+      <rect x="580" y="66" width="100" height="26" fill="var(--card)"/><text x="630" y="83" text-anchor="middle" stroke="none">TCP/UDP</text>
+      <rect x="580" y="92" width="100" height="26" fill="var(--accent-soft)"/><text x="630" y="109" text-anchor="middle" stroke="none">IP</text>
+      <rect x="580" y="118" width="100" height="26" fill="var(--card)"/><text x="630" y="135" text-anchor="middle" stroke="none">Data Link</text>
+      <rect x="580" y="144" width="100" height="26" fill="var(--card)"/><text x="630" y="161" text-anchor="middle" stroke="none">Physical</text>
+      <rect x="220" y="92" width="100" height="26" fill="var(--accent-soft)"/><text x="270" y="109" text-anchor="middle" stroke="none">IP</text>
+      <rect x="220" y="118" width="100" height="26" fill="var(--card)"/><text x="270" y="135" text-anchor="middle" stroke="none">Data Link</text>
+      <rect x="220" y="144" width="100" height="26" fill="var(--card)"/><text x="270" y="161" text-anchor="middle" stroke="none">Physical</text>
+      <rect x="400" y="92" width="100" height="26" fill="var(--accent-soft)"/><text x="450" y="109" text-anchor="middle" stroke="none">IP</text>
+      <rect x="400" y="118" width="100" height="26" fill="var(--card)"/><text x="450" y="135" text-anchor="middle" stroke="none">Data Link</text>
+      <rect x="400" y="144" width="100" height="26" fill="var(--card)"/><text x="450" y="161" text-anchor="middle" stroke="none">Physical</text>
+    </g>
+    <path d="M130,36 V190 H230 V95 H310 V190 H410 V95 H490 V190 H590 V36" fill="none" stroke="var(--accent)" stroke-width="2.6"/>
+    <text x="360" y="218" text-anchor="middle" stroke="none" font-size="11">เส้นทางข้อมูล: ลงที่ source → ขึ้นถึง IP ที่ router แต่ละตัว → ขึ้นถึง Application ที่ destination</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 21: source และ destination มี 5 ชั้น router มีแค่ IP, Data Link, Physical เส้นสีเน้นคือข้อมูลที่ลงที่ต้นทาง ขึ้นถึงชั้น IP ที่ router แต่ละตัว แล้วขึ้นถึง Application ที่ปลายทาง</figcaption>
+</figure>
+
+<p>สไลด์หน้า 22 ขยายเป็นภาพอินเทอร์เน็ตจริงจาก <strong>Alice</strong> ไปหา <strong>Bob</strong> (ไล่จากบนลงล่าง):</p>
+<ol>
+  <li>Alice อยู่ในเครือข่ายของ <strong>Wonderful Publishing</strong> ต่อออกผ่าน <strong>Cable</strong> (cable modem)</li>
+  <li>เข้า <strong>Regional ISP "BestNet"</strong> มี router R1, R2 เชื่อมกันด้วย <strong>T3</strong></li>
+  <li>ผ่านสาย <strong>SONET</strong> ไป <strong>National ISP</strong> ที่มี R3, R4 และเครือข่าย <strong>ATM</strong> ภายใน (switch I, II, III) ออกที่ R5 ในภาพมีเส้น SONET จาก National ISP ต่อออกไป <strong>"To other ISPs"</strong> ด้วย</li>
+  <li>ผ่าน SONET อีกช่วงไป <strong>Regional ISP "ServeNet"</strong> ที่มี R6, R7, R8 เชื่อมด้วย T3</li>
+  <li>จาก R8 ผ่าน <strong>DSL</strong> ไปที่ร้าน <strong>Just Flowers</strong> ซึ่งเป็นเครือข่ายของ Bob</li>
+</ol>
+<ul>
+  <li>เส้นทางที่ข้อมูลวิ่งจริง (เส้นชมพู) คือ Alice → R1 → R3 → R5 → R6 → R8 → Bob</li>
+  <li>ข้าง router แต่ละตัว (R1, R3, R5, R6, R8) มีกองกล่องชั้นเล็ก ๆ แสดงว่า router ใช้ <u>3 ชั้นล่าง</u> ส่วน Alice และ Bob มีครบ 5 ชั้น</li>
+  <li>Legend: สีของ Application, Transport, Network, Data link, Physical layer และสัญลักษณ์ cable modem, DSL modem, point-to-point WAN (เส้นจุด)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 150" role="img" aria-labelledby="g23bt">
+  <title id="g23bt">เส้นทางจาก Alice ถึง Bob ผ่าน ISP สามระดับ</title>
+  <defs>
+    <marker id="b23" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="11" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="6" y="40" width="96" height="50" rx="6" fill="var(--accent-soft)"/><text x="54" y="60" text-anchor="middle" stroke="none">Alice</text><text x="54" y="76" text-anchor="middle" stroke="none" font-size="9">Wonderful Publishing</text>
+    <rect x="140" y="40" width="110" height="50" rx="6" fill="var(--card)"/><text x="195" y="60" text-anchor="middle" stroke="none">BestNet</text><text x="195" y="76" text-anchor="middle" stroke="none" font-size="10">Regional ISP R1, R2</text>
+    <rect x="290" y="40" width="130" height="50" rx="6" fill="var(--card)"/><text x="355" y="60" text-anchor="middle" stroke="none">National ISP</text><text x="355" y="76" text-anchor="middle" stroke="none" font-size="10">R3, R4, ATM, R5</text>
+    <rect x="460" y="40" width="110" height="50" rx="6" fill="var(--card)"/><text x="515" y="60" text-anchor="middle" stroke="none">ServeNet</text><text x="515" y="76" text-anchor="middle" stroke="none" font-size="10">Regional ISP R6–R8</text>
+    <rect x="610" y="40" width="104" height="50" rx="6" fill="var(--accent-soft)"/><text x="662" y="60" text-anchor="middle" stroke="none">Bob</text><text x="662" y="76" text-anchor="middle" stroke="none" font-size="10">Just Flowers</text>
+    <path d="M102,65 H136" fill="none" stroke-dasharray="3 3" marker-end="url(#b23)"/><text x="119" y="108" text-anchor="middle" stroke="none">Cable</text>
+    <path d="M250,65 H286" fill="none" stroke-dasharray="3 3" marker-end="url(#b23)"/><text x="268" y="108" text-anchor="middle" stroke="none">SONET</text>
+    <path d="M420,65 H456" fill="none" stroke-dasharray="3 3" marker-end="url(#b23)"/><text x="438" y="108" text-anchor="middle" stroke="none">SONET</text>
+    <path d="M570,65 H606" fill="none" stroke-dasharray="3 3" marker-end="url(#b23)"/><text x="588" y="108" text-anchor="middle" stroke="none">DSL</text>
+    <text x="360" y="136" text-anchor="middle" stroke="none" opacity=".8">ภายใน BestNet และ ServeNet ใช้ T3 • ทุกช่วงวาดเป็นเส้นประ (point-to-point WAN) ตามสไลด์</text>
+  </g>
+</svg>
+<figcaption>สรุปเส้นทางจากสไลด์หน้า 22: Alice → (cable) → BestNet → (SONET) → National ISP ที่มี ATM ข้างใน → (SONET) → ServeNet → (DSL) → Bob ที่ Just Flowers</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Data flow over the Internet",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์หน้า 21 ข้อมูลขึ้นไปถึงชั้นสูงสุดชั้นใดที่ router?",
+      "options": [
+        {"t": "IP เพราะต้องอ่านที่อยู่ปลายทางเพื่อเลือกทาง", "why": "ถูกต้อง — router มี IP, Data Link, Physical"},
+        {"t": "Application เพราะ router ต้องอ่านเนื้อหาเพื่อเลือกทาง", "why": "ผิด — router ไม่มีชั้น Application ในภาพ"},
+        {"t": "TCP/UDP เพราะต้องรู้ port ปลายทาง", "why": "ผิด — router ในภาพไม่มีชั้น TCP/UDP"},
+        {"t": "Data Link เพราะ router ทำงานแค่ส่งต่อ frame", "why": "ผิด — เส้นทางข้อมูลขึ้นถึงชั้น IP ที่ router"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ในสไลด์หน้า 22 เครือข่ายของ Alice (Wonderful Publishing) ต่อออกไปหา BestNet ด้วย DSL",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ฝั่ง Alice ต่อออกด้วย Cable ส่วน DSL อยู่ช่วงสุดท้ายจาก ServeNet ไปหา Bob"},
+        {"t": "ผิด", "why": "ถูกต้อง — Alice ใช้ Cable ส่วน DSL ใช้ฝั่ง Bob (Just Flowers)"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 2</p>
+  <ul>
+    <li>IP ต้องมี: วิธีส่ง, ที่อยู่ผู้ส่งและผู้รับ, โปรโตคอลผู้ช่วย ICMP, ARP, BOOTP, DHCP</li>
+    <li>hop-to-hop = ส่งทีละช่วงระหว่างโหนดติดกัน • end-to-end = จากต้นทางถึงปลายทางทั้งเส้น</li>
+    <li>router ใช้แค่ IP, Data Link, Physical ส่วนเครื่องปลายทางใช้ครบ 5 ชั้น</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 3 ================= -->
+<h2 id="s3"><span class="num">3.</span> Address ในชั้น Data Link และชั้น Network</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>อ่านโครงสร้าง Ethernet frame และแยก MAC address ต้นทาง/ปลายทางได้</li>
+    <li>ไล่ขั้นตอนในชั้น Network ที่ host และที่ router ได้ตั้งแต่รับข้อมูลจนส่ง fragment ลงชั้น Data link</li>
+  </ul>
+</div>
+
+<p>สไลด์หน้า 25 ขึ้นหัวข้อ <strong>Address in Data Link and Network Layer</strong> ซึ่งหน้านั้นมีแค่ชื่อหัวข้อ (ส่วนเสริม นอกสไลด์: ที่อยู่มีสองชั้น คือ <strong>MAC address</strong> ในชั้น Data link ที่ใช้ทีละ hop และ <strong>logical address</strong> หรือ IP address ในชั้น Network ที่ใช้ตลอดทาง)</p>
+
+<h3 id="s3-1">3.1 Data link address และ Ethernet frame</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> MAC address เหมือนเลขห้องในหอพัก ใช้ส่งของได้เฉพาะภายในตึกเดียว ส่วน IP address เหมือนที่อยู่ไปรษณีย์ที่ใช้ได้ทั่วประเทศ</p>
+
+<p><strong>Data Link Layer Address</strong> (สไลด์หน้า 23):</p>
+<ul>
+  <li>คอมพิวเตอร์ 5 เครื่องบนสายเดียวกัน มี address <strong>10, 28, 53, 65, 87</strong></li>
+  <li>เครื่อง 10 ส่ง frame ถึงเครื่อง 87 frame มีส่วน <code>T2</code> (Trailer), <code>Data</code>, <code>10</code> (Source address), <code>87</code> (Destination address)</li>
+  <li>ตัวอย่าง MAC address จริงในภาพ: <strong>13:23:C2:00:00:10</strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 186" role="img" aria-labelledby="g31t">
+  <title id="g31t">เครื่อง 10 ส่ง frame ถึงเครื่อง 87 บนสายเดียวกัน</title>
+  <defs>
+    <marker id="b31" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="var(--accent)"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+    <path d="M20,60 H700" fill="none" stroke-width="2.4"/>
+    <g>
+      <rect x="60" y="20" width="50" height="26" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="85" y="38" text-anchor="middle" stroke="none">10</text>
+      <rect x="200" y="20" width="50" height="26" rx="4" fill="var(--card)"/><text x="225" y="38" text-anchor="middle" stroke="none">28</text>
+      <rect x="340" y="20" width="50" height="26" rx="4" fill="var(--card)"/><text x="365" y="38" text-anchor="middle" stroke="none">53</text>
+      <rect x="480" y="20" width="50" height="26" rx="4" fill="var(--card)"/><text x="505" y="38" text-anchor="middle" stroke="none">65</text>
+      <rect x="620" y="20" width="50" height="26" rx="4" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="645" y="38" text-anchor="middle" stroke="none">87</text>
+      <path d="M85,46 V60 M225,46 V60 M365,46 V60 M505,46 V60 M645,46 V60" fill="none"/>
+    </g>
+    <rect x="200" y="86" width="40" height="28" fill="var(--bg-soft)"/><text x="220" y="105" text-anchor="middle" stroke="none">T2</text>
+    <rect x="240" y="86" width="140" height="28" fill="var(--card)"/><text x="310" y="105" text-anchor="middle" stroke="none">Data</text>
+    <rect x="380" y="86" width="50" height="28" fill="var(--bg-soft)"/><text x="405" y="105" text-anchor="middle" stroke="none">10</text>
+    <rect x="430" y="86" width="50" height="28" fill="var(--bg-soft)"/><text x="455" y="105" text-anchor="middle" stroke="none">87</text>
+    <path d="M85,62 V100 H196" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#b31)"/>
+    <path d="M484,100 H645 V66" fill="none" stroke="var(--accent)" stroke-width="2" marker-end="url(#b31)"/>
+    <text x="220" y="134" text-anchor="middle" stroke="none" font-size="11">Trailer</text>
+    <text x="405" y="134" text-anchor="middle" stroke="none" font-size="11">Source</text>
+    <text x="455" y="150" text-anchor="middle" stroke="none" font-size="11">Destination</text>
+    <text x="700" y="176" text-anchor="end" stroke="none" font-size="11">MAC Address เช่น 13:23:C2:00:00:10</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 23: เครื่อง 10 ส่ง frame ที่มี T2 (trailer), Data, 10 (source address), 87 (destination address) ไปยังเครื่อง 87 บนสายเดียวกัน</figcaption>
+</figure>
+
+<p><strong>Ethernet Frame</strong> (สไลด์หน้า 24) เรียงจากซ้ายไปขวา:</p>
+
+<table>
+  <caption>โครงสร้าง Ethernet frame ตามสไลด์หน้า 24</caption>
+  <thead><tr><th>ส่วน</th><th>ขนาด</th><th>ค่าในภาพ</th></tr></thead>
+  <tbody>
+    <tr><td><strong>DA</strong>: Destination Physical Address</td><td>6 ไบต์แรก</td><td><code>00 A0 24 A6 F6 44</code></td></tr>
+    <tr><td><strong>SA</strong>: Source Physical Address</td><td>6 ไบต์ที่สอง</td><td><code>00 A0 24 A6 F6 59</code></td></tr>
+    <tr><td><strong>Type</strong></td><td>2 ไบต์</td><td><code>08 00</code></td></tr>
+    <tr><td colspan="3">↑ สามส่วนแรกรวมกันคือ <strong>Ethernet Header</strong> (14 ไบต์)</td></tr>
+    <tr><td>IP Header</td><td>–</td><td>–</td></tr>
+    <tr><td>TCP Header</td><td>–</td><td>–</td></tr>
+    <tr><td>Data</td><td>–</td><td>–</td></tr>
+    <tr><td><strong>CRC</strong></td><td>4 ไบต์</td><td>(ท้าย frame)</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> Type 08 00 คืออะไร (นอกสไลด์)</p>
+  <p>ค่า Type บอกว่าข้อมูลถัดไปเป็นโปรโตคอลอะไร <code>0x0800</code> = IPv4 (ARP คือ <code>0x0806</code>, IPv6 คือ <code>0x86DD</code>) ผู้รับจึงรู้ว่าต้องส่งข้อมูลต่อให้ชั้น IP</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: MAC address และ Ethernet frame",
+  "questions": [
+    {
+      "type": "num",
+      "q": "Ethernet header ตามสไลด์หน้า 24 (DA + SA + Type) ยาวกี่ไบต์?",
+      "answer": 14,
+      "tol": 0,
+      "unit": "ไบต์",
+      "explain": "6 + 6 + 2 = 14 ไบต์",
+      "wrongHint": "Type ยาว 2 ไบต์ ส่วน CRC 4 ไบต์อยู่ท้าย frame ไม่นับเป็น header"
+    },
+    {
+      "type": "mc",
+      "q": "ใน frame ของสไลด์หน้า 24 ไบต์ <code>00 A0 24 A6 F6 59</code> คืออะไร?",
+      "options": [
+        {"t": "Destination physical address (6 ไบต์แรก)", "why": "ผิด — DA คือ 00 A0 24 A6 F6 44"},
+        {"t": "Source physical address (6 ไบต์ที่สอง)", "why": "ถูกต้อง — SA อยู่ถัดจาก DA"},
+        {"t": "ค่า CRC ที่ใช้ตรวจ error (4 ไบต์ท้าย)", "why": "ผิด — CRC ยาว 4 ไบต์และอยู่ท้าย frame"},
+        {"t": "IP address ของผู้ส่ง (อยู่ใน IP header)", "why": "ผิด — IP address อยู่ใน IP header และยาว 4 ไบต์"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 ขั้นตอนในชั้น Network ที่ host และที่ router</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ที่ host เหมือนคนแพ็กของ: ใส่กล่อง เขียนที่อยู่ปลายทาง หาว่าต้องฝากศูนย์ไหนก่อน แล้วแบ่งกล่องให้ขนาดพอดีรถ ที่ router เหมือนศูนย์คัดแยก: เช็กกล่องว่าเสียหายไหม ถ้าเสียก็ทิ้ง ถ้าดีก็ทำขั้นเดียวกันต่อ</p>
+
+<p><strong>@Host</strong> (สไลด์หน้า 26): ชั้น Network ของ <u>เครื่องต้นทาง</u> (Source computer) รับข้อมูลจากชั้นบน (Transport or others) ส่งลงชั้น Data link</p>
+<ol>
+  <li>รับจาก <strong>Upper layer</strong>: <code>Data</code>, <code>Len</code>, <code>DA</code>, <code>PI</code>, <code>ST</code></li>
+  <li><strong>Packetize</strong>: ห่อเป็น <u>Datagram</u></li>
+  <li><strong>Find next-hop logical address</strong>: ส่ง DA ไปถาม <strong>Routing Table</strong> (คอลัมน์ DA, NA) ได้ NA กลับมา → Datagram + NA</li>
+  <li><strong>Find next-hop MAC address</strong>: ส่ง NA ไปถาม <strong>ARP</strong> ได้ MAC กลับมา → Datagram + MAC</li>
+  <li><strong>Fragment</strong>: ส่ง Link ไปถาม <strong>MTU Table</strong> (คอลัมน์ Link, MTU) ได้ MTU กลับมา แล้วแบ่ง datagram</li>
+  <li>ส่งลง <strong>Data link layer</strong> เป็นหลาย fragment แต่ละอันมี <code>H</code> (header) + <code>Data</code> และ <code>MAC</code></li>
+</ol>
+
+<table>
+  <caption>Legend ของสไลด์หน้า 26</caption>
+  <thead><tr><th>ย่อ</th><th>ความหมาย</th><th>ย่อ</th><th>ความหมาย</th></tr></thead>
+  <tbody>
+    <tr><td>Data</td><td>Upper layer data</td><td>NA</td><td>Next-hop logical address</td></tr>
+    <tr><td>DA</td><td>Destination logical address</td><td>MAC</td><td>Next-hop MAC address</td></tr>
+    <tr><td>SA</td><td>Source logical address</td><td>MTU</td><td>Maximum Transfer Unit</td></tr>
+    <tr><td>PI</td><td>Protocol ID</td><td>H</td><td>Datagram header</td></tr>
+    <tr><td>ST</td><td>Service type</td><td>Len</td><td>Length of data</td></tr>
+  </tbody>
+</table>
+
+<p><strong>@Router</strong> (สไลด์หน้า 27): ชั้น Network ของ router รับ datagram จาก <u>Data link layer ของ incoming interface</u> แล้วส่งออก <u>Data link layer ของ outgoing interface</u></p>
+<ol>
+  <li>รับ <code>Datagram</code> (H + Data) เข้ามา แล้วตรวจ <strong>Valid datagram?</strong></li>
+  <li>ถ้า <strong>[false]</strong> → <strong>Discard datagram</strong> (ทิ้ง)</li>
+  <li>ถ้า <strong>[true]</strong> → ทำขั้นเดียวกับ host: Find next-hop logical address (Routing table) → Find next-hop MAC address (ARP) → Fragment (MTU table)</li>
+  <li>ส่ง fragment (H + Data + MAC) ลง data link ของ outgoing interface</li>
+</ol>
+<p>ต่างจาก host ตรงที่ router <u>ไม่มีขั้น Packetize</u> (ได้ datagram มาแล้ว) แต่ <u>มีขั้นตรวจว่า datagram ใช้ได้หรือไม่</u> เพิ่มเข้ามา ภาพข้าง ๆ แสดง Processes ในชั้น Network รับจาก data link ขาเข้า (Incoming) แล้วส่งออก data link ขาออก (Outgoing)</p>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-labelledby="g32t">
+  <title id="g32t">ขั้นตอนในชั้น Network ที่ host เทียบกับที่ router</title>
+  <defs>
+    <marker id="b32" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="11" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <text x="175" y="16" text-anchor="middle" stroke="none" font-size="12" font-weight="700">@Host (หน้า 26)</text>
+    <text x="545" y="16" text-anchor="middle" stroke="none" font-size="12" font-weight="700">@Router (หน้า 27)</text>
+    <path d="M360,8 V296" fill="none" stroke-opacity=".35"/>
+    <rect x="70" y="26" width="210" height="24" rx="4" fill="var(--bg-soft)" stroke-dasharray="4 3"/><text x="175" y="42" text-anchor="middle" stroke="none">Upper layer: Data Len DA PI ST</text>
+    <rect x="90" y="66" width="130" height="26" rx="4" fill="var(--card)"/><text x="155" y="83" text-anchor="middle" stroke="none">Packetize</text>
+    <rect x="90" y="112" width="130" height="26" rx="4" fill="var(--card)"/><text x="155" y="129" text-anchor="middle" stroke="none">Next-hop logical address</text>
+    <rect x="90" y="158" width="130" height="26" rx="4" fill="var(--card)"/><text x="155" y="175" text-anchor="middle" stroke="none">Next-hop MAC address</text>
+    <rect x="90" y="204" width="130" height="26" rx="4" fill="var(--card)"/><text x="155" y="221" text-anchor="middle" stroke="none">Fragment</text>
+    <rect x="70" y="252" width="210" height="34" rx="4" fill="var(--bg-soft)"/><text x="175" y="267" text-anchor="middle" stroke="none">Data link: fragments</text><text x="175" y="281" text-anchor="middle" stroke="none">H | Data + MAC</text>
+    <path d="M155,50 V62" fill="none" marker-end="url(#b32)"/>
+    <path d="M155,92 V108" fill="none" marker-end="url(#b32)"/>
+    <path d="M155,138 V154" fill="none" marker-end="url(#b32)"/>
+    <path d="M155,184 V200" fill="none" marker-end="url(#b32)"/>
+    <path d="M155,230 V248" fill="none" marker-end="url(#b32)"/>
+    <text x="160" y="104" stroke="none" font-size="10">Datagram</text>
+    <text x="160" y="150" stroke="none" font-size="10">+ NA</text>
+    <text x="160" y="196" stroke="none" font-size="10">+ MAC</text>
+    <rect x="248" y="112" width="96" height="26" fill="var(--accent-soft)"/><text x="296" y="129" text-anchor="middle" stroke="none">Routing table</text>
+    <rect x="248" y="158" width="96" height="26" fill="var(--accent-soft)"/><text x="296" y="175" text-anchor="middle" stroke="none">ARP</text>
+    <rect x="248" y="204" width="96" height="26" fill="var(--accent-soft)"/><text x="296" y="221" text-anchor="middle" stroke="none">MTU table</text>
+    <path d="M220,125 H244" fill="none" marker-end="url(#b32)"/>
+    <path d="M220,171 H244" fill="none" marker-end="url(#b32)"/>
+    <path d="M220,217 H244" fill="none" marker-end="url(#b32)"/>
+    <rect x="380" y="26" width="140" height="24" rx="4" fill="var(--bg-soft)"/><text x="450" y="42" text-anchor="middle" stroke="none">Incoming: Datagram</text>
+    <path d="M450,66 L480,80 L450,94 L420,80 Z" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="490" y="76" stroke="none">Valid datagram?</text>
+    <path d="M450,50 V62" fill="none" marker-end="url(#b32)"/>
+    <path d="M420,80 H404" fill="none" marker-end="url(#b32)"/><text x="410" y="72" text-anchor="middle" stroke="none" font-size="10">false</text>
+    <text x="366" y="100" stroke="none" font-weight="700">Discard</text>
+    <path d="M450,94 V108" fill="none" marker-end="url(#b32)"/><text x="456" y="104" stroke="none" font-size="10">true</text>
+    <rect x="410" y="112" width="130" height="26" rx="4" fill="var(--card)"/><text x="475" y="129" text-anchor="middle" stroke="none">Next-hop logical address</text>
+    <rect x="410" y="158" width="130" height="26" rx="4" fill="var(--card)"/><text x="475" y="175" text-anchor="middle" stroke="none">Next-hop MAC address</text>
+    <rect x="410" y="204" width="130" height="26" rx="4" fill="var(--card)"/><text x="475" y="221" text-anchor="middle" stroke="none">Fragment</text>
+    <path d="M475,138 V154" fill="none" marker-end="url(#b32)"/>
+    <path d="M475,184 V200" fill="none" marker-end="url(#b32)"/>
+    <path d="M475,230 V248" fill="none" marker-end="url(#b32)"/>
+    <rect x="568" y="112" width="96" height="26" fill="var(--accent-soft)"/><text x="616" y="129" text-anchor="middle" stroke="none">Routing table</text>
+    <rect x="568" y="158" width="96" height="26" fill="var(--accent-soft)"/><text x="616" y="175" text-anchor="middle" stroke="none">ARP</text>
+    <rect x="568" y="204" width="96" height="26" fill="var(--accent-soft)"/><text x="616" y="221" text-anchor="middle" stroke="none">MTU table</text>
+    <path d="M540,125 H564" fill="none" marker-end="url(#b32)"/>
+    <path d="M540,171 H564" fill="none" marker-end="url(#b32)"/>
+    <path d="M540,217 H564" fill="none" marker-end="url(#b32)"/>
+    <rect x="380" y="252" width="230" height="34" rx="4" fill="var(--bg-soft)"/><text x="495" y="267" text-anchor="middle" stroke="none">Outgoing interface: fragments</text><text x="495" y="281" text-anchor="middle" stroke="none">H | Data + MAC</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่แบบย่อจากสไลด์หน้า 26–27: host เริ่มจาก Packetize แล้วหา next-hop logical address (routing table), next-hop MAC (ARP) และ fragment ตาม MTU ส่วน router ไม่มี Packetize แต่ตรวจ "Valid datagram?" ก่อน ถ้าไม่ผ่านก็ทิ้ง ถ้าผ่านก็ทำสามขั้นเดียวกัน</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Network layer ที่ host และ router",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในขั้น \"Find next-hop MAC address\" ของสไลด์หน้า 26 ชั้น Network ส่งอะไรไปถาม ARP?",
+      "options": [
+        {"t": "DA (destination logical address ของปลายทางสุดท้าย)", "why": "ผิด — DA ใช้ถาม routing table เพื่อได้ NA"},
+        {"t": "MTU (ขนาดสูงสุดของ link ขาออก)", "why": "ผิด — MTU ได้จาก MTU table ในขั้น Fragment"},
+        {"t": "NA (next-hop logical address)", "why": "ถูกต้อง — ส่ง NA ไป ARP แล้วได้ MAC ของ next hop กลับมา"},
+        {"t": "SA (source logical address ของผู้ส่ง)", "why": "ผิด — ARP ต้องการที่อยู่ของ next hop ไม่ใช่ของผู้ส่ง"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 27 router มีขั้น Packetize เหมือนกับ host",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — router ได้ datagram มาแล้ว ไม่มีขั้น Packetize แต่มีขั้น Valid datagram? แทน"},
+        {"t": "ผิด", "why": "ถูกต้อง — router เริ่มจากตรวจ datagram ไม่ได้ห่อข้อมูลใหม่"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "datagram ที่เข้ามาที่ router ไม่ผ่านการตรวจ \"Valid datagram?\" จะเกิดอะไรขึ้นตามสไลด์หน้า 27?",
+      "options": [
+        {"t": "ถูกส่งกลับไปยังผู้ส่งทาง interface เดิม", "why": "ผิด — ภาพแสดงการทิ้ง ไม่ได้ส่ง datagram กลับ"},
+        {"t": "ถูกแบ่ง fragment ใหม่ให้เล็กลงแล้วส่งต่อ", "why": "ผิด — การ fragment ทำเฉพาะ datagram ที่ผ่านการตรวจ"},
+        {"t": "ถูกเก็บไว้รอจน ARP ตอบกลับ", "why": "ผิด — ARP อยู่ในเส้นทางของ datagram ที่ผ่านการตรวจ"},
+        {"t": "ถูก discard ทิ้ง", "why": "ถูกต้อง — [false] → Discard datagram"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 3</p>
+  <ul>
+    <li>Ethernet frame: DA (6) + SA (6) + Type (2) = header 14 ไบต์ → IP header → TCP header → Data → CRC (4)</li>
+    <li>@Host: Packetize → routing table (DA→NA) → ARP (NA→MAC) → MTU table → fragments</li>
+    <li>@Router: Valid datagram? → ถ้าไม่ผ่านทิ้ง → ถ้าผ่านทำสามขั้นเดียวกับ host</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 4 ================= -->
+<h2 id="s4"><span class="num">4.</span> Internet Protocol และ IP Datagram</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>บอกคุณสมบัติของ IP และโครงสร้าง IPv4 header ทุก field พร้อมขนาดได้</li>
+    <li>อ่าน Ethernet header, IP header และ TCP header จากเลขฐานสิบหกใน Wireshark ได้</li>
+    <li>อธิบาย fragmentation, MTU, TTL และเลข protocol ได้ และคำนวณจำนวน fragment ได้</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 คุณสมบัติของ IP และหน้าตา IP datagram</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> datagram เหมือนพัสดุที่มีใบปะหน้า (header) กับของข้างใน (payload) ใบปะหน้ายิ่งมีช่องเยอะ ยิ่งทำหน้าที่ได้มาก แต่ก็เปลืองที่ที่ไม่ใช่ของจริง ซึ่งก็คือ overhead</p>
+
+<p>สไลด์หน้า 28 (Internet Protocol) สรุปคุณสมบัติของ IP:</p>
+<ul>
+  <li>เวอร์ชันปัจจุบันคือ <strong>version 4 (IPv4)</strong> และ <strong>version 6 (IPv6)</strong></li>
+  <li>เป็นแบบ <strong>connectionless</strong> (แบบเดียวกับหัวข้อ 1.2)</li>
+  <li>หน่วยข้อมูลเรียกว่า <strong>data packet (datagram)</strong></li>
+  <li>หน้าที่ต่าง ๆ ของ IP อยู่ใน <strong>header</strong> ซึ่งกลายเป็น <strong>overhead</strong> (ส่วนที่ไม่ใช่ข้อมูลจริง)</li>
+</ul>
+
+<p>สไลด์หน้า 29 (IP Datagram) แสดง datagram เป็น <strong>Header</strong> (ป้าย Overhead) + <strong>Data</strong> (ป้าย Payload):</p>
+<ul>
+  <li>header ยาว <strong>20–60 bytes</strong> ส่วนทั้ง datagram ยาว <strong>20–65536 bytes</strong> ตามที่เขียนในภาพ</li>
+  <li>field ใน header เรียงแถวละ 32 บิต ดังตาราง</li>
+</ul>
+
+<table>
+  <caption>IPv4 header ตามสไลด์หน้า 29 (แถวละ 32 บิต)</caption>
+  <thead><tr><th colspan="4">32 บิตต่อแถว</th></tr></thead>
+  <tbody>
+    <tr><td>VER 4 bits</td><td>HLEN 4 bits</td><td>Service type 8 bits</td><td>Total length 16 bits</td></tr>
+    <tr><td colspan="2">Identification 16 bits</td><td>Flags 3 bits</td><td>Fragmentation offset 13 bits</td></tr>
+    <tr><td colspan="2">Time to live 8 bits / Protocol 8 bits</td><td colspan="2">Header checksum 16 bits</td></tr>
+    <tr><td colspan="4">Source IP address (32 bits)</td></tr>
+    <tr><td colspan="4">Destination IP address (32 bits)</td></tr>
+    <tr><td colspan="4">Option (ไม่บังคับ)</td></tr>
+  </tbody>
+</table>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> ความยาวสูงสุด 65536 หรือ 65535?</p>
+  <ul>
+    <li>ภาพสไลด์หน้า 29 (และหน้า 33) เขียนช่วงความยาว datagram ว่า <strong>20–65536 bytes</strong></li>
+    <li>แต่ช่อง Total length ยาว 16 บิต เก็บค่าได้สูงสุด 2<sup>16</sup> − 1 = <strong>65,535</strong> (นอกสไลด์: ค่านี้คือที่ RFC 791 กำหนด)</li>
+    <li>ผลต่างของสองแบบ: ตอบตามภาพในสไลด์ได้ 65536 แต่ถ้าคิดจากขนาดของ field จะได้ 65,535 ควรถามผู้สอนว่าต้องการแบบไหน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: IP datagram",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามสไลด์หน้า 28 ทำไม header ของ IP ถึงถูกเรียกว่า overhead?",
+      "options": [
+        {"t": "เพราะ header ทำหน้าที่ของ IP แต่ไม่ใช่ข้อมูลจริง", "why": "ถูกต้อง — Functions → Header → Overhead"},
+        {"t": "เพราะ header ถูกเข้ารหัสไว้จึงอ่านไม่ได้", "why": "ผิด — IPv4 header ไม่ได้เข้ารหัส อ่านได้ใน Wireshark"},
+        {"t": "เพราะ header มักยาวกว่า payload ใน datagram", "why": "ผิด — header ยาวแค่ 20–60 bytes ส่วนใหญ่สั้นกว่าข้อมูลมาก"},
+        {"t": "เพราะ header ถูกส่งแยกจาก payload คนละแพ็กเก็ต", "why": "ผิด — header กับ payload อยู่ใน datagram เดียวกัน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "field ใดใน IPv4 header ยาว 16 บิตตามสไลด์หน้า 29 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Total length", "why": "ถูกต้อง — 16 bits"},
+        {"t": "Time to live", "why": "ผิด — 8 bits"},
+        {"t": "Identification", "why": "ถูกต้อง — 16 bits"},
+        {"t": "Fragmentation offset", "why": "ผิด — 13 bits"},
+        {"t": "Header checksum", "why": "ถูกต้อง — 16 bits"}
+      ],
+      "correct": [0, 2, 4]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 อ่าน frame จริงด้วย Wireshark</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> Wireshark เหมือนเครื่องเอกซเรย์พัสดุ เห็นทั้งใบปะหน้าทุกชั้นและของข้างใน โดยไม่ต้องแกะกล่อง</p>
+
+<p>สไลด์หน้า 30 เป็นหน้าจอโปรแกรม <strong>Wireshark</strong> (บน Wi-Fi: en0) ซึ่งแบ่งเป็น 3 ส่วน:</p>
+<ul>
+  <li><strong>รายการแพ็กเก็ต</strong> (No., Time, Source, Destination, Protocol, Length, Info) เช่น แพ็กเก็ตระหว่าง 10.2.157.107 กับ 172.217.25.196 เป็น TCP และ TLSv1</li>
+  <li><strong>รายละเอียดแยกชั้น</strong> ของแพ็กเก็ตที่เลือก: Frame 414 (66 bytes on wire), Ethernet II (Src: Apple_5c:c3:93, Dst: Cisco_b5:80:80), Internet Protocol Version 4 (Src 10.2.157.107, Dst 172.217.25.196), Transmission Control Protocol (Src Port 57364, Dst Port 443, Seq 518, Ack 2697, Len 0)</li>
+  <li><strong>ไบต์ดิบ</strong> เป็นเลขฐานสิบหกด้านล่าง</li>
+</ul>
+
+<p>สไลด์หน้า 31 (Raw Frame) อธิบายส่วนไบต์ดิบของ frame ตัวอย่างอีกอันหนึ่ง: คอลัมน์ซ้าย <strong># of Byte</strong> (ลำดับไบต์ขึ้นต้นแถว เป็นเลขฐานสิบหก), ตรงกลาง <strong>Raw Frame</strong>, ขวา <strong>Ascii</strong></p>
+
+<table>
+  <caption>ไบต์ดิบของ frame ตัวอย่าง (สไลด์หน้า 31–34) แยกตามชั้น</caption>
+  <thead><tr><th># of Byte</th><th>Raw frame (hex)</th></tr></thead>
+  <tbody>
+    <tr><td><code>0000</code></td><td><code><strong>00 0b 5d 51 ac 5b</strong> <u>00 04 dd 49 22 02</u> <em>08 00</em> 45 00</code></td></tr>
+    <tr><td><code>0010</code></td><td><code>00 28 5e 2a 40 00 3f 06 16 ff <strong>9e 6c 02 45</strong> <u>9e 6c</u></code></td></tr>
+    <tr><td><code>0020</code></td><td><code><u>87 89</u> 00 50 06 51 4b 40 bd a4 55 11 14 cf 50 11</code></td></tr>
+    <tr><td><code>0030</code></td><td><code>19 20 56 a6 00 00 <em>00 00 00 00 00 00</em></code></td></tr>
+  </tbody>
+</table>
+
+<p><strong>Ethernet header/trailer</strong> (สไลด์หน้า 32): ด้านบนเป็นแผนภาพเดียวกับหน้า 24 ส่วนด้านล่างคือค่าจริงใน frame นี้</p>
+<ul>
+  <li>Destination: <code>00:0b:5d:51:ac:5b</code> (6 ไบต์แรก)</li>
+  <li>Source: <code>00:04:dd:49:22:02</code> (6 ไบต์ถัดมา)</li>
+  <li>Type: <code>IP (0x0800)</code></li>
+  <li><strong>Trailer</strong>: <code>000000000000</code> คือ 6 ไบต์ศูนย์ท้าย frame (วงไว้ในภาพ)</li>
+</ul>
+
+<p><strong>IP header</strong> (สไลด์หน้า 33): Wireshark แสดง Src Addr 158.108.2.69, Dst Addr 158.108.135.137 ไบต์ที่ตรงกันคือ</p>
+<ul>
+  <li><strong>Source IP address</strong>: <code>9e 6c 02 45</code> = 158.108.2.69</li>
+  <li><strong>Destination IP address</strong>: <code>9e 6c 87 89</code> = 158.108.135.137 (ขึ้นต้นท้ายแถว 0010 และต่อที่ต้นแถว 0020)</li>
+</ul>
+
+<p><strong>TCP header</strong> (สไลด์หน้า 34): ไบต์ที่ไฮไลต์ต่อจาก IP header คือ TCP header ซึ่ง Wireshark แสดงเป็น Src Port: http (80), Dst Port: 1617, Seq: 130 โครงสร้าง TCP header ในภาพ:</p>
+
+<table>
+  <caption>TCP header ตามภาพสไลด์หน้า 34 (แถวละ 32 บิต)</caption>
+  <tbody>
+    <tr><td colspan="2">Source port address 16 bits</td><td colspan="2">Destination port address 16 bits</td></tr>
+    <tr><td colspan="4">Sequence number 32 bits</td></tr>
+    <tr><td colspan="4">Acknowledgment number 32 bits</td></tr>
+    <tr><td>HLEN 4 bits</td><td>Reserved 6 bits</td><td>URG ACK PSH RST SYN FIN</td><td>Window size 16 bits</td></tr>
+    <tr><td colspan="2">Checksum 16 bits</td><td colspan="2">Urgent pointer 16 bits</td></tr>
+    <tr><td colspan="4">Options &amp; padding</td></tr>
+  </tbody>
+</table>
+
+<p>สไลด์หน้า 35 เขียนว่า <strong>LIVE WIRESHARK</strong> คือช่วงที่ผู้สอนเปิด Wireshark สาธิตจริงในห้อง</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ถอดรหัสทุกไบต์ของ frame นี้ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Ethernet header</strong> 14 ไบต์: DA <code>00 0b 5d 51 ac 5b</code>, SA <code>00 04 dd 49 22 02</code>, Type <code>08 00</code></li>
+    <li><strong>IP header</strong> 20 ไบต์ เริ่มที่ไบต์ 0x0E: <code>45</code> = version 4, HLEN 5 (20 ไบต์) • <code>00</code> = service type • <code>00 28</code> = total length 40 • <code>5e 2a</code> = identification • <code>40 00</code> = flags DF, offset 0 • <code>3f</code> = TTL 63 • <code>06</code> = protocol 6 (TCP) • <code>16 ff</code> = header checksum (ผมคำนวณซ้ำแล้วตรง) • ตามด้วย source และ destination address</li>
+    <li><strong>TCP header</strong> 20 ไบต์: port <code>00 50</code> = 80 → <code>06 51</code> = 1617 • sequence และ ack number อย่างละ 4 ไบต์ • <code>50 11</code> = HLEN 5 และ flag FIN+ACK • window <code>19 20</code> • checksum <code>56 a6</code> • urgent <code>00 00</code></li>
+    <li><strong>Trailer 6 ไบต์</strong>: frame นี้มีข้อมูลแค่ 14 + 20 + 20 = 54 ไบต์ แต่ Ethernet ต้องการ frame ขั้นต่ำ 60 ไบต์ (ไม่นับ CRC) จึงเติมศูนย์ 6 ไบต์ Wireshark เรียกว่า trailer รวมทั้งหมด 60 ไบต์ตรงกับ 4 แถวในภาพ (16 + 16 + 16 + 12)</li>
+    <li>ตัวเลขในวงเล็บข้าง MAC address เช่น (158.108.128.1) คือชื่อที่ Wireshark แปลงให้ ไม่ได้อยู่ใน frame</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: อ่าน frame ใน Wireshark",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ไบต์ <code>87</code> ใน destination IP address <code>9e 6c 87 89</code> (สไลด์หน้า 33) มีค่าเป็นเลขฐานสิบเท่าไร?",
+      "answer": 135,
+      "tol": 0,
+      "unit": "",
+      "explain": "0x87 = 8×16 + 7 = 135 จึงได้ 158.108.135.137",
+      "wrongHint": "อย่าอ่าน 87 เป็นฐานสิบ ต้องแปลงจากฐานสิบหก: หลักซ้ายคูณ 16"
+    },
+    {
+      "type": "mc",
+      "q": "ใน frame ของสไลด์หน้า 31–32 ไบต์ <code>08 00</code> ที่ตำแหน่ง 0x0C–0x0D คืออะไร?",
+      "options": [
+        {"t": "Total length ของ IP datagram ที่ยาว 2048 ไบต์", "why": "ผิด — total length อยู่ใน IP header คือ 00 28 = 40"},
+        {"t": "Type ของ Ethernet ที่บอกว่าข้อมูลถัดไปเป็น IP", "why": "ถูกต้อง — Wireshark แสดง Type: IP (0x0800)"},
+        {"t": "Port ปลายทางของ TCP ที่เป็น 2048", "why": "ผิด — port อยู่ใน TCP header ซึ่งเริ่มหลัง IP header"},
+        {"t": "ส่วนท้ายของ source MAC address ที่ยาว 8 ไบต์", "why": "ผิด — MAC address ยาว 6 ไบต์และจบที่ 22 02"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 32 frame นี้มี Ethernet trailer เป็นศูนย์ทั้งหมด 6 ไบต์",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Trailer: 000000000000 คือ 12 หลักฐานสิบหก = 6 ไบต์"},
+        {"t": "ผิด", "why": "ผิด — Wireshark แสดง trailer 000000000000 ซึ่งยาว 6 ไบต์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 Version, Header length, Type of service, Datagram length</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> แถวแรกของ header เหมือนบรรทัดแรกบนใบปะหน้า: แบบฟอร์มรุ่นไหน ใบปะหน้ายาวกี่บรรทัด ส่งด่วนหรือธรรมดา และกล่องหนักรวมเท่าไร</p>
+
+<p>สไลด์หน้า 36 อธิบาย field ในแถวแรก (กรอบแดงในภาพ):</p>
+<ul>
+  <li><strong>Version</strong>: รุ่นของ IP (IPv4 คือ 4)</li>
+  <li><strong>Header Length</strong> (HLEN)
+    <ul>
+      <li>หน่วยเป็น <u>4-byte word</u> (ไม่ใช่ไบต์)</li>
+      <li>ปกติมีค่า <strong>5</strong> คือ 5 × 4 = 20 ไบต์ (header ที่ไม่มี option)</li>
+    </ul>
+  </li>
+  <li><strong>Type of Services</strong>: ใช้ <u>จัดลำดับความสำคัญ (prioritize)</u> และการเลือกเส้นทาง (routing)</li>
+  <li><strong>Datagram Length</strong>: ความยาวทั้งหมด = <u>data + header</u> และมี <u>size limitation</u> ตามขนาดของ field</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม header ยาวได้ 20–60 ไบต์ (นอกสไลด์)</p>
+  <p>HLEN มี 4 บิต ค่าสูงสุดคือ 15 → 15 × 4 = <strong>60 ไบต์</strong> ส่วนค่าต่ำสุดที่ใช้ได้คือ 5 → 20 ไบต์ ตรงกับช่วง 20–60 bytes ในสไลด์หน้า 29 ความยาวส่วน option จึงอยู่ที่ 0–40 ไบต์</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: แถวแรกของ header",
+  "questions": [
+    {
+      "type": "num",
+      "q": "datagram หนึ่งมีค่า HLEN = 7 header ของมันยาวกี่ไบต์?",
+      "answer": 28,
+      "tol": 0,
+      "unit": "ไบต์",
+      "explain": "HLEN มีหน่วยเป็น 4-byte word: 7 × 4 = 28 ไบต์ (มี option 8 ไบต์)",
+      "wrongHint": "ถ้าตอบ 7 คือลืมว่าหน่วยของ HLEN เป็น 4-byte word"
+    },
+    {
+      "type": "mc",
+      "q": "datagram มี header 20 ไบต์และ Total length = 1500 ข้อมูล (payload) ในนั้นยาวเท่าไร?",
+      "options": [
+        {"t": "1520 ไบต์ เพราะต้องบวก header เพิ่ม", "why": "ผิด — total length รวม header อยู่แล้ว"},
+        {"t": "1500 ไบต์ เพราะ total length นับเฉพาะ data", "why": "ผิด — สไลด์หน้า 36 ระบุว่า datagram length = data + header"},
+        {"t": "1480 ไบต์ เพราะ total length รวม header ไว้แล้ว", "why": "ถูกต้อง — 1500 − 20 = 1480"},
+        {"t": "1495 ไบต์ เพราะ HLEN ปกติคือ 5 ไบต์", "why": "ผิด — HLEN 5 หมายถึง 5 word = 20 ไบต์"}
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 Fragmentation และ MTU</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ขนตู้เย็นใส่รถกระบะได้ แต่พอต้องต่อมอเตอร์ไซค์ต้องถอดเป็นชิ้น ๆ ทุกชิ้นติดป้ายเลขงานเดียวกัน (Identification) และบอกว่าเป็นชิ้นที่ตำแหน่งไหน (offset) ปลายทางจะประกอบกลับได้</p>
+
+<p>สไลด์หน้า 37 ไฮไลต์แถวที่สองของ header (ป้าย <strong>Fragmentation</strong>):</p>
+<ul>
+  <li><strong>Fragmentation ID</strong> (Identification): ใช้ <u>แบ่ง (break)</u> และ <u>จัดกลุ่ม (group)</u> ชิ้นที่มาจาก datagram เดียวกัน</li>
+  <li><strong>Flag and Offset</strong>: ใช้ <u>ควบคุม (control)</u> การแบ่งและการประกอบกลับ</li>
+</ul>
+
+<p>สไลด์หน้า 38 อธิบายว่าทำไมต้องแบ่ง: แต่ละ link มี <strong>Maximum Transmission Unit (MTU)</strong> ไม่เท่ากัน ภาพใช้เส้นทาง A → B → E → F (hop-to-hop สามช่วง)</p>
+
+<table>
+  <caption>MTU ของ link แต่ละแบบในสไลด์หน้า 38</caption>
+  <thead><tr><th>ช่วงในภาพ</th><th>Link</th><th>MTU</th></tr></thead>
+  <tbody>
+    <tr><td>A–B</td><td>Ethernet</td><td>1,500 bytes</td></tr>
+    <tr><td>B–E</td><td>FDDI</td><td>4,352 bytes</td></tr>
+    <tr><td>E–F</td><td>Token Ring</td><td>17,756 bytes</td></tr>
+  </tbody>
+</table>
+
+<p>สไลด์หน้า 39 แสดงการแบ่ง:</p>
+<ul>
+  <li><strong>Application Data</strong> ถูกแบ่งเป็น <strong>2 datagram</strong> (สีเขียวในภาพ) ขนาดใกล้กัน แต่ละอันมี <code>IP Header</code> + <code>Payload</code></li>
+  <li>แต่ละ datagram <u>ถูกแบ่งซ้ำ</u> เป็น <strong>2 fragment</strong> (สีส้ม): ชิ้นที่มี Payload ใหญ่ และชิ้นที่เหลือซึ่งเล็กกว่า (เขียนว่า "Pay load") รวมเป็น 4 fragment แต่ละ fragment ได้ IP header ของตัวเอง</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 250" role="img" aria-labelledby="g44t">
+  <title id="g44t">Application data แบ่งเป็น 2 datagram แต่ละอันถูกแบ่งซ้ำเป็น 2 fragment</title>
+  <defs>
+    <marker id="b44" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="11" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="150" y="10" width="440" height="26" fill="var(--accent-soft)" stroke="var(--accent)"/><text x="370" y="27" text-anchor="middle" stroke="none" font-weight="700">Application Data</text>
+    <text x="20" y="78" stroke="none">datagram</text>
+    <rect x="110" y="62" width="40" height="26" fill="var(--bg-soft)"/><text x="130" y="79" text-anchor="middle" stroke="none">IP H</text>
+    <rect x="150" y="62" width="220" height="26" fill="var(--accent-soft)"/><text x="260" y="79" text-anchor="middle" stroke="none">Payload</text>
+    <rect x="330" y="150" width="40" height="26" fill="var(--bg-soft)"/><text x="350" y="167" text-anchor="middle" stroke="none">IP H</text>
+    <rect x="370" y="150" width="220" height="26" fill="var(--accent-soft)"/><text x="480" y="167" text-anchor="middle" stroke="none">Payload</text>
+    <text x="20" y="166" stroke="none">datagram</text>
+    <text x="20" y="122" stroke="none">fragments</text>
+    <rect x="110" y="106" width="40" height="26" fill="var(--bg-soft)"/><text x="130" y="123" text-anchor="middle" stroke="none">IP H</text>
+    <rect x="150" y="106" width="140" height="26" fill="var(--card)"/><text x="220" y="123" text-anchor="middle" stroke="none">Payload</text>
+    <rect x="300" y="106" width="40" height="26" fill="var(--bg-soft)"/><text x="320" y="123" text-anchor="middle" stroke="none">IP H</text>
+    <rect x="340" y="106" width="80" height="26" fill="var(--card)"/><text x="380" y="123" text-anchor="middle" stroke="none">Pay load</text>
+    <text x="20" y="210" stroke="none">fragments</text>
+    <rect x="330" y="194" width="40" height="26" fill="var(--bg-soft)"/><text x="350" y="211" text-anchor="middle" stroke="none">IP H</text>
+    <rect x="370" y="194" width="140" height="26" fill="var(--card)"/><text x="440" y="211" text-anchor="middle" stroke="none">Payload</text>
+    <rect x="520" y="194" width="40" height="26" fill="var(--bg-soft)"/><text x="540" y="211" text-anchor="middle" stroke="none">IP H</text>
+    <rect x="560" y="194" width="80" height="26" fill="var(--card)"/><text x="600" y="211" text-anchor="middle" stroke="none">Pay load</text>
+    <path d="M150,36 V58" fill="none" marker-end="url(#b44)"/>
+    <path d="M590,36 V146" fill="none" marker-end="url(#b44)"/>
+    <path d="M370,36 V58" fill="none" marker-end="url(#b44)"/>
+    <path d="M150,88 V102" fill="none" marker-end="url(#b44)"/>
+    <path d="M370,176 V190" fill="none" marker-end="url(#b44)"/>
+    <text x="370" y="242" text-anchor="middle" stroke="none" opacity=".8">payload ของแต่ละ datagram ถูกแบ่งเป็นชิ้นใหญ่ (Payload) กับชิ้นเล็ก (Pay load) ทุกชิ้นมี IP header ของตัวเอง</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 39: application data แบ่งเป็น 2 datagram แล้วแต่ละ datagram ถูกแบ่งซ้ำเป็น 2 fragment (Payload กับ Pay load ที่เล็กกว่า) รวม 4 fragment ทุกชิ้นมี IP header ของตัวเอง</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> Flags และ Offset ทำงานอย่างไร (นอกสไลด์)</p>
+  <ul>
+    <li>Flags 3 บิต: บิตแรกสำรอง, <strong>DF</strong> (Don't Fragment) ห้ามแบ่ง, <strong>MF</strong> (More Fragments) = 1 แปลว่ายังมีชิ้นต่อ ชิ้นสุดท้ายมี MF = 0</li>
+    <li>Offset 13 บิต บอกตำแหน่งของชิ้นในข้อมูลเดิม <u>หน่วยเป็น 8 ไบต์</u> payload ของทุกชิ้นยกเว้นชิ้นสุดท้ายจึงต้องหารด้วย 8 ลงตัว</li>
+    <li>ตัวอย่าง: payload 4000 ไบต์ ผ่าน Ethernet MTU 1500 (header 20) แต่ละชิ้นรับได้ 1480 ไบต์ → 1480 + 1480 + 1040 = 3 ชิ้น offset เป็น 0, 185, 370</li>
+    <li>การประกอบกลับทำที่ <u>ปลายทางเท่านั้น</u> router ระหว่างทางไม่ประกอบ</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Fragmentation",
+  "questions": [
+    {
+      "type": "num",
+      "q": "datagram มี payload 3000 ไบต์ ต้องผ่าน Ethernet (MTU 1,500 ตามสไลด์หน้า 38) โดย IP header ของแต่ละชิ้นยาว 20 ไบต์ จะถูกแบ่งเป็นกี่ fragment?",
+      "answer": 3,
+      "tol": 0,
+      "unit": "fragment",
+      "explain": "แต่ละชิ้นรับ payload ได้ 1500 − 20 = 1480 ไบต์: 1480 + 1480 + 40 = 3000 จึงได้ 3 ชิ้น",
+      "wrongHint": "ถ้าได้ 2 แปลว่าลืมหัก header 20 ไบต์ออกจาก MTU (3000 / 1500 = 2 พอดี แต่ทุกชิ้นต้องมี header ของตัวเอง)"
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมต้องมี Fragmentation ID (Identification) ตามสไลด์หน้า 37?",
+      "options": [
+        {"t": "เพื่อบอกว่าชิ้นนี้ผ่าน router มาแล้วกี่ตัว", "why": "ผิด — นั่นคืองานของ TTL ที่นับ hop"},
+        {"t": "เพื่อบอกโปรโตคอลชั้นบนของข้อมูลในชิ้นนั้น", "why": "ผิด — นั่นคือ field Protocol"},
+        {"t": "เพื่อตรวจว่า header ของชิ้นนั้นเสียหายไหม", "why": "ผิด — นั่นคือ header checksum"},
+        {"t": "เพื่อจับกลุ่มชิ้นที่มาจาก datagram เดียวกันตอนประกอบกลับ", "why": "ถูกต้อง — Break/Group"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 38 FDDI มี MTU ใหญ่กว่า Token Ring",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — FDDI 4,352 bytes น้อยกว่า Token Ring ที่ 17,756 bytes"},
+        {"t": "ผิด", "why": "ถูกต้อง — Token Ring 17,756 bytes ใหญ่ที่สุดในสามแบบ"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-5">4.5 TTL และ Protocol</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> TTL เหมือนตั๋วที่เจาะรูได้จำกัดจำนวน ผ่านด่านหนึ่งเจาะหนึ่งรู เจาะครบเมื่อไรตั๋วหมดอายุ แพ็กเก็ตที่หลงวนไปมาจึงไม่วนตลอดกาล</p>
+
+<p><strong>TTL (Time to live)</strong> (สไลด์หน้า 40):</p>
+<ul>
+  <li>มีไว้ <strong>avoid looping</strong> (กันแพ็กเก็ตวนไม่รู้จบ)</li>
+  <li>เป็น <strong>hop count</strong> (นับจำนวน hop) <u>ไม่ใช่ time count</u> (ไม่ได้นับเวลา) แม้ชื่อจะเป็น "time"</li>
+  <li>สไลด์เขียนต่อท้ายว่า <strong>"TCP (60)"</strong></li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> "TCP (60)" หมายถึงอะไร</p>
+  <ul>
+    <li>สไลด์หน้า 40 เขียนแค่ "TCP (60)" ใต้หัวข้อ TTL โดยไม่มีคำอธิบาย</li>
+    <li>ตีความได้ว่าเป็น <u>ค่า TTL เริ่มต้น 60</u> ที่ใช้กับแพ็กเก็ต TCP ในระบบที่ผู้สอนยกตัวอย่าง (นอกสไลด์: ค่าเริ่มต้นจริงขึ้นกับระบบปฏิบัติการ เช่น 64 หรือ 128 ส่วน frame ในหัวข้อ 4.2 มี TTL = 0x3f = 63)</li>
+    <li>ถ้าเจอในข้อสอบ ควรถามผู้สอนว่า "TCP (60)" หมายถึงอะไร</li>
+  </ul>
+</div>
+
+<p><strong>Protocol</strong> (สไลด์หน้า 41): ใช้ <u>ระบุโปรโตคอลของข้อมูลใน payload</u> ผู้รับจึงรู้ว่าต้องส่ง payload ต่อให้ใคร</p>
+
+<table>
+  <caption>เลข Protocol ตามสไลด์หน้า 41</caption>
+  <thead><tr><th>Protocol No.</th><th>Protocol Name</th><th>RFC</th></tr></thead>
+  <tbody>
+    <tr><td>1</td><td>ICMP</td><td>792</td></tr>
+    <tr><td>2</td><td>IGMP</td><td>1112</td></tr>
+    <tr><td>4</td><td>IP encapsulated</td><td>2003</td></tr>
+    <tr><td>6</td><td>TCP</td><td>793</td></tr>
+    <tr><td>17</td><td>UDP</td><td>768</td></tr>
+    <tr><td>89</td><td>OSPF</td><td>2328</td></tr>
+  </tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: TTL และ Protocol",
+  "questions": [
+    {
+      "type": "num",
+      "q": "แพ็กเก็ตออกจากต้นทางด้วย TTL = 64 ผ่าน router มาแล้ว 5 ตัว (แต่ละตัวลด TTL ลง 1) ตอนถึงปลายทาง TTL เหลือเท่าไร?",
+      "answer": 59,
+      "tol": 0,
+      "unit": "",
+      "explain": "TTL เป็น hop count: 64 − 5 = 59",
+      "wrongHint": "TTL ไม่ได้ลดตามเวลา ลดตามจำนวน router ที่ผ่าน"
+    },
+    {
+      "type": "mc",
+      "q": "datagram มี field Protocol = 17 ผู้รับต้องส่ง payload ต่อให้โปรโตคอลใดตามสไลด์หน้า 41?",
+      "options": [
+        {"t": "UDP (RFC 768)", "why": "ถูกต้อง — 17 = UDP"},
+        {"t": "TCP (RFC 793)", "why": "ผิด — TCP คือเลข 6"},
+        {"t": "ICMP (RFC 792)", "why": "ผิด — ICMP คือเลข 1"},
+        {"t": "OSPF (RFC 2328)", "why": "ผิด — OSPF คือเลข 89"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 40 TTL นับเป็นวินาทีที่แพ็กเก็ตอยู่ในเครือข่าย",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุว่า hop count (not time count)"},
+        {"t": "ผิด", "why": "ถูกต้อง — TTL นับจำนวน hop ไม่ได้นับเวลา"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 4</p>
+  <ul>
+    <li>IP: IPv4/IPv6, connectionless, datagram, header = overhead (20–60 ไบต์)</li>
+    <li>อ่าน frame: Ethernet 14 ไบต์ → IP 20 ไบต์ (src <code>9e 6c 02 45</code> = 158.108.2.69) → TCP 20 ไบต์ → trailer</li>
+    <li>HLEN หน่วย 4-byte word (ปกติ 5) • total length = data + header</li>
+    <li>Fragmentation: ID จับกลุ่ม, flag + offset ควบคุม • MTU: Ethernet 1,500 / FDDI 4,352 / Token Ring 17,756</li>
+    <li>TTL = hop count กัน loop • Protocol: 1 ICMP, 2 IGMP, 4 IP-in-IP, 6 TCP, 17 UDP, 89 OSPF</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 5 ================= -->
+<h2 id="s5"><span class="num">5.</span> Header Checksum</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>อธิบายว่าทำไม IP ตรวจแค่ header และใช้ 1's complement</li>
+    <li>คำนวณ checksum ตอนส่งและตรวจ checksum ตอนรับได้ด้วยมือ</li>
+    <li>อธิบายว่า router ทำอย่างไรกับ checksum เมื่อ TTL เปลี่ยน และเมื่อ checksum ผิด</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 ทำไมต้อง 1's complement checksum</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> checksum เหมือนเลขรวมท้ายใบเสร็จ ถ้าบวกรายการใหม่แล้วไม่ตรงกับเลขรวม แปลว่ามีรายการถูกแก้ระหว่างทาง</p>
+
+<p>สไลด์หน้า 42 (Header Checksum):</p>
+<ul>
+  <li>ตรวจ <strong>เฉพาะ header</strong> → <u>เร็ว</u> (fast speed) เพราะ header สั้น</li>
+  <li>แล้วข้อมูล (data) ล่ะ? สไลด์ตั้งคำถามไว้ (How about Data ???)</li>
+  <li><strong>regular checksum</strong> (บวกธรรมดา) ตรวจได้ไม่แม่นจริง: ตัวอย่างข้อมูล 1 ไบต์กับ checksum 1 ไบต์ ด้วยการบวก/ลบ</li>
+  <li>IP ใช้ <strong>1's complement checksum</strong> ซึ่งจัดการกรณี <strong>Overflow</strong> (บวกแล้วเกินหลัก) ได้</li>
+</ul>
+
+<p>สไลด์หน้า 43 (IP Checksum) วิธีคำนวณ:</p>
+<ol>
+  <li>ตอนคำนวณ ให้ตั้งช่อง checksum เป็น <strong>ศูนย์</strong> ก่อน</li>
+  <li>แบ่ง header เป็น <strong>เลขจำนวนเต็ม 16 บิต</strong> ทีละคู่ไบต์</li>
+  <li>ถ้าไบต์เป็น A, B, C, D, …, W, X, Y (จำนวนคี่) ให้บวก <code>[A,B] + [C,D] + … + [W,X] + [Y,0]</code> คือไบต์สุดท้ายที่เหลือเดี่ยวเติม 0 ต่อท้าย</li>
+</ol>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> คำตอบของ "How about Data ???" และคำว่า 1's complement (นอกสไลด์)</p>
+  <ul>
+    <li>IP ไม่ตรวจ data เพราะชั้นบนตรวจเองอยู่แล้ว เช่น TCP และ UDP มี checksum ของตัวเองครอบ data</li>
+    <li>"1's complement sum" คือบวกแบบปกติ แล้วถ้ามีบิตทดเกินหลักที่ 16 ให้ <u>วนเอาตัวทดกลับมาบวกที่หลักขวาสุด</u> (end-around carry) ไม่ได้ทิ้งไป สไลด์สะกดว่า "compliment" ซึ่งคำที่ถูกคือ complement</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: หลักการ checksum",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "header มีจำนวนไบต์เป็นเลขคี่ ลงท้ายด้วยไบต์ Y ตามสไลด์หน้า 43 ต้องจัดการไบต์สุดท้ายอย่างไร?",
+      "options": [
+        {"t": "บวกเป็น [0,Y] คือเติมศูนย์ไว้ด้านหน้า", "why": "ผิด — สไลด์เขียน [Y,0] ศูนย์อยู่ด้านหลัง"},
+        {"t": "บวกเป็น [Y,0] คือเติมศูนย์ต่อท้ายให้ครบ 16 บิต", "why": "ถูกต้อง — [W,X] + [Y,0]"},
+        {"t": "ตัดไบต์ Y ทิ้งไม่นำมาคิด", "why": "ผิด — ทุกไบต์ต้องถูกนับ"},
+        {"t": "บวก Y สองครั้งให้ครบ 16 บิต", "why": "ผิด — ใช้ศูนย์เติม ไม่ใช่ Y ซ้ำ"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 43 ก่อนคำนวณ checksum ต้องตั้งช่อง checksum เป็นศูนย์",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — While calculate, set field to zero"},
+        {"t": "ผิด", "why": "ผิด — สไลด์เขียนไว้ตรงตัวว่าต้องตั้งเป็นศูนย์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 สร้างและตรวจ checksum: ตัวอย่าง 4 ไบต์</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ตอนส่งเหมือนคำนวณเลขรวมแล้วเขียน "เลขที่ขาด" ไว้ท้ายใบเสร็จ ตอนตรวจให้บวกทุกอย่างรวมเลขนั้น ถ้าได้ "เต็มพอดี" (0xFFFF) แปลว่าไม่มีอะไรเพี้ยน</p>
+
+<p><strong>Generation</strong> (สไลด์หน้า 44) ข้อมูลคือ <code>(0x91, 0xa3, 0x82, 0x11)</code>:</p>
+<ol>
+  <li>จับเป็นเลข 16 บิต: <code>[0x91a3] + [0x8211] = 0x<strong>1</strong>13b4</code> (มีตัวทดเกินหลัก 1)</li>
+  <li><strong>1's complement sum</strong>: เอาตัวทด 1 วนกลับมาบวก <code>0x13b4 + 0x0001 = 0x13b5</code> = <code>0001 0011 1011 0101</code></li>
+  <li><strong>1's complement</strong> (กลับทุกบิต): <code>1110 1100 0100 1010</code> = <strong><code>0xec4a</code></strong> ← นี่คือค่าที่ใส่ในช่อง checksum</li>
+</ol>
+
+<p><strong>Checking</strong> (สไลด์หน้า 45) ผู้รับบวกทุกคำรวม checksum:</p>
+<ol>
+  <li><code>[0xec4a] + [0x91a3] = [0x<strong>1</strong>7ded]</code></li>
+  <li>วนตัวทด: <code>[0x7ded] + [0x0001] = [0x7dee]</code></li>
+  <li><code>[0x7dee] + [0x8211] = <strong>[0xffff]</strong></code> → ได้ 0xFFFF แปลว่า <u>ถูกต้อง</u></li>
+</ol>
+
+<table>
+  <caption>สรุปการคำนวณ (ตรวจซ้ำแล้ว)</caption>
+  <thead><tr><th>ขั้น</th><th>ค่า</th></tr></thead>
+  <tbody>
+    <tr><td>0x91a3 + 0x8211</td><td>0x113b4</td></tr>
+    <tr><td>วนตัวทด</td><td>0x13b4 + 1 = 0x13b5</td></tr>
+    <tr><td>กลับบิต (checksum)</td><td>0xec4a</td></tr>
+    <tr><td>ตรวจ: 0xec4a + 0x91a3 + 0x8211 (วนตัวทด)</td><td>0xffff</td></tr>
+  </tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: คำนวณ checksum",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ข้อมูลคือคำ 16 บิตสองคำ 0x1234 และ 0xF00F ผลรวมแบบ 1's complement (ก่อนกลับบิต) คือเท่าไร?",
+      "options": [
+        {"t": "0x0243 (ทิ้งตัวทดไป)", "why": "ผิด — 1's complement ต้องวนตัวทดกลับมาบวก ไม่ได้ทิ้ง"},
+        {"t": "0x10243 (เก็บไว้ทั้ง 17 บิต)", "why": "ผิด — ผลต้องเหลือ 16 บิตหลังวนตัวทด"},
+        {"t": "0x0244 (วนตัวทด 1 กลับมาบวก)", "why": "ถูกต้อง — 0x1234 + 0xF00F = 0x10243 → 0x0243 + 1 = 0x0244"},
+        {"t": "0xFDBB (กลับบิตแล้ว)", "why": "ผิด — นั่นคือ checksum หลังกลับบิต ไม่ใช่ผลรวม"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 45 ถ้าผู้รับบวกทุกคำรวม checksum แล้วได้ 0xffff แปลว่า header ไม่เสียหาย",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ผลการตรวจในสไลด์คือ [0xffff]"},
+        {"t": "ผิด", "why": "ผิด — 0xffff คือผลที่ถูกต้องตามสไลด์หน้า 45 และ 47"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 ตัวอย่างคำนวณ checksum ของ header ทั้งก้อน</h3>
+
+<p>สไลด์หน้า 46 (IP header checksum calculation) ใช้ header ตัวอย่างที่มีค่า: version 4, HLEN 5, service 0, total length 28 / identification 1, flags 0, offset 0 / TTL 4, protocol 17 (UDP), checksum 0 (ตั้งเป็นศูนย์ตอนคำนวณ) / source 10.12.14.5 / destination 12.6.7.9 แล้วแสดงการบวกทั้งแบบ <strong>Binary</strong> และ <strong>Hexadecimal</strong></p>
+
+<table>
+  <caption>บวกทีละคำ 16 บิต (สไลด์หน้า 46)</caption>
+  <thead><tr><th>ค่าใน header</th><th>Binary</th><th>Hex</th></tr></thead>
+  <tbody>
+    <tr><td>4, 5, and 0</td><td><code>01000101 00000000</code></td><td><code>4500</code></td></tr>
+    <tr><td>28</td><td><code>00000000 00011100</code></td><td><code>001C</code></td></tr>
+    <tr><td>1</td><td><code>00000000 00000001</code></td><td><code>0001</code></td></tr>
+    <tr><td>0 and 0</td><td><code>00000000 00000000</code></td><td><code>0000</code></td></tr>
+    <tr><td>4 and 17</td><td><code>00000100 00010001</code></td><td><code>0411</code></td></tr>
+    <tr><td>0 (checksum)</td><td><code>00000000 00000000</code></td><td><code>0000</code></td></tr>
+    <tr><td>10.12</td><td><code>00001010 00001100</code></td><td><code>0A0C</code></td></tr>
+    <tr><td>14.5</td><td><code>00001110 00000101</code></td><td><code>0E05</code></td></tr>
+    <tr><td>12.6</td><td><code>00001100 00000110</code></td><td><code>0C06</code></td></tr>
+    <tr><td>7.9</td><td><code>00000111 00001001</code></td><td><code>0709</code></td></tr>
+    <tr><td><strong>Sum</strong></td><td><code>01110100 01001110</code></td><td><code><strong>744E</strong></code></td></tr>
+    <tr><td><strong>Checksum</strong></td><td><code>10001011 10110001</code></td><td><code><strong>8BB1</strong></code></td></tr>
+  </tbody>
+</table>
+
+<ul>
+  <li>ผลรวมทั้งหมด = <strong>0x744E</strong> (ตัวอย่างนี้ไม่มีตัวทดเกินหลัก)</li>
+  <li>checksum = กลับบิตของ 0x744E = <strong>0x8BB1</strong> ลูกศรในสไลด์ชี้ว่าค่านี้ถูกใส่กลับเข้าไปในช่อง checksum ของ header</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ไล่ผลบวกสะสม (นอกสไลด์)</p>
+  <p>เริ่มจาก 4500 แล้วบวกทีละคำ ผลสะสมคือ 451C, 451D, 492E, 533A, 613F, 6D45, 744E (คำที่เป็นศูนย์ข้ามได้) ใช้วิธีนี้เช็กคำตอบเวลาทำโจทย์ด้วยมือ</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: checksum ทั้ง header",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในสไลด์หน้า 46 คำ 16 บิตที่มาจาก TTL = 4 และ protocol = 17 มีค่าเป็นฐานสิบหกเท่าไร?",
+      "options": [
+        {"t": "0x4170 (เขียนเลขฐานสิบต่อกัน)", "why": "ผิด — ต้องแปลงแต่ละไบต์เป็นฐานสิบหก ไม่ใช่เขียนเลขฐานสิบต่อกัน"},
+        {"t": "0x1104 (protocol ก่อน TTL)", "why": "ผิด — TTL อยู่ก่อน protocol ใน header"},
+        {"t": "0x0417 (17 เขียนตรง ๆ)", "why": "ผิด — 17 ฐานสิบเท่ากับ 0x11"},
+        {"t": "0x0411 (TTL 0x04 ตามด้วย 17 = 0x11)", "why": "ถูกต้อง — ไบต์บนคือ TTL ไบต์ล่างคือ protocol"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "checksum 0x8BB1 ในสไลด์หน้า 46 ได้จากการกลับบิตทุกบิตของผลรวม 0x744E",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — 0x744E กลับบิตได้ 0x8BB1 (0x744E + 0x8BB1 = 0xFFFF)"},
+        {"t": "ผิด", "why": "ผิด — checksum คือ 1's complement ของผลรวม ซึ่งก็คือการกลับบิต"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 Checksum ที่ router: TTL เปลี่ยน และเมื่อตรวจไม่ผ่าน</h3>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> ถ้าแก้รายการเดียวในใบเสร็จ ไม่ต้องบวกใหม่ทั้งใบ แค่ปรับเลขรวมตามส่วนต่างของรายการนั้นก็พอ</p>
+
+<p>สไลด์หน้า 47 (IP Checksum) ตั้งปัญหาไว้ (ภาพไฮไลต์ช่อง Time to live):</p>
+<ul>
+  <li><strong>TTL เปลี่ยนตลอด</strong> เพราะทุก router ลด TTL ลง</li>
+  <li><strong>คำนวณใหม่ทุกโหนดแพงเกินไป</strong> (re-compute @ each node is too expensive)</li>
+  <li>ให้ <strong>ลบทีละ 0x0100</strong> (subtract each for 0x0100) แล้วสไลด์ถามว่า "Why?"</li>
+  <li>ถ้า checksum ≠ <code>0xffff</code> แปลว่า header เสียหาย → <strong>Discard datagram</strong> → แล้วอย่างไรต่อ? → <strong>ICMP is generated</strong> (สร้างข้อความ ICMP แจ้งกลับ)</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> "subtract 0x0100" ลบจากอะไร</p>
+  <ul>
+    <li>สไลด์หน้า 47 เขียนแค่ "subtract (each for 0x0100)" ไม่ได้บอกว่าลบจากค่าไหน</li>
+    <li>ถ้าหมายถึง <u>คำ [TTL, Protocol] หรือผลรวมของ header</u> ค่านั้นลดลง 0x0100 จริงเมื่อ TTL ลด 1 แต่ถ้าหมายถึง <u>ค่าที่เก็บในช่อง checksum</u> (ซึ่งกลับบิตแล้ว) ค่านั้นจะเพิ่มขึ้น 0x0100 แทน</li>
+    <li>คำอธิบายในกล่องเสริมด้านล่างใช้แบบแรก ควรถามผู้สอนว่าหมายถึงแบบไหน</li>
+  </ul>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> คำตอบของ "Why 0x0100?" (นอกสไลด์)</p>
+  <ul>
+    <li>TTL อยู่ใน <u>ไบต์บน</u> ของคำ 16 บิต [TTL, Protocol] (เหมือนคำ 0x0411 ในหัวข้อ 5.3)</li>
+    <li>เมื่อ TTL ลดลง 1 คำนี้จึงลดลง <code>0x0100</code> ผลรวมของ header ก็ลดลง 0x0100 ตาม</li>
+    <li>router จึงปรับ checksum ตามส่วนต่างนี้ได้เลย ไม่ต้องบวกใหม่ทั้ง header (เรียกว่า incremental update ใน RFC 1141/1624) เพราะ checksum เป็นค่ากลับบิตของผลรวม ค่าในช่อง checksum จะเพิ่มขึ้น 0x0100 แทน</li>
+    <li>ตัวอย่างจากหัวข้อ 5.3: TTL 4 → 3 ทำให้ผลรวม 0x744E → 0x734E และ checksum 0x8BB1 → 0x8CB1</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: checksum ที่ router",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "router ตรวจ checksum ของ datagram แล้วไม่ได้ 0xffff ตามสไลด์หน้า 47 จะทำอะไร?",
+      "options": [
+        {"t": "ทิ้ง datagram แล้วสร้างข้อความ ICMP", "why": "ถูกต้อง — Discard datagram → ICMP is generated"},
+        {"t": "แก้ header ให้ถูกแล้วส่งต่อ", "why": "ผิด — router ไม่รู้ว่าค่าเดิมคืออะไร จึงแก้ไม่ได้"},
+        {"t": "ส่งต่อไปให้ปลายทางตัดสินเอง", "why": "ผิด — header เสียอาจทำให้ส่งผิดที่ จึงต้องทิ้ง"},
+        {"t": "ขอให้ router ตัวก่อนหน้าส่งซ้ำทันที", "why": "ผิด — IP ไม่มีกลไกขอส่งซ้ำ เพราะเป็น connectionless"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นเหตุผลที่สไลด์หน้า 47 ยกขึ้นมาเรื่อง checksum กับ TTL (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "TTL เปลี่ยนที่ทุก router", "why": "ถูกต้อง — TTL keeps changing"},
+        {"t": "คำนวณ checksum ใหม่ทั้ง header ทุกโหนดแพงเกินไป", "why": "ถูกต้อง — re-compute @ each node is too expensive"},
+        {"t": "checksum ของ IP ครอบคลุมข้อมูลทั้งหมดด้วย", "why": "ผิด — IP checksum ตรวจแค่ header (หน้า 42)"},
+        {"t": "TTL อยู่ในช่อง Total length ซึ่งต้องคำนวณใหม่", "why": "ผิด — TTL เป็น field ของตัวเอง ไม่ได้อยู่ใน total length"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 5</p>
+  <ul>
+    <li>IP checksum ตรวจแค่ header (เร็ว) ใช้ 1's complement ที่วนตัวทดกลับมาบวก</li>
+    <li>ส่ง: ตั้ง checksum = 0 → บวกคำ 16 บิต (ไบต์เดี่ยวเติม [Y,0]) → วนตัวทด → กลับบิต เช่น 0x91a3 + 0x8211 → 0xec4a</li>
+    <li>รับ: บวกทุกคำรวม checksum ต้องได้ 0xffff • ตัวอย่างทั้ง header: sum 0x744E → checksum 0x8BB1</li>
+    <li>router: TTL ลด → ปรับ checksum ตาม 0x0100 • checksum ผิด → ทิ้ง datagram → ICMP</li>
+  </ul>
+</div>
+
+<!-- ================= SUMMARY ================= -->
+<h2 id="s6"><span class="num">6.</span> สรุปทั้งบท</h2>
+
+<p>บทนี้คือ Part I ของ Network Layer &amp; IPv4 ครอบคลุม 4 หัวข้อตาม outline ในสไลด์หน้า 2:</p>
+<ol>
+  <li><strong>Network Layer</strong>: circuit vs packet switching, connectionless (routing table, out of order) vs connection-oriented (virtual circuit, label swap, setup/teardown)</li>
+  <li><strong>IP Fundamental Operation</strong>: วิธีส่ง, ที่อยู่สองฝั่ง, ICMP/ARP/BOOTP/DHCP, hop-to-hop vs end-to-end, router ใช้แค่ 3 ชั้นล่าง</li>
+  <li><strong>Internet Protocol</strong>: IPv4 header ทุก field, Wireshark, fragmentation/MTU, TTL, protocol, header checksum</li>
+  <li><strong>Addressing</strong>: MAC address ในชั้น Data link กับ logical address ในชั้น Network และขั้นตอนที่ host/router</li>
+</ol>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เรื่องที่น่าจะอยู่ใน Part II (นอกสไลด์)</p>
+  <p>ชื่อไฟล์บอกว่านี่คือ Part I ส่วนรายละเอียดของ IP address เอง (เช่น classful, subnet, CIDR) ยังไม่อยู่ในสไลด์ชุดนี้ น่าจะมาในบทถัดไป</p>
+</div>
+
+<!-- ================= FINAL EXERCISE ================= -->
+<h2 id="s7"><span class="num">7.</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ชุดนี้รวมหลายหัวข้อ เน้นใช้ความเข้าใจกับสถานการณ์ใหม่</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: Network Layer & IPv4 (Part I)",
+  "questions": [
+    {
+      "type": "num",
+      "q": "Wireshark แสดงไบต์ source IP เป็น <code>c0 a8 01 0a</code> ไบต์สุดท้าย <code>0a</code> คือเลขฐานสิบเท่าไร (ที่อยู่เต็มคือ 192.168.1.?)",
+      "answer": 10,
+      "tol": 0,
+      "unit": "",
+      "explain": "0x0a = 10 ที่อยู่เต็มคือ 192.168.1.10 (0xc0 = 192, 0xa8 = 168, 0x01 = 1)",
+      "wrongHint": "a ในฐานสิบหกมีค่า 10"
+    },
+    {
+      "type": "mc",
+      "q": "บริษัทต้องการส่งวิดีโอสดที่ต้องได้เฟรมตามลำดับเสมอ และยอมเสียเวลาตั้งเส้นทางก่อนส่ง จากบทนี้ packet switching แบบใดตรงความต้องการกว่า?",
+      "options": [
+        {"t": "Connectionless เพราะไม่ต้องเสียเวลา setup", "why": "ผิด — connectionless อาจส่งมาไม่เรียงลำดับ (หน้า 9)"},
+        {"t": "Connection-oriented เพราะวิ่ง virtual circuit เดียวกันจึงมาตามลำดับ", "why": "ถูกต้อง — แลกกับเวลา setup/teardown ตามหน้า 17"},
+        {"t": "Connectionless เพราะ router มี routing table ตาม destination", "why": "ผิด — routing table ไม่ได้รับประกันลำดับ"},
+        {"t": "Connection-oriented เพราะไม่ต้องมี label ที่ router", "why": "ผิด — connection-oriented ใช้ label ที่ทุก router"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "datagram ยาวทั้งหมด (total length) 2,000 ไบต์ header 20 ไบต์ ต้องผ่าน Ethernet MTU 1,500 แต่ละ fragment มี header 20 ไบต์เช่นกัน จะได้กี่ fragment?",
+      "answer": 2,
+      "tol": 0,
+      "unit": "fragment",
+      "explain": "payload = 2000 − 20 = 1980 ไบต์ แต่ละชิ้นรับได้ 1480 → 1480 + 500 = 2 ชิ้น",
+      "wrongHint": "ต้องหัก header ของ datagram เดิมออกก่อน แล้วค่อยแบ่ง payload ตามที่ชิ้นละ 1480 ไบต์รับได้"
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดถูกต้องเกี่ยวกับ IPv4 ตามบทนี้ (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "IP เป็นแบบ connectionless", "why": "ถูกต้อง — สไลด์หน้า 28"},
+        {"t": "header checksum ครอบคลุมทั้ง header และ data", "why": "ผิด — ตรวจแค่ header (หน้า 42)"},
+        {"t": "HLEN = 5 หมายถึง header ยาว 20 ไบต์", "why": "ถูกต้อง — 5 × 4 ไบต์"},
+        {"t": "TTL ลดลงตามจำนวน hop ที่ผ่าน", "why": "ถูกต้อง — hop count (หน้า 40)"},
+        {"t": "router ส่งต่อ datagram ที่ checksum ผิดโดยไม่แก้", "why": "ผิด — ต้อง discard และสร้าง ICMP (หน้า 47)"}
+      ],
+      "correct": [0, 2, 3]
+    },
+    {
+      "type": "mc",
+      "q": "ตอนตรวจ checksum ผู้รับบวกทุกคำของ header (รวมช่อง checksum) แบบ 1's complement ได้ 0xFEFF ควรสรุปอย่างไร?",
+      "options": [
+        {"t": "header ถูกต้อง เพราะผลใกล้เคียง 0xffff", "why": "ผิด — ต้องได้ 0xffff พอดี"},
+        {"t": "TTL ลดลง 1 จึงต้องบวก 0x0100 เพิ่มแล้วถือว่าผ่าน", "why": "ผิด — ผู้ตรวจไม่ได้ปรับผลเอง router ที่ลด TTL ต้องปรับ checksum ในช่องก่อนส่ง"},
+        {"t": "header เสียหาย ต้องทิ้ง datagram", "why": "ถูกต้อง — ผลไม่เท่ากับ 0xffff"},
+        {"t": "ต้องคำนวณใหม่โดยตั้งช่อง checksum เป็นศูนย์แล้วจะผ่าน", "why": "ผิด — การตั้งศูนย์ใช้ตอนสร้าง checksum ไม่ใช่ตอนตรวจ"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ในเส้นทางแบบ hop-to-hop ที่ผ่าน router หลายตัว MAC address ปลายทางใน Ethernet header จะเป็นของเครื่องปลายทางสุดท้ายตลอดทาง",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — MAC address เป็นของ next hop ในแต่ละช่วง (หา next-hop MAC ด้วย ARP ทุก hop ตามหน้า 26–27) ส่วนที่อยู่ปลายทางสุดท้ายอยู่ใน IP header"},
+        {"t": "ผิด", "why": "ถูกต้อง — MAC เปลี่ยนทุก hop แต่ destination IP address คงเดิม"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
