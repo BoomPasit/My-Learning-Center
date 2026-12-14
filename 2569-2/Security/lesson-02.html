@@ -25,21 +25,13 @@
 <div class="wrap">
 
 <h1>บทที่ 2: ความปลอดภัยระดับหน่วยความจำ<br>(Memory Safety)</h1>
-<p class="subtitle">เห็นว่าโปรแกรมถูกวางใน memory และ stack ทำงานอย่างไรในระดับเครื่อง แล้วดูว่าแฮกเกอร์ใช้ช่องโหว่ stack buffer overflow, off-by-one และ return-to-libc เข้ายึดโปรแกรมได้อย่างไร และเราป้องกันอย่างไร</p>
+<p class="subtitle">เห็นว่าโปรแกรมถูกวางใน memory และ stack ทำงานอย่างไรในระดับเครื่อง แล้วดูว่าแฮกเกอร์ใช้ช่องโหว่ stack buffer overflow, off-by-one, return-to-libc, heap overflow และ format string attack เข้ายึดโปรแกรมได้อย่างไร และเราป้องกันอย่างไร</p>
 <p class="srcline">สร้างจากสไลด์ memory_safety.pdf (71 หน้า) • ผู้สอน ภารุจ รัตนวรพันธุ์ • เนื้อหาส่วนใหญ่นำมาจาก “Computer Systems: A Programmer's Perspective” (R. E. Bryant และ D. R. O’Hallaron), “The Art of Computer Virus Research and Defense” (P. Szor), www.handsonsecurity.net/resources.html (Kevin Du) และ “Network Security Assessment” (Chris McNab)</p>
-
-<div class="box warn">
-  <p class="box-t"><span class="ico">🚧</span> บทนี้ยังไม่ครบ — เนื้อหาจบที่สไลด์หน้า 45</p>
-  <ul>
-    <li>ตอนนี้มีหัวข้อ 1–5: พื้นฐาน, ภาพรวมการโจมตี, stack buffer overflow, off-by-one และ return-to-libc (สไลด์หน้า 1–45)</li>
-    <li><strong>ยังไม่มี</strong> สไลด์หน้า 46–71: heap overflow, format string attack, หน้าสรุป และสไลด์เสริม รวมถึงแบบฝึกหัดท้ายบท — อ่านส่วนนี้จากสไลด์ต้นฉบับไปก่อน</li>
-  </ul>
-</div>
 
 <div class="box note">
   <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
   <ul>
-    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ") บทนี้ (ตอนนี้ครอบคลุมสไลด์หน้า 1–45) มี <strong>พื้นฐาน → ภาพรวมการโจมตี → stack buffer overflow → off-by-one → return-to-libc</strong></li>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ") บทนี้ครอบคลุมสไลด์ครบทั้ง 71 หน้า มี <strong>พื้นฐาน → ภาพรวมการโจมตี → stack buffer overflow → off-by-one → return-to-libc → heap overflow → format string attack → สรุป</strong></li>
     <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> กดตอบแล้วเฉลยทันที พร้อมเหตุผลว่าตัวเลือกที่ผิดผิดเพราะอะไร</li>
     <li>กล่องสีม่วง (<em>extra</em>) = ส่วนที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์</u> ส่วนย่อหน้าที่ขึ้นต้นว่า <em>เปรียบเทียบ (นอกสไลด์)</em> คือภาพเปรียบเทียบที่เติมให้เห็นภาพ</li>
     <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่สไลด์คลุมเครือหรือข้อมูลสองหน้าไม่ตรงกัน</li>
@@ -56,32 +48,36 @@
     <li>แยก <strong>vulnerability กับ exploit</strong> และเล่าการโจมตีระดับล่าง 3 ขั้นตอน กับ 4 ยุควิวัฒนาการได้</li>
     <li>อธิบายได้ว่าทำไม <code>gets</code> ถึงอันตราย ไล่ได้ว่า input 7, 8 และ 12 ตัวอักษรทำให้ stack ของ <code>echo</code> เสียหายต่างกันอย่างไร</li>
     <li>เล่ากลไกของ <strong>off-by-one</strong> (แก้ไบต์ล่างของ saved %ebp) และ <strong>return-to-libc</strong> (return ไป system() พร้อม argument) ได้</li>
-    <li>บอกวิธีป้องกัน buffer overflow: <code>fgets</code>/<code>strncpy</code>, <strong>ASLR, NX, stack canary</strong></li>
+    <li>อธิบาย <strong>heap overflow</strong> (ปลอม metadata หลอก unlink) และ <strong>format string attack</strong> (%x อ่าน / %n เขียน memory) ได้</li>
+    <li>บอกวิธีป้องกัน buffer overflow: <code>fgets</code>/<code>strncpy</code>, <strong>ASLR, NX, stack canary</strong> และใช้ <code>printf("%s", buf)</code> อย่างถูกวิธี</li>
   </ul>
 </div>
 
-<p>สไลด์ชุดนี้พาไปดู <strong>"ข้างใน" ของโปรแกรมที่รันอยู่</strong> ก่อน (หน้า 2–17) เพื่อให้เห็นว่า stack หน้าตาเป็นอย่างไร แล้วจึงเข้าเรื่องความปลอดภัย (หน้า 18–45) ซึ่งไล่การโจมตีตามลำดับยุค เนื้อหาสไลด์หน้า 46 เป็นต้นไปยังไม่อยู่ในบทเรียนนี้ (ดูกล่อง 🚧 ด้านบน)</p>
+<p>สไลด์ชุดนี้พาไปดู <strong>"ข้างใน" ของโปรแกรมที่รันอยู่</strong> ก่อน (หน้า 2–17) เพื่อให้เห็นว่า stack หน้าตาเป็นอย่างไร แล้วจึงเข้าเรื่องความปลอดภัย (หน้า 18–69) ซึ่งไล่การโจมตีตามลำดับยุค ปิดท้ายด้วยหน้าสรุปและสไลด์เสริม (หน้า 70–71)</p>
 
 <div class="box extra">
   <p class="box-t"><span class="ico">➕</span> แผนที่บทนี้ (ภาพเสริม นอกสไลด์)</p>
 <figure>
-<svg viewBox="0 0 720 130" role="img" aria-labelledby="t0">
-  <title id="t0">แผนที่บทที่ 2 ในเวอร์ชันนี้: พื้นฐาน แล้วการโจมตี 3 แบบ</title>
+<svg viewBox="0 0 720 150" role="img" aria-labelledby="t0">
+  <title id="t0">แผนที่บทที่ 2: พื้นฐาน แล้วการโจมตี 5 แบบ</title>
   <defs><marker id="ar0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
   <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
-    <text x="60" y="22" text-anchor="middle" font-size="12" font-weight="700" stroke="none">พื้นฐาน</text>
-    <rect x="8" y="32" width="150" height="62" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="83.0" y="60.0" text-anchor="middle" font-size="12" stroke="none">Memory layout</text><text x="83.0" y="74.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">+ stack frame (หน้า 2–17)</text>
-    <path d="M158,63 L188,63" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
-    <rect x="190" y="32" width="160" height="62" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="270.0" y="60.0" text-anchor="middle" font-size="12" stroke="none">Stack buffer overflow</text><text x="270.0" y="74.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(หน้า 22–35)</text>
-    <path d="M350,63 L380,63" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
-    <rect x="382" y="32" width="150" height="62" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="457.0" y="60.0" text-anchor="middle" font-size="12" stroke="none">Off-by-one overflow</text><text x="457.0" y="74.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(หน้า 36–39)</text>
-    <path d="M532,63 L562,63" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
-    <rect x="564" y="32" width="148" height="62" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="638.0" y="60.0" text-anchor="middle" font-size="12" stroke="none">Return-to-libc</text><text x="638.0" y="74.0" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">(หน้า 40–45)</text>
-    <text x="450" y="22" text-anchor="middle" font-size="12" font-weight="700" stroke="none">การโจมตี 3 แบบที่มีในบทนี้</text>
-    <text x="360" y="118" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">หน้า 18–21 เป็นภาพรวม (vulnerability, 3 ขั้นตอน, 4 ยุค) ก่อนเข้าแต่ละเทคนิค</text>
+    <text x="70" y="20" text-anchor="middle" font-size="12" font-weight="700" stroke="none">พื้นฐาน</text>
+    <rect x="8" y="28" width="128" height="58" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="72.0" y="54.0" text-anchor="middle" font-size="11" stroke="none">Memory layout</text><text x="72.0" y="67.0" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">+ stack frame</text>
+    <path d="M136,57 L160,57" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
+    <rect x="162" y="28" width="120" height="58" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="222.0" y="54.0" text-anchor="middle" font-size="11" stroke="none">Stack buffer</text><text x="222.0" y="67.0" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">overflow</text>
+    <path d="M282,57 L300,57" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
+    <rect x="302" y="28" width="116" height="58" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="360.0" y="54.0" text-anchor="middle" font-size="11" stroke="none">Off-by-one</text><text x="360.0" y="67.0" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">overflow</text>
+    <path d="M418,57 L436,57" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
+    <rect x="438" y="28" width="120" height="58" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="498.0" y="60.85" text-anchor="middle" font-size="11" stroke="none">Return-to-libc</text>
+    <path d="M558,57 L576,57" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar0)"/>
+    <rect x="578" y="28" width="134" height="58" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="645.0" y="54.0" text-anchor="middle" font-size="11" stroke="none">Heap overflow /</text><text x="645.0" y="67.0" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">Format string</text>
+    <text x="440" y="20" text-anchor="middle" font-size="12" font-weight="700" stroke="none">การโจมตี 5 แบบในบทนี้</text>
+    <text x="360" y="112" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">หน้า 18–21 เป็นภาพรวม (vulnerability, 3 ขั้นตอน, 4 ยุค) ก่อนเข้าแต่ละเทคนิค</text>
+    <text x="360" y="132" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">ปิดท้ายด้วยหน้าสรุป (หน้า 69) และสไลด์เสริม memory layout ละเอียด (หน้า 71)</text>
   </g>
 </svg>
-<figcaption>แผนที่บทนี้ในเวอร์ชันปัจจุบัน: เริ่มจากพื้นฐาน memory/stack แล้วไล่การโจมตี 3 แบบตามลำดับในสไลด์หน้า 1–45 (ภาพนี้เป็นภาพเสริม ไม่ใช่ภาพจากสไลด์)</figcaption>
+<figcaption>แผนที่บทนี้: เริ่มจากพื้นฐาน memory/stack แล้วไล่การโจมตี 5 แบบตามลำดับยุคในสไลด์ (stack buffer overflow, off-by-one, return-to-libc, heap overflow, format string) ปิดท้ายด้วยสรุปและสไลด์เสริม (ภาพนี้เป็นภาพเสริม ไม่ใช่ภาพจากสไลด์)</figcaption>
 </figure>
 </div>
 
@@ -861,12 +857,12 @@
     <text x="286.0" y="52" text-anchor="middle" font-size="12" stroke="none">Off-by-one overflow</text>
     <text x="286.0" y="72" text-anchor="middle" font-size="12" stroke="none">Return-to-libc</text>
     <text x="286.0" y="92" text-anchor="middle" font-size="12" stroke="none">Heap overflow</text>
-    <text x="286.0" y="138" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">heap overflow ยังไม่อยู่ในบทนี้</text>
+    <text x="286.0" y="138" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">หัวข้อ 4, 5, 6</text>
     <text x="472.0" y="18" text-anchor="middle" font-size="13" font-weight="700" stroke="none">ยุคที่ 3</text>
     <rect x="402" y="28" width="140" height="74" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
     <text x="472.0" y="52" text-anchor="middle" font-size="12" stroke="none">Format string</text>
     <text x="472.0" y="72" text-anchor="middle" font-size="12" stroke="none">attack</text>
-    <text x="472.0" y="118" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">ยังไม่อยู่ในบทนี้</text>
+    <text x="472.0" y="118" text-anchor="middle" font-size="10" opacity="0.8" stroke="none">หัวข้อ 7</text>
     <text x="634.0" y="18" text-anchor="middle" font-size="13" font-weight="700" stroke="none">ยุคที่ 4</text>
     <rect x="556" y="28" width="156" height="74" rx="3" fill="var(--extra-bg)" stroke="var(--extra)" stroke-width="1.3"/>
     <text x="634.0" y="52" text-anchor="middle" font-size="12" stroke="none">Return-Oriented</text>
@@ -877,7 +873,7 @@
     <path d="M544,70 L554,70" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar23)"/>
   </g>
 </svg>
-<figcaption>สี่ยุคของการโจมตีตามสไลด์หน้า 21 ยุค 1: stack buffer overflow; ยุค 2: off-by-one, return-to-libc, heap overflow; ยุค 3: format string attack; ยุค 4: Return-Oriented Programming (ROP) บรรทัดใต้กล่องบอกว่าอธิบายในบทนี้หรือยัง</figcaption>
+<figcaption>สี่ยุคของการโจมตีตามสไลด์หน้า 21 ยุค 1: stack buffer overflow; ยุค 2: off-by-one, return-to-libc, heap overflow; ยุค 3: format string attack; ยุค 4: Return-Oriented Programming (ROP) บรรทัดใต้กล่องบอกว่าตรงกับหัวข้อใดในบทนี้</figcaption>
 </figure>
 
 <ul>
@@ -957,7 +953,7 @@
     <li><strong>vulnerability</strong> คือจุดอ่อนในโปรแกรม ส่วน <strong>exploit</strong> คือวิธีใช้จุดอ่อนนั้นจริง</li>
     <li>การโจมตีระดับล่างมี 3 ขั้นตอน: <strong>memory corruption → เปลี่ยน control flow → ไปรัน shell code</strong></li>
     <li>วิวัฒนาการ 4 ยุค: (1) stack buffer overflow (2) off-by-one, return-to-libc, heap overflow (3) format string attack (4) Return-Oriented Programming (ROP)</li>
-    <li>บทนี้ลงรายละเอียดถึงหน้า 45 คือ stack buffer overflow, off-by-one และ return-to-libc</li>
+    <li>บทนี้ลงรายละเอียดครบทั้ง 5 เทคนิค: stack buffer overflow, off-by-one, return-to-libc, heap overflow และ format string attack (ROP มีแค่ชื่อในสไลด์)</li>
   </ul>
 </div>
 
@@ -2789,6 +2785,1522 @@ int main(int argc, char *argv[]) {
     <li>layout บน stack ต้องวาง address ของ <code>system()</code>, <code>exit()</code> และ string <code>"/bin/sh"</code> ให้ตรงกับที่ system() คาดว่า argument อยู่</li>
     <li>ความท้าทายมี 3 ข้อ: หา string, ส่ง address เป็น argument และจบ shell อย่างสะอาดด้วย exit()</li>
   </ul>
+</div>
+
+<!-- ================= SECTION 6 ================= -->
+<h2 id="s6"><span class="num">6.</span> Heap overflow</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>บอกได้ว่า <code>malloc</code>/<code>free</code> จัดการ heap เป็น <strong>chunk</strong> และ chunk หนึ่งมี metadata กับส่วน memory</li>
+    <li>แยกหน้าตา metadata ของ <strong>allocated chunk</strong> กับ <strong>free chunk</strong> ได้</li>
+    <li>เล่าได้ว่า <code>unlink()</code> ตอน coalesce ทำอะไร และทำไมถึงกลายเป็นจุดให้ <strong>เขียนค่าใด ๆ ลง address ใด ๆ</strong> ได้</li>
+  </ul>
+</div>
+
+<p>หน้า 46 เป็นหน้าคั่นหัวข้อ "Heap overflow" จนถึงตรงนี้การโจมตีทั้งหมดเล่นกับ <strong>stack</strong> คราวนี้ย้ายสนามมาที่ <strong>heap</strong> ซึ่งเป็นบริเวณที่ <code>malloc</code> จองให้ตอนรันโปรแกรม</p>
+
+<h3 id="s6-1">6.1 พื้นฐานเรื่อง heap และ chunk (สไลด์หน้า 47)</h3>
+
+<p>heap คือบริเวณที่โปรแกรมขอหน่วยความจำตอนรัน ผ่าน <code>malloc()</code> และคืนด้วย <code>free()</code> ตัวจัดการ heap (heap allocator) ไม่ได้แจกเนื้อ memory เปล่า ๆ แต่ห่อแต่ละก้อนไว้ด้วยข้อมูลกำกับเล็ก ๆ ที่เรียกว่า <strong>metadata</strong></p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> นึกถึงพัสดุในคลังสินค้า เนื้อของจริง (data) อยู่ในกล่อง ส่วนป้ายหน้ากล่องที่บอกขนาดและว่ากล่องนี้ว่างหรือมีของ (metadata) แปะอยู่ติดกัน ถ้าใครปลอมป้ายได้ ระบบคลังก็จะทำงานพลาดตามป้ายปลอม</p>
+
+<ul>
+  <li>การ allocate/free memory ใน heap ผ่าน <code>malloc</code>/<code>free</code> จะทำกันเป็นหน่วย <strong>chunk</strong></li>
+  <li>หนึ่ง chunk ประกอบด้วยสองส่วน: ส่วน <strong>metadata</strong> และส่วนของ <strong>memory</strong> ที่ใช้งานจริง</li>
+  <li>metadata ของ <strong>allocated chunk</strong> (chunk ที่กำลังถูกใช้) จะ <u>ต่างจาก</u> metadata ของ <strong>free chunk</strong> (chunk ที่ถูกคืนแล้ว) — รายละเอียดอยู่ในสองหัวข้อถัดไป</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: chunk คืออะไร",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ในระบบ heap ตามสไลด์หน้า 47 \"chunk\" หนึ่งก้อนประกอบด้วยอะไร?",
+      "options": [
+        {
+          "t": "มีแต่ข้อมูลของผู้ใช้ที่ malloc คืนมาเท่านั้น ไม่มีข้อมูลกำกับ",
+          "why": "ผิด — ถ้าไม่มี metadata allocator จะไม่รู้ขนาดและสถานะของก้อนนั้น"
+        },
+        {
+          "t": "return address และ saved %ebp เหมือน stack frame",
+          "why": "ผิด — นั่นคือโครงสร้างของ stack frame ไม่ใช่ heap chunk"
+        },
+        {
+          "t": "ส่วน metadata กับส่วน memory ที่ใช้งานจริง",
+          "why": "ถูกต้อง — สไลด์ระบุว่า chunk หนึ่งมีทั้ง metadata และส่วน memory"
+        },
+        {
+          "t": "canary กับ local variable",
+          "why": "ผิด — canary เป็นกลไกป้องกัน stack ไม่ใช่องค์ประกอบของ heap chunk"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "metadata ของ chunk ที่ถูกใช้งานอยู่ (allocated) มีหน้าตาเหมือนกับของ chunk ที่ถูก free แล้วทุกประการ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — ถ้าเหมือนกันทุกประการ allocator จะแยกไม่ออกว่าก้อนไหนว่างหรือไม่ว่าง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — สไลด์ระบุชัดว่า metadata ของ allocated chunk ต่างจากของ free chunk (free chunk เพิ่ม FD/BK เข้ามา)"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 หน้าตาของ allocated chunk (สไลด์หน้า 48)</h3>
+
+<p>chunk ที่กำลังถูกใช้งาน (allocated) เก็บ metadata ง่าย ๆ ไว้ 2 ค่า ก่อนถึงเนื้อข้อมูลที่ <code>malloc</code> คืนให้ (ชี้ด้วย <em>mem pointer</em>)</p>
+
+<ul>
+  <li><strong>prev_size</strong> = ขนาดของ chunk ก่อนหน้า</li>
+  <li><strong>size</strong> = ขนาดของ chunk นี้ โดยบิตล่างสุดถูกใช้เป็นธง <strong>PREV_INUSE</strong></li>
+  <li><strong>PREV_INUSE</strong> ของ chunk <u>ถัดไป</u> = <strong>1</strong> หมายความว่า "chunk ก่อนหน้าฉัน (คือ chunk นี้) ยังถูกใช้อยู่" — เป็นวิธีที่ allocator ใช้จำว่าก้อนไหน free แล้วหรือยัง</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 500 230" role="img" aria-labelledby="t61">
+  <title id="t61">โครงสร้าง allocated chunk ตามสไลด์หน้า 48</title>
+  <defs><marker id="ar61" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="150" y="20" width="150" height="22" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="34.85" text-anchor="middle" font-size="11" stroke="none">prev_size</text>
+    <text x="310" y="35.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">Size of previous chunk</text>
+    <rect x="150" y="42" width="150" height="22" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="56.85" text-anchor="middle" font-size="11" stroke="none">size</text>
+    <text x="310" y="57.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">Size of this chunk</text>
+    <rect x="150" y="64" width="150" height="22" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="150" y="86" width="150" height="22" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="100.85" text-anchor="middle" font-size="11" stroke="none">data</text>
+    <rect x="150" y="108" width="150" height="22" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="150" y="130" width="150" height="22" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="144.85" text-anchor="middle" font-size="11" stroke="none">prev_size</text>
+    <text x="310" y="145.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">Size of first chunk</text>
+    <rect x="150" y="152" width="150" height="22" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="225.0" y="166.85" text-anchor="middle" font-size="11" stroke="none">size   |1</text>
+    <text x="310" y="167.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">size + PREV_INUSE bit = 1</text>
+    <rect x="150" y="174" width="150" height="22" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="150" y="196" width="150" height="22" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="210.85" text-anchor="middle" font-size="11" stroke="none">data</text>
+    <text x="140" y="31" text-anchor="end" font-size="10" stroke="none">start of</text>
+    <text x="140" y="42" text-anchor="end" font-size="10" stroke="none">first chunk</text>
+    <text x="140" y="75" text-anchor="end" font-size="10" opacity="0.85" stroke="none">mem pointer</text>
+    <text x="140" y="141" text-anchor="end" font-size="10" stroke="none">start of</text>
+    <text x="140" y="152" text-anchor="end" font-size="10" stroke="none">second chunk</text>
+    <path d="M450,20 L450,218" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar61)"/>
+    <text x="450" y="14" text-anchor="middle" font-size="10" stroke="none">address</text>
+    <text x="450" y="232" text-anchor="middle" font-size="10" stroke="none">สูงขึ้น</text>
+  </g>
+</svg>
+<figcaption>allocated chunk (สไลด์หน้า 48): ขึ้นต้นด้วย prev_size และ size แล้วตามด้วยเนื้อข้อมูล (data) ที่ mem pointer ชี้ chunk ถัดไปมีบิต PREV_INUSE = 1 แปลว่า chunk ก่อนหน้ายังถูกใช้อยู่ ทิศ address เพิ่มขึ้นตามลูกศร (ลงล่าง)</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: allocated chunk",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "บิต PREV_INUSE ที่เท่ากับ 1 ในช่อง size ของ chunk ถัดไป หมายความว่า chunk ก่อนหน้ามันถูก free ไปแล้ว (ว่าง)",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์หน้า 48 ระบุว่า 1 = ยังใช้อยู่ ไม่ใช่ว่างแล้ว"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — PREV_INUSE = 1 แปลว่า chunk ก่อนหน้า \"ยังถูกใช้อยู่\" ส่วนค่า 0 ต่างหากที่แปลว่าว่างแล้ว"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ช่องแรกสุดของ metadata ใน chunk ตามสไลด์เก็บค่าอะไร?",
+      "options": [
+        {
+          "t": "ขนาดของ chunk นี้เอง",
+          "why": "ผิด — ขนาดของ chunk นี้อยู่ในช่อง size ซึ่งเป็นช่องที่สอง"
+        },
+        {
+          "t": "pointer ไปยัง chunk ว่างตัวถัดไป (FD)",
+          "why": "ผิด — FD/BK มีเฉพาะใน free chunk ไม่ใช่ allocated chunk"
+        },
+        {
+          "t": "prev_size — ขนาดของ chunk ก่อนหน้า",
+          "why": "ถูกต้อง — ลำดับ metadata คือ prev_size แล้วตามด้วย size"
+        },
+        {
+          "t": "canary สำหรับตรวจการ overflow",
+          "why": "ผิด — heap chunk ไม่มี canary แบบ stack"
+        }
+      ],
+      "correct": 2
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-3">6.3 หน้าตาของ free chunk (สไลด์หน้า 49)</h3>
+
+<p>เมื่อ chunk ถูก <code>free()</code> allocator จะเอามันไปร้อยไว้ใน <strong>รายการโยงคู่ (doubly linked list)</strong> ของ chunk ว่าง ช่องที่เคยเป็น data จึงถูกยืมมาเก็บ pointer สองตัว</p>
+
+<ul>
+  <li><strong>FD</strong> (forward) = pointer ชี้ไป free chunk <u>ตัวถัดไป</u> ในรายการ</li>
+  <li><strong>BK</strong> (backward) = pointer ชี้ไป free chunk <u>ตัวก่อนหน้า</u> ในรายการ</li>
+  <li>ช่อง prev_size/size ยังอยู่ แต่คราวนี้ chunk ถัดไปมีบิต <strong>PREV_INUSE = 0</strong> แปลว่า "chunk ก่อนหน้าฉันว่างแล้ว"</li>
+</ul>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> free chunk ก็เหมือนที่จอดรถว่างที่ถูกเชื่อมกันเป็นสาย FD/BK คือป้ายบอกทางว่า "ช่องว่างถัดไปอยู่ทางโน้น ช่องว่างก่อนหน้าอยู่ทางนี้" เพื่อให้ allocator วิ่งหาที่ว่างได้เร็ว</p>
+
+<figure>
+<svg viewBox="0 0 520 230" role="img" aria-labelledby="t62">
+  <title id="t62">โครงสร้าง free chunk ที่ตามด้วย allocated chunk ตามสไลด์หน้า 49</title>
+  <defs><marker id="ar62" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="150" y="20" width="150" height="22" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="34.85" text-anchor="middle" font-size="11" stroke="none">prev_size</text>
+    <text x="310" y="35.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">Size of previous chunk</text>
+    <rect x="150" y="42" width="150" height="22" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="56.85" text-anchor="middle" font-size="11" stroke="none">size</text>
+    <text x="310" y="57.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">Size of this unused chunk</text>
+    <rect x="150" y="64" width="150" height="22" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="225.0" y="78.85" text-anchor="middle" font-size="11" stroke="none">FD</text>
+    <text x="310" y="79.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">pointer ไป free chunk ถัดไป</text>
+    <rect x="150" y="86" width="150" height="22" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="225.0" y="100.85" text-anchor="middle" font-size="11" stroke="none">BK</text>
+    <text x="310" y="101.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">pointer ไป free chunk ก่อนหน้า</text>
+    <rect x="150" y="108" width="150" height="22" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="122.85" text-anchor="middle" font-size="11" stroke="none">unused</text>
+    <rect x="150" y="130" width="150" height="22" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="144.85" text-anchor="middle" font-size="11" stroke="none">prev_size</text>
+    <text x="310" y="145.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">Size of unused chunk</text>
+    <rect x="150" y="152" width="150" height="22" rx="0" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="225.0" y="166.85" text-anchor="middle" font-size="11" stroke="none">size   |0</text>
+    <text x="310" y="167.0" text-anchor="start" font-size="10" opacity="0.85" stroke="none">PREV_INUSE bit = 0</text>
+    <rect x="150" y="174" width="150" height="22" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="150" y="196" width="150" height="22" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="225.0" y="210.85" text-anchor="middle" font-size="11" stroke="none">data</text>
+    <text x="140" y="31" text-anchor="end" font-size="10" stroke="none">start of</text>
+    <text x="140" y="42" text-anchor="end" font-size="10" stroke="none">unused chunk</text>
+    <text x="140" y="141" text-anchor="end" font-size="10" stroke="none">start of</text>
+    <text x="140" y="152" text-anchor="end" font-size="10" stroke="none">next chunk</text>
+    <path d="M470,20 L470,218" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar62)"/>
+    <text x="470" y="14" text-anchor="middle" font-size="10" stroke="none">address</text>
+    <text x="470" y="232" text-anchor="middle" font-size="10" stroke="none">สูงขึ้น</text>
+  </g>
+</svg>
+<figcaption>free chunk (สไลด์หน้า 49): ช่อง data ถูกยืมมาเก็บ FD (ชี้ free chunk ถัดไป) และ BK (ชี้ free chunk ก่อนหน้า) chunk ถัดไปมีบิต PREV_INUSE = 0 แปลว่า chunk ก่อนหน้าว่างแล้ว</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: free chunk",
+  "questions": [
+    {
+      "type": "msq",
+      "q": "free chunk ต่างจาก allocated chunk อย่างไรบ้าง ตามสไลด์หน้า 48–49 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "free chunk ยืมช่องข้อมูลมาเก็บ pointer FD และ BK",
+          "why": "ถูกต้อง — FD/BK เพิ่มเข้ามาใน 2 ช่องแรกของส่วน data"
+        },
+        {
+          "t": "chunk ถัดไปของ free chunk มีบิต PREV_INUSE = 0",
+          "why": "ถูกต้อง — 0 แปลว่า chunk ก่อนหน้าว่างแล้ว ส่วน allocated คือ 1"
+        },
+        {
+          "t": "free chunk ไม่มีช่อง size อีกต่อไป",
+          "why": "ผิด — ช่อง prev_size/size ยังอยู่เหมือนเดิม"
+        },
+        {
+          "t": "free chunk ถูกร้อยอยู่ในรายการโยงคู่ของ chunk ว่าง",
+          "why": "ถูกต้อง — FD/BK คือ pointer ของรายการโยงคู่นั้น"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "บิต PREV_INUSE ของ chunk ที่อยู่ถัดจาก free chunk มีค่าเท่าไร?",
+      "options": [
+        {
+          "t": "0 เพราะ chunk ก่อนหน้า (free chunk) ว่างแล้ว",
+          "why": "ถูกต้อง — 0 = chunk ก่อนหน้าว่าง, 1 = ยังใช้อยู่"
+        },
+        {
+          "t": "1 เพราะทุก chunk ตั้งค่าเริ่มต้นเป็น 1 เสมอ",
+          "why": "ผิด — ค่าสะท้อนสถานะจริงของ chunk ก่อนหน้า ไม่ได้ตั้งค่าตายตัว"
+        },
+        {
+          "t": "ไม่มีบิตนี้ใน free chunk",
+          "why": "ผิด — บิต PREV_INUSE อยู่ที่ช่อง size ของ chunk ถัดไป ซึ่งยังมีอยู่"
+        },
+        {
+          "t": "เท่ากับขนาดของ FD pointer",
+          "why": "ผิด — PREV_INUSE เป็นบิตธง ไม่ใช่ขนาดของ pointer"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-4">6.4 unlink() ตอนควบรวม chunk ว่าง (สไลด์หน้า 50)</h3>
+
+<p>เวลา chunk ว่างสองก้อนอยู่ติดกัน allocator จะ <strong>ควบรวม (coalesce)</strong> ให้เป็นก้อนใหญ่ก้อนเดียว เพื่อไม่ให้ heap แตกเป็นเศษเล็ก ๆ ขั้นตอนนี้ต้อง <strong>ถอด (unlink)</strong> chunk ตัวกลางออกจากรายการโยงคู่ก่อน</p>
+
+<pre><code>/* Take a chunk off a bin list */
+void unlink(malloc_chunk *P, malloc_chunk *BK, malloc_chunk *FD)
+{
+    FD = P->fd;
+    BK = P->bk;
+    FD->bk = BK;   // (1) เขียน BK ลงที่ FD->bk
+    BK->fd = FD;   // (2) เขียน FD ลงที่ BK->fd
+}</code></pre>
+<p class="codecap">โค้ด unlink ตามสไลด์หน้า 50 — สองบรรทัดสุดท้ายคือหัวใจของช่องโหว่</p>
+
+<ul>
+  <li><strong>unlink</strong> คือการเอา node P ออกจากสาย โดยให้เพื่อนบ้านสองข้าง (FD กับ BK) ชี้ข้าม P ไปหากันเอง</li>
+  <li>บรรทัด <code>FD->bk = BK</code> แปลว่า "ไปเขียนค่า BK ลงที่ตำแหน่ง (ค่าใน FD) + offset ของ field bk"</li>
+  <li>บรรทัด <code>BK->fd = FD</code> แปลว่า "ไปเขียนค่า FD ลงที่ตำแหน่ง (ค่าใน BK) + offset ของ field fd"</li>
+  <li>สังเกตว่าทั้ง <u>ตำแหน่งที่จะเขียน</u> และ <u>ค่าที่จะเขียน</u> ล้วนมาจาก P ทั้งคู่ — ถ้าคุม P ได้ ก็คุมได้ทั้งสองอย่าง</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 540 170" role="img" aria-labelledby="t63">
+  <title id="t63">การ unlink node P ออกจากรายการโยงคู่</title>
+  <defs><marker id="ar63" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="90" y="60" width="110" height="56" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="145" y="52" text-anchor="middle" font-size="13" font-weight="700" stroke="none">BK</text>
+    <text x="145" y="76" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">Node</text>
+    <rect x="100" y="84" width="90" height="12" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="100" y="98" width="90" height="12" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="250" y="60" width="110" height="56" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="305" y="52" text-anchor="middle" font-size="13" font-weight="700" stroke="none">P</text>
+    <text x="305" y="76" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">Node</text>
+    <rect x="260" y="84" width="90" height="12" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="260" y="98" width="90" height="12" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="410" y="60" width="110" height="56" rx="3" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="465" y="52" text-anchor="middle" font-size="13" font-weight="700" stroke="none">FD</text>
+    <text x="465" y="76" text-anchor="middle" font-size="11" opacity="0.8" stroke="none">Node</text>
+    <rect x="420" y="84" width="90" height="12" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="420" y="98" width="90" height="12" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <path d="M250,120 L205,120" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar63)"/>
+    <path d="M310,120 L355,120" fill="none" stroke="currentColor" stroke-width="1.2" marker-end="url(#ar63)"/>
+    <path d="M300,56 C340,10 420,10 460,56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar63)"/>
+    <path d="M150,56 C190,10 270,10 300,56" fill="none" stroke="currentColor" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ar63)"/>
+    <path d="M250,60 L360,116" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M360,60 L250,116" fill="none" stroke="currentColor" stroke-width="2"/>
+    <text x="275" y="150" text-anchor="middle" font-size="11" opacity="0.9" stroke="none">เรียก free() ที่ BK แล้ว unlink P เพื่อควบรวม (coalesce) กับ BK เมื่อ BK และ P เป็น free chunk ที่ติดกัน</text>
+  </g>
+</svg>
+<figcaption>unlink (สไลด์หน้า 50): node P (ตรงกลาง) ถูกตัดออกจากสาย โดยตั้งให้ FD->bk ชี้มาที่ BK และ BK->fd ชี้ไปที่ FD (เส้นประโค้งด้านบน) node P จึงหลุดจากรายการ เส้นทึบด้านล่างคือการเชื่อม BK กับ FD เข้าหากัน</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: unlink และ coalesce",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไม allocator ต้อง coalesce (ควบรวม) free chunk ที่อยู่ติดกัน?",
+      "options": [
+        {
+          "t": "เข้ารหัส metadata ของ chunk ไม่ให้แฮกเกอร์อ่านค่าได้",
+          "why": "ผิด — coalesce ไม่เกี่ยวกับการเข้ารหัส เป็นการจัดการพื้นที่ว่าง"
+        },
+        {
+          "t": "ย้าย chunk ที่กำลังใช้งานอยู่จาก heap ไปไว้บน stack",
+          "why": "ผิด — coalesce ทำกับ free chunk บน heap ไม่ย้ายไป stack"
+        },
+        {
+          "t": "เพิ่มบิต PREV_INUSE ของทุก chunk ให้มีค่าเป็น 1",
+          "why": "ผิด — coalesce ไม่ได้มีหน้าที่ตั้งบิตให้เป็น 1 ทั้งหมด"
+        },
+        {
+          "t": "รวมเศษ memory ว่างเล็ก ๆ ให้เป็นก้อนใหญ่ ลดการแตกกระจาย",
+          "why": "ถูกต้อง — coalesce ช่วยให้ malloc ก้อนใหญ่ ๆ ได้ในภายหลัง"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "mc",
+      "q": "ในบรรทัด FD->bk = BK ของ unlink ค่า \"ตำแหน่งที่จะไปเขียน\" มาจากไหน?",
+      "options": [
+        {
+          "t": "มาจากตำแหน่งของ return address ที่อยู่บน stack ของฟังก์ชัน",
+          "why": "ผิด — unlink ทำงานกับ pointer บน heap ไม่ได้อ่าน return address"
+        },
+        {
+          "t": "ค่าใน FD (คือ P->fd) บวก offset ของ field bk",
+          "why": "ถูกต้อง — FD = P->fd ดังนั้นตำแหน่งเขียนถูกกำหนดโดยค่าที่อยู่ใน P"
+        },
+        {
+          "t": "เป็นค่าคงที่ที่ compiler กำหนดให้ไว้ตั้งแต่ตอน build",
+          "why": "ผิด — ตำแหน่งนี้คำนวณตอนรันจากค่า pointer จริง ไม่ใช่ค่าคงที่"
+        },
+        {
+          "t": "มาจากค่าขนาดที่อยู่ใน field size ของ chunk เสมอ",
+          "why": "ผิด — size บอกขนาด chunk ไม่ใช่ตำแหน่งปลายทางของการเขียน"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-5">6.5 จุดโจมตีของ heap overflow (สไลด์หน้า 51)</h3>
+
+<p>ถ้าแฮกเกอร์ overflow ข้อมูลจาก chunk หนึ่งไปทับ metadata ของ chunk ถัดไป เขาก็จะ <strong>คุมค่า pointer P</strong> ที่จะถูกส่งเข้า <code>unlink</code> ได้ และเมื่อคุม P ได้ สองบรรทัดสุดท้ายของ unlink ก็กลายเป็นเครื่องมือเขียนหน่วยความจำตามใจ</p>
+
+<ul>
+  <li>แฮกเกอร์ควบคุมค่า pointer <strong>P</strong> ได้ (ผ่านการ overflow ทับ FD/BK ของ chunk ที่จะถูก free)</li>
+  <li>จึงสามารถ <u>เขียนค่าใด ๆ</u> ลงไปได้ <strong>สองตำแหน่ง</strong>:
+    <ul>
+      <li>ค่า backward pointer ของ element ถัดไป คือ <code>FD->bk</code></li>
+      <li>ค่า forward pointer ของ element ก่อนหน้า คือ <code>BK->fd</code></li>
+    </ul>
+  </li>
+  <li>ความสามารถ "เขียนค่า 4 ไบต์ลงที่ address ใด ๆ" (arbitrary write) คือกุญแจ มักถูกใช้ไปเขียนทับ <strong>ตาราง pointer ของฟังก์ชัน</strong> (เช่น entry ของ <code>exit()</code> ใน GOT) ให้ชี้ไป shellcode แทน</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: จุดโจมตี heap overflow",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เมื่อแฮกเกอร์คุมค่า pointer P ที่ส่งเข้า unlink ได้ เขาได้ความสามารถใดเป็นหลัก?",
+      "options": [
+        {
+          "t": "อ่านค่าทุก byte ที่อยู่บน stack ออกมาแสดงผลจนหมด",
+          "why": "ผิด — การอ่าน stack เป็นลักษณะของ format string attack ไม่ใช่ heap overflow"
+        },
+        {
+          "t": "ปิดการทำงานของ ASLR ทั้งระบบโดยไม่ต้องรูท",
+          "why": "ผิด — heap overflow ไม่ได้ปิด ASLR มันอาศัยช่องของ unlink"
+        },
+        {
+          "t": "เพิ่มขนาดของ heap ให้ใหญ่ขึ้นแบบไม่จำกัด",
+          "why": "ผิด — เป้าหมายคือเขียนค่าลง address ที่ต้องการ ไม่ใช่ขยาย heap"
+        },
+        {
+          "t": "เขียนค่าใด ๆ ลง address ใด ๆ (arbitrary write)",
+          "why": "ถูกต้อง — สองบรรทัด FD->bk=BK และ BK->fd=FD กลายเป็นการเขียนที่คุมทั้งตำแหน่งและค่า"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ในการโจมตี heap overflow แบบ unlink แฮกเกอร์เขียนค่าได้ทั้งหมด 2 ตำแหน่ง คือ FD->bk และ BK->fd",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 51 ระบุสองตำแหน่งนี้ตรง ๆ"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์ระบุไว้สองตำแหน่งชัดเจน ไม่ใช่ตำแหน่งเดียวหรือสามตำแหน่ง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-6">6.6 ตัวอย่างการโจมตีจริง: ก่อน/หลัง heap overflow (สไลด์หน้า 52–54)</h3>
+
+<p>สไลด์หน้า 52 ให้โค้ดสั้น ๆ ที่มีช่องโหว่ จองสอง chunk แล้วอ่าน input ด้วย <code>gets</code> ลง chunk แรก</p>
+
+<pre><code>int main(void)
+{
+    char *buff1, *buff2;
+    buff1 = malloc(40);
+    buff2 = malloc(40);
+    gets(buff1);     // &lt;-- overflow ได้ที่นี่
+    free(buff1);     // &lt;-- unlink ทำงานตอนนี้
+    exit(0);
+}</code></pre>
+<p class="codecap">โค้ดช่องโหว่ตามสไลด์หน้า 52 — <code>gets(buff1)</code> ไม่จำกัดความยาว จึงล้นจาก buff1 ไปทับ metadata ของ buff2 ได้</p>
+
+<p>ภาพหน้า 53 เทียบ heap <strong>ก่อน</strong>กับ<strong>หลัง</strong> overflow (ค่าทุกตัวตามสไลด์)</p>
+
+<figure>
+<svg viewBox="0 0 620 290" role="img" aria-labelledby="t64">
+  <title id="t64">heap ก่อนและหลังการทำ heap overflow ตามสไลด์หน้า 53</title>
+  <defs><marker id="ar64" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="40" y="40" width="132" height="20" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="106.0" y="53.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">prev_size</text>
+    <rect x="40" y="60" width="132" height="20" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="106.0" y="73.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">0x30 |0</text>
+    <rect x="40" y="80" width="132" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="106.0" y="93.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">buff1</text>
+    <rect x="40" y="100" width="132" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="106.0" y="113.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">(40 bytes)</text>
+    <rect x="40" y="120" width="132" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <rect x="40" y="140" width="132" height="20" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="106.0" y="153.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">prev_size</text>
+    <rect x="40" y="160" width="132" height="20" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="106.0" y="173.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">0x31 |1</text>
+    <rect x="40" y="180" width="132" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="106.0" y="193.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">buff2</text>
+    <rect x="40" y="200" width="132" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="106.0" y="213.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">(40 bytes)</text>
+    <text x="106.0" y="30" text-anchor="middle" font-size="11" font-weight="700" stroke="none">ก่อน overflow</text>
+    <text x="34" y="90" text-anchor="end" font-size="10" stroke="none">buff1</text>
+    <text x="34" y="190" text-anchor="end" font-size="10" stroke="none">buff2</text>
+    <rect x="330" y="40" width="132" height="20" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="396.0" y="53.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">prev_size</text>
+    <rect x="330" y="60" width="132" height="20" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="396.0" y="73.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">0x30 |0</text>
+    <rect x="330" y="80" width="132" height="20" rx="0" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="396.0" y="93.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">jmp +10</text>
+    <rect x="330" y="100" width="132" height="20" rx="0" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="396.0" y="113.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">padding 10</text>
+    <rect x="330" y="120" width="132" height="20" rx="0" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="396.0" y="133.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">shellcode</text>
+    <rect x="330" y="140" width="132" height="20" rx="0" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="396.0" y="153.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">(24 bytes)</text>
+    <rect x="330" y="160" width="132" height="20" rx="0" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="396.0" y="173.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">padding 4</text>
+    <rect x="330" y="180" width="132" height="20" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="396.0" y="193.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">0xfffffffc</text>
+    <rect x="330" y="200" width="132" height="20" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="396.0" y="213.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">0xfffffffc |0</text>
+    <rect x="330" y="220" width="132" height="20" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="396.0" y="233.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">0x804456c</text>
+    <rect x="330" y="240" width="132" height="20" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="396.0" y="253.5" text-anchor="middle" font-size="10" font-family="monospace" stroke="none">0x80495f8</text>
+    <text x="396.0" y="30" text-anchor="middle" font-size="11" font-weight="700" stroke="none">หลัง overflow</text>
+    <text x="470" y="190" text-anchor="start" font-size="9" opacity="0.8" stroke="none">= prev_size,size = -4</text>
+    <text x="470" y="230" text-anchor="start" font-size="9" opacity="0.8" stroke="none">FD = exit()-12</text>
+    <text x="470" y="250" text-anchor="start" font-size="9" opacity="0.8" stroke="none">BK = addr ของ shellcode</text>
+  </g>
+</svg>
+<figcaption>ก่อน/หลัง heap overflow (สไลด์หน้า 53): ก่อนโจมตี buff1 และ buff2 เป็น chunk ปกติ (size 0x30/0x31) หลังโจมตี buff1 ถูกเติมด้วย jmp +10, padding, shellcode 24 ไบต์ แล้ว metadata ของ buff2 ถูกปลอมให้ prev_size=size=0xfffffffc (คือ -4), FD=0x804456c (= address ของ exit() ใน GOT ลบ 12) และ BK=0x80495f8 (address ของ shellcode) ช่องที่ถูกทับไฮไลต์สีแดง</figcaption>
+</figure>
+
+<p>กลไกตามคำอธิบายหน้า 54 สรุปเป็นขั้น ๆ ได้ว่า:</p>
+
+<ol>
+  <li>เมื่อเรียก <code>free(buff1)</code> allocator จะพยายามเอา chunk ของ buff1 เข้า free list และจะไปดูสถานะของ chunk ถัดไป</li>
+  <li>แฮกเกอร์ overflow ตั้งค่า prev_size และ size ของ chunk buff2 ให้เป็น <strong>-4 (0xfffffffc)</strong> เพื่อหลอกว่า "chunk ที่สามอยู่ที่ buff2 - 4 + 4 = buff2" และ PREV_INUSE ของมันบอกว่า buff2 ว่างแล้ว (ทั้งที่จริงยังไม่ว่าง)</li>
+  <li><code>free()</code> จึงเข้าใจผิดว่าต้อง coalesce กับ buff2 แล้วส่งค่าที่แฮกเกอร์วางไว้ (ตั้งแต่ prev_size/size ไปจนถึง FD/BK) เข้า <code>unlink</code></li>
+  <li>แฮกเกอร์วาง <strong>FD = 0x804456c</strong> (= address ของ <code>exit()</code> ใน GOT ที่ 0x8044578 ลบ 0xc) และ <strong>BK = 0x80495f8</strong> (address ของ shellcode)</li>
+  <li>บรรทัด <code>FD->bk = BK</code> จึงเท่ากับเขียน 0x80495f8 ลงที่ 0x804456c + 0xc = <strong>0x8044578</strong> ซึ่งก็คือ entry ของ <code>exit()</code> — พอ <code>exit(0)</code> ถูกเรียก โปรแกรมจึงกระโดดไปรัน shellcode แทน</li>
+</ol>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมต้องลบ 0xc (นอกสไลด์)</p>
+  <ul>
+    <li>field <code>bk</code> อยู่ห่างจากต้น chunk ไป 12 ไบต์ (0xc) โค้ด <code>FD->bk = BK</code> จึงเขียนลงที่ <code>FD + 0xc</code> ไม่ใช่ที่ <code>FD</code> ตรง ๆ</li>
+    <li>แฮกเกอร์เลยต้อง "ชดเชยล่วงหน้า" โดยใส่ FD = เป้าหมายจริง (0x8044578) ลบ 0xc เพื่อให้พอบวก offset กลับมาแล้วตกที่เป้าหมายพอดี</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ตัวอย่างการโจมตี heap",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมโค้ดตัวอย่างหน้า 52 จึงเปิดช่องให้ overflow จาก buff1 ไปทับ metadata ของ buff2 ได้?",
+      "options": [
+        {
+          "t": "เพราะ malloc(40) จองน้อยเกินไปจน buff1 กับ buff2 ซ้อนทับกันเอง",
+          "why": "ผิด — malloc แยก chunk ให้ไม่ซ้อนกัน ปัญหาอยู่ที่ gets เขียนเกินขอบเขต"
+        },
+        {
+          "t": "เพราะใช้ gets(buff1) ซึ่งไม่จำกัดความยาว input",
+          "why": "ถูกต้อง — gets เขียนได้ไม่จำกัด จึงล้นข้าม chunk ได้ เหมือนปัญหาในหัวข้อ 3"
+        },
+        {
+          "t": "เพราะ free(buff1) ลบ buff2 ทิ้งไปด้วย",
+          "why": "ผิด — free(buff1) ปลด buff1 แต่กลไกที่ถูกโจมตีคือ unlink ไม่ใช่การลบ buff2"
+        },
+        {
+          "t": "เพราะ exit(0) รัน shellcode โดยตรงทุกครั้ง",
+          "why": "ผิด — exit เป็นเพียงจุดที่ถูกเปลี่ยนปลายทางภายหลัง ไม่ได้รัน shellcode เอง"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "entry ของ exit() ใน GOT อยู่ที่ 0x8044578 และ field bk อยู่ห่างจากต้น chunk 0xc ไบต์ แฮกเกอร์จึงต้องใส่ค่า FD เป็นเลขฐานสิบหกใด (ตอบเป็นเลขฐานสิบของผลลัพธ์ 0x8044578 - 0xc)",
+      "answer": 134497644,
+      "tol": 0,
+      "unit": "(= 0x804456c)",
+      "explain": "คำนวณ 0x8044578 - 0xc = 0x804456c; แปลงเป็นฐานสิบได้ตามคำตอบ เพราะ FD->bk = BK เขียนที่ FD + 0xc จึงต้องลบ 0xc ไว้ก่อน",
+      "wrongHint": "ลบ 12 (0xc) ออกจาก 0x8044578 ก่อน ไม่ใช่บวก"
+    },
+    {
+      "type": "tf",
+      "q": "การตั้ง prev_size และ size ของ chunk buff2 ให้เป็น 0xfffffffc (คือ -4) มีเป้าหมายเพื่อหลอก free() ให้เข้าใจว่า buff2 ถูก free แล้วและควรนำไป coalesce",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ค่า -4 ทำให้ free() คำนวณตำแหน่งบิต PREV_INUSE ผิดไปตกที่ buff2 เอง จึงเข้าใจว่า buff2 ว่างและเรียก unlink"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ค่า -4 ถูกเลือกเพื่อเล่นกับการคำนวณตำแหน่ง PREV_INUSE ไม่ใช่ค่าสุ่ม"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 6</p>
+  <ul>
+    <li><code>malloc</code>/<code>free</code> จัดการ heap เป็น <strong>chunk</strong> ที่มี metadata (prev_size, size + บิต PREV_INUSE) นำหน้าเนื้อข้อมูล</li>
+    <li><strong>free chunk</strong> ยืมช่อง data มาเก็บ pointer <strong>FD/BK</strong> ของรายการโยงคู่ ส่วน allocated chunk ไม่มี</li>
+    <li>ตอน coalesce โค้ด <code>unlink</code> เขียนค่า 2 จุด (<code>FD-&gt;bk=BK</code>, <code>BK-&gt;fd=FD</code>) โดยทั้งตำแหน่งและค่ามาจาก P</li>
+    <li>ถ้า overflow คุม P ได้ ก็ได้ <strong>arbitrary write</strong> นำไปเขียนทับ entry ของ <code>exit()</code> ใน GOT ให้ชี้ไป shellcode</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 7 ================= -->
+<h2 id="s7"><span class="num">7.</span> Format string attack</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>เข้าใจว่า <code>printf</code> เป็น <strong>variable argument function</strong> และดึง argument จาก stack ด้วย va_start/va_arg อย่างไร</li>
+    <li>บอกได้ว่าการเรียก <code>printf(buf)</code> โดยตรง (แทน <code>printf("%s", buf)</code>) เปิดช่องให้แฮกเกอร์ทำอะไรได้บ้าง</li>
+    <li>แยกการโจมตี 3 ระดับ: <strong>crash</strong>, <strong>อ่าน memory</strong> (<code>%x</code>/<code>%s</code>) และ <strong>เขียน memory</strong> (<code>%n</code>)</li>
+  </ul>
+</div>
+
+<p>หน้า 55 เป็นหน้าคั่นหัวข้อ "Format string attack" การโจมตีแบบนี้ไม่ได้อาศัย buffer ที่ล้น แต่อาศัย <u>การใช้ format string ผิดวิธี</u> ซึ่งเป็นบั๊กที่พบบ่อยและอันตรายกว่าที่คิด</p>
+
+<h3 id="s7-1">7.1 ฟังก์ชันที่ไม่ระบุจำนวน argument (สไลด์หน้า 56, 58)</h3>
+
+<p>บางฟังก์ชันรับ argument ได้ไม่จำกัดจำนวน เรียกว่า <strong>variable argument function</strong> ตัวอย่างที่ชัดที่สุดในภาษา C คือ <code>printf</code></p>
+
+<pre><code>void printf(const char* format, ...);
+
+printf("hello, world");
+printf("length of '%s' = %d\n", str, str.length());
+printf("unable to open file descriptor %d\n", fd);</code></pre>
+<p class="codecap">ตัวอย่างการเรียก printf ตามสไลด์หน้า 56 — จำนวน argument หลัง format string เปลี่ยนไปในแต่ละครั้ง</p>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> format string ก็เหมือน "ใบสั่งอาหาร" ที่บอกว่าจะหยิบของจากถาด (stack) กี่ชิ้นและชนิดไหน ตัว <code>printf</code> ไม่รู้จริง ๆ ว่ามีของกี่ชิ้น มันเชื่อใบสั่งล้วน ๆ — ถ้าใบสั่งโกหกว่ามี 10 ชิ้นทั้งที่วางไว้ 2 ชิ้น มันก็หยิบเลยไปหยิบของคนอื่น</p>
+
+<ul>
+  <li>C มีเครื่องมือพิเศษ <strong>va_start</strong>, <strong>va_arg</strong>, <strong>va_end</strong> ไว้ไล่อ่าน argument ทีละตัวตอนรันจริง</li>
+  <li><code>va_start(ap, format)</code> ตั้ง "argument pointer" เริ่มจาก argument ตัวสุดท้ายที่รู้ชื่อ (คือ format)</li>
+  <li>ทุกครั้งที่เจอ conversion เช่น <code>%d</code> โค้ดจะเรียก <code>va_arg(ap, int)</code> เพื่อดึงค่าถัดไปจาก stack แล้วเลื่อน pointer ต่อไปเรื่อย ๆ</li>
+  <li>จุดสำคัญ: <strong>จำนวนและชนิดของสิ่งที่ถูกดึงถูกกำหนดโดย format string ล้วน ๆ</strong> ไม่ได้ตรวจกับ argument จริงที่ส่งมา</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: variable argument function",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "printf รู้ได้อย่างไรว่าต้องดึง argument จาก stack กี่ตัวและชนิดใด?",
+      "options": [
+        {
+          "t": "นับจำนวน argument จริงที่ผู้เรียกส่งเข้ามาแล้วหยุดพอดี",
+          "why": "ผิด — printf ไม่มีทางรู้จำนวน argument จริง จึงต้องเชื่อ format string"
+        },
+        {
+          "t": "อ่านค่า canary บน stack เพื่อบอกจุดสิ้นสุดของ argument",
+          "why": "ผิด — canary ไม่เกี่ยวกับการนับ argument ของ printf"
+        },
+        {
+          "t": "ดูจาก conversion specifier ใน format string ล้วน ๆ",
+          "why": "ถูกต้อง — จำนวน/ชนิดถูกกำหนดโดย format string ไม่ได้ตรวจกับ argument จริง"
+        },
+        {
+          "t": "ใช้ขนาดของ buffer ปลายทางที่จะพิมพ์เป็นตัวกำหนด",
+          "why": "ผิด — printf ไม่ทราบขนาด buffer ใด ๆ มันเดินตาม format string"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ฟังก์ชัน va_arg ใช้ดึง argument ตัวถัดไปจาก stack แล้วเลื่อน argument pointer ต่อไป",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — va_arg คืนค่าถัดไปตามชนิดที่ระบุ แล้วขยับ pointer ไปยัง argument ตัวต่อไป"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — va_arg มีหน้าที่ดึงค่าและเลื่อน pointer ไม่ใช่แค่ปิดการอ่านอย่าง va_end"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-2">7.2 โครงสร้าง format specifier (สไลด์หน้า 57)</h3>
+
+<p>conversion specifier หนึ่งตัวมีโครงเต็มว่า <code>%[flags][width][.precision][length]conversion</code> ส่วนที่อยู่ในวงเล็บเป็นตัวเลือก แต่ <strong>ตัว conversion ท้ายสุดจำเป็นเสมอ</strong> ตารางข้างล่างรวม conversion ที่ใช้บ่อย — สังเกตตัวสุดท้าย <code>%n</code> ที่จะกลายเป็นพระเอก (หรือผู้ร้าย) ของหัวข้อนี้</p>
+
+<table>
+  <caption>conversion specifier ที่ใช้บ่อย ตามสไลด์หน้า 57</caption>
+  <thead><tr><th>specifier</th><th>ความหมาย</th></tr></thead>
+  <tbody>
+    <tr><td><code>%d</code> / <code>%i</code></td><td>จำนวนเต็มฐานสิบ แบบมีเครื่องหมาย (signed)</td></tr>
+    <tr><td><code>%u</code></td><td>จำนวนเต็มฐานสิบ ไม่มีเครื่องหมาย (unsigned)</td></tr>
+    <tr><td><code>%o</code></td><td>ฐานแปด (octal) ไม่มีเครื่องหมาย</td></tr>
+    <tr><td><code>%x</code> / <code>%X</code></td><td>ฐานสิบหก ตัวพิมพ์เล็ก / ตัวพิมพ์ใหญ่</td></tr>
+    <tr><td><code>%f</code> / <code>%e</code> / <code>%a</code></td><td>ทศนิยม / scientific notation / ฐานสิบหกของ float</td></tr>
+    <tr><td><code>%c</code></td><td>อักขระตัวเดียว</td></tr>
+    <tr><td><code>%s</code></td><td>string — อ่านไบต์ที่ pointer ชี้ไปจนเจอ null</td></tr>
+    <tr><td><code>%p</code></td><td>ค่า address ของ pointer</td></tr>
+    <tr><td><code>%n</code></td><td><strong>ไม่พิมพ์อะไรเลย</strong> แต่ "เขียน" จำนวนอักขระที่พิมพ์ไปแล้ว ลงในตัวแปรที่ pointer ชี้</td></tr>
+  </tbody>
+</table>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: format specifier",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "specifier ตัวใดที่ \"ไม่พิมพ์ตัวอักษรใด ๆ ออกมา\" แต่กลับเขียนค่าลงหน่วยความจำที่ pointer ชี้?",
+      "options": [
+        {
+          "t": "%n",
+          "why": "ถูกต้อง — %n เก็บจำนวนอักขระที่พิมพ์ไปแล้วลงในตัวแปรที่ชี้ จึงเป็นช่องทาง \"เขียน\" memory"
+        },
+        {
+          "t": "%s",
+          "why": "ผิด — %s อ่าน string ที่ pointer ชี้ออกมาพิมพ์ เป็นการอ่าน ไม่ใช่เขียน"
+        },
+        {
+          "t": "%x",
+          "why": "ผิด — %x พิมพ์ค่าเป็นเลขฐานสิบหก เป็นการอ่านค่าบน stack"
+        },
+        {
+          "t": "%p",
+          "why": "ผิด — %p พิมพ์ค่า address ออกมา ไม่ได้เขียนลง memory"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "specifier ใดต่อไปนี้ \"อ่าน/พิมพ์\" ค่าออกมา (ไม่ใช่เขียน) ตามสไลด์หน้า 57 (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {
+          "t": "%x (พิมพ์ค่าฐานสิบหก)",
+          "why": "ถูกต้อง — อ่านค่าบน stack มาพิมพ์เป็นฐานสิบหก"
+        },
+        {
+          "t": "%s (พิมพ์ string ที่ pointer ชี้)",
+          "why": "ถูกต้อง — อ่านไบต์ตามที่ pointer ชี้มาพิมพ์"
+        },
+        {
+          "t": "%n (เขียนจำนวนอักขระลงตัวแปร)",
+          "why": "ผิด — %n เป็น \"เขียน\" ไม่ใช่อ่าน/พิมพ์"
+        },
+        {
+          "t": "%d (พิมพ์จำนวนเต็มฐานสิบ)",
+          "why": "ถูกต้อง — อ่านค่ามาพิมพ์เป็นเลขฐานสิบ"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        3
+      ]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-3">7.3 stack frame ของ variable argument function (สไลด์หน้า 59–60)</h3>
+
+<p>เวลาจะเข้าใจการโจมตี ต้องเห็นก่อนว่า argument ของ <code>printf</code> วางอยู่บน stack อย่างไร สไลด์หน้า 59 วาด frame ทั่วไปของฟังก์ชันแบบ vararg</p>
+
+<ul>
+  <li><strong>caller</strong> จะ push argument (argn..arg1) ไว้เหนือ return address — อยู่ฝั่ง address สูง (<code>fp + offset</code>)</li>
+  <li>ถัดลงมาคือ return address, saved frame pointer, saved registers, local variables และ temporary storage (ฝั่ง address ต่ำ)</li>
+  <li>เมื่อ <code>printf</code> เริ่มอ่าน argument ตัวแรก (format string) แล้วเดินหน้าอ่านตัวถัด ๆ ไป <strong>internal pointer จะไล่ขึ้นไปทาง argument</strong> ที่ caller วางไว้</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 440 190" role="img" aria-labelledby="t71">
+  <title id="t71">stack frame ของ variable argument function</title>
+  <defs><marker id="ar71" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="150" y="24" width="180" height="20" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/><text x="240.0" y="37.5" text-anchor="middle" font-size="10" stroke="none">caller&#x27;s frame</text>
+    <rect x="150" y="44" width="180" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="240.0" y="57.5" text-anchor="middle" font-size="10" stroke="none">argn ... arg1</text>
+    <rect x="150" y="64" width="180" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="240.0" y="77.5" text-anchor="middle" font-size="10" stroke="none">caller&#x27;s return address</text>
+    <rect x="150" y="84" width="180" height="20" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="240.0" y="97.5" text-anchor="middle" font-size="10" stroke="none">saved frame pointer</text>
+    <rect x="150" y="104" width="180" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="240.0" y="117.5" text-anchor="middle" font-size="10" stroke="none">saved registers</text>
+    <rect x="150" y="124" width="180" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="240.0" y="137.5" text-anchor="middle" font-size="10" stroke="none">local variables</text>
+    <rect x="150" y="144" width="180" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="240.0" y="157.5" text-anchor="middle" font-size="10" stroke="none">temporary storage</text>
+    <text x="340" y="54" text-anchor="start" font-size="10" opacity="0.85" stroke="none">fp + offset (args)</text>
+    <text x="340" y="94" text-anchor="start" font-size="11" stroke="none">← fp</text>
+    <text x="340" y="134" text-anchor="start" font-size="10" opacity="0.85" stroke="none">fp - offset</text>
+    <text x="340" y="154" text-anchor="start" font-size="11" stroke="none">← sp</text>
+    <text x="140" y="20" text-anchor="end" font-size="10" opacity="0.8" stroke="none">higher addr</text>
+    <text x="140" y="170" text-anchor="end" font-size="10" opacity="0.8" stroke="none">lower addr</text>
+    <path d="M120,24 L120,164" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar71)"/>
+  </g>
+</svg>
+<figcaption>stack frame ของ vararg (สไลด์หน้า 59): caller วาง argn..arg1 ไว้ฝั่ง address สูง (fp+offset) ถัดลงมาเป็น return address, saved frame pointer, saved registers, local variables และ temporary storage fp ชี้ฐาน frame และ sp ชี้ยอด stack</figcaption>
+</figure>
+
+<p>สไลด์หน้า 60 ยกตัวอย่างจริง: <code>printf("a has value %d, b has value %d, c is at %08x\n", a, b, &amp;c);</code></p>
+
+<ul>
+  <li>caller วาง (จากฝั่งใกล้ format ออกไป) ได้แก่ <strong>Value of a</strong>, <strong>Value of b</strong>, <strong>Address of c</strong> ไว้เหนือ Address of Format String</li>
+  <li><code>printf</code> เริ่มที่ format string แล้ว internal pointer <strong>เลื่อนไปทาง argument</strong> ทีละตัว: <code>%d</code> ตัวแรกหยิบ Value of a, <code>%d</code> ตัวที่สองหยิบ Value of b, <code>%08x</code> หยิบ Address of c</li>
+  <li>ถ้า format string มี specifier <u>มากกว่า</u> argument ที่ caller วางไว้ internal pointer ก็จะเลยไปอ่านช่องอื่นบน stack ที่ไม่ได้ตั้งใจให้อ่าน — นี่คือรากของการโจมตี</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 200" role="img" aria-labelledby="t72">
+  <title id="t72">การเลื่อนของ internal pointer ใน printf</title>
+  <defs><marker id="ar72" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="60" y="60" width="90" height="60" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="105.0" y="90.0" text-anchor="middle" font-size="10" stroke="none" transform="rotate(-90 105.0 90.0)">(ช่องอื่น)</text>
+    <rect x="150" y="60" width="90" height="60" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="195.0" y="90.0" text-anchor="middle" font-size="10" stroke="none" transform="rotate(-90 195.0 90.0)">(ช่องอื่น)</text>
+    <rect x="240" y="60" width="90" height="60" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="285.0" y="90.0" text-anchor="middle" font-size="10" stroke="none" transform="rotate(-90 285.0 90.0)">Address of c</text>
+    <rect x="330" y="60" width="90" height="60" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="375.0" y="90.0" text-anchor="middle" font-size="10" stroke="none" transform="rotate(-90 375.0 90.0)">Value of b</text>
+    <rect x="420" y="60" width="90" height="60" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="465.0" y="90.0" text-anchor="middle" font-size="10" stroke="none" transform="rotate(-90 465.0 90.0)">Value of a</text>
+    <rect x="510" y="60" width="90" height="60" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/>
+    <text x="555.0" y="90.0" text-anchor="middle" font-size="10" stroke="none" transform="rotate(-90 555.0 90.0)">Addr of fmt</text>
+    <rect x="600" y="60" width="90" height="60" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="645.0" y="90.0" text-anchor="middle" font-size="10" stroke="none" transform="rotate(-90 645.0 90.0)">(ช่องอื่น)</text>
+    <text x="375.0" y="46" text-anchor="middle" font-size="11" opacity="0.85" stroke="none">Stack grows →</text>
+    <path d="M555.0,154 L240,154" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar72)"/>
+    <text x="555.0" y="140" text-anchor="end" font-size="10" stroke="none">printf()&#x27;s internal pointer เริ่มที่ format string</text>
+    <text x="348.0" y="170" text-anchor="middle" font-size="10" opacity="0.85" stroke="none">แล้วเลื่อน ← ไปอ่าน Value of a, b, Address of c ตามลำดับ %d %d %08x</text>
+  </g>
+</svg>
+<figcaption>internal pointer ของ printf (สไลด์หน้า 60): เริ่มชี้ที่ Address of Format String แล้วเลื่อนไปทาง argument ที่ caller วาง (Value of a, Value of b, Address of c) ตามจำนวน specifier ถ้ามี specifier เกินจำนวน argument จริง pointer จะเลยไปอ่านช่องอื่นบน stack</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: internal pointer ของ printf",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ถ้า format string มี specifier มากกว่าจำนวน argument ที่ผู้เรียกวางไว้จริง จะเกิดอะไรขึ้น?",
+      "options": [
+        {
+          "t": "internal pointer เลยไปอ่านช่องอื่นบน stack ที่ไม่ได้ตั้งใจให้อ่าน",
+          "why": "ถูกต้อง — printf ไม่รู้ว่า argument หมดแล้ว มันเดินตาม specifier ต่อไปเรื่อย ๆ"
+        },
+        {
+          "t": "printf หยุดทำงานทันทีที่ argument หมดอย่างปลอดภัยเสมอ",
+          "why": "ผิด — printf ไม่มีทางรู้ว่า argument จริงหมดแล้ว จึงไม่หยุดเอง"
+        },
+        {
+          "t": "compiler เติม argument เป็น 0 ให้อัตโนมัติจนครบจำนวน",
+          "why": "ผิด — ไม่มีการเติม argument ให้ตอนรัน ค่าที่อ่านคือสิ่งที่บังเอิญอยู่บน stack"
+        },
+        {
+          "t": "ค่าส่วนที่เกินมาจะถูกอ่านจาก heap แทนที่จะเป็น stack",
+          "why": "ผิด — printf อ่าน argument จาก stack ตาม internal pointer ไม่ได้ย้ายไป heap"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "argument ของ printf (เช่น Value of a, b) ถูกสร้างขึ้นโดยตัว printf (callee) เองหลังเริ่มทำงาน ไม่เกี่ยวกับผู้เรียก",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — caller เป็นผู้วาง argument ไว้ก่อน ไม่ใช่ printf สร้างเองภายหลัง"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ตามภาพหน้า 59–60 ฝั่งผู้เรียก (caller) ต่างหากที่ push argument ไว้เหนือ return address ก่อนเข้า printf"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-4">7.4 ใช้ printf ถูกวิธี vs ผิดวิธี (สไลด์หน้า 61)</h3>
+
+<p>บั๊กทั้งหมดของหัวข้อนี้เริ่มจากความต่างเล็ก ๆ ระหว่างสองบรรทัดนี้</p>
+
+<pre><code>// ถูกวิธี — format string เป็นค่าคงที่ที่โปรแกรมเมอร์คุม
+int foo = 1234;
+printf("foo = %d in decimal, %X in hex", foo, foo);
+
+// ผิดวิธี — เอา input ของผู้ใช้มาเป็น format string ตรง ๆ
+char buf[13] = "Hello, world!";
+printf(buf);              // ควรเขียน printf("%s", buf);</code></pre>
+<p class="codecap">สไลด์หน้า 61 — บรรทัดผิดวิธีคือหัวใจของช่องโหว่ทั้งหมด</p>
+
+<ul>
+  <li>แบบถูกวิธี: format string เป็น string คงที่ที่โปรแกรมเมอร์เขียนเอง ผู้ใช้ควบคุมไม่ได้</li>
+  <li>แบบผิดวิธี: <code>printf(buf)</code> เอา <strong>ข้อมูลจากผู้ใช้มาเป็น format string</strong> ถ้าผู้ใช้ใส่ <code>%x</code> หรือ <code>%n</code> เข้ามา มันจะถูกตีความเป็น specifier ทันที</li>
+  <li>วิธีแก้ง่ายมาก: เขียน <code>printf("%s", buf)</code> เพื่อบังคับให้ buf เป็นเพียง "ข้อมูลที่จะพิมพ์" ไม่ใช่ "คำสั่ง format"</li>
+</ul>
+
+<p><em>เปรียบเทียบ (นอกสไลด์):</em> <code>printf(buf)</code> เหมือนอ่านออกเสียง "ทุกอย่างที่ลูกค้าเขียนในใบคำขอ" รวมถึงบรรทัดที่เขียนว่า "ไปเปิดลิ้นชักแล้วบอกรหัสมา" ส่วน <code>printf("%s", buf)</code> คือบอกว่า "อ่านมันเป็นข้อความเฉย ๆ นะ อย่าทำตาม"</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: ถูก/ผิดวิธี",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บรรทัดใดปลอดภัยกว่าเมื่อ buf มาจาก input ของผู้ใช้?",
+      "options": [
+        {
+          "t": "printf(buf);",
+          "why": "ผิด — ถ้า buf มี %x/%n จะถูกตีความเป็น specifier ทันที นี่คือช่องโหว่"
+        },
+        {
+          "t": "printf(buf, buf);",
+          "why": "ผิด — buf ยังเป็น format string อยู่ จึงยังอันตรายเท่าเดิม"
+        },
+        {
+          "t": "printf(\"%s\", buf);",
+          "why": "ถูกต้อง — buf ถูกใช้เป็นข้อมูลของ %s เท่านั้น specifier ใด ๆ ใน buf จะไม่ถูกตีความ"
+        },
+        {
+          "t": "fprintf(buf);",
+          "why": "ผิด — ผิด prototype และยังคงเอา input มาเป็น format เหมือนเดิม"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "การเขียน printf(user_input) โดยที่ user_input มาจากผู้ใช้ ถือว่าปลอดภัยถ้า user_input ไม่ยาวเกิน buffer",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — แม้ input สั้น เพียง \"%n\" ตัวเดียวก็ก่อการเขียน memory ได้ จึงไม่ปลอดภัย"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — ความยาวไม่ใช่ประเด็น ปัญหาคือ specifier เช่น %x/%n ใน input จะถูกตีความ ต้องใช้ printf(\"%s\", user_input)"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-5">7.5 โจมตีขั้นแรก: ทำให้ crash และแอบดูค่าบน stack (สไลด์หน้า 62–63)</h3>
+
+<p>เมื่อคุม format string ได้ ระดับง่ายสุดคือทำให้โปรแกรมพัง จากนั้นยกระดับเป็นการ "ส่อง" ค่าบน stack</p>
+
+<pre><code>// (ก) แบบทำลายล้าง
+gets(buffer);        // buffer == "%s%s%s%s%s..."
+printf(buffer);      // printf("%s%s%s%s%s...");
+
+// (ข) แอบดูค่าบน stack
+printf("%08x %08x %08x %08x %08x....");</code></pre>
+<p class="codecap">สไลด์หน้า 62–63 — (ก) ไล่อ่าน pointer จน crash, (ข) พิมพ์ค่าบน stack เป็นฐานสิบหก</p>
+
+<ul>
+  <li><strong>แบบ crash:</strong> ใส่ <code>%s</code> ซ้ำ ๆ จำนวนมาก แต่ละ <code>%s</code> จะเอาค่าถัดไปบน stack มาตีความเป็น <u>pointer</u> แล้วพยายามอ่าน string ตามนั้น พอเจอค่าที่ไม่ใช่ address ใช้ได้ โปรแกรมก็ <strong>crash</strong></li>
+  <li><strong>แบบดูค่า:</strong> ใช้ <code>%08x</code> ซ้ำ ๆ เพื่อพิมพ์ค่าบน stack ออกมาเป็นเลขฐานสิบหก 8 หลัก ทีละช่อง เท่ากับเปิดดูข้อมูลภายใน (เช่น canary, return address, ตัวแปรลับ)</li>
+  <li>ต้องจำว่า Intel x86 เก็บข้อมูลแบบ <strong>little-endian</strong> ไบต์ต่ำสุดอยู่ก่อน เวลาตีความค่าที่พิมพ์ออกมาจึงต้องกลับลำดับไบต์</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: crash และอ่าน stack",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมการป้อน format string ที่เป็น \"%s%s%s%s...\" จึงทำให้โปรแกรม crash ได้?",
+      "options": [
+        {
+          "t": "เพราะ %s พิมพ์ข้อความที่ยาวเกินขนาด buffer จน buffer ล้นทับ stack",
+          "why": "ผิด — crash เกิดจากการ dereference pointer ที่ไม่ถูกต้อง ไม่ใช่ buffer ล้น"
+        },
+        {
+          "t": "แต่ละ %s ตีความค่าบน stack เป็น pointer แล้ว dereference อ่าน จนเจอ address เสีย",
+          "why": "ถูกต้อง — %s dereference ค่าบน stack เป็น pointer พอ pointer เสียก็ segfault"
+        },
+        {
+          "t": "เพราะ %s ไปเขียนทับค่า return address ของฟังก์ชันทุกครั้งที่เจอ",
+          "why": "ผิด — %s เป็นการอ่าน ไม่ใช่เขียน การเขียนเป็นหน้าที่ของ %n"
+        },
+        {
+          "t": "เพราะ gets จะสั่งปิดโปรแกรมเองโดยอัตโนมัติทันทีเมื่อเจอ %",
+          "why": "ผิด — gets แค่รับ input ตัว % ถูกตีความตอน printf ไม่ใช่ตอน gets"
+        }
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "Intel x86 เก็บข้อมูลบน stack แบบ big-endian คือเก็บไบต์สูงสุดไว้ก่อน จึงอ่านค่าที่ %08x พิมพ์ได้ตรง ๆ โดยไม่ต้องกลับลำดับ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — สไลด์ระบุว่า x86 เป็น little-endian ไม่ใช่ big-endian"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — x86 เป็น little-endian (ไบต์ต่ำสุดอยู่ก่อน) ตามสไลด์หน้า 63 จึงต้องกลับลำดับไบต์ตอนตีความผล"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-6">7.6 ยกระดับ: อ่านค่าของ memory ตำแหน่งใด ๆ (สไลด์หน้า 64–66)</h3>
+
+<p>ถ้าอยากอ่าน memory ตำแหน่งที่ <u>เจาะจง</u> (ไม่ใช่สุ่มดูไปเรื่อย ๆ) แฮกเกอร์ต้องทำให้ address เป้าหมายไปโผล่อยู่บน stack เสียก่อน วิธีคือ <strong>ฝัง address นั้นไว้ในตัว format string เอง</strong></p>
+
+<pre><code>int main(int argc, char *argv[]) {
+    char user_input[100];
+    ...
+    scanf("%s", user_input);   // รับ string จากผู้ใช้
+    printf(user_input);        // &lt;-- จุดอ่อน
+    return 0;
+}</code></pre>
+<p class="codecap">โค้ดช่องโหว่หน้า 64 — user_input ถูกใช้เป็น format string ตรง ๆ</p>
+
+<p>สมมติอยากอ่านค่าที่ address <code>0x10014808</code> ตามสไลด์หน้า 65 แฮกเกอร์ป้อน:</p>
+
+<pre><code>printf("\x08\x48\x01\x10 %x %x %x %x %s");</code></pre>
+
+<ul>
+  <li>สี่ไบต์แรก <code>\x08\x48\x01\x10</code> คือ address <code>0x10014808</code> เขียนแบบ little-endian (ไบต์ต่ำก่อน) ซึ่งกลายเป็น <u>ส่วนหนึ่งของ user_input บน stack</u></li>
+  <li><code>%x</code> สี่ตัวทำหน้าที่ <strong>เลื่อน internal pointer</strong> ให้ไต่จากตำแหน่งปัจจุบันมาจนจ่อที่ช่องซึ่งเก็บ address 0x10014808 พอดี</li>
+  <li><code>%s</code> ตัวสุดท้ายจึง dereference ค่า 0x10014808 นั้น แล้วพิมพ์ string ที่อยู่ ณ address นั้นออกมา</li>
+  <li><strong>ส่วนที่ยากที่สุด</strong> (หน้า 66) คือการหา <u>ระยะห่าง</u>ระหว่างช่องแรกของ user_input กับตำแหน่งที่ printf เริ่มอ่าน argument — ระยะนี้เป็นตัวกำหนดว่าต้องใส่ <code>%x</code> กี่ตัวก่อนจะถึง <code>%s</code></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 650 190" role="img" aria-labelledby="t73">
+  <title id="t73">การอ่าน memory ตำแหน่งใด ๆ ด้วย format string</title>
+  <defs><marker id="ar73" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="40" y="50" width="86" height="54" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/><text x="83.0" y="80.85" text-anchor="middle" font-size="11" stroke="none">...</text>
+    <rect x="126" y="50" width="86" height="54" rx="0" fill="var(--bad-bg)" stroke="var(--bad)" stroke-width="1.3"/><text x="169.0" y="80.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">%s</text>
+    <rect x="212" y="50" width="86" height="54" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="255.0" y="80.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">%x</text>
+    <rect x="298" y="50" width="86" height="54" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="341.0" y="80.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">%x</text>
+    <rect x="384" y="50" width="86" height="54" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="427.0" y="80.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">%x</text>
+    <rect x="470" y="50" width="86" height="54" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/><text x="513.0" y="80.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">%x</text>
+    <rect x="556" y="50" width="86" height="54" rx="0" fill="color-mix(in srgb, var(--bad) 30%, var(--card))" stroke="var(--bad)" stroke-width="2.4"/><text x="599.0" y="80.85" text-anchor="middle" font-size="11" font-family="monospace" stroke="none">0x10014808</text>
+    <text x="298" y="38" text-anchor="middle" font-size="11" font-weight="700" stroke="none">user_input[ ]</text>
+    <path d="M599.0,130 L599.0,108" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar73)"/>
+    <text x="642" y="144" text-anchor="end" font-size="10" stroke="none">ค่าแรก = address 0x10014808</text>
+    <path d="M169.0,130 L169.0,108" fill="none" stroke="currentColor" stroke-width="1.4" marker-end="url(#ar73)"/>
+    <text x="169.0" y="144" text-anchor="middle" font-size="10" stroke="none">%s อ่านค่าที่ address นั้นชี้</text>
+    <text x="341.0" y="164" text-anchor="middle" font-size="10" opacity="0.85" stroke="none">%x สี่ตัวเลื่อน pointer ให้มาหยุดตรง address ที่เราฝังไว้ แล้ว %s จึง dereference มัน</text>
+  </g>
+</svg>
+<figcaption>อ่าน memory เจาะจง (สไลด์หน้า 65–66): ฝัง address 0x10014808 (little-endian) ไว้ต้น user_input แล้วใช้ %x หลายตัวเลื่อน internal pointer ให้มาหยุดตรงช่องที่เก็บ address นั้น จากนั้น %s จึง dereference อ่านค่าที่ address ชี้ ความยากคือการนับจำนวน %x ให้พอดีกับระยะห่าง</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: อ่าน memory เจาะจง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บทบาทของ %x หลาย ๆ ตัวก่อนหน้า %s ในการโจมตีนี้คืออะไร?",
+      "options": [
+        {
+          "t": "พิมพ์ค่าของ address เป้าหมายออกมาเป็นเลขฐานสิบหกให้ดู",
+          "why": "ผิด — ตัวที่พิมพ์ค่าเป้าหมายจริงคือ %s ส่วน %x ใช้ขยับ pointer"
+        },
+        {
+          "t": "เขียนค่า 0 ลงในช่องเหล่านั้นเพื่อล้างข้อมูลบน stack",
+          "why": "ผิด — %x เป็นการอ่าน/พิมพ์ ไม่ได้เขียนทับค่า"
+        },
+        {
+          "t": "ป้องกันไม่ให้โปรแกรมเกิด crash ในระหว่างการอ่านค่า",
+          "why": "ผิด — %x ไม่ได้มีหน้าที่กัน crash มันคือการขยับ pointer ให้ตรงเป้า"
+        },
+        {
+          "t": "เลื่อน internal pointer ให้มาหยุดตรงช่องที่เก็บ address เป้าหมาย",
+          "why": "ถูกต้อง — %x แต่ละตัวทำให้ printf เดินหน้าอ่านช่องถัดไป จนถึงช่อง address ที่ฝังไว้"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "address 0x10014808 ถูกเขียนไว้ต้น string เป็น \\x08\\x48\\x01\\x10 เพราะ x86 เป็น little-endian จึงต้องเรียงไบต์ต่ำก่อน",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — little-endian เก็บไบต์ต่ำสุด (0x08) ไว้ก่อน จึงได้ลำดับ 08 48 01 10 สำหรับ 0x10014808"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ลำดับไบต์กลับด้านเพราะ little-endian ไม่ใช่การพิมพ์ผิด"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-7">7.7 ขั้นสูงสุด: เขียนค่าลง memory ด้วย %n (สไลด์หน้า 67)</h3>
+
+<p>อ่านได้แล้วก็ต่อยอดเป็น <strong>เขียน</strong> ด้วย specifier ตัวพิเศษ <code>%n</code> ซึ่งไม่พิมพ์อะไร แต่เก็บ "จำนวนอักขระที่พิมพ์ไปแล้ว" ลงในตัวแปรที่ pointer ชี้</p>
+
+<pre><code>int i;
+printf("12345%n", &amp;i);   // เขียนค่า 5 ลงในตัวแปร i
+
+int num_char;
+printf("%10d %n", 0, &amp;num_char);  // "         0" -> num_char = 10</code></pre>
+<p class="codecap">สไลด์หน้า 67 — %n เขียนจำนวนอักขระ ส่วน width specifier (%10d) ช่วยปั่นตัวเลขให้ใหญ่ขึ้น</p>
+
+<ul>
+  <li><code>printf("12345%n", &amp;i)</code> พิมพ์ "12345" (5 ตัว) แล้ว <code>%n</code> เขียน <strong>5</strong> ลงในตัวแปร <code>i</code></li>
+  <li>ใช้เทคนิคเดียวกับการอ่าน memory เจาะจง แต่เปลี่ยน <code>%s</code> ตัวสุดท้ายเป็น <code>%n</code> เพื่อ <u>เขียน</u> แทนการอ่าน</li>
+  <li>อยากเขียนค่าใหญ่ ๆ (เช่น address เต็ม ๆ) ก็ใช้ <strong>width specifier</strong> เช่น <code>%10d</code> บังคับให้พิมพ์กว้าง 10 ช่อง ทำให้จำนวนอักขระที่นับได้โตขึ้นตามต้องการ</li>
+  <li>ความสามารถเขียนค่าใด ๆ ลง address ใด ๆ นี้ ก็นำไปเขียนทับ return address หรือ entry ใน GOT ได้เหมือน heap overflow</li>
+</ul>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: เขียน memory ด้วย %n",
+  "questions": [
+    {
+      "type": "num",
+      "q": "คำสั่ง printf(\"12345%n\", &i); จะเขียนค่าใดลงในตัวแปร i?",
+      "answer": 5,
+      "tol": 0,
+      "unit": "",
+      "explain": "ก่อนถึง %n มีการพิมพ์ \"12345\" ไปแล้ว 5 ตัวอักษร %n จึงเก็บค่า 5",
+      "wrongHint": "นับจำนวนอักขระที่พิมพ์ก่อนถึง %n ไม่ใช่ค่าตัวเลขในสตริง"
+    },
+    {
+      "type": "num",
+      "q": "คำสั่ง printf(\"%10d %n\", 0, &num_char); จะทำให้ num_char มีค่าเท่าใด (นับช่องว่างด้วย)",
+      "answer": 10,
+      "tol": 0,
+      "unit": "",
+      "explain": "%10d พิมพ์เลข 0 โดยจัดความกว้าง 10 ช่อง (เว้นวรรค 9 + เลข 1) = 10 อักขระ แล้วตามด้วยช่องว่าง 1 ตัวก่อน %n จริง ๆ สไลด์ระบุผลเป็น 10",
+      "wrongHint": "width specifier %10d บังคับความกว้างรวมเป็น 10 ช่อง"
+    },
+    {
+      "type": "mc",
+      "q": "เทคนิคเขียน memory ด้วย format string ต่างจากเทคนิคอ่าน memory อย่างไร?",
+      "options": [
+        {
+          "t": "ต้องเลิกฝัง address ในสตริงและใช้ gets แทน scanf",
+          "why": "ผิด — ยังต้องฝัง address และยังใช้ช่องโหว่ printf เดิม"
+        },
+        {
+          "t": "เปลี่ยน %s ตัวสุดท้ายเป็น %n เพื่อเขียนแทนการอ่าน",
+          "why": "ถูกต้อง — โครงเหมือนกัน แค่สลับตัวสุดท้ายจากอ่าน (%s) เป็นเขียน (%n)"
+        },
+        {
+          "t": "ต้องปิด ASLR ก่อนเสมอจึงจะใช้ %n ได้",
+          "why": "ผิด — สไลด์ไม่ได้ระบุเงื่อนไขนี้ เทคนิคต่างกันแค่ specifier ตัวท้าย"
+        },
+        {
+          "t": "%n อ่านค่าออกมาเหมือน %x แต่เป็นฐานสิบ",
+          "why": "ผิด — %n ไม่พิมพ์/อ่าน แต่เขียนจำนวนอักขระลง memory"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s7-8">7.8 การป้องกัน format string attack (สไลด์หน้า 68)</h3>
+
+<p>ข่าวดีคือ bug ชนิดนี้ป้องกันได้ตรงจุดและราคาถูก สไลด์หน้า 68 ให้สามแนวทาง</p>
+
+<ul>
+  <li><strong>ใช้ format string อย่างถูกวิธี</strong> — อย่าเอา input ของผู้ใช้มาเป็น format string เขียน <code>printf("%s", buf)</code> เสมอ (วิธีที่ดีและง่ายที่สุด)</li>
+  <li><strong>ให้ compiler ช่วยตรวจและใส่โค้ดป้องกัน</strong> ตอนรันจริง (แนวคิดหลักเดียวกับ stack canary ในหัวข้อ 3)</li>
+  <li>มีเครื่องมือ/งานวิจัยเฉพาะทาง เช่น <strong>FormatGuard</strong> และเปเปอร์ <em>"Preventing Format-String Attacks via Automatic and Efficient Dynamic Checking"</em></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> แหล่งอ้างอิงในสไลด์ (นอกเนื้อหา)</p>
+  <ul>
+    <li>FormatGuard: <code>www.usenix.org/legacy/events/sec01/full_papers/cowanbarringer/cowanbarringer.pdf</code></li>
+    <li>เปเปอร์ dynamic checking: <code>homes.cs.washington.edu/~djg/papers/format_string.pdf</code></li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: การป้องกัน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "วิธีป้องกัน format string attack ที่ง่ายและได้ผลที่สุดสำหรับโปรแกรมเมอร์คือข้อใด?",
+      "options": [
+        {
+          "t": "เพิ่มขนาดของ buffer ให้ใหญ่พอจะรองรับทุก input ที่เป็นไปได้",
+          "why": "ผิด — ขนาด buffer ไม่เกี่ยว ปัญหาคือ input ถูกตีความเป็น format string"
+        },
+        {
+          "t": "เปลี่ยนไปใช้ gets อ่าน input แทนการใช้ scanf",
+          "why": "ผิด — gets อันตรายกว่า และไม่แก้ปัญหา format string เลย"
+        },
+        {
+          "t": "เรียก printf ซ้ำสองครั้งเพื่อยืนยันผลลัพธ์ว่าตรงกัน",
+          "why": "ผิด — การเรียกซ้ำไม่ได้ลดช่องโหว่ ยังตีความ specifier เหมือนเดิม"
+        },
+        {
+          "t": "เขียน printf(\"%s\", userInput) แทน printf(userInput)",
+          "why": "ถูกต้อง — บังคับให้ input เป็นข้อมูลของ %s ไม่ให้ถูกตีความเป็น format"
+        }
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "แนวคิดการให้ compiler ใส่โค้ดตรวจสอบ format string ตอนรัน เป็นแนวคิดเดียวกับ stack canary",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — สไลด์หน้า 68 ระบุว่าเป็น \"แนวคิดหลักแบบเดียวกับ stack canary\" คือให้ compiler สอดโค้ดตรวจเข้าไป"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — สไลด์เทียบแนวทางนี้กับ stack canary โดยตรง"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> ทบทวนหัวข้อ 7</p>
+  <ul>
+    <li><code>printf</code> เป็น vararg function ที่เชื่อ <strong>format string</strong> ล้วน ๆ ในการตัดสินว่าจะดึง argument จาก stack กี่ตัว/ชนิดใด</li>
+    <li>บั๊กเกิดจาก <code>printf(buf)</code> ที่เอา input ของผู้ใช้มาเป็น format string แทนที่จะเป็น <code>printf("%s", buf)</code></li>
+    <li>ระดับการโจมตี: <strong>%s ซ้ำ ๆ</strong> ทำ crash, <strong>%x</strong> เลื่อน pointer ไปอ่าน memory เจาะจง (คู่กับ address ที่ฝังไว้), <strong>%n</strong> เขียนค่าลง memory</li>
+    <li>ป้องกันด้วยการใช้ format string ถูกวิธี และให้ compiler ช่วยตรวจ (แนวคิดเดียวกับ canary)</li>
+  </ul>
+</div>
+
+<!-- ================= SECTION 8 ================= -->
+<h2 id="s8"><span class="num">8.</span> สรุปบทและสไลด์เสริม</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>ร้อยการโจมตีทั้ง 5 แบบของบทนี้เข้าด้วยกันเป็นภาพเดียว</li>
+    <li>อ่าน Linux 32-bit memory layout ฉบับละเอียด (สไลด์เสริม) ได้</li>
+  </ul>
+</div>
+
+<p>สไลด์หน้า 69 สรุป "สิ่งที่เราได้เรียนรู้" ของทั้งบท คือ <strong>แนวทางการโจมตีและการป้องกันในระดับหน่วยความจำ</strong> ผ่านเทคนิค 5 แบบ</p>
+
+<table>
+  <caption>ภาพรวมการโจมตีระดับหน่วยความจำทั้ง 5 แบบ (สไลด์หน้า 69) พร้อมแก่นของแต่ละแบบ</caption>
+  <thead><tr><th>เทคนิค</th><th>เล่นกับอะไร</th><th>แก่นของการโจมตี</th><th>ป้องกันหลัก</th></tr></thead>
+  <tbody>
+    <tr><td>Stack buffer overflow (หัวข้อ 3)</td><td>stack</td><td>ล้น buffer ทับ return address ให้ชี้ไป shell code</td><td>fgets/strncpy, ASLR, NX, canary</td></tr>
+    <tr><td>Off-by-one (หัวข้อ 4)</td><td>stack</td><td>ล้นเกิน 1 ไบต์ แก้ไบต์ล่างของ saved %ebp</td><td>ตรวจเงื่อนไขขอบ (&lt;= vs &lt;)</td></tr>
+    <tr><td>Return-to-libc (หัวข้อ 5)</td><td>stack</td><td>return ไป system() ใน libc เลี่ยง NX</td><td>ASLR ของ libc</td></tr>
+    <tr><td>Heap overflow (หัวข้อ 6)</td><td>heap</td><td>ปลอม metadata หลอก unlink ให้ arbitrary write</td><td>heap ที่ตรวจ metadata</td></tr>
+    <tr><td>Format string (หัวข้อ 7)</td><td>stack ผ่าน printf</td><td>%x อ่าน / %n เขียน memory</td><td>printf("%s", buf), compiler check</td></tr>
+  </tbody>
+</table>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> หน้า 70 เป็นหน้าคั่น "สไลด์เสริม"</p>
+  <p>สไลด์หน้า 70 เป็นเพียงหน้าคั่นบอกว่าเนื้อหาถัดไปเป็นสไลด์เสริม ส่วนหน้า 71 คือภาพ memory layout ฉบับละเอียดด้านล่าง</p>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> สไลด์เสริมหน้า 71: Linux 32-bit memory layout ฉบับละเอียด</p>
+  <p>เป็นภาพเดียวกับ memory layout ในหัวข้อ 1 แต่ลงรายละเอียดมากขึ้น โดยเฉพาะ <strong>ส่วนที่ ASLR สุ่ม (random offset)</strong> ซึ่งเป็นเหตุผลว่าทำไมการเดา address ของ stack/heap/libc จึงยาก</p>
+</div>
+
+<figure>
+<svg viewBox="0 0 560 350" role="img" aria-labelledby="t80">
+  <title id="t80">Linux 32-bit memory layout ฉบับละเอียด (สไลด์เสริมหน้า 71)</title>
+  <defs><marker id="ar80" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="150" y="20" width="230" height="40" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="265.0" y="33" text-anchor="middle" font-size="10" font-weight="700" stroke="none">Kernel space (1GB)</text>
+    <text x="265.0" y="55" text-anchor="middle" font-size="8" opacity="0.8" stroke="none">user อ่าน/เขียนไม่ได้ → Segmentation Fault</text>
+    <text x="390" y="56" text-anchor="start" font-size="8" font-family="monospace" opacity="0.85" stroke="none">0xc0000000 == TASK_SIZE</text>
+    <rect x="150" y="60" width="230" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="265.0" y="73" text-anchor="middle" font-size="10" font-weight="700" stroke="none">Random stack offset</text>
+    <rect x="150" y="80" width="230" height="34" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="265.0" y="93" text-anchor="middle" font-size="10" font-weight="700" stroke="none">Stack (grows down ↓)</text>
+    <text x="390" y="110" text-anchor="start" font-size="8" font-family="monospace" opacity="0.85" stroke="none">RLIMIT_STACK (เช่น 8MB)</text>
+    <rect x="150" y="114" width="230" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="265.0" y="127" text-anchor="middle" font-size="10" font-weight="700" stroke="none">Random mmap offset</text>
+    <rect x="150" y="134" width="230" height="40" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="265.0" y="147" text-anchor="middle" font-size="10" font-weight="700" stroke="none">Memory Mapping Segment</text>
+    <text x="265.0" y="169" text-anchor="middle" font-size="8" opacity="0.8" stroke="none">dynamic libraries เช่น /lib/libc.so</text>
+    <rect x="150" y="174" width="230" height="20" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="265.0" y="187" text-anchor="middle" font-size="10" font-weight="700" stroke="none">(ช่องว่าง)</text>
+    <text x="390" y="190" text-anchor="start" font-size="8" font-family="monospace" opacity="0.85" stroke="none">program break / brk</text>
+    <rect x="150" y="194" width="230" height="30" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="265.0" y="207" text-anchor="middle" font-size="10" font-weight="700" stroke="none">Heap (↑)</text>
+    <text x="390" y="220" text-anchor="start" font-size="8" font-family="monospace" opacity="0.85" stroke="none">start_brk</text>
+    <rect x="150" y="224" width="230" height="18" rx="0" fill="var(--card)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="265.0" y="237" text-anchor="middle" font-size="10" font-weight="700" stroke="none">Random brk offset</text>
+    <rect x="150" y="242" width="230" height="32" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="265.0" y="255" text-anchor="middle" font-size="10" font-weight="700" stroke="none">BSS segment</text>
+    <text x="265.0" y="269" text-anchor="middle" font-size="8" opacity="0.8" stroke="none">static ที่ยังไม่ init (เป็น 0)</text>
+    <text x="390" y="270" text-anchor="start" font-size="8" font-family="monospace" opacity="0.85" stroke="none">end_data</text>
+    <rect x="150" y="274" width="230" height="32" rx="0" fill="var(--bg-soft)" stroke="currentColor" stroke-width="1.3"/>
+    <text x="265.0" y="287" text-anchor="middle" font-size="10" font-weight="700" stroke="none">Data segment</text>
+    <text x="265.0" y="301" text-anchor="middle" font-size="8" opacity="0.8" stroke="none">static ที่ init โดยโปรแกรมเมอร์</text>
+    <text x="390" y="302" text-anchor="start" font-size="8" font-family="monospace" opacity="0.85" stroke="none">start_data / end_code</text>
+    <rect x="150" y="306" width="230" height="30" rx="0" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+    <text x="265.0" y="319" text-anchor="middle" font-size="10" font-weight="700" stroke="none">Text segment (ELF)</text>
+    <text x="265.0" y="331" text-anchor="middle" font-size="8" opacity="0.8" stroke="none">ภาพไบนารีของโปรแกรม</text>
+    <text x="390" y="332" text-anchor="start" font-size="8" font-family="monospace" opacity="0.85" stroke="none">0x08048000</text>
+    <text x="136" y="40" text-anchor="end" font-size="10" opacity="0.8" stroke="none">1GB</text>
+    <text x="136" y="220" text-anchor="end" font-size="10" opacity="0.8" stroke="none">3GB</text>
+    <text x="265.0" y="350" text-anchor="middle" font-size="9" opacity="0.7" stroke="none">0 (ล่างสุด)</text>
+  </g>
+</svg>
+<figcaption>Linux 32-bit layout ละเอียด (สไลด์หน้า 71): จากบน (address สูง) ลงล่าง — Kernel space 1GB เริ่มที่ 0xc0000000 (=TASK_SIZE), ตามด้วย random stack offset, Stack (โตลง, จำกัดด้วย RLIMIT_STACK ~8MB), random mmap offset, Memory Mapping Segment (เก็บ dynamic library เช่น libc.so), program break/brk, Heap (โตขึ้น) ที่ start_brk, random brk offset, BSS, Data, และ Text segment (ELF) ที่ 0x08048000 ลงไปถึง 0 ช่อง random offset หลายจุดคือผลของ ASLR</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: สรุปบทและ memory layout",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "การโจมตีแบบใดในบทนี้ที่ \"ไม่ได้\" เล่นกับ stack โดยตรง?",
+      "options": [
+        {
+          "t": "Heap overflow",
+          "why": "ถูกต้อง — heap overflow เล่นกับ metadata ของ chunk บน heap ส่วนอีกสี่แบบเกี่ยวกับ stack"
+        },
+        {
+          "t": "Stack buffer overflow",
+          "why": "ผิด — ชื่อก็บอกชัดว่าเล่นกับ stack buffer"
+        },
+        {
+          "t": "Off-by-one overflow",
+          "why": "ผิด — off-by-one แก้ไบต์ของ saved %ebp บน stack"
+        },
+        {
+          "t": "Return-to-libc",
+          "why": "ผิด — return-to-libc แก้ return address บน stack ให้ชี้ไป libc"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "ใน Linux 32-bit layout ส่วน random offset หลายจุด (stack/mmap/brk) เป็นผลของกลไกใด?",
+      "options": [
+        {
+          "t": "NX bit (ห้ามรันโค้ดในบริเวณที่เก็บข้อมูล)",
+          "why": "ผิด — NX ห้ามการรันโค้ดในบางพื้นที่ ไม่ได้สุ่มตำแหน่ง"
+        },
+        {
+          "t": "stack canary (-fstack-protector ของ compiler)",
+          "why": "ผิด — canary ตรวจการเขียนทับ ไม่ได้ย้ายตำแหน่งหน่วยความจำ"
+        },
+        {
+          "t": "ASLR (Address Space Layout Randomization)",
+          "why": "ถูกต้อง — ASLR สุ่มตำแหน่งเพื่อให้เดา address ของ stack/heap/libc ได้ยาก"
+        },
+        {
+          "t": "PREV_INUSE bit (บิตสถานะของ heap chunk)",
+          "why": "ผิด — เป็นบิตสถานะของ heap chunk ไม่เกี่ยวกับการสุ่ม layout"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Kernel space ในภาพหน้า 71 เริ่มที่ 0xc0000000 และ user code อ่าน/เขียนไม่ได้ (จะเกิด Segmentation Fault)",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — ภาพระบุ 0xc0000000 == TASK_SIZE และว่า user code อ่านเขียนบริเวณ kernel ไม่ได้"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — ภาพระบุ 0xc0000000 และห้าม user เข้าถึง kernel space ตรง ๆ"
+        }
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<!-- ================= แบบฝึกหัดท้ายบท ================= -->
+<h2 id="exq"><span class="num">★</span> แบบฝึกหัดท้ายบท</h2>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">🧪</span> รวมทุกหัวข้อ</p>
+  <p>ชุดนี้ผสมทั้ง stack buffer overflow, off-by-one, return-to-libc, heap overflow และ format string เน้นวิเคราะห์สถานการณ์ ไม่ใช่ท่องนิยาม ลองทำให้ครบก่อนดูเฉลย</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบท: ความปลอดภัยระดับหน่วยความจำ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โปรแกรมหนึ่งเปิด NX (stack รันโค้ดไม่ได้) และเปิด stack canary แต่เรียก system() ที่ไหนสักแห่งใน libc ได้ แฮกเกอร์ควรเลือกเทคนิคใดจึงเหมาะที่สุด?",
+      "options": [
+        {
+          "t": "Stack buffer overflow แบบฝัง shell code ของตัวเองลงบน stack แล้วกระโดดไปรัน",
+          "why": "ผิด — NX ทำให้โค้ดบน stack รันไม่ได้ เทคนิคนี้จึงใช้ไม่ได้"
+        },
+        {
+          "t": "Format string เพื่ออ่านค่า canary ออกมาแสดงเพียงอย่างเดียว",
+          "why": "ผิด — แค่อ่าน canary ยังไม่ได้ยึดการทำงาน และโจทย์ชี้ไปที่ libc"
+        },
+        {
+          "t": "Return-to-libc เพราะใช้โค้ดที่มีอยู่แล้วใน libc ไม่ต้องรันโค้ดบน stack",
+          "why": "ถูกต้อง — NX กันการรันบน stack แต่ return-to-libc ใช้โค้ดที่มีอยู่แล้วใน libc"
+        },
+        {
+          "t": "Off-by-one เพื่อแก้ไบต์ล่างสุดของ return address ให้ชี้ที่อื่น",
+          "why": "ผิด — off-by-one แก้ได้แค่ไบต์ของ saved %ebp ไม่พอจะชี้ไป system() ได้อิสระ"
+        }
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "การเปลี่ยน gets(buf) เป็น fgets(buf, sizeof(buf), stdin) ช่วยปิดช่องโหว่ stack buffer overflow ที่ต้นเหตุระดับโปรแกรมเมอร์",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ถูกต้อง — fgets จำกัดจำนวนไบต์ที่อ่าน จึงไม่ให้ input ล้นเกินขนาด buffer (ต่างจาก gets ที่ไม่จำกัด)"
+        },
+        {
+          "t": "ผิด",
+          "why": "ผิด — fgets ระบุขนาดสูงสุดที่อ่านได้ จึงกันการล้น ต่างจาก gets"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "num",
+      "q": "entry ของฟังก์ชันเป้าหมายใน GOT อยู่ที่ 0x8044578 และ field bk ห่างจากต้น chunk 0xc ไบต์ ในการโจมตี heap overflow แฮกเกอร์ต้องใส่ค่า FD เท่ากับเลขใด (ตอบเป็นฐานสิบของ 0x8044578 - 0xc)",
+      "answer": 134497644,
+      "tol": 0,
+      "unit": "(= 0x804456c)",
+      "explain": "เพราะ FD->bk = BK เขียนที่ FD + 0xc จึงต้องตั้ง FD = เป้าหมาย - 0xc = 0x8044578 - 0xc = 0x804456c",
+      "wrongHint": "ลบ 0xc (12) ออกจากเป้าหมายก่อน ไม่ใช่บวก"
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นกลไกป้องกันที่ทำงานในระดับ OS/hardware หรือ compiler (ไม่ใช่สิ่งที่โปรแกรมเมอร์ต้องเขียนเองในโค้ดธุรกิจ) เลือกได้มากกว่า 1 ข้อ",
+      "options": [
+        {
+          "t": "ASLR (สุ่มตำแหน่ง stack/heap/libc)",
+          "why": "ถูกต้อง — เป็นกลไกระดับ OS"
+        },
+        {
+          "t": "NX bit (ห้ามรันโค้ดในพื้นที่ข้อมูล)",
+          "why": "ถูกต้อง — เป็นกลไกระดับ hardware/OS"
+        },
+        {
+          "t": "stack canary (-fstack-protector)",
+          "why": "ถูกต้อง — compiler เป็นผู้สอดโค้ดตรวจให้"
+        },
+        {
+          "t": "เลือกใช้ printf(\"%s\", buf) แทน printf(buf)",
+          "why": "ผิด — อันนี้คือวินัยการเขียนโค้ดของโปรแกรมเมอร์เอง"
+        }
+      ],
+      "correct": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "type": "mc",
+      "q": "format string \"\\x08\\x48\\x01\\x10 %x %x %x %x %n\" ต่างจากเวอร์ชันที่ลงท้ายด้วย %s อย่างไร?",
+      "options": [
+        {
+          "t": "เวอร์ชัน %n จะ \"เขียน\" ค่าลงที่ 0x10014808 แทนการ \"อ่าน\" ค่าที่ชี้",
+          "why": "ถูกต้อง — โครงเหมือนกัน แต่ %n เขียนจำนวนอักขระลง memory ส่วน %s อ่าน/พิมพ์"
+        },
+        {
+          "t": "เวอร์ชัน %n จะพิมพ์ string ที่อยู่ ณ 0x10014808 ออกมาเป็นเลขฐานสิบหก",
+          "why": "ผิด — %n ไม่พิมพ์อะไร และไม่แปลงเป็นฐานสิบหก"
+        },
+        {
+          "t": "เวอร์ชัน %n ไม่จำเป็นต้องฝัง address ไว้ที่ต้น string อีกต่อไปแล้ว",
+          "why": "ผิด — ยังต้องฝัง address เป้าหมายเหมือนเดิมเพื่อให้ %n รู้ว่าจะเขียนที่ไหน"
+        },
+        {
+          "t": "ไม่ต่างกันเลย เพราะ %n กับ %s ให้ผลลัพธ์เหมือนกันทุกประการ",
+          "why": "ผิด — ตัวหนึ่งเขียน (%n) อีกตัวอ่าน (%s) ต่างกันชัดเจน"
+        }
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "off-by-one overflow มักควบคุม return address ได้โดยตรงทั้ง 4 ไบต์เหมือน stack buffer overflow เต็มรูปแบบ",
+      "options": [
+        {
+          "t": "ถูก",
+          "why": "ผิด — off-by-one จำกัดที่ 1 ไบต์ จึงเล่นกับไบต์ล่างของ saved %ebp ไม่ใช่ทั้ง return address"
+        },
+        {
+          "t": "ผิด",
+          "why": "ถูกต้อง — off-by-one ล้นได้แค่ 1 ไบต์ จึงแก้ได้เพียงไบต์ล่างสุดของ saved %ebp ไม่ได้คุม return address ทั้ง 4 ไบต์โดยตรง"
+        }
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
 </div>
 
 </div>
