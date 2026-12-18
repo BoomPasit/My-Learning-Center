@@ -169,7 +169,7 @@
       "q": "บริการเก็บไฟล์ออนไลน์ใช้เซิร์ฟเวอร์อิสระหลายร้อยเครื่องในหลายประเทศ แต่ผู้ใช้เห็นแค่โฟลเดอร์เดียวในแอป จุดเด่นข้อใดที่ตรงกับนิยาม distributed system ในสไลด์มากที่สุด?",
       "options": [
         {"t": "ทุกเครื่องต้องแชร์หน่วยความจำก้อนเดียวกันเพื่อให้ไฟล์ตรงกัน", "why": "ผิด — นิยามในสไลด์ไม่ได้กำหนดเรื่องหน่วยความจำร่วม และคอมพิวเตอร์ที่อิสระต่อกันมักมีหน่วยความจำของตัวเอง"},
-        {"t": "คอมพิวเตอร์ที่อิสระต่อกันถูกมองเห็นโดยผู้ใช้เป็นระบบเดียว (single coherent system)", "why": "ถูกต้อง — ตรงกับนิยามหน้า 2: independent computers that appear to its users as a single coherent system"},
+        {"t": "ผู้ใช้เห็นคอมพิวเตอร์อิสระหลายเครื่องเป็นระบบเดียว", "why": "ถูกต้อง — ตรงกับนิยามหน้า 2: independent computers that appear to its users as a single coherent system"},
         {"t": "เป้าหมายหลักคือคำนวณปัญหาใหญ่ให้เสร็จเร็วที่สุด (solve large problems fast)", "why": "ผิด — วลีนี้เป็นนิยามของ parallel computer ไม่ใช่จุดเด่นที่ทำให้ระบบนี้เป็น distributed system"},
         {"t": "มี processing element เพียงตัวเดียวแต่สลับงานเร็วมาก (time sharing)", "why": "ผิด — ระบบนี้มีหลายร้อยเครื่อง และการสลับงานบนตัวเดียวคือ concurrency ไม่ใช่นิยาม distributed system"}
       ],
@@ -234,7 +234,7 @@
       "q": "ข้อใดเป็นลักษณะร่วมของ parallel และ distributed system ตามสไลด์หน้า 3? (เลือกได้มากกว่า 1 ข้อ)",
       "options": [
         {"t": "มี processing element มากกว่าหนึ่งตัว", "why": "ถูก — ข้อแรกของสไลด์ More than one processing element"},
-        {"t": "ทุกหน่วยต้องอยู่ในห้องเดียวกันหรือบนชิปเดียวกัน", "why": "ผิด — volunteer computing กระจายอยู่ทั่วโลกก็ยังนับ"},
+        {"t": "ทุกหน่วยอยู่บนชิปเดียวกัน", "why": "ผิด — volunteer computing กระจายอยู่ทั่วโลกก็ยังนับ"},
         {"t": "หน่วยต่าง ๆ สื่อสารและร่วมมือกัน", "why": "ถูก — Elements communicate and cooperate"},
         {"t": "ภายนอกดูเป็นระบบเดียว", "why": "ถูก — Appear as one system"}
       ],
@@ -340,7 +340,7 @@
         {"t": "Parallelism เพราะผู้ใช้ 100 คนได้คำตอบในเวลาใกล้เคียงกัน", "why": "ผิด — คำตอบออกมาใกล้กัน แต่ไม่มีช่วงไหนที่สองคำขอรันพร้อมกันจริง เพราะมีคอร์เดียว"},
         {"t": "ไม่ใช่ทั้งสองแบบ เพราะคอร์เดียวทำได้ทีละงานเท่านั้น (sequential)", "why": "ผิด — งานทั้ง 100 คืบหน้าในช่วงเวลาที่ซ้อนทับกัน จึงเป็น concurrency"},
         {"t": "ทั้ง concurrency และ parallelism พร้อมกัน (เพราะมีหลายงาน)", "why": "ผิด — parallelism ต้องมีหลาย processing element รันพร้อมกันจริง"},
-        {"t": "Concurrency เพราะงานคืบหน้าซ้อนช่วงเวลากันด้วยการผลัดกันใช้คอร์เดียว", "why": "ถูกต้อง — ตรงกับนิยาม overlapping time periods, taking turns on one core"}
+        {"t": "Concurrency เพราะงานผลัดกันใช้คอร์เดียว", "why": "ถูกต้อง — ตรงกับนิยาม overlapping time periods, taking turns on one core"}
       ],
       "correct": 3
     },
@@ -357,7 +357,7 @@
       "type": "mc",
       "q": "โปรแกรมหนึ่งแบ่งงานเป็น 4 task อิสระไว้แล้ว ถ้ารันบนเครื่อง 4 คอร์ จะเกิดอะไรที่ต่างจากรันบนเครื่อง 1 คอร์?",
       "options": [
-        {"t": "บน 4 คอร์ task รันพร้อมกันจริงได้ จึงได้ทั้ง concurrency และ parallelism", "why": "ถูกต้อง — โครงสร้าง concurrent เดิม พอมีหลาย PE ก็ execute แบบ parallel ได้"},
+        {"t": "บน 4 คอร์ จะได้ parallelism เพิ่มเข้ามาด้วย", "why": "ถูกต้อง — โครงสร้าง concurrent เดิม พอมีหลาย PE ก็ execute แบบ parallel ได้"},
         {"t": "ไม่ต่าง เพราะโครงสร้างโปรแกรมเหมือนเดิม (concurrency เท่าเดิม)", "why": "ผิด — โครงสร้างเท่าเดิมจริง แต่การรันเปลี่ยน เพราะมีหลายคอร์ให้รันพร้อมกัน"},
         {"t": "บนเครื่อง 1 คอร์ task จะรันไม่ได้เลยจนกว่าจะแก้โค้ดให้เป็นแบบลำดับ", "why": "ผิด — คอร์เดียวก็รันได้ด้วยการผลัดกัน (concurrency)"},
         {"t": "บนเครื่อง 4 คอร์ จะกลายเป็น concurrency แต่ไม่ใช่ parallelism", "why": "ผิด — การมีหลายคอร์รันพร้อมกันคือ parallelism โดยตรง"}
@@ -574,7 +574,7 @@ pthread_mutex_unlock(&amp;m);</code></pre>
       "q": "ทำไมการเอา pthread_mutex_lock/unlock มาครอบบรรทัด counter = counter + 1 ถึงแก้ปัญหาได้?",
       "options": [
         {"t": "เพราะทำให้ CPU รันคำสั่ง load, add, store เร็วขึ้นจนไม่ทันซ้อนกัน", "why": "ผิด — lock ไม่ได้เร่งความเร็ว แต่บังคับลำดับ ถ้าซ้อนได้ก็ยังพังอยู่ดีไม่ว่าเร็วแค่ไหน"},
-        {"t": "เพราะ lock ทำให้ทั้ง 3 ขั้นกลายเป็น atomic: thread อื่นเข้ามาแทรกกลางทางไม่ได้", "why": "ถูกต้อง — สไลด์: a lock (mutex) makes the update atomic"},
+        {"t": "เพราะ lock ทำให้ทั้ง 3 ขั้นเป็น atomic ไม่มี thread อื่นแทรกกลางได้", "why": "ถูกต้อง — สไลด์: a lock (mutex) makes the update atomic"},
         {"t": "เพราะ lock คัดลอก counter ให้แต่ละ thread มีของตัวเอง (private copy)", "why": "ผิด — counter ยังเป็นตัวแปรเดียวที่แชร์ lock แค่จัดคิวการเข้าถึง"},
         {"t": "เพราะ lock เปลี่ยน thread ให้กลายเป็น process ที่ isolated กัน", "why": "ผิด — lock ไม่เปลี่ยนชนิดของหน่วยการรัน"}
       ],
@@ -983,7 +983,7 @@ print(f"{time.time() - t0:.2f} s")</code></pre>
       "options": [
         {"t": "จำนวนทรานซิสเตอร์ต่อชิป (transistor count) เพราะยิ่งเยอะยิ่งผลิตยาก", "why": "ผิด — นั่นคือกราฟ Moore's law หน้า 10"},
         {"t": "Clock rate (GHz) เพราะสัญญาณนาฬิกาเร็วเกินแสงไม่ได้", "why": "ผิด — เรื่องความเร็วแสงคือ latency wall หน้า 16"},
-        {"t": "Power density (W/cm²) เพราะความร้อนต่อพื้นที่สูงจนระบายไม่ทันแล้วชิปจะเสีย", "why": "ถูกต้อง — ความร้อนต้องถูกระบายออก cooling และ power delivery เป็น hard limit"},
+        {"t": "Power density (W/cm²) เพราะระบายความร้อนไม่ทัน", "why": "ถูกต้อง — ความร้อนต้องถูกระบายออก cooling และ power delivery เป็น hard limit"},
         {"t": "ค่าไฟรวมของทั้งศูนย์ข้อมูล (MW) เพราะแพงเกินไป", "why": "ผิด — กราฟนี้คือระดับชิป วัดเป็นวัตต์ต่อ cm²"}
       ],
       "correct": 2
@@ -1061,7 +1061,7 @@ print(f"{time.time() - t0:.2f} s")</code></pre>
       "q": "ทำไม Dennard scaling ถึงทำให้ได้ speedup \"ฟรี\" มาหลายสิบปี?",
       "options": [
         {"t": "เพราะ α (สัดส่วนทรานซิสเตอร์ที่สลับสถานะ) ลดลงเองเมื่อจำนวนคอร์เพิ่มขึ้น", "why": "ผิด — สไลด์อ้างถึง C และ V ไม่ใช่ α และยุคนั้นยังไม่ใช่ยุค multicore"},
-        {"t": "เพราะทรานซิสเตอร์เล็กลงแล้ว C และ V ลดลง จึงเร่ง clock ได้โดย power density คงที่", "why": "ถูกต้อง — ตรงกับสไลด์หน้า 14"},
+        {"t": "เพราะ C และ V ลดลงตามขนาด จึงเร่ง clock ได้โดย power density คงที่", "why": "ถูกต้อง — ตรงกับสไลด์หน้า 14"},
         {"t": "เพราะแรงดันไฟเพิ่มขึ้นได้เรื่อย ๆ โดยไม่เกิดกระแสรั่ว (leakage) เลย", "why": "ผิด — กลับด้าน Dennard scaling คือ V ลดลง"},
         {"t": "เพราะ clock rate คงที่ แต่จำนวนคำสั่งต่อรอบเพิ่มขึ้นเอง (CPI ลดลง)", "why": "ผิด — ยุคนั้น clock rate เพิ่มขึ้นตลอด ตามสไลด์หน้า 11"}
       ],
@@ -1306,7 +1306,7 @@ print(f"{time.time() - t0:.2f} s")</code></pre>
       "options": [
         {"t": "คอร์ใหม่เพิ่ม latency แต่ลด throughput (เพราะต้องแบ่งงาน)", "why": "ผิด — กลับด้าน ผลที่เห็นคือ throughput เพิ่ม latency เท่าเดิม"},
         {"t": "เกิด race condition ทำให้คำขอเดี่ยวช้าลงจนหักล้างกัน", "why": "ผิด — ไม่มีอะไรบ่งบอกว่ามี race และ latency ก็ไม่ได้แย่ลง"},
-        {"t": "คอร์เพิ่มขึ้นช่วยเพิ่ม throughput ของระบบ แต่ไม่ได้ลด latency ของงานเดี่ยว", "why": "ถูกต้อง — ตรงกับสไลด์หน้า 17 ทรานซิสเตอร์เพิ่ม throughput but not latency"},
+        {"t": "คอร์ที่เพิ่มช่วย throughput ของระบบ แต่ไม่ลด latency ของงานเดี่ยว", "why": "ถูกต้อง — ตรงกับสไลด์หน้า 17 ทรานซิสเตอร์เพิ่ม throughput but not latency"},
         {"t": "เป็นเพราะ ILP ของคอร์ใหม่ดีขึ้น ซึ่งเพิ่ม throughput อย่างเดียว", "why": "ผิด — สไลด์บอกว่าการปรับปรุง ILP ช่วยทั้ง throughput และ latency"}
       ],
       "correct": 2
@@ -1731,10 +1731,10 @@ print(f"{time.time() - t0:.2f} s")</code></pre>
       "type": "mc",
       "q": "โมเดลมีชั้นหนึ่งที่เมทริกซ์ใหญ่เกินจะใส่ใน GPU ตัวเดียว ทีมจึงแบ่งเมทริกซ์ของชั้นนั้นออกเป็นส่วน ๆ ไปไว้หลาย GPU นี่คือแบบใด?",
       "options": [
-        {"t": "Data parallelism (แต่ละ GPU ได้ข้อมูลคนละชุด)", "why": "ผิด — data parallel ให้ทุก GPU มีโมเดลทั้งตัว ไม่ได้หั่นเมทริกซ์"},
-        {"t": "Pipeline parallelism (ชั้นต่างกันอยู่คนละ GPU)", "why": "ผิด — pipeline แบ่งตามชั้น ไม่ได้หั่นภายในชั้นเดียว"},
-        {"t": "Tensor parallelism (เมทริกซ์ของชั้นเดียวถูกแบ่งไปหลาย GPU)", "why": "ถูกต้อง — one layer's matrices are split across GPUs"},
-        {"t": "Inference batching (รวมคำขอหลายอันบน GPU ตัวเดียว)", "why": "ผิด — batching เป็นเรื่องการให้บริการ ไม่ได้แก้ปัญหาเมทริกซ์ใหญ่"}
+        {"t": "Data parallelism", "why": "ผิด — data parallel ให้ทุก GPU มีโมเดลทั้งตัว ไม่ได้หั่นเมทริกซ์"},
+        {"t": "Pipeline parallelism", "why": "ผิด — pipeline แบ่งตามชั้น ไม่ได้หั่นภายในชั้นเดียว"},
+        {"t": "Tensor parallelism", "why": "ถูกต้อง — one layer's matrices are split across GPUs"},
+        {"t": "Inference batching", "why": "ผิด — batching เป็นเรื่องการให้บริการ ไม่ได้แก้ปัญหาเมทริกซ์ใหญ่"}
       ],
       "correct": 2
     },
@@ -1821,7 +1821,7 @@ print(f"{time.time() - t0:.2f} s")</code></pre>
         {"t": "เพราะทุก processor ต้องได้ข้อมูลทั้ง grid ก่อนเริ่มคำนวณทุกรอบ", "why": "ผิด — แต่ละตัวเป็นเจ้าของบล็อกของตัวเอง แลกแค่ส่วนขอบ ไม่ใช่ทั้ง grid"},
         {"t": "เพราะ processor ต้องผลัดกันใช้ grid ทีละตัวเพื่อกัน race condition", "why": "ผิด — ทั้ง 4 ตัวคำนวณบล็อกของตัวเองพร้อมกันได้"},
         {"t": "เพราะต้องรวม gradient ของทุกบล็อกด้วย all-reduce", "why": "ผิด — all-reduce ของ gradient เป็นเรื่อง data parallel ใน AI"},
-        {"t": "เพราะค่าที่ขอบบล็อกต้องใช้ข้อมูลจากบล็อกข้างเคียง (boundary exchange)", "why": "ถูกต้อง — each processor owns one block and exchanges its boundary with neighbors"}
+        {"t": "เพราะค่าที่ขอบบล็อกต้องใช้ค่าจากบล็อกข้าง ๆ", "why": "ถูกต้อง — each processor owns one block and exchanges its boundary with neighbors"}
       ],
       "correct": 3
     },
@@ -2185,7 +2185,7 @@ print(f"{time.time() - t0:.2f} s")</code></pre>
       "type": "mc",
       "q": "สไลด์หน้า 33 สรุปว่าเครื่องที่ประหยัดพลังงานที่สุดมีลักษณะร่วมแบบใด?",
       "options": [
-        {"t": "เครื่อง GPU ขนาดเล็กที่ใช้ CPU + GPU superchip", "why": "ถูกต้อง — 4 ใน 5 อันดับแรกใช้ NVIDIA GH200 ซึ่งเป็น superchip"},
+        {"t": "เครื่อง GPU ขนาดเล็กแบบ superchip", "why": "ถูกต้อง — 4 ใน 5 อันดับแรกใช้ NVIDIA GH200 ซึ่งเป็น superchip"},
         {"t": "เครื่อง CPU ล้วนขนาดใหญ่ (เช่น LineShine)", "why": "ผิด — LineShine ได้แค่ ≈52 GFlops/W ต่ำกว่าอันดับ 5 (68.18)"},
         {"t": "เครื่องที่ติดอันดับ 1–3 ของ TOP500 (exascale)", "why": "ผิด — ไม่มีเครื่อง exascale ติด 5 อันดับแรกของ Green500"},
         {"t": "เครื่องที่ใช้ Fujitsu A64FX แบบ Fugaku", "why": "ผิด — Fugaku ≈ 14.8 GFlops/W จากการคำนวณ"}
@@ -2241,7 +2241,7 @@ print(f"{time.time() - t0:.2f} s")</code></pre>
       "options": [
         {"t": "GPU", "why": "ถูก — อยู่ในรายการ"},
         {"t": "Liquid cooling", "why": "ถูก — อยู่ในรายการ"},
-        {"t": "Hard disk แบบจานหมุนความเร็วสูง", "why": "ผิด — ไม่อยู่ในรายการของสไลด์"},
+        {"t": "Hard disk", "why": "ผิด — ไม่อยู่ในรายการของสไลด์"},
         {"t": "NVLink", "why": "ถูก — อยู่ในรายการ"},
         {"t": "InfiniBand", "why": "ถูก — อยู่ในรายการ"}
       ],
@@ -2421,7 +2421,7 @@ print(f"{time.time() - t0:.2f} s")</code></pre>
       "q": "ในตู้ NVL72 GPU ทั้ง 72 ตัวสื่อสารกันผ่านอะไร และข้ามตู้ใช้อะไร?",
       "options": [
         {"t": "ภายในตู้ใช้ InfiniBand 800 Gb/s, ข้ามตู้ใช้ NVLink 1.8 TB/s", "why": "ผิด — สลับกัน NVLink อยู่ในตู้ InfiniBand/Ethernet ใช้ข้ามตู้"},
-        {"t": "ในตู้ใช้ NVLink (1.8 TB/s), ข้ามตู้ใช้ InfiniBand/Ethernet 800 Gb/s", "why": "ถูกต้อง — ตรงกับสไลด์หน้า 39"},
+        {"t": "ในตู้ใช้ NVLink 1.8 TB/s, ข้ามตู้ใช้ InfiniBand 800 Gb/s", "why": "ถูกต้อง — ตรงกับสไลด์หน้า 39"},
         {"t": "ทั้งในตู้และข้ามตู้ใช้ Ethernet 800 Gb/s เหมือนกันหมดทุกจุด", "why": "ผิด — ภายในตู้เป็น NVLink domain"},
         {"t": "ภายในตู้ใช้ shared bus เส้นเดียว, ข้ามตู้ใช้ NVLink 1.8 TB/s", "why": "ผิด — สไลด์ไม่ได้พูดถึง bus และ NVLink ใช้ภายในตู้"}
       ],
@@ -2736,7 +2736,7 @@ add  x3, x1, x4     # needs x1 now → 1-cycle stall</code></pre>
         {"t": "Data hazard แก้ด้วย forwarding (bypassing)", "why": "ผิด — ไม่ได้รอผลลัพธ์ของคำสั่งอื่น แต่แย่งฮาร์ดแวร์ชิ้นเดียวกัน"},
         {"t": "Control hazard แก้ด้วย branch prediction", "why": "ผิด — ไม่เกี่ยวกับ branch"},
         {"t": "Data hazard แก้ด้วย compiler scheduling", "why": "ผิด — compiler scheduling ใช้กับ data hazard ไม่ใช่การแย่งทรัพยากร"},
-        {"t": "Structural hazard แก้ด้วยการแยก I-cache กับ D-cache", "why": "ถูกต้อง — two instructions need the same hardware in the same cycle → duplicate resources"}
+        {"t": "Structural hazard แก้ด้วยการแยก I-cache/D-cache", "why": "ถูกต้อง — two instructions need the same hardware in the same cycle → duplicate resources"}
       ],
       "correct": 3
     },
@@ -2819,7 +2819,7 @@ mul  f6, f10, T</code></pre>
       "q": "dependence แบบใดที่ register renaming <u>กำจัดไม่ได้</u>?",
       "options": [
         {"t": "WAR (write after read)", "why": "ผิด — WAR เป็น false dependence ที่ renaming กำจัดได้"},
-        {"t": "RAW (read after write) ซึ่งเป็น dependence จริง", "why": "ถูกต้อง — คำสั่งต้องได้ค่าที่คำนวณจริงก่อน เปลี่ยนชื่อก็ไม่ช่วย"},
+        {"t": "RAW (read after write)", "why": "ถูกต้อง — คำสั่งต้องได้ค่าที่คำนวณจริงก่อน เปลี่ยนชื่อก็ไม่ช่วย"},
         {"t": "WAW (write after write)", "why": "ผิด — WAW เป็น name dependence ที่ renaming กำจัดได้"},
         {"t": "ทั้ง WAR และ WAW (name dependence)", "why": "ผิด — สองแบบนี้คือสิ่งที่ renaming กำจัดได้"}
       ],
@@ -3052,7 +3052,7 @@ mul  f6, f10, T</code></pre>
       "options": [
         {"t": "โปรแกรมเร็วขึ้นทันทีเพราะฮาร์ดแวร์หา slot เพิ่มให้เอง (dynamic)", "why": "ผิด — VLIW ไม่มีฮาร์ดแวร์หาความขนาน นั่นคือคุณสมบัติของ superscalar"},
         {"t": "ฮาร์ดแวร์ต้องตรวจ dependence ทุก cycle ทำให้กินไฟมากขึ้น", "why": "ผิด — VLIW ไม่มีการตรวจ dependence ในฮาร์ดแวร์"},
-        {"t": "มักต้อง compile ใหม่ ถึงจะใช้ unit ที่เพิ่มขึ้นได้ (binary compatibility)", "why": "ถูกต้อง — a wider machine needs recompiled code"},
+        {"t": "มักต้อง compile ใหม่ ถึงจะใช้ unit ที่เพิ่มขึ้นได้", "why": "ถูกต้อง — a wider machine needs recompiled code"},
         {"t": "โค้ดจะเล็กลงเพราะ NOP ถูกตัดทิ้งอัตโนมัติ", "why": "ผิด — ไม่มีกลไกแบบนั้นในสไลด์"}
       ],
       "correct": 2
@@ -3427,10 +3427,10 @@ mul  f6, f10, T</code></pre>
       "type": "mc",
       "q": "Sun Niagara (UltraSPARC T1) มี 8 คอร์ คอร์ละ 4 thread ระบบปฏิบัติการจะมองเห็น CPU ทั้งหมดกี่ตัว?",
       "options": [
-        {"t": "8 ตัว (นับตามคอร์จริง)", "why": "ผิด — แต่ละ thread context ถูก OS มองเป็น CPU แยก"},
-        {"t": "4 ตัว (นับตาม thread ต่อคอร์)", "why": "ผิด — ต้องคูณจำนวนคอร์ด้วย"},
-        {"t": "32 ตัว (8 คอร์ × 4 thread context)", "why": "ถูกต้อง — Each context looks like a separate CPU to the operating system"},
-        {"t": "12 ตัว (8 + 4)", "why": "ผิด — ต้องคูณ ไม่ใช่บวก"}
+        {"t": "8 ตัว", "why": "ผิด — แต่ละ thread context ถูก OS มองเป็น CPU แยก"},
+        {"t": "4 ตัว", "why": "ผิด — ต้องคูณจำนวนคอร์ด้วย"},
+        {"t": "32 ตัว", "why": "ถูกต้อง — Each context looks like a separate CPU to the operating system"},
+        {"t": "12 ตัว", "why": "ผิด — ต้องคูณ ไม่ใช่บวก"}
       ],
       "correct": 2
     },
@@ -3796,7 +3796,7 @@ $ python3 -c 'import os; print(os.cpu_count())'
       "type": "msq",
       "q": "ข้อใดเป็นเหตุผลที่ทำให้ยุค \"free speedup\" ของโปรแกรมแบบลำดับจบลง ตามสไลด์ทั้งบท? (เลือกได้มากกว่า 1 ข้อ)",
       "options": [
-        {"t": "Moore's law หยุดลง ทรานซิสเตอร์ไม่เพิ่มอีก", "why": "ผิด — สไลด์บอกว่าทรานซิสเตอร์ยังเพิ่ม แต่ถูกใช้เพิ่ม throughput แทน"},
+        {"t": "Moore's law หยุดลงแล้ว จำนวนทรานซิสเตอร์ต่อชิปไม่เพิ่มอีก", "why": "ผิด — สไลด์บอกว่าทรานซิสเตอร์ยังเพิ่ม แต่ถูกใช้เพิ่ม throughput แทน"},
         {"t": "Dennard scaling สิ้นสุดราวปี 2005 ทำให้ P โตประมาณ f³", "why": "ถูก — ทำให้ clock หยุดที่ 3–5 GHz (power wall)"},
         {"t": "ที่ 4 GHz แสงวิ่งได้แค่ 7.5 cm ต่อ cycle (latency wall)", "why": "ถูก — เป็นกำแพงข้อที่สองในสไลด์หน้า 16"},
         {"t": "ขีดจำกัดของ ILP: issue กว้างขึ้นได้ผลน้อยลงเรื่อย ๆ", "why": "ถูก — สรุปไว้ในหน้า 49 และ 56"}
@@ -3819,7 +3819,7 @@ $ python3 -c 'import os; print(os.cpu_count())'
         {"t": "Tensor parallelism หั่นเมทริกซ์ของแต่ละชั้นไป 64 GPU", "why": "ผิด — เหมาะเมื่อชั้นใหญ่เกิน GPU ตัวเดียว ซึ่งโจทย์บอกว่าไม่ใช่"},
         {"t": "Pipeline parallelism วางชั้นต่างกันบน 64 GPU", "why": "ผิด — เหมาะเมื่อโมเดลทั้งตัวใหญ่เกิน GPU เดียว"},
         {"t": "VLIW เพื่อให้ compiler จัดตารางคำสั่งบน GPU ทั้ง 64 ตัวล่วงหน้า", "why": "ผิด — เป็นเรื่องภายในคอร์ ไม่ใช่การแบ่งงานข้าม GPU"},
-        {"t": "Data parallelism: ทุก GPU มีโมเดลเต็ม ฝึกข้อมูลคนละชุด แล้วรวม gradient", "why": "ถูกต้อง — โมเดลเล็กพอ ปัญหาคือข้อมูลเยอะ ตรงกับ data parallelism"}
+        {"t": "Data parallelism ให้ GPU ฝึกข้อมูลคนละชุด", "why": "ถูกต้อง — โมเดลเล็กพอ ปัญหาคือข้อมูลเยอะ ตรงกับ data parallelism"}
       ],
       "correct": 3
     },

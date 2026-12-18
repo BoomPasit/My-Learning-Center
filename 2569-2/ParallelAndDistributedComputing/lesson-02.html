@@ -1,0 +1,2957 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บทที่ 2: Parallel Computer Architecture Classification — บทเรียนแบบอ่านเอง</title>
+<link rel="stylesheet" href="_shared/style.css">
+</head>
+<body>
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สร้างจากสไลด์ lect2_classification_2026.pdf (48 หน้า)<br>
+    วิชา Parallel and Distributed Computing — Lecture 2 (updated December 2026)<br>
+    อ้างอิงในสไลด์: Hwang (1993); Sima, Fountain &amp; Kacsuk (1997); Flynn (1972)<br>
+    ข้อมูล TOP500 ตามสไลด์: รายการ Nov 2026
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>บทที่ 2: Parallel Computer Architecture Classification<br>(การจำแนกสถาปัตยกรรมคอมพิวเตอร์แบบขนาน)</h1>
+<p class="subtitle">เครื่องขนานในโลกมีหน้าตาต่างกันมาก ตั้งแต่ไมโครคอนโทรลเลอร์ไปจนถึง GPU cluster ที่ฝึกโมเดลภาษา บทนี้ให้ "แว่น" สองอันไว้จัดกลุ่มมัน วิธีวัดว่าเครื่องเร็วแค่ไหน และวิธีคิดว่าจะหั่นงานหนึ่งชิ้นไปให้หลายหน่วยทำได้อย่างไร</p>
+<p class="srcline">สร้างจากสไลด์ lect2_classification_2026.pdf (48 หน้า) • Lecture 2: Parallel computer architecture classification • updated December 2026</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">📘</span> วิธีใช้บทเรียนนี้</p>
+  <ul>
+    <li>อ่านเรียงตามสารบัญด้านซ้าย (มือถือกดปุ่ม "สารบัญ") ลำดับเดียวกับสไลด์ทั้ง 48 หน้า</li>
+    <li>ท้ายแต่ละหัวข้อย่อยมี <strong>quiz สั้น ๆ</strong> กดตอบแล้วเฉลยทันที พร้อมเหตุผลว่าทำไมตัวเลือกที่ผิดถึงผิด</li>
+    <li>กล่องสีม่วง (<em>extra</em>) = ส่วนที่ผมเติมเอง <u>ไม่ได้อยู่ในสไลด์</u> เช่นภาพเปรียบเทียบหรือคำอธิบายเสริม</li>
+    <li>กล่องสีเหลือง (<em>warn</em>) = จุดที่ควรระวังหรือสไลด์อาจตีความได้หลายแบบ</li>
+    <li>ไดอะแกรมวาดใหม่จากสไลด์ ส่วนรูปที่ใต้ภาพเขียนว่า “ภาพเสริม” เป็นรูปที่ผมเติมเอง</li>
+    <li>บทนี้ต่อยอดจากบทที่ 1 หลายจุด (Flynn's taxonomy, TOP500, data/tensor/pipeline parallelism) ถ้าลืมกลับไปเปิด <a href="lesson-01.html">บทที่ 1</a> ได้</li>
+  </ul>
+</div>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> จบบทนี้แล้วคุณจะ...</p>
+  <ul>
+    <li>จัดเครื่องจริงเข้า <strong>Flynn's taxonomy</strong> (SISD, SIMD, MIMD, MISD) พร้อมยกตัวอย่างปี 2026 ได้ และอธิบายว่าทำไมเครื่องส่วนใหญ่คือ <strong>"MIMD of SIMD"</strong></li>
+    <li>ใช้การจำแนกแบบใหม่ของ <strong>Sima, Fountain, Kacsuk</strong> แยก data-parallel กับ function-parallel และระดับ instruction / thread / process ได้</li>
+    <li>คำนวณ <strong>MIPS, MFLOPS, efficiency</strong> และอธิบาย <strong>MFU</strong> รวมถึงรู้ว่าทำไม FLOPS ต้องระบุ precision</li>
+    <li>เลือกวิธีแบ่งงาน 5 แบบ (data, task, pipeline, recursive, speculative) ให้เหมาะกับโจทย์ ตั้งแต่ matrix multiplication ไปจนถึงการฝึก LLM และ AI agent</li>
+    <li>ใช้กฎคลาสสิก (Amdahl, load balance, communication, granularity) วิเคราะห์ระบบยุค AI ได้</li>
+  </ul>
+</div>
+
+<p>บทที่แล้วตอบคำถามว่า "ทำไมต้องขนาน" บทนี้ถามต่อว่า "ขนานแบบไหน" เริ่มจากการจัดกลุ่มเครื่อง ตามด้วยการวัดความเร็ว แล้วจบที่การหั่นงานจริง ภาพด้านล่างคือแผนที่ของทั้งบท</p>
+
+<figure>
+<svg viewBox="0 0 720 150" role="img" aria-labelledby="g0t">
+  <title id="g0t">แผนที่ 6 หัวข้อของบทที่ 2</title>
+  <defs>
+    <marker id="br0" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  </defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="8" y="14" width="160" height="50" rx="8" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="88" y="35" text-anchor="middle" stroke="none">1. Flynn's taxonomy</text>
+    <text x="88" y="53" text-anchor="middle" stroke="none" font-size="11" opacity=".75">SISD/SIMD/MIMD/MISD (น.1–15)</text>
+    <rect x="186" y="14" width="160" height="50" rx="8" fill="var(--card)"/>
+    <text x="266" y="35" text-anchor="middle" stroke="none">2. การจำแนกแบบใหม่</text>
+    <text x="266" y="53" text-anchor="middle" stroke="none" font-size="11" opacity=".75">Sima et al. (น.16–24)</text>
+    <rect x="364" y="14" width="160" height="50" rx="8" fill="var(--card)"/>
+    <text x="444" y="35" text-anchor="middle" stroke="none">3. วัดประสิทธิภาพ</text>
+    <text x="444" y="53" text-anchor="middle" stroke="none" font-size="11" opacity=".75">FLOPS, MFU (น.25–33)</text>
+    <rect x="542" y="14" width="170" height="50" rx="8" fill="var(--card)"/>
+    <text x="627" y="35" text-anchor="middle" stroke="none">4. หั่นงาน</text>
+    <text x="627" y="53" text-anchor="middle" stroke="none" font-size="11" opacity=".75">5 แบบ, DL training (น.34–41)</text>
+    <rect x="186" y="88" width="160" height="50" rx="8" fill="var(--card)"/>
+    <text x="266" y="109" text-anchor="middle" stroke="none">5. LLM serving + agent</text>
+    <text x="266" y="127" text-anchor="middle" stroke="none" font-size="11" opacity=".75">(น.42–45)</text>
+    <rect x="364" y="88" width="160" height="50" rx="8" fill="var(--card)"/>
+    <text x="444" y="109" text-anchor="middle" stroke="none">6. แบบฝึกในห้อง + สรุป</text>
+    <text x="444" y="127" text-anchor="middle" stroke="none" font-size="11" opacity=".75">(น.46–48)</text>
+    <path d="M168,39 H182" fill="none" marker-end="url(#br0)"/>
+    <path d="M346,39 H360" fill="none" marker-end="url(#br0)"/>
+    <path d="M524,39 H538" fill="none" marker-end="url(#br0)"/>
+    <path d="M627,64 V76 H266 V84" fill="none" marker-end="url(#br0)"/>
+    <path d="M346,113 H360" fill="none" marker-end="url(#br0)"/>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: บทนี้มี 6 หัวข้อใหญ่ เรียงตามสไลด์ หัวข้อ 1–2 คือ "จัดกลุ่มเครื่อง" หัวข้อ 3 คือ "วัดความเร็ว" หัวข้อ 4–6 คือ "หั่นงาน"</figcaption>
+</figure>
+
+<h2 id="s1"><span class="num">1.</span> Flynn's taxonomy: จัดกลุ่มเครื่องด้วยคำสั่งกับข้อมูล</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>บอกหลักการจำแนกของ Flynn และความหมายของทั้ง 4 คลาสได้</li>
+    <li>อ่านไดอะแกรม instruction stream / data stream ของแต่ละคลาสได้</li>
+    <li>ยกตัวอย่างเครื่องในปี 2026 ของแต่ละคลาส และอธิบายคำว่า "MIMD of SIMD"</li>
+  </ul>
+</div>
+
+<h3 id="s1-1">1.1 Hardware parallelism และ 4 คลาสของ Flynn</h3>
+
+<p>สไลด์หน้า 2 เริ่มจากนิยามที่เรียบง่ายที่สุดของการคำนวณ คือ <strong>"execute instructions that operate on data"</strong> คอมพิวเตอร์ทุกเครื่องมีของแค่ 2 อย่างที่ต้องจัดการ คือ <u>คำสั่ง</u> (instructions) กับ <u>ข้อมูล</u> (data)</p>
+
+<figure>
+<svg viewBox="0 0 700 150" role="img" aria-labelledby="g11t">
+  <title id="g11t">คอมพิวเตอร์ประกอบด้วยคำสั่งและข้อมูล</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" stroke="currentColor" stroke-width="1.3">
+    <rect x="270" y="14" width="160" height="38" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="350" y="38" text-anchor="middle" stroke="none">Computer</text>
+    <path d="M350,52 V70 M190,70 H510 M190,70 V90 M510,70 V90" fill="none"/>
+    <rect x="110" y="90" width="160" height="38" rx="6" fill="var(--card)"/>
+    <text x="190" y="114" text-anchor="middle" stroke="none">Instructions</text>
+    <rect x="430" y="90" width="160" height="38" rx="6" fill="var(--card)"/>
+    <text x="510" y="114" text-anchor="middle" stroke="none">Data</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 2: คอมพิวเตอร์แตกออกเป็นสองส่วน คือคำสั่ง (instructions) และข้อมูล (data) ซึ่งเป็นสองแกนที่ Flynn ใช้จำแนกเครื่อง</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Flynn's taxonomy</strong> เสนอโดย <strong>Michael Flynn ปี 1966</strong> และขยายในปี <strong>1972</strong></li>
+  <li>จำแนกสถาปัตยกรรมคอมพิวเตอร์ตาม 2 คำถาม (สไลด์เน้นสีแดงไว้)
+    <ul>
+      <li><u>จำนวนคำสั่ง</u> ที่ execute ได้ในเวลาเดียวกัน (the number of instructions that can be executed)</li>
+      <li>คำสั่งเหล่านั้น <u>ทำงานกับข้อมูลอย่างไร</u> (how they operate on data) คือข้อมูลชุดเดียวหรือหลายชุด</li>
+    </ul>
+  </li>
+</ul>
+
+<p>ตอบแต่ละคำถามได้ 2 แบบ คือ Single หรือ Multiple จึงได้ 2 × 2 = <strong>4 คลาส</strong> ตามสไลด์หน้า 3 (ตัวอักษรแดงในสไลด์คือที่มาของชื่อย่อ)</p>
+
+<div class="tablewrap">
+<table>
+<caption>4 คลาสของ Flynn (สไลด์หน้า 3) จัดเป็นตาราง 2 × 2</caption>
+<thead><tr><th></th><th>Single Data (ข้อมูลชุดเดียว)</th><th>Multiple Data (ข้อมูลหลายชุด)</th></tr></thead>
+<tbody>
+<tr><th>Single Instruction</th><td><strong>SISD</strong><br>Traditional sequential computing systems</td><td><strong>SIMD</strong></td></tr>
+<tr><th>Multiple Instructions</th><td><strong>MISD</strong></td><td><strong>MIMD</strong></td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+  <li><strong>S</strong>ingle <strong>I</strong>nstruction <strong>S</strong>ingle <strong>D</strong>ata (<strong>SISD</strong>): ระบบคำนวณแบบลำดับดั้งเดิม (traditional sequential computing systems)</li>
+  <li><strong>S</strong>ingle <strong>I</strong>nstruction <strong>M</strong>ultiple <strong>D</strong>ata (<strong>SIMD</strong>)</li>
+  <li><strong>M</strong>ultiple <strong>I</strong>nstructions <strong>M</strong>ultiple <strong>D</strong>ata (<strong>MIMD</strong>)</li>
+  <li><strong>M</strong>ultiple <strong>I</strong>nstructions <strong>S</strong>ingle <strong>D</strong>ata (<strong>MISD</strong>)</li>
+</ul>
+
+<p>สไลด์วาดเป็นต้นไม้ "Computer Architectures" แตกเป็น 4 กิ่ง SISD, SIMD, MIMD, MISD ส่วนตาราง 2 × 2 ด้านบนแค่จัดเรียงใหม่ให้เห็นว่าชื่อมาจากการผสมสองคำถาม</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เปรียบเทียบกับห้องครัว (นอกสไลด์)</p>
+  <ul>
+    <li><strong>SISD</strong>: พ่อครัวคนเดียวทำตามสูตรเดียว หั่นผักทีละชิ้น</li>
+    <li><strong>SIMD</strong>: หัวหน้าตะโกนคำสั่งเดียว "หั่น!" ลูกมือ 8 คนหั่นผัก 8 กองพร้อมกัน</li>
+    <li><strong>MIMD</strong>: พ่อครัว 8 คน แต่ละคนทำเมนูของตัวเองด้วยวัตถุดิบของตัวเอง</li>
+    <li><strong>MISD</strong>: ผัก 1 จานส่งต่อกันไป คนแรกล้าง คนที่สองหั่น คนที่สามผัด (ข้อมูลเดียว ผ่านหลายคำสั่ง)</li>
+    <li>ข้อจำกัดของภาพนี้: เครื่องจริงมักผสมหลายคลาสพร้อมกัน ดูหัวข้อ 1.7</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 4 คลาสของ Flynn",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Flynn's taxonomy ใช้เกณฑ์อะไรในการจัดกลุ่มสถาปัตยกรรม?",
+      "options": [
+        {"t": "ความเร็ว clock และจำนวนทรานซิสเตอร์ทั้งหมดบนชิป", "why": "ผิด — Flynn ไม่ได้ดูความเร็วหรือขนาดชิปเลย"},
+        {"t": "ชนิดของหน่วยความจำว่าแชร์กันหรือแยกกัน", "why": "ผิด — shared/distributed memory เป็นการแบ่งย่อยภายใน MIMD ไม่ใช่เกณฑ์หลักของ Flynn"},
+        {"t": "จำนวน instruction stream และ data stream", "why": "ถูกต้อง — จำนวนคำสั่งที่ทำได้พร้อมกัน และวิธีที่คำสั่งทำกับข้อมูล (ชุดเดียวหรือหลายชุด)"},
+        {"t": "ภาษาโปรแกรมที่ใช้เขียนซอฟต์แวร์บนเครื่อง", "why": "ผิด — เป็นการจำแนกฮาร์ดแวร์ ไม่ขึ้นกับภาษา"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Flynn's taxonomy ถูกเสนอครั้งแรกในปี 1966 และขยายเพิ่มในปี 1972",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์หน้า 2 ระบุ Michael Flynn, 1966; extended 1972"},
+        {"t": "ผิด", "why": "ผิด — ปีทั้งสองตรงกับที่สไลด์ระบุ"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-2">1.2 SISD: คำสั่งเดียว ข้อมูลเดียว</h3>
+
+<p>SISD คือคอมพิวเตอร์แบบที่เราเรียนกันในวิชาสถาปัตยกรรมพื้นฐาน สไลด์หน้า 4 สรุปไว้สั้น ๆ</p>
+
+<ul>
+  <li><strong>ณ เวลาหนึ่ง คำสั่งหนึ่งคำสั่งทำงานกับข้อมูลหนึ่งชิ้น</strong> (at one time, one instruction operates on one data)</li>
+  <li>เป็น <strong>สถาปัตยกรรมแบบลำดับดั้งเดิม</strong> (traditional sequential architecture)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 140" role="img" aria-labelledby="g12t">
+  <title id="g12t">โครงสร้าง SISD</title>
+  <defs><marker id="br12" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  <marker id="br12s" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M8,0 L0,4 L8,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="20" y="20" width="140" height="40" fill="var(--card)"/><text x="90" y="45" text-anchor="middle" stroke="none">Instruction Memory</text>
+    <rect x="190" y="20" width="110" height="40" fill="var(--accent-soft)"/><text x="245" y="45" text-anchor="middle" stroke="none">Control Unit</text>
+    <rect x="330" y="20" width="130" height="40" fill="var(--card)"/><text x="395" y="45" text-anchor="middle" stroke="none">Processing Unit</text>
+    <rect x="510" y="20" width="130" height="40" fill="var(--card)"/><text x="575" y="45" text-anchor="middle" stroke="none">Data Memory</text>
+    <path d="M160,40 H186" fill="none" marker-end="url(#br12)"/>
+    <path d="M300,40 H326" fill="none" marker-end="url(#br12)"/>
+    <path d="M464,40 H506" fill="none" marker-start="url(#br12s)" marker-end="url(#br12)"/>
+    <path d="M20,84 H440" fill="none" stroke-width="2.5" stroke="var(--pB)" marker-end="url(#br12)"/>
+    <text x="150" y="104" stroke="none" fill="var(--pB)">Instruction Stream</text>
+    <path d="M514,84 H640" fill="none" stroke-width="2.5" stroke="var(--pA)" marker-start="url(#br12s)" marker-end="url(#br12)"/>
+    <text x="540" y="104" stroke="none" fill="var(--pA)">Data Stream</text>
+    <text x="350" y="130" text-anchor="middle" stroke="none" font-size="11" opacity=".75">(a) SISD: 1 instruction stream, 1 data stream</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 4: คำสั่งไหลจาก Instruction Memory ผ่าน Control Unit ไปสั่ง Processing Unit หนึ่งตัว ซึ่งอ่านเขียนข้อมูลกับ Data Memory สองทาง มี instruction stream เส้นเดียวและ data stream เส้นเดียว</figcaption>
+</figure>
+
+<p>ฟังดูเหมือนของโบราณ แต่สไลด์หน้า 5 ชี้ว่า SISD ยังอยู่รอบตัวเราในปี 2026</p>
+
+<ul>
+  <li><strong>ตัวอย่างสมัยใหม่</strong> (modern examples)
+    <ul>
+      <li><strong>คอร์ไมโครคอนโทรลเลอร์</strong>: Arduino Uno (ชิป ATmega328P), ESP32-C3 (RISC-V คอร์เดียว), Arm Cortex-M0+</li>
+      <li><strong>thread เดียวที่รันโค้ด scalar ธรรมดา</strong> (any single thread running plain scalar code) แม้จะรันบน CPU หลายคอร์ก็ตาม</li>
+    </ul>
+  </li>
+  <li><strong>ข้อสังเกตสำคัญ</strong> (note)
+    <ul>
+      <li>คอร์สมัยใหม่ <u>ซ้อนการทำงานของคำสั่งไว้ข้างใน</u> (pipelining, superscalar issue ที่เรียนในบทที่ 1) จึงเป็น SISD <strong>แค่ในมุมมองของโปรแกรมเมอร์ระดับ ISA</strong></li>
+      <li>Speed-up <strong>S(p) = T(1) / T(p)</strong> วัดเทียบกับ baseline แบบลำดับนี้ (T(1) คือเวลาบน 1 หน่วยประมวลผล, T(p) คือเวลาบน p หน่วย)</li>
+    </ul>
+  </li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ลองคำนวณ speed-up (นอกสไลด์)</p>
+  <ul>
+    <li>โปรแกรมรันแบบลำดับใช้ T(1) = 120 วินาที รันบน 8 คอร์ใช้ T(8) = 20 วินาที</li>
+    <li>S(8) = 120 / 20 = <strong>6</strong> เท่า น้อยกว่า 8 เพราะมีส่วนที่ขนานไม่ได้และต้นทุนการสื่อสาร (รายละเอียดเรื่องนี้จะมาในหัวข้อ 5.4)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: SISD",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "คอร์ CPU สมัยใหม่ที่มี pipeline และ superscalar issue ไม่นับเป็น SISD ในทุกมุมมอง เพราะข้างในทำหลายคำสั่งพร้อมกัน",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์บอกว่ายังเป็น SISD ในมุมของโปรแกรมเมอร์ (ISA level) แม้ข้างในจะซ้อนคำสั่ง"},
+        {"t": "ผิด", "why": "ถูกต้อง — ข้อความนี้เท็จ สไลด์หน้า 5 บอกว่ามันเป็น SISD only at the programmer's (ISA) level"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "งานหนึ่งรันแบบลำดับใช้ 90 วินาที รันบน 4 คอร์ใช้ 30 วินาที speed-up S(4) = T(1)/T(4) เป็นเท่าใด?",
+      "answer": 3,
+      "tol": 0.01,
+      "unit": "เท่า",
+      "explain": "S(4) = 90 / 30 = 3 เท่า (น้อยกว่า 4 ซึ่งเป็นค่าในอุดมคติ)",
+      "wrongHint": "เอาเวลาแบบลำดับตั้ง หารด้วยเวลาแบบขนาน"
+    },
+    {
+      "type": "mc",
+      "q": "ข้อใดเป็นตัวอย่าง SISD ปี 2026 ตามสไลด์หน้า 5?",
+      "options": [
+        {"t": "ESP32-C3 ที่มีคอร์ RISC-V เพียงคอร์เดียว", "why": "ถูกต้อง — สไลด์ยกเป็นตัวอย่างคอร์ไมโครคอนโทรลเลอร์ที่เป็น SISD"},
+        {"t": "GPU ที่สั่ง warp ละ 32 thread ด้วยคำสั่งเดียว", "why": "ผิด — คำสั่งเดียวกับหลายข้อมูลคือ SIMD"},
+        {"t": "คลัสเตอร์ Kubernetes ที่รันหลายบริการ", "why": "ผิด — หลายเครื่องหลายโปรแกรมคือ MIMD"},
+        {"t": "TPU matrix unit ที่ส่งข้อมูลต่อกันเป็นทอด", "why": "ผิด — systolic array สไลด์จัดเป็นตัวอย่าง MISD"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-3">1.3 SIMD: คำสั่งเดียว ข้อมูลหลายชุด</h3>
+
+<p>ลองนึกถึงการบวกเวกเตอร์ C = A + B ที่มี 1,000 ช่อง ทุกช่องทำงาน "บวก" เหมือนกันหมด ต่างกันแค่ข้อมูล ถ้าออกคำสั่งครั้งเดียวแล้วให้หลายหน่วยบวกพร้อมกันได้ ก็ประหยัดการ fetch/decode ไปเยอะ นี่คือแนวคิดของ SIMD (สไลด์หน้า 6)</p>
+
+<ul>
+  <li><strong>ณ เวลาหนึ่ง คำสั่งหนึ่งทำงานกับข้อมูลหลายชิ้น</strong> (at one time, one instruction operates on many data)
+    <ul>
+      <li>เป็น <strong>data parallel architecture</strong> (สถาปัตยกรรมแบบขนานด้วยข้อมูล)</li>
+      <li><strong>Vector architecture</strong> มีลักษณะคล้ายกัน <u>แต่ได้ความขนานด้วย pipelining</u> แทนการมีหน่วยคำนวณหลายตัว (ดูภาพเทียบในหัวข้อ 2.2)</li>
+    </ul>
+  </li>
+  <li>รูปแบบคลาสสิกคือ <strong>array processors</strong> (หัวข้อ 1.4)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 220" role="img" aria-labelledby="g13t">
+  <title id="g13t">โครงสร้าง SIMD</title>
+  <defs><marker id="br13" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  <marker id="br13s" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M8,0 L0,4 L8,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="20" y="80" width="140" height="40" fill="var(--card)"/><text x="90" y="105" text-anchor="middle" stroke="none">Instruction Memory</text>
+    <rect x="190" y="80" width="110" height="40" fill="var(--accent-soft)"/><text x="245" y="105" text-anchor="middle" stroke="none">Control Unit</text>
+    <path d="M160,100 H186" fill="none" marker-end="url(#br13)"/>
+    <path d="M300,100 H320 M320,40 V170" fill="none"/>
+    <path d="M320,40 H346" fill="none" marker-end="url(#br13)"/>
+    <path d="M320,100 H346" fill="none" marker-end="url(#br13)"/>
+    <path d="M320,160 H346" fill="none" marker-end="url(#br13)"/>
+    <rect x="350" y="20" width="130" height="40" fill="var(--card)"/><text x="415" y="45" text-anchor="middle" stroke="none">Processing Unit</text>
+    <rect x="350" y="80" width="130" height="40" fill="var(--card)"/><text x="415" y="105" text-anchor="middle" stroke="none">Processing Unit</text>
+    <rect x="350" y="140" width="130" height="40" fill="var(--card)"/><text x="415" y="165" text-anchor="middle" stroke="none">Processing Unit</text>
+    <rect x="530" y="20" width="130" height="40" fill="var(--card)"/><text x="595" y="45" text-anchor="middle" stroke="none">Data Memory</text>
+    <rect x="530" y="80" width="130" height="40" fill="var(--card)"/><text x="595" y="105" text-anchor="middle" stroke="none">Data Memory</text>
+    <rect x="530" y="140" width="130" height="40" fill="var(--card)"/><text x="595" y="165" text-anchor="middle" stroke="none">Data Memory</text>
+    <path d="M484,40 H526" fill="none" marker-start="url(#br13s)" marker-end="url(#br13)"/>
+    <path d="M484,100 H526" fill="none" marker-start="url(#br13s)" marker-end="url(#br13)"/>
+    <path d="M484,160 H526" fill="none" marker-start="url(#br13s)" marker-end="url(#br13)"/>
+    <path d="M20,140 H230" fill="none" stroke-width="2.5" stroke="var(--pB)" marker-end="url(#br13)"/>
+    <text x="40" y="160" stroke="none" fill="var(--pB)">Instruction Stream (1 เส้น)</text>
+    <path d="M534,200 H660" fill="none" stroke-width="2.5" stroke="var(--pA)" marker-start="url(#br13s)" marker-end="url(#br13)"/>
+    <text x="400" y="204" stroke="none" fill="var(--pA)">Data Stream (หลายเส้น)</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 6 รูป (b) SIMD: Control Unit ตัวเดียวกระจายคำสั่งเดียวกันไปยัง Processing Unit 3 ตัวพร้อมกัน แต่ละตัวมี Data Memory ของตัวเอง จึงมี instruction stream เส้นเดียวแต่ data stream หลายเส้น</figcaption>
+</figure>
+
+<p>สไลด์หน้า 7 พาดู SIMD ในปี 2026 ซึ่งแทบอยู่ในทุกชิป</p>
+
+<ul>
+  <li><strong>หน่วยเวกเตอร์ใน CPU</strong> (CPU vector units)
+    <ul>
+      <li>x86 <strong>AVX-512 / AVX10</strong>: คำสั่งเดียวบวกค่า FP32 ได้ <strong>16 ค่า</strong></li>
+      <li>Arm <strong>NEON</strong> และ <strong>SVE/SVE2</strong>; RISC-V Vector (<strong>RVV 1.0</strong>)</li>
+    </ul>
+  </li>
+  <li><strong>GPU แบบ SIMT</strong> (Single Instruction, Multiple Threads) — คำสั่งเดียวขับ <strong>warp ละ 32 thread</strong> (NVIDIA) หรือ <strong>wavefront กว้าง 32/64</strong> (AMD)
+  </li>
+  <li><strong>Matrix engines</strong>: NVIDIA Tensor Cores, Intel AMX, Arm SME</li>
+</ul>
+
+<pre><code>// C (scalar): บวกทีละช่อง
+for (i...) C[i] = A[i] + B[i];
+
+; AVX-512: คำสั่งเดียวบวก 16 ช่อง
+vaddps zmm2, zmm0, zmm1   ; 16 float adds</code></pre>
+<p class="codecap">ตัวอย่างโค้ดจากสไลด์หน้า 7: ลูป C[i] = A[i] + B[i] เมื่อ compile ด้วย AVX-512 จะใช้คำสั่ง <code>vaddps</code> ตัวเดียวบวก float 16 ค่า</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมได้ 16 ค่าพอดี (นอกสไลด์)</p>
+  <ul>
+    <li>register <code>zmm</code> ของ AVX-512 กว้าง <strong>512 บิต</strong> และ FP32 หนึ่งค่ากว้าง <strong>32 บิต</strong></li>
+    <li>512 / 32 = <strong>16 ช่อง</strong> ถ้าเป็น FP64 (64 บิต) จะได้ 512 / 64 = 8 ช่อง</li>
+    <li>ลูปบวก 1,024 ช่องจึงใช้คำสั่ง <code>vaddps</code> แค่ 1,024 / 16 = 64 ครั้ง แทน 1,024 ครั้ง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: SIMD",
+  "questions": [
+    {
+      "type": "num",
+      "q": "register ของ AVX-512 กว้าง 512 บิต ถ้าข้อมูลเป็น FP16 (16 บิตต่อค่า) คำสั่ง SIMD หนึ่งคำสั่งจะทำงานกับข้อมูลได้กี่ค่า?",
+      "answer": 32,
+      "tol": 0,
+      "unit": "ค่า",
+      "explain": "512 / 16 = 32 ค่า (FP32 ได้ 16 ค่า, FP64 ได้ 8 ค่า)",
+      "wrongHint": "เอาความกว้าง register หารด้วยจำนวนบิตต่อค่า"
+    },
+    {
+      "type": "mc",
+      "q": "SIMD กับ vector architecture ต่างกันอย่างไรตามสไลด์หน้า 6?",
+      "options": [
+        {"t": "SIMD ใช้หลายคำสั่ง ส่วน vector ใช้คำสั่งเดียว", "why": "ผิด — ทั้งสองแบบใช้คำสั่งเดียวกับข้อมูลหลายชุด"},
+        {"t": "Vector ใช้ pipeline แทนการมีหลายหน่วย", "why": "ถูกต้อง — สไลด์ระบุว่า vector architecture achieves the parallelism with pipelining"},
+        {"t": "Vector ใช้ได้เฉพาะกับข้อมูลจำนวนเต็มเท่านั้น", "why": "ผิด — สไลด์ไม่ได้จำกัดชนิดข้อมูล และ vector processor ใช้กับ floating point มาตลอด"},
+        {"t": "SIMD เป็น MIMD ชนิดหนึ่งที่มี memory ร่วม", "why": "ผิด — SIMD เป็นคลาสแยกจาก MIMD ใน Flynn's taxonomy"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นตัวอย่าง SIMD ในปี 2026 ตามสไลด์หน้า 7? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Arm NEON และ SVE/SVE2", "why": "ถูก — เป็น CPU vector unit"},
+        {"t": "Warp 32 thread ของ GPU NVIDIA", "why": "ถูก — SIMT: คำสั่งเดียวขับ 32 thread"},
+        {"t": "Arduino Uno (ATmega328P)", "why": "ผิด — เป็นตัวอย่าง SISD"},
+        {"t": "Intel AMX และ Arm SME", "why": "ถูก — สไลด์หน้า 7 จัด matrix engine ไว้ใน SIMD today (หน้า 12 มองเป็นญาติของ systolic/MISD ได้ด้วย ดูกล่องเตือนในหัวข้อ 1.6)"},
+        {"t": "คลัสเตอร์ Ray บนคลาวด์", "why": "ผิด — หลายเครื่องรันงานต่างกันคือ MIMD"}
+      ],
+      "correct": [0, 1, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-4">1.4 Array processor: หน้าตาข้างในของ SIMD</h3>
+
+<p>สไลด์หน้า 8 (และหน้า 18 ซึ่งเป็นภาพเดียวกัน) เปิดให้ดูวงจรของ array processor แบบละเอียด จุดที่ต้องสังเกตคือ <strong>มีชุดถอดรหัสคำสั่งชุดเดียว แต่มี ALU หลายตัว</strong></p>
+
+<figure>
+<svg viewBox="0 0 700 342" role="img" aria-labelledby="g14t">
+  <title id="g14t">วงจร array processor แบบ SIMD</title>
+  <defs><marker id="br14" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  <marker id="br14s" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M8,0 L0,4 L8,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="170" y="14" width="60" height="26" fill="var(--accent-soft)"/><text x="200" y="32" text-anchor="middle" stroke="none">IP</text>
+    <rect x="170" y="60" width="60" height="26" fill="var(--accent-soft)"/><text x="200" y="78" text-anchor="middle" stroke="none">MAR</text>
+    <rect x="150" y="106" width="100" height="50" fill="var(--accent-soft)"/><text x="200" y="136" text-anchor="middle" stroke="none">MEMORY</text>
+    <rect x="160" y="182" width="80" height="24" fill="var(--accent-soft)"/><text x="200" y="199" text-anchor="middle" stroke="none">MDR</text>
+    <rect x="20" y="180" width="30" height="26" fill="var(--accent-soft)"/><text x="35" y="198" text-anchor="middle" stroke="none">OP</text>
+    <rect x="50" y="180" width="70" height="26" fill="var(--accent-soft)"/><text x="85" y="198" text-anchor="middle" stroke="none">ADDR</text>
+    <path d="M20,230 H120 L105,256 H35 Z" fill="var(--card)"/><text x="70" y="248" text-anchor="middle" stroke="none" font-size="11">DECODER</text>
+    <path d="M200,40 V56" fill="none" marker-end="url(#br14)"/>
+    <path d="M200,86 V102" fill="none" marker-end="url(#br14)"/>
+    <path d="M200,160 V178" fill="none" marker-start="url(#br14s)" marker-end="url(#br14)"/>
+    <path d="M160,194 H124" fill="none" marker-end="url(#br14)"/>
+    <path d="M85,180 V27 H166" fill="none" marker-end="url(#br14)"/>
+    <path d="M85,73 H166" fill="none" marker-end="url(#br14)"/>
+    <path d="M35,206 V226" fill="none" marker-end="url(#br14)"/>
+    <path d="M240,194 H680" fill="none"/>
+    <g>
+      <rect x="290" y="216" width="28" height="22" fill="var(--pB)" fill-opacity=".3"/><text x="304" y="232" text-anchor="middle" stroke="none">A1</text>
+      <rect x="322" y="216" width="28" height="22" fill="var(--pB)" fill-opacity=".3"/><text x="336" y="232" text-anchor="middle" stroke="none">B1</text>
+      <rect x="354" y="216" width="28" height="22" fill="var(--pA)" fill-opacity=".3"/><text x="368" y="232" text-anchor="middle" stroke="none">C1</text>
+      <path d="M304,194 V212" fill="none" marker-end="url(#br14)"/>
+      <path d="M336,194 V212" fill="none" marker-end="url(#br14)"/>
+      <path d="M368,216 V198" fill="none" marker-end="url(#br14)"/>
+      <path d="M290,262 H350 L338,290 H302 Z" fill="var(--card)"/><text x="320" y="281" text-anchor="middle" stroke="none" font-size="11">ALU</text>
+      <path d="M304,238 V258" fill="none" marker-end="url(#br14)"/>
+      <path d="M336,238 V258" fill="none" marker-end="url(#br14)"/>
+      <path d="M320,290 V300 H368 V242" fill="none" marker-end="url(#br14)"/>
+    </g>
+    <g>
+      <rect x="420" y="216" width="28" height="22" fill="var(--pB)" fill-opacity=".3"/><text x="434" y="232" text-anchor="middle" stroke="none">A2</text>
+      <rect x="452" y="216" width="28" height="22" fill="var(--pB)" fill-opacity=".3"/><text x="466" y="232" text-anchor="middle" stroke="none">B2</text>
+      <rect x="484" y="216" width="28" height="22" fill="var(--pA)" fill-opacity=".3"/><text x="498" y="232" text-anchor="middle" stroke="none">C2</text>
+      <path d="M434,194 V212" fill="none" marker-end="url(#br14)"/>
+      <path d="M466,194 V212" fill="none" marker-end="url(#br14)"/>
+      <path d="M498,216 V198" fill="none" marker-end="url(#br14)"/>
+      <path d="M420,262 H480 L468,290 H432 Z" fill="var(--card)"/><text x="450" y="281" text-anchor="middle" stroke="none" font-size="11">ALU</text>
+      <path d="M434,238 V258" fill="none" marker-end="url(#br14)"/>
+      <path d="M466,238 V258" fill="none" marker-end="url(#br14)"/>
+      <path d="M450,290 V300 H498 V242" fill="none" marker-end="url(#br14)"/>
+    </g>
+    <text x="548" y="232" stroke="none">· · ·</text>
+    <g>
+      <rect x="584" y="216" width="28" height="22" fill="var(--pB)" fill-opacity=".3"/><text x="598" y="232" text-anchor="middle" stroke="none">AN</text>
+      <rect x="616" y="216" width="28" height="22" fill="var(--pB)" fill-opacity=".3"/><text x="630" y="232" text-anchor="middle" stroke="none">BN</text>
+      <rect x="648" y="216" width="28" height="22" fill="var(--pA)" fill-opacity=".3"/><text x="662" y="232" text-anchor="middle" stroke="none">CN</text>
+      <path d="M598,194 V212" fill="none" marker-end="url(#br14)"/>
+      <path d="M630,194 V212" fill="none" marker-end="url(#br14)"/>
+      <path d="M662,216 V198" fill="none" marker-end="url(#br14)"/>
+      <path d="M584,262 H644 L632,290 H596 Z" fill="var(--card)"/><text x="614" y="281" text-anchor="middle" stroke="none" font-size="11">ALU</text>
+      <path d="M598,238 V258" fill="none" marker-end="url(#br14)"/>
+      <path d="M630,238 V258" fill="none" marker-end="url(#br14)"/>
+      <path d="M614,290 V300 H662 V242" fill="none" marker-end="url(#br14)"/>
+    </g>
+    <path d="M70,256 V318 H580 M286,318 V276 M416,318 V276 M580,318 V276" fill="none" stroke-dasharray="3 3"/>
+    <text x="150" y="336" stroke="none" font-size="11" opacity=".8">สัญญาณควบคุมจาก DECODER ชุดเดียว → ทุก ALU</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 8 และ 18: IP (instruction pointer) ส่งที่อยู่ผ่าน MAR ไปอ่าน MEMORY ได้คำสั่งออกมาทาง MDR แยกเป็น OP กับ ADDR แล้ว OP เข้า DECODER ตัวเดียว ฝั่งขวามีชุดรีจิสเตอร์ A, B, C และ ALU ซ้ำกัน N ชุด ทุก ALU รับสัญญาณควบคุม (เส้นประ) จาก decoder เดียวกัน คำนวณ Ci = Ai op Bi พร้อมกันทุกชุด แล้วเขียน C กลับขึ้นบัส</figcaption>
+</figure>
+
+<ul>
+  <li><strong>ส่วนดึงคำสั่ง (ซ้ายมือ)</strong> มีชุดเดียว: IP → MAR → MEMORY → MDR → OP/ADDR → DECODER — ADDR วนกลับไปที่ IP และ MAR เพื่อชี้คำสั่งหรือข้อมูลถัดไป
+  </li>
+  <li><strong>ส่วนคำนวณ (ขวามือ)</strong> มี N ชุดเหมือนกัน แต่ละชุดมีรีจิสเตอร์ <strong>Ai, Bi</strong> (ตัวตั้ง) <strong>Ci</strong> (ผลลัพธ์) และ <strong>ALU</strong> ของตัวเอง</li>
+  <li><strong>Decoder ส่งสัญญาณเดียวกันไปทุก ALU</strong> ทำให้ทุกชุดทำ <u>การดำเนินการเดียวกัน</u> กับ <u>ข้อมูลคนละชุด</u> = นิยาม SIMD พอดี</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมถึงประหยัด (นอกสไลด์)</p>
+  <ul>
+    <li>ส่วนดึงและถอดรหัสคำสั่งกินพื้นที่ชิปและพลังงานมาก ถ้าทำ MIMD 8 ชุดต้องมีส่วนนี้ 8 ชุด</li>
+    <li>Array processor จ่ายต้นทุนส่วนนี้ครั้งเดียว แล้วเพิ่มแค่ ALU กับรีจิสเตอร์ ตรงกับที่สไลด์หน้า 13 เรียก SIMD ว่า "parallel computing on a budget"</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: array processor",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ใน array processor ตามสไลด์หน้า 8 ส่วนใดที่มี <u>ชุดเดียว</u> ใช้ร่วมกันทุก ALU?",
+      "options": [
+        {"t": "รีจิสเตอร์ผลลัพธ์ C", "why": "ผิด — มี C1, C2, …, CN แยกกันตาม ALU"},
+        {"t": "รีจิสเตอร์ตัวตั้ง A และ B ของทุกชุด", "why": "ผิด — มี Ai, Bi แยกกันทุกชุด"},
+        {"t": "ALU", "why": "ผิด — ALU มี N ตัว ซึ่งเป็นจุดที่ทำให้ขนาน"},
+        {"t": "DECODER และวงจรดึงคำสั่ง", "why": "ถูกต้อง — คำสั่งถูกดึงและถอดรหัสครั้งเดียว แล้วส่งสัญญาณไปทุก ALU"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ใน array processor แต่ละ ALU สามารถทำการดำเนินการคนละแบบได้ใน cycle เดียวกัน เช่น ALU1 บวก ALU2 คูณ",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — ทุก ALU รับสัญญาณจาก decoder ตัวเดียว จึงทำการดำเนินการเดียวกัน"},
+        {"t": "ผิด", "why": "ถูกต้อง — ข้อความนี้เท็จ ถ้าแต่ละหน่วยทำคำสั่งต่างกันได้ก็จะกลายเป็น MIMD"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-5">1.5 MIMD: หลายคำสั่ง หลายข้อมูล</h3>
+
+<p>ถ้าแต่ละหน่วยมี "สมอง" (control unit) ของตัวเอง ก็รันโปรแกรมคนละตัวกับข้อมูลคนละชุดได้ นี่คือ MIMD ตามสไลด์หน้า 9</p>
+
+<ul>
+  <li><strong>instruction stream หลายสาย ทำงานกับ data stream หลายสาย</strong> (multiple instruction streams operating on multiple data streams)</li>
+  <li>รูปแบบคลาสสิก: <strong>distributed memory</strong> หรือ <strong>SMP</strong> (Symmetric Multiprocessing)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 200" role="img" aria-labelledby="g15t">
+  <title id="g15t">โครงสร้าง MIMD</title>
+  <defs><marker id="br15" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  <marker id="br15s" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M8,0 L0,4 L8,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <g>
+      <rect x="20" y="14" width="140" height="34" fill="var(--card)"/><text x="90" y="36" text-anchor="middle" stroke="none">Instruction Memory</text>
+      <rect x="190" y="14" width="110" height="34" fill="var(--accent-soft)"/><text x="245" y="36" text-anchor="middle" stroke="none">Control Unit</text>
+      <rect x="330" y="14" width="130" height="34" fill="var(--card)"/><text x="395" y="36" text-anchor="middle" stroke="none">Processing Unit</text>
+      <rect x="510" y="14" width="130" height="34" fill="var(--card)"/><text x="575" y="36" text-anchor="middle" stroke="none">Data Memory</text>
+      <path d="M160,31 H186" fill="none" marker-end="url(#br15)"/>
+      <path d="M300,31 H326" fill="none" marker-end="url(#br15)"/>
+      <path d="M464,31 H506" fill="none" marker-start="url(#br15s)" marker-end="url(#br15)"/>
+      <path d="M20,54 H300" fill="none" stroke="var(--pB)" stroke-width="2" marker-end="url(#br15)"/>
+      <path d="M510,54 H640" fill="none" stroke="var(--pA)" stroke-width="2" marker-start="url(#br15s)" marker-end="url(#br15)"/>
+    </g>
+    <g>
+      <rect x="20" y="74" width="140" height="34" fill="var(--card)"/><text x="90" y="96" text-anchor="middle" stroke="none">Instruction Memory</text>
+      <rect x="190" y="74" width="110" height="34" fill="var(--accent-soft)"/><text x="245" y="96" text-anchor="middle" stroke="none">Control Unit</text>
+      <rect x="330" y="74" width="130" height="34" fill="var(--card)"/><text x="395" y="96" text-anchor="middle" stroke="none">Processing Unit</text>
+      <rect x="510" y="74" width="130" height="34" fill="var(--card)"/><text x="575" y="96" text-anchor="middle" stroke="none">Data Memory</text>
+      <path d="M160,91 H186" fill="none" marker-end="url(#br15)"/>
+      <path d="M300,91 H326" fill="none" marker-end="url(#br15)"/>
+      <path d="M464,91 H506" fill="none" marker-start="url(#br15s)" marker-end="url(#br15)"/>
+      <path d="M20,114 H300" fill="none" stroke="var(--pB)" stroke-width="2" marker-end="url(#br15)"/>
+      <path d="M510,114 H640" fill="none" stroke="var(--pA)" stroke-width="2" marker-start="url(#br15s)" marker-end="url(#br15)"/>
+    </g>
+    <g>
+      <rect x="20" y="134" width="140" height="34" fill="var(--card)"/><text x="90" y="156" text-anchor="middle" stroke="none">Instruction Memory</text>
+      <rect x="190" y="134" width="110" height="34" fill="var(--accent-soft)"/><text x="245" y="156" text-anchor="middle" stroke="none">Control Unit</text>
+      <rect x="330" y="134" width="130" height="34" fill="var(--card)"/><text x="395" y="156" text-anchor="middle" stroke="none">Processing Unit</text>
+      <rect x="510" y="134" width="130" height="34" fill="var(--card)"/><text x="575" y="156" text-anchor="middle" stroke="none">Data Memory</text>
+      <path d="M160,151 H186" fill="none" marker-end="url(#br15)"/>
+      <path d="M300,151 H326" fill="none" marker-end="url(#br15)"/>
+      <path d="M464,151 H506" fill="none" marker-start="url(#br15s)" marker-end="url(#br15)"/>
+      <path d="M20,174 H300" fill="none" stroke="var(--pB)" stroke-width="2" marker-end="url(#br15)"/>
+      <path d="M510,174 H640" fill="none" stroke="var(--pA)" stroke-width="2" marker-start="url(#br15s)" marker-end="url(#br15)"/>
+    </g>
+    <text x="160" y="192" text-anchor="middle" stroke="none" fill="var(--pB)">Instruction Stream × 3</text>
+    <text x="575" y="192" text-anchor="middle" stroke="none" fill="var(--pA)">Data Stream × 3</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 9: สามชุดที่แต่ละชุดมี Instruction Memory, Control Unit, Processing Unit และ Data Memory ของตัวเอง แต่ละชุดมี instruction stream (ลูกศรใต้แถวฝั่งซ้าย) และ data stream (ลูกศรสองทางใต้แถวฝั่งขวา) เป็นของตัวเอง ทำงานอิสระต่อกัน</figcaption>
+</figure>
+
+<p>MIMD คือคลาสที่กว้างที่สุด สไลด์หน้า 10 แบ่งตัวอย่างปี 2026 ตามการจัดหน่วยความจำ</p>
+
+<ul>
+  <li><strong>Shared memory</strong> (หน่วยความจำร่วม)
+    <ul>
+      <li>CPU หลายคอร์: AMD EPYC, Intel Xeon 6, Apple M-series</li>
+      <li>เขียนโปรแกรมด้วย <strong>OpenMP</strong>, <strong>pthreads</strong></li>
+    </ul>
+  </li>
+  <li><strong>Distributed memory</strong> (หน่วยความจำกระจาย)
+    <ul>
+      <li><strong>LineShine</strong> อันดับ 1 TOP500 (Nov 2026): <u>CPU ล้วน</u> ประมาณ <strong>13.8 ล้านคอร์ Armv9</strong> ไม่มี GPU</li>
+      <li>Cloud data centres, <strong>Kubernetes</strong>, <strong>Ray</strong></li>
+      <li>GPU clusters: <strong>Llama 3 405B</strong> ฝึกบน <strong>H100 16K ตัว</strong> (ใช้ MPI / NCCL)</li>
+    </ul>
+  </li>
+  <li><strong>แต่ละคอร์ก็มีหน่วย SIMD อยู่ข้างใน</strong> ระบบจริงจึงเป็น <strong>"MIMD of SIMD"</strong> (MIMD ที่ประกอบด้วย SIMD)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> Shared vs distributed memory ต่างกันตรงไหน (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Shared</strong>: ทุกคอร์อ่านเขียนตัวแปรเดียวกันได้ตรง ๆ สะดวก แต่ต้องระวัง race condition (บทที่ 1 หัวข้อ 2.3)</li>
+    <li><strong>Distributed</strong>: แต่ละโหนดมีหน่วยความจำของตัวเอง ต้องส่ง message หากัน (เช่น MPI) ขยายได้ถึงหลายพันโหนด</li>
+    <li>ดังนั้น OpenMP/pthreads ใช้ในเครื่องเดียว ส่วน MPI/NCCL ใช้ข้ามเครื่อง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: MIMD",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมหนึ่งเขียนโปรแกรมด้วย OpenMP บนเซิร์ฟเวอร์ AMD EPYC 96 คอร์ แต่ละ thread รันโค้ดคนละส่วนกับข้อมูลคนละชุด เครื่องนี้อยู่ในกลุ่มใดตามสไลด์หน้า 10?",
+      "options": [
+        {"t": "SIMD เพราะทุกคอร์อยู่บนชิปเดียวกัน", "why": "ผิด — อยู่บนชิปเดียวไม่ได้แปลว่าคำสั่งเดียว แต่ละคอร์มี instruction stream ของตัวเอง"},
+        {"t": "MIMD แบบ distributed memory", "why": "ผิด — คอร์ใน EPYC เครื่องเดียวแชร์หน่วยความจำกัน"},
+        {"t": "MIMD แบบ shared memory", "why": "ถูกต้อง — สไลด์ยก multicore CPU + OpenMP เป็นตัวอย่าง shared-memory MIMD"},
+        {"t": "SISD เพราะ OpenMP รันทีละคำสั่ง", "why": "ผิด — OpenMP สร้างหลาย thread ที่รันพร้อมกันบนหลายคอร์"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ LineShine อันดับ 1 TOP500 (Nov 2026) ใช้ GPU เป็นหลักในการคำนวณ",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์ระบุชัดว่า CPU-only, about 13.8 million Armv9 cores, no GPUs"},
+        {"t": "ผิด", "why": "ถูกต้อง — LineShine เป็น CPU ล้วน ไม่มี GPU"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมสไลด์ถึงบอกว่าระบบจริงเป็น \"MIMD of SIMD\"?",
+      "options": [
+        {"t": "เพราะ SIMD ถูกยกเลิกและแทนด้วย MIMD หมดแล้ว", "why": "ผิด — SIMD ยังอยู่ในทุกคอร์ ไม่ได้ถูกยกเลิก"},
+        {"t": "เพราะระดับระบบเป็น MIMD แต่ในแต่ละคอร์มี SIMD", "why": "ถูกต้อง — Each core also has SIMD units"},
+        {"t": "เพราะ MIMD กับ SIMD เป็นคลาสเดียวกันในทางปฏิบัติ", "why": "ผิด — ทั้งสองต่างกันชัดเจน เพียงแต่ซ้อนกันอยู่คนละระดับ"},
+        {"t": "เพราะ GPU ทุกตัวเป็น MIMD ภายใน warp", "why": "ผิด — ภายใน warp เป็น SIMD (SIMT)"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-6">1.6 MISD และ systolic array</h3>
+
+<p>คลาสสุดท้ายฟังดูแปลกที่สุด: หลายคำสั่งทำงานกับข้อมูลชุดเดียว สไลด์หน้า 11 บอกตรง ๆ ว่า</p>
+
+<ul>
+  <li><strong>ไม่ค่อยพบเห็น</strong> (not commonly seen)</li>
+  <li><strong>Systolic array</strong> เป็นตัวอย่างหนึ่งของสถาปัตยกรรม MISD</li>
+</ul>
+
+<figure>
+<svg viewBox="0 -12 700 242" role="img" aria-labelledby="g16t">
+  <title id="g16t">โครงสร้าง MISD</title>
+  <defs><marker id="br16" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <g>
+      <rect x="20" y="30" width="140" height="34" fill="var(--card)"/><text x="90" y="52" text-anchor="middle" stroke="none">Instruction Memory</text>
+      <rect x="190" y="30" width="110" height="34" fill="var(--accent-soft)"/><text x="245" y="52" text-anchor="middle" stroke="none">Control Unit</text>
+      <rect x="330" y="30" width="130" height="34" fill="var(--card)"/><text x="395" y="52" text-anchor="middle" stroke="none">Processing Unit</text>
+      <path d="M160,47 H186" fill="none" marker-end="url(#br16)"/>
+      <path d="M300,47 H326" fill="none" marker-end="url(#br16)"/>
+    </g>
+    <g>
+      <rect x="20" y="100" width="140" height="34" fill="var(--card)"/><text x="90" y="122" text-anchor="middle" stroke="none">Instruction Memory</text>
+      <rect x="190" y="100" width="110" height="34" fill="var(--accent-soft)"/><text x="245" y="122" text-anchor="middle" stroke="none">Control Unit</text>
+      <rect x="330" y="100" width="130" height="34" fill="var(--card)"/><text x="395" y="122" text-anchor="middle" stroke="none">Processing Unit</text>
+      <path d="M160,117 H186" fill="none" marker-end="url(#br16)"/>
+      <path d="M300,117 H326" fill="none" marker-end="url(#br16)"/>
+    </g>
+    <g>
+      <rect x="20" y="170" width="140" height="34" fill="var(--card)"/><text x="90" y="192" text-anchor="middle" stroke="none">Instruction Memory</text>
+      <rect x="190" y="170" width="110" height="34" fill="var(--accent-soft)"/><text x="245" y="192" text-anchor="middle" stroke="none">Control Unit</text>
+      <rect x="330" y="170" width="130" height="34" fill="var(--card)"/><text x="395" y="192" text-anchor="middle" stroke="none">Processing Unit</text>
+      <path d="M160,187 H186" fill="none" marker-end="url(#br16)"/>
+      <path d="M300,187 H326" fill="none" marker-end="url(#br16)"/>
+    </g>
+    <rect x="560" y="96" width="120" height="42" fill="var(--card)"/><text x="620" y="122" text-anchor="middle" stroke="none">Data Memory</text>
+    <path d="M620,96 V12 H395 V26" fill="none" stroke="var(--pA)" stroke-width="1.6" marker-end="url(#br16)"/>
+    <path d="M395,64 V96" fill="none" stroke="var(--pA)" stroke-width="1.6" marker-end="url(#br16)"/>
+    <path d="M395,134 V166" fill="none" stroke="var(--pA)" stroke-width="1.6" marker-end="url(#br16)"/>
+    <path d="M395,204 V220 H620 V142" fill="none" stroke="var(--pA)" stroke-width="1.6" marker-end="url(#br16)"/>
+    <text x="480" y="8" stroke="none" font-size="11" fill="var(--pA)">ข้อมูลชุดเดียว</text>
+    <text x="410" y="84" stroke="none" font-size="11" fill="var(--pA)">ส่งต่อ</text>
+    <text x="410" y="154" stroke="none" font-size="11" fill="var(--pA)">ส่งต่อ</text>
+    <text x="480" y="216" stroke="none" font-size="11" fill="var(--pA)">กลับลงหน่วยความจำ</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 11: Processing Unit 3 ตัวแต่ละตัวมี Instruction Memory และ Control Unit ของตัวเอง จึงมี instruction stream แยกกันแถวละเส้น (หลายคำสั่ง) แต่ข้อมูลมาจาก Data Memory เดียว ไหลผ่าน PU ตัวที่ 1 → 2 → 3 ทีละทอด แล้ววนกลับลงหน่วยความจำ (ข้อมูลชุดเดียว)</figcaption>
+</figure>
+
+<p>สไลด์หน้า 12 ยกตัวอย่าง MISD ในปี 2026 ไว้ 2 กลุ่ม</p>
+
+<ul>
+  <li><strong>Systolic arrays</strong>
+    <ul>
+      <li>หน่วยคูณเมทริกซ์ของ <strong>Google TPU</strong> เป็น systolic array; <strong>Ironwood (TPU v7) pod</strong> มีชิปได้ถึง <strong>9,216 ชิป</strong> และได้ <strong>42.5 exaFLOPS แบบ FP8</strong></li>
+      <li>แนวคิดเดียวกันอยู่ใน NVIDIA Tensor Cores, Intel AMX, Arm SME</li>
+    </ul>
+  </li>
+  <li><strong>ระบบสำรองเพื่อทนความผิดพลาด</strong> (fault-tolerant redundancy)
+    <ul>
+      <li>ระบบควบคุมการบินแบบ <strong>dissimilar redundancy</strong>: <u>โปรแกรมต่างกัน ข้อมูลเซนเซอร์ชุดเดียวกัน แล้วโหวต</u> (different programs, same sensor data, then vote)</li>
+      <li><strong>Lockstep cores</strong> ในไมโครคอนโทรลเลอร์รถยนต์ (เช่น Arm Cortex-R52) เป็น "ญาติใกล้ชิด" (close relative) ของแนวคิดนี้</li>
+    </ul>
+  </li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> Tensor Cores / AMX / SME อยู่สองคลาส?</p>
+  <ul>
+    <li>สไลด์หน้า 7 จัด Tensor Cores, AMX, SME เป็น <strong>SIMD</strong> (matrix engines) แต่หน้า 12 จัดของชุดเดียวกันเป็นญาติของ <strong>systolic array (MISD)</strong></li>
+    <li>ตรงกับหน้า 23 ที่บอกว่า systolic เป็น "MISD / SIMD, debated" คือนักวิชาการยังเถียงกันอยู่</li>
+    <li>ถ้าเจอในข้อสอบ ให้ตอบพร้อมเหตุผลว่ามองจากมุมไหน: คำสั่งเดียวคุมหน่วยคูณทั้งก้อน (SIMD) หรือข้อมูลไหลผ่านหลายหน่วยที่แต่ละหน่วยทำงานกับข้อมูลนั้น (MISD)</li>
+  </ul>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> Systolic array ทำงานอย่างไร (นอกสไลด์)</p>
+  <ul>
+    <li>คำว่า systolic มาจากการบีบตัวของหัวใจ ข้อมูลถูก "ปั๊ม" ผ่านตารางหน่วยคำนวณเป็นจังหวะ</li>
+    <li>แต่ละหน่วยรับค่าจากเพื่อนบ้าน คูณสะสม แล้วส่งต่อ ข้อมูลหนึ่งค่าถูกใช้ซ้ำหลายครั้งโดยไม่ต้องกลับไปอ่านหน่วยความจำ</li>
+    <li>เหมาะกับการคูณเมทริกซ์มาก จึงเป็นหัวใจของชิป AI</li>
+    <li>ทำไมจัดคลาสยากจะเห็นในหัวข้อ 2.4: สไลด์เองบอกว่า TPU เป็น MISD/SIMD ที่ยังถกเถียงกันอยู่</li>
+  </ul>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> 42.5 exaFLOPS ของ TPU pod เทียบกับ TOP500 ตรง ๆ ไม่ได้</p>
+<p>ตัวเลขนี้เป็น <strong>FP8</strong> (ความแม่นยำต่ำ) ส่วน TOP500 วัดด้วย <strong>FP64</strong> สไลด์หน้า 27 ย้ำเรื่องนี้อีกครั้ง (หัวข้อ 3.2)</p>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: MISD",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบควบคุมการบินใช้คอมพิวเตอร์ 3 ชุดที่รันโปรแกรมเขียนโดยคนละทีม รับข้อมูลเซนเซอร์ชุดเดียวกัน แล้วโหวตเลือกผลที่ตรงกัน ระบบนี้ใกล้กับคลาสใดของ Flynn ตามสไลด์?",
+      "options": [
+        {"t": "MISD: หลายโปรแกรม ข้อมูลชุดเดียว", "why": "ถูกต้อง — สไลด์หน้า 12 ยก dissimilar redundancy เป็นตัวอย่าง MISD today"},
+        {"t": "SIMD: คำสั่งเดียว ข้อมูลหลายชุด", "why": "ผิด — ที่นี่โปรแกรมต่างกัน และข้อมูลเป็นชุดเดียว"},
+        {"t": "SISD: คำสั่งเดียว ข้อมูลเดียว", "why": "ผิด — มี 3 ชุดที่ทำงานพร้อมกันด้วยโปรแกรมต่างกัน"},
+        {"t": "MIMD: หลายโปรแกรม ข้อมูลหลายชุด", "why": "ผิด — จุดสำคัญคือทุกชุดใช้ข้อมูลเซนเซอร์ชุดเดียวกัน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดถูกต้องเกี่ยวกับ MISD ตามสไลด์หน้า 11–12? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "เป็นคลาสที่ไม่ค่อยพบเห็น", "why": "ถูก — Not commonly seen"},
+        {"t": "Systolic array เป็นตัวอย่างหนึ่ง", "why": "ถูก — สไลด์ระบุไว้ตรง ๆ"},
+        {"t": "เป็นสถาปัตยกรรมของ CPU ตั้งโต๊ะทั่วไป", "why": "ผิด — CPU ทั่วไปเป็น MIMD of SIMD"},
+        {"t": "Ironwood pod ได้ 42.5 EF แบบ FP64", "why": "ผิด — 42.5 EF เป็น FP8 ไม่ใช่ FP64"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s1-7">1.7 สรุป Flynn: then and now</h3>
+
+<p>สไลด์หน้า 13–15 รวบทั้ง 4 คลาสไว้ในที่เดียว และพาไปลองใช้กับสถาปัตยกรรมปัจจุบัน</p>
+
+<ul>
+  <li><strong>SISD</strong>: สถาปัตยกรรมแบบลำดับดั้งเดิม — วันนี้: คอร์ไมโครคอนโทรลเลอร์, thread scalar เดียว
+  </li>
+  <li><strong>SIMD</strong>: processor arrays, vector processors
+    <ul>
+      <li><strong>parallel computing on a budget</strong>: ลดต้นทุนของ control unit (มีชุดเดียว)</li>
+      <li>วันนี้: AVX-512, NEON/SVE, GPU warps, tensor cores</li>
+    </ul>
+  </li>
+  <li><strong>MIMD</strong>: <u>เครื่องขนานที่ใช้งานทั่วไปได้มากที่สุด</u> (most general-purpose parallel computer) — Clusters, MPP, data centres; วันนี้รวมถึงระบบ exascale และ GPU cluster
+  </li>
+  <li><strong>MISD</strong>: <u>ไม่ใช่สถาปัตยกรรมใช้งานทั่วไป</u> (not a general-purpose architecture) — วันนี้: systolic matrix units (TPU), ระบบโหวตสำรอง
+  </li>
+</ul>
+
+<div class="tablewrap">
+<table>
+<caption>Flynn's taxonomy: then and now (สไลด์หน้า 14)</caption>
+<thead><tr><th class="l">Class</th><th class="l">ตัวอย่างคลาสสิก</th><th class="l">ตัวอย่างปี 2026</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>SISD</strong></td><td class="l">Early PCs, minicomputers</td><td class="l">Microcontroller cores; one scalar thread</td></tr>
+<tr><td class="l"><strong>SIMD</strong></td><td class="l">ILLIAC IV, CM-2, Cray-1 vector, MMX/SSE</td><td class="l">AVX-512, NEON/SVE, RVV, GPU warps, tensor cores</td></tr>
+<tr><td class="l"><strong>MIMD</strong></td><td class="l">SMP servers, Beowulf clusters, IBM Blue Gene</td><td class="l">Multicore CPUs, LineShine, El Capitan, GPU clusters</td></tr>
+<tr><td class="l"><strong>MISD</strong></td><td class="l">Systolic arrays, redundant flight computers</td><td class="l">TPU matrix units, voting flight computers</td></tr>
+</tbody>
+</table>
+</div>
+
+<p><strong>Takeaway ของสไลด์หน้า 14:</strong> <u>MIMD ครองระดับระบบ</u> และ <u>SIMD อยู่ในทุกคอร์</u> เครื่องส่วนใหญ่จึงเป็น <strong>"MIMD of SIMD"</strong></p>
+
+<figure>
+<svg viewBox="0 0 700 170" role="img" aria-labelledby="g17t">
+  <title id="g17t">MIMD of SIMD: หลายคอร์อิสระ แต่ละคอร์มีหน่วย SIMD</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="10" y="10" width="680" height="150" rx="10" fill="none" stroke-dasharray="5 3"/>
+    <text x="22" y="30" stroke="none" font-weight="700">ชิปหนึ่งตัว = MIMD (แต่ละคอร์มี instruction stream ของตัวเอง)</text>
+    <g>
+      <rect x="30" y="44" width="150" height="100" rx="8" fill="var(--card)"/>
+      <text x="105" y="64" text-anchor="middle" stroke="none">Core 0 · โปรแกรม A</text>
+      <rect x="44" y="76" width="122" height="54" rx="4" fill="var(--accent-soft)"/>
+      <text x="105" y="92" text-anchor="middle" stroke="none" font-size="11">หน่วย SIMD (16 ช่อง)</text>
+      <path d="M50,100 h104 M50,108 h104 M50,116 h104" fill="none" stroke="var(--accent)" stroke-opacity=".5"/>
+    </g>
+    <g>
+      <rect x="195" y="44" width="150" height="100" rx="8" fill="var(--card)"/>
+      <text x="270" y="64" text-anchor="middle" stroke="none">Core 1 · โปรแกรม B</text>
+      <rect x="209" y="76" width="122" height="54" rx="4" fill="var(--accent-soft)"/>
+      <text x="270" y="92" text-anchor="middle" stroke="none" font-size="11">หน่วย SIMD (16 ช่อง)</text>
+      <path d="M215,100 h104 M215,108 h104 M215,116 h104" fill="none" stroke="var(--accent)" stroke-opacity=".5"/>
+    </g>
+    <g>
+      <rect x="360" y="44" width="150" height="100" rx="8" fill="var(--card)"/>
+      <text x="435" y="64" text-anchor="middle" stroke="none">Core 2 · โปรแกรม C</text>
+      <rect x="374" y="76" width="122" height="54" rx="4" fill="var(--accent-soft)"/>
+      <text x="435" y="92" text-anchor="middle" stroke="none" font-size="11">หน่วย SIMD (16 ช่อง)</text>
+      <path d="M380,100 h104 M380,108 h104 M380,116 h104" fill="none" stroke="var(--accent)" stroke-opacity=".5"/>
+    </g>
+    <text x="530" y="90" stroke="none">· · ·</text>
+    <text x="600" y="84" text-anchor="middle" stroke="none" font-size="11">ระดับบน: MIMD</text>
+    <text x="600" y="104" text-anchor="middle" stroke="none" font-size="11">ระดับล่าง: SIMD</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม: ชิปหลายคอร์ที่แต่ละคอร์รันโปรแกรมต่างกัน (MIMD) และในแต่ละคอร์มีหน่วย SIMD ที่สั่งงานข้อมูลหลายช่องด้วยคำสั่งเดียว นี่คือความหมายของ "MIMD of SIMD"</figcaption>
+</figure>
+
+<p>สไลด์หน้า 15 ชวนลองใช้ Flynn กับสถาปัตยกรรมวันนี้ (คำตอบจะเฉลยในหัวข้อ 2.4)</p>
+
+<ul>
+  <li>Multicore processors</li>
+  <li>Superscalar: pipelined + multiple issue</li>
+  <li>VLIW (เช่น <strong>Qualcomm Hexagon DSP / NPU</strong>)</li>
+  <li>GPU: สถาปัตยกรรม <strong>CUDA / ROCm</strong> (สไลด์ให้แหล่งอ่านเพิ่มของ AMD GPU คือ rocm.docs.amd.com หัวข้อ HIP hardware implementation)</li>
+  <li><strong>IBM BlueGene → ระบบ exascale ปัจจุบัน</strong> (LineShine, El Capitan)</li>
+  <li>AI accelerators: <strong>Google TPU</strong>, NPU ในมือถือ/โน้ตบุ๊ก, <strong>Cerebras WSE-3</strong></li>
+</ul>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> สรุปหัวข้อ 1</p>
+  <ul>
+    <li>Flynn (1966/1972) จำแนกด้วย 2 คำถาม: คำสั่งเดียวหรือหลายสาย × ข้อมูลชุดเดียวหรือหลายชุด → SISD, SIMD, MIMD, MISD</li>
+    <li>SISD = sequential (วันนี้: ไมโครคอนโทรลเลอร์, thread scalar) และเป็น baseline ของ S(p) = T(1)/T(p)</li>
+    <li>SIMD = คำสั่งเดียวหลายข้อมูล ประหยัด control unit (AVX-512 16 FP32, NEON/SVE, GPU warp, tensor core); vector ได้ความขนานด้วย pipelining</li>
+    <li>MIMD = ทั่วไปที่สุด แบ่งเป็น shared memory (OpenMP) และ distributed memory (MPI, LineShine, GPU cluster)</li>
+    <li>MISD = หายาก: systolic array (TPU) และระบบโหวตสำรอง</li>
+    <li>เครื่องจริง = <strong>MIMD of SIMD</strong></li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: สรุป Flynn",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมสไลด์หน้า 13 จึงเรียก SIMD ว่า \"parallel computing on a budget\"?",
+      "options": [
+        {"t": "เพราะชิป SIMD ทุกตัวราคาถูกกว่า CPU ทั่วไป", "why": "ผิด — สไลด์พูดถึงต้นทุนของ control unit ไม่ใช่ราคาขายของชิป"},
+        {"t": "เพราะใช้ได้แค่กับโปรแกรมขนาดเล็กเท่านั้น", "why": "ผิด — SIMD ใช้กับงานใหญ่มากได้ เช่นการฝึกโมเดล AI"},
+        {"t": "เพราะไม่ต้องใช้หน่วยความจำเลย", "why": "ผิด — ทุก PU ยังต้องมี data memory"},
+        {"t": "เพราะใช้ control unit ชุดเดียวคุมหลายหน่วย", "why": "ถูกต้อง — reduced control-unit cost"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามตารางสไลด์หน้า 14 IBM Blue Gene เป็นตัวอย่างคลาสสิกของ MIMD",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — แถว MIMD มี SMP servers, Beowulf clusters, IBM Blue Gene"},
+        {"t": "ผิด", "why": "ผิด — Blue Gene อยู่ในแถว MIMD จริง"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h2 id="s2"><span class="num">2.</span> การจำแนกแบบใหม่ (Sima, Fountain, Kacsuk)</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>แยก data-parallel architecture กับ function-parallel architecture ได้</li>
+    <li>บอกความต่างระหว่าง vector processor, array processor และ systolic array</li>
+    <li>จัดระดับ function parallelism เป็น instruction / thread / process level ได้</li>
+    <li>จัดกลุ่มเครื่องปี 2026 ด้วยทั้งสองแบบ และอธิบายเหตุผลได้เมื่อตอบได้หลายทาง</li>
+  </ul>
+</div>
+
+<h3 id="s2-1">2.1 Data parallelism vs function parallelism</h3>
+
+<p>Flynn นับจำนวน stream แต่ไม่ได้บอกว่า <em>ความขนานมาจากไหน</em> การจำแนกของ <strong>Sima, Fountain และ Kacsuk</strong> (หนังสือปี 1997 ในรายการอ้างอิง) จึงเปลี่ยนคำถามเป็น <strong>"ได้ความขนานมาด้วยวิธีใด"</strong> (how parallelism is achieved) ตามสไลด์หน้า 16</p>
+
+<ul>
+  <li><strong>ทำกับข้อมูลหลายชิ้นพร้อมกัน</strong> → <strong>data parallelism</strong> (ความขนานเชิงข้อมูล)</li>
+  <li><strong>ทำหลายฟังก์ชันพร้อมกัน</strong> → <strong>function parallelism</strong> (ความขนานเชิงฟังก์ชัน) — เรียกว่า <strong>control parallelism</strong> หรือ <strong>task parallelism</strong> ขึ้นกับว่าเป็น functional parallelism ระดับไหน
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 140" role="img" aria-labelledby="g21t">
+  <title id="g21t">ต้นไม้การจำแนกของ Sima et al.</title>
+  <g font-family="inherit" font-size="13" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="265" y="12" width="170" height="34" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="350" y="34" text-anchor="middle" stroke="none">Parallel architectures</text>
+    <path d="M350,46 L200,86 M350,46 L500,86" fill="none"/>
+    <rect x="110" y="86" width="180" height="44" fill="var(--card)"/>
+    <text x="200" y="104" text-anchor="middle" stroke="none">Data-parallel</text>
+    <text x="200" y="122" text-anchor="middle" stroke="none">architectures</text>
+    <rect x="410" y="86" width="180" height="44" fill="var(--card)"/>
+    <text x="500" y="104" text-anchor="middle" stroke="none">Function-parallel</text>
+    <text x="500" y="122" text-anchor="middle" stroke="none">architectures</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 16: Parallel architectures แตกเป็นสองกิ่ง คือ Data-parallel architectures (หัวข้อ 2.2) และ Function-parallel architectures (หัวข้อ 2.3)</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่างใกล้ตัว (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Data parallelism</strong>: ปรับความสว่างรูปถ่าย 12 ล้านพิกเซล ทุกพิกเซลทำ "สูตรเดียวกัน" ต่างกันแค่ค่า</li>
+    <li><strong>Function parallelism</strong>: แอปแชตที่ thread หนึ่งรับข้อความ อีก thread เล่นเสียง อีก thread วาดหน้าจอ แต่ละ thread ทำ "งานคนละอย่าง"</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: data vs function parallelism",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โปรแกรมเข้ารหัสวิดีโอแบ่งเฟรม 1 เฟรมออกเป็น 64 บล็อก แล้วให้ทุกคอร์รันฟังก์ชันบีบอัดเดียวกันกับบล็อกคนละชิ้น นี่คือความขนานแบบใดตามการจำแนกของ Sima et al.?",
+      "options": [
+        {"t": "Function parallelism ระดับ process", "why": "ผิด — ทุกคอร์ทำฟังก์ชันเดียวกัน ไม่ได้แยกงานตามฟังก์ชัน"},
+        {"t": "Data parallelism", "why": "ถูกต้อง — ฟังก์ชันเดียว ข้อมูลคนละชิ้น"},
+        {"t": "Control parallelism", "why": "ผิด — control parallelism เป็นชื่อของ function parallelism"},
+        {"t": "ไม่ใช่ความขนาน เพราะทำฟังก์ชันซ้ำกัน", "why": "ผิด — การทำซ้ำกับข้อมูลคนละชิ้นพร้อมกันคือความขนานเชิงข้อมูล"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "การจำแนกของ Sima, Fountain, Kacsuk ดูที่ว่า \"ได้ความขนานมาด้วยวิธีใด\" ไม่ใช่นับจำนวน instruction/data stream แบบ Flynn",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์หน้า 16: Classify based on how parallelism is achieved"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-2">2.2 Data-parallel architectures: vector, array, systolic</h3>
+
+<p>สไลด์หน้า 17 แบ่งเครื่องแบบ data-parallel ออกเป็น 3 ชนิด: <strong>vector processors</strong>, <strong>SIMD (array processors)</strong> และ <strong>systolic arrays</strong> แล้ววาดเทียบ vector กับ array ให้เห็นความต่าง</p>
+
+<figure>
+<svg viewBox="0 0 700 320" role="img" aria-labelledby="g22t">
+  <title id="g22t">วงจร vector processor แบบ pipeline</title>
+  <defs><marker id="br22" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker>
+  <marker id="br22s" markerWidth="8" markerHeight="8" refX="1" refY="4" orient="auto"><path d="M8,0 L0,4 L8,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="170" y="14" width="60" height="26" fill="var(--accent-soft)"/><text x="200" y="32" text-anchor="middle" stroke="none">IP</text>
+    <rect x="170" y="60" width="60" height="26" fill="var(--accent-soft)"/><text x="200" y="78" text-anchor="middle" stroke="none">MAR</text>
+    <rect x="150" y="106" width="100" height="50" fill="var(--accent-soft)"/><text x="200" y="136" text-anchor="middle" stroke="none">MEMORY</text>
+    <rect x="160" y="182" width="80" height="24" fill="var(--accent-soft)"/><text x="200" y="199" text-anchor="middle" stroke="none">MDR</text>
+    <rect x="20" y="180" width="30" height="26" fill="var(--accent-soft)"/><text x="35" y="198" text-anchor="middle" stroke="none">OP</text>
+    <rect x="50" y="180" width="70" height="26" fill="var(--accent-soft)"/><text x="85" y="198" text-anchor="middle" stroke="none">ADDR</text>
+    <path d="M20,230 H120 L105,256 H35 Z" fill="var(--card)"/><text x="70" y="248" text-anchor="middle" stroke="none" font-size="11">DECODER</text>
+    <path d="M200,40 V56" fill="none" marker-end="url(#br22)"/>
+    <path d="M200,86 V102" fill="none" marker-end="url(#br22)"/>
+    <path d="M200,160 V178" fill="none" marker-start="url(#br22s)" marker-end="url(#br22)"/>
+    <path d="M160,194 H124" fill="none" marker-end="url(#br22)"/>
+    <path d="M85,180 V27 H166" fill="none" marker-end="url(#br22)"/>
+    <path d="M85,73 H166" fill="none" marker-end="url(#br22)"/>
+    <path d="M35,206 V226" fill="none" marker-end="url(#br22)"/>
+    <path d="M244,194 H280 V150 H620" fill="none" marker-start="url(#br22s)"/>
+    <g>
+      <rect x="350" y="170" width="40" height="90" fill="var(--pB)" fill-opacity=".25"/>
+      <path d="M350,185 h40 M350,200 h40 M350,215 h40 M350,230 h40 M350,245 h40" fill="none"/>
+      <text x="344" y="190" text-anchor="end" stroke="none">A</text>
+      <rect x="470" y="170" width="40" height="90" fill="var(--pB)" fill-opacity=".25"/>
+      <path d="M470,185 h40 M470,200 h40 M470,215 h40 M470,230 h40 M470,245 h40" fill="none"/>
+      <text x="464" y="190" text-anchor="end" stroke="none">B</text>
+      <rect x="590" y="170" width="40" height="90" fill="var(--pA)" fill-opacity=".25"/>
+      <path d="M590,185 h40 M590,200 h40 M590,215 h40 M590,230 h40 M590,245 h40" fill="none"/>
+      <text x="584" y="190" text-anchor="end" stroke="none">C</text>
+      <path d="M370,150 V166" fill="none" marker-end="url(#br22)"/>
+      <path d="M490,150 V166" fill="none" marker-end="url(#br22)"/>
+      <path d="M610,170 V154" fill="none" marker-end="url(#br22)"/>
+    </g>
+    <path d="M350,276 H510 L485,314 H375 Z" fill="var(--card)"/>
+    <text x="430" y="300" text-anchor="middle" stroke="none">ALU (pipeline)</text>
+    <path d="M370,260 V272" fill="none" marker-end="url(#br22)"/>
+    <path d="M490,260 V272" fill="none" marker-end="url(#br22)"/>
+    <path d="M488,300 H610 V264" fill="none" marker-end="url(#br22)"/>
+    <path d="M70,256 V295 H360" fill="none" stroke-dasharray="3 3" marker-end="url(#br22)"/>
+    <text x="440" y="130" stroke="none">Vector processor (pipelining)</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 17: ส่วนดึงคำสั่ง (IP, MAR, MEMORY, MDR, OP/ADDR, DECODER) เหมือน array processor แต่ฝั่งคำนวณมี vector register A, B, C ที่แต่ละตัวเก็บข้อมูลได้หลายช่อง (เส้นแบ่งในกล่อง) และ ALU <u>ตัวเดียว</u> ที่เป็น pipeline สมาชิกของเวกเตอร์ไหลเข้า ALU ต่อกันทีละ cycle ผลลัพธ์เขียนลง C</figcaption>
+</figure>
+
+<p>สไลด์หน้า 18 วางภาพ array processor (ภาพเดียวกับหัวข้อ 1.4) ไว้ต่อกัน ให้เทียบแบบตาต่อตา</p>
+
+<div class="tablewrap">
+<table>
+<caption>Vector processor vs array processor (สรุปจากภาพสไลด์หน้า 17–18)</caption>
+<thead><tr><th class="l">ประเด็น</th><th class="l">Vector processor</th><th class="l">Array processor (SIMD)</th></tr></thead>
+<tbody>
+<tr><td class="l">รีจิสเตอร์</td><td class="l">vector register A, B, C ชุดเดียว แต่ละตัวยาวหลายช่อง</td><td class="l">รีจิสเตอร์ Ai, Bi, Ci แยกกัน N ชุด</td></tr>
+<tr><td class="l">ALU</td><td class="l"><strong>ตัวเดียว แบบ pipeline</strong></td><td class="l"><strong>N ตัว</strong> ทำงานพร้อมกัน</td></tr>
+<tr><td class="l">ได้ความขนานจาก</td><td class="l">ซ้อนสมาชิกเวกเตอร์ใน pipeline (ขนานตามเวลา)</td><td class="l">หลาย ALU ในเวลาเดียวกัน (ขนานตามพื้นที่)</td></tr>
+<tr><td class="l">ส่วนถอดรหัสคำสั่ง</td><td class="l">ชุดเดียว</td><td class="l">ชุดเดียว</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบกับร้านล้างรถ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>Vector</strong> = อุโมงค์ล้างรถสายเดียวที่มีหลายสถานี (ฉีดน้ำ ลงโฟม ขัด เป่า) รถเข้าต่อกันทุกนาที ได้รถออกนาทีละคัน</li>
+    <li><strong>Array</strong> = ลานล้างรถ 8 ช่อง แต่ละช่องล้างรถของตัวเองพร้อมกัน</li>
+    <li>ทั้งสองแบบใช้ "ขั้นตอนเดียวกัน" กับรถหลายคัน จึงเป็น data parallel ทั้งคู่</li>
+  </ul>
+</div>
+
+<p>สไลด์หน้า 19 เทียบสามชนิดระหว่างยุคเก่ากับปี 2026</p>
+
+<div class="tablewrap">
+<table>
+<caption>Data-parallel today (สไลด์หน้า 19)</caption>
+<thead><tr><th class="l">ชนิด</th><th class="l">ยุคก่อน (Then)</th><th class="l">ปัจจุบัน (Now, 2026)</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Vector processor (pipelined)</strong></td><td class="l">Cray-1, NEC SX</td><td class="l">RISC-V RVV, Arm SVE (vector-length agnostic), NEC SX-Aurora</td></tr>
+<tr><td class="l"><strong>Array processor (SIMD)</strong></td><td class="l">ILLIAC IV, CM-2</td><td class="l">GPU SM lanes, AVX-512 units, NPUs</td></tr>
+<tr><td class="l"><strong>Systolic array</strong></td><td class="l">Kung's arrays, CMU Warp</td><td class="l">TPU matrix unit, Tensor Cores, Intel AMX, Arm SME</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>ของใหม่ในยุค 2020s</strong> (สไลด์เน้นสีแดง): <strong>tensor / matrix engines</strong> คือหน่วย data-parallel ที่สร้างมาเพื่องาน AI โดยเฉพาะ</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> "Vector-length agnostic" แปลว่าอะไร (นอกสไลด์)</p>
+  <ul>
+    <li>โค้ด AVX-512 ผูกกับความกว้าง 512 บิตตายตัว ถ้าชิปรุ่นใหม่กว้างขึ้นต้อง compile ใหม่</li>
+    <li>Arm SVE และ RISC-V RVV ให้โปรแกรม <u>ถามฮาร์ดแวร์ตอนรันว่ากว้างเท่าไร</u> แล้ววนลูปตามนั้น binary เดียวจึงใช้ได้กับชิปหลายความกว้าง (SVE: 128 ถึง 2,048 บิต)</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: data-parallel architectures",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "จากภาพสไลด์หน้า 17–18 จุดต่างที่สำคัญที่สุดระหว่าง vector processor กับ array processor คืออะไร?",
+      "options": [
+        {"t": "Vector ใช้หลาย decoder ส่วน array ใช้ decoder เดียว", "why": "ผิด — ทั้งสองแบบมี decoder ชุดเดียว"},
+        {"t": "Vector ไม่มีหน่วยความจำหลัก", "why": "ผิด — ทั้งสองภาพมี MEMORY เหมือนกัน"},
+        {"t": "Vector มี ALU pipeline ตัวเดียว ส่วน array มีหลาย ALU", "why": "ถูกต้อง — vector ได้ความขนานจาก pipelining ส่วน array ได้จากจำนวน ALU"},
+        {"t": "Array ใช้ได้เฉพาะงาน AI", "why": "ผิด — array processor มีมาตั้งแต่ ILLIAC IV ก่อนยุค AI นาน"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดจับคู่ \"ยุคก่อน → ปัจจุบัน\" ได้ถูกต้องตามสไลด์หน้า 19? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Vector: Cray-1 → RISC-V RVV", "why": "ถูก — แถว vector processor"},
+        {"t": "Array: ILLIAC IV → GPU SM lanes", "why": "ถูก — แถว array processor"},
+        {"t": "Systolic: CMU Warp → TPU matrix unit", "why": "ถูก — แถว systolic array"},
+        {"t": "Systolic: NEC SX → AVX-512", "why": "ผิด — NEC SX เป็น vector และ AVX-512 อยู่แถว array"},
+        {"t": "Vector: NEC SX → NEC SX-Aurora", "why": "ถูก — แถว vector processor"}
+      ],
+      "correct": [0, 1, 2, 4]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-3">2.3 Function-parallel architectures: instruction, thread, process</h3>
+
+<p>อีกกิ่งของต้นไม้คือ function parallelism สไลด์หน้า 20 (หัวข้อ "Control parallel architectures") แตกตาม <strong>ระดับ</strong> ของงานที่ทำพร้อมกัน จากเล็กสุดไปใหญ่สุด</p>
+
+<figure>
+<svg viewBox="0 0 700 230" role="img" aria-labelledby="g23t">
+  <title id="g23t">ต้นไม้ function-parallel architectures</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="260" y="10" width="180" height="40" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="350" y="27" text-anchor="middle" stroke="none" font-weight="700">Function-parallel</text>
+    <text x="350" y="43" text-anchor="middle" stroke="none" font-weight="700">architectures</text>
+    <path d="M350,50 L140,84 M350,50 V84 M350,50 L570,84" fill="none"/>
+    <rect x="60" y="84" width="160" height="50" fill="var(--card)"/>
+    <text x="140" y="104" text-anchor="middle" stroke="none">Instruction level</text>
+    <text x="140" y="122" text-anchor="middle" stroke="none">Parallel Arch (ILPs)</text>
+    <rect x="270" y="84" width="160" height="50" fill="var(--card)"/>
+    <text x="350" y="104" text-anchor="middle" stroke="none">Thread level</text>
+    <text x="350" y="122" text-anchor="middle" stroke="none">Parallel Arch</text>
+    <rect x="490" y="84" width="160" height="50" fill="var(--card)"/>
+    <text x="570" y="104" text-anchor="middle" stroke="none">Process level</text>
+    <text x="570" y="122" text-anchor="middle" stroke="none">Parallel Arch (MIMDs)</text>
+    <path d="M140,134 L50,174 M140,134 V174 M140,134 L230,174" fill="none"/>
+    <path d="M570,134 L500,174 M570,134 L640,174" fill="none"/>
+    <rect x="10" y="174" width="80" height="44" fill="var(--card)"/><text x="50" y="192" text-anchor="middle" stroke="none">Pipelined</text><text x="50" y="208" text-anchor="middle" stroke="none">processors</text>
+    <rect x="105" y="174" width="70" height="44" fill="var(--card)"/><text x="140" y="200" text-anchor="middle" stroke="none">VLIWs</text>
+    <rect x="190" y="174" width="90" height="44" fill="var(--card)"/><text x="235" y="192" text-anchor="middle" stroke="none">Superscalar</text><text x="235" y="208" text-anchor="middle" stroke="none">processors</text>
+    <rect x="445" y="174" width="110" height="44" fill="var(--card)"/><text x="500" y="192" text-anchor="middle" stroke="none">Distributed</text><text x="500" y="208" text-anchor="middle" stroke="none">Memory MIMD</text>
+    <rect x="585" y="174" width="110" height="44" fill="var(--card)"/><text x="640" y="192" text-anchor="middle" stroke="none">Shared</text><text x="640" y="208" text-anchor="middle" stroke="none">Memory MIMD</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 20: function-parallel แตกเป็น 3 ระดับ ILP (แตกต่อเป็น pipelined, VLIW, superscalar), thread level และ process level (MIMD ที่แตกต่อเป็น distributed memory และ shared memory)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Instruction level (ILP)</strong>: หลายคำสั่งในคอร์เดียวทำพร้อมกัน แยกเป็น pipelined, VLIW, superscalar (ทั้งหมดเรียนแล้วในบทที่ 1 หัวข้อ 7)</li>
+  <li><strong>Thread level (TLP)</strong>: หลาย thread ทำพร้อมกัน</li>
+  <li><strong>Process level (PLP)</strong>: หลาย process ทำพร้อมกัน สไลด์วงเล็บไว้ว่าคือ <strong>MIMD</strong> แยกเป็น distributed memory และ shared memory</li>
+</ul>
+
+<p>สไลด์หน้า 21 เติมตัวอย่างปี 2026 ให้ทุกกิ่ง</p>
+
+<div class="tablewrap">
+<table>
+<caption>Function-parallel today (สไลด์หน้า 21)</caption>
+<thead><tr><th class="l">ระดับ</th><th class="l">ชนิด</th><th class="l">ตัวอย่างปี 2026</th></tr></thead>
+<tbody>
+<tr><td class="l" rowspan="3"><strong>Instruction (ILP)</strong></td><td class="l">Pipelined</td><td class="l">ทุกคอร์สมัยใหม่ (every modern core)</td></tr>
+<tr><td class="l">Superscalar / out-of-order</td><td class="l">Apple M-series, AMD Zen 5 cores</td></tr>
+<tr><td class="l">VLIW</td><td class="l">Qualcomm Hexagon DSP/NPU</td></tr>
+<tr><td class="l" rowspan="2"><strong>Thread (TLP)</strong></td><td class="l">Multithreaded cores</td><td class="l">SMT / Hyper-Threading</td></tr>
+<tr><td class="l">GPU SIMT</td><td class="l">thread ประจำอยู่บนชิปหลายพันตัว (thousands of resident threads)</td></tr>
+<tr><td class="l" rowspan="2"><strong>Process (PLP)</strong></td><td class="l">Shared-memory MIMD</td><td class="l">multicore + OpenMP</td></tr>
+<tr><td class="l">Distributed-memory MIMD</td><td class="l">MPI clusters, multi-node GPU training</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> จุดที่อาจสับสน: OpenMP อยู่ระดับ process หรือ thread?</p>
+  <ul>
+    <li>ตามต้นไม้ของสไลด์ (หน้า 20–21) <strong>shared-memory MIMD</strong> อยู่ใต้กิ่ง <strong>process level</strong> และยก multicore + OpenMP เป็นตัวอย่าง</li>
+    <li>แต่ในทางเทคนิค OpenMP สร้าง <em>thread</em> และหน้า 24 ของสไลด์เองจัด shared-memory MIMD ระดับ node ว่าเป็น "thread level"</li>
+    <li>ตีความได้ว่า: <u>ต้นไม้หน้า 20 จัดตามโครงสร้างฮาร์ดแวร์</u> (MIMD = หลายโปรเซสเซอร์อิสระ) ส่วน <u>หน้า 24 จัดตามหน่วยงานที่โปรแกรมเมอร์ใช้</u> ถ้าเจอในข้อสอบ ให้อธิบายเหตุผลประกอบเสมอ</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: function-parallel",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "Qualcomm Hexagon DSP/NPU อยู่ในกิ่งใดของต้นไม้ function-parallel ตามสไลด์หน้า 21?",
+      "options": [
+        {"t": "Instruction level: VLIW", "why": "ถูกต้อง — สไลด์จับคู่ VLIW กับ Qualcomm Hexagon DSP/NPU"},
+        {"t": "Thread level: multithreaded cores", "why": "ผิด — แถวนั้นคือ SMT / Hyper-Threading"},
+        {"t": "Process level: distributed-memory MIMD", "why": "ผิด — แถวนั้นคือ MPI clusters"},
+        {"t": "Instruction level: superscalar", "why": "ผิด — แถวนั้นคือ Apple M-series, AMD Zen 5"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "ตามต้นไม้สไลด์หน้า 20 กิ่ง Instruction level แตกเป็น pipelined, VLIW และ superscalar processors",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สามกิ่งย่อยของ ILP ตามภาพ"},
+        {"t": "ผิด", "why": "ผิด — ภาพแตก ILP เป็นสามกิ่งนี้จริง"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "งานฝึกโมเดลบน GPU 64 ตัวที่กระจายอยู่ 8 เครื่อง สื่อสารกันข้ามเครื่องผ่านเครือข่าย จัดอยู่ในแถวใดของตารางสไลด์หน้า 21?",
+      "options": [
+        {"t": "Thread: GPU SIMT", "why": "ผิด — SIMT คือ thread ภายใน GPU ตัวเดียว ไม่ใช่การกระจายข้ามเครื่อง"},
+        {"t": "Process: shared-memory MIMD (OpenMP)", "why": "ผิด — 8 เครื่องไม่ได้แชร์หน่วยความจำกัน"},
+        {"t": "Instruction: pipelined", "why": "ผิด — เป็นระดับภายในคอร์"},
+        {"t": "Process: distributed-memory MIMD", "why": "ถูกต้อง — สไลด์ยก multi-node GPU training เป็นตัวอย่าง"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-4">2.4 ลองจัดกลุ่มเครื่องปี 2026</h3>
+
+<p>สไลด์หน้า 22 ตั้งคำถามให้ลองจัดกลุ่มเครื่องจริง 7 แบบ ก่อนอ่านคำตอบ ลองคิดเองก่อนว่าแต่ละตัวเป็นคลาสไหนของ Flynn และระดับไหนของ Sima et al.</p>
+
+<ul>
+  <li>Multicore processors?</li>
+  <li>Superscalar?</li>
+  <li>SSE → AVX-512, NEON, SVE?</li>
+  <li>GPU: CUDA / ROCm architecture?</li>
+  <li>Google TPU? NPU ในมือถือ / โน้ตบุ๊ก?</li>
+  <li><strong>Cerebras WSE-3</strong> (<strong>900,000 คอร์บนเวเฟอร์เดียว</strong>)?</li>
+  <li><strong>LineShine</strong> (อันดับ 1 TOP500, CPU ล้วน)? สไลด์วงเล็บว่า <em>แทนที่ IBM BlueGene</em> ในรายการคำถามเดิม</li>
+</ul>
+
+<p>สไลด์หน้า 23 ให้ "คำตอบที่เป็นไปได้หนึ่งแบบ" (one possible answer)</p>
+
+<div class="tablewrap">
+<table>
+<caption>One possible answer (สไลด์หน้า 23)</caption>
+<thead><tr><th class="l">เครื่อง</th><th class="l">คลาสของ Flynn</th><th class="l">ระดับตาม Sima et al.</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Multicore CPU</strong></td><td class="l">MIMD (shared memory)</td><td class="l">TLP + ILP; SIMD units in each core</td></tr>
+<tr><td class="l"><strong>Superscalar core</strong></td><td class="l">SISD at the ISA level</td><td class="l">ILP</td></tr>
+<tr><td class="l"><strong>AVX-512 / NEON / SVE</strong></td><td class="l">SIMD</td><td class="l">Data-parallel (vector)</td></tr>
+<tr><td class="l"><strong>GPU (CUDA / ROCm)</strong></td><td class="l">SIMD in a warp, MIMD across SMs</td><td class="l">Data-parallel + TLP (SIMT)</td></tr>
+<tr><td class="l"><strong>Google TPU</strong></td><td class="l">Systolic (MISD/SIMD, debated); MIMD across a pod</td><td class="l">Data-parallel (systolic)</td></tr>
+<tr><td class="l"><strong>Phone / laptop NPU</strong></td><td class="l">SIMD / VLIW</td><td class="l">Data-parallel + ILP</td></tr>
+<tr><td class="l"><strong>Cerebras WSE-3</strong></td><td class="l">MIMD: each core runs its own program</td><td class="l">Dataflow on a 2-D mesh</td></tr>
+<tr><td class="l"><strong>LineShine</strong></td><td class="l">MIMD of SIMD (SVE/SME in each core)</td><td class="l">PLP (distributed) + vector</td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+  <li>สไลด์ปิดท้ายว่า <strong>"มีมากกว่าหนึ่งคำตอบที่ปกป้องได้ — เหตุผลสำคัญกว่า"</strong> (more than one answer can be defended — the reasoning matters)</li>
+  <li>สังเกตว่าหลายเครื่องได้คำตอบ <u>สองคลาสพร้อมกัน</u> ขึ้นกับว่ามองที่ระดับไหน เช่น GPU เป็น SIMD ภายใน warp แต่เป็น MIMD ข้าม SM</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม TPU ถึง "ถกเถียงกัน" (นอกสไลด์)</p>
+  <ul>
+    <li>ถ้ามองว่าข้อมูลชุดเดียวไหลผ่านหลายหน่วยที่ทำขั้นต่างกัน → ดูเหมือน <strong>MISD</strong></li>
+    <li>ถ้ามองว่าทุกหน่วยในตารางทำ "คูณสะสม" เหมือนกันหมดพร้อมกันตามจังหวะเดียว → ดูเหมือน <strong>SIMD</strong></li>
+    <li>ทั้งสองมุมมีเหตุผล เพราะ Flynn ออกแบบมาก่อนที่จะมี systolic array แบบนี้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: จัดกลุ่มเครื่องปี 2026",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ตามคำตอบในสไลด์หน้า 23 GPU (CUDA / ROCm) จัดอยู่ในคลาสใดของ Flynn?",
+      "options": [
+        {"t": "MISD เพราะข้อมูลไหลผ่านหลาย SM", "why": "ผิด — สไลด์ไม่ได้จัด GPU เป็น MISD"},
+        {"t": "SISD เพราะแต่ละ thread รันทีละคำสั่ง", "why": "ผิด — thread ใน warp ถูกขับด้วยคำสั่งเดียวพร้อมกัน"},
+        {"t": "SIMD ใน warp และ MIMD ข้าม SM", "why": "ถูกต้อง — ตรงกับแถว GPU ของสไลด์"},
+        {"t": "MIMD ล้วนในทุกระดับ", "why": "ผิด — ภายใน warp เป็น SIMD"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "เครื่องใดที่สไลด์หน้า 23 ให้คำตอบเป็น MIMD (ในระดับใดระดับหนึ่ง)? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Multicore CPU", "why": "ถูก — MIMD (shared memory)"},
+        {"t": "Cerebras WSE-3", "why": "ถูก — each core runs its own program"},
+        {"t": "Superscalar core", "why": "ผิด — SISD at the ISA level"},
+        {"t": "LineShine", "why": "ถูก — MIMD of SIMD"},
+        {"t": "AVX-512 / SVE", "why": "ผิด — SIMD"}
+      ],
+      "correct": [0, 1, 3]
+    },
+    {
+      "type": "tf",
+      "q": "สไลด์หน้า 23 ยืนยันว่าตารางนี้เป็นคำตอบที่ถูกต้องเพียงคำตอบเดียว",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์เขียนว่า one possible answer และ more than one answer can be defended"},
+        {"t": "ผิด", "why": "ถูกต้อง — ข้อความนี้เท็จ เหตุผลสำคัญกว่าคำตอบ"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s2-5">2.5 Parallel at every level</h3>
+
+<p>ถ้าซูมจากซูเปอร์คอมพิวเตอร์ทั้งเครื่องลงไปถึงช่องเล็กที่สุดในคอร์ จะพบความขนานคนละแบบทุกชั้น สไลด์หน้า 24 แบ่งเป็น 5 ระดับ</p>
+
+<div class="tablewrap">
+<table>
+<caption>Parallel at every level (สไลด์หน้า 24)</caption>
+<thead><tr><th class="l">ระดับ</th><th class="l">การจำแนก</th><th class="l">ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Cluster</strong></td><td class="l">Distributed-memory MIMD (process level)</td><td class="l">หลายพันโหนด; MPI, NCCL</td></tr>
+<tr><td class="l"><strong>Node</strong></td><td class="l">Shared-memory MIMD (thread level)</td><td class="l">CPUs + GPUs หรือ APUs (AMD MI300A ใน El Capitan)</td></tr>
+<tr><td class="l"><strong>Chip</strong></td><td class="l">MIMD across cores / SMs (thread level)</td><td class="l">หลักสิบถึงหลักร้อยคอร์, GPU 100+ SMs</td></tr>
+<tr><td class="l"><strong>Core</strong></td><td class="l">SISD at the ISA, ILP inside</td><td class="l">pipelined, superscalar, out-of-order</td></tr>
+<tr><td class="l"><strong>Lane</strong></td><td class="l">SIMD / systolic (data-parallel)</td><td class="l">vector units, warp lanes, tensor cores</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure>
+<svg viewBox="0 0 700 260" role="img" aria-labelledby="g25t">
+  <title id="g25t">ระดับความขนานซ้อนกัน 5 ชั้น พร้อมโมเดลการเขียนโปรแกรม</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="10" y="10" width="440" height="240" rx="10" fill="var(--card)"/>
+    <text x="22" y="30" stroke="none" font-weight="700">Cluster: distributed-memory MIMD</text>
+    <rect x="30" y="42" width="400" height="196" rx="9" fill="var(--accent-soft)" fill-opacity=".5"/>
+    <text x="42" y="62" stroke="none" font-weight="700">Node: shared-memory MIMD</text>
+    <rect x="50" y="74" width="360" height="152" rx="8" fill="var(--card)"/>
+    <text x="62" y="94" stroke="none" font-weight="700">Chip: MIMD across cores / SMs</text>
+    <rect x="70" y="106" width="320" height="108" rx="7" fill="var(--accent-soft)" fill-opacity=".5"/>
+    <text x="82" y="126" stroke="none" font-weight="700">Core: SISD at the ISA, ILP inside</text>
+    <rect x="90" y="138" width="280" height="64" rx="6" fill="var(--card)"/>
+    <text x="102" y="158" stroke="none" font-weight="700">Lane: SIMD / systolic</text>
+    <g fill="var(--accent)" fill-opacity=".45" stroke="none">
+      <rect x="102" y="170" width="28" height="20"/><rect x="134" y="170" width="28" height="20"/><rect x="166" y="170" width="28" height="20"/><rect x="198" y="170" width="28" height="20"/>
+      <rect x="230" y="170" width="28" height="20"/><rect x="262" y="170" width="28" height="20"/><rect x="294" y="170" width="28" height="20"/><rect x="326" y="170" width="28" height="20"/>
+    </g>
+    <text x="470" y="30" stroke="none" font-weight="700">โมเดลการเขียนโปรแกรม</text>
+    <text x="470" y="62" stroke="none">MPI / NCCL</text>
+    <text x="470" y="94" stroke="none">OpenMP / pthreads</text>
+    <text x="470" y="126" stroke="none">CUDA (ข้าม SM)</text>
+    <text x="470" y="158" stroke="none">compiler + hardware (ILP)</text>
+    <text x="470" y="186" stroke="none">SIMD intrinsics /</text>
+    <text x="470" y="202" stroke="none">auto-vectorisation</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริมจากตารางสไลด์หน้า 24: กล่องซ้อนกัน 5 ชั้น จากนอกสุด cluster → node → chip → core → lane (แถบเล็ก 8 ช่องคือ SIMD lane) ด้านขวาคือเครื่องมือเขียนโปรแกรมที่ใช้กับแต่ละชั้น ตามบรรทัดสีแดงในสไลด์ ส่วน ILP ในระดับ core ไม่มีในบรรทัดนั้นเพราะ compiler และฮาร์ดแวร์จัดการให้เอง (คำอธิบายเสริม)</figcaption>
+</figure>
+
+<ul>
+  <li><strong>โมเดลการเขียนโปรแกรมตามระดับ</strong> (สไลด์เน้นสีแดง): <strong>MPI → OpenMP / pthreads → CUDA → SIMD intrinsics / auto-vectorisation</strong></li>
+  <li>แปลว่าโปรแกรม HPC จริงหนึ่งตัวมักใช้ <u>หลายเครื่องมือซ้อนกัน</u> เช่น MPI ข้ามโหนด + OpenMP ในโหนด + SIMD ในคอร์</li>
+</ul>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> สรุปหัวข้อ 2</p>
+  <ul>
+    <li>Sima, Fountain, Kacsuk จำแนกตาม "ได้ความขนานมาอย่างไร": data-parallel vs function-parallel</li>
+    <li>Data-parallel: vector (pipeline ALU เดียว), array (หลาย ALU), systolic (TPU, tensor core); ยุค 2020s มี tensor/matrix engine</li>
+    <li>Function-parallel: ILP (pipelined, VLIW, superscalar) → TLP (SMT, GPU SIMT) → PLP (shared/distributed MIMD)</li>
+    <li>เครื่องจริงจัดได้หลายคำตอบ เหตุผลสำคัญที่สุด</li>
+    <li>ความขนานซ้อน 5 ระดับ cluster → node → chip → core → lane และแต่ละระดับมีเครื่องมือของตัวเอง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: parallel at every level",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "นักศึกษาเขียนโค้ดที่ใช้คำสั่ง AVX-512 intrinsics บวกเวกเตอร์ในลูป โค้ดส่วนนี้ทำงานที่ระดับใดตามสไลด์หน้า 24?",
+      "options": [
+        {"t": "Node", "why": "ผิด — ระดับ node ใช้ OpenMP / pthreads"},
+        {"t": "Lane", "why": "ถูกต้อง — SIMD intrinsics ทำงานที่ระดับ lane (SIMD / data-parallel)"},
+        {"t": "Cluster", "why": "ผิด — ระดับ cluster ใช้ MPI / NCCL"},
+        {"t": "Chip", "why": "ผิด — ระดับ chip คือ MIMD ข้ามคอร์"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์หน้า 24 El Capitan ใช้ APU คือ AMD MI300A ในระดับ node",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — แถว Node: CPUs + GPUs or APUs (AMD MI300A in El Capitan)"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุไว้ตรงตามข้อความ"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h2 id="s3"><span class="num">3.</span> การวัดประสิทธิภาพของเครื่องขนาน</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>คำนวณ MIPS และ MFLOPS จากสูตร และบอกได้ว่าทำไม FLOPS เหมาะกับงานคำนวณเชิงตัวเลขกว่า</li>
+    <li>อ่านตัวเลข FLOPS ให้ถูก: ต้องรู้ precision และ workload และรู้หน่วย kilo ถึง zetta</li>
+    <li>แยก peak กับ sustained performance และคำนวณ efficiency / MFU ได้</li>
+    <li>รู้จัก benchmark หลัก ๆ ตั้งแต่ LINPACK/HPL ถึง MLPerf</li>
+  </ul>
+</div>
+
+<h3 id="s3-1">3.1 MIPS vs MFLOPS</h3>
+
+<p>เวลาจะบอกว่าเครื่องไหนเร็วกว่า ต้องมีตัวเลขกลางมาเทียบ สไลด์หน้า 25 ให้ตัวชี้วัดที่ใช้กันบ่อย 2 ตัว</p>
+
+<ul>
+  <li><strong>MIPS</strong> (million instructions per second): ล้านคำสั่งต่อวินาที — <strong>MIPS = instruction count / (execution time × 10⁶)</strong>
+  </li>
+  <li><strong>MFLOPS</strong> (million floating point operations per second): ล้านการดำเนินการทศนิยมต่อวินาที — <strong>MFLOPS = FP ops in program / (execution time × 10⁶)</strong>
+  </li>
+</ul>
+
+<p>สไลด์ถามต่อว่า <strong>ตัวไหนดีกว่า?</strong> และตอบว่า</p>
+
+<ul>
+  <li><strong>FLOP สัมพันธ์กับเวลาที่งานใช้มากกว่า</strong> ในโค้ดเชิงตัวเลข (numerical code)</li>
+  <li>เพราะ <u>จำนวน FLOP ต่อโปรแกรมถูกกำหนดโดยขนาดเมทริกซ์</u> (# of FLOP / program is determined by the matrix size) ไม่ขึ้นกับว่าเครื่องหรือ compiler ใช้คำสั่งกี่คำสั่ง</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ตัวอย่าง: ทำไม MIPS หลอกได้ (นอกสไลด์)</p>
+  <ul>
+    <li>เครื่อง A ใช้คำสั่งธรรมดา บวกเวกเตอร์ 1,024 ช่องด้วย 1,024 คำสั่ง</li>
+    <li>เครื่อง B ใช้ AVX-512 ทำงานเดียวกันด้วย 64 คำสั่ง</li>
+    <li>ถ้าเสร็จในเวลาเท่ากัน เครื่อง A จะได้ MIPS สูงกว่า B ถึง 16 เท่า ทั้งที่เร็วเท่ากัน</li>
+    <li>แต่จำนวน FLOP เท่ากัน (1,024) ทั้งสองเครื่อง MFLOPS จึงเท่ากันและสะท้อนความจริงกว่า</li>
+  </ul>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ลองแทนค่าสูตร (นอกสไลด์)</p>
+  <ul>
+    <li>โปรแกรมมี 3 × 10⁹ คำสั่ง รันเสร็จใน 2 วินาที → MIPS = 3 × 10⁹ / (2 × 10⁶) = <strong>1,500 MIPS</strong></li>
+    <li>คูณเมทริกซ์ n = 1,000 ใช้ 2n³ = 2 × 10⁹ FLOP (สูตรจากสไลด์หน้า 36) เสร็จใน 4 วินาที → MFLOPS = 2 × 10⁹ / (4 × 10⁶) = <strong>500 MFLOPS</strong></li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: MIPS และ MFLOPS",
+  "questions": [
+    {
+      "type": "num",
+      "q": "โปรแกรมหนึ่ง execute 8 × 10⁹ คำสั่ง ใช้เวลา 5 วินาที มีค่ากี่ MIPS?",
+      "answer": 1600,
+      "tol": 0.5,
+      "unit": "MIPS",
+      "explain": "MIPS = 8 × 10⁹ / (5 × 10⁶) = 1,600 MIPS",
+      "wrongHint": "อย่าลืมคูณเวลาด้วย 10⁶ ที่ตัวหาร"
+    },
+    {
+      "type": "num",
+      "q": "งานคูณเมทริกซ์มีการดำเนินการทศนิยม 6 × 10¹⁰ FLOP เสร็จใน 20 วินาที มีค่ากี่ MFLOPS?",
+      "answer": 3000,
+      "tol": 0.5,
+      "unit": "MFLOPS",
+      "explain": "MFLOPS = 6 × 10¹⁰ / (20 × 10⁶) = 3,000 MFLOPS (= 3 GFLOPS)",
+      "wrongHint": "จำนวน FLOP หารด้วย (เวลา × 10⁶)"
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมสไลด์หน้า 25 จึงบอกว่า FLOPS เหมาะกับโค้ดเชิงตัวเลขมากกว่า MIPS?",
+      "options": [
+        {"t": "เพราะ FLOPS วัดได้ง่ายกว่าด้วยเครื่องมือทั่วไป", "why": "ผิด — สไลด์ไม่ได้อ้างเหตุผลเรื่องความง่ายในการวัด"},
+        {"t": "เพราะจำนวน FLOP ขึ้นกับขนาดปัญหา", "why": "ถูกต้อง — # of FLOP / program is determined by the matrix size"},
+        {"t": "เพราะ MIPS นับเฉพาะคำสั่งจำนวนเต็มเท่านั้น", "why": "ผิด — MIPS นับคำสั่งทุกชนิด ปัญหาคือจำนวนคำสั่งต่างกันตามสถาปัตยกรรม"},
+        {"t": "เพราะ FLOPS ไม่ขึ้นกับเวลาที่ใช้รัน", "why": "ผิด — เวลาอยู่ในตัวหารของสูตร MFLOPS"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-2">3.2 FLOPS ในยุค AI: precision และหน่วย</h3>
+
+<p>ตัวเลข "FLOPS" สองตัวอาจวัดของคนละอย่าง สไลด์หน้า 26 จึงเตือนว่าวันนี้ <strong>FLOPS ต้องติดป้าย precision</strong> เสมอ</p>
+
+<ul>
+  <li><strong>FP64</strong> ใช้กับงานวิทยาศาสตร์ (TOP500 / HPL)</li>
+  <li><strong>BF16, FP8 หรือ FP4</strong> ใช้กับงาน AI: <u>precision ต่ำกว่าได้ FLOPS มากกว่าหลายเท่าบนชิปเดียวกัน</u></li>
+  <li><strong>การให้บริการ LLM (LLM serving) เพิ่มตัวชี้วัดใหม่</strong>
+    <ul>
+      <li><strong>Tokens per second</strong>: วัด throughput</li>
+      <li><strong>Time to first token</strong> (TTFT) และ <strong>time per output token</strong> (TPOT): วัด latency</li>
+    </ul>
+  </li>
+  <li><strong>ต้องถามเสมอว่า: FLOPS ที่ precision ไหน กับ workload อะไร?</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> TTFT กับ TPOT ในชีวิตจริง (นอกสไลด์)</p>
+  <ul>
+    <li><strong>TTFT</strong> = เวลาตั้งแต่กดส่งคำถามจนคำแรกของคำตอบโผล่ ผู้ใช้รู้สึกว่า "ระบบตอบสนองไวไหม"</li>
+    <li><strong>TPOT</strong> = เวลาระหว่างคำถัด ๆ ไป ผู้ใช้รู้สึกว่า "พิมพ์ไหลลื่นไหม"</li>
+    <li><strong>Tokens per second</strong> ทั้งเซิร์ฟเวอร์ = รองรับผู้ใช้ได้กี่คนพร้อมกัน</li>
+  </ul>
+</div>
+
+<p>สไลด์หน้า 27 ไล่หน่วยของ FLOPS พร้อมหมุดหมายสำคัญ</p>
+
+<div class="tablewrap">
+<table>
+<caption>หน่วยของ FLOPS (สไลด์หน้า 27)</caption>
+<thead><tr><th class="l">หน่วย</th><th>ค่า</th><th class="l">หมายเหตุจากสไลด์</th></tr></thead>
+<tbody>
+<tr><td class="l">kiloFLOPS (KFLOPS)</td><td>10³</td><td class="l"></td></tr>
+<tr><td class="l">megaFLOPS (MFLOPS)</td><td>10⁶</td><td class="l"></td></tr>
+<tr><td class="l">gigaFLOPS (GFLOPS)</td><td>10⁹</td><td class="l"></td></tr>
+<tr><td class="l">teraFLOPS (TFLOPS)</td><td>10¹²</td><td class="l"></td></tr>
+<tr><td class="l">petaFLOPS (PFLOPS)</td><td>10¹⁵</td><td class="l">ทำได้ครั้งแรกปี <strong>2008</strong></td></tr>
+<tr><td class="l">exaFLOPS (EFLOPS)</td><td>10¹⁸</td><td class="l"><strong>เราอยู่ตรงนี้</strong>: 5 ระบบเกิน 1 EF (Nov 2026)</td></tr>
+<tr><td class="l">zettaFLOPS (ZFLOPS)</td><td>10²¹</td><td class="l">หมุดหมายถัดไป</td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+  <li>AI pod มักอ้าง FLOPS แบบ precision ต่ำ เช่น <strong>Ironwood TPU pod: 42.5 EF ใน FP8</strong></li>
+  <li>ตัวเลขนี้ <u>เทียบกับ FP64 HPL ไม่ได้</u> (not comparable with FP64 HPL)</li>
+</ul>
+
+<div class="box warn">
+  <p class="box-t"><span class="ico">⚠️</span> กับดักการเทียบตัวเลข</p>
+  <ul>
+    <li>ถ้าอ่านข่าวว่า "AI pod ได้ 42.5 EF" แล้วไปเทียบกับ LineShine ที่ได้ 2.198 EF แล้วสรุปว่าเร็วกว่า 19 เท่า จะผิดทันที</li>
+    <li>คนละ precision (FP8 vs FP64) และคนละ workload (AI vs HPL) ตามที่สไลด์หน้า 26–27 เตือนไว้</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: FLOPS ในยุค AI",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "บริษัท A ประกาศว่าชิปได้ 2,000 TFLOPS ส่วนบริษัท B ได้ 60 TFLOPS คำถามแรกที่ควรถามตามสไลด์หน้า 26 คืออะไร?",
+      "options": [
+        {"t": "ชิปมีทรานซิสเตอร์ทั้งหมดกี่ตัว", "why": "ผิด — ไม่ได้ช่วยให้เทียบตัวเลข FLOPS ได้ถูกต้อง"},
+        {"t": "ชิปผลิตที่โรงงานในประเทศอะไร", "why": "ผิด — ไม่เกี่ยวกับความหมายของตัวเลข"},
+        {"t": "precision และ workload ที่ใช้วัด", "why": "ถูกต้อง — Always ask: FLOPS at which precision, on which workload?"},
+        {"t": "ใช้ภาษาอะไรเขียนโปรแกรม benchmark", "why": "ผิด — สไลด์ไม่ได้ให้ถามเรื่องนี้"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ตัวชี้วัดใดที่สไลด์หน้า 26 บอกว่าการให้บริการ LLM เพิ่มเข้ามา? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Tokens per second", "why": "ถูก — throughput"},
+        {"t": "Time to first token", "why": "ถูก — latency"},
+        {"t": "Time per output token", "why": "ถูก — latency"},
+        {"t": "MIPS ต่อวัตต์ของ GPU ทั้งคลัสเตอร์", "why": "ผิด — ไม่อยู่ในรายการของสไลด์"},
+        {"t": "จำนวนทรานซิสเตอร์ต่อตารางมิลลิเมตร", "why": "ผิด — ไม่ใช่ตัวชี้วัดของ LLM serving"}
+      ],
+      "correct": [0, 1, 2]
+    },
+    {
+      "type": "num",
+      "q": "1 exaFLOPS เท่ากับกี่ petaFLOPS?",
+      "answer": 1000,
+      "tol": 0,
+      "unit": "PFLOPS",
+      "explain": "10¹⁸ / 10¹⁵ = 10³ = 1,000 PFLOPS",
+      "wrongHint": "exa = 10¹⁸, peta = 10¹⁵"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-3">3.3 TOP500 พฤศจิกายน 2026</h3>
+
+<p>สไลด์หน้า 28 แสดง 5 อันดับแรกของ TOP500 (วัด HPL Rmax แบบ FP64) เป็นกราฟแท่ง ตัวเลขตรงกับตาราง TOP500 ในบทที่ 1</p>
+
+<figure>
+<svg viewBox="0 0 700 250" role="img" aria-labelledby="g33t">
+  <title id="g33t">HPL Rmax ของ 5 อันดับแรก TOP500 Nov 2026 หน่วย exaFLOPS</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1">
+    <text x="390" y="18" text-anchor="middle" stroke="none">HPL Rmax, exaFLOPS (FP64)</text>
+    <path d="M170,30 V230" fill="none"/>
+    <path d="M370,30 V230" fill="none" stroke="var(--bad)" stroke-dasharray="4 3"/>
+    <text x="374" y="242" stroke="none" fill="var(--bad)" font-size="11">1 EF (exascale)</text>
+    <rect x="170" y="40" width="439.6" height="28" fill="var(--accent)" fill-opacity=".75" stroke="none"/>
+    <text x="160" y="59" text-anchor="end" stroke="none">LineShine (CN)</text>
+    <text x="615" y="59" stroke="none">2.198</text>
+    <rect x="170" y="78" width="361.8" height="28" fill="var(--accent)" fill-opacity=".55" stroke="none"/>
+    <text x="160" y="97" text-anchor="end" stroke="none">El Capitan (US)</text>
+    <text x="538" y="97" stroke="none">1.809</text>
+    <rect x="170" y="116" width="270.6" height="28" fill="var(--accent)" fill-opacity=".55" stroke="none"/>
+    <text x="160" y="135" text-anchor="end" stroke="none">Frontier (US)</text>
+    <text x="447" y="135" stroke="none">1.353</text>
+    <rect x="170" y="154" width="202.4" height="28" fill="var(--accent)" fill-opacity=".55" stroke="none"/>
+    <text x="160" y="173" text-anchor="end" stroke="none">Aurora (US)</text>
+    <text x="379" y="173" stroke="none">1.012</text>
+    <rect x="170" y="192" width="200" height="28" fill="var(--accent)" fill-opacity=".55" stroke="none"/>
+    <text x="160" y="211" text-anchor="end" stroke="none">JUPITER Booster (DE)</text>
+    <text x="379" y="211" stroke="none">1.000</text>
+  </g>
+</svg>
+<figcaption>วาดตามสเกลจากสไลด์หน้า 28 (200 px = 1 EF): LineShine 2.198, El Capitan 1.809, Frontier 1.353, Aurora 1.012 และ JUPITER Booster 1.000 exaFLOPS เส้นประคือระดับ 1 EF ทั้ง 5 เครื่องแตะหรือเกินเส้นนี้ แท่งบนสุดเข้มกว่าเพื่อเน้นอันดับ 1</figcaption>
+</figure>
+
+<ul>
+  <li><strong>LineShine</strong>: <u>CPU ล้วน</u> ใช้โปรเซสเซอร์ Armv9 <strong>LX2</strong> ที่มีหน่วยเวกเตอร์ <strong>SVE</strong> และหน่วยเมทริกซ์ <strong>SME</strong> ไม่มี GPU</li>
+  <li><strong>El Capitan</strong> ใช้ <strong>AMD MI300A APU</strong> (CPU และ GPU อยู่ในแพ็กเกจเดียว); <strong>Frontier, Aurora และ JUPITER</strong> จับคู่ CPU กับ GPU</li>
+  <li>สไลด์สรุป (สีแดง): <strong>เส้นทางต่างกัน แต่คำตอบเดียวกัน — MIMD ข้างบน, SIMD ข้างล่าง</strong> (different paths, same answer: MIMD on top, SIMD at the bottom)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม CPU ล้วนกับ GPU ถึงได้ "คำตอบเดียวกัน" (นอกสไลด์)</p>
+  <ul>
+    <li>LineShine ได้ความเร็วจากคอร์หลายล้านตัว (MIMD) ที่แต่ละตัวมี SVE/SME (SIMD/matrix)</li>
+    <li>เครื่อง GPU ได้ความเร็วจากหลายโหนด (MIMD) ที่แต่ละโหนดมี GPU ซึ่งข้างในคือ warp แบบ SIMD</li>
+    <li>ต่างกันแค่ว่า "ชั้น SIMD" อยู่ใน CPU หรือใน GPU</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: TOP500 Nov 2026",
+  "questions": [
+    {
+      "type": "num",
+      "q": "จากสไลด์หน้า 28 LineShine (2.198 EF) เร็วกว่า JUPITER Booster (1.000 EF) กี่เท่า? (ตอบทศนิยม 1 ตำแหน่ง)",
+      "answer": 2.2,
+      "tol": 0.05,
+      "unit": "เท่า",
+      "explain": "2.198 / 1.000 ≈ 2.2 เท่า",
+      "wrongHint": "เอาค่าของ LineShine หารด้วยค่าของ JUPITER"
+    },
+    {
+      "type": "mc",
+      "q": "\"Different paths, same answer\" ในสไลด์หน้า 28 หมายความว่าอย่างไร?",
+      "options": [
+        {"t": "ทุกเครื่องใช้ GPU รุ่นเดียวกันจาก NVIDIA", "why": "ผิด — LineShine ไม่มี GPU เลย"},
+        {"t": "ทุกเครื่องได้คะแนน HPL เท่ากันพอดี", "why": "ผิด — คะแนนต่างกันตั้งแต่ 1.000 ถึง 2.198 EF"},
+        {"t": "ทุกเครื่องตั้งอยู่ในสหรัฐอเมริกาทั้งหมด", "why": "ผิด — LineShine อยู่จีน และ JUPITER อยู่เยอรมนี"},
+        {"t": "ฮาร์ดแวร์ต่างกัน แต่โครงเป็น MIMD of SIMD", "why": "ถูกต้อง — MIMD on top, SIMD at the bottom"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-4">3.4 Peak vs sustained performance, efficiency และ MFU</h3>
+
+<p>สเปกบนกล่องกับความเร็วตอนใช้งานจริงไม่เท่ากัน เหมือนรถที่วิ่งได้สูงสุด 250 km/h แต่ขับในเมืองจริงได้เฉลี่ย 35 km/h สไลด์หน้า 29–30 แยกสองค่านี้ออกจากกัน</p>
+
+<ul>
+  <li><strong>Peak performance</strong> (ประสิทธิภาพสูงสุด)
+    <ul>
+      <li>วัดเป็น MFLOPS</li>
+      <li>คือ MFLOPS <u>สูงสุดที่เป็นไปได้</u> เมื่อระบบไม่ทำอะไรเลยนอกจากคำนวณตัวเลข</li>
+      <li>เป็นค่าวัดฮาร์ดแวร์แบบหยาบ ๆ (rough hardware measure)</li>
+      <li><u>บอกได้น้อยมาก</u> ว่าระบบจะทำงานได้แค่ไหนในทางปฏิบัติ</li>
+    </ul>
+  </li>
+  <li><strong>Sustained performance</strong> (ประสิทธิภาพที่ทำได้ต่อเนื่อง)
+    <ul>
+      <li>อัตรา MFLOPS ที่ <u>โปรแกรมทำได้ตลอดการรันทั้งหมด</u> (over the entire run)</li>
+      <li>วัดด้วย <strong>benchmark</strong></li>
+    </ul>
+  </li>
+  <li>Peak MFLOPS <strong>มักมากกว่า</strong> sustained MFLOPS มาก</li>
+  <li><strong>Efficiency rate = sustained MFLOPS / peak MFLOPS</strong></li>
+</ul>
+
+<p>สไลด์หน้า 31 ยกตัวเลขจริงทั้งฝั่ง HPC และฝั่ง AI</p>
+
+<ul>
+  <li><strong>Fugaku บน HPL</strong>: ได้ <strong>442.01</strong> จาก peak <strong>537.21 PFLOPS</strong> → <strong>82%</strong></li>
+  <li><strong>รุ่น AI ของ efficiency คือ Model FLOPs Utilization (MFU)</strong>
+    <ul>
+      <li><strong>MFU = achieved model FLOPs / peak FLOPs of the GPUs</strong> (FLOP ที่โมเดลใช้จริงต่อวินาที หารด้วย peak ของ GPU)</li>
+      <li>การ pre-train <strong>Llama 3 405B</strong>: MFU <strong>38–43%</strong> บน H100 16K ตัว (BF16)</li>
+    </ul>
+  </li>
+  <li><strong>โค้ดที่ติดคอขวดที่หน่วยความจำ</strong> (memory-bound) เช่น HPCG และการ decode token ของ LLM ได้สัดส่วนของ peak <u>ต่ำกว่านี้มาก</u> นี่คือ <strong>memory wall</strong></li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 720 170" role="img" aria-labelledby="g34t">
+  <title id="g34t">efficiency ของ Fugaku บน HPL เทียบกับ MFU ของ Llama 3</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1">
+    <text x="170" y="18" stroke="none" font-weight="700">สัดส่วนของ peak ที่ทำได้จริง (แท่งเต็ม = 100% ของ peak = 400 px)</text>
+    <rect x="170" y="34" width="400" height="30" fill="var(--card)"/>
+    <rect x="170" y="34" width="329.1" height="30" fill="var(--accent)" fill-opacity=".6" stroke="none"/>
+    <text x="160" y="54" text-anchor="end" stroke="none">Fugaku, HPL</text>
+    <text x="580" y="54" stroke="none">82% (442.01 / 537.21)</text>
+    <rect x="170" y="84" width="400" height="30" fill="var(--card)"/>
+    <rect x="170" y="84" width="152" height="30" fill="var(--pB)" fill-opacity=".6" stroke="none"/>
+    <rect x="322" y="84" width="20" height="30" fill="var(--pB)" fill-opacity=".25" stroke="none"/>
+    <text x="160" y="104" text-anchor="end" stroke="none">Llama 3 405B, MFU</text>
+    <text x="580" y="104" stroke="none">38–43% (BF16)</text>
+    <text x="170" y="142" stroke="none" font-size="11" opacity=".8">ส่วนที่เหลือของแท่ง = peak ที่จ่ายเงินซื้อมาแต่ไม่ได้ใช้</text>
+    <text x="170" y="160" stroke="none" font-size="11" opacity=".8">แท่ง Llama: ส่วนเข้ม = 38%, ส่วนอ่อนต่อท้าย = ช่วงถึง 43%</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริม วาดตามสเกลจากตัวเลขในสไลด์หน้า 31: Fugaku ทำ HPL ได้ 82% ของ peak ส่วนการฝึก Llama 3 405B ได้ MFU 38–43% (ส่วนสีอ่อนคือช่วงระหว่าง 38% ถึง 43%) งาน memory-bound อย่าง HPCG และการ decode token ไม่มีตัวเลขในสไลด์ แต่สไลด์บอกว่าต่ำกว่านี้มาก</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม HPL ได้สูง แต่งานจริงได้ต่ำ (นอกสไลด์)</p>
+  <ul>
+    <li>HPL แก้ Ax = b ด้วย LU factorization ซึ่งเนื้องานส่วนใหญ่คือการคูณเมทริกซ์ใหญ่ ข้อมูลหนึ่งค่าถูกใช้ซ้ำหลายรอบ หน่วยคำนวณแทบไม่ต้องรอหน่วยความจำ</li>
+    <li>การ decode token ทีละตัวต้องอ่าน weight ทั้งโมเดลจากหน่วยความจำทุกครั้ง แต่คำนวณนิดเดียว หน่วยคำนวณจึงนั่งรอเป็นส่วนใหญ่</li>
+    <li>เทียบกับบทที่ 1: memory wall เป็นอีกกำแพงหนึ่งนอกจาก power wall และ latency wall</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: peak, sustained, MFU",
+  "questions": [
+    {
+      "type": "num",
+      "q": "คลัสเตอร์หนึ่งมี peak 800 TFLOPS รัน benchmark ได้ sustained 520 TFLOPS efficiency rate กี่เปอร์เซ็นต์?",
+      "answer": 65,
+      "tol": 0.1,
+      "unit": "%",
+      "explain": "Efficiency = 520 / 800 = 0.65 = 65%",
+      "wrongHint": "efficiency = sustained / peak แล้วคูณ 100"
+    },
+    {
+      "type": "num",
+      "q": "ทีมฝึกโมเดลบน GPU ที่มี peak รวม 400 PFLOPS (BF16) วัด model FLOPs ที่ทำได้จริง 160 PFLOPS MFU กี่เปอร์เซ็นต์?",
+      "answer": 40,
+      "tol": 0.1,
+      "unit": "%",
+      "explain": "MFU = 160 / 400 = 0.40 = 40% (อยู่ในช่วงเดียวกับ Llama 3 ที่ 38–43%)",
+      "wrongHint": "MFU = achieved model FLOPs / peak FLOPs"
+    },
+    {
+      "type": "mc",
+      "q": "ทำไมการ decode token ของ LLM จึงได้สัดส่วนของ peak ต่ำกว่า HPL มากตามสไลด์หน้า 31?",
+      "options": [
+        {"t": "เพราะติดคอขวดที่หน่วยความจำ (memory wall)", "why": "ถูกต้อง — สไลด์จัด LLM token decoding เป็น memory-bound code"},
+        {"t": "เพราะ LLM ใช้ FP64 ซึ่งช้ากว่า", "why": "ผิด — LLM ใช้ precision ต่ำ เช่น BF16/FP8"},
+        {"t": "เพราะ GPU ปิดหน่วย tensor core ระหว่าง decode", "why": "ผิด — สไลด์ไม่ได้พูดถึงเรื่องนี้ และไม่ใช่สาเหตุ"},
+        {"t": "เพราะ HPL โกงด้วยการนับ FLOP ซ้ำ", "why": "ผิด — HPL ได้สูงเพราะใช้ข้อมูลซ้ำได้มาก ไม่ได้นับผิด"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "tf",
+      "q": "Peak performance บอกได้ดีว่าระบบจะทำงานได้เร็วแค่ไหนในการใช้งานจริง",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์หน้า 29: little indication on how the system will perform in practice"},
+        {"t": "ผิด", "why": "ถูกต้อง — ข้อความนี้เท็จ peak เป็นแค่ rough hardware measure"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s3-5">3.5 Benchmark ที่ใช้กันบ่อย</h3>
+
+<p>ในเมื่อ peak บอกอะไรได้น้อย เราจึงต้องรันโปรแกรมมาตรฐานแล้ววัดผลจริง สไลด์หน้า 32 นิยามว่า <strong>benchmark คือโปรแกรมที่ใช้วัดประสิทธิภาพ</strong></p>
+
+<ul>
+  <li><strong>LINPACK benchmark</strong>: วัดพลังการคำนวณทศนิยมของระบบ
+    <ul>
+      <li>แก้ระบบสมการเชิงเส้นหนาแน่นขนาด N × N คือ <strong>Ax = b</strong></li>
+      <li>ใช้จัดอันดับซูเปอร์คอมพิวเตอร์ใน <strong>TOP500</strong></li>
+    </ul>
+  </li>
+  <li>แหล่งอ่านเพิ่มที่สไลด์ให้ไว้: top500.org/project/linpack, FAQ ของ Jack Dongarra ที่ netlib.org และคลัง netlib.org/linpack/archives</li>
+</ul>
+
+<p>สไลด์หน้า 33 รวม benchmark อื่น ๆ ไว้เป็น 4 กลุ่ม</p>
+
+<div class="tablewrap">
+<table>
+<caption>Benchmark อื่นที่ใช้บ่อย (สไลด์หน้า 33)</caption>
+<thead><tr><th class="l">กลุ่ม</th><th class="l">Benchmark</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Numerical computing</strong></td><td class="l">LAPACK, ScaLAPACK; HPL, <strong>HPCG</strong> (memory-bound), <strong>HPL-MxP</strong> (mixed precision)</td></tr>
+<tr><td class="l"><strong>Memory and I/O</strong></td><td class="l"><strong>STREAM</strong> (memory bandwidth), <strong>IO500</strong> (storage)</td></tr>
+<tr><td class="l"><strong>Kernel and application</strong></td><td class="l">NPB (NAS parallel benchmarks), SPEC CPU 2017 / SPEChpc, PARKBENCH, SPLASH; <strong>Graph500</strong>: BFS, single-source shortest path, graph generation</td></tr>
+<tr><td class="l"><strong>AI and energy</strong></td><td class="l"><strong>MLPerf</strong> Training และ Inference (MLCommons); <strong>Green500</strong> (GFLOPS per watt)</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เลือก benchmark ให้ตรงคำถาม (นอกสไลด์)</p>
+  <ul>
+    <li>อยากรู้ว่างานคำนวณเมทริกซ์หนาแน่น (dense linear algebra) เร็วแค่ไหน → HPL</li>
+    <li>อยากรู้ว่าหน่วยความจำส่งข้อมูลได้เร็วแค่ไหน → STREAM</li>
+    <li>อยากรู้ว่าฝึกโมเดลจริงเสร็จเร็วแค่ไหน → MLPerf Training</li>
+    <li>อยากรู้ว่าคุ้มไฟแค่ไหน → Green500</li>
+  </ul>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> สรุปหัวข้อ 3</p>
+  <ul>
+    <li>MIPS = instr / (t × 10⁶), MFLOPS = FP ops / (t × 10⁶); FLOPS เหมาะกับงานตัวเลขเพราะจำนวน FLOP ขึ้นกับขนาดปัญหา</li>
+    <li>FLOPS ต้องบอก precision (FP64 vs BF16/FP8/FP4) และ workload; LLM serving ใช้ tokens/s, TTFT, TPOT</li>
+    <li>เราอยู่ยุค exascale (5 เครื่อง > 1 EF FP64); 42.5 EF FP8 ของ TPU pod เทียบกับ HPL ไม่ได้</li>
+    <li>Efficiency = sustained / peak (Fugaku 82%); MFU คือรุ่น AI (Llama 3: 38–43%); memory-bound ได้ต่ำกว่ามาก</li>
+    <li>Benchmark: LINPACK/HPL จัด TOP500; อื่น ๆ เช่น HPCG, STREAM, Graph500, MLPerf, Green500</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: benchmark",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมอยากรู้ว่าระบบใหม่ส่งข้อมูลระหว่างหน่วยความจำกับ CPU ได้เร็วแค่ไหน ควรใช้ benchmark ใดจากสไลด์หน้า 33?",
+      "options": [
+        {"t": "HPL", "why": "ผิด — HPL วัดการคำนวณเมทริกซ์ ไม่ได้เน้นแบนด์วิดท์หน่วยความจำ"},
+        {"t": "Graph500", "why": "ผิด — วัดงานกราฟ เช่น BFS"},
+        {"t": "MLPerf Inference", "why": "ผิด — วัดงาน AI inference"},
+        {"t": "STREAM", "why": "ถูกต้อง — สไลด์ระบุ STREAM (memory bandwidth)"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "LINPACK benchmark แก้ระบบสมการเชิงเส้นหนาแน่น Ax = b และใช้จัดอันดับ TOP500",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — ตามสไลด์หน้า 32"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+<h2 id="s4"><span class="num">4.</span> การแบ่งงาน: จาก matrix multiplication ถึงการฝึก LLM</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>ตอบ 3 คำถามหลักของการแบ่งงานได้: แบ่งอะไร, ต้องสื่อสารอะไร, อะไรยังต้องทำแบบลำดับ</li>
+    <li>แยก decomposition 5 แบบ (data, task, pipeline, recursive, speculative) พร้อมตัวอย่างคลาสสิกและยุค AI</li>
+    <li>อธิบายการแบ่ง matrix multiplication, merge sort และ n-body และเชื่อมกับเทคนิค AI ที่ใช้หลักเดียวกัน</li>
+    <li>อธิบายกลยุทธ์ฝึก DL 6 แบบ (DP, FSDP, TP, PP, CP, EP) และเลือกให้เหมาะกับความเร็วเครือข่ายได้</li>
+  </ul>
+</div>
+
+<h3 id="s4-1">4.1 คำถาม 3 ข้อ และ 5 วิธีแบ่งงาน</h3>
+
+<p>สไลด์หน้า 34 ยกโจทย์ตัวอย่าง 5 อย่างให้ลองแบ่งงาน: <strong>matrix multiplication</strong>, <strong>merge sort</strong>, <strong>n-body simulation</strong> และของใหม่อีกสองอย่างคือ <strong>การฝึกโมเดลภาษาขนาดใหญ่</strong> กับ <strong>AI agent ที่ค้นคว้าหาคำตอบ</strong> สำหรับทุกโจทย์ให้ถาม 3 ข้อ</p>
+
+<ol>
+  <li><strong>แบ่งอะไร</strong> (what do you split)</li>
+  <li><strong>อะไรต้องสื่อสารกัน</strong> (what must be communicated)</li>
+  <li><strong>อะไรยังเป็นแบบลำดับ</strong> (what stays serial)</li>
+</ol>
+
+<p>สไลด์หน้า 35 สรุปวิธีแบ่งปัญหาไว้ 5 แบบ</p>
+
+<div class="tablewrap">
+<table>
+<caption>Five ways to split a problem (สไลด์หน้า 35)</caption>
+<thead><tr><th class="l">Decomposition</th><th class="l">แบ่งอะไร</th><th class="l">ตัวอย่างคลาสสิก</th><th class="l">ตัวอย่างยุค AI</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Data</strong></td><td class="l">แบ่งข้อมูล; โค้ดเดียวกันทุกที่</td><td class="l">matrix blocks</td><td class="l">data-parallel training (แต่ละ GPU รับส่วนหนึ่งของ batch)</td></tr>
+<tr><td class="l"><strong>Task (functional)</strong></td><td class="l">แบ่งตามฟังก์ชัน; โค้ดต่างกัน</td><td class="l">producer / consumer</td><td class="l">agent เรียก tool หลายตัวพร้อมกัน</td></tr>
+<tr><td class="l"><strong>Pipeline</strong></td><td class="l">ขั้นตอนต่อกันเป็นลำดับ</td><td class="l">instruction pipeline</td><td class="l">pipeline-parallel layers; agent แบบ plan → code → test</td></tr>
+<tr><td class="l"><strong>Recursive</strong></td><td class="l">divide and conquer (fork–join)</td><td class="l">merge sort</td><td class="l">orchestrator สร้าง sub-agents</td></tr>
+<tr><td class="l"><strong>Speculative</strong></td><td class="l">งานที่อาจถูกทิ้ง</td><td class="l">branch prediction</td><td class="l">speculative decoding, best-of-N sampling</td></tr>
+</tbody>
+</table>
+</div>
+
+<figure>
+<svg viewBox="0 0 720 200" role="img" aria-labelledby="g41t">
+  <title id="g41t">ภาพย่อของ decomposition 5 แบบ</title>
+  <defs><marker id="br41" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0,0 L7,3.5 L0,7 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="11" fill="currentColor" stroke="currentColor" stroke-width="1.1">
+    <text x="72" y="18" text-anchor="middle" stroke="none" font-weight="700" font-size="12">Data</text>
+    <rect x="22" y="34" width="100" height="24" fill="var(--pA)" fill-opacity=".3"/>
+    <path d="M47,34 V58 M72,34 V58 M97,34 V58" fill="none"/>
+    <path d="M34,58 V80" fill="none" marker-end="url(#br41)"/>
+    <path d="M59,58 V80" fill="none" marker-end="url(#br41)"/>
+    <path d="M84,58 V80" fill="none" marker-end="url(#br41)"/>
+    <path d="M109,58 V80" fill="none" marker-end="url(#br41)"/>
+    <rect x="24" y="84" width="20" height="20" fill="var(--card)"/><rect x="49" y="84" width="20" height="20" fill="var(--card)"/><rect x="74" y="84" width="20" height="20" fill="var(--card)"/><rect x="99" y="84" width="20" height="20" fill="var(--card)"/>
+    <text x="72" y="124" text-anchor="middle" stroke="none">โค้ด f เดียวกัน</text>
+    <text x="72" y="140" text-anchor="middle" stroke="none">ข้อมูลคนละชิ้น</text>
+    <text x="216" y="18" text-anchor="middle" stroke="none" font-weight="700" font-size="12">Task</text>
+    <rect x="186" y="34" width="60" height="22" fill="var(--card)"/><text x="216" y="49" text-anchor="middle" stroke="none">งานใหญ่</text>
+    <path d="M216,56 L176,82" fill="none" marker-end="url(#br41)"/>
+    <path d="M216,56 V82" fill="none" marker-end="url(#br41)"/>
+    <path d="M216,56 L256,82" fill="none" marker-end="url(#br41)"/>
+    <rect x="160" y="84" width="32" height="20" fill="var(--pB)" fill-opacity=".35"/><text x="176" y="98" text-anchor="middle" stroke="none">f</text>
+    <rect x="200" y="84" width="32" height="20" fill="var(--pC)" fill-opacity=".35"/><text x="216" y="98" text-anchor="middle" stroke="none">g</text>
+    <rect x="240" y="84" width="32" height="20" fill="var(--pD)" fill-opacity=".35"/><text x="256" y="98" text-anchor="middle" stroke="none">h</text>
+    <text x="216" y="124" text-anchor="middle" stroke="none">โค้ดคนละแบบ</text>
+    <text x="216" y="140" text-anchor="middle" stroke="none">ทำพร้อมกัน</text>
+    <text x="360" y="18" text-anchor="middle" stroke="none" font-weight="700" font-size="12">Pipeline</text>
+    <rect x="296" y="60" width="36" height="24" fill="var(--pB)" fill-opacity=".35"/><text x="314" y="76" text-anchor="middle" stroke="none">1</text>
+    <rect x="342" y="60" width="36" height="24" fill="var(--pC)" fill-opacity=".35"/><text x="360" y="76" text-anchor="middle" stroke="none">2</text>
+    <rect x="388" y="60" width="36" height="24" fill="var(--pD)" fill-opacity=".35"/><text x="406" y="76" text-anchor="middle" stroke="none">3</text>
+    <path d="M332,72 H339" fill="none" marker-end="url(#br41)"/>
+    <path d="M378,72 H385" fill="none" marker-end="url(#br41)"/>
+    <text x="360" y="124" text-anchor="middle" stroke="none">ขั้นต่อกัน งานชิ้น</text>
+    <text x="360" y="140" text-anchor="middle" stroke="none">ใหม่ไหลเข้าเรื่อย ๆ</text>
+    <text x="504" y="18" text-anchor="middle" stroke="none" font-weight="700" font-size="12">Recursive</text>
+    <rect x="484" y="30" width="40" height="18" fill="var(--card)"/>
+    <path d="M504,48 L478,64 M504,48 L530,64" fill="none"/>
+    <rect x="462" y="64" width="32" height="16" fill="var(--card)"/><rect x="514" y="64" width="32" height="16" fill="var(--card)"/>
+    <path d="M478,80 L466,94 M478,80 L490,94 M530,80 L518,94 M530,80 L542,94" fill="none"/>
+    <rect x="456" y="94" width="20" height="14" fill="var(--pA)" fill-opacity=".35"/><rect x="480" y="94" width="20" height="14" fill="var(--pA)" fill-opacity=".35"/>
+    <rect x="508" y="94" width="20" height="14" fill="var(--pA)" fill-opacity=".35"/><rect x="532" y="94" width="20" height="14" fill="var(--pA)" fill-opacity=".35"/>
+    <text x="504" y="124" text-anchor="middle" stroke="none">แบ่งครึ่งซ้ำ ๆ</text>
+    <text x="504" y="140" text-anchor="middle" stroke="none">แล้วรวมผล (join)</text>
+    <text x="648" y="18" text-anchor="middle" stroke="none" font-weight="700" font-size="12">Speculative</text>
+    <rect x="618" y="34" width="60" height="20" fill="var(--card)"/><text x="648" y="48" text-anchor="middle" stroke="none">เดาไว้ก่อน</text>
+    <path d="M648,54 L618,80" fill="none" marker-end="url(#br41)"/>
+    <path d="M648,54 L678,80" fill="none" marker-end="url(#br41)"/>
+    <rect x="596" y="84" width="44" height="20" fill="var(--ok)" fill-opacity=".35"/><text x="618" y="98" text-anchor="middle" stroke="none">ใช้ ✓</text>
+    <rect x="656" y="84" width="44" height="20" fill="var(--bad)" fill-opacity=".2" stroke-dasharray="3 2"/><text x="678" y="98" text-anchor="middle" stroke="none">ทิ้ง ✗</text>
+    <text x="648" y="124" text-anchor="middle" stroke="none">ทำล่วงหน้า</text>
+    <text x="648" y="140" text-anchor="middle" stroke="none">ผิดก็โยนทิ้ง</text>
+    <text x="360" y="186" text-anchor="middle" stroke="none" font-size="12" opacity=".8">ทุกแบบต้องถาม: แบ่งอะไร · สื่อสารอะไร · อะไรยังต้องทำทีละขั้น</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริมจากตารางสไลด์หน้า 35: Data แบ่งข้อมูลเป็นชิ้นให้โค้ดเดียวกัน; Task แบ่งงานเป็นฟังก์ชันต่างกัน (f, g, h); Pipeline ต่อขั้น 1 → 2 → 3; Recursive แบ่งครึ่งซ้ำเป็นต้นไม้; Speculative ทำทางเลือกล่วงหน้าแล้วทิ้งอันที่ผิด</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 5 วิธีแบ่งงาน",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แชตบอตส่งคำถามเดียวกันให้โมเดลตอบ 8 ครั้งพร้อมกัน แล้วเลือกคำตอบที่ดีที่สุด คำตอบอีก 7 อันถูกทิ้ง นี่คือ decomposition แบบใดตามสไลด์หน้า 35?",
+      "options": [
+        {"t": "Pipeline", "why": "ผิด — ไม่มีขั้นตอนต่อกันเป็นลำดับ"},
+        {"t": "Recursive", "why": "ผิด — ไม่ได้แบ่งปัญหาเป็นปัญหาย่อยซ้ำ ๆ"},
+        {"t": "Speculative", "why": "ถูกต้อง — best-of-N sampling คือทำงานที่อาจถูกทิ้ง"},
+        {"t": "Data", "why": "ผิด — ทุกครั้งใช้ข้อมูลเดียวกัน ไม่ได้แบ่งข้อมูล"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดจับคู่ decomposition กับตัวอย่างได้ถูกต้องตามสไลด์หน้า 35? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Task: producer / consumer", "why": "ถูก — แถว Task (functional)"},
+        {"t": "Recursive: branch prediction", "why": "ผิด — branch prediction เป็นตัวอย่างของ Speculative"},
+        {"t": "Pipeline: instruction pipeline", "why": "ถูก — แถว Pipeline"},
+        {"t": "Recursive: orchestrator สร้าง sub-agents", "why": "ถูก — ตัวอย่างยุค AI ของ Recursive"}
+      ],
+      "correct": [0, 2, 3]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-2">4.2 Matrix multiplication: data decomposition</h3>
+
+<p>การคูณเมทริกซ์เป็นงานตัวอย่างอันดับหนึ่งของวิชานี้ ทั้งในงานวิทยาศาสตร์และใน neural network สไลด์หน้า 36 เล่าวิธีแบ่งงานไว้</p>
+
+<ul>
+  <li><strong>C = A × B</strong> ขนาด n × n ใช้ประมาณ <strong>2n³ FLOPs</strong></li>
+  <li><strong>Row-block decomposition</strong>: worker แต่ละตัวคำนวณ <u>แถบแถว</u> (band of rows) ของ C</li>
+  <li><strong>2-D block decomposition</strong>: worker (i, j) คำนวณบล็อก <strong>C(i,j) = Σₖ A(i,k) · B(k,j)</strong></li>
+  <li><strong>การสื่อสาร</strong>: broadcast หรือ shift บล็อกแถวและบล็อกคอลัมน์ไปมา (อัลกอริทึม <strong>Cannon</strong>, <strong>SUMMA</strong>)</li>
+  <li><strong>เชื่อมกับ AI</strong>: การแบ่งบล็อกแบบเดียวกันนี้ใช้หั่น weight matrix ของ neural network ไปหลาย GPU คือ <strong>tensor parallelism</strong> (หัวข้อ 4.6)</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 200" role="img" aria-labelledby="g42t">
+  <title id="g42t">2-D block decomposition ของ C = A × B</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.1">
+    <g>
+      <rect x="40" y="30" width="140" height="140" fill="var(--card)"/>
+      <path d="M75,30 V170 M110,30 V170 M145,30 V170 M40,65 H180 M40,100 H180 M40,135 H180" fill="none" stroke-opacity=".4"/>
+      <rect x="40" y="65" width="140" height="35" fill="var(--pB)" fill-opacity=".35"/>
+      <text x="110" y="20" text-anchor="middle" stroke="none" font-weight="700">A</text>
+      <text x="110" y="188" text-anchor="middle" stroke="none" font-size="11">แถวบล็อก i = 2: A(2,k)</text>
+    </g>
+    <text x="205" y="105" text-anchor="middle" stroke="none" font-size="16">×</text>
+    <g>
+      <rect x="230" y="30" width="140" height="140" fill="var(--card)"/>
+      <path d="M265,30 V170 M300,30 V170 M335,30 V170 M230,65 H370 M230,100 H370 M230,135 H370" fill="none" stroke-opacity=".4"/>
+      <rect x="300" y="30" width="35" height="140" fill="var(--pA)" fill-opacity=".35"/>
+      <text x="300" y="20" text-anchor="middle" stroke="none" font-weight="700">B</text>
+      <text x="300" y="188" text-anchor="middle" stroke="none" font-size="11">คอลัมน์บล็อก j = 3: B(k,3)</text>
+    </g>
+    <text x="395" y="105" text-anchor="middle" stroke="none" font-size="16">=</text>
+    <g>
+      <rect x="420" y="30" width="140" height="140" fill="var(--card)"/>
+      <path d="M455,30 V170 M490,30 V170 M525,30 V170 M420,65 H560 M420,100 H560 M420,135 H560" fill="none" stroke-opacity=".4"/>
+      <rect x="490" y="65" width="35" height="35" fill="var(--accent)" fill-opacity=".6"/>
+      <text x="490" y="20" text-anchor="middle" stroke="none" font-weight="700">C</text>
+      <text x="490" y="188" text-anchor="middle" stroke="none" font-size="11">บล็อก C(2,3) ของ worker (2,3)</text>
+    </g>
+    <text x="580" y="70" stroke="none" font-size="11">grid 4 × 4 =</text>
+    <text x="580" y="86" stroke="none" font-size="11">16 workers</text>
+    <text x="580" y="110" stroke="none" font-size="11">แต่ละตัวต้องได้</text>
+    <text x="580" y="126" stroke="none" font-size="11">แถวของ A และ</text>
+    <text x="580" y="142" stroke="none" font-size="11">คอลัมน์ของ B</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริมประกอบสไลด์หน้า 36: เมทริกซ์ถูกแบ่งเป็นบล็อก 4 × 4 worker (2,3) รับผิดชอบบล็อก C(2,3) (สีเข้ม) ซึ่งต้องใช้แถวบล็อกที่ 2 ของ A และคอลัมน์บล็อกที่ 3 ของ B มาคูณสะสม C(2,3) = Σₖ A(2,k) · B(k,3) บล็อกเหล่านี้อยู่กับ worker คนอื่น จึงต้อง broadcast หรือ shift ส่งต่อกัน (Cannon, SUMMA)</figcaption>
+</figure>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไมได้ 2n³ (นอกสไลด์)</p>
+  <ul>
+    <li>C มี n² ช่อง แต่ละช่องคือผลคูณจุดของแถวกับคอลัมน์ยาว n: คูณ n ครั้ง บวก n ครั้ง ≈ 2n FLOP</li>
+    <li>รวม n² × 2n = <strong>2n³</strong> เช่น n = 1,000 ได้ 2 × 10⁹ FLOP</li>
+    <li>ข้อมูลมีแค่ 3n² ค่า แต่งานโตเป็น n³ ยิ่งเมทริกซ์ใหญ่ ยิ่ง "คุ้ม" ต่อการแบ่งงาน เพราะคำนวณมากเมื่อเทียบกับข้อมูลที่ต้องส่ง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: matrix multiplication",
+  "questions": [
+    {
+      "type": "num",
+      "q": "คูณเมทริกซ์ n × n ที่ n = 2,000 ใช้ประมาณกี่ GFLOP (10⁹ FLOP) ตามสูตร 2n³ ในสไลด์หน้า 36?",
+      "answer": 16,
+      "tol": 0.01,
+      "unit": "GFLOP",
+      "explain": "2 × 2,000³ = 2 × 8 × 10⁹ = 1.6 × 10¹⁰ FLOP = 16 GFLOP",
+      "wrongHint": "2,000³ = 8 × 10⁹ แล้วคูณ 2"
+    },
+    {
+      "type": "mc",
+      "q": "ใน 2-D block decomposition worker (i, j) ต้องการข้อมูลอะไรเพื่อคำนวณบล็อก C(i,j)?",
+      "options": [
+        {"t": "เฉพาะบล็อก A(i,j) และ B(i,j) ตำแหน่งเดียวกัน", "why": "ผิด — ต้องรวมผลคูณข้ามทุก k ไม่ใช่แค่บล็อกตำแหน่งเดียวกัน"},
+        {"t": "แถวบล็อก i ของ A และคอลัมน์บล็อก j ของ B", "why": "ถูกต้อง — C(i,j) = Σₖ A(i,k) · B(k,j)"},
+        {"t": "เมทริกซ์ C ทั้งหมดที่ worker อื่นคำนวณ", "why": "ผิด — แต่ละ worker เขียนแค่บล็อกของตัวเอง ไม่ต้องใช้ C ของคนอื่น"},
+        {"t": "ไม่ต้องการข้อมูลจากใครเลย", "why": "ผิด — ต้องได้บล็อก A และ B จาก worker อื่นผ่าน broadcast/shift"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-3">4.3 Merge sort: recursive decomposition</h3>
+
+<p>Merge sort เป็นตัวอย่างคลาสสิกของ divide and conquer ฟังดูขนานง่าย แต่สไลด์หน้า 37 ชี้จุดอ่อนที่ซ่อนอยู่</p>
+
+<ul>
+  <li><strong>แบ่งอาร์เรย์ครึ่งหนึ่งซ้ำ ๆ แล้ว sort แต่ละครึ่งพร้อมกัน</strong> (fork–join) — fork ลึก <strong>log p</strong> ชั้น จะได้ <strong>p งาน sort ย่อยที่อิสระต่อกัน</strong>
+  </li>
+  <li><strong>การ merge ขั้นสุดท้ายเป็นแบบลำดับ</strong> → เป็นคอขวดตาม <strong>Amdahl</strong> (Amdahl bottleneck) — วิธีแก้: <strong>parallel merge</strong> หรือ <strong>sample sort</strong> (เลือกตัวแบ่ง splitters แล้วส่ง key แต่ละตัวไปถังของมัน)
+  </li>
+  <li><strong>เชื่อมกับ AI</strong>: orchestrator agent แบ่งคำถามเป็นคำถามย่อยซ้ำ ๆ แล้ว merge (สังเคราะห์) คำตอบรวมกัน</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 260" role="img" aria-labelledby="g43t">
+  <title id="g43t">fork-join ของ merge sort บน 4 worker</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.1">
+    <text x="20" y="28" stroke="none" font-size="11">อาร์เรย์เดิม</text>
+    <text x="20" y="78" stroke="none" font-size="11">หลัง fork ชั้น 1</text>
+    <text x="20" y="128" stroke="none" font-size="11">fork 2 → sort</text>
+    <text x="20" y="178" stroke="none" font-size="11">merge</text>
+    <text x="20" y="228" stroke="none" font-size="11">merge สุดท้าย</text>
+    <rect x="270" y="12" width="240" height="26" fill="var(--card)"/><text x="390" y="30" text-anchor="middle" stroke="none">8 3 5 1 7 2 6 4</text>
+    <path d="M330,38 L230,62 M450,38 L550,62" fill="none"/>
+    <rect x="170" y="62" width="120" height="26" fill="var(--card)"/><text x="230" y="80" text-anchor="middle" stroke="none">8 3 5 1</text>
+    <rect x="490" y="62" width="120" height="26" fill="var(--card)"/><text x="550" y="80" text-anchor="middle" stroke="none">7 2 6 4</text>
+    <path d="M200,88 L160,112 M260,88 L300,112 M520,88 L480,112 M580,88 L620,112" fill="none"/>
+    <rect x="125" y="112" width="70" height="26" fill="var(--pA)" fill-opacity=".3"/><text x="160" y="130" text-anchor="middle" stroke="none">3 8</text>
+    <rect x="265" y="112" width="70" height="26" fill="var(--pA)" fill-opacity=".3"/><text x="300" y="130" text-anchor="middle" stroke="none">1 5</text>
+    <rect x="445" y="112" width="70" height="26" fill="var(--pA)" fill-opacity=".3"/><text x="480" y="130" text-anchor="middle" stroke="none">2 7</text>
+    <rect x="585" y="112" width="70" height="26" fill="var(--pA)" fill-opacity=".3"/><text x="620" y="130" text-anchor="middle" stroke="none">4 6</text>
+    <path d="M160,138 L210,162 M300,138 L250,162 M480,138 L530,162 M620,138 L570,162" fill="none"/>
+    <rect x="170" y="162" width="120" height="26" fill="var(--card)"/><text x="230" y="180" text-anchor="middle" stroke="none">1 3 5 8</text>
+    <rect x="490" y="162" width="120" height="26" fill="var(--card)"/><text x="550" y="180" text-anchor="middle" stroke="none">2 4 6 7</text>
+    <path d="M230,188 L350,212 M550,188 L430,212" fill="none"/>
+    <rect x="270" y="212" width="240" height="26" fill="var(--bad)" fill-opacity=".18" stroke="var(--bad)"/><text x="390" y="230" text-anchor="middle" stroke="none">1 2 3 4 5 6 7 8</text>
+    <text x="518" y="230" stroke="none" font-size="11" fill="var(--bad)">← ทำคนเดียว (serial)</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริมประกอบสไลด์หน้า 37: อาร์เรย์ 8 ตัวถูก fork 2 ชั้น (log₂ 4 = 2) ได้ 4 ชิ้นที่ sort พร้อมกัน (กล่องแรเงา) แล้ว merge ย้อนขึ้น ชั้น merge สุดท้าย (กรอบแดง) ต้องเดินผ่านทั้ง n ตัวโดย worker คนเดียว จึงเป็นส่วน serial ที่จำกัด speed-up ตาม Amdahl</figcaption>
+</figure>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: merge sort",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ถ้าอยากได้งาน sort ย่อยที่อิสระต่อกัน p = 16 งาน ต้อง fork ลึกกี่ชั้น (log₂ p)?",
+      "answer": 4,
+      "tol": 0,
+      "unit": "ชั้น",
+      "explain": "log₂ 16 = 4 ชั้น (2 → 4 → 8 → 16)",
+      "wrongHint": "แต่ละชั้นแบ่งครึ่ง จำนวนงานเพิ่มเป็น 2 เท่า"
+    },
+    {
+      "type": "mc",
+      "q": "ส่วนใดของ parallel merge sort ที่สไลด์หน้า 37 ระบุว่าเป็นคอขวดตาม Amdahl?",
+      "options": [
+        {"t": "การแบ่งอาร์เรย์ครึ่งแรก", "why": "ผิด — การแบ่งทำได้เร็ว ไม่ใช่จุดที่สไลด์ชี้"},
+        {"t": "การ sort ชิ้นย่อยแต่ละชิ้น", "why": "ผิด — ส่วนนี้ทำขนานได้เต็มที่"},
+        {"t": "การ merge ขั้นสุดท้าย", "why": "ถูกต้อง — The final merges are serial"},
+        {"t": "การสร้าง thread ใหม่", "why": "ผิด — สไลด์ไม่ได้ชี้เรื่องนี้"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "tf",
+      "q": "Sample sort แก้คอขวดได้ด้วยการเลือก splitter แล้วส่ง key แต่ละตัวไปถังของมัน ทำให้ไม่ต้อง merge ใหญ่ตอนจบ",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — สไลด์เสนอ sample sort เป็นวิธีแก้: pick splitters, send each key to its bucket"},
+        {"t": "ผิด", "why": "ผิด — ข้อความนี้ตรงกับวิธีแก้ในสไลด์"}
+      ],
+      "correct": 0
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-4">4.4 N-body simulation: domain decomposition</h3>
+
+<p>N-body คือการจำลองวัตถุ N ชิ้นที่ดึงดูดกันด้วยแรงโน้มถ่วง (เช่นดาวในกาแล็กซี) ทุกชิ้นได้รับแรงจากทุกชิ้น สไลด์หน้า 38 ให้สองวิธี</p>
+
+<ul>
+  <li><strong>คิดทุกคู่ (all pairs), O(N²)</strong> — แบ่งแบบ data-parallel ตามวัตถุ แต่ <u>worker ทุกตัวต้องรู้ตำแหน่งของวัตถุทั้งหมด</u>
+  </li>
+  <li><strong>Barnes–Hut, O(N log N)</strong>: แบ่งตามพื้นที่ (spatial / domain decomposition) ด้วย <strong>octree</strong>
+    <ul>
+      <li>วัตถุเคลื่อนที่ งานในแต่ละพื้นที่จึงเปลี่ยนไป ต้อง <strong>ปรับสมดุลงานใหม่</strong> (load balancing)</li>
+      <li>พื้นที่ข้างเคียงต้องแลกเปลี่ยนข้อมูลขอบ (<strong>halo exchange</strong>)</li>
+    </ul>
+  </li>
+  <li><strong>เชื่อมกับ AI</strong>: <strong>context parallelism</strong> แบ่ง input sequence ที่ยาวมากไปหลาย GPU แล้วแลกเปลี่ยน keys และ values กันเป็นวง (ring)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> O(N²) กับ O(N log N) ต่างกันแค่ไหน (นอกสไลด์)</p>
+  <ul>
+    <li>N = 10 ล้าน (ตัวเลขจากแบบฝึกหัดในห้อง หัวข้อ 6.1): N² = 10¹⁴ คู่</li>
+    <li>N log₂ N ≈ 10⁷ × 23 ≈ 2.3 × 10⁸ ต่างกันราว <strong>4 แสนเท่า</strong></li>
+    <li>Barnes–Hut ทำได้เพราะ "กลุ่มดาวที่อยู่ไกลมาก" ถูกประมาณเป็นจุดมวลจุดเดียว</li>
+    <li>เทียบกับบทที่ 1 หัวข้อ 4.5: domain decomposition ของ grid 8 × 8 ใช้ halo exchange แบบเดียวกัน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: n-body",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ใน Barnes–Hut ที่แบ่งพื้นที่ด้วย octree ทำไมต้องทำ load balancing ซ้ำระหว่างการจำลอง?",
+      "options": [
+        {"t": "เพราะ octree ต้องสร้างใหม่ด้วยภาษาอื่น", "why": "ผิด — ไม่เกี่ยวกับภาษา"},
+        {"t": "เพราะ GPU ร้อนขึ้นตามเวลา", "why": "ผิด — สไลด์ไม่ได้พูดถึงความร้อน"},
+        {"t": "เพราะ halo exchange ทำให้ข้อมูลหาย", "why": "ผิด — halo exchange ส่งข้อมูลขอบ ไม่ได้ทำให้ข้อมูลหาย"},
+        {"t": "เพราะวัตถุเคลื่อนที่ งานแต่ละพื้นที่เลยเปลี่ยน", "why": "ถูกต้อง — Bodies move, so work must be rebalanced"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ในวิธี all pairs O(N²) worker แต่ละตัวต้องรู้ตำแหน่งเฉพาะวัตถุของตัวเองเท่านั้น",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์บอกว่า every worker needs all positions"},
+        {"t": "ผิด", "why": "ถูกต้อง — ข้อความนี้เท็จ ทุก worker ต้องรู้ตำแหน่งทั้งหมดเพื่อคิดแรงจากทุกคู่"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-5">4.5 การแบ่งงานฝึก deep learning 6 แบบ</h3>
+
+<p>บทที่ 1 รู้จัก data, tensor, pipeline parallelism ไปแล้ว สไลด์หน้า 39 ขยายเป็น 6 แบบ พร้อมบอกว่าแต่ละแบบต้องสื่อสารอะไร และเทียบกับเทคนิคคลาสสิกตัวไหน</p>
+
+<div class="tablewrap">
+<table>
+<caption>Splitting a DL training job (สไลด์หน้า 39)</caption>
+<thead><tr><th class="l">Strategy</th><th class="l">แบ่งอะไร</th><th class="l">การสื่อสาร</th><th class="l">เทียบกับเทคนิคคลาสสิก</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Data parallel (DP)</strong></td><td class="l">mini-batch ไปยังสำเนาโมเดล (model replicas)</td><td class="l">all-reduce gradients ทุก step</td><td class="l">SPMD data decomposition</td></tr>
+<tr><td class="l"><strong>Sharded DP (FSDP / ZeRO)</strong></td><td class="l">parameters, gradients, optimizer state</td><td class="l">all-gather, reduce-scatter</td><td class="l">distributed-memory data parallel</td></tr>
+<tr><td class="l"><strong>Tensor parallel (TP)</strong></td><td class="l">weight matrix แต่ละตัว (แถว / คอลัมน์)</td><td class="l">all-reduce ในทุก layer (NVLink)</td><td class="l">block matrix multiply</td></tr>
+<tr><td class="l"><strong>Pipeline parallel (PP)</strong></td><td class="l">layer เป็น stage; micro-batch ไหลผ่าน</td><td class="l">point-to-point activations</td><td class="l">instruction pipeline (bubbles = stalls)</td></tr>
+<tr><td class="l"><strong>Context parallel (CP)</strong></td><td class="l">sequence ที่ยาวมาก</td><td class="l">ring exchange ของ keys/values</td><td class="l">domain decomposition + halo</td></tr>
+<tr><td class="l"><strong>Expert parallel (EP)</strong></td><td class="l">MoE experts ข้าม GPU</td><td class="l">all-to-all token routing</td><td class="l">task parallel + load balancing</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ศัพท์ในตารางนี้ (นอกสไลด์)</p>
+  <ul>
+    <li><strong>SPMD</strong> = Single Program, Multiple Data: ทุก worker รันโปรแกรมเดียวกันกับข้อมูลคนละส่วน</li>
+    <li><strong>all-reduce</strong>: ทุกตัวส่งค่าของตัวเองมารวม (เช่นบวก) แล้วทุกตัวได้ผลรวมกลับไป</li>
+    <li><strong>all-gather</strong>: ทุกตัวได้ชิ้นส่วนของทุกคนมาต่อกัน; <strong>reduce-scatter</strong>: รวมค่าแล้วแจกผลรวมคนละชิ้น</li>
+    <li><strong>all-to-all</strong>: ทุกตัวส่งข้อมูลคนละชุดให้ทุกตัว (เหมือนแลกไปรษณีย์ทั้งห้อง)</li>
+    <li><strong>MoE</strong> (Mixture of Experts): โมเดลมี "ผู้เชี่ยวชาญ" หลายชุด แต่ละ token ถูกส่งไปแค่บางชุด</li>
+    <li><strong>bubble</strong> ใน PP: ช่วงที่ stage ว่างรอ micro-batch ตรงกับ stall ใน instruction pipeline ของบทที่ 1</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: 6 กลยุทธ์ฝึก DL",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "โมเดลต้องอ่านเอกสารยาว 1 ล้าน token ซึ่ง attention ของ sequence เดียวใหญ่เกิน GPU ตัวเดียว ควรใช้กลยุทธ์ใดจากสไลด์หน้า 39?",
+      "options": [
+        {"t": "Context parallel (CP)", "why": "ถูกต้อง — CP แบ่ง sequence ที่ยาวมากและแลก keys/values เป็นวง"},
+        {"t": "Expert parallel (EP)", "why": "ผิด — EP กระจาย MoE experts ไม่ได้แก้ปัญหา sequence ยาว"},
+        {"t": "Data parallel (DP)", "why": "ผิด — DP แบ่ง batch แต่ sequence เดียวยังต้องอยู่ใน GPU ตัวเดียว"},
+        {"t": "Sharded DP (FSDP)", "why": "ผิด — FSDP แบ่ง parameter/optimizer state ไม่ได้แบ่ง sequence"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดจับคู่กลยุทธ์กับรูปแบบการสื่อสารได้ถูกต้องตามสไลด์หน้า 39? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "DP: all-reduce gradients ทุก step", "why": "ถูก"},
+        {"t": "PP: all-to-all token routing", "why": "ผิด — PP ส่ง activations แบบ point-to-point ส่วน all-to-all เป็นของ EP"},
+        {"t": "EP: all-to-all token routing", "why": "ถูก"},
+        {"t": "TP: all-reduce ในทุก layer", "why": "ถูก"},
+        {"t": "CP: ring exchange ของ keys/values", "why": "ถูก"}
+      ],
+      "correct": [0, 2, 3, 4]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-6">4.6 Tensor parallelism = block matrix multiply</h3>
+
+<p>สไลด์หน้า 40 เปิดดูข้างใน tensor parallelism แบบละเอียด ประโยคแรก (สีแดง) สรุปไว้หมดแล้ว: <strong>tensor parallelism = block matrix multiply</strong></p>
+
+<ul>
+  <li>หนึ่ง layer คือ <strong>Y = X · W</strong></li>
+  <li>หั่น <strong>W ตามคอลัมน์</strong> เป็น W1 กับ W2 ไปไว้ GPU สองตัว</li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 200" role="img" aria-labelledby="g46t">
+  <title id="g46t">tensor parallelism แบบหั่น W ตามคอลัมน์บน 2 GPU</title>
+  <g font-family="inherit" font-size="14" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="20" y="20" width="80" height="120" fill="var(--pE)" fill-opacity=".45"/>
+    <text x="60" y="86" text-anchor="middle" stroke="none" font-weight="700">X</text>
+    <text x="125" y="86" text-anchor="middle" stroke="none">×</text>
+    <rect x="150" y="20" width="60" height="120" fill="var(--bad)" fill-opacity=".35"/>
+    <text x="180" y="86" text-anchor="middle" stroke="none" font-weight="700">W1</text>
+    <rect x="210" y="20" width="60" height="120" fill="var(--ok)" fill-opacity=".35"/>
+    <text x="240" y="86" text-anchor="middle" stroke="none" font-weight="700">W2</text>
+    <text x="180" y="160" text-anchor="middle" stroke="none" font-size="12">GPU 0</text>
+    <text x="240" y="160" text-anchor="middle" stroke="none" font-size="12">GPU 1</text>
+    <text x="295" y="86" text-anchor="middle" stroke="none">=</text>
+    <rect x="320" y="20" width="60" height="120" fill="var(--bad)" fill-opacity=".35"/>
+    <text x="350" y="86" text-anchor="middle" stroke="none" font-weight="700">XW1</text>
+    <rect x="380" y="20" width="60" height="120" fill="var(--ok)" fill-opacity=".35"/>
+    <text x="410" y="86" text-anchor="middle" stroke="none" font-weight="700">XW2</text>
+    <text x="350" y="160" text-anchor="middle" stroke="none" font-size="12">GPU 0</text>
+    <text x="410" y="160" text-anchor="middle" stroke="none" font-size="12">GPU 1</text>
+    <g font-size="12">
+      <text x="465" y="40" stroke="none">X ถูกคัดลอกไปทั้งสอง GPU</text>
+      <text x="465" y="60" stroke="none">แต่ละ GPU คำนวณคอลัมน์</text>
+      <text x="465" y="80" stroke="none">ของ Y ส่วนของตัวเอง</text>
+      <text x="465" y="100" stroke="none">โดย <tspan font-weight="700">ไม่ต้องสื่อสาร</tspan></text>
+      <text x="20" y="188" stroke="none" opacity=".8">Y = [ XW1 | XW2 ] ต่อคอลัมน์กันเป็นผลลัพธ์เต็ม</text>
+    </g>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 40: X (กล่องซ้ายสุด) คูณกับ W ที่ถูกหั่นตามคอลัมน์เป็น W1 (สีแดง, GPU 0) กับ W2 (สีเขียว, GPU 1) ได้ผล XW1 และ XW2 ซึ่งเป็นคอลัมน์คนละครึ่งของ Y แต่ละ GPU ใช้ X ทั้งก้อนกับ W ของตัวเอง จึงไม่ต้องส่งข้อมูลหากันในขั้นนี้</figcaption>
+</figure>
+
+<ul>
+  <li><strong>Megatron-LM</strong> จับคู่การหั่นตามคอลัมน์กับ <u>การหั่นตามแถวใน layer ถัดไป</u> ทำให้ <strong>all-reduce ครั้งเดียวต่อ block ก็พอ</strong></li>
+  <li>แต่ all-reduce นั้นเกิด <strong>ในทุก layer</strong> TP จึงอยู่ <u>ภายในโหนดเดียวบนลิงก์ความเร็วสูง</u> (8 GPU ผ่าน NVLink)</li>
+  <li>นี่คือ <strong>2-D block decomposition ของ matrix multiplication</strong> (หัวข้อ 4.2) ที่นำมาใช้กับ weight ของ neural network (สไลด์เน้นสีแดง)</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ทำไม column แล้วต่อด้วย row ถึงประหยัด (นอกสไลด์)</p>
+  <ul>
+    <li>หลัง layer แรก GPU 0 ถือ XW1 และ GPU 1 ถือ XW2 (คนละคอลัมน์ของ Y)</li>
+    <li>layer ถัดไปหั่น W' ตามแถวให้ตรงกัน: GPU 0 คูณ XW1 · W'1 และ GPU 1 คูณ XW2 · W'2 ได้เลยโดยไม่ต้องรวม Y ก่อน</li>
+    <li>ผลจริงคือผลบวกของสองส่วน จึงต้อง all-reduce (บวก) แค่ครั้งเดียวตอนท้าย block</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: tensor parallelism",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทำไมสไลด์หน้า 40 จึงบอกว่า TP ควรอยู่ภายในโหนดเดียว (8 GPU ผ่าน NVLink)?",
+      "options": [
+        {"t": "เพราะ TP ใช้ได้กับ GPU ไม่เกิน 8 ตัวตามกฎของ CUDA", "why": "ผิด — ไม่มีกฎแบบนั้น เหตุผลคือปริมาณการสื่อสาร"},
+        {"t": "เพราะ all-reduce เกิดทุก layer จึงต้องใช้ลิงก์เร็ว", "why": "ถูกต้อง — That all-reduce runs in every layer, so TP stays inside one node on fast links"},
+        {"t": "เพราะ X มีขนาดใหญ่เกินจะส่งข้ามโหนด", "why": "ผิด — สไลด์อ้างความถี่ของ all-reduce ไม่ใช่ขนาด X"},
+        {"t": "เพราะ TP ไม่ต้องสื่อสารเลย", "why": "ผิด — ไม่ต้องสื่อสารแค่ในขั้นคูณคอลัมน์ แต่ยังต้อง all-reduce ทุก block"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "tf",
+      "q": "ในการหั่น W ตามคอลัมน์ตามสไลด์หน้า 40 X ต้องถูกแบ่งครึ่งไปคนละ GPU",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์บอกว่า X is copied to both GPUs"},
+        {"t": "ผิด", "why": "ถูกต้อง — ข้อความนี้เท็จ X ถูกคัดลอกไปทั้งสอง GPU ส่วนที่ถูกหั่นคือ W"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s4-7">4.7 Case study: Llama 3 405B vs DeepSeek-V3</h3>
+
+<p>สไลด์หน้า 41 เทียบวิธีแบ่งงานของโมเดลระดับแนวหน้าสองตัวจากปี 2024</p>
+
+<div class="tablewrap">
+<table>
+<caption>How frontier models were partitioned (สไลด์หน้า 41)</caption>
+<thead><tr><th class="l">ประเด็น</th><th class="l">Llama 3 405B (Meta, 2024)</th><th class="l">DeepSeek-V3 (DeepSeek, 2024)</th></tr></thead>
+<tbody>
+<tr><td class="l">ชนิดโมเดล</td><td class="l">Dense model</td><td class="l">MoE: 671B parameters, <strong>37B active ต่อ token</strong></td></tr>
+<tr><td class="l">ฮาร์ดแวร์</td><td class="l">H100 16K ตัว</td><td class="l">H800 2,048 ตัว, 2.788M GPU-hours</td></tr>
+<tr><td class="l">วิธีแบ่ง</td><td class="l">"4D parallelism": FSDP + tensor + pipeline + context parallel</td><td class="l">16-way pipeline (DualPipe), 64-way expert parallel บน 8 โหนด, ZeRO-1 data parallel</td></tr>
+<tr><td class="l">ตำแหน่ง</td><td class="l">TP = 8 ภายในแต่ละโหนด NVLink; PP และ DP ข้ามโหนด</td><td class="l"><strong>ไม่ใช้</strong> tensor parallelism ที่แพง</td></tr>
+<tr><td class="l">ประสิทธิภาพ</td><td class="l">38–43% MFU (BF16)</td><td class="l">(สไลด์ไม่ได้ระบุ)</td></tr>
+</tbody>
+</table>
+</div>
+<p><strong>บทเรียน</strong> (lesson): <u>จับคู่การแบ่งกับเครือข่าย</u> การแบ่งที่ "คุยเยอะที่สุด" (TP, EP) ไปอยู่บนลิงก์ที่เร็วที่สุด ส่วน DP และ PP ข้ามลิงก์ที่ช้ากว่า</p>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ลองคิดตัวเลขเพิ่ม (นอกสไลด์)</p>
+  <ul>
+    <li>DeepSeek-V3 ใช้ parameter แค่ 37 / 671 ≈ <strong>5.5%</strong> ต่อ token ประหยัดการคำนวณมาก แต่ต้อง all-to-all ส่ง token ไปหา expert</li>
+    <li>2.788M GPU-hours / 2,048 GPU ≈ 1,361 ชั่วโมงต่อ GPU ≈ <strong>57 วัน</strong> ถ้าทุกตัวทำงานพร้อมกันตลอด</li>
+  </ul>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> สรุปหัวข้อ 4</p>
+  <ul>
+    <li>ทุกโจทย์ถาม 3 ข้อ: แบ่งอะไร, สื่อสารอะไร, อะไรยัง serial</li>
+    <li>5 วิธี: data, task, pipeline, recursive, speculative ซึ่งทุกแบบมีคู่ในยุค AI</li>
+    <li>Matmul 2n³: row-block หรือ 2-D block (Cannon, SUMMA) → tensor parallelism</li>
+    <li>Merge sort: fork log p ชั้น แต่ merge สุดท้าย serial → parallel merge / sample sort</li>
+    <li>N-body: O(N²) ทุกคนต้องรู้ทุกตำแหน่ง vs Barnes–Hut octree + load balance + halo → context parallelism</li>
+    <li>DL training 6 แบบ (DP, FSDP, TP, PP, CP, EP) และหลัก "การแบ่งที่คุยเยอะไว้บนลิงก์เร็ว"</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: Llama 3 vs DeepSeek-V3",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "มีคลัสเตอร์ที่ในโหนดเชื่อมด้วย NVLink แต่ข้ามโหนดเป็นเครือข่ายที่ช้ากว่ามาก ตามบทเรียนของสไลด์หน้า 41 ควรวาง TP ไว้ที่ใด?",
+      "options": [
+        {"t": "ข้ามโหนด เพื่อกระจายภาระเครือข่าย", "why": "ผิด — TP คุยเยอะที่สุด ข้ามลิงก์ช้าจะเสียเวลามาก"},
+        {"t": "ภายในโหนด บน NVLink", "why": "ถูกต้อง — chattiest split goes on the fastest links"},
+        {"t": "ไม่สำคัญ เพราะ TP ไม่สื่อสาร", "why": "ผิด — TP ต้อง all-reduce ทุก layer"},
+        {"t": "บน CPU แทน GPU", "why": "ผิด — ไม่เกี่ยวกับการวางตามความเร็วลิงก์"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "DeepSeek-V3 มี parameter ทั้งหมด 671B แต่ active ต่อ token 37B คิดเป็นกี่เปอร์เซ็นต์? (ทศนิยม 1 ตำแหน่ง)",
+      "answer": 5.5,
+      "tol": 0.1,
+      "unit": "%",
+      "explain": "37 / 671 ≈ 0.0551 ≈ 5.5%",
+      "wrongHint": "active หารด้วยทั้งหมด แล้วคูณ 100"
+    }
+  ]
+}
+</script>
+</div>
+<h2 id="s5"><span class="num">5.</span> LLM serving, AI agents และกฎคลาสสิก</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>จับคู่เทคนิคให้บริการ LLM 5 อย่างกับวิธีแบ่งงานแบบคลาสสิก</li>
+    <li>อธิบาย agent pattern 6 แบบ และบอกคู่คลาสสิกของแต่ละแบบ</li>
+    <li>คำนวณ speed-up ของระบบ orchestrator–worker ด้วย Amdahl's law</li>
+    <li>ใช้กฎ 4 ข้อ (Amdahl, load balance, communication, granularity) วิเคราะห์ระบบ AI</li>
+  </ul>
+</div>
+
+<h3 id="s5-1">5.1 LLM serving: แบ่งงานตอน inference</h3>
+
+<p>ฝึกโมเดลเสร็จแล้วยังไม่จบ การให้บริการคนนับล้านพร้อมกันก็ต้องแบ่งงานเหมือนกัน สไลด์หน้า 42 รวมเทคนิคไว้ 5 อย่าง และวงเล็บบอกว่าแต่ละอย่างเป็นการแบ่งแบบไหน</p>
+
+<ul>
+  <li><strong>Continuous batching</strong> (แบ่งตาม <strong>data</strong>): คำขอเข้าและออกจาก batch ของ GPU <u>ได้ทุก step</u> (ใช้ใน vLLM, SGLang)</li>
+  <li><strong>PagedAttention</strong> (แบ่ง <strong>memory</strong>): KV cache ถูกหั่นเป็น <u>page ขนาดคงที่ เหมือน virtual memory</u></li>
+  <li><strong>Prefill / decode split</strong> (แบ่งตาม <strong>function</strong>): prefill ที่ติดคอขวดที่การคำนวณ (compute-bound) กับ decode ที่ติดคอขวดที่หน่วยความจำ (memory-bound) <u>รันบน GPU คนละกลุ่ม</u></li>
+  <li><strong>Speculative decoding</strong> (แบบ <strong>speculative</strong>): โมเดลร่างตัวเล็กเดา k token แล้วโมเดลใหญ่ <u>ตรวจทั้ง k ตัวในรอบขนานรอบเดียว</u></li>
+  <li><strong>Tensor / expert parallel serving</strong>: กระจายโมเดลใหญ่หนึ่งตัวไปบน GPU ทั้งโหนด</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> เทียบกับเรื่องที่เคยเรียน (นอกสไลด์)</p>
+  <ul>
+    <li><strong>PagedAttention</strong> = paging ในวิชา OS: แทนที่จะจองหน่วยความจำติดกันก้อนใหญ่ไว้เผื่อคำตอบยาว ก็แบ่งเป็นหน้าเล็ก ๆ แล้วจองเพิ่มเมื่อใช้จริง ลด fragmentation</li>
+    <li><strong>Speculative decoding</strong> = branch prediction ในบทที่ 1: เดาล่วงหน้า ถ้าถูกก็ได้งานฟรี ถ้าผิดก็ทิ้งแล้วทำใหม่</li>
+    <li><strong>Prefill</strong> คืออ่าน prompt ทั้งก้อนทีเดียว (คำนวณหนัก) ส่วน <strong>decode</strong> คือสร้างทีละ token (อ่าน weight ทั้งโมเดลทุกครั้ง) ลักษณะงานต่างกันจึงแยกเครื่องกัน</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: LLM serving",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "เทคนิคใดในสไลด์หน้า 42 ที่ใช้แนวคิดเดียวกับ virtual memory?",
+      "options": [
+        {"t": "Continuous batching", "why": "ผิด — เป็นการแบ่งตาม data ให้คำขอเข้าออก batch ได้ทุก step"},
+        {"t": "Speculative decoding", "why": "ผิด — เป็นการเดาล่วงหน้าแล้วตรวจ"},
+        {"t": "Prefill / decode split", "why": "ผิด — เป็นการแบ่งตาม function"},
+        {"t": "PagedAttention", "why": "ถูกต้อง — KV cache is split into fixed-size pages, like virtual memory"}
+      ],
+      "correct": 3
+    },
+    {
+      "type": "tf",
+      "q": "ตามสไลด์ prefill เป็นงาน memory-bound ส่วน decode เป็นงาน compute-bound",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — สไลด์บอกกลับกัน: compute-bound prefill and memory-bound decode"},
+        {"t": "ผิด", "why": "ถูกต้อง — ข้อความนี้สลับกัน prefill คือ compute-bound และ decode คือ memory-bound"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-2">5.2 Agentic AI patterns</h3>
+
+<p>สไลด์หน้า 43 นิยาม agent ไว้สั้น ๆ ว่า <strong>agent = LLM ที่ใช้ tool วนเป็นลูป</strong> และ <strong>แต่ละ agent คือ worker ที่มี context window ของตัวเอง</strong> (เทียบได้กับหน่วยความจำ local) เมื่อมองแบบนี้ ระบบหลาย agent ก็คือระบบขนานแบบหนึ่ง และแต่ละรูปแบบมีคู่คลาสสิกของมัน</p>
+
+<div class="tablewrap">
+<table>
+<caption>Agentic AI patterns (สไลด์หน้า 43)</caption>
+<thead><tr><th class="l">Agent pattern</th><th class="l">แบ่งอะไร</th><th class="l">คู่คลาสสิก</th><th class="l">ตัวอย่าง</th></tr></thead>
+<tbody>
+<tr><td class="l"><strong>Orchestrator → sub-agents</strong></td><td class="l">คำถามเป็นคำถามย่อย</td><td class="l">master–worker, fork–join</td><td class="l">research agents</td></tr>
+<tr><td class="l"><strong>Map-reduce over documents</strong></td><td class="l">คลังเอกสารเป็นชิ้น (chunks)</td><td class="l">data parallel + reduction</td><td class="l">สรุปงานวิจัย 500 ฉบับ</td></tr>
+<tr><td class="l"><strong>Agent pipeline</strong></td><td class="l">งานเป็นขั้น ๆ</td><td class="l">pipeline</td><td class="l">plan → code → test → review</td></tr>
+<tr><td class="l"><strong>Parallel tool calls</strong></td><td class="l">action อิสระหลายอันในขั้นเดียว</td><td class="l">task parallel</td><td class="l">ค้น 4 แหล่งพร้อมกัน</td></tr>
+<tr><td class="l"><strong>Best-of-N / voting</strong></td><td class="l">ไม่แบ่งอะไร: input เดียว ลองหลายครั้ง</td><td class="l">redundant execution (คล้าย MISD)</td><td class="l">self-consistency, judges</td></tr>
+<tr><td class="l"><strong>Workflow graph (DAG)</strong></td><td class="l">งานที่มี dependency กัน</td><td class="l">task-graph scheduling</td><td class="l">workflow แบบ LangGraph</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> Best-of-N กับ MISD (นอกสไลด์)</p>
+  <ul>
+    <li>สังเกตว่า best-of-N คือ "ข้อมูลเดียว หลายการประมวลผล แล้วโหวต" ซึ่งตรงกับตัวอย่าง flight control ของ MISD ในหัวข้อ 1.6</li>
+    <li>ต่างกันแค่ว่าระบบการบินใช้โปรแกรมต่างกันเพื่อกันบั๊ก ส่วน best-of-N ใช้โมเดลเดียวแต่สุ่มคนละครั้ง</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: agent patterns",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ระบบ AI ต้องสรุปบทความ 500 ฉบับ จึงแบ่งให้ agent หลายตัวสรุปคนละกลุ่ม แล้วรวมเป็นสรุปเดียว นี่คือ pattern ใด และคู่คลาสสิกคืออะไร?",
+      "options": [
+        {"t": "Agent pipeline / pipeline", "why": "ผิด — ไม่ได้ส่งงานผ่านขั้นตอนต่อกัน"},
+        {"t": "Map-reduce / data parallel + reduction", "why": "ถูกต้อง — แบ่งคลังเอกสารเป็นชิ้น แล้วรวมผล"},
+        {"t": "Best-of-N / redundant execution", "why": "ผิด — ไม่ได้ทำ input เดียวซ้ำหลายครั้ง"},
+        {"t": "Workflow graph / task-graph scheduling", "why": "ผิด — งานแต่ละชิ้นไม่มี dependency กัน"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดถูกต้องตามสไลด์หน้า 43? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Agent คือ LLM ที่ใช้ tool วนเป็นลูป", "why": "ถูก — An agent = an LLM using tools in a loop"},
+        {"t": "Context window ของ agent เทียบได้กับ local memory", "why": "ถูก — each agent is a worker with its own context window (local memory)"},
+        {"t": "Parallel tool calls เทียบได้กับ pipeline", "why": "ผิด — สไลด์จับคู่ parallel tool calls กับ task parallel ส่วน pipeline คู่กับ agent pipeline"},
+        {"t": "Best-of-N แบ่งข้อมูลเป็นชิ้น ๆ ให้แต่ละ agent", "why": "ผิด — What is split: nothing"}
+      ],
+      "correct": [0, 1]
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-3">5.3 Orchestrator–worker agents และ Amdahl's law</h3>
+
+<p>สไลด์หน้า 44 ซูมเข้าไปดู pattern แรก ซึ่งเป็นโครงของระบบวิจัยแบบหลาย agent</p>
+
+<figure>
+<svg viewBox="0 0 700 266" role="img" aria-labelledby="g53t">
+  <title id="g53t">โครงสร้าง orchestrator–worker: วางแผน → sub-agent ขนาน → สังเคราะห์</title>
+  <defs><marker id="br53" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="currentColor"/></marker></defs>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1.2">
+    <rect x="20" y="100" width="130" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="85" y="130" text-anchor="middle" stroke="none">Lead agent: plan</text>
+    <text x="85" y="170" text-anchor="middle" stroke="none" font-style="italic">serial</text>
+    <rect x="250" y="20" width="150" height="40" rx="6" fill="var(--warn)" fill-opacity=".3"/><text x="325" y="45" text-anchor="middle" stroke="none">Sub-agent 1 + tools</text>
+    <rect x="250" y="80" width="150" height="40" rx="6" fill="var(--warn)" fill-opacity=".3"/><text x="325" y="105" text-anchor="middle" stroke="none">Sub-agent 2 + tools</text>
+    <rect x="250" y="140" width="150" height="40" rx="6" fill="var(--warn)" fill-opacity=".3"/><text x="325" y="165" text-anchor="middle" stroke="none">Sub-agent 3 + tools</text>
+    <rect x="250" y="200" width="150" height="40" rx="6" fill="var(--warn)" fill-opacity=".3"/><text x="325" y="225" text-anchor="middle" stroke="none">Sub-agent 4 + tools</text>
+    <text x="325" y="256" text-anchor="middle" stroke="none" font-style="italic">parallel</text>
+    <path d="M150,125 L246,40" fill="none" marker-end="url(#br53)"/>
+    <path d="M150,125 L246,100" fill="none" marker-end="url(#br53)"/>
+    <path d="M150,125 L246,160" fill="none" marker-end="url(#br53)"/>
+    <path d="M150,125 L246,220" fill="none" marker-end="url(#br53)"/>
+    <path d="M400,40 L496,125" fill="none" marker-end="url(#br53)"/>
+    <path d="M400,100 L496,125" fill="none" marker-end="url(#br53)"/>
+    <path d="M400,160 L496,125" fill="none" marker-end="url(#br53)"/>
+    <path d="M400,220 L496,125" fill="none" marker-end="url(#br53)"/>
+    <rect x="500" y="100" width="150" height="50" rx="6" fill="var(--accent-soft)" stroke="var(--accent)"/>
+    <text x="575" y="122" text-anchor="middle" stroke="none">Lead agent:</text>
+    <text x="575" y="140" text-anchor="middle" stroke="none">synthesise</text>
+    <text x="575" y="170" text-anchor="middle" stroke="none" font-style="italic">serial</text>
+  </g>
+</svg>
+<figcaption>วาดใหม่จากสไลด์หน้า 44: lead agent วางแผน (serial) แล้วกระจายงานให้ sub-agent 4 ตัวที่แต่ละตัวมี tool ของตัวเองทำพร้อมกัน (parallel) จากนั้น lead agent รวบรวมและสังเคราะห์คำตอบ (serial) เป็นรูปแบบ fork–join เดียวกับ merge sort</figcaption>
+</figure>
+
+<p>ตัวเลขจริงจาก <strong>ระบบ Research ของ Anthropic (2025)</strong> ที่สไลด์ยกมา</p>
+
+<ul>
+  <li>Lead agent สร้าง <strong>sub-agent 3–5 ตัวพร้อมกัน</strong> และแต่ละตัวเรียก tool <strong>3 ครั้งขึ้นไปพร้อมกัน</strong></li>
+  <li><strong>ทำคะแนนดีกว่า agent เดี่ยว 90.2%</strong> ในชุดประเมินงานวิจัยภายใน (beat a single agent by 90.2% on an internal research eval)</li>
+  <li><strong>ต้นทุน</strong>: ใช้ token ประมาณ <strong>15 เท่า</strong> ของแชตปกติ</li>
+  <li><strong>อ่อนกว่า</strong> ในงานที่ผูกกันแน่น (tightly coupled) เช่น <strong>การเขียนโค้ด</strong></li>
+</ul>
+
+<p>ส่วน plan กับ synthesise ทำขนานไม่ได้ จึงจำกัด speed-up ตาม <strong>Amdahl's law</strong> (สไลด์เน้นสีแดง)</p>
+
+<ul>
+  <li><strong>S = 1 / (s + (1 − s) / N)</strong>
+    <ul>
+      <li><strong>s</strong> = สัดส่วนของ planning + synthesis (ส่วน serial)</li>
+      <li><strong>N</strong> = จำนวน sub-agent</li>
+    </ul>
+  </li>
+  <li>ตัวอย่างในสไลด์: s = 0.2, N = 5 sub-agents → S = 1 / (0.2 + 0.16) ≈ <strong>2.8 เท่า</strong></li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> ไล่ตัวเลขทีละขั้น (นอกสไลด์)</p>
+  <ul>
+    <li>(1 − s) / N = 0.8 / 5 = 0.16</li>
+    <li>s + 0.16 = 0.36 → S = 1 / 0.36 ≈ 2.78 ≈ 2.8</li>
+    <li>ถ้าเพิ่ม sub-agent ไม่จำกัด (N → ∞) ส่วน (1 − s)/N → 0 ได้ S สูงสุด = 1 / s = 1 / 0.2 = <strong>5 เท่า</strong> ต่อให้มี agent เป็นพันตัว</li>
+    <li>ภาพวาดมี sub-agent 4 ตัว แต่ตัวอย่างคำนวณใช้ N = 5 ไม่ได้ขัดกัน เพราะสไลด์บอกว่าสร้างได้ 3–5 ตัว</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: orchestrator และ Amdahl",
+  "questions": [
+    {
+      "type": "num",
+      "q": "ระบบ agent มีส่วน plan + synthesise คิดเป็น s = 0.1 ของเวลาทั้งหมด ใช้ sub-agent N = 10 ตัว speed-up ตาม Amdahl เป็นเท่าใด? (ทศนิยม 2 ตำแหน่ง)",
+      "answer": 5.26,
+      "tol": 0.02,
+      "unit": "เท่า",
+      "explain": "S = 1 / (0.1 + 0.9/10) = 1 / 0.19 ≈ 5.26 เท่า",
+      "wrongHint": "คำนวณ (1 − s)/N ก่อน แล้วบวก s แล้วหาส่วนกลับ"
+    },
+    {
+      "type": "num",
+      "q": "ถ้า s = 0.25 และเพิ่ม sub-agent ได้ไม่จำกัด (N → ∞) speed-up สูงสุดตาม Amdahl คือเท่าใด?",
+      "answer": 4,
+      "tol": 0.01,
+      "unit": "เท่า",
+      "explain": "เมื่อ N → ∞ ได้ S = 1 / s = 1 / 0.25 = 4 เท่า",
+      "wrongHint": "เมื่อ N ใหญ่มาก (1 − s)/N เข้าใกล้ 0"
+    },
+    {
+      "type": "mc",
+      "q": "ตามสไลด์หน้า 44 ระบบ orchestrator–worker ของ Anthropic อ่อนกว่าในงานประเภทใด?",
+      "options": [
+        {"t": "งานค้นคว้าข้อมูลจากหลายแหล่ง", "why": "ผิด — นี่คืองานที่ระบบนี้ทำได้ดี"},
+        {"t": "งานที่ผูกกันแน่น เช่นการเขียนโค้ด", "why": "ถูกต้อง — Weaker on tightly coupled tasks such as coding"},
+        {"t": "งานที่ใช้ tool หลายตัว", "why": "ผิด — sub-agent แต่ละตัวเรียก tool 3+ ครั้งพร้อมกันอยู่แล้ว"},
+        {"t": "งานที่ต้องประหยัดเวลา", "why": "ผิด — ข้อจำกัดที่สไลด์ระบุคือต้นทุน token และงานที่ผูกกันแน่น"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s5-4">5.4 กฎคลาสสิกยังใช้ได้กับ AI</h3>
+
+<p>สไลด์หน้า 45 สรุปว่า แม้ระบบจะเป็นยุค AI แต่ <strong>กฎคลาสสิกของการคำนวณขนานยังคุมอยู่</strong> 4 ข้อ</p>
+
+<ul>
+  <li><strong>Amdahl's law</strong>: <u>ส่วน serial จำกัด speed-up</u> — ตัวอย่าง: merge ขั้นสุดท้าย, การวางแผนและสังเคราะห์ของ orchestrator, optimizer step
+  </li>
+  <li><strong>Load balance</strong>: <u>worker ที่ช้าที่สุดกำหนดจังหวะของทั้งระบบ</u> — ตัวอย่าง: GPU ที่ช้ากว่าเพื่อน (straggler), MoE expert ที่ถูกส่งงานมากเกิน, sub-agent ตัวเดียวที่ช้าจนทุกคนต้องรอ join
+  </li>
+  <li><strong>Communication</strong>: ต้นทุนการส่งข้อมูล — ตัวอย่าง: all-reduce, all-to-all, การส่ง KV cache และ agent ที่ส่ง context ให้กัน (<u>ส่งสรุป ไม่ใช่ทั้ง transcript</u>)
+  </li>
+  <li><strong>Granularity</strong>: <u>แบ่งละเอียดเกินไปเสีย overhead</u> — ตัวอย่าง: micro-batch เล็กเกินทำให้ pipeline bubble ลึกขึ้น; sub-task เล็กเกินเผา token ไปกับการประสานงาน
+  </li>
+</ul>
+
+<figure>
+<svg viewBox="0 0 700 190" role="img" aria-labelledby="g54t">
+  <title id="g54t">load imbalance: worker ที่ช้าที่สุดกำหนดเวลาจบ</title>
+  <g font-family="inherit" font-size="12" fill="currentColor" stroke="currentColor" stroke-width="1">
+    <text x="20" y="20" stroke="none" font-weight="700">เวลาทำงานของ 4 worker ก่อนถึงจุด join</text>
+    <text x="110" y="48" text-anchor="end" stroke="none">Worker 1</text>
+    <rect x="120" y="34" width="200" height="22" fill="var(--accent)" fill-opacity=".55" stroke="none"/>
+    <rect x="320" y="34" width="240" height="22" fill="var(--idle)" fill-opacity=".55" stroke="none"/>
+    <text x="110" y="80" text-anchor="end" stroke="none">Worker 2</text>
+    <rect x="120" y="66" width="220" height="22" fill="var(--accent)" fill-opacity=".55" stroke="none"/>
+    <rect x="340" y="66" width="220" height="22" fill="var(--idle)" fill-opacity=".55" stroke="none"/>
+    <text x="110" y="112" text-anchor="end" stroke="none">Worker 3</text>
+    <rect x="120" y="98" width="190" height="22" fill="var(--accent)" fill-opacity=".55" stroke="none"/>
+    <rect x="310" y="98" width="250" height="22" fill="var(--idle)" fill-opacity=".55" stroke="none"/>
+    <text x="110" y="144" text-anchor="end" stroke="none">Worker 4</text>
+    <rect x="120" y="130" width="440" height="22" fill="var(--bad)" fill-opacity=".45" stroke="none"/>
+    <text x="340" y="146" text-anchor="middle" stroke="none">straggler (ช้าสุด)</text>
+    <path d="M560,28 V160" fill="none" stroke-dasharray="4 3"/>
+    <text x="566" y="96" stroke="none">join: ทุกคน</text>
+    <text x="566" y="112" stroke="none">ต้องรอถึงตรงนี้</text>
+    <text x="120" y="180" stroke="none" font-size="11" opacity=".8">แถบเทา = เวลาว่างรอ (เสียเปล่า)</text>
+  </g>
+</svg>
+<figcaption>ภาพเสริมประกอบกฎ load balance ในสไลด์หน้า 45: worker 1–3 ทำงานเสร็จเร็ว (แถบสีธีม) แล้วต้องนั่งรอ (แถบเทา) จนกว่า worker 4 ที่ช้าที่สุด (แถบแดง) จะเสร็จ เวลาจบของทั้งกลุ่มเท่ากับเวลาของตัวที่ช้าที่สุด</figcaption>
+</figure>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> สรุปหัวข้อ 5</p>
+  <ul>
+    <li>LLM serving: continuous batching (data), PagedAttention (memory), prefill/decode split (function), speculative decoding (speculative), TP/EP serving</li>
+    <li>Agent = LLM + tools ในลูป มี context window เป็น local memory; 6 pattern มีคู่คลาสสิกทุกตัว</li>
+    <li>Orchestrator–worker: plan และ synthesise เป็น serial; s = 0.2, N = 5 → S ≈ 2.8×; ได้สูงสุด 1/s</li>
+    <li>กฎ 4 ข้อ: Amdahl, load balance, communication, granularity ยังใช้ได้กับ GPU, MoE และ agent</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: กฎคลาสสิก 4 ข้อ",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "ทีมแบ่งงาน agent เป็น sub-task เล็กมาก 200 ชิ้น แล้วพบว่า token ส่วนใหญ่หมดไปกับการส่งข้อความประสานงานระหว่าง agent ปัญหานี้ตรงกับกฎข้อใดในสไลด์หน้า 45 มากที่สุด?",
+      "options": [
+        {"t": "Granularity: แบ่งละเอียดเกินไป", "why": "ถูกต้อง — tiny sub-tasks burn tokens on coordination"},
+        {"t": "Amdahl: ส่วน serial จำกัด speed-up", "why": "ผิด — ปัญหาไม่ได้อยู่ที่ส่วน serial แต่อยู่ที่ overhead จากการแบ่งละเอียด"},
+        {"t": "Load balance: worker ช้าสุดคุมจังหวะ", "why": "ผิด — โจทย์ไม่ได้พูดถึง agent ตัวใดช้ากว่าเพื่อน"},
+        {"t": "ไม่ตรงกับกฎข้อใด เป็นปัญหาของโมเดล", "why": "ผิด — สไลด์ยกตัวอย่างนี้ไว้ตรง ๆ"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นตัวอย่างของปัญหา load balance ตามสไลด์หน้า 45? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "GPU บางตัวช้ากว่าเพื่อน (straggler)", "why": "ถูก"},
+        {"t": "micro-batch เล็กเกินจน pipeline bubble ลึกขึ้น", "why": "ผิด — เป็นตัวอย่างของ granularity"},
+        {"t": "sub-agent ตัวเดียวที่ช้าจนทุกคนต้องรอ join", "why": "ถูก"},
+        {"t": "การส่ง transcript ทั้งก้อนแทนบทสรุป", "why": "ผิด — เป็นตัวอย่างของ communication"}
+      ],
+      "correct": [0, 2]
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s6"><span class="num">6.</span> แบบฝึกหัดในห้อง และสรุป</h2>
+
+<div class="box goals">
+  <p class="box-t"><span class="ico">🎯</span> เป้าหมายของหัวข้อนี้</p>
+  <ul>
+    <li>ลองแบ่งงานจริง 5 โจทย์ด้วยคำถามชุดเดียวกับที่สไลด์กำหนด</li>
+    <li>ทบทวนภาพรวมทั้งบทและแหล่งอ้างอิง</li>
+  </ul>
+</div>
+
+<h3 id="s6-1">6.1 In-class exercise: partition these</h3>
+
+<p>สไลด์หน้า 46 ให้โจทย์ 5 ข้อ ลองตอบเองก่อนเปิดดูแนวคำตอบในกล่องด้านล่าง</p>
+
+<ol>
+  <li>คูณเมทริกซ์ <strong>32K × 32K</strong> สองตัวบน <strong>4 GPU</strong></li>
+  <li>เรียงลำดับ <strong>1 พันล้าน key</strong> บนคลัสเตอร์ <strong>16 โหนด</strong></li>
+  <li>จำลองวัตถุ <strong>10 ล้านชิ้น</strong> ที่ดึงดูดกันด้วยแรงโน้มถ่วง</li>
+  <li>Fine-tune LLM ขนาด <strong>70B</strong> บน <strong>2 โหนด × 8 GPU</strong></li>
+  <li>AI agent ที่ตรวจ <strong>รายงานแล็บของนักศึกษา 200 ฉบับ</strong></li>
+</ol>
+
+<p>สำหรับแต่ละข้อ ให้ตอบ 5 คำถาม</p>
+
+<ul>
+  <li>ใช้ decomposition แบบไหน?</li>
+  <li>อะไรต้องสื่อสารกัน?</li>
+  <li>อะไรเป็นแบบลำดับ?</li>
+  <li>load imbalance อยู่ตรงไหน?</li>
+  <li>แต่ละส่วนรันบน Flynn class อะไร?</li>
+</ul>
+
+<div class="box extra">
+  <p class="box-t"><span class="ico">➕</span> แนวคำตอบหนึ่งแบบ (นอกสไลด์ ผมเขียนเอง สไลด์ไม่มีเฉลย)</p>
+  <div class="tablewrap">
+  <table>
+  <caption>แนวคำตอบโจทย์ในห้อง (ตอบได้หลายแบบ เหตุผลสำคัญกว่า)</caption>
+  <thead><tr><th class="l">โจทย์</th><th class="l">Decomposition</th><th class="l">สื่อสาร</th><th class="l">Serial</th><th class="l">Load imbalance</th><th class="l">Flynn</th></tr></thead>
+  <tbody>
+  <tr><td class="l">Matmul 32K² บน 4 GPU</td><td class="l">Data: 2-D block 2 × 2</td><td class="l">บล็อกแถว A / คอลัมน์ B (SUMMA)</td><td class="l">แทบไม่มี นอกจากรวมผลตอนจบ</td><td class="l">ต่ำ บล็อกเท่ากัน</td><td class="l">MIMD ข้าม GPU, SIMD ใน GPU</td></tr>
+  <tr><td class="l">Sort 10⁹ key บน 16 โหนด</td><td class="l">Data + recursive: sample sort</td><td class="l">all-to-all ส่ง key ไปถัง</td><td class="l">เลือก splitter</td><td class="l">key กระจุก ทำให้บางถังใหญ่</td><td class="l">MIMD (distributed memory)</td></tr>
+  <tr><td class="l">N-body 10⁷ ชิ้น</td><td class="l">Domain: Barnes–Hut octree</td><td class="l">halo exchange, ส่วนบนของต้นไม้</td><td class="l">time step ต้องเดินทีละขั้น</td><td class="l">ดาวจับกลุ่ม ต้อง rebalance</td><td class="l">MIMD of SIMD</td></tr>
+  <tr><td class="l">Fine-tune 70B บน 2 × 8 GPU</td><td class="l">TP = 8 ในโหนด + DP/FSDP ข้ามโหนด</td><td class="l">all-reduce ทุก layer (NVLink), gradient ข้ามโหนด</td><td class="l">optimizer step</td><td class="l">โหนดช้ากว่า (straggler)</td><td class="l">MIMD of SIMD</td></tr>
+  <tr><td class="l">Agent ตรวจรายงาน 200 ฉบับ</td><td class="l">Map-reduce: sub-agent ตรวจคนละกลุ่ม</td><td class="l">ส่ง rubric ไป, ส่งคะแนนและสรุปกลับ</td><td class="l">เขียน rubric, สรุปภาพรวม</td><td class="l">รายงานยาวไม่เท่ากัน</td><td class="l">MIMD; ถ้าให้ตรวจซ้ำแล้วโหวต = คล้าย MISD</td></tr>
+  </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>ข้อ 1: งานรวม 2 × 32,768³ ≈ 7.0 × 10¹³ FLOP แบ่ง 4 GPU ได้ GPU ละ ≈ 1.8 × 10¹³ FLOP</li>
+    <li>ข้อ 4: TP วางในโหนดตามบทเรียนของหัวข้อ 4.7 เพราะ TP คุยเยอะที่สุด</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: แบบฝึกหัดในห้อง",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "สำหรับโจทย์ fine-tune LLM 70B บน 2 โหนด × 8 GPU ถ้าจะใช้ tensor parallelism ควรตั้ง TP เท่าใด ตามหลักในหัวข้อ 4.6–4.7?",
+      "options": [
+        {"t": "TP = 16 ข้ามทั้งสองโหนด", "why": "ผิด — all-reduce ทุก layer จะต้องข้ามลิงก์ช้าระหว่างโหนด"},
+        {"t": "TP = 2 ข้ามโหนด หนึ่ง GPU ต่อโหนด", "why": "ผิด — วางการแบ่งที่คุยเยอะที่สุดบนลิงก์ที่ช้าที่สุด"},
+        {"t": "TP = 8 ภายในแต่ละโหนด", "why": "ถูกต้อง — TP อยู่ในโหนดเดียวบน NVLink เหมือน Llama 3 (TP = 8)"},
+        {"t": "ไม่ใช้ TP แต่ใช้ speculative decoding", "why": "ผิด — speculative decoding เป็นเทคนิคตอน inference ไม่ใช่ตอนฝึก"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "คูณเมทริกซ์ 32,768 × 32,768 สองตัว ใช้ 2n³ FLOP ถ้าแบ่งเท่ากันบน 4 GPU แต่ละ GPU ทำกี่ TFLOP (10¹² FLOP)? (ปัดเป็นจำนวนเต็ม)",
+      "answer": 18,
+      "tol": 0.5,
+      "unit": "TFLOP",
+      "explain": "2 × 32,768³ = 2 × 3.52 × 10¹³ ≈ 7.04 × 10¹³ FLOP ÷ 4 ≈ 1.76 × 10¹³ ≈ 18 TFLOP",
+      "wrongHint": "32,768 = 2¹⁵ ดังนั้น 32,768³ = 2⁴⁵ ≈ 3.52 × 10¹³"
+    }
+  ]
+}
+</script>
+</div>
+
+<h3 id="s6-2">6.2 Summary และ references</h3>
+
+<p>สไลด์หน้า 47 สรุปทั้งบทไว้ 4 เรื่อง</p>
+
+<ul>
+  <li><strong>Flynn's classification</strong>: SISD, SIMD, MIMD, MISD พร้อมตัวอย่างปี 2026 เครื่องจริงคือ "MIMD of SIMD"</li>
+  <li><strong>Modern classification</strong>: data parallelism; function parallelism ระดับ instruction, thread และ process</li>
+  <li><strong>Performance</strong>: MIPS, FLOPS (ระบุ precision); peak vs sustained; efficiency และ MFU; HPL, HPCG, MLPerf</li>
+  <li><strong>Partitioning work</strong>: data, task, pipeline, recursive, speculative ทั้งใน DL training, LLM serving และ AI agents</li>
+</ul>
+
+<p>สไลด์หน้า 48 ให้แหล่งอ้างอิง 9 รายการ</p>
+
+<ul>
+  <li>K. Hwang, "Advanced Computer Architecture: Parallelism, Scalability, Programmability", McGraw Hill, 1993</li>
+  <li>D. Sima, T. Fountain, P. Kacsuk, "Advanced Computer Architectures: A Design Space Approach", Addison Wesley, 1997</li>
+  <li>M. J. Flynn, "Some computer organizations and their effectiveness", IEEE Trans. Computers, 1972</li>
+  <li>TOP500 list, November 2026, top500.org</li>
+  <li>Llama Team, "The Llama 3 Herd of Models", arXiv:2407.21783, 2024</li>
+  <li>DeepSeek-AI, "DeepSeek-V3 Technical Report", arXiv:2412.19437, 2024</li>
+  <li>M. Shoeybi et al., "Megatron-LM", 2019; S. Rajbhandari et al., "ZeRO", SC 2020</li>
+  <li>W. Kwon et al., "Efficient Memory Management for LLM Serving with PagedAttention", SOSP 2023</li>
+  <li>Anthropic, "How we built our multi-agent research system", 2025</li>
+</ul>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> สรุปหัวข้อ 6</p>
+  <ul>
+    <li>โจทย์แบ่งงานทุกข้อตอบด้วย 5 คำถาม: decomposition, communication, serial, imbalance, Flynn class</li>
+    <li>คำตอบมีได้หลายแบบ ให้เหตุผลประกอบเสมอ</li>
+  </ul>
+</div>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "ตรวจความเข้าใจ: สรุปบท",
+  "questions": [
+    {
+      "type": "tf",
+      "q": "ตามสรุปสไลด์หน้า 47 การรายงาน FLOPS ควรระบุ precision ด้วย",
+      "options": [
+        {"t": "ถูก", "why": "ถูกต้อง — Performance: MIPS, FLOPS (state the precision)"},
+        {"t": "ผิด", "why": "ผิด — สไลด์ระบุไว้ในวงเล็บชัดเจน"}
+      ],
+      "correct": 0
+    },
+    {
+      "type": "mc",
+      "q": "หนังสือใดในรายการอ้างอิงที่เป็นที่มาของการจำแนกแบบ data-parallel / function-parallel ในหัวข้อ 2?",
+      "options": [
+        {"t": "Hwang, Advanced Computer Architecture (1993)", "why": "ผิด — หนังสือนี้อยู่ในรายการ แต่การจำแนกในหัวข้อ 2 สไลด์ระบุชื่อ Sima, Fountain, Kacsuk"},
+        {"t": "Flynn, IEEE Trans. Computers (1972)", "why": "ผิด — เป็นที่มาของ Flynn's taxonomy ในหัวข้อ 1"},
+        {"t": "Kwon et al., PagedAttention (2023)", "why": "ผิด — เป็นงานด้าน LLM serving"},
+        {"t": "Sima, Fountain, Kacsuk (1997)", "why": "ถูกต้อง — หัวข้อ 2 ใช้ชื่อ Modern classification (Sima, Fountain, Kacsuk)"}
+      ],
+      "correct": 3
+    }
+  ]
+}
+</script>
+</div>
+
+<h2 id="s7"><span class="num">7.</span> แบบฝึกหัดท้ายบท</h2>
+
+<p>ชุดนี้รวมทุกหัวข้อของบท เน้นการวิเคราะห์สถานการณ์ใหม่ ลองทำโดยไม่ย้อนกลับไปดูก่อน</p>
+
+<div class="quiz" data-quiz>
+<script type="application/json">
+{
+  "title": "แบบฝึกหัดท้ายบทที่ 2",
+  "questions": [
+    {
+      "type": "mc",
+      "q": "แล็ปท็อปรุ่นใหม่มี CPU 12 คอร์ แต่ละคอร์มีหน่วย NEON และมี NPU แยก ถ้าต้องอธิบายด้วย Flynn's taxonomy ในประโยคเดียว ข้อใดเหมาะที่สุด?",
+      "options": [
+        {"t": "SISD เพราะผู้ใช้รันโปรแกรมทีละตัว", "why": "ผิด — ฮาร์ดแวร์มีหลายคอร์ที่รัน instruction stream ของตัวเองได้"},
+        {"t": "MISD เพราะ NPU ใช้ systolic array", "why": "ผิด — NPU เป็นแค่ส่วนหนึ่ง และสไลด์จัด NPU เป็น SIMD / VLIW"},
+        {"t": "MIMD of SIMD", "why": "ถูกต้อง — หลายคอร์อิสระ (MIMD) ที่แต่ละคอร์มี SIMD"},
+        {"t": "SIMD ล้วน เพราะทุกคอร์มี NEON", "why": "ผิด — คอร์ต่างคนต่างรันโปรแกรมของตัวเอง ระดับบนจึงเป็น MIMD"}
+      ],
+      "correct": 2
+    },
+    {
+      "type": "num",
+      "q": "เครื่องหนึ่งมี peak 1.25 EFLOPS (FP64) รัน HPL ได้ 1.0 EFLOPS efficiency กี่เปอร์เซ็นต์?",
+      "answer": 80,
+      "tol": 0.1,
+      "unit": "%",
+      "explain": "Efficiency = 1.0 / 1.25 = 0.8 = 80% (ใกล้กับ Fugaku ที่ 82%)",
+      "wrongHint": "sustained หารด้วย peak"
+    },
+    {
+      "type": "msq",
+      "q": "ข้อใดเป็นข้อความที่ถูกต้องตามบทนี้? (เลือกได้มากกว่า 1 ข้อ)",
+      "options": [
+        {"t": "Vector processor ได้ความขนานด้วย pipelining", "why": "ถูก — สไลด์หน้า 6 และ 17"},
+        {"t": "42.5 EF FP8 ของ TPU pod เทียบกับ HPL FP64 ได้ตรง ๆ", "why": "ผิด — not comparable with FP64 HPL"},
+        {"t": "MFU คือ achieved model FLOPs หารด้วย peak FLOPs", "why": "ถูก — สไลด์หน้า 31"},
+        {"t": "Superscalar core เป็น SISD ในระดับ ISA", "why": "ถูก — สไลด์หน้า 23"}
+      ],
+      "correct": [0, 2, 3]
+    },
+    {
+      "type": "mc",
+      "q": "บริษัทจะฝึกโมเดล MoE ที่มี expert 64 ตัว บน GPU 8 โหนด การสื่อสารหลักที่ต้องเตรียมเครือข่ายให้รองรับคืออะไร?",
+      "options": [
+        {"t": "Point-to-point activations ระหว่าง stage", "why": "ผิด — เป็นของ pipeline parallel"},
+        {"t": "All-to-all token routing ไปยัง expert", "why": "ถูกต้อง — expert parallel ใช้ all-to-all token routing (เหมือน DeepSeek-V3 ที่ใช้ EP 64 ทาง บน 8 โหนด)"},
+        {"t": "Ring exchange ของ keys/values", "why": "ผิด — เป็นของ context parallel"},
+        {"t": "ไม่ต้องสื่อสารเพราะ expert แยกกัน", "why": "ผิด — token ต้องถูกส่งไปหา expert ที่อยู่ GPU อื่น"}
+      ],
+      "correct": 1
+    },
+    {
+      "type": "num",
+      "q": "ระบบ agent มีส่วน serial (plan + synthesise) s = 0.3 ใช้ sub-agent N = 7 ตัว speed-up ตาม Amdahl เป็นเท่าใด? (ทศนิยม 2 ตำแหน่ง)",
+      "answer": 2.5,
+      "tol": 0.02,
+      "unit": "เท่า",
+      "explain": "S = 1 / (0.3 + 0.7/7) = 1 / (0.3 + 0.1) = 1 / 0.4 = 2.50 เท่า",
+      "wrongHint": "(1 − s)/N = 0.7/7 = 0.1"
+    },
+    {
+      "type": "tf",
+      "q": "ใน parallel merge sort การเพิ่มจำนวน worker ให้มากขึ้นเรื่อย ๆ จะทำให้เร็วขึ้นได้ไม่จำกัด ถ้าใช้ merge ขั้นสุดท้ายแบบ serial ตามเดิม",
+      "options": [
+        {"t": "ถูก", "why": "ผิด — merge สุดท้ายแบบ serial เป็นคอขวดตาม Amdahl ทำให้ speed-up มีเพดาน"},
+        {"t": "ผิด", "why": "ถูกต้อง — ข้อความนี้เท็จ ส่วน serial จำกัด speed-up ต้องใช้ parallel merge หรือ sample sort"}
+      ],
+      "correct": 1
+    }
+  ]
+}
+</script>
+</div>
+
+<div class="box recap">
+  <p class="box-t"><span class="ico">📝</span> สรุปทั้งบท</p>
+  <ul>
+    <li>Flynn จัดเครื่องด้วย instruction × data stream; เครื่องจริงในปี 2026 คือ MIMD of SIMD ตั้งแต่แล็ปท็อปถึง LineShine</li>
+    <li>Sima et al. จัดตามที่มาของความขนาน: data-parallel (vector, array, systolic/tensor engine) และ function-parallel (ILP → TLP → PLP)</li>
+    <li>วัดความเร็วด้วย FLOPS ที่บอก precision; แยก peak กับ sustained; efficiency และ MFU; benchmark ให้ตรงคำถาม</li>
+    <li>แบ่งงานด้วย 5 วิธี และถาม "แบ่งอะไร สื่อสารอะไร อะไร serial" เสมอ; เทคนิค AI (TP, CP, EP, agent) ล้วนเป็นเทคนิคคลาสสิกในชุดใหม่</li>
+    <li>Amdahl, load balance, communication, granularity ยังเป็นกฎที่คุมทุกระบบ ไม่ว่ายุคไหน</li>
+  </ul>
+</div>
+
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
