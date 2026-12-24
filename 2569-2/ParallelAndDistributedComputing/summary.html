@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Extra: สรุปรายหัวข้อ บท 1–2 — Parallel and Distributed Computing</title>
+<link rel="stylesheet" href="_shared/style.css">
+<style>
+main h4{margin:1.3em 0 .3em; font-size:1rem}
+main h4 a{color:var(--fg); text-decoration:none; border-bottom:1px dashed var(--line)}
+main h4 a:hover{color:var(--accent); border-color:var(--accent)}
+main h4 + ul{margin-top:.2em}
+</style>
+</head>
+<body class="summary">
+<div id="progress-wrap"><div id="progress"></div></div>
+<div class="shell">
+<nav id="toc" aria-label="สารบัญ">
+  <a class="toc-home" href="index.html">← กลับหน้ารวมบทเรียน</a>
+  <button id="tocbtn" class="btn ghost" type="button">สารบัญ ▾</button>
+  <h2>สารบัญ</h2>
+  <ol id="toclist"></ol>
+  <div class="toc-meta">
+    สรุปรายหัวข้อ บทที่ 1–2<br>
+    วิชา Parallel and Distributed Computing<br>
+    อิงเนื้อหาจาก lesson-01.html และ lesson-02.html
+  </div>
+</nav>
+<main>
+<div class="wrap">
+
+<h1>Extra: สรุปรายหัวข้อ บท 1–2</h1>
+<p class="subtitle">ใจความสำคัญของทุกหัวข้อย่อย หัวข้อละ 2–4 บรรทัด สำหรับทบทวนเร็ว</p>
+
+<div class="box note">
+  <p class="box-t"><span class="ico">💡</span> หน้านี้ใช้ยังไง</p>
+  <ul>
+    <li>เลขหัวข้อตรงกับบทเรียนเต็ม <strong>กดที่ชื่อหัวข้อ</strong>เพื่อกระโดดไปอ่านรายละเอียดจุดนั้นได้ทันที</li>
+    <li>หน้านี้ใช้ทบทวนหลังอ่านบทเรียนแล้ว ตัวอย่าง ภาพ และ quiz อยู่ในบทเรียนเต็ม</li>
+  </ul>
+</div>
+
+<h2 id="ch1">บทที่ 1: Introduction to Parallel and Distributed Computing</h2>
+
+<p>ทำไมทุกเครื่องถึงมีหลายคอร์ และทำไมโปรแกรมเมอร์ต้องเขียนความขนานเอง <a href="lesson-01.html">เปิดบทเรียนเต็มบทที่ 1 →</a></p>
+
+<h3 id="ch1-s1">1. Parallel and distributed systems คืออะไร</h3>
+
+<h4 id="ch1-s1-1"><a href="lesson-01.html#s1-1">1.1 นิยาม</a></h4>
+<ul>
+  <li><strong>Parallel computer</strong> = กลุ่ม processing element (PE) ที่<u>สื่อสารและร่วมมือกัน</u> เพื่อแก้ปัญหาใหญ่ให้เร็ว</li>
+  <li><strong>Distributed system</strong> = คอมพิวเตอร์<u>อิสระ</u>หลายเครื่อง ที่ผู้ใช้มองเห็นเป็น<u>ระบบเดียว</u></li>
+  <li>Parallel computer เป็น distributed system โดยนัย (implicitly)</li>
+</ul>
+
+<h4 id="ch1-s1-2"><a href="lesson-01.html#s1-2">1.2 ลักษณะร่วมและฮาร์ดแวร์รอบตัว</a></h4>
+<ul>
+  <li>ลักษณะร่วม 3 ข้อ: มี PE มากกว่าหนึ่ง, สื่อสารและร่วมมือกัน, ภายนอกดูเป็นระบบเดียว</li>
+  <li>พบได้ทุกที่: มือถือ/โน้ตบุ๊ก (CPU + GPU + NPU), GPU cluster, cloud, Hadoop/Spark, supercomputer, volunteer computing (Folding@home, BOINC)</li>
+</ul>
+
+<h3 id="ch1-s2">2. Concurrency, process/thread และ synchronization</h3>
+
+<h4 id="ch1-s2-1"><a href="lesson-01.html#s2-1">2.1 Concurrency vs parallelism</a></h4>
+<ul>
+  <li><strong>Concurrency</strong> = <u>จัดการ</u>หลายงานที่คืบหน้าซ้อนเวลากัน คอร์เดียวผลัดกันก็ได้ → เรื่องของ<u>โครงสร้าง</u>โปรแกรม</li>
+  <li><strong>Parallelism</strong> = <u>ทำ</u>หลายงาน ณ ขณะเดียวกันจริง บน PE คนละตัว → เรื่องของ<u>การรัน</u></li>
+</ul>
+
+<h4 id="ch1-s2-2"><a href="lesson-01.html#s2-2">2.2 Process และ thread</a></h4>
+<ul>
+  <li><strong>Process</strong>: มี address space ของตัวเอง แยกขาดกัน สื่อสารผ่าน message, pipe, socket หรือ shared-memory segment; สร้างและสลับค่อนข้างแพง</li>
+  <li><strong>Thread</strong>: อยู่ใน process แชร์ code, heap, global แต่มี stack กับ register ของตัวเอง; ถูกกว่า แต่<u>ต้อง synchronize</u></li>
+</ul>
+
+<h4 id="ch1-s2-3"><a href="lesson-01.html#s2-3">2.3 Race condition</a></h4>
+<ul>
+  <li>ผลลัพธ์<u>ขึ้นกับจังหวะเวลา</u>ของ thread ที่ใช้ข้อมูลร่วมกัน</li>
+  <li><code>counter = counter + 1</code> จริง ๆ คือ load → add → store ถ้าสอง thread load ค่าเก่าพร้อมกัน การบวกจะหายไปหนึ่งครั้ง</li>
+  <li>แก้โดยครอบด้วย lock (mutex) ให้ทั้งชุดเป็น <strong>atomic</strong></li>
+</ul>
+
+<h4 id="ch1-s2-4"><a href="lesson-01.html#s2-4">2.4 กลไก synchronization 6 แบบ</a></h4>
+<ul>
+  <li><strong>Lock/mutex</strong>: เข้า critical section ทีละตัว · <strong>Semaphore</strong>: ตัวนับจำกัดจำนวน thread</li>
+  <li><strong>Condition variable</strong>: รอจนเงื่อนไขจริง · <strong>Barrier</strong>: รอจนทุกตัวมาถึง</li>
+  <li><strong>Atomic operation</strong>: ฮาร์ดแวร์รับประกัน (fetch-and-add, compare-and-swap) · <strong>Message passing</strong>: ส่งข้อมูลแทนการแชร์</li>
+  <li>น้อยไป → race; มากไป → deadlock และช้า</li>
+</ul>
+
+<h4 id="ch1-s2-5"><a href="lesson-01.html#s2-5">2.5 Free-threaded (no-GIL) Python</a></h4>
+<ul>
+  <li><strong>GIL</strong> ให้รัน bytecode ได้ทีละ thread: thread ช่วยงาน I/O แต่ไม่ช่วยงาน CPU-bound ทางเลี่ยงเดิมคือ multiprocessing</li>
+  <li><strong>PEP 703</strong> (รับรอง 2023) ทำให้ GIL เป็นตัวเลือก: 3.13t ยังทดลอง, 3.14t รองรับเป็นทางการแต่ไม่ใช่ค่าเริ่มต้น</li>
+  <li>ตัวอย่าง 4 thread งาน CPU-bound: free-threaded เร็วขึ้นเกือบ 4 เท่า แลกกับ thread เดียวช้าลงบ้าง และข้อมูลแชร์ยังต้องล็อกเอง</li>
+</ul>
+
+<h3 id="ch1-s3">3. ทำไมต้อง parallel and distributed computing?</h3>
+
+<h4 id="ch1-s3-1"><a href="lesson-01.html#s3-1">3.1 Moore's law</a></h4>
+<ul>
+  <li>ทรานซิสเตอร์บนชิป<u>เพิ่มเป็น 2 เท่าทุกราว 2 ปี</u></li>
+  <li>ใช้ไปกับ: ความกว้างบิต (70–80s) → ILP (90s) → ILP สุดขั้ว เช่น out-of-order, 6-way issue (ต้น 2000s)</li>
+  <li>ผลตลอดช่วงนั้น: โปรแกรมแบบลำดับเร็วขึ้นเองโดยไม่ต้องแก้โค้ด</li>
+</ul>
+
+<h4 id="ch1-s3-2"><a href="lesson-01.html#s3-2">3.2 Power wall</a></h4>
+<ul>
+  <li>ชิปแต่ละรุ่นมีทรานซิสเตอร์มากขึ้นและ clock เร็วขึ้น ความร้อนต่อพื้นที่จึงพุ่ง ราวปี 2000 เกินเตาไฟฟ้า (hot plate) แล้ว</li>
+  <li>การระบายความร้อนและจ่ายไฟเป็น<u>ขีดจำกัดที่ข้ามไม่ได้</u></li>
+</ul>
+
+<h4 id="ch1-s3-3"><a href="lesson-01.html#s3-3">3.3 Dynamic power และ Dennard scaling</a></h4>
+<ul>
+  <li><strong>P = α · C · V² · f</strong></li>
+  <li><strong>Dennard scaling</strong> (1974): ทรานซิสเตอร์เล็กลง C และ V ลดตาม พลังงานต่อพื้นที่จึงคงที่ ได้ speedup ฟรี</li>
+  <li>จบราวปี 2005 เพราะลด V ต่อไม่ได้ (กระแสรั่ว) → เพิ่ม f ต้องเพิ่ม V → <strong>P ∝ f³</strong> clock จึงหยุดที่ราว 3–5 GHz</li>
+</ul>
+
+<h4 id="ch1-s3-4"><a href="lesson-01.html#s3-4">3.4 ทางออก: เพิ่มคอร์ ลด clock</a></h4>
+<ul>
+  <li>1 คอร์ที่ 1.2f: พลังงาน ≈1.7P ได้ throughput ไม่เกิน 1.2×</li>
+  <li>2 คอร์ที่ 0.8f: พลังงาน 2 × 0.51 ≈ <strong>1.0P</strong> ได้ throughput ≈ <strong>1.6×</strong></li>
+  <li>ได้ผล<u>เฉพาะโปรแกรมที่ขนาน</u> ถ้ามี thread เดียวจะช้าลง</li>
+</ul>
+
+<h4 id="ch1-s3-5"><a href="lesson-01.html#s3-5">3.5 Latency wall</a></h4>
+<ul>
+  <li>ที่ 4 GHz หนึ่ง cycle = 0.25 ns แสงวิ่งได้แค่ <strong>7.5 cm</strong></li>
+  <li>เทียบกับชิปกว้าง 3.73 cm ความเร็วแสงจึงเป็นเพดานของ clock</li>
+</ul>
+
+<h4 id="ch1-s3-6"><a href="lesson-01.html#s3-6">3.6 ยุค multicore</a></h4>
+<ul>
+  <li>ทรานซิสเตอร์ที่เพิ่มตอนนี้ช่วย <strong>throughput</strong> (งานรวมที่ทำได้) แต่<u>ไม่ลด latency</u> (เวลาต่องาน) ต่างจาก ILP ที่ช่วยทั้งคู่</li>
+  <li>จำนวนคอร์เพิ่มมาก: ราวปี 2006 มี 2–8 คอร์ในชิปทั่วไป ปัจจุบัน AMD EPYC 9005 สูงสุด 192 คอร์, Intel Xeon 6 สูงสุด 288 คอร์</li>
+</ul>
+
+<h4 id="ch1-s3-7"><a href="lesson-01.html#s3-7">3.7 GO PARALLEL</a></h4>
+<ul>
+  <li>ความขนานต้อง<u>เขียนออกมาชัดแจ้ง</u> (explicitly expressed) ในโปรแกรม</li>
+  <li>โปรแกรมแบบลำดับไม่เร็วขึ้นเองอีกแล้ว PDC จึงไม่ใช่ทางเลือกอีกต่อไป</li>
+</ul>
+
+<h3 id="ch1-s4">4. ปัญหาที่ต้องแก้ และงานที่ใช้ parallel computing</h3>
+
+<h4 id="ch1-s4-1"><a href="lesson-01.html#s4-1">4.1 ประเด็นของ parallel computing</a></h4>
+<ul>
+  <li>คำถามใหญ่: ใช้ processor จำนวนมากอย่างไร, เขียนให้ง่ายและเร็วอย่างไร, ต้องการ software support อะไร, วิเคราะห์/optimize และ debug อย่างไร</li>
+  <li>ประเด็นเทคนิค 4 เรื่อง: data sharing (address space เดียว/หลาย), process coordination, distributed vs centralized memory, connectivity (bus vs network)</li>
+</ul>
+
+<h4 id="ch1-s4-2"><a href="lesson-01.html#s4-2">4.2 ประเด็นของ distributed systems</a></h4>
+<ul>
+  <li><strong>Transparency 8 แบบ</strong>: access, location, migration, relocation, replication, concurrency, failure, persistence</li>
+  <li><strong>Scalability</strong>: ด้านขนาดและด้านภูมิศาสตร์</li>
+  <li><strong>Reliability / fault tolerance</strong>: บางส่วนพังแล้วยังทำงานได้</li>
+</ul>
+
+<h4 id="ch1-s4-3"><a href="lesson-01.html#s4-3">4.3 ใช้ที่ไหนบ้าง</a></h4>
+<ul>
+  <li>AI, computational science, engineering (จำลองรถชน, ออกแบบชิป)</li>
+  <li>Data analytics (search, recommendation, การเงิน) และงานประจำวัน (เกม, video encoding, web server, database)</li>
+</ul>
+
+<h4 id="ch1-s4-4"><a href="lesson-01.html#s4-4">4.4 Parallel computing ใน AI</a></h4>
+<ul>
+  <li><strong>Data parallelism</strong>: GPU แต่ละตัวใช้ข้อมูลคนละชุด แล้วเฉลี่ย gradient</li>
+  <li><strong>Tensor parallelism</strong>: หั่นเมทริกซ์ของชั้นเดียวไปหลาย GPU</li>
+  <li><strong>Pipeline parallelism</strong>: ชั้นต่างกันอยู่คนละ GPU</li>
+  <li>ต้องมีลิงก์เร็ว: NVLink ใน rack, InfiniBand/Ethernet ระหว่าง rack; ตอน inference ขนานด้วยการรวม batch</li>
+</ul>
+
+<h4 id="ch1-s4-5"><a href="lesson-01.html#s4-5">4.5 Computational science</a></h4>
+<ul>
+  <li>จำลองธรรมชาติบน grid หรือด้วย particle: อากาศ, CFD, molecular dynamics, ดาราศาสตร์</li>
+  <li>แต่ละ processor เป็นเจ้าของหนึ่งบล็อก แล้ว<u>แลกเปลี่ยนขอบ</u> (boundary) กับเพื่อนบ้าน</li>
+  <li>รูปแบบที่พบบ่อย: stencil, linear algebra, FFT, N-body</li>
+</ul>
+
+<h4 id="ch1-s4-6"><a href="lesson-01.html#s4-6">4.6 AI for science</a></h4>
+<ul>
+  <li>AI กับ simulation รันบนเครื่องเดียวกันแล้ว: AlphaFold (โนเบลเคมี 2024), พยากรณ์อากาศในไม่กี่นาที, surrogate model</li>
+  <li>เครื่องใหม่รองรับทั้ง FP64 (simulation) และ FP8/FP4 (AI) เช่น Lux: 317 PF ที่ FP64 แต่ 40 EF ที่ FP4</li>
+</ul>
+
+<h3 id="ch1-s5">5. วิชานี้จะเรียนอะไรบ้าง</h3>
+
+<h4 id="ch1-s5-1"><a href="lesson-01.html#s5-1">5.1 ภาพรวมวิชา (tentative)</a></h4>
+<ul>
+  <li>5 กลุ่ม: Foundations, Clusters and multicore, GPU computing, Data and AI at scale, Hands-on and real world</li>
+  <li>หัวข้อบังคับ 8 เรื่อง: intro → architecture → parallel algorithms → performance modeling → cluster → MPI → OpenMP → CUDA</li>
+  <li>มีคอร์ส NVIDIA DLI, ดูงาน ThaiSC และนำเสนอโปรเจกต์</li>
+</ul>
+
+<h3 id="ch1-s6">6. แนวโน้ม HPC: exascale, TOP500 และ AI factory</h3>
+
+<h4 id="ch1-s6-1"><a href="lesson-01.html#s6-1">6.1 Exascale และ TOP500 (Nov 2026)</a></h4>
+<ul>
+  <li><strong>Exascale</strong> ≥ 10¹⁸ FLOP/s เครื่องแรกคือ Frontier (2022) ปัจจุบันมี 5 เครื่อง</li>
+  <li>อันดับ 1–5: <strong>LineShine</strong> 2.198 EF (จีน, CPU ล้วน), El Capitan 1.809, Frontier 1.353, Aurora 1.012, JUPITER Booster 1.000</li>
+  <li>ทั้งรายการรวม 19.71 EF; 294 จาก 500 เครื่องมี accelerator</li>
+  <li>HPCG วัดงาน memory-bound ได้ตัวเลขต่ำกว่า HPL มาก (El Capitan 17.4 PF)</li>
+</ul>
+
+<h4 id="ch1-s6-2"><a href="lesson-01.html#s6-2">6.2 Green500</a></h4>
+<ul>
+  <li>จัดอันดับด้วย <strong>GFlops ต่อวัตต์</strong> อันดับ 1 KAIROS 73.28; อันดับต้น ๆ เป็นเครื่อง GPU ขนาดเล็กที่ใช้ superchip</li>
+  <li>พลังงานเป็นข้อจำกัดหลักของการออกแบบ เครื่องอันดับต้น ๆ ใช้ไฟ 15–42 MW</li>
+</ul>
+
+<h4 id="ch1-s6-3"><a href="lesson-01.html#s6-3">6.3 HPC meets AI</a></h4>
+<ul>
+  <li>ใช้ชิ้นส่วนเดียวกัน: GPU, NVLink, InfiniBand, liquid cooling</li>
+  <li><strong>AI factory</strong> ใหญ่กว่าทุกเครื่องใน TOP500 (หลายแสน GPU, หลายร้อย MW ถึงราว 1 GW) แต่ส่วนใหญ่ไม่อยู่ในรายการ</li>
+  <li>benchmark ใหม่ที่ใช้คู่กับ HPL: HPL-MxP และ MLPerf</li>
+</ul>
+
+<h4 id="ch1-s6-4"><a href="lesson-01.html#s6-4">6.4 เครื่องจริง</a></h4>
+<ul>
+  <li><strong>JUPITER</strong> (เยอรมนี): exascale เครื่องแรกของยุโรป ใช้ GH200, 15.8 MW · <strong>Alps</strong> (สวิตเซอร์แลนด์): GH200, 434.9 PF ใช้ร่วมกันทั้ง HPC และ AI</li>
+  <li><strong>El Capitan</strong>: MI300A APU 43,808 ตัว · <strong>Frontier</strong>: MI250X 37,888 ตัว · <strong>Aurora</strong>: CPU และ GPU ของ Intel</li>
+</ul>
+
+<h4 id="ch1-s6-5"><a href="lesson-01.html#s6-5">6.5 AI factories และ NVL72 rack</a></h4>
+<ul>
+  <li>ตัวอย่าง: xAI Colossus, Microsoft Fairwater, NERSC Doudna</li>
+  <li><strong>GB200 NVL72</strong> หนึ่ง rack = GPU 72 + CPU 36 ใน NVLink domain เดียว, 1.8 TB/s ระหว่าง GPU, หน่วยความจำรวม ~14 TB, ~140 kW</li>
+  <li>ต่อหลาย rack ด้วย InfiniBand/Ethernet 800 Gb/s เป็นคลัสเตอร์ 100,000+ GPU</li>
+</ul>
+
+<h3 id="ch1-s7">7. Backup slides: ความขนานภายในคอร์เดียว</h3>
+
+<h4 id="ch1-s7-1"><a href="lesson-01.html#s7-1">7.1 ความขนาน 5 ระดับ</a></h4>
+<ul>
+  <li>Bit-level → ILP → DLP → TLP → request/job-level</li>
+  <li>ยิ่งลงล่าง คนหาความขนานยิ่งเปลี่ยนจาก<u>ฮาร์ดแวร์</u>เป็น<u>โปรแกรมเมอร์</u></li>
+</ul>
+
+<h4 id="ch1-s7-2"><a href="lesson-01.html#s7-2">7.2 Pipelining</a></h4>
+<ul>
+  <li>5 stage: IF → ID → EX → MEM → WB เริ่มคำสั่งใหม่ทุก cycle ได้ ideal CPI = 1</li>
+  <li><u>Throughput เพิ่ม แต่ latency ต่อคำสั่งเท่าเดิม</u>; clock ถูกกำหนดโดย stage ที่ช้าที่สุด</li>
+  <li>Pipeline ลึกขึ้นเพิ่ม f ได้ แต่ทาย branch ผิดแล้วเสียมากขึ้น</li>
+</ul>
+
+<h4 id="ch1-s7-3"><a href="lesson-01.html#s7-3">7.3 Pipeline hazards</a></h4>
+<ul>
+  <li><strong>Structural</strong>: แย่งฮาร์ดแวร์ → เพิ่มทรัพยากร</li>
+  <li><strong>Data</strong>: ผลยังไม่พร้อม → forwarding, stall, compiler scheduling (load-use ยังต้อง stall 1 cycle แม้มี forwarding)</li>
+  <li><strong>Control</strong>: branch ยังไม่ตัดสิน → branch prediction + speculation; ทายผิดเสีย 10–20 cycle</li>
+</ul>
+
+<h4 id="ch1-s7-4"><a href="lesson-01.html#s7-4">7.4 Out-of-order และ register renaming</a></h4>
+<ul>
+  <li>รันคำสั่งทันทีที่ operand พร้อม (Tomasulo, 1967)</li>
+  <li>Renaming กำจัด dependence ปลอม <strong>WAR, WAW</strong> แต่ <strong>RAW</strong> เป็นของจริง ต้องรอ</li>
+  <li><strong>Reorder buffer</strong> commit ตามลำดับเดิม จึงมี precise exception และทิ้งงานที่เดาผิดได้</li>
+</ul>
+
+<h4 id="ch1-s7-5"><a href="lesson-01.html#s7-5">7.5 Superscalar</a></h4>
+<ul>
+  <li>Issue n คำสั่งต่อ cycle ideal CPI = 1/n แต่โปรแกรมจริงได้น้อยกว่ามาก</li>
+  <li><u>ฮาร์ดแวร์</u>ตรวจ dependence ตอน run time; คอร์ใหญ่ปัจจุบันกว้าง 6–10</li>
+</ul>
+
+<h4 id="ch1-s7-6"><a href="lesson-01.html#s7-6">7.6 VLIW</a></h4>
+<ul>
+  <li>คำสั่งยาวหนึ่งคำสั่งมีหลาย slot <u>compiler</u> เป็นคนจัด slot ว่างใส่ NOP</li>
+  <li>ข้อดี: ฮาร์ดแวร์เรียบง่าย กินไฟน้อย · ข้อเสีย: โค้ดบวม, เครื่องกว้างขึ้นต้อง compile ใหม่, cache miss แล้วหยุดทั้ง word</li>
+  <li>อยู่รอดใน DSP และ AI accelerator ส่วน CPU ทั่วไปใช้ superscalar</li>
+</ul>
+
+<h4 id="ch1-s7-7"><a href="lesson-01.html#s7-7">7.7 ขีดจำกัดของ ILP</a></h4>
+<ul>
+  <li>คำสั่งอิสระที่อยู่ใกล้กันมีจำกัด และ cache miss กินเวลาหลายร้อย cycle</li>
+  <li>issue slot ส่วนใหญ่จึงว่าง: <strong>horizontal waste</strong> (ใช้แถวไม่เต็ม) และ <strong>vertical waste</strong> (ว่างทั้งแถว) → เติมด้วยคำสั่งจาก thread อื่น</li>
+</ul>
+
+<h4 id="ch1-s7-8"><a href="lesson-01.html#s7-8">7.8 Hardware multithreading</a></h4>
+<ul>
+  <li><strong>Coarse-grained</strong>: สลับเมื่อติดนาน ซ่อน stall สั้นไม่ได้</li>
+  <li><strong>Fine-grained</strong>: สลับทุก cycle ซ่อนได้ทั้งสั้นและยาว แต่ thread เดี่ยวช้าลง</li>
+  <li><strong>SMT</strong>: issue หลาย thread ใน cycle เดียว ลดได้ทั้ง horizontal และ vertical waste</li>
+</ul>
+
+<h4 id="ch1-s7-9"><a href="lesson-01.html#s7-9">7.9 Hyper-Threading</a></h4>
+<ul>
+  <li>SMT 2 ทางของ Intel: ทำซ้ำเฉพาะ state (registers, PC) ส่วน execution unit และ cache <u>ใช้ร่วมกัน</u> ได้เพิ่มราว 0–30% ไม่ใช่ 2 เท่า</li>
+  <li>Logical CPU = sockets × cores × threads per core; <code>nproc</code> และ <code>os.cpu_count()</code> นับ logical CPU</li>
+  <li>งาน compute-bound มักรัน 1 thread ต่อ core</li>
+</ul>
+
+<h4 id="ch1-s7-10"><a href="lesson-01.html#s7-10">7.10 SIMD</a></h4>
+<ul>
+  <li>คำสั่งเดียวทำกับข้อมูลหลายตัว: SSE 128, AVX/AVX2 256, AVX-512 512 บิต; Arm NEON, SVE; RISC-V V</li>
+  <li>ใช้ผ่าน auto-vectorization, <code>#pragma omp simd</code>, intrinsics หรือไลบรารี (NumPy, BLAS)</li>
+</ul>
+
+<h4 id="ch1-s7-11"><a href="lesson-01.html#s7-11">7.11 ใครเป็นคนหาความขนาน</a></h4>
+<ul>
+  <li>ฮาร์ดแวร์: pipelining, superscalar, out-of-order · Compiler: VLIW · Compiler หรือโปรแกรมเมอร์: SIMD</li>
+  <li>โปรแกรมเมอร์ต้องเขียนเอง: SMT (threads), multicore, cluster</li>
+  <li>เครื่องส่วนใหญ่วันนี้เป็น MIMD ที่สร้างจากคอร์ SIMD แบบ pipelined superscalar</li>
+</ul>
+
+<h2 id="ch2">บทที่ 2: Parallel Computer Architecture Classification</h2>
+
+<p>จัดกลุ่มเครื่องขนาน วัดความเร็ว และแบ่งงานให้เครื่องเหล่านั้น <a href="lesson-02.html">เปิดบทเรียนเต็มบทที่ 2 →</a></p>
+
+<h3 id="ch2-s1">1. Flynn's taxonomy</h3>
+
+<h4 id="ch2-s1-1"><a href="lesson-02.html#s1-1">1.1 4 คลาสของ Flynn</a></h4>
+<ul>
+  <li>จำแนกด้วย 2 คำถาม: คำสั่งทำพร้อมกันได้<u>กี่สาย</u> และทำกับข้อมูล<u>กี่ชุด</u></li>
+  <li>ได้ 2 × 2 = 4 คลาส: <strong>SISD, SIMD, MISD, MIMD</strong> (Flynn 1966 ขยาย 1972)</li>
+</ul>
+
+<h4 id="ch2-s1-2"><a href="lesson-02.html#s1-2">1.2 SISD</a></h4>
+<ul>
+  <li>คำสั่งเดียวกับข้อมูลชิ้นเดียว = เครื่องแบบลำดับดั้งเดิม วันนี้คือคอร์ไมโครคอนโทรลเลอร์ และ thread เดียวที่รันโค้ด scalar</li>
+  <li>คอร์สมัยใหม่ซ้อนคำสั่งไว้ข้างใน จึงเป็น SISD แค่<u>ในมุมมองระดับ ISA</u></li>
+  <li>เป็น baseline ของ speed-up: <strong>S(p) = T(1) / T(p)</strong></li>
+</ul>
+
+<h4 id="ch2-s1-3"><a href="lesson-02.html#s1-3">1.3 SIMD</a></h4>
+<ul>
+  <li>คำสั่งเดียวกับข้อมูลหลายชิ้น = data parallel</li>
+  <li>วันนี้: AVX-512 (FP32 16 ค่าต่อคำสั่ง), NEON/SVE, RVV, GPU แบบ SIMT (warp 32 thread), matrix engine</li>
+  <li>Vector architecture คล้ายกัน แต่ได้ความขนานจาก <u>pipelining</u></li>
+</ul>
+
+<h4 id="ch2-s1-4"><a href="lesson-02.html#s1-4">1.4 Array processor</a></h4>
+<ul>
+  <li>ชุดดึงและถอดรหัสคำสั่งมี<u>ชุดเดียว</u> ส่งสัญญาณไปคุม ALU <u>N ตัว</u></li>
+  <li>แต่ละ ALU มีรีจิสเตอร์ Ai, Bi, Ci ของตัวเอง ทำงานเดียวกันกับข้อมูลคนละชุด</li>
+</ul>
+
+<h4 id="ch2-s1-5"><a href="lesson-02.html#s1-5">1.5 MIMD</a></h4>
+<ul>
+  <li>หลาย instruction stream กับหลาย data stream แต่ละหน่วยมี control unit ของตัวเอง</li>
+  <li><strong>Shared memory</strong>: CPU หลายคอร์ → OpenMP, pthreads</li>
+  <li><strong>Distributed memory</strong>: LineShine, cloud, GPU cluster → MPI, NCCL</li>
+  <li>แต่ละคอร์มี SIMD ข้างใน เครื่องจริงจึงเป็น <strong>MIMD of SIMD</strong></li>
+</ul>
+
+<h4 id="ch2-s1-6"><a href="lesson-02.html#s1-6">1.6 MISD และ systolic array</a></h4>
+<ul>
+  <li>หลายคำสั่งกับข้อมูลชุดเดียว <u>ไม่ค่อยพบเห็น</u></li>
+  <li>ตัวอย่าง: <strong>systolic array</strong> (Google TPU) และระบบควบคุมการบินที่ใช้หลายโปรแกรมแล้วโหวต</li>
+  <li>Ironwood pod 42.5 EF เป็น FP8 เทียบกับ TOP500 ไม่ได้</li>
+</ul>
+
+<h4 id="ch2-s1-7"><a href="lesson-02.html#s1-7">1.7 Then and now</a></h4>
+<ul>
+  <li>SIMD = parallel computing on a budget (ประหยัด control unit) · MIMD = ใช้งานทั่วไปได้มากที่สุด · MISD = ไม่ใช่เครื่องใช้งานทั่วไป</li>
+  <li>MIMD ครองระดับระบบ ส่วน SIMD อยู่ในทุกคอร์</li>
+</ul>
+
+<h3 id="ch2-s2">2. การจำแนกแบบใหม่ (Sima, Fountain, Kacsuk)</h3>
+
+<h4 id="ch2-s2-1"><a href="lesson-02.html#s2-1">2.1 Data vs function parallelism</a></h4>
+<ul>
+  <li>ถามว่า<u>ได้ความขนานมาอย่างไร</u> แทนการนับ stream</li>
+  <li><strong>Data parallelism</strong>: ทำกับข้อมูลหลายชิ้นพร้อมกัน</li>
+  <li><strong>Function parallelism</strong>: ทำหลายฟังก์ชันพร้อมกัน (เรียกว่า control หรือ task parallelism ตามระดับ)</li>
+</ul>
+
+<h4 id="ch2-s2-2"><a href="lesson-02.html#s2-2">2.2 Data-parallel architectures</a></h4>
+<ul>
+  <li><strong>Vector</strong>: ALU ตัวเดียวแบบ pipeline (Cray-1 → RVV, SVE) · <strong>Array (SIMD)</strong>: หลาย ALU (ILLIAC IV → GPU, AVX-512)</li>
+  <li><strong>Systolic</strong>: Kung's arrays → TPU, Tensor Cores, AMX, SME</li>
+  <li>ของใหม่ยุค 2020s: tensor/matrix engine ที่สร้างมาเพื่องาน AI</li>
+</ul>
+
+<h4 id="ch2-s2-3"><a href="lesson-02.html#s2-3">2.3 Function-parallel architectures</a></h4>
+<ul>
+  <li><strong>ILP</strong>: pipelined, superscalar, VLIW</li>
+  <li><strong>TLP</strong>: SMT/Hyper-Threading, GPU SIMT</li>
+  <li><strong>PLP</strong> (MIMD): shared memory (multicore + OpenMP) และ distributed memory (MPI cluster)</li>
+</ul>
+
+<h4 id="ch2-s2-4"><a href="lesson-02.html#s2-4">2.4 จัดกลุ่มเครื่องปี 2026</a></h4>
+<ul>
+  <li>Multicore = MIMD · Superscalar core = SISD ที่ระดับ ISA · AVX/NEON/SVE = SIMD · NPU = SIMD/VLIW</li>
+  <li>GPU = SIMD ใน warp, MIMD ข้าม SM · TPU = systolic (MISD/SIMD ยังถกเถียง) · Cerebras WSE-3 = MIMD · LineShine = MIMD of SIMD</li>
+  <li>ตอบได้มากกว่าหนึ่งแบบ <u>เหตุผลสำคัญกว่า</u></li>
+</ul>
+
+<h4 id="ch2-s2-5"><a href="lesson-02.html#s2-5">2.5 Parallel at every level</a></h4>
+<ul>
+  <li>Cluster (distributed MIMD) → Node (shared MIMD) → Chip (MIMD ข้ามคอร์/SM) → Core (SISD + ILP) → Lane (SIMD/systolic)</li>
+  <li>เครื่องมือ: MPI → OpenMP/pthreads → CUDA → SIMD intrinsics/auto-vectorisation</li>
+</ul>
+
+<h3 id="ch2-s3">3. การวัดประสิทธิภาพ</h3>
+
+<h4 id="ch2-s3-1"><a href="lesson-02.html#s3-1">3.1 MIPS vs MFLOPS</a></h4>
+<ul>
+  <li><strong>MIPS</strong> = จำนวนคำสั่ง / (เวลา × 10⁶) · <strong>MFLOPS</strong> = จำนวน FP ops / (เวลา × 10⁶)</li>
+  <li>โค้ดเชิงตัวเลขใช้ FLOPS ดีกว่า เพราะจำนวน FLOP <u>ขึ้นกับขนาดเมทริกซ์</u></li>
+</ul>
+
+<h4 id="ch2-s3-2"><a href="lesson-02.html#s3-2">3.2 Precision และหน่วย</a></h4>
+<ul>
+  <li>FLOPS ต้องบอก <u>precision</u> และ <u>workload</u>: FP64 สำหรับวิทยาศาสตร์, BF16/FP8/FP4 สำหรับ AI</li>
+  <li>LLM serving วัดเพิ่ม: tokens/s (throughput), TTFT และ TPOT (latency)</li>
+  <li>Giga 10⁹ → Tera 10¹² → Peta 10¹⁵ (2008) → <strong>Exa 10¹⁸ (ปัจจุบัน)</strong> → Zetta 10²¹</li>
+</ul>
+
+<h4 id="ch2-s3-3"><a href="lesson-02.html#s3-3">3.3 TOP500 Nov 2026</a></h4>
+<ul>
+  <li>5 อันดับแรกเกิน 1 EF ทั้งหมด นำโดย LineShine ที่ใช้ CPU ล้วน ส่วนที่เหลือใช้ APU หรือ CPU + GPU</li>
+  <li>เส้นทางต่างกันแต่คำตอบเดียวกัน: MIMD ข้างบน SIMD ข้างล่าง</li>
+</ul>
+
+<h4 id="ch2-s3-4"><a href="lesson-02.html#s3-4">3.4 Peak, sustained, efficiency, MFU</a></h4>
+<ul>
+  <li><strong>Peak</strong> = ค่าสูงสุดตามทฤษฎี บอกการใช้งานจริงได้น้อย · <strong>Sustained</strong> = ที่โปรแกรมทำได้ตลอดการรัน</li>
+  <li><strong>Efficiency = sustained / peak</strong>: Fugaku บน HPL 442.01 / 537.21 = 82%</li>
+  <li><strong>MFU</strong> คือ efficiency ฝั่ง AI: Llama 3 405B ได้ 38–43%</li>
+  <li>งาน memory-bound (HPCG, decode ของ LLM) ได้ต่ำกว่านี้มาก = <strong>memory wall</strong></li>
+</ul>
+
+<h4 id="ch2-s3-5"><a href="lesson-02.html#s3-5">3.5 Benchmark</a></h4>
+<ul>
+  <li><strong>LINPACK/HPL</strong>: แก้ Ax = b ใช้จัด TOP500 · <strong>HPCG</strong>: memory-bound · <strong>STREAM</strong>: memory bandwidth · <strong>IO500</strong>: storage</li>
+  <li><strong>Graph500</strong>: กราฟ · <strong>MLPerf</strong>: ฝึกและ inference AI · <strong>Green500</strong>: GFLOPS ต่อวัตต์</li>
+</ul>
+
+<h3 id="ch2-s4">4. การแบ่งงาน: จาก matrix multiplication ถึง LLM</h3>
+
+<h4 id="ch2-s4-1"><a href="lesson-02.html#s4-1">4.1 3 คำถาม 5 วิธีแบ่ง</a></h4>
+<ul>
+  <li>ถามเสมอ: <u>แบ่งอะไร, สื่อสารอะไร, อะไรยัง serial</u></li>
+  <li><strong>Data</strong> (matrix block), <strong>Task</strong> (producer/consumer), <strong>Pipeline</strong> (ขั้นต่อขั้น), <strong>Recursive</strong> (merge sort), <strong>Speculative</strong> (ทำล่วงหน้า อาจทิ้ง)</li>
+</ul>
+
+<h4 id="ch2-s4-2"><a href="lesson-02.html#s4-2">4.2 Matrix multiplication</a></h4>
+<ul>
+  <li>n × n ใช้ประมาณ <strong>2n³ FLOPs</strong></li>
+  <li>Row-block: แบ่งเป็นแถบแถว · 2-D block: C(i,j) = Σₖ A(i,k)·B(k,j)</li>
+  <li>ต้อง broadcast/shift บล็อกหากัน (Cannon, SUMMA) → หลักเดียวกับ tensor parallelism</li>
+</ul>
+
+<h4 id="ch2-s4-3"><a href="lesson-02.html#s4-3">4.3 Merge sort</a></h4>
+<ul>
+  <li>Fork ลึก log p ชั้น ได้ p งานอิสระ</li>
+  <li><u>Merge ขั้นสุดท้ายเป็น serial</u> = คอขวดตาม Amdahl แก้ด้วย parallel merge หรือ sample sort</li>
+</ul>
+
+<h4 id="ch2-s4-4"><a href="lesson-02.html#s4-4">4.4 N-body</a></h4>
+<ul>
+  <li>All pairs O(N²): ทุก worker ต้องรู้ตำแหน่งทั้งหมด</li>
+  <li><strong>Barnes–Hut</strong> O(N log N): แบ่งพื้นที่ด้วย octree ต้องปรับสมดุลงานใหม่เมื่อวัตถุเคลื่อนที่ และแลกข้อมูลขอบ (halo exchange)</li>
+  <li>คู่ในยุค AI: context parallelism</li>
+</ul>
+
+<h4 id="ch2-s4-5"><a href="lesson-02.html#s4-5">4.5 ฝึก DL 6 แบบ</a></h4>
+<ul>
+  <li><strong>DP</strong> แบ่ง batch (all-reduce gradient) · <strong>FSDP/ZeRO</strong> แบ่ง parameter, gradient, optimizer state (all-gather, reduce-scatter)</li>
+  <li><strong>TP</strong> แบ่ง weight matrix (all-reduce ทุก layer) · <strong>PP</strong> แบ่ง layer (point-to-point)</li>
+  <li><strong>CP</strong> แบ่ง sequence ยาว (ring exchange) · <strong>EP</strong> แบ่ง MoE expert (all-to-all)</li>
+</ul>
+
+<h4 id="ch2-s4-6"><a href="lesson-02.html#s4-6">4.6 Tensor parallelism</a></h4>
+<ul>
+  <li>Y = X·W หั่น W ตามคอลัมน์: GPU 0 ได้ XW1, GPU 1 ได้ XW2 โดย X ถูกคัดลอกไปทั้งคู่ ขั้นนี้<u>ไม่ต้องสื่อสาร</u></li>
+  <li>Megatron-LM ต่อด้วยการหั่นตามแถวใน layer ถัดไป เหลือ all-reduce ครั้งเดียวต่อ block</li>
+  <li>all-reduce เกิดทุก layer จึงเก็บ TP ไว้<u>ในโหนดเดียว</u> (8 GPU ผ่าน NVLink)</li>
+</ul>
+
+<h4 id="ch2-s4-7"><a href="lesson-02.html#s4-7">4.7 Llama 3 vs DeepSeek-V3</a></h4>
+<ul>
+  <li><strong>Llama 3 405B</strong>: dense, H100 16K ตัว, FSDP + TP + PP + CP โดย TP = 8 ในโหนด</li>
+  <li><strong>DeepSeek-V3</strong>: MoE 671B (active 37B), H800 2,048 ตัว, PP 16 ทาง + EP 64 ทาง + ZeRO-1 ไม่ใช้ TP</li>
+  <li>บทเรียน: <u>การแบ่งที่คุยเยอะที่สุดต้องอยู่บนลิงก์ที่เร็วที่สุด</u></li>
+</ul>
+
+<h3 id="ch2-s5">5. LLM serving, AI agents และกฎคลาสสิก</h3>
+
+<h4 id="ch2-s5-1"><a href="lesson-02.html#s5-1">5.1 LLM serving</a></h4>
+<ul>
+  <li><strong>Continuous batching</strong> (data): คำขอเข้าออก batch ได้ทุก step · <strong>PagedAttention</strong> (memory): หั่น KV cache เป็น page</li>
+  <li><strong>Prefill/decode split</strong> (function): compute-bound กับ memory-bound แยก GPU กัน</li>
+  <li><strong>Speculative decoding</strong>: โมเดลเล็กเดา k token โมเดลใหญ่ตรวจทีเดียว · <strong>TP/EP serving</strong>: กระจายโมเดลใหญ่ทั้งโหนด</li>
+</ul>
+
+<h4 id="ch2-s5-2"><a href="lesson-02.html#s5-2">5.2 Agentic AI patterns</a></h4>
+<ul>
+  <li>Agent = LLM ใช้ tool วนเป็นลูป โดย context window เทียบได้กับ local memory</li>
+  <li>Orchestrator = master–worker · Map-reduce = data parallel + reduction · Agent pipeline = pipeline</li>
+  <li>Parallel tool calls = task parallel · Best-of-N = redundant execution (คล้าย MISD) · DAG = task-graph scheduling</li>
+</ul>
+
+<h4 id="ch2-s5-3"><a href="lesson-02.html#s5-3">5.3 Orchestrator–worker และ Amdahl</a></h4>
+<ul>
+  <li>Plan (serial) → sub-agent ขนาน → synthesise (serial)</li>
+  <li><strong>S = 1 / (s + (1 − s)/N)</strong>: s = 0.2, N = 5 ได้ ≈ 2.8×</li>
+  <li>ระบบ Research ของ Anthropic: คะแนนดีกว่า agent เดี่ยว 90.2% แต่ใช้ token ราว 15 เท่าของแชต และอ่อนกับงานที่ผูกกันแน่น เช่น coding</li>
+</ul>
+
+<h4 id="ch2-s5-4"><a href="lesson-02.html#s5-4">5.4 กฎคลาสสิก 4 ข้อ</a></h4>
+<ul>
+  <li><strong>Amdahl</strong>: ส่วน serial จำกัด speed-up · <strong>Load balance</strong>: ตัวที่ช้าที่สุดกำหนดจังหวะ</li>
+  <li><strong>Communication</strong>: การส่งข้อมูลมีต้นทุน (agent ควรส่งบทสรุป ไม่ใช่ทั้ง transcript) · <strong>Granularity</strong>: แบ่งละเอียดเกินเสีย overhead</li>
+</ul>
+
+<h3 id="ch2-s6">6. แบบฝึกหัดในห้อง และสรุป</h3>
+
+<h4 id="ch2-s6-1"><a href="lesson-02.html#s6-1">6.1 Partition these</a></h4>
+<ul>
+  <li>โจทย์: matmul 32K บน 4 GPU, sort 1 พันล้าน key บน 16 โหนด, n-body 10 ล้านชิ้น, fine-tune 70B บน 2 × 8 GPU, agent ตรวจรายงาน 200 ฉบับ</li>
+  <li>ตอบ 5 คำถามทุกข้อ: decomposition แบบไหน, สื่อสารอะไร, อะไร serial, load imbalance ตรงไหน, Flynn class อะไร</li>
+</ul>
+
+<h4 id="ch2-s6-2"><a href="lesson-02.html#s6-2">6.2 Summary ของสไลด์</a></h4>
+<ul>
+  <li>4 เรื่องหลัก: Flynn, modern classification, performance, partitioning work</li>
+  <li>แก่นของบท: เครื่องจริงคือ MIMD of SIMD, FLOPS ต้องบอก precision, เทคนิค AI คือเทคนิคขนานคลาสสิกในชุดใหม่</li>
+</ul>
+</div>
+</main>
+</div>
+
+<button id="top" class="btn" type="button" aria-label="ขึ้นบนสุด">↑</button>
+<script src="_shared/quiz-engine.js"></script>
+</body>
+</html>
