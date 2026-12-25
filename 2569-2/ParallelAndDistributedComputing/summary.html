@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Extra: สรุปรายหัวข้อ บท 1–2 — Parallel and Distributed Computing</title>
+<title>Extra: สรุปรายหัวข้อ บท 1–3 — Parallel and Distributed Computing</title>
 <link rel="stylesheet" href="_shared/style.css">
 <style>
 main h4{margin:1.3em 0 .3em; font-size:1rem}
@@ -21,15 +21,15 @@ main h4 + ul{margin-top:.2em}
   <h2>สารบัญ</h2>
   <ol id="toclist"></ol>
   <div class="toc-meta">
-    สรุปรายหัวข้อ บทที่ 1–2<br>
+    สรุปรายหัวข้อ บทที่ 1–3<br>
     วิชา Parallel and Distributed Computing<br>
-    อิงเนื้อหาจาก lesson-01.html และ lesson-02.html
+    อิงเนื้อหาจาก lesson-01.html ถึง lesson-03.html
   </div>
 </nav>
 <main>
 <div class="wrap">
 
-<h1>Extra: สรุปรายหัวข้อ บท 1–2</h1>
+<h1>Extra: สรุปรายหัวข้อ บท 1–3</h1>
 <p class="subtitle">ใจความสำคัญของทุกหัวข้อย่อย หัวข้อละ 2–4 บรรทัด สำหรับทบทวนเร็ว</p>
 
 <div class="box note">
@@ -518,6 +518,281 @@ main h4 + ul{margin-top:.2em}
 <ul>
   <li>4 เรื่องหลัก: Flynn, modern classification, performance, partitioning work</li>
   <li>แก่นของบท: เครื่องจริงคือ MIMD of SIMD, FLOPS ต้องบอก precision, เทคนิค AI คือเทคนิคขนานคลาสสิกในชุดใหม่</li>
+</ul>
+
+<h2 id="ch3">บทที่ 3: Optimizing Single Thread Performance</h2>
+
+<p>สลับลำดับ loop อย่างไรให้เร็วขึ้นโดยผลไม่เปลี่ยน <a href="lesson-03.html">เปิดบทเรียนเต็มบทที่ 3 →</a></p>
+
+<h3 id="ch3-s1">1. Locality และการจัดเก็บ array</h3>
+
+<h4 id="ch3-s1-1"><a href="lesson-03.html#s1-1">1.1 Memory hierarchy และ cache line</a></h4>
+<ul>
+  <li>ขึ้นใกล้ CPU: bandwidth สูง · ลงล่าง: latency และขนาดเพิ่ม → ต้องมี <u>locality</u> และ <u>footprint เล็ก</u></li>
+  <li>Miss หนึ่งครั้งดึงมาทั้ง <strong>cache line</strong> (64 bytes บน x86) การอ่านเรียงกันจึงคุ้ม</li>
+</ul>
+
+<h4 id="ch3-s1-2"><a href="lesson-03.html#s1-2">1.2 Memory hierarchy วันนี้</a></h4>
+<ul>
+  <li>L1 ≈ 1 ns · L2 ≈ 3–5 ns · L3 ≈ 10–20 ns · DDR5 ≈ <strong>100 ns</strong> · SSD หลักสิบ µs</li>
+  <li>Apple M-series ใช้ line 128 bytes · GPU มี SRAM เล็กเร็ว กับ HBM ใหญ่ช้า</li>
+</ul>
+
+<h4 id="ch3-s1-3"><a href="lesson-03.html#s1-3">1.3 ตำแหน่งของ a[i][j]</a></h4>
+<ul>
+  <li>Offset + ที่อยู่เริ่มต้น</li>
+  <li><strong>Row major</strong>: i × คอลัมน์ + j · <strong>Column major</strong>: j × แถว + i</li>
+</ul>
+
+<h4 id="ch3-s1-4"><a href="lesson-03.html#s1-4">1.4 Array layout วันนี้</a></h4>
+<ul>
+  <li>Row: C/C++, NumPy, PyTorch → loop ในเดิน index <u>สุดท้าย</u> · Column: Fortran, MATLAB, Julia, R → เดิน index <u>แรก</u></li>
+  <li>NCHW/NHWC คือข้อมูลเดิมเรียงต่างกัน · <strong>SoA</strong> ดีกว่า AoS สำหรับ cache และ SIMD</li>
+</ul>
+
+<h4 id="ch3-s1-5"><a href="lesson-03.html#s1-5">1.5 งานเท่ากัน แต่ลำดับต่างกัน</a></h4>
+<ul>
+  <li>ทำให้เร็วขึ้นได้โดย <u>เปลี่ยนลำดับคำสั่ง</u> ให้เข้ากับ memory hierarchy และ pipeline</li>
+  <li>C ควรเดินตามแถว Fortran ควรเดินตามคอลัมน์</li>
+</ul>
+
+<h4 id="ch3-s1-6"><a href="lesson-03.html#s1-6">1.6 ลำดับ loop ยังสำคัญไหม</a></h4>
+<ul>
+  <li>Matmul 4096²: Python 21,042 วินาที → 0.39 วินาที (53,292×)</li>
+  <li><strong>Loop interchange อย่างเดียวได้ 6.5×</strong></li>
+</ul>
+
+<h3 id="ch3-s2">2. Dependence</h3>
+
+<h4 id="ch3-s2-1"><a href="lesson-03.html#s2-1">2.1 Semantics</a></h4>
+<ul>
+  <li>ความหมายของโปรแกรม = ผลของการรัน <u>ตามลำดับ</u></li>
+  <li>Optimize หรือขนานแล้วผลต้องเหมือนเดิม</li>
+</ul>
+
+<h4 id="ch3-s2-2"><a href="lesson-03.html#s2-2">2.2 RAW, WAW, WAR</a></h4>
+<ul>
+  <li><strong>RAW</strong> (true): เขียน→อ่าน · <strong>WAW</strong> (output): เขียน→เขียน · <strong>WAR</strong> (anti): อ่าน→เขียน</li>
+  <li>RAR ไม่เป็น dependence · ไม่มี dependence = สลับหรือขนานได้</li>
+</ul>
+
+<h4 id="ch3-s2-3"><a href="lesson-03.html#s2-3">2.3 Loop-carried dependence</a></h4>
+<ul>
+  <li>พึ่งกัน <u>ข้าม iteration</u> คือสิ่งที่ขวางการขนาน loop; ถ้าอยู่ในรอบเดียวกันเรียก loop-independent</li>
+  <li>เขียนเป็น <strong>dependence vector</strong> เช่น <code>a(i,j)=a(i-1,j)+1</code> คือ (1, 0)</li>
+</ul>
+
+<h4 id="ch3-s2-4"><a href="lesson-03.html#s2-4">2.4 Dependence กับการขนาน</a></h4>
+<ul>
+  <li>ไม่มี carried → ขนานได้ · มี → ต้องทำตามลำดับเดิม</li>
+  <li>ข้อยกเว้น: ผลรวมใช้ reduction ได้</li>
+</ul>
+
+<h4 id="ch3-s2-5"><a href="lesson-03.html#s2-5">2.5 ช่วยคอมไพเลอร์</a></h4>
+<ul>
+  <li>คอมไพเลอร์ต้อง <u>พิสูจน์ได้</u> ก่อน · <code>restrict</code> แก้ aliasing</li>
+  <li><code>#pragma omp simd</code>, <code>parallel for</code>, <code>reduction(+:sum)</code></li>
+  <li>ถามเหตุผล: <code>-fopt-info-vec-missed</code>, <code>-Rpass-missed=loop-vectorize</code></li>
+</ul>
+
+<h4 id="ch3-s2-6"><a href="lesson-03.html#s2-6">2.6 Dependence ในงาน AI</a></h4>
+<ul>
+  <li>RNN: carried ข้ามเวลา ขนานไม่ได้ · ฝึก Transformer: พึ่ง layer ก่อนหน้า ทุกตำแหน่งขนานได้</li>
+  <li>LLM decode: เป็นลำดับ จึงขนานข้าม request (batching)</li>
+</ul>
+
+<h3 id="ch3-s3">3. เครื่องมือพื้นฐาน</h3>
+
+<h4 id="ch3-s3-1"><a href="lesson-03.html#s3-1">3.1 ทำไมต้องเป็น loop</a></h4>
+<ul>
+  <li><strong>90% ของเวลาอยู่ใน 10% ของโค้ด</strong> ส่วนใหญ่คือ loop</li>
+  <li>Single-thread: เพื่อ memory hierarchy · Multi-thread: เพื่อขนาน loop</li>
+</ul>
+
+<h4 id="ch3-s3-2"><a href="lesson-03.html#s3-2">3.2 Parallelizing compiler</a></h4>
+<ul>
+  <li>Auto-vectorization เปิดที่ <code>-O2</code> (GCC 12+, Clang) · Polly, Graphite, Pluto ทำ interchange/tiling/fusion</li>
+  <li>การขนานอัตโนมัติยังจำกัด คนยังต้องใส่ OpenMP เอง</li>
+</ul>
+
+<h4 id="ch3-s3-3"><a href="lesson-03.html#s3-3">3.3 Scalar replacement</a></h4>
+<ul>
+  <li>ใช้ตัวแปรเดี่ยวแทน <code>c(i,j)</code> ใน loop ใน → ได้อยู่ใน <u>register</u></li>
+  <li>อีกชื่อคือ register pipelining</li>
+</ul>
+
+<h4 id="ch3-s3-4"><a href="lesson-03.html#s3-4">3.4 Loop normalization</a></h4>
+<ul>
+  <li>แปลงให้นับ 1, 2, 3, …: <code>i = a + (ii-1)*c</code> จำนวนรอบ ⌊(b−a)/c⌋ + 1</li>
+  <li>ไม่ช่วยเองมาก แต่เปิดทางให้ท่าอื่น (สไลด์พิมพ์ <code>*b</code> ซึ่งน่าจะผิด)</li>
+</ul>
+
+<h4 id="ch3-s3-5"><a href="lesson-03.html#s3-5">3.5 Transformation ที่ถูกต้อง</a></h4>
+<ul>
+  <li>เปลี่ยน access pattern เพื่อเพิ่ม locality หรือลด overhead</li>
+  <li><strong>ผู้ให้ค่าต้องยังทำก่อนผู้ใช้ค่า</strong></li>
+</ul>
+
+<h4 id="ch3-s3-6"><a href="lesson-03.html#s3-6">3.6 OpenMP directives</a></h4>
+<ul>
+  <li>5.1: tile, unroll · 6.0: interchange, reverse, fuse, split, stripe</li>
+  <li><u>ความถูกต้องยังเป็นหน้าที่โปรแกรมเมอร์</u></li>
+</ul>
+
+<h3 id="ch3-s4">4. Unimodular transformations</h3>
+
+<h4 id="ch3-s4-1"><a href="lesson-03.html#s4-1">4.1 เมทริกซ์ U</a></h4>
+<ul>
+  <li>จำนวนเต็ม และ <strong>det = ±1</strong> แปลง iteration I เป็น U I</li>
+  <li>ถูกต้องเมื่อ Ud เป็น <u>lexicographically positive</u> ทุก d (ช่องแรกที่ไม่ใช่ศูนย์เป็นบวก)</li>
+</ul>
+
+<h4 id="ch3-s4-2"><a href="lesson-03.html#s4-2">4.2 อ่าน U, d, Ud</a></h4>
+<ul>
+  <li>d = (1, 0): interchange → (0, 1) ได้ · กลับ j → (1, 0) ได้</li>
+  <li>กลับ i → (−1, 0) <u>ไม่ได้</u> · skew → (1, 1) ได้</li>
+</ul>
+
+<h4 id="ch3-s4-3"><a href="lesson-03.html#s4-3">4.3 Interchange</a></h4>
+<ul>
+  <li>สลับช่องของ d · (1, −1) → (−1, 1) ไม่ปลอดภัย</li>
+  <li>ได้ granularity ใหญ่ขึ้นและ locality ดีขึ้น</li>
+</ul>
+
+<h4 id="ch3-s4-4"><a href="lesson-03.html#s4-4">4.4 Permutation</a></h4>
+<ul>
+  <li>จัดลำดับ loop หลายชั้นพร้อมกัน</li>
+  <li>แต่ละแถวของ U มีเลข 1 ตัวเดียว บอกว่าชั้นใหม่มาจาก loop ไหน</li>
+</ul>
+
+<h4 id="ch3-s4-5"><a href="lesson-03.html#s4-5">4.5 Reversal</a></h4>
+<ul>
+  <li>เปลี่ยนเครื่องหมายช่องนั้นของ d</li>
+  <li>d = (0, 1): กลับ loop นอกได้ กลับ loop ในไม่ได้</li>
+</ul>
+
+<h4 id="ch3-s4-6"><a href="lesson-03.html#s4-6">4.6 Skewing</a></h4>
+<ul>
+  <li>บวก loop นอกเข้าขอบเขต loop ใน แล้วลบคืนใน index</li>
+  <li>ลำดับไม่เปลี่ยน แต่ (1, −1) → <strong>(1, 0)</strong> จึงเปิดทางให้ interchange</li>
+</ul>
+
+<h4 id="ch3-s4-7"><a href="lesson-03.html#s4-7">4.7 Skew แล้ว interchange</a></h4>
+<ul>
+  <li>(1, −1) → (1, 0) → <strong>(0, 1)</strong> loop นอกขนานได้</li>
+  <li>ขอบเขตใหม่ <code>max(1,i-5)</code> ถึง <code>min(5,i-1)</code> แต่ละรอบงานไม่เท่ากัน</li>
+</ul>
+
+<h3 id="ch3-s5">5. Fusion, tiling, unrolling และ splitting</h3>
+
+<h4 id="ch3-s5-1"><a href="lesson-03.html#s5-1">5.1 Loop fusion</a></h4>
+<ul>
+  <li>รวม loop ติดกันที่มี iteration space เดียวกัน ลด overhead</li>
+  <li>สไลด์: ห้ามมี flow, anti, output dependence ใน loop ที่รวม (กฎทั่วไปผ่อนกว่านี้)</li>
+</ul>
+
+<h4 id="ch3-s5-2"><a href="lesson-03.html#s5-2">5.2 Loop distribution</a></h4>
+<ul>
+  <li>แยก loop เดียวเป็นสอง ได้เมื่อไม่ตัด <u>วงของ dependence</u></li>
+  <li>อาจขนานได้บางส่วน และลด register pressure</li>
+</ul>
+
+<h4 id="ch3-s5-3"><a href="lesson-03.html#s5-3">5.3 Operator fusion</a></h4>
+<ul>
+  <li><code>y = a*x + b</code> ใน NumPy ต้องใช้ array ชั่วคราว ถ้า fuse จะผ่านรอบเดียว</li>
+  <li>Conv + BN + ReLU, FlashAttention ใช้กฎเดียวกับ loop fusion</li>
+</ul>
+
+<h4 id="ch3-s5-4"><a href="lesson-03.html#s5-4">5.4 Loop tiling</a></h4>
+<ul>
+  <li>แตก loop เดียวเป็นสอง ก้าวละ <strong>t</strong> (tile size)</li>
+  <li>n ชั้น → n+1 ถึง 2n ชั้น · ทำแค่นี้ลำดับยังไม่เปลี่ยน</li>
+</ul>
+
+<h4 id="ch3-s5-5"><a href="lesson-03.html#s5-5">5.5 Tiling + interchange</a></h4>
+<ul>
+  <li>ย้าย loop ข้ามบล็อกออกข้างนอก เหลืองานในบล็อกไว้ข้างใน</li>
+  <li>ลด <u>working set</u> เป็นเทคนิค locality ที่สำคัญที่สุดตัวหนึ่ง</li>
+</ul>
+
+<h4 id="ch3-s5-6"><a href="lesson-03.html#s5-6">5.6 FlashAttention</a></h4>
+<ul>
+  <li>Tile Q, K, V ให้พอดี SRAM ไม่เขียน N × N ลง HBM</li>
+  <li>ผลลัพธ์เดิมทุกประการ เร็วขึ้น <strong>7.6×</strong> บน GPT-2</li>
+</ul>
+
+<h4 id="ch3-s5-7"><a href="lesson-03.html#s5-7">5.7 Loop unrolling</a></h4>
+<ul>
+  <li>ทำหลายรอบในรอบเดียว ลด control overhead และจัดคำสั่งได้ดีขึ้น</li>
+  <li>ข้อเสีย: ใช้ register มากขึ้น</li>
+</ul>
+
+<h4 id="ch3-s5-8"><a href="lesson-03.html#s5-8">5.8 Splitting และ peeling</a></h4>
+<ul>
+  <li>เปลี่ยน loop-carried เป็น dependence ระหว่าง loop · <u>ถูกต้องเสมอ</u></li>
+  <li>Peeling = ตัดไม่กี่รอบที่หัวหรือท้าย เช่น <code>A[i] = A[0] + B[i]</code></li>
+</ul>
+
+<h4 id="ch3-s5-9"><a href="lesson-03.html#s5-9">5.9 Unrolling กับ SIMD</a></h4>
+<ul>
+  <li>SIMD = คลี่เท่าความกว้าง vector แล้วใช้คำสั่งเดียว (AVX-512: 8 doubles)</li>
+  <li>ผลรวม: ตัวสะสมหลายตัวตัดโซ่ dependence; floating point ต้องอนุญาตด้วย <code>-ffast-math</code> หรือ <code>reduction</code></li>
+</ul>
+
+<h3 id="ch3-s6">6. ลงมือจริงกับ matrix multiply</h3>
+
+<h4 id="ch3-s6-1"><a href="lesson-03.html#s6-1">6.1 จุดเริ่มต้น</a></h4>
+<ul>
+  <li>มองที่ loop ในสุด: c(i,j), A(i,1..N), B(1..N,j)</li>
+  <li>Stride 1 ดีที่สุด · footprint ใหญ่ทำให้ใช้ cache ซ้ำยาก</li>
+</ul>
+
+<h4 id="ch3-s6-2"><a href="lesson-03.html#s6-2">6.2 Method 1</a></h4>
+<ul>
+  <li><strong>Transpose A</strong> ให้ทั้ง A และ B เป็น stride 1</li>
+  <li>สมมติว่าเก็บแบบ column-major</li>
+</ul>
+
+<h4 id="ch3-s6-3"><a href="lesson-03.html#s6-3">6.3 Method 2</a></h4>
+<ul>
+  <li><strong>Scalar replacement</strong> กับ c(i, j)</li>
+  <li>สไลด์ไม่มี method 3</li>
+</ul>
+
+<h4 id="ch3-s6-4"><a href="lesson-03.html#s6-4">6.4 Method 4</a></h4>
+<ul>
+  <li><strong>Tiling + interchange</strong>: footprint จาก 1..N เหลือ 1..t</li>
+  <li>ปรับบล็อกให้พอดีแต่ละชั้นของหน่วยความจำ</li>
+</ul>
+
+<h4 id="ch3-s6-5"><a href="lesson-03.html#s6-5">6.5 Method 5 และ 6</a></h4>
+<ul>
+  <li><strong>5</strong>: คลี่ 16 เท่า (ระวังเศษที่ขอบ)</li>
+  <li><strong>6</strong>: คูณให้หมดก่อนแล้วค่อยบวก เพราะ <code>*</code> มี pipeline ลึก</li>
+</ul>
+
+<h4 id="ch3-s6-6"><a href="lesson-03.html#s6-6">6.6 Method 7</a></h4>
+<ul>
+  <li><strong>Block order storage</strong>: เก็บ A, B, C เรียงตามบล็อก</li>
+  <li>โค้ดเหมือน method 6 ที่เปลี่ยนคือที่เก็บข้อมูล</li>
+</ul>
+
+<h4 id="ch3-s6-7"><a href="lesson-03.html#s6-7">6.7 ATLAS ถึง BLAS</a></h4>
+<ul>
+  <li><strong>ATLAS</strong> ลองวัดหาขนาดบล็อก · <strong>BLIS</strong> คำนวณจากพารามิเตอร์ cache</li>
+  <li>C ใน register, B ใน L1, A ใน L2 · NumPy, PyTorch, MATLAB, R เรียกใช้อยู่</li>
+</ul>
+
+<h4 id="ch3-s6-8"><a href="lesson-03.html#s6-8">6.8 Halide, TVM, MLIR</a></h4>
+<ul>
+  <li>แยก <u>algorithm</u> ออกจาก <u>schedule</u> แล้วให้เครื่องมือเขียน loop</li>
+  <li>Dependence บอกว่าถูกไหม locality บอกว่าเร็วไหม</li>
+</ul>
+
+<h4 id="ch3-s6-9"><a href="lesson-03.html#s6-9">6.9 สรุปของสไลด์</a></h4>
+<ul>
+  <li>Loop ไหนขนานได้, transformation แต่ละตัวทำอะไร, ถูกต้องเมื่อไร</li>
+  <li>แนวคิดเดียวกันอยู่ใน OpenMP, BLAS, tensor compiler และ FlashAttention</li>
 </ul>
 </div>
 </main>
