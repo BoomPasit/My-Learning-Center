@@ -257,6 +257,10 @@ figcaption{font-size:.86rem; color:var(--fg-soft); margin-top:9px; line-height:1
   h1{font-size:1.6rem}
   h2{font-size:1.28rem; margin-top:48px}
 }
+/* ตารางที่ไม่ได้อยู่ใน .tablewrap ให้เลื่อนซ้ายขวาในตัวเอง ไม่ดันหน้าให้ล้นจอ */
+@media screen and (max-width:1000px){
+  :not(.tablewrap) > table{display:block; overflow-x:auto; min-width:0; max-width:100%}
+}
 @media print{
   #toc,#progress-wrap,#top,.quiz-foot{display:none}
   main{padding:0}
@@ -264,46 +268,9 @@ figcaption{font-size:.86rem; color:var(--fg-soft); margin-top:9px; line-height:1
 }
 /* ---------- เพิ่มเติมสำหรับไดอะแกรม SVG ---------- */
 .svgbox{border:1px solid var(--line); border-radius:10px; background:var(--card); padding:14px; box-shadow:var(--shadow)}
-:root{
-  --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
-  --line:#ddd8cf; --accent:#9c2a7e; --accent-soft:#fbeef7;
-  --ok:#15803d; --ok-bg:#eefbf1; --bad:#b91c1c; --bad-bg:#fdf0ef;
-  --warn:#a16207; --warn-bg:#fdf8e7; --info:#1d4ed8; --info-bg:#eef2fe;
-  --extra:#6d28d9; --extra-bg:#f4f0fd;
-  --code-bg:#f5f2ec;
-  --pA:#c2410c; --pB:#0e7490; --pC:#4d7c0f; --pD:#7e22ce;
-  --pE:#be185d; --pF:#0f766e; --idle:#cbc6bd;
-  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
-}
-:root[data-theme="light"]{
-  --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
-  --line:#ddd8cf; --accent:#9c2a7e; --accent-soft:#fbeef7;
-  --ok:#15803d; --ok-bg:#eefbf1; --bad:#b91c1c; --bad-bg:#fdf0ef;
-  --warn:#a16207; --warn-bg:#fdf8e7; --info:#1d4ed8; --info-bg:#eef2fe;
-  --extra:#6d28d9; --extra-bg:#f4f0fd;
-  --code-bg:#f5f2ec;
-  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
-}
-#progress-wrap{position:fixed; top:0; left:0; right:0; height:4px; background:transparent; z-index:60}
-.shell{display:grid; grid-template-columns:290px minmax(0,1fr); gap:0; max-width:1400px; margin:0 auto}
-#toc{
-  position:sticky; top:0; align-self:start; height:100vh; overflow-y:auto;
-  padding:24px 18px 60px; border-right:1px solid var(--line); background:var(--bg-soft);
-}
-main{padding:40px 44px 120px; min-width:0}
-.box{border-radius:10px; padding:16px 20px; margin:22px 0; border:1px solid var(--line); background:var(--card); box-shadow:var(--shadow)}
-.tablewrap{overflow-x:auto; margin:22px 0; -webkit-overflow-scrolling:touch}
-pre{background:var(--code-bg); border:1px solid var(--line); border-radius:9px;
-    padding:14px 16px; overflow-x:auto; margin:18px 0; font-size:.85rem; line-height:1.6}
-figure{margin:24px 0}
-.quiz{border:1px solid var(--line); border-radius:12px; background:var(--card);
-      padding:20px 22px; margin:34px 0; box-shadow:var(--shadow)}
 :root[data-theme="dark"] .btn{color:#17161a}
 :root[data-theme="light"] .btn{color:#fff}
-#top{position:fixed; right:20px; bottom:20px; z-index:50; border-radius:50%; width:44px; height:44px;
-     display:none; align-items:center; justify-content:center; font-size:1.1rem; padding:0}
 .diagram-note{font-size:.82rem;color:var(--fg-soft)}
-.gantt{margin:24px 0}
 .svgbox{background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px}
 .axislabel{font-size:11px; fill:var(--fg-soft)}
 .gridline{stroke:var(--line); stroke-width:1}
@@ -311,20 +278,6 @@ figure{margin:24px 0}
 .curveline2{fill:none; stroke:var(--pB); stroke-width:2.5}
 .curveline3{fill:none; stroke:var(--pC); stroke-width:2.5}
 .axisline{stroke:var(--fg-soft); stroke-width:1.3}
-/* ============================================================
-   ตัวแปรสี — รองรับทั้ง light และ dark ผ่าน prefers-color-scheme
-   ============================================================ */
-:root{
-  --bg:#fbfaf7; --bg-soft:#f2efe9; --card:#ffffff; --fg:#22201d; --fg-soft:#57534e;
-  --line:#ddd8cf; --accent:#9c2a7e; --accent-soft:#fbeef7;
-  --ok:#15803d; --ok-bg:#eefbf1; --bad:#b91c1c; --bad-bg:#fdf0ef;
-  --warn:#a16207; --warn-bg:#fdf8e7; --info:#1d4ed8; --info-bg:#eef2fe;
-  --extra:#6d28d9; --extra-bg:#f4f0fd;
-  --code-bg:#f5f2ec;
-  --pA:#c2410c; --pB:#0e7490; --pC:#4d7c0f; --pD:#7e22ce;
-  --pE:#be185d; --pF:#0f766e; --idle:#cbc6bd;
-  --shadow:0 1px 2px rgba(0,0,0,.05), 0 8px 24px -16px rgba(0,0,0,.25);
-}
 /* ---------- เพิ่มเติมสำหรับบทเรียนนี้ ---------- */
 .cable-cross{stroke:currentColor; fill:none}
 .spec-band{stroke:var(--line)}
